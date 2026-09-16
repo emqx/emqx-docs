@@ -176,7 +176,11 @@ confluent kafka topic consume -b testtopic-in
 2. 点击页面右上角的**创建**，在连接器选择页面，选择 **Confluent 生产者**，点击下一步。
 3. 输入名称与描述，例如 `my-confluent`，名称用于 Confluent Sink 关联选择连接器，要求在集群中唯一。
 4. 配置连接到 Confluent Cloud 所需的参数：
-   - 主机列表：对应 Confluent 集群设置页面中的 Endpoints 信息。
+   - **主机列表**：输入 Confluent 集群设置页面中的 Endpoint。从 EMQX 6.0.4 开始，可以使用方括号指定 IPv6 地址，例如 `[::1]:9092`。
+   - **IP 地址族**：从 EMQX 6.0.4 开始，选择 EMQX 连接 Confluent broker 时使用的 IP 地址族：
+     - **自动**（`auto`）：默认值。对于 IP 地址，EMQX 使用该地址对应的地址族；对于主机名，EMQX 先尝试 IPv4，如果 IPv4 连接失败，再尝试 IPv6。
+     - **IPv4**（`ipv4`）：仅使用 IPv4 连接。
+     - **IPv6**（`ipv6`）：仅使用 IPv6 连接。
    - 用户名与密码：填入您之前用 Confluent Cloud CLI 创建的 API 密钥和 Secret。
    - **请求超时**：指定 EMQX 等待 Confluent 返回待处理请求响应的最长时间。默认值为 `30` 秒。超过此时间后，EMQX 会将连接视为失效并重新建立连接。如果该值设置得过小，Confluent 可能已接收生产请求但延迟返回确认。EMQX 重新连接后可能会重发已被接收的批次，从而产生重复消息，并导致下游数据量过大。
    - 将其他选项保留为默认值，或根据您的业务需求进行配置。

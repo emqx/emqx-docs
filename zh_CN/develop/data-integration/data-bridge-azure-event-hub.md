@@ -66,7 +66,11 @@ EMQX 与 Azure Event Hubs 的数据集成可以为您的业务带来以下功能
 
 5. 配置连接信息。
 
-   - **引导主机**：输入命名空间的主机名。默认端口为 `9093`。其他字段按实际情况设置。
+   - **引导主机**：输入命名空间的主机名。默认端口为 `9093`。从 EMQX 6.0.4 开始，可以使用方括号指定 IPv6 地址，例如 `[::1]:9093`。
+   - **IP 地址族**：从 EMQX 6.0.4 开始，选择 EMQX 连接 Azure Event Hubs 时使用的 IP 地址族：
+     - **自动**（`auto`）：默认值。对于 IP 地址，EMQX 使用该地址对应的地址族；对于主机名，EMQX 先尝试 IPv4，如果 IPv4 连接失败，再尝试 IPv6。
+     - **IPv4**（`ipv4`）：仅使用 IPv4 连接。
+     - **IPv6**（`ipv6`）：仅使用 IPv6 连接。
    - **连接字符串**：输入命名空间的连接字符串。可以在命名空间共享访问策略的“连接字符串 - 主键”中找到。有关详细信息，请参阅 [获取事件中心连接字符串](https://learn.microsoft.com/zh-cn/azure/event-hubs/event-hubs-get-connection-string)。
    - **启用 TLS**：连接到 Azure Event Hub 时默认启用 TLS。有关 TLS 连接选项的详细信息，请参阅[外部资源访问的 TLS](../../guides/network/overview.md#启用-tls-加密访问外部资源)。
    - **请求超时**：指定 EMQX 等待 Azure Event Hubs 返回待处理请求响应的最长时间。默认值为 `30` 秒。超过此时间后，EMQX 会将连接视为失效并重新建立连接。如果该值设置得过小，Azure Event Hubs 可能已接收生产请求但延迟返回确认。EMQX 重新连接后可能会重发已被接收的批次，从而产生重复消息，并导致下游数据量过大。
