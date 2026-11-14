@@ -6,6 +6,7 @@
 | -------- | -------- | -------- | ---- |
 | 6.0.1 | **禁用确认时，Kafka 和 Confluent 生产者动作的内存占用持续增长**<br />当 `parameters.required_acks = none` 时，生产者的内存占用会随每个 Kafka 生产请求持续增长；即使缓冲区已排空，已累积的内存仍不会释放。受影响的版本包括 EMQX 6.0.1–6.0.4、6.1.0–6.1.5、6.2.0–6.2.3 和 6.3.0–6.3.2。 | 等待缓冲区中的消息全部发送完毕后，将动作的 `parameters.required_acks` 设置为 `leader_only` 或 `all_isr`。更改此设置会重建生产者并释放已累积的内存。 | 已在 6.3.3 中修复，详见 [emqx/emqx#19992](https://github.com/emqx/emqx/pull/19992)。 |
 | 6.0.0 | **JWT 认证（JWKS）等 HTTP 客户端调用方的内存持续增长**<br />内置的 Erlang/OTP HTTP 客户端（`httpc`）在每次异步请求后，以及每次在发送前失败的同步请求后，会在调用进程中残留约 100 字节内存。垃圾回收无法释放这部分内存，只有进程退出时才会释放。通过 JWKS 端点获取密钥的 JWT 认证器，其内存占用会随每次密钥刷新而增长。影响 EMQX 6.0.0–6.0.4、6.1.0–6.1.5、6.2.0–6.2.3 和 6.3.0–6.3.3。 | 应用 [httpc 热补丁](https://github.com/emqx/emqx-hot-patches/tree/main/261118-httpc-alias-leak)（适用于 6.0.0–6.0.4、6.1.2–6.1.5、6.2.0–6.2.3 和 6.3.0–6.3.3），然后按其中的说明重启 JWT 认证器的资源，或重启节点，以释放已累积的内存。6.1.0 和 6.1.1 请先升级到最新的 6.1 补丁版本。 | 已在 EMQX 6.0.5 中修复。 |
+| 6.0.3    | **已离开集群的节点的共享订阅成员不会被移除**<br />使用默认的路由表模式（`broker.routing.storage_schema = v3`）时，如果某个节点离开集群或持续宕机，且该节点在离开前未能移除自己的共享订阅成员，这些成员会一直保留在集群中。发往该共享订阅组的消息仍可能被分发给这些成员，这些消息会丢失。 | 在一个核心节点上，列出仍拥有共享订阅成员但未运行的节点：<br />`emqx eval "lists:usort(lists:map(fun({_, _, _, P}) -> node(P) end, ets:tab2list(emqx_shared_subscription))) -- mria:running_nodes()."`<br />然后，对列表中的每个节点，移除其成员：<br />`emqx eval "emqx_shared_sub:purge_node('emqx@departed-node')."` |                   |
 
 ## 6.0.0
 
