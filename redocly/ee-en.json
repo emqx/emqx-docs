@@ -3920,12 +3920,6 @@
               },
               {
                 "enum": [
-                  "s3tables"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "redshift"
                 ],
                 "type": "string"
@@ -3933,12 +3927,6 @@
               {
                 "enum": [
                   "mongodb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rabbitmq"
                 ],
                 "type": "string"
               },
@@ -3986,13 +3974,19 @@
               },
               {
                 "enum": [
-                  "gcp_pubsub_producer"
+                  "opents"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "opents"
+                  "snowflake_streaming"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3tables"
                 ],
                 "type": "string"
               },
@@ -4005,12 +3999,6 @@
               {
                 "enum": [
                   "azure_event_hub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "s3"
                 ],
                 "type": "string"
               },
@@ -4040,13 +4028,37 @@
               },
               {
                 "enum": [
+                  "bigquery"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "oracle"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
+                  "kinesis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "matrix"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "sqlserver"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "rabbitmq"
                 ],
                 "type": "string"
               },
@@ -4064,13 +4076,19 @@
               },
               {
                 "enum": [
-                  "bigquery"
+                  "iotdb"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "iotdb"
+                  "s3"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "gcp_pubsub_producer"
                 ],
                 "type": "string"
               },
@@ -4088,12 +4106,6 @@
               },
               {
                 "enum": [
-                  "kafka_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "rocketmq"
                 ],
                 "type": "string"
@@ -4106,19 +4118,13 @@
               },
               {
                 "enum": [
-                  "sqlserver"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "confluent_producer"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "kinesis"
+                  "kafka_producer"
                 ],
                 "type": "string"
               },
@@ -4131,12 +4137,6 @@
               {
                 "enum": [
                   "clickhouse"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "snowflake_streaming"
                 ],
                 "type": "string"
               },
@@ -37708,7 +37708,7 @@
         "properties": {
           "site": {
             "description": "The identifier of the site.",
-            "example": "258F3E3063CB3710",
+            "example": "8BE39473F220342F",
             "type": "string"
           },
           "status": {
@@ -55675,28 +55675,28 @@
                     "value": [
                       "http",
                       "rocketmq",
-                      "cassandra",
                       "rabbitmq",
+                      "cassandra",
                       "influxdb",
-                      "confluent_producer",
-                      "sqlserver",
                       "kafka_producer",
-                      "iotdb",
-                      "azure_event_hub_producer",
+                      "confluent_producer",
                       "gcp_pubsub_producer",
+                      "iotdb",
+                      "sqlserver",
+                      "azure_event_hub_producer",
                       "cockroachdb",
                       "greptimedb",
                       "pulsar",
                       "alloydb",
                       "mongodb",
                       "syskeeper_forwarder",
-                      "kinesis",
                       "redis",
+                      "s3",
+                      "kinesis",
                       "datalayers",
                       "doris",
-                      "s3",
-                      "opents",
                       "s3tables",
+                      "opents",
                       "mqtt",
                       "redshift",
                       "clickhouse",
@@ -55723,28 +55723,28 @@
                     "enum": [
                       "http",
                       "rocketmq",
-                      "cassandra",
                       "rabbitmq",
+                      "cassandra",
                       "influxdb",
-                      "confluent_producer",
-                      "sqlserver",
                       "kafka_producer",
-                      "iotdb",
-                      "azure_event_hub_producer",
+                      "confluent_producer",
                       "gcp_pubsub_producer",
+                      "iotdb",
+                      "sqlserver",
+                      "azure_event_hub_producer",
                       "cockroachdb",
                       "greptimedb",
                       "pulsar",
                       "alloydb",
                       "mongodb",
                       "syskeeper_forwarder",
-                      "kinesis",
                       "redis",
+                      "s3",
+                      "kinesis",
                       "datalayers",
                       "doris",
-                      "s3",
-                      "opents",
                       "s3tables",
+                      "opents",
                       "mqtt",
                       "redshift",
                       "clickhouse",
@@ -79176,7 +79176,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Aggregated Connector",
+                  "summary": "Snowflake Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -80687,7 +80687,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Aggregated Connector",
+                    "summary": "Snowflake Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -82414,7 +82414,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Aggregated Connector",
+                    "summary": "Snowflake Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -83579,7 +83579,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Aggregated Connector",
+                  "summary": "Snowflake Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -85079,7 +85079,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Aggregated Connector",
+                    "summary": "Snowflake Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -86572,7 +86572,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Aggregated Connector",
+                  "summary": "Snowflake Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -87510,7 +87510,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "258F3E3063CB3710",
+            "example": "8BE39473F220342F",
             "in": "path",
             "name": "site",
             "required": true,
@@ -87573,7 +87573,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "258F3E3063CB3710",
+            "example": "8BE39473F220342F",
             "in": "path",
             "name": "site",
             "required": true,
@@ -87987,7 +87987,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "258F3E3063CB3710",
+            "example": "8BE39473F220342F",
             "in": "path",
             "name": "site",
             "required": true,
@@ -88073,7 +88073,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "258F3E3063CB3710",
+            "example": "8BE39473F220342F",
             "in": "path",
             "name": "site",
             "required": true,
