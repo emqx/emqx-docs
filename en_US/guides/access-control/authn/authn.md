@@ -201,7 +201,7 @@ You can check if a user is a superuser with the  `is_superuser` field in a datab
 
 ## Bind Client Identity to Credentials
 
-Authentication proves that a client holds a valid credential, such as a password, a token, or a certificate. It does not prove that every identity field of the connection belongs to that credential. An authenticator verifies only the fields that it checks. Every other field keeps the value that the client sent.
+Authentication proves that a client holds a valid credential, such as a password, a token, or a certificate. It does not prove that every identity field of the connection is bound to that credential. An authenticator verifies only the fields that it checks. Client-supplied identity values that it does not check remain unverified by that authenticator.
 
 After authentication, EMQX uses identity fields for the following purposes:
 
@@ -217,16 +217,16 @@ The following table lists where each identity field comes from and when you can 
 
 | Identity Field | Source | Trusted When |
 | --- | --- | --- |
-| Client ID | The `CONNECT` packet, unless EMQX replaces it, for example with `mqtt.use_username_as_clientid` or `peer_cert_as_clientid` | An authenticator verifies that the Client ID belongs to the credential, or EMQX replaces it with a verified value |
-| Username | The `CONNECT` packet, unless EMQX replaces it with `peer_cert_as_username` | A password-based authenticator looks up the credential by the username, or another authenticator checks the username, for example with a JWT claim check |
-| Certificate fields used by `peer_cert_as_username`, `peer_cert_as_clientid`, and certificate placeholders | The client certificate presented in the TLS handshake | The listener requires a client certificate and verifies it against a CA that you control. See [Certificate Information Mapping](./x509.md#certificate-information-mapping). |
-| Client address (`${peerhost}`) | The TCP peer address, or the address reported by Proxy Protocol or by forwarded headers on WebSocket listeners | Proxy Protocol and forwarded headers are enabled only on listeners that only a trusted proxy can reach |
-| Client attributes extracted by `mqtt.client_attrs_init` | Extracted before authentication from fields such as the username, the Client ID, or the client certificate | The field that the attribute is extracted from is trusted, or an authenticator returns the same attribute |
-| Client attributes returned by an authenticator | JWT claims or the HTTP authentication response | Always, because the authentication backend sets them |
+| Client ID | The `CONNECT` packet, unless EMQX sets a different value, for example with `mqtt.use_username_as_clientid` or `peer_cert_as_clientid`. If the packet contains an empty Client ID and no other ID has been set, EMQX generates one. | An authenticator verifies that the Client ID is bound to the credential, or EMQX replaces it with a verified value |
+| Username | The `CONNECT` packet, unless EMQX replaces it with `peer_cert_as_username` | A password-based authenticator uses the username to look up the credential and successfully verifies the password. The username is also trusted if an authenticator verifies it against the credential, for example with a JWT claim check, or if EMQX maps it from a trusted certificate field. See the Certificate fields row for the conditions that apply to certificate fields. |
+| Certificate fields (used by `peer_cert_as_username`, `peer_cert_as_clientid`, and certificate placeholders) | A client certificate presented directly to EMQX, or supported certificate fields (such as the Common Name) forwarded by a TLS-terminating proxy over Proxy Protocol v2 | For direct TLS, EMQX requires a client certificate and verifies it against a CA that you control. When a proxy terminates TLS, the trusted proxy must require and verify the client certificate before forwarding its fields. Only that proxy can reach the EMQX listener. See [Certificate Information Mapping](./x509.md#certificate-information-mapping). |
+| Client address (`${peerhost}`, deprecated for [authentication templates](#authentication-placeholders)) | The TCP peer address, or the address reported by Proxy Protocol or by forwarded headers on WebSocket listeners | Only a trusted proxy can reach a listener that uses Proxy Protocol or forwarded headers. For WebSocket headers, the proxy also replaces any client-supplied address header with one based on the address it observed. |
+| Client attributes extracted by `mqtt.client_attrs_init` | Extracted before authentication from fields such as the username, the Client ID, or the client certificate | The source field is trusted |
+| Client attributes returned by an authenticator | The `client_attrs` object in a verified JWT or a successful HTTP authentication response | The trusted JWT issuer or HTTP authentication service sets or validates the attribute based on the verified identity. Protect the connection to the HTTP authentication service. |
 
-### Bind the Client ID
+### Bind Client IDs and Usernames
 
-Use one of the following methods to make sure that a client can connect only with a Client ID that belongs to its credential:
+Use one of the following methods to make sure that a client can connect only with a Client ID bound to its credential:
 
 - **Use the username as the Client ID**: Set `mqtt.use_username_as_clientid = true`. EMQX replaces the Client ID with the username, and the password-based authenticator verifies the username.
 - **Built-in Database**: Set **UserID Type** (`user_id_type`) to `clientid`. EMQX then looks up the credential by the Client ID. See [Built-in Database](./mnesia.md).
@@ -236,16 +236,16 @@ Use one of the following methods to make sure that a client can connect only wit
   SELECT password_hash, salt FROM mqtt_user WHERE username = ${username} AND clientid = ${clientid} LIMIT 1
   ```
 
-- **HTTP Server**: Send `${clientid}` together with the credential to the authentication service. The service returns `deny` when the Client ID does not belong to the credential. See [HTTP Server Authentication](./http.md).
-- **JWT**: Add a claim check that compares a claim with `${clientid}`, for example a `clientid` claim with the expected value `${clientid}`. In the Dashboard, add the check under **Payload**. In the configuration file, add it to `verify_claims`. See [JWT Authentication](./jwt.md).
+- **HTTP Server**: Send `${clientid}` together with the credential to the authentication service. The service returns `deny` if the Client ID is not bound to the credential. See [HTTP Server Authentication](./http.md).
+- **JWT**: Add a JWT claim check with `${clientid}` as the expected value. For example, check the `clientid` claim. In the Dashboard, add the check under **Payload**. In the configuration file, add it to `verify_claims`. See [JWT Authentication](./jwt.md).
 - **X.509 certificate**: Set `peer_cert_as_clientid` to map a certificate field to the Client ID, on a listener that enforces mutual TLS. See [Certificate Information Mapping](./x509.md#certificate-information-mapping).
 - **Client-Info**: Add a check that denies the connection when the Client ID differs from a verified value. For example, on a listener that enforces mutual TLS, the condition `str_neq(clientid, cert_common_name)` with the result `deny` rejects a client whose Client ID differs from the common name of its certificate. Place the Client-Info authenticator before the authenticator that verifies the credential. See [Client-Info Authentication](./cinfo.md).
 
 When an authenticator does not check the username, bind the username in the same way. For example, add a JWT claim check with the expected value `${username}`, or map the username from a verified certificate with `peer_cert_as_username`.
 
-### Bind Identities on Gateways
+### Bind Gateway Client Identities
 
-The same rule applies to clients that connect through a gateway. Each gateway derives the Client ID from its own protocol fields, and the gateway authenticator receives this value as `${clientid}`.
+The same rule applies to clients that connect through a gateway. The table below shows where each gateway gets the Client ID. If your authentication configuration supports the `${clientid}` placeholder, you can use it to reference the gateway client's ID.
 
 | Gateway | Client ID Source | Credential Available to the Authenticator |
 | --- | --- | --- |
@@ -261,14 +261,16 @@ The same rule applies to clients that connect through a gateway. Each gateway de
 
 Apply the following guidance:
 
-- When the client sets the Client ID and also sends a credential, as with CoAP and OCPP, configure the authenticator to verify that the Client ID belongs to the credential. See [Bind the Client ID](#bind-the-client-id).
-- When the protocol carries no secret, as with MQTT-SN, the standard LwM2M registration, and GB/T 32960, the authenticator can check only the values that the client claims. It cannot verify that the client owns them. Allow only trusted networks to reach these listeners, with the listener `access_rules` setting and network firewall rules.
+- When the client sets the Client ID and also sends a credential, as with CoAP and OCPP, configure the authenticator to verify that the Client ID is bound to the credential. See [Bind Client IDs and Usernames](#bind-client-ids-and-usernames).
+- When protocol messages carry no secret credentials such as a password, as with MQTT-SN, standard LwM2M registration, and GB/T 32960, the authenticator can check the values the client claims but cannot use those values alone to verify the client's identity. Allow only trusted networks to reach these listeners, with the listener `access_rules` setting and network firewall rules.
 - For JT/T 808, make the registration service issue each authentication code for one phone number, and verify the pair of phone number and authentication code during authentication.
 - For ExProto, make your ConnectionAdapter pass only identity values that it has verified.
 
-### Client Attributes
+### Use Trusted Client Attributes
 
-If authorization rules or multi-tenancy use [client attributes](../../../develop/client-attributes/client-attributes.md), check where each attribute comes from. EMQX extracts the attributes configured in `mqtt.client_attrs_init` from client-supplied fields before authentication. Extract such an attribute only from a verified field, such as a certificate field on a listener that enforces mutual TLS, or a username that a password-based authenticator verifies. Otherwise, have the authenticator return the attribute. An attribute returned by an authenticator overwrites an extracted attribute with the same name.
+If authorization rules or multi-tenancy use [client attributes](../../../develop/client-attributes/client-attributes.md), check where each attribute comes from. EMQX extracts the attributes configured in `mqtt.client_attrs_init` from client-supplied fields before authentication. Rely on an extracted attribute only if its source field is verified. Examples include a certificate field on a listener that enforces mutual TLS and a username that a password-based authenticator verifies.
+
+If the source field is not verified, have a trusted JWT issuer or HTTP authentication service set or validate the attribute based on the verified identity. An attribute returned by an authenticator overwrites an extracted attribute with the same name after authentication.
 
 ## Password Hashing
 
