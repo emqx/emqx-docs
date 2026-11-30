@@ -6,11 +6,15 @@ EMQX 的 HTTP API 服务默认监听 8081 端口，可通过 `etc/plugins/emqx_m
 
 ## API 认证
 
-EMQX 的 HTTP API（端口 8081）使用 [HTTP Basic 认证](https://en.wikipedia.org/wiki/Basic_access_authentication)，需使用 API Key 的 AppID 和 AppSecret 作为认证凭据。默认的 AppID 和 AppSecret 为 `admin/public`。
+对于管理监听器（默认端口 8081）上接受 API Key 的接口，请使用 [HTTP Basic 认证](https://en.wikipedia.org/wiki/Basic_access_authentication)，以 AppID 和 AppSecret 作为凭据。运行使用 API Key 的 `curl` 示例前，请将 Shell 变量 `APP_ID` 和 `APP_SECRET` 分别设为具有所需权限的 Key 的 AppID 和 AppSecret。
 
 {% emqxee %}
 
+全新安装 EMQX 企业版 e4.4.39 及更高版本时，EMQX 不会创建默认管理 API Key。调用 API 前请先创建 Key。旧版本提供的默认凭据为 `admin/public`。升级不会删除已有的默认 Key。如需停用该 Key，请删除它，并从所有配置来源移除 `management.default_application.id` 和 `management.default_application.secret`。如果 `management.bootstrap_apps_file` 指定的引导文件中包含相同的 AppID，也请移除该条目，以免启动时重新创建该 Key。
+
 每个 API Key 可以独立配置对各类接口的写入权限，遵循最小权限原则。关于 API Key 的创建、权限配置和管理，请参阅 [API Key](./api-key.md)。
+
+在 EMQX 企业版 e4.4.39 中，管理监听器拒绝使用 API Key 访问备份接口（`/api/v4/data*`），包括 `GET` 请求。请使用 Dashboard 监听器（默认端口 18083），并以具有所需权限的 Dashboard 用户身份认证。可在 `Authorization: Bearer` 请求头中传入 Dashboard 会话令牌，或在账户的 MFA 策略允许时，使用 Dashboard 用户名和密码进行 HTTP Basic 认证。
 
 {% endemqxee %}
 
@@ -106,7 +110,7 @@ emqx is not_running
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4"
 
 {"data":[{"path":"/auth_clientid","name":"list_clientid","method":"GET","descr":"List available clientid in the cluster"}, ...],"code":0}
 ```
@@ -142,7 +146,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4"
 获取所有节点的基本信息：
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/brokers"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/brokers"
 
 {"data":[{"version":"develop","uptime":"4 hours, 21 minutes, 19 seconds","sysdescr":"EMQX Broker","otp_release":"R21/10.3.5","node_status":"Running","node":"emqx@127.0.0.1","datetime":"2020-02-19 15:27:24"}],"code":0}
 ```
@@ -150,7 +154,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/brokers"
 获取节点 emqx@127.0.0.1 的基本信息：
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/brokers/emqx@127.0.0.1"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/brokers/emqx@127.0.0.1"
 
 {"data":{"version":"develop","uptime":"1 minutes, 51 seconds","sysdescr":"EMQX Broker","otp_release":"R21/10.3.5","node_status":"Running","node":"emqx@127.0.0.1","datetime":"2020-02-20 14:11:31"},"code":0}
 ```
@@ -193,7 +197,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/brokers/e
 获取所有节点的状态：
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes"
 
 {"data":[{"version":"develop","uptime":"7 seconds","process_used":315,"process_available":2097152,"otp_release":"R21/10.3.5","node_status":"Running","node":"emqx@127.0.0.1","memory_used":"96.75M","memory_total":"118.27M","max_fds":10240,"load5":"2.60","load15":"2.65","load1":"2.31","connections":0}],"code":0}
 ```
@@ -201,7 +205,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes"
 获取指定节点的状态：
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1"
 
 {"data":{"version":"develop","uptime":"2 minutes, 21 seconds","process_used":310,"process_available":2097152,"otp_release":"R21/10.3.5","node_status":"Running","node":"emqx@127.0.0.1","memory_used":101379168,"memory_total":123342848,"max_fds":10240,"load5":"2.50","load15":"2.61","load1":"1.99","connections":0},"code":0}
 ```
@@ -294,7 +298,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/clients?_page=1&_limit=10"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/clients?_page=1&_limit=10"
 
 {"meta":{"page":1,"limit":10,"count":1},"data":[{"zone":"external","recv_cnt":2,"max_mqueue":1000,"node":"emqx@127.0.0.1","username":"test","mqueue_len":0,"max_inflight":32,"is_bridge":false,"mqueue_dropped":0,"inflight":0,"heap_size":2586,"max_subscriptions":0,"proto_name":"MQTT","created_at":"2020-02-19 17:01:26","proto_ver":4,"reductions":3997,"send_msg":0,"ip_address":"127.0.0.1","send_cnt":0,"mailbox_len":1,"awaiting_rel":0,"keepalive":60,"recv_msg":0,"send_pkt":0,"recv_oct":29,"clientid":"example","clean_start":true,"expiry_interval":0,"connected":true,"port":64491,"send_oct":0,"recv_pkt":1,"connected_at":"2020-02-19 17:01:26","max_awaiting_rel":100,"subscriptions_cnt":0}],"code":0}
 ```
@@ -326,7 +330,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/clients?_
 查询指定客户端
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/clients/example"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/clients/example"
 
 {"data":[{"recv_cnt":2,"max_subscriptions":0,"node":"emqx@127.0.0.1","proto_ver":4,"recv_pkt":1,"inflight":0,"max_mqueue":1000,"heap_size":2586,"username":"test","proto_name":"MQTT","subscriptions_cnt":0,"send_pkt":0,"created_at":"2020-02-20 13:38:51","reductions":3978,"ip_address":"127.0.0.1","send_msg":0,"send_cnt":0,"expiry_interval":0,"keepalive":60,"mqueue_dropped":0,"is_bridge":false,"max_inflight":32,"recv_msg":0,"max_awaiting_rel":100,"awaiting_rel":0,"mailbox_len":1,"mqueue_len":0,"recv_oct":29,"connected_at":"2020-02-20 13:38:51","clean_start":true,"clientid":"example","connected":true,"port":54889,"send_oct":0,"zone":"external"}],"code":0}
 ```
@@ -352,7 +356,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/clients/e
 踢除指定客户端
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/clients/example"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/clients/example"
 
 {"code":0}
 ```
@@ -378,7 +382,7 @@ $ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/client
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients?_page=1&_limit=10"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients?_page=1&_limit=10"
 
 {"meta":{"page":1,"limit":10,"count":1},"data":[{"recv_cnt":2,"max_subscriptions":0,"node":"emqx@127.0.0.1","proto_ver":4,"recv_pkt":1,"inflight":0,"max_mqueue":1000,"heap_size":2586,"username":"test","proto_name":"MQTT","subscriptions_cnt":0,"send_pkt":0,"created_at":"2020-02-19 18:25:18","reductions":4137,"ip_address":"127.0.0.1","send_msg":0,"send_cnt":0,"expiry_interval":0,"keepalive":60,"mqueue_dropped":0,"is_bridge":false,"max_inflight":32,"recv_msg":0,"max_awaiting_rel":100,"awaiting_rel":0,"mailbox_len":1,"mqueue_len":0,"recv_oct":29,"connected_at":"2020-02-19 18:25:18","clean_start":true,"clientid":"example","connected":true,"port":49509,"send_oct":0,"zone":"external"}],"code":0}
 ```
@@ -403,7 +407,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients/example"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients/example"
 
 {"data":[{"recv_cnt":4,"max_subscriptions":0,"node":"emqx@127.0.0.1","proto_ver":4,"recv_pkt":1,"inflight":0,"max_mqueue":1000,"heap_size":2586,"username":"test","proto_name":"MQTT","subscriptions_cnt":0,"send_pkt":3,"created_at":"2020-02-20 13:38:51","reductions":5994,"ip_address":"127.0.0.1","send_msg":0,"send_cnt":3,"expiry_interval":0,"keepalive":60,"mqueue_dropped":0,"is_bridge":false,"max_inflight":32,"recv_msg":0,"max_awaiting_rel":100,"awaiting_rel":0,"mailbox_len":0,"mqueue_len":0,"recv_oct":33,"connected_at":"2020-02-20 13:38:51","clean_start":true,"clientid":"example","connected":true,"port":54889,"send_oct":8,"zone":"external"}],"code":0}
 ```
@@ -428,7 +432,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/clients/username/steve"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/clients/username/steve"
 
 {"data":[{"clean_start":true,"awaiting_rel":0,"recv_msg":0,"proto_name":"MQTT","recv_cnt":2,"mailbox_len":0,"node":"emqx@127.0.0.1","mqueue_len":0,"max_subscriptions":0,"created_at":"2020-02-20 13:50:11","is_bridge":false,"heap_size":2586,"proto_ver":4,"subscriptions_cnt":0,"clientid":"example","expiry_interval":0,"send_msg":0,"inflight":0,"reductions":4673,"send_pkt":1,"zone":"external","send_cnt":1,"ip_address":"127.0.0.1","keepalive":60,"max_inflight":32,"recv_oct":29,"recv_pkt":1,"max_awaiting_rel":100,"username":"steve","connected_at":"2020-02-20 13:50:11","connected":true,"port":56429,"send_oct":4,"mqueue_dropped":0,"max_mqueue":1000}],"code":0}
 ```
@@ -453,7 +457,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/clients/u
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients/username/test"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients/username/test"
 
 {"data":[{"clean_start":true,"awaiting_rel":0,"recv_msg":0,"proto_name":"MQTT","recv_cnt":6,"mailbox_len":0,"node":"emqx@127.0.0.1","mqueue_len":0,"max_subscriptions":0,"created_at":"2020-02-20 13:50:11","is_bridge":false,"heap_size":1598,"proto_ver":4,"subscriptions_cnt":0,"clientid":"example","expiry_interval":0,"send_msg":0,"inflight":0,"reductions":7615,"send_pkt":5,"zone":"external","send_cnt":5,"ip_address":"127.0.0.1","keepalive":60,"max_inflight":32,"recv_oct":37,"recv_pkt":1,"max_awaiting_rel":100,"username":"test","connected_at":"2020-02-20 13:50:11","connected":true,"port":56429,"send_oct":12,"mqueue_dropped":0,"max_mqueue":1000}],"code":0}
 ```
@@ -484,7 +488,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 查询 ACL 缓存
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/clients/example/acl_cache"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/clients/example/acl_cache"
 
 {"data":[{"updated_time":1582180824571,"topic":"test","result":"allow","access":"publish"}],"code":0}
 ```
@@ -510,7 +514,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/clients/e
 清除 ACL 缓存
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/clients/example/acl_cache"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/clients/example/acl_cache"
 
 {"code":0}
 ```
@@ -553,7 +557,7 @@ $ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/client
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/subscriptions?_page=1&_limit=10"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/subscriptions?_page=1&_limit=10"
 
 {"meta":{"page":1,"limit":10000,"count":2},"data":[{"topic":"a/+/c","qos":0,"node":"emqx@127.0.0.1","clientid":"78082755-e8eb-4a87-bab7-8277541513f0"},{"topic":"a/b/c","qos":1,"node":"emqx@127.0.0.1","clientid":"7a1dfceb-89c0-4f7e-992b-dfeb09329f01"}],"code":0}
 ```
@@ -588,7 +592,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/subscript
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/subscriptions/123"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/subscriptions/123"
 
 {"data":[{"topic":"a/b/c","qos":1,"node":"emqx@127.0.0.1","clientid":"123"}],"code":0}
 ```
@@ -619,7 +623,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/subscript
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/subscriptions?_page=1&limit=10"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/subscriptions?_page=1&limit=10"
 
 {"meta":{"page":1,"limit":10000,"count":2},"data":[{"topic":"a/+/c","qos":0,"node":"emqx@127.0.0.1","clientid":"78082755-e8eb-4a87-bab7-8277541513f0"},{"topic":"a/b/c","qos":1,"node":"emqx@127.0.0.1","clientid":"7a1dfceb-89c0-4f7e-992b-dfeb09329f01"}],"code":0}
 ```
@@ -648,7 +652,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/subscriptions/sample"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/subscriptions/sample"
 
 {"data":[{"topic":"a/+/c","qos":0,"node":"emqx@127.0.0.1","clientid":"sample"}],"code":0}
 ```
@@ -679,7 +683,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/routes"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/routes"
 
 {"meta":{"page":1,"limit":10000,"count":2},"data":[{"topic":"a/+/c","node":"emqx@127.0.0.1"},{"topic":"a/b/c","node":"emqx@127.0.0.1"}],"code":0}
 ```
@@ -706,7 +710,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/routes"
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/routes/a%2fb%2fc"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/routes/a%2fb%2fc"
 
 {"data":[{"topic":"a/b/c","node":"emqx@127.0.0.1"}],"code":0}
 ```
@@ -752,7 +756,7 @@ Properties取值：
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/publish" -d \
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/mqtt/publish" -d \
 '{"topic":"a/b/c", "payload":"Hello World", "qos":1, "retain":false, "clientid":"example", "properties": {"user_properties": { "id": 10010, "name": "emqx", "foo": "bar"}, "content_type": "text/plain"}}'
 
 {"code":0}
@@ -784,7 +788,7 @@ $ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/pub
 同时订阅 `a`, `b`, `c` 三个主题
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/subscribe" -d '{"topics":"a,b,c","qos":1,"clientid":"example"}'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/mqtt/subscribe" -d '{"topics":"a,b,c","qos":1,"clientid":"example"}'
 
 {"code":0}
 ```
@@ -811,7 +815,7 @@ $ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/sub
 取消订阅 `a` 主题
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/unsubscribe" -d '{"topic":"a","qos":1,"clientid":"example"}'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/mqtt/unsubscribe" -d '{"topic":"a","qos":1,"clientid":"example"}'
 
 {"code":0}
 ```
@@ -844,7 +848,7 @@ $ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/uns
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/publish_batch" -d '[{"topic":"a/b/c","payload":"Hello World","qos":1,"retain":false,"clientid":"example","properties": {"user_properties":{"id": 10010, "name": "emqx", "foo": "bar"}}},{"topic":"a/b/c","payload":"Hello World Again","qos":0,"retain":false,"clientid":"example","properties":{"user_properties": { "id": 10010, "name": "emqx", "foo": "bar"},"content_type": "text/plain"}}]'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/mqtt/publish_batch" -d '[{"topic":"a/b/c","payload":"Hello World","qos":1,"retain":false,"clientid":"example","properties": {"user_properties":{"id": 10010, "name": "emqx", "foo": "bar"}}},{"topic":"a/b/c","payload":"Hello World Again","qos":0,"retain":false,"clientid":"example","properties":{"user_properties": { "id": 10010, "name": "emqx", "foo": "bar"},"content_type": "text/plain"}}]'
 
 {"data":[{"topic":"a/b/c","code":0},{"topic":"a/b/c","code":0}],"code":0}
 ```
@@ -875,7 +879,7 @@ $ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/pub
 一次性订阅 `a`, `b`, `c` 三个主题
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/subscribe_batch" -d '[{"topic":"a","qos":1,"clientid":"example"},{"topic":"b","qos":1,"clientid":"example"},{"topic":"c","qos":1,"clientid":"example"}]'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/mqtt/subscribe_batch" -d '[{"topic":"a","qos":1,"clientid":"example"},{"topic":"b","qos":1,"clientid":"example"},{"topic":"c","qos":1,"clientid":"example"}]'
 
 {"code":0}
 ```
@@ -902,7 +906,7 @@ $ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/sub
 一次性取消订阅 `a`, `b` 主题
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/unsubscribe_batch" -d '[{"topic":"a","clientid":"example"},{"topic":"b","clientid":"example"}]'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/mqtt/unsubscribe_batch" -d '[{"topic":"a","clientid":"example"},{"topic":"b","clientid":"example"}]'
 
 {"code":0}
 ```
@@ -932,7 +936,7 @@ $ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/uns
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/plugins"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/plugins"
 
 {"data":[{"plugins":[{"version":"develop","type":"auth","name":"emqx_auth_clientid","description":"EMQX Authentication with ClientId/Password","active":false}, ...],"node":"emqx@127.0.0.1"}],"code":0}
 ```
@@ -958,7 +962,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/plugins"
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins"
 
 {"data":[{"version":"develop","type":"auth","name":"emqx_auth_clientid","description":"EMQX Authentication with ClientId/Password","active":false}, ...],"code":0}
 ```
@@ -978,7 +982,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins/emqx_delayed_publish/load"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X PUT "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins/emqx_delayed_publish/load"
 
 {"code":0}
 ```
@@ -998,7 +1002,7 @@ $ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins/emqx_delayed_publish/unload"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X PUT "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins/emqx_delayed_publish/unload"
 
 {"code":0}
 ```
@@ -1018,7 +1022,7 @@ $ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins/emqx_delayed_publish/reload"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X PUT "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins/emqx_delayed_publish/reload"
 
 {"code":0}
 ```
@@ -1058,7 +1062,7 @@ $ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/listeners"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/listeners"
 
 {"data":[{"node":"emqx@127.0.0.1","listeners":[{"shutdown_count":[],"protocol":"mqtt:ssl","max_conns":102400,"listen_on":"8883","current_conns":0,"acceptors":16},{"shutdown_count":[],"protocol":"mqtt:tcp","max_conns":1024000,"listen_on":"0.0.0.0:1883","current_conns":13,"acceptors":8},{"shutdown_count":[],"protocol":"mqtt:tcp","max_conns":1024000,"listen_on":"127.0.0.1:11883","current_conns":0,"acceptors":4},{"shutdown_count":[],"protocol":"http:dashboard","max_conns":512,"listen_on":"18083","current_conns":0,"acceptors":4},{"shutdown_count":[],"protocol":"http:management","max_conns":512,"listen_on":"8081","current_conns":1,"acceptors":2},{"shutdown_count":[],"protocol":"https:dashboard","max_conns":512,"listen_on":"18084","current_conns":0,"acceptors":2},{"shutdown_count":[],"protocol":"mqtt:ws:8083","max_conns":102400,"listen_on":"8083","current_conns":1,"acceptors":4},{"shutdown_count":[],"protocol":"mqtt:wss:8084","max_conns":16,"listen_on":"8084","current_conns":0,"acceptors":4}]}],"code":0}
 ```
@@ -1085,7 +1089,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/listeners
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/listeners"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/listeners"
 
 {"data":[{"shutdown_count":[],"protocol":"mqtt:ssl","max_conns":102400,"listen_on":"8883","current_conns":0,"acceptors":16},{"shutdown_count":[],"protocol":"mqtt:tcp","max_conns":1024000,"listen_on":"0.0.0.0:1883","current_conns":13,"acceptors":8},{"shutdown_count":[],"protocol":"mqtt:tcp","max_conns":1024000,"listen_on":"127.0.0.1:11883","current_conns":0,"acceptors":4},{"shutdown_count":[],"protocol":"http:dashboard","max_conns":512,"listen_on":"18083","current_conns":0,"acceptors":4},{"shutdown_count":[],"protocol":"http:management","max_conns":512,"listen_on":"8081","current_conns":1,"acceptors":2},{"shutdown_count":[],"protocol":"https:dashboard","max_conns":512,"listen_on":"18084","current_conns":0,"acceptors":2},{"shutdown_count":[],"protocol":"mqtt:ws:8083","max_conns":102400,"listen_on":"8083","current_conns":1,"acceptors":4},{"shutdown_count":[],"protocol":"mqtt:wss:8084","max_conns":16,"listen_on":"8084","current_conns":0,"acceptors":4}],"code":0}
 ```
@@ -1118,7 +1122,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/modules"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/modules"
 
 {"data":[{"node":"emqx@127.0.0.1","modules":[{"name":"emqx_mod_delayed","description":"EMQX Delayed Publish Module","active":true},{"name":"emqx_mod_topic_metrics","description":"EMQX Topic Metrics Module","active":false},{"name":"emqx_mod_subscription","description":"EMQX Subscription Module","active":false},{"name":"emqx_mod_acl_internal","description":"EMQX Internal ACL Module","active":true},{"name":"emqx_mod_rewrite","description":"EMQX Topic Rewrite Module","active":false},{"name":"emqx_mod_presence","description":"EMQX Presence Module","active":true}]}],"code":0}
 ```
@@ -1139,7 +1143,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/modules"
 | message | String    | 仅在发生错误时返回，用于提供更详细的错误信息 |
 
 ```bash
-$ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/modules/emqx_mod_topic_metrics/load"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X PUT "http://localhost:8081/api/v4/modules/emqx_mod_topic_metrics/load"
 
 {"code":0}
 ```
@@ -1160,7 +1164,7 @@ $ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/modules/e
 | message | String    | 仅在发生错误时返回，用于提供更详细的错误信息 |
 
 ```bash
-$ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/modules/emqx_mod_topic_metrics/unload"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X PUT "http://localhost:8081/api/v4/modules/emqx_mod_topic_metrics/unload"
 
 {"code":0}
 ```
@@ -1177,7 +1181,7 @@ $ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/modules/e
 | message | String    | 仅在发生错误时返回，用于提供更详细的错误信息 |
 
 ```bash
-$ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/modules/emqx_mod_acl_internal/reload"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X PUT "http://localhost:8081/api/v4/modules/emqx_mod_acl_internal/reload"
 
 {"code":0}
 ```
@@ -1287,7 +1291,7 @@ $ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/modules/e
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/metrics"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/metrics"
 
 {"data":[{"node":"emqx@127.0.0.1","metrics":{"messages.dropped.no_subscribers":0,"packets.connack.sent":13,"bytes.received":805,"messages.received":0,"packets.unsuback.sent":0,"messages.delivered":0,"client.disconnected":0,"packets.puback.sent":0,"packets.subscribe.auth_error":0,"delivery.dropped.queue_full":0,"messages.forward":0,"delivery.dropped.qos0_msg":0,"delivery.dropped.expired":0,"bytes.sent":52,"messages.sent":0,"delivery.dropped.no_local":0,"packets.pubrec.received":0,"packets.pubcomp.received":0,"client.check_acl":0,"packets.puback.received":0,"session.takeovered":0,"messages.dropped.expired":0,"messages.qos1.sent":0,"messages.retained":0,"packets.pubcomp.inuse":0,"packets.pubrec.sent":0,"packets.received":13,"messages.acked":0,"session.terminated":0,"packets.sent":13,"packets.unsubscribe.error":0,"client.connect":13,"packets.pubrec.missed":0,"packets.auth.sent":0,"packets.disconnect.received":0,"messages.qos2.sent":0,"client.auth.anonymous":13,"packets.auth.received":0,"packets.unsubscribe.received":0,"packets.publish.auth_error":0,"client.connected":13,"packets.disconnect.sent":0,"session.created":13,"packets.pingreq.received":0,"messages.dropped":0,"packets.publish.sent":0,"session.resumed":0,"packets.connack.auth_error":0,"packets.pubrel.sent":0,"delivery.dropped":0,"packets.pubcomp.sent":0,"messages.qos2.received":0,"messages.qos0.received":0,"packets.publish.inuse":0,"client.unsubscribe":0,"packets.pubrel.received":0,"client.connack":13,"packets.connack.error":0,"packets.publish.dropped":0,"packets.publish.received":0,"client.subscribe":0,"packets.subscribe.error":0,"packets.suback.sent":0,"packets.pubcomp.missed":0,"messages.qos1.received":0,"delivery.dropped.too_large":0,"packets.pingresp.sent":0,"packets.pubrel.missed":0,"messages.qos0.sent":0,"packets.connect.received":13,"packets.puback.missed":0,"packets.subscribe.received":0,"packets.puback.inuse":0,"client.authenticate":13,"messages.publish":0,"packets.pubrec.inuse":0,"packets.publish.error":0,"messages.delayed":0,"session.discarded":0}}],"code":0}
 ```
@@ -1307,7 +1311,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/metrics"
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/metrics"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/metrics"
 
 {"data":{"bytes.received":0,"client.connected":0,"packets.pingreq.received":0,"messages.delayed":0,"packets.puback.sent":0,"packets.pingresp.sent":0,"packets.publish.auth_error":0,"client.check_acl":0,"delivery.dropped.queue_full":0,"packets.publish.error":0,"packets.pubcomp.received":0,"bytes.sent":0,"packets.pubrec.inuse":0,"packets.pubrec.missed":0,"packets.pubrel.sent":0,"delivery.dropped.too_large":0,"packets.pubcomp.missed":0,"packets.subscribe.error":0,"packets.suback.sent":0,"messages.qos2.sent":0,"messages.qos1.sent":0,"packets.pubrel.missed":0,"messages.publish":0,"messages.forward":0,"packets.auth.received":0,"delivery.dropped":0,"packets.sent":0,"packets.puback.inuse":0,"delivery.dropped.qos0_msg":0,"packets.publish.dropped":0,"packets.disconnect.sent":0,"packets.auth.sent":0,"packets.unsubscribe.received":0,"session.takeovered":0,"messages.delivered":0,"client.auth.anonymous":0,"packets.connack.error":0,"packets.connack.sent":0,"packets.subscribe.auth_error":0,"packets.unsuback.sent":0,"packets.pubcomp.sent":0,"packets.publish.sent":0,"client.connack":0,"packets.publish.received":0,"client.subscribe":0,"session.created":0,"delivery.dropped.expired":0,"client.unsubscribe":0,"packets.received":0,"packets.pubrel.received":0,"packets.unsubscribe.error":0,"messages.qos0.sent":0,"packets.connack.auth_error":0,"session.resumed":0,"delivery.dropped.no_local":0,"packets.puback.missed":0,"packets.pubcomp.inuse":0,"packets.pubrec.sent":0,"messages.dropped.expired":0,"messages.dropped.no_subscribers":0,"session.discarded":0,"messages.sent":0,"messages.received":0,"packets.puback.received":0,"messages.qos0.received":0,"messages.acked":0,"client.connect":0,"packets.disconnect.received":0,"client.disconnected":0,"messages.retained":3,"session.terminated":0,"packets.publish.inuse":0,"packets.pubrec.received":0,"messages.qos2.received":0,"messages.dropped":0,"packets.connect.received":0,"client.authenticate":0,"packets.subscribe.received":0,"messages.qos1.received":0},"code":0}
 ```
@@ -1353,13 +1357,13 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/topic-metrics"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/topic-metrics"
 
 {"data":[],"code":0}
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/topic-metrics" -d '{"topic":"a/b/c"}'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/topic-metrics" -d '{"topic":"a/b/c"}'
 
 {"code":0}
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/topic-metrics"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/topic-metrics"
 
 {"data":[{"topic":"a/b/c","metrics":{"messages.qos2.out.rate":0.0,"messages.qos2.out.count":0,"messages.qos2.in.rate":0.0,"messages.qos2.in.count":0,"messages.qos1.out.rate":0.0,"messages.qos1.out.count":0,"messages.qos1.in.rate":0.0,"messages.qos1.in.count":0,"messages.qos0.out.rate":0.0,"messages.qos0.out.count":0,"messages.qos0.in.rate":0.0,"messages.qos0.in.count":0,"messages.out.rate":0.0,"messages.out.count":0,"messages.in.rate":0.0,"messages.in.count":0,"messages.dropped.rate":0.0,"messages.dropped.count":0}}],"code":0}
 ```
@@ -1402,7 +1406,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/topic-met
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/topic-metrics/a%2Fb%2Fc"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/topic-metrics/a%2Fb%2Fc"
 
 {"data":{"messages.qos2.out.rate":0.0,"messages.qos2.out.count":0,"messages.qos2.in.rate":0.0,"messages.qos2.in.count":0,"messages.qos1.out.rate":0.0,"messages.qos1.out.count":0,"messages.qos1.in.rate":0.0,"messages.qos1.in.count":0,"messages.qos0.out.rate":0.0,"messages.qos0.out.count":0,"messages.qos0.in.rate":0.0,"messages.qos0.in.count":0,"messages.out.rate":0.0,"messages.out.count":0,"messages.in.rate":0.0,"messages.in.count":0,"messages.dropped.rate":0.0,"messages.dropped.count":0},"code":0}
 ```
@@ -1427,7 +1431,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/topic-met
 开启对 `a/b/c` 主题的指标统计
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/topic-metrics" -d '{"topic":"a/b/c"}'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/topic-metrics" -d '{"topic":"a/b/c"}'
 
 {"code":0}
 ```
@@ -1448,7 +1452,7 @@ $ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/topic-me
 关闭对 `a/b/c` 主题的指标统计
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/topic-metrics/a%2Fb%2Fc"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/topic-metrics/a%2Fb%2Fc"
 
 {"code":0}
 ```
@@ -1469,7 +1473,7 @@ $ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/topic-
 关闭所有主题的指标统计
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/topic-metrics"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/topic-metrics"
 
 {"code":0}
 ```
@@ -1517,7 +1521,7 @@ $ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/topic-
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/stats"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/stats"
 
 {"data":[{"stats":{"topics.max":0,"topics.count":0,"subscriptions.shared.max":0,"subscriptions.shared.count":0,"subscriptions.max":0,"subscriptions.count":0,"subscribers.max":0,"subscribers.count":0,"suboptions.max":0,"suboptions.count":0,"sessions.max":0,"sessions.count":0,"routes.max":0,"routes.count":0,"retained.max":3,"retained.count":3,"resources.max":0,"resources.count":0,"connections.max":0,"connections.count":0,"channels.max":0,"channels.count":0},"node":"emqx@127.0.0.1"}],"code":0}
 ```
@@ -1537,7 +1541,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/stats"
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/stats"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/stats"
 
 {"data":{"topics.max":0,"topics.count":0,"subscriptions.shared.max":0,"subscriptions.shared.count":0,"subscriptions.max":0,"subscriptions.count":0,"subscribers.max":0,"subscribers.count":0,"suboptions.max":0,"suboptions.count":0,"sessions.max":0,"sessions.count":0,"routes.max":0,"routes.count":0,"retained.max":3,"retained.count":3,"resources.max":0,"resources.count":0,"connections.max":0,"connections.count":0,"channels.max":0,"channels.count":0},"code":0}
 ```
@@ -1566,7 +1570,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/alarms"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/alarms"
 
 {"data":[{"node":"emqx@127.0.0.1","alarms":[{"name":"high_system_memory_usage","message":"System memory usage is higher than 60%","details":{"high_watermark":60},"deactivate_at":"infinity","activated":true,"activate_at":1597996203658236},{"name":"high_system_memory_usage","message":"System memory usage is higher than 60%","details":{"high_watermark":60},"deactivate_at":1597994359335482,"activated":false,"activate_at":1597993108657522}]}],"code":0}
 ```
@@ -1577,7 +1581,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/alarms"
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/alarms"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/alarms"
 
 {"data":[{"name":"high_system_memory_usage","message":"System memory usage is higher than 60%","details":{"high_watermark":60},"deactivate_at":"infinity","activated":true,"activate_at":1597996203658236},{"name":"high_system_memory_usage","message":"System memory usage is higher than 60%","details":{"high_watermark":60},"deactivate_at":1597994359335482,"activated":false,"activate_at":1597993108657522}],"code":0}
 ```
@@ -1588,7 +1592,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/alarms/activated"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/alarms/activated"
 
 {"data":[{"node":"emqx@127.0.0.1","alarms":[{"name":"high_system_memory_usage","message":"System memory usage is higher than 60%","details":{"high_watermark":60},"deactivate_at":"infinity","activated":true,"activate_at":1597996203658236}]}],"code":0}
 ```
@@ -1599,7 +1603,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/alarms/ac
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/alarms/activated"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/alarms/activated"
 
 {"data":[{"name":"high_system_memory_usage","message":"System memory usage is higher than 60%","details":{"high_watermark":60},"deactivate_at":"infinity","activated":true,"activate_at":1597996203658236}],"code":0}
 ```
@@ -1610,7 +1614,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/alarms/deactivated"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/alarms/deactivated"
 
 {"data":[{"node":"emqx@127.0.0.1","alarms":[{"name":"high_system_memory_usage","message":"System memory usage is higher than 60%","details":{"high_watermark":60},"deactivate_at":1597994359335482,"activated":false,"activate_at":1597993108657522}]}],"code":0}
 ```
@@ -1621,7 +1625,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/alarms/de
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/alarms/deactivated"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/alarms/deactivated"
 
 {"data":[{"name":"high_system_memory_usage","message":"System memory usage is higher than 60%","details":{"high_watermark":60},"deactivate_at":1597994359335482,"activated":false,"activate_at":1597993108657522}],"code":0}
 ```
@@ -1645,7 +1649,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emq
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -vX POST "http://localhost:8081/api/v4/alarms/deactivated" -d '{"node":"emqx@127.0.0.1","name":"high_system_memory_usage"}'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -vX POST "http://localhost:8081/api/v4/alarms/deactivated" -d '{"node":"emqx@127.0.0.1","name":"high_system_memory_usage"}'
 
 {"code":0}
 ```
@@ -1664,7 +1668,7 @@ $ curl -i --basic -u admin:public -vX POST "http://localhost:8081/api/v4/alarms/
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/alarms/deactivated"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/alarms/deactivated"
 
 {"code":0}
 ```
@@ -1683,7 +1687,7 @@ $ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/alarms
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/alarms/deactivated"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/alarms/deactivated"
 
 {"code":0}
 ```
@@ -1707,7 +1711,7 @@ $ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/nodes/
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/acl-cache"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/acl-cache"
 
 {"code":0}
 ```
@@ -1729,7 +1733,7 @@ $ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/acl-ca
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/node/emqx@127.0.0.1/acl-cache"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/node/emqx@127.0.0.1/acl-cache"
 
 {"code":0}
 ```
@@ -1755,7 +1759,7 @@ $ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/node/e
 获取黑名单列表:
 
 ```bash
-$ curl -i --basic -u admin:public -vX GET "http://localhost:8081/api/v4/banned"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -vX GET "http://localhost:8081/api/v4/banned"
 
 {"meta":{"page":1,"limit":10000,"count":1},"data":[{"who":"example","until":1582265833,"reason":"undefined","by":"user","at":1582265533,"as":"clientid"}],"code":0}
 ```
@@ -1786,7 +1790,7 @@ $ curl -i --basic -u admin:public -vX GET "http://localhost:8081/api/v4/banned"
 将 client 添加到黑名单:
 
 ```bash
-$ curl -i --basic -u admin:public -vX POST "http://localhost:8081/api/v4/banned" -d '{"who":"example","as":"clientid","reason":"example"}'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -vX POST "http://localhost:8081/api/v4/banned" -d '{"who":"example","as":"clientid","reason":"example"}'
 
 {"data":{"who":"example","as":"clientid"},"code":0}
 ```
@@ -1808,13 +1812,14 @@ $ curl -i --basic -u admin:public -vX POST "http://localhost:8081/api/v4/banned"
 将 client 从黑名单中移除:
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/banned/clientid/example"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/banned/clientid/example"
 
 {"code":0}
 ```
 
 ## 数据导入导出
-数据导入导出。
+
+以下示例适用于 EMQX 企业版 e4.4.39。运行前，请将 Shell 变量 `DASHBOARD_TOKEN` 设为具有相应备份权限的 Dashboard 用户的有效会话令牌。如果登录流程要求 MFA，请先完成验证，使用验证成功后返回的会话令牌。如果账户的 MFA 策略允许 HTTP Basic 认证，也可将示例中的 `-H "Authorization: Bearer $DASHBOARD_TOKEN"` 替换为 `--user "$DASHBOARD_USERNAME"`，将变量设为 Dashboard 用户名，并在 `curl` 提示时输入密码。
 
 ### GET /api/v4/data/export
 获取当前的导出文件信息列表，包括文件名、大小和创建时间。
@@ -1826,19 +1831,20 @@ $ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/banned
 | Name               | Type             | Description |
 | ------------------ | ---------------- | ----------- |
 | code               | Integer          | 0 |
-| data               | Array of Objects | 所有路由信息 |
+| data               | Array of Objects | 导出文件列表 |
 | data[0].filename   | String           | 文件名 |
-| data[0].created_at | String           | "YYYY-MM-DD HH-mm-SS" 格式的文件创建时间 |
-| data[0].size       | String           | 文件大小，单位：字节 |
+| data[0].created_at | String           | RFC 3339 格式的文件创建时间 |
+| data[0].size       | Integer          | 文件大小，单位：字节 |
+| data[0].node       | String           | 存储文件的节点 |
 
 **Examples:**
 
 列出当前的导出文件信息列表:
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/data/export"
+$ curl -i -H "Authorization: Bearer $DASHBOARD_TOKEN" -X GET "http://localhost:18083/api/v4/data/export"
 
-{"data":[{"size":350,"filename":"emqx-export-2020-5-15-18-6-29.json","created_at":"2020-5-15 18:6:29"},{"size":388,"filename":"emqx-export-2020-5-15-17-39-0.json","created_at":"2020-5-15 17:39:0"}],"code":0}
+{"code":0,"data":[{"size":350,"filename":"emqx-export-2020-05-15-18-06-29.json","created_at":"2020-05-15T18:06:29+00:00","node":"emqx@127.0.0.1"},{"size":388,"filename":"emqx-export-2020-05-15-17-39-00.json","created_at":"2020-05-15T17:39:00+00:00","node":"emqx@127.0.0.1"}]}
 ```
 
 ### POST /api/v4/data/export
@@ -1853,17 +1859,24 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/data/expo
 | code            | Integer | 0 |
 | data            | Object  | 文件信息 |
 | data.filename   | String  | 文件名 |
-| data.created_at | String  | "YYYY-MM-DD HH-mm-SS" 格式的文件创建时间 |
-| data.size       | String  | 文件大小，单位：字节 |
+| data.created_at | String  | RFC 3339 格式的文件创建时间 |
+| data.size       | Integer | 文件大小，单位：字节 |
+| data.node       | String  | 存储文件的节点 |
 
 **Examples:**
 
 导出文件：
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/data/export"
+$ curl -i -H "Authorization: Bearer $DASHBOARD_TOKEN" -X POST "http://localhost:18083/api/v4/data/export"
 
-{"data":{"size":350,"filename":"emqx-export-2020-5-18-17-17-44.json","created_at":"2020-5-18 17:17:44"},"code":0}
+{"code":0,"data":{"size":350,"filename":"emqx-export-2020-05-18-17-17-44.json","created_at":"2020-05-18T17:17:44+00:00","node":"emqx@127.0.0.1"}}
+```
+
+运行下方的导入、下载或删除示例前，将 `BACKUP_FILENAME` 设为导出响应中实际返回的 `data.filename`，或文件列表中的对应 `filename`。以下示例使用 `jq` 构造 JSON 请求体和编码路径参数。下载和删除前，先生成 URL 编码后的文件名：
+
+```bash
+BACKUP_FILENAME_URI=$(jq -nr --arg filename "$BACKUP_FILENAME" '$filename | @uri')
 ```
 
 ### POST /api/v4/data/import
@@ -1889,7 +1902,9 @@ $ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/data/exp
 从指定文件导入数据：
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/data/import" -d '{"filename":"emqx-export-2020-5-18-17-17-44.json"}'
+$ jq -n --arg filename "$BACKUP_FILENAME" '{filename: $filename}' | \
+  curl -i -H "Authorization: Bearer $DASHBOARD_TOKEN" -H "Content-Type: application/json" \
+    -X POST "http://localhost:18083/api/v4/data/import" --data-binary @-
 
 {"code":0}
 ```
@@ -1897,13 +1912,11 @@ $ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/data/imp
 ### GET /api/v4/data/file/{filename}
 下载数据文件。
 
-**Path Parameters:** 无
-
-**Parameters (json):**
+**Path Parameters:**
 
 | Name     | Type   | Required | Default | Description |
 | -------- | ------ | -------- | --------| ----------- |
-| filename | String | Required |         | 导入的文件名  |
+| filename | String | Required |         | 要下载的文件名 |
 
 **Success Response Body (JSON):**
 
@@ -1914,12 +1927,12 @@ $ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/data/imp
 
 **Examples:**
 
-下载指定的数据文件：
+下载指定的数据文件。以下响应中的 `file` 内容已简化：
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/data/file/emqx-export-2020-5-18-17-17-44.json"
+$ curl -i -H "Authorization: Bearer $DASHBOARD_TOKEN" -X GET "http://localhost:18083/api/v4/data/file/$BACKUP_FILENAME_URI"
 
-{"filename":"/Users/zhouzibo/emqx-rel/_build/emqx/rel/emqx/data/emqx-export-2020-5-18-17-17-44.json","file":"{\"version\":\"dev\",\"users\":[{\"username\":\"admin\",\"tags\":\"administrator\",\"password\":\"oKQPB1hbigv6+2ntALELNOb1fF0=\"}],\"schemas\":[],\"rules\":[],\"resources\":[],\"date\":\"2020-05-18 17:17:44\",\"blacklist\":[],\"auth_mnesia\":[],\"apps\":[{\"status\":true,\"secret\":\"public\",\"name\":\"Default\",\"id\":\"admin\",\"expired\":\"undefined\",\"desc\":\"Application user\"}],\"acl_mnesia\":[]}"}
+{"filename":"emqx-export-2020-05-18-17-17-44.json","file":"{\"version\":\"4.4\",\"rules\":[]}"}
 ```
 
 ### POST /api/v4/data/file
@@ -1939,28 +1952,30 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/data/file
 | Name    | Type      | Description                                  |
 | ------- | --------- | -------------------------------------------- |
 | code    | Integer   | 0 |
-| message | String    | 仅在发生错误时返回，用于提供更详细的错误信息 |
+| data    | Object    | 上传结果 |
+| data.node | String  | 存储上传文件的节点 |
 
 **Examples:**
 
-上传指定的数据文件：
+将 `LOCAL_BACKUP_PATH` 设为要上传的本地 JSON 备份文件路径。以下命令使用该文件的文件名，并将文件内容作为字符串传入 `file` 字段：
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/data/file" -d '{"filename":"emqx-export-2020-5-18-17-17-44.json","file":"{\"version\":\"dev\",\"users\":[{\"username\":\"admin\",\"tags\":\"administrator\",\"password\":\"oKQPB1hbigv6+2ntALELNOb1fF0=\"}],\"schemas\":[],\"rules\":[],\"resources\":[],\"date\":\"2020-05-18 17:17:44\",\"blacklist\":[],\"auth_mnesia\":[],\"apps\":[{\"status\":true,\"secret\":\"public\",\"name\":\"Default\",\"id\":\"admin\",\"expired\":\"undefined\",\"desc\":\"Application user\"}],\"acl_mnesia\":[]}"}'
+$ jq -n --arg filename "${LOCAL_BACKUP_PATH##*/}" --rawfile file "$LOCAL_BACKUP_PATH" \
+    '{filename: $filename, file: $file}' | \
+  curl -i -H "Authorization: Bearer $DASHBOARD_TOKEN" -H "Content-Type: application/json" \
+    -X POST "http://localhost:18083/api/v4/data/file" --data-binary @-
 
-{"code":0}
+{"code":0,"data":{"node":"emqx@127.0.0.1"}}
 ```
 
 ### DELETE /api/v4/data/file/{filename}
 远程删除数据文件。
 
-**Path Parameters:** 无
-
-**Parameters (json):**
+**Path Parameters:**
 
 | Name     | Type   | Required | Default | Description |
 | -------- | ------ | -------- | --------| ----------- |
-| filename | String | Required |         | 文件名  |
+| filename | String | Required |         | 要删除的文件名 |
 
 **Success Response Body (JSON):**
 
@@ -1974,7 +1989,7 @@ $ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/data/fil
 删除指定的数据文件：
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/data/file/emqx-export-2020-5-18-17-17-44.json"
+$ curl -i -H "Authorization: Bearer $DASHBOARD_TOKEN" -X DELETE "http://localhost:18083/api/v4/data/file/$BACKUP_FILENAME_URI"
 
 {"code":0}
 ```
@@ -2136,7 +2151,7 @@ $ curl -XPOST -d '{
       }
   }],
   "description": "test-rule"
-}' --basic -u admin:public 'http://localhost:8081/api/v4/rules'
+}' --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/rules'
 
 {"data":{"rawsql":"select * from \"t/a\"","metrics":[{"speed_max":0,"speed_last5m":0.0,"speed":0.0,"node":"emqx@127.0.0.1","matched":0}],"id":"rule:7fdb2c9e","for":["t/a"],"enabled":true,"description":"test-rule","actions":[{"params":{"a":1},"name":"inspect","metrics":[{"success":0,"node":"emqx@127.0.0.1","failed":0}],"id":"inspect_1582434715354188116"}]},"code":0}
 ```
@@ -2144,7 +2159,7 @@ $ curl -XPOST -d '{
 使用规则 ID 获取刚才创建的规则详情:
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e'
 
 {"data":{"rawsql":"select * from \"t/a\"","metrics":[{"speed_max":0,"speed_last5m":0.0,"speed":0.0,"node":"emqx@127.0.0.1","matched":0}],"id":"rule:7fdb2c9e","for":["t/a"],"enabled":true,"description":"test-rule","actions":[{"params":{"a":1},"name":"inspect","metrics":[{"success":0,"node":"emqx@127.0.0.1","failed":0}],"id":"inspect_1582434715354188116"}]},"code":0}
 ```
@@ -2152,7 +2167,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e
 获取所有的规则，注意返回值里的 data 是个规则对象的数组:
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/rules'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/rules'
 
 {"data":[{"rawsql":"select * from \"t/a\"","metrics":[{"speed_max":0,"speed_last5m":0.0,"speed":0.0,"node":"emqx@127.0.0.1","matched":0}],"id":"rule:7fdb2c9e","for":["t/a"],"enabled":true,"description":"test-rule","actions":[{"params":{"a":1},"name":"inspect","metrics":[{"success":0,"node":"emqx@127.0.0.1","failed":0}],"id":"inspect_1582434715354188116"}]}],"code":0}
 ```
@@ -2160,7 +2175,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/rules'
 更新一下规则的 SQL 语句，改为 `select * from "t/b"`:
 
 ```bash
-$ curl -XPUT --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e' -d '{"rawsql":"select * from \"t/b\""}'
+$ curl -XPUT --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e' -d '{"rawsql":"select * from \"t/b\""}'
 
 {"data":{"rawsql":"select * from \"t/b\"","metrics":[{"speed_max":0,"speed_last5m":0.0,"speed":0.0,"node":"emqx@127.0.0.1","matched":0}],"id":"rule:7fdb2c9e","for":["t/a"],"enabled":true,"description":"test-rule","actions":[{"params":{"a":1},"name":"inspect","metrics":[{"success":0,"node":"emqx@127.0.0.1","failed":0}],"id":"inspect_1582434715354188116"}]},"code":0}
 ```
@@ -2168,7 +2183,7 @@ $ curl -XPUT --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7f
 停用规则 (disable):
 
 ```bash
-$ curl -XPUT --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e' -d '{"enabled": false}'
+$ curl -XPUT --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e' -d '{"enabled": false}'
 
 {"data":{"rawsql":"select * from \"t/b\"","metrics":[{"speed_max":0,"speed_last5m":0.0,"speed":0.0,"node":"emqx@127.0.0.1","matched":0}],"id":"rule:7fdb2c9e","for":["t/a"],"enabled":false,"description":"test-rule","actions":[{"params":{"a":1},"name":"inspect","metrics":[{"success":0,"node":"emqx@127.0.0.1","failed":0}],"id":"inspect_1582434715354188116"}]},"code":0}
 ```
@@ -2176,7 +2191,7 @@ $ curl -XPUT --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7f
 删除规则:
 
 ```bash
-$ curl -XDELETE --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e'
+$ curl -XDELETE --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e'
 
 {"code":0}
 ```
@@ -2210,7 +2225,7 @@ $ curl -XDELETE --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule
 查询 inspect 动作的详情：
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/actions/inspect'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/actions/inspect'
 
 {"data":{"types":[],"title":{"zh":"检查 (调试)","en":"Inspect (debug)"},"params":{},"name":"inspect","for":"$any","description":{"zh":"检查动作参数 (用以调试)","en":"Inspect the details of action params for debug purpose"},"app":"emqx_rule_engine"},"code":0}
 ```
@@ -2218,7 +2233,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/actions/inspect'
 查询当前所有的动作：
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/actions'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/actions'
 
 {"data":[{"types":[],"title":{"zh":"空动作 (调试)","en":"Do Nothing (debug)"},"params":{},"name":"do_nothing","for":"$any","description":{"zh":"此动作什么都不做，并且不会失败 (用以调试)","en":"This action does nothing and never fails. It's for debug purpose"},"app":"emqx_rule_engine"}, ...],"code":0}
 ```
@@ -2251,7 +2266,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/actions'
 查询 web_hook 资源类型的详细信息：
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/resource_types/web_hook'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/resource_types/web_hook'
 
 {"data":{"title":{"zh":"WebHook","en":"WebHook"},"provider":"emqx_web_hook","params":{"url":{"type":"string","title":{"zh":"请求 URL","en":"Request URL"},"required":true,"format":"url","description":{"zh":"请求 URL","en":"Request URL"}},"method":{"type":"string","title":{"zh":"请求方法","en":"Request Method"},"enum":["PUT","POST"],"description":{"zh":"请求方法","en":"Request Method"},"default":"POST"},"headers":{"type":"object","title":{"zh":"请求头","en":"Request Header"},"schema":{},"description":{"zh":"请求头","en":"Request Header"},"default":{}}},"name":"web_hook","description":{"zh":"WebHook","en":"WebHook"}},"code":0}
 ```
@@ -2259,7 +2274,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/resource_types/web_
 查询当前所有的资源类型：
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/resource_types'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/resource_types'
 
 {"data":[{"title":{"zh":"WebHook","en":"WebHook"},"provider":"emqx_web_hook","params":{"url":{"type":"string","title":{"zh":"请求 URL","en":"Request URL"},"required":true,"format":"url","description":{"zh":"请求 URL","en":"Request URL"}},"method":{"type":"string","title":{"zh":"请求方法","en":"Request Method"},"enum":["PUT","POST"],"description":{"zh":"请求方法","en":"Request Method"},"default":"POST"},"headers":{"type":"object","title":{"zh":"请求头","en":"Request Header"},"schema":{},"description":{"zh":"请求头","en":"Request Header"},"default":{}}},"name":"web_hook","description":{"zh":"WebHook","en":"WebHook"}}, ...],"code":0}
 ```
@@ -2349,7 +2364,7 @@ $ curl -XPOST -d '{
       "method": "POST"
   },
   "description": "web hook resource-1"
-}' --basic -u admin:public 'http://localhost:8081/api/v4/resources'
+}' --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/resources'
 
 {"data":{"type":"web_hook","id":"resource:b12d3e44","description":"web hook resource-1","config":{"url":"http://127.0.0.1:9910","method":"POST","headers":{"token":"axfw34y235wrq234t4ersgw4t"}}},"code":0}
 ```
@@ -2357,7 +2372,7 @@ $ curl -XPOST -d '{
 使用资源 ID 查询刚创建的资源：
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/resources/resource:b12d3e44'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/resources/resource:b12d3e44'
 
 {"data":{"type":"web_hook","status":[{"node":"emqx@127.0.0.1","is_alive":false}],"id":"resource:b12d3e44","description":"web hook resource-1","config":{"url":"http://127.0.0.1:9910","method":"POST","headers":{"token":"axfw34y235wrq234t4ersgw4t"}}},"code":0}
 ```
@@ -2365,7 +2380,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/resources/resource:
 查询当前已创建的所有的资源：
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/resources'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/resources'
 
 {"data":[{"type":"web_hook","id":"resource:b12d3e44","description":"web hook resource-1","config":{"url":"http://127.0.0.1:9910","method":"POST","headers":{"token":"axfw34y235wrq234t4ersgw4t"}}}],"code":0}
 ```
@@ -2373,7 +2388,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/resources'
 删除资源:
 
 ```bash
-$ curl -XDELETE --basic -u admin:public 'http://localhost:8081/api/v4/resources/resource:b12d3e44'
+$ curl -XDELETE --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/resources/resource:b12d3e44'
 
 {"code":0}
 ```
@@ -2407,7 +2422,7 @@ $ curl -XDELETE --basic -u admin:public 'http://localhost:8081/api/v4/resources/
 启用数据遥测功能：
 
 ```bash
-$ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/telemetry/status" -d '{"enabled":true}'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X PUT "http://localhost:8081/api/v4/telemetry/status" -d '{"enabled":true}'
 
 {"code":0}
 ```
@@ -2430,7 +2445,7 @@ $ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/telemetry
 查询数据遥测功能是否启用:
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/telemetry/status"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/telemetry/status"
 
 {"data":{"enabled":true},"code":0}
 ```
@@ -2467,7 +2482,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/telemetry
 获取数据遥测功能上报的数据内容:
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/telemetry/data"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/telemetry/data"
 
 {"data":{"uuid":"856916F6-ECC1-11EA-87C9-F9385C1F4A9C","up_time":553357,"otp_version":"22","os_version":"10.13.6","os_name":"Mac OS X","num_clients":0,"nodes_uuid":[],"messages_sent":0,"messages_received":0,"license":{"edition":"community"},"emqx_version":"dev-v4.2-rc.3","active_plugins":["emqx_telemetry","emqx_rule_engine","emqx_retainer","emqx_recon","emqx_management","emqx_dashboard"],"active_modules":["emqx_mod_presence","emqx_mod_rewrite","emqx_mod_acl_internal"]},"code":0}
 ```
@@ -2499,7 +2514,7 @@ EMQX 软件许可管理。
 上传一个许可证文件。
 
 ```sh
-$ curl -XPOST --basic -u admin:public -d @<(jq -sR '{license: .}' < path/to/new.license) 'http://localhost:8081/api/v4/license/upload'
+$ curl -XPOST --basic -u "$APP_ID:$APP_SECRET" -d @<(jq -sR '{license: .}' < path/to/new.license) 'http://localhost:8081/api/v4/license/upload'
 
 {"code":0}
 ```

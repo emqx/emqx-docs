@@ -1,5 +1,141 @@
 # Releases
 
+## e4.4.39
+
+*Release Date: 2026-11-30*
+
+### Packaging changes
+
+- Stopped publishing DEB and ZIP packages for Ubuntu 18.04 on amd64 and arm64.
+
+- Switched the signed macOS ZIP build to macOS 15. Moving to this package from an earlier release requires a cold upgrade.
+
+### Enhancements
+
+- Added a per-node rate limit for new Tracer module cluster traces to protect nodes from excessive logging. Set `max_log_rate` when creating the trace in the Dashboard or through the REST API. The default is 2,000 matching events per second per node. When a node exceeds the limit or encounters a capture error, it stops the trace on that node. For rate-limited cluster traces, view each node's status, stop reason, rates, and event counts in the Dashboard or through `GET /api/v4/trace/:name/statistics`. The rate limit and statistics do not apply to local traces started with `emqx_ctl trace start`.
+
+  Create cluster traces after upgrading all cluster nodes and bringing them online. Re-create traces created before the upgrade to apply the limit and get the new counters. Re-create a rate-limited trace if a failure, restart, or Tracer module change interrupts it. Some queued events may be lost when capture stops.
+
+- `GET /api/v4/trace` now shows each trace's rate limit, whether it was created before the upgrade, and whether each node is capturing logs.
+
+- Log tracing now captures matching events at `debug` without raising the global log level.
+
+- Limited `line_max_size` for trace logs to 40–8,192 characters. Existing values of 0 or above 8,192 are treated as 8,192.
+
+- Reduced the volume of MQTT debug logs. By default, they show how many bytes were sent and received and log CONNECT packets processed successfully. To log packet contents for clients in an active ClientID trace, enable `packet_log` in the Tracer module. To enable packet logging for the whole node, set `log.force_packet_log = on` or run `emqx ctl log force-packet-log on`.
+
+- Limited payloads in parsed packet and message delivery logs to 1,024 bytes by default. Printable payloads are shown as text, and truncated logs show the original size. Set `log.payload_limit` or run `emqx ctl log payload-limit <Limit|unlimited>` to adjust the limit. Raw receive logs bypass this payload limit. For those logs, `log.chars_limit` applies to regular text logs and `line_max_size` applies to trace files. Changes made with `force-packet-log` or `payload-limit` last until the node restarts.
+
+- Improved audit records for failed management API operations and added auditing for backup downloads via `GET /api/v4/data/file/:filename`. Auditing now redacts more sensitive fields, limits the size of recorded request parameters, and omits backup request bodies.
+
+- Audit records now distinguish authentication steps and failure reasons, and identify the connection peer separately from unverified forwarded addresses. The audit history API can return these details and the event time in `extra` for records created after the upgrade.
+
+- Separated high-frequency events and authentication samples and summaries from ordinary audit history. Completed standalone logins still use ordinary audit history. Under `data/audit/`, collect `audit.log` and the following files, including their rotated copies. The `ignore_high_frequency_events` setting no longer applies.
+
+  - `audit_hf.log` records HTTP MQTT publish, subscribe, and unsubscribe operations, including batch requests.
+  - `audit_hf_critical.log` records client kickouts and has its own capacity and rotation.
+  - `audit_auth.log` records samples and summaries of HTTP authentication failures and intermediate MFA steps.
+
+- Bounded audit queues to limit the impact of traffic spikes on the broker. On each node, ordinary high-frequency events use a token bucket that refills at 200 tokens per second and holds up to 200 tokens. Each event consumes one token. Each node samples up to 20 authentication events in a rolling 60-second window, with separate quotas by event type. Overload or output failures can cause records to be lost. Use `emqx ctl audit_status` to check queue usage and output failures. Use `emqx ctl audit_export_stats` to export counts of ordinary and high-frequency operations that reached the statistics stage. These counts exclude authentication activity and do not indicate how many records were persisted.
+
+- Fresh installations no longer create the default management API key (AppID `admin`, Secret `public`). Create keys in the Dashboard, with `emqx ctl mgmt insert`, or through `management.bootstrap_apps_file`. The bootstrap file is reapplied at startup and grants full API access to its entries, including when it overwrites an existing AppID. The Helm chart also drops the default credentials and Basic Auth for Prometheus scraping.
+
+  To remove the old default key after an upgrade, delete it and remove `management.default_application.id` and `management.default_application.secret` from all configuration sources. If the bootstrap file configured by `management.bootstrap_apps_file` contains the same AppID, remove that entry too so startup does not recreate the key.
+
+- The API key lookup endpoint no longer returns secrets. Save the Secret the Dashboard shows at creation, and update clients that rely on the lookup endpoint for it. Local `emqx ctl mgmt` output and backups still contain secrets.
+
+- Added `emqx ctl admins mfa <Username> enable [totp]` to require TOTP setup at the user's next login, and `emqx ctl admins mfa <Username> disable` to clear the secret and remove the requirement. These commands take precedence over the SAML SSO backend's `force_mfa` setting for that user.
+
+- Reduced the work required to handle MQTT subscribe requests and unsubscribes from filters that still have local subscribers.
+
+### Bug Fixes
+
+- Upgraded Erlang/OTP to 24.3.4.17-3 to fix a runtime crash when decoding a malformed reference (CVE-2026-116293). Restart EMQX to apply the runtime fix.
+
+- Fixed a case where a Dashboard MFA token issued for one login step could be used at another step. The API now checks that the token matches the requested step.
+
+- Fixed MQTT TCP/TLS listeners charging `max_conn_rate` for connections that were already closed when accepted or that the peer closed during setup, such as during a TLS handshake. The fix takes effect on hot upgrade.
+
+- Fixed password validation errors that could let a client connect anonymously. The Redis, MySQL, PostgreSQL, and MongoDB authentication backends now reject connections without a password when a matching user record exists.
+
+- Added ACL checks for MQTT-SN Will messages and for automatic publishes and downlink subscriptions from the JT/T 808, GB/T 32960, OCPP, TCP, and LwM2M gateways. These operations use the connected client's ACL even when `zone.external.enable_acl` is disabled. Check gateway topic permissions before upgrading and reconnect affected clients to apply the checks to existing downlink subscriptions.
+
+- Fixed the Enterprise LwM2M module subscribing to the wrong downlink topic. It now uses the configured `command_topic` when devices register. Already registered devices with a downlink subscription need to reconnect after a hot upgrade.
+
+- Fixed delivery failures when the last regular subscriber to a filter unsubscribed while a new client subscribed to that filter, or when an unsubscribe overlapped with rebuilding the wildcard routing index.
+
+- Fixed regular routes remaining after their last subscriber was gone. This could happen if a client disconnected during unsubscribe or if a persistent session moved to another node after switching from a regular to a shared subscription for the same filter.
+
+  After upgrading all nodes, create and remove a regular subscription to the affected filter on the node with the stale route. If the route still exists and the filter has no regular subscribers, restart that node.
+
+- Fixed shared messages being sent to subscribers whose connections had closed without unsubscribing. Stale entries left by older versions are cleaned up when the node holding them restarts or when the former subscriber's node leaves the cluster.
+
+- Fixed QoS 1 and 2 deliveries stalling when a shared subscriber reached its client tag quota and `broker.shared_dispatch_ack_enabled` was enabled. The broker keeps the throttled client connected and tries another eligible subscriber. If none are left, it drops the message. A dispatching node on e4.4.38 may still make an extra attempt during a rolling upgrade.
+
+- Fixed delayed messages missing matching wildcard subscriptions. The fix applies to messages scheduled after the upgrade.
+
+- Fixed delayed-message wait time being included in message expiry and in slow-subscription latency for the `whole` and `internal` modes. These calculations now start when the delayed message is released for publication. The `response` mode still measures from the start of delivery.
+
+- Fixed buffered messages getting stuck when a new connection closed before finishing an MQTT session takeover. The original connection now resumes delivery, and only the connection that requested the takeover can complete it.
+
+- Fixed session state being lost during some MQTT session takeovers. Upgraded nodes preserve the full session state when taking over within a node or between upgraded nodes. Takeovers involving an older node use the protocol supported by that node.
+
+- Fixed a temporary node outage causing its routing, shared subscription, and client registration data to be discarded. Online nodes now keep this data, and shared dispatch skips subscribers on the disconnected node. If the node leaves the cluster, upgraded nodes that saw it go offline clean up their local copies after the grace period, once all running members support cleanup.
+
+- Fixed conflicting cluster operations trying to change membership at the same time. A manual join can now be rejected while an automatic join is in progress. Automatic removal also rechecks membership to avoid removing a node that has already rejoined.
+
+- Fixed stale routes remaining after a node restart. The restarting node withdraws its old routes and rebuilds the wildcard routing index before accepting MQTT connections. This can take longer for large route tables.
+
+  For a rolling restart from e4.4.38, hot-upgrade the other nodes first. If any still run e4.4.38, keep the restarting node stopped until you verify that each old node has processed the removal of its routes.
+
+- Fixed stale client registrations being kept when looking up a Client ID registered by multiple connections. The lookup now removes entries for connections confirmed to be gone.
+
+- Fixed cluster autoheal losing partition reports when the leader was temporarily unavailable or a recovery was already in progress. Nodes retry partition confirmation every three seconds while the leader is unavailable and report to the current leader. Reports received during recovery are kept for a follow-up check. If recovery fails with reports pending, the coordinator logs the affected nodes and the failure.
+
+- Fixed autoheal retrying against outdated partition information after a conflicting cluster operation. It now checks the current partition and skips nodes that have already recovered.
+
+- Fixed startup leaving listeners open when another listener failed to start. EMQX closes listeners opened by the failed startup attempt so that it can start cleanly after the cause is resolved.
+
+- Improved autoheal recovery when an MQTT listener fails to start. Autoheal retries startup once. If the retry fails, the node attempts to stop MQTT service and its local cluster database, and logs the result as `autoheal_listener_start_failed`.
+
+  If both peers in a three-node cluster reported a partition, the coordinator can still recover the other peer once connectivity returns. Before starting the stopped node, fix the listener problem, confirm recovery is complete, and verify MQTT delivery in both directions between the recovered nodes.
+
+- Fixed cluster client and subscription lists failing when a node could not answer the query. `GET /api/v4/clients/` queries, and `GET /api/v4/subscriptions/` queries without an exact `topic` filter, now skip failed nodes. `meta.count` may reflect only responding nodes and is `-1` when a required count fails or the query uses filters. `meta.hasnext` is based on the available results.
+
+- Fixed node lists and node details failing when a peer's details were temporarily unavailable. `GET /api/v4/nodes/` and `GET /api/v4/nodes/:node` can now report that peer's `node_status` as `Unknown`. During a rolling upgrade, client, subscription, and node queries handled by e4.4.38 can still fail with HTTP 500.
+
+- Fixed API key create and update requests with invalid permissions or fallback settings closing the HTTP connection without an error response. They now return HTTP 400 with a JSON `message` field, and the client can reuse the connection.
+
+- Fixed requests to restart HTTP listeners cluster-wide closing the connection without an error response. These unsupported requests now return HTTP 403 with a JSON `message` field, and the client can reuse the connection.
+
+- Fixed some concurrent `POST /api/v4/mqtt/publish_batch` requests losing their HTTP response when audit logging was enabled and a client immediately reused a keep-alive connection.
+
+- Fixed frequent or concurrent queries inflating CPU usage readings. Prometheus metrics `emqx_vm_cpu_use` and `emqx_vm_cpu_idle` use the latest one-second sample and report 0 when sampling is unavailable. CPU alarms use the average across the configured check interval and continue checking after a zero reading.
+
+- Fixed truncated metric names in `emqx ctl broker metrics` and `emqx ctl broker stats`, including `delivery.dropped.quota_exceeded`.
+
+- Fixed counting rejected asynchronous forwards as successful. `messages.forward` now counts messages accepted by the local transport, and the new `messages.forward.failed` counter counts rejected handoffs. Prometheus exposes it as `emqx_messages_forward_failed`. Acceptance is measured on the sending node before remote delivery.
+
+- Fixed enabled rules staying inactive after a restart or network partition left their actions uninitialized. A matching message now triggers initialization and background retries if needed. Rules resume processing new messages when their dependencies recover. Messages dropped during the outage are not replayed.
+
+- Fixed resource restarts leaving dependent rules inactive when they used the resource only in a fallback action.
+
+- Fixed automatic recovery overwriting rule changes, bringing back deleted or disabled rules, or leaving stale actions when rule changes or resource starts ran concurrently. Conflicts return a retryable error with `code` 503 in the v4 API body. Cleanup failures also return an error. For conflicting rule creates or updates, `emqx ctl rules` exits with a non-zero status. Full protection takes effect after all cluster nodes are upgraded.
+
+- Fixed invalid SQL in a rule update stopping the original rule. The update is rejected and the existing rule and its actions continue running.
+
+- If rule deletion times out, the API now returns HTTP 500 and reports that the result is unconfirmed. Check the rule status before retrying, as deletion may still finish in the background.
+
+- Fixed backup imports reporting success when a rule could not be created. The import now stops and identifies the failed rule. You can retry the same backup for rules that the system disabled because their actions failed to initialize.
+
+- Fixed active MQTT publishes being interrupted during a hot upgrade. Existing connections can finish their publishes while routing is updated and old rule retries are stopped.
+
+- Hot upgrades now carry over pending rule and resource recovery. The upgraded node resumes the retries with the new recovery logic.
+
+- Fixed existing rules temporarily failing to match messages during hot upgrades from versions that predate the rule cache. Rules continue matching while the cache initializes.
+
+- Fixed a failed post-upgrade step blocking subsequent steps. For example, if refreshing the rule cache fails, the node can still restore auditing, tracing, connection rate limiting, CPU monitoring, and cluster routing.
+
 ## e4.4.38
 
 *Release Date: 2026-09-01*

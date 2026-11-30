@@ -204,7 +204,9 @@ $ emqx_ctl log handlers set-level file debug
 
 ## Log trace
 
-EMQX Broker supports filtering logs for ClientID or Topic and outputting to files. Before using the log tracing function, the primary log level must be set to debug:
+EMQX can filter logs by ClientID or topic and write the matching events to a file. Starting with EMQX Enterprise e4.4.39, `emqx_ctl trace start` can capture matching `debug` events without changing the primary log level. See [Trace](../modules/tracer.md) for the Tracer module and its per-node rate limit.
+
+Before e4.4.39, run the following command before starting a `debug` trace:
 
 ```bash
 $ emqx_ctl log primary-level debug
@@ -213,9 +215,6 @@ $ emqx_ctl log primary-level debug
 Enable ClientID log tracing, and output all logs with ClientID 'my_client' to log/my_client.log:
 
 ```bash
-$ emqx_ctl log primary-level debug
-debug
-
 $ emqx_ctl trace start client my_client log/my_client.log
 trace clientid my_client successfully
 ```
@@ -223,9 +222,6 @@ trace clientid my_client successfully
 Enable the topic log tracing, and output the message publishing log whose topic can match 't/#' to log/topic_t.log:
 
 ```bash
-$ emqx_ctl log primary-level debug
-debug
-
 $ emqx_ctl trace start topic 't/#' log/topic_t.log
 trace topic t/# successfully
 ```
@@ -236,15 +232,9 @@ Even if `log.level` is set to error in `emqx.conf`,  debug level information of 
 
 ### The principle of log tracing
 
-The principle of log tracing is to install a new log handler for emqx and set the filter conditions of the handler. In the [Log Levels and log handlers](#log-level-and-log-handlers) section, we discussed the details of log handlers.
+EMQX installs a log handler with filter conditions for each CLI trace. See [Log Levels and log handlers](#log-level-and-log-handlers) for details about log handlers.
 
-For example, use the following command to enable client log tracing:
-
-```bash
-$ emqx_ctl log primary-level debug && emqx_ctl trace start client my_client log/my_client.log
-```
-
-Then check the tracing that has been started:
+After starting the ClientID trace in the previous example, list the active traces:
 
 ```bash
 $ emqx_ctl trace list
@@ -259,11 +249,7 @@ LogHandler(id=trace_clientid_my_client, level=debug, destination=log/my_client.l
 ...
 ```
 
-The id of the newly added log handler here is trace_clientid_my_client, and the handler level is debug. This is why before trace, we must set the primary log level to debug.
-
-If the default primary log level (warning) is used, this log handler will never output the log messages below warning level.
-
-In addition, since we are enabling a new log handler, our log tracing is not constrained by the level of console logs and emqx.log.N file logs. Even if log.level = warning, we can still trace the debug level log of my_client.
+The `trace_clientid_my_client` handler uses the `debug` level and has its own filter, independent of the console and `emqx.log.N` file handlers. Before e4.4.39, the primary log level could still prevent lower-level events from reaching the trace handler. Starting with e4.4.39, the trace can capture matching events below the primary level, subject to the trace handler's level and filter.
 
 ## Log Throttling
 

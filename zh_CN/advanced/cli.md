@@ -880,6 +880,8 @@ $ ./bin/emqx_ctl log-throttling line-limit del-cluster
 
 trace 命令用于追踪某个 Client 或 Topic，打印日志信息到文件，详情请查看 [日志与追踪](../getting-started/log.md)。
 
+从 EMQX 企业版 e4.4.39 开始，`trace start` 无需调整主日志级别，即可采集匹配的 `debug` 事件。在 e4.4.39 之前，启动 `debug` 级别的追踪前，请先运行 `emqx_ctl log primary-level debug`。
+
 | 命令                                             | 描述                                       |
 | ------------------------------------------------ | ------------------------------------------ |
 | `trace list                                    ` | 列出所有开启的追踪                         |
@@ -893,9 +895,6 @@ trace 命令用于追踪某个 Client 或 Topic，打印日志信息到文件，
 开启 Client 追踪:
 
 ```bash
-$ ./bin/emqx_ctl log primary-level debug
-debug
-
 $ ./bin/emqx_ctl trace start client clientid log/clientid_trace.log
 trace clientid clientid successfully
 
@@ -917,9 +916,6 @@ stop tracing clientid clientid successfully
 开启 Topic 追踪:
 
 ```bash
-$ ./bin/emqx_ctl log primary-level debug
-debug
-
 $ ./bin/emqx_ctl trace start topic topic log/topic_trace.log
 trace topic topic successfully
 

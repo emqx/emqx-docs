@@ -24,7 +24,7 @@ EMQX Enterprise 提供管理 API（默认端口 8081），用于通过程序方�
 
 ## 管理 API 的认证方式
 
-调用管理 API（端口 `8081`）时，必须使用 API Key 进行认证。
+对于需要且接受 API Key 认证的管理接口，请使用管理监听器（默认端口 `8081`）。备份接口的认证要求请参见 [API 认证中的例外](./http-api.md#api-认证)。
 
 API Key 由 `AppID` 和 `AppSecret` 组成，认证方式为 HTTP Basic Auth：
 
@@ -63,7 +63,7 @@ AppSecret 仅在创建时显示，请妥善保管。
 
 ## 权限模型
 
-API Key 权限控制的是对应接口的写入操作（`PUT`、`POST`、`DELETE`）。所有 API 的查询（`GET`）请求始终允许，不受权限设置影响。
+API Key 权限控制接受 API Key 的接口上的写入操作（`PUT`、`POST`、`DELETE`）。对这些接口发起的读取（`GET`）请求不受 Key 的写入权限影响。在 e4.4.39 中，备份接口（`/api/v4/data*`）的所有请求方法均拒绝 API Key，包括 `GET`，与 Key 的权限和 `fallback` 设置无关。
 
 **新建 API Key 默认拒绝所有写操作，按需开启。**
 
@@ -81,7 +81,7 @@ API Key 权限控制的是对应接口的写入操作（`PUT`、`POST`、`DELETE
 | 插件 | `plugins` | `/api/v4/plugins/` |
 | 模块 | `modules` | `/api/v4/modules/`、`/api/v4/trace/`、`/api/v4/topic-metrics/`、`/api/v4/quota/`、`/api/v4/client_tags/` |
 
-新创建的 API Key 默认将所有五个类别设为 `false`，遵循最小权限原则。按需开启所需的写入权限。所有 Key 始终可以对任意接口执行查询（GET）操作。
+新创建的 API Key 默认将所有五个类别设为 `false`，遵循最小权限原则。按需开启所需的写入权限。
 
 ### `fallback` 设置
 
@@ -102,13 +102,13 @@ API Key 权限控制的是对应接口的写入操作（`PUT`、`POST`、`DELETE
 
 ::: tip
 
-大多数只读监控类接口（客户端、订阅、统计、指标、节点）均属于 `fallback` 管控的"未覆盖"类别。由于 GET 请求始终允许，无需将 `fallback` 设为 `true` 即可读取监控数据。只有当需要对未分类接口执行写入操作时，才需要开启 `fallback`。
+大多数只读监控类接口（客户端、订阅、统计、指标、节点）属于未分类接口。读取这些接口的数据无需将 `fallback` 设为 `true`。仅当需要向接受 API Key 的未分类接口发起写入请求时，才开启 `fallback`。
 
 :::
 
 ### 兼容模式
 
-在权限系统引入之前创建的 API Key 会以兼容模式运行。兼容模式下的 Key 拥有所有 API 的完整读写权限，等同于所有类别设为 `true` 且 `fallback` 设为 `true`。
+在权限系统引入之前创建的 API Key 会以兼容模式运行。对于接受 API Key 的接口，兼容模式等同于将所有类别和 `fallback` 设为 `true`。备份接口的访问限制仍然适用。
 
 若要对兼容模式 Key 应用权限限制，可在 Dashboard 中编辑该 Key 并设置具体权限。此操作会退出兼容模式，并按照指定权限运行。
 
@@ -133,10 +133,16 @@ API Key 权限控制的是对应接口的写入操作（`PUT`、`POST`、`DELETE
 
 **配置方式：**
 
-设置环境变量，指向文件路径：
+对于 EMQX 企业版 4.4，请在 `etc/plugins/emqx_management.conf` 中将 `management.bootstrap_apps_file` 设为已有引导文件的路径：
+
+```properties
+management.bootstrap_apps_file = /path/to/bootstrap_keys.txt
+```
+
+也可以在启动 EMQX 前设置对应的环境变量：
 
 ```bash
-EMQX_API_KEY__BOOTSTRAP_FILE=/path/to/bootstrap_keys.txt
+export EMQX_MANAGEMENT__BOOTSTRAP_APPS_FILE=/path/to/bootstrap_keys.txt
 ```
 
 **文件格式：**
@@ -148,7 +154,7 @@ my_app_id:my_app_secret
 another_app:another_secret
 ```
 
-引导文件中创建的 Key 具有完全访问权限，不设任何权限限制，`fallback` 为 `true`，描述标签为 `Bootstrapped From File`。EMQX 启动后，可通过 Dashboard 对这些 Key 进行权限限制。
+在 e4.4.39 中，管理应用每次启动时都会重新应用此文件，覆盖 AppID 相同的已有 Key，并为文件中的各个 Key 启用所有权限类别和 `fallback`。备份接口的访问限制仍然适用。这些 Key 的描述为 `Bootstrapped From File`。如果在 Dashboard 中收窄文件中某个 Key 的权限，EMQX 下次应用该文件时会重新启用所有权限类别和 `fallback`。如需创建重启后仍保持受限权限的 Key，请在 Dashboard 中创建，并确保其 AppID 不在引导文件中。
 
 ::: tip
 
@@ -158,8 +164,8 @@ another_app:another_secret
 
 ## 安全建议
 
-- **最小权限原则：** 只授予 Key 实际所需的写入权限。仅管理规则引擎的 CI/CD 流水线只需开启 `rule_engine: true`，其余保持 `false`。所有 Key 始终可以对任意接口执行查询（GET）操作。
-- **谨慎管理 `fallback`：** 除非该 Key 明确需要对未分类接口执行写入操作，否则将 `fallback` 保持为 `false`。查询（GET）请求始终允许。
+- **最小权限原则：** 只授予 Key 实际所需的写入权限。仅管理规则引擎的 CI/CD 流水线只需开启 `rule_engine: true`，其余保持 `false`。
+- **谨慎管理 `fallback`：** 除非该 Key 明确需要对接受 API Key 的未分类接口执行写入操作，否则将 `fallback` 保持为 `false`。
 - **设置过期时间：** 对临时 Key 或短期流水线 Key，设置到期时间。
 - **定期轮换密钥：** 通过 Dashboard 定期删除并重建 Key。
 - **引导文件用于初始化，Dashboard 用于日常管理：** 用引导文件创建初始管理 Key，后续所有 Key 通过 Dashboard 管理。

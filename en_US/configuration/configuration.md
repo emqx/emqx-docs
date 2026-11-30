@@ -1042,7 +1042,27 @@ The prefix of the log file. For example, if you use the default value (`log.file
 
 #### Description
 
-Set the maximum length of a single log message. If this length is exceeded, the log message will be truncated. `-1` means no limit.
+Sets the message character limit for regular text logs, including raw receive messages. `-1` means no limit. In EMQX Enterprise e4.4.39, the JSON formatter does not apply `log.chars_limit`, and trace files use the Tracer module's `line_max_size` setting to limit characters per line. The text and trace formatters apply their character limits after any payload truncation by `log.payload_limit`.
+
+### log.force_packet_log
+
+| Type | Optional Value | Default |
+| ---- | -------------- | ------- |
+| flag | `on`, `off`    | `off`   |
+
+#### Description
+
+Available starting with EMQX Enterprise e4.4.39. Set to `on` to enable MQTT packet content logging for all clients on the node. This setting leaves the log level unchanged. With the switch off, the Tracer module can still record packet contents for clients in an active ClientID trace if its `packet_log` option is enabled. Use `emqx ctl log force-packet-log on` or `emqx ctl log force-packet-log off` to change the setting until the node restarts.
+
+### log.payload_limit
+
+| Type                                   | Default |
+| -------------------------------------- | ------- |
+| non-negative integer or `unlimited`    | `1024`  |
+
+#### Description
+
+Available starting with EMQX Enterprise e4.4.39. Sets the maximum number of payload bytes printed in parsed packet and message delivery logs, including when those events are captured in a trace. `0` omits the payload bytes, and `unlimited` disables the payload byte limit. Truncated payloads show their original size. Raw receive logs bypass the payload byte limit. Their output is subject to `log.chars_limit` in regular text logs or `line_max_size` in trace files. Use `emqx ctl log payload-limit <Limit|unlimited>` to change the payload limit until the node restarts.
 
 ### log.max_depth
 
@@ -1653,7 +1673,7 @@ The daze time after the TCP connection is established. If no packets are receive
 
 #### Description
 
-Whether to enable ACL check.
+Whether to enable ACL checks for the external zone. Starting with EMQX Enterprise e4.4.39, MQTT-SN Will messages and automatic publishes and downlink subscriptions from the JT/T 808, GB/T 32960, OCPP, TCP, and LwM2M gateways are checked against the connected client's ACL even when this setting is `off`.
 
 
 
@@ -7376,11 +7396,11 @@ Maximum number of records returned during paging query.
 
 | Type   | Default |
 | ------ | ------- |
-| string | `admin` |
+| string | See description |
 
 #### Description
 
-Default AppId.
+The AppID of the default management API Key. The previous default is `admin`. Starting with EMQX Enterprise e4.4.39, this setting and `management.default_application.secret` are unset by default. EMQX creates the configured default key only if both values are set. To retire the old key after upgrading, delete the key and remove both settings from all configuration sources. If the bootstrap file configured by `management.bootstrap_apps_file` contains the same AppID, remove that entry too so startup does not recreate the key.
 
 
 
@@ -7388,11 +7408,27 @@ Default AppId.
 
 | Type   | Default  |
 | ------ | -------- |
-| string | `public` |
+| string | See description |
 
 #### Description
 
-Default AppSecret.
+The AppSecret of the default management API Key. The previous default is `public`. Starting with EMQX Enterprise e4.4.39, this setting is unset by default. See `management.default_application.id` for the creation and upgrade behavior.
+
+### management.bootstrap_apps_file
+
+| Type   | Default |
+| ------ | ------- |
+| string | Unset   |
+
+#### Description
+
+Path to an existing text file with one API Key per line in `AppID:AppSecret` format. In EMQX Enterprise e4.4.39, the management application applies this file at startup, overwrites existing entries with the same AppID, and enables all permission categories and `fallback` for the listed keys. Backup endpoints (`/api/v4/data*`) still reject these keys.
+
+{% emqxee %}
+
+See [Pre-configure API Keys with a Bootstrap File](../advanced/api-key.md#pre-configure-api-keys-with-a-bootstrap-file).
+
+{% endemqxee %}
 
 
 

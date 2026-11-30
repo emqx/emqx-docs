@@ -235,7 +235,9 @@ $ emqx_ctl log handlers start default
 
 ## 日志追踪
 
-EMQX 支持针对 ClientID 或 Topic 过滤日志并输出到文件。在使用日志追踪功能之前，必须将 primary log level 设置为 debug：
+EMQX 支持按 ClientID 或主题过滤日志，并将匹配的事件写入文件。从 EMQX 企业版 e4.4.39 开始，使用 `emqx_ctl trace start` 无需调整主日志级别（primary log level），即可采集匹配的 `debug` 事件。Tracer 模块及节点级限速的用法请参见 [Trace 日志追踪](../modules/tracer.md)。
+
+在 e4.4.39 之前，启动 `debug` 级别的追踪前，请先运行以下命令：
 
 ```bash
 $ emqx_ctl log primary-level debug
@@ -244,9 +246,6 @@ $ emqx_ctl log primary-level debug
 开启 ClientID 日志追踪，将所有 ClientID 为 'my_client' 的日志都输出到 log/my_client.log:
 
 ```bash
-$ emqx_ctl log primary-level debug
-debug
-
 $ emqx_ctl trace start client my_client log/my_client.log
 trace clientid my_client successfully
 ```
@@ -254,9 +253,6 @@ trace clientid my_client successfully
 开启 Topic 日志追踪，将主题能匹配到 't/#' 的消息发布日志输出到 log/topic_t.log:
 
 ```bash
-$ emqx_ctl log primary-level debug
-debug
-
 $ emqx_ctl trace start topic 't/#' log/topic_t.log
 trace topic t/# successfully
 ```
@@ -267,19 +263,13 @@ trace topic t/# successfully
 
 ### 日志追踪的原理
 
-日志追踪的原理是给 emqx 安装一个新的 log handler，并设置 handler 的过滤条件。在 [日志级别和 log handlers](#log-level-and-log-handlers) 小节，我们讨论过 log handler 的细节。
+EMQX 会为每项通过命令行启动的追踪安装一个日志处理器（log handler），并设置过滤条件。处理器的详细说明请参见[日志级别和 log handlers](#log-level-and-log-handlers)。
 
-比如使用如下命令启用 client 日志追踪：
-
-```bash
-$ emqx_ctl log primary-level debug && emqx_ctl trace start client my_client log/my_client.log
-```
-
-然后查询已经开启的追踪:
+启动上例中的 ClientID 追踪后，可以列出正在运行的追踪：
 
 ```bash
 $ emqx_ctl trace list
-Trace(clientid=my_client, level=debug, destination="log/my_client.log", status=started)
+Trace(clientid=my_client, level=debug, destination="log/my_client.log")
 ```
 
 在后台，emqx 会安装一个新的 log handler，并给其指定过滤条件为：仅当 ClientID 为 "my_client" 的时候，输出日志：
@@ -290,11 +280,7 @@ LogHandler(id=trace_clientid_my_client, level=debug, destination=log/my_client.l
 ...
 ```
 
-这里看到新添加的 log handler 的 id 为 trace_clientid_my_client，并且 handler level 为 debug。这就是为什么在 trace 之前，我们必须将 primary log level 设置为 debug。
-
-如果使用默认的 primary log level (warning)，这个log handler 永远不会输出 warning 以下的日志消息。
-
-另外，由于我们是启用了一个新的 log handler，所以我们的日志追踪不受控制台日志和 emqx.log.N 文件日志的级别的约束。即使 log.level = warning，我们任然可以追踪到 my_client 的 debug 级别的日志。
+`trace_clientid_my_client` 处理器使用 `debug` 级别和独立的过滤条件，不受控制台及 `emqx.log.N` 文件处理器的设置影响。在 e4.4.39 之前，主日志级别仍可能阻止较低级别的事件到达追踪处理器。从 e4.4.39 开始，追踪可以采集低于主日志级别的事件，前提是事件符合追踪处理器的级别和过滤条件。
 
 ## 日志限流
 
