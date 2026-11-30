@@ -7422,7 +7422,13 @@ The AppSecret of the default management API Key. The previous default is `public
 
 #### Description
 
-Path to an existing text file with one API Key per line in `AppID:AppSecret` format. In EMQX Enterprise e4.4.39, the management application applies this file at startup, overwrites existing entries with the same AppID, and enables all permission categories and `fallback` for the listed keys. Backup endpoints (`/api/v4/data*`) still reject these keys. See [Pre-configure API Keys with a Bootstrap File](../advanced/api-key.md#pre-configure-api-keys-with-a-bootstrap-file).
+Path to an existing text file with one API Key per line in `AppID:AppSecret` format. In EMQX Enterprise e4.4.39, the management application applies this file at startup, overwrites existing entries with the same AppID, and enables all permission categories and `fallback` for the listed keys. Backup endpoints (`/api/v4/data*`) still reject these keys.
+
+{% emqxee %}
+
+See [Pre-configure API Keys with a Bootstrap File](../advanced/api-key.md#pre-configure-api-keys-with-a-bootstrap-file).
+
+{% endemqxee %}
 
 
 

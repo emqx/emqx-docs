@@ -7346,7 +7346,13 @@ UDP 调优参数，指定每次从 UDP socket 读取多少个报文。
 
 #### 说明
 
-已有引导文件的路径。该文件每行包含一个 API Key，格式为 `AppID:AppSecret`。在 EMQX 企业版 e4.4.39 中，管理应用在启动时应用该文件，覆盖 AppID 相同的已有条目，并为文件中的 Key 启用所有权限类别和 `fallback`。备份接口（`/api/v4/data*`）仍拒绝这些 Key。详情请参见[使用引导文件预配置 API Key](../advanced/api-key.md#使用引导文件预配置-api-key)。
+已有引导文件的路径。该文件每行包含一个 API Key，格式为 `AppID:AppSecret`。在 EMQX 企业版 e4.4.39 中，管理应用在启动时应用该文件，覆盖 AppID 相同的已有条目，并为文件中的 Key 启用所有权限类别和 `fallback`。备份接口（`/api/v4/data*`）仍拒绝这些 Key。
+
+{% emqxee %}
+
+详情请参见[使用引导文件预配置 API Key](../advanced/api-key.md#使用引导文件预配置-api-key)。
+
+{% endemqxee %}
 
 <br />
 
