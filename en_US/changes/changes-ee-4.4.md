@@ -12,9 +12,9 @@
 
 ### Enhancements
 
-- Added a per-node rate limit for each new log trace to protect nodes from excessive logging. Set `max_log_rate` when creating the trace. The default is 2,000 matching events per second. When a node exceeds the limit or encounters a capture error, it stops that trace. View each node's status, stop reason, rates, and event counts in the Dashboard or through `GET /api/v4/trace/:name/statistics`.
+- Added a per-node rate limit for new Tracer module cluster traces to protect nodes from excessive logging. Set `max_log_rate` when creating the trace in the Dashboard or through the REST API. The default is 2,000 matching events per second per node. When a node exceeds the limit or encounters a capture error, it stops the trace on that node. For rate-limited cluster traces, view each node's status, stop reason, rates, and event counts in the Dashboard or through `GET /api/v4/trace/:name/statistics`. The rate limit and statistics do not apply to local traces started with `emqx_ctl trace start`.
 
-  Create new traces after upgrading all cluster nodes and bringing them online. Re-create older traces to apply the limit, and re-create a protected trace if a failure, restart, or Tracer module change interrupts it. Some queued events may be lost when capture stops.
+  Create cluster traces after upgrading all cluster nodes and bringing them online. Re-create traces created before the upgrade to apply the limit and get the new counters. Re-create a rate-limited trace if a failure, restart, or Tracer module change interrupts it. Some queued events may be lost when capture stops.
 
 - `GET /api/v4/trace` now shows each trace's rate limit, whether it was created before the upgrade, and whether each node is capturing logs.
 
@@ -24,23 +24,23 @@
 
 - Reduced the volume of MQTT debug logs. By default, they show how many bytes were sent and received and log CONNECT packets processed successfully. To log packet contents for clients in an active ClientID trace, enable `packet_log` in the Tracer module. To enable packet logging for the whole node, set `log.force_packet_log = on` or run `emqx ctl log force-packet-log on`.
 
-- Limited payloads in parsed packet and message delivery logs to 1,024 bytes by default. Printable payloads are shown as text, and truncated logs show the original size. Set `log.payload_limit` or run `emqx ctl log payload-limit <Limit|unlimited>` to adjust the limit. Raw receive logs use `log.chars_limit`. Changes made with `force-packet-log` or `payload-limit` last until the node restarts.
+- Limited payloads in parsed packet and message delivery logs to 1,024 bytes by default. Printable payloads are shown as text, and truncated logs show the original size. Set `log.payload_limit` or run `emqx ctl log payload-limit <Limit|unlimited>` to adjust the limit. Raw receive logs bypass this payload limit. For those logs, `log.chars_limit` applies to regular text logs and `line_max_size` applies to trace files. Changes made with `force-packet-log` or `payload-limit` last until the node restarts.
 
 - Improved audit records for failed management API operations and added auditing for backup downloads via `GET /api/v4/data/file/:filename`. Auditing now redacts more sensitive fields, limits the size of recorded request parameters, and omits backup request bodies.
 
 - Audit records now distinguish authentication steps and failure reasons, and identify the connection peer separately from unverified forwarded addresses. The audit history API can return these details and the event time in `extra` for records created after the upgrade.
 
-- Separated high-frequency events and authentication events from ordinary audit history. Under `data/audit/`, collect `audit.log` and the following files, including their rotated copies. The `ignore_high_frequency_events` setting no longer applies.
+- Separated high-frequency events and authentication samples and summaries from ordinary audit history. Completed standalone logins still use ordinary audit history. Under `data/audit/`, collect `audit.log` and the following files, including their rotated copies. The `ignore_high_frequency_events` setting no longer applies.
 
   - `audit_hf.log` records HTTP MQTT publish, subscribe, and unsubscribe operations, including batch requests.
   - `audit_hf_critical.log` records client kickouts and has its own capacity and rotation.
   - `audit_auth.log` records samples and summaries of HTTP authentication failures and intermediate MFA steps.
 
-- Bounded audit queues to limit the impact of traffic spikes on the broker. Each node admits ordinary high-frequency events at up to 200 per second with a burst capacity of 200. It samples up to 20 authentication events in any 60-second window, with separate quotas by event type. Overload or output failures can cause records to be lost. Use `emqx ctl audit_status` to check queue usage and output failures, and `emqx ctl audit_export_stats` to export operation counts. [Audit operations](../apps/emqx_plugin_libs/AUDIT.md)
+- Bounded audit queues to limit the impact of traffic spikes on the broker. On each node, ordinary high-frequency events use a token bucket that refills at 200 tokens per second and holds up to 200 tokens. Each event consumes one token. Each node samples up to 20 authentication events in a rolling 60-second window, with separate quotas by event type. Overload or output failures can cause records to be lost. Use `emqx ctl audit_status` to check queue usage and output failures. Use `emqx ctl audit_export_stats` to export counts of ordinary and high-frequency operations that reached the statistics stage. These counts exclude authentication activity and do not indicate how many records were persisted.
 
 - Fresh installations no longer create the default management API key (AppID `admin`, Secret `public`). Create keys in the Dashboard, with `emqx ctl mgmt insert`, or through `management.bootstrap_apps_file`. The bootstrap file is reapplied at startup and grants full API access to its entries, including when it overwrites an existing AppID. The Helm chart also drops the default credentials and Basic Auth for Prometheus scraping.
 
-  To remove the old default key after an upgrade, delete it and remove `management.default_application.id` and `management.default_application.secret` from all configuration sources.
+  To remove the old default key after an upgrade, delete it and remove `management.default_application.id` and `management.default_application.secret` from all configuration sources. If the bootstrap file configured by `management.bootstrap_apps_file` contains the same AppID, remove that entry too so startup does not recreate the key.
 
 - The API key lookup endpoint no longer returns secrets. Save the Secret the Dashboard shows at creation, and update clients that rely on the lookup endpoint for it. Local `emqx ctl mgmt` output and backups still contain secrets.
 
@@ -48,7 +48,7 @@
 
 - Reduced the work required to handle MQTT subscribe requests and unsubscribes from filters that still have local subscribers.
 
-### Fixes
+### Bug Fixes
 
 - Upgraded Erlang/OTP to 24.3.4.17-3 to fix a runtime crash when decoding a malformed reference (CVE-2026-116293). Restart EMQX to apply the runtime fix.
 
@@ -74,7 +74,7 @@
 
 - Fixed delayed messages missing matching wildcard subscriptions. The fix applies to messages scheduled after the upgrade.
 
-- Fixed slow subscription latency and message expiry counting the time a delayed message spent waiting. Both now start when the message is released for publication.
+- Fixed delayed-message wait time being included in message expiry and in slow-subscription latency for the `whole` and `internal` modes. These calculations now start when the delayed message is released for publication. The `response` mode still measures from the start of delivery.
 
 - Fixed buffered messages getting stuck when a new connection closed before finishing an MQTT session takeover. The original connection now resumes delivery, and only the connection that requested the takeover can complete it.
 
@@ -100,7 +100,7 @@
 
   If both peers in a three-node cluster reported a partition, the coordinator can still recover the other peer once connectivity returns. Before starting the stopped node, fix the listener problem, confirm recovery is complete, and verify MQTT delivery in both directions between the recovered nodes.
 
-- Fixed cluster client and subscription lists failing when a node could not answer the query. `GET /api/v4/clients/` and `GET /api/v4/subscriptions/` without an exact `topic` filter now skip failed nodes. `meta.count` may reflect only responding nodes and is `-1` when a required count fails or the query uses filters. `meta.hasnext` is based on the available results.
+- Fixed cluster client and subscription lists failing when a node could not answer the query. `GET /api/v4/clients/` queries, and `GET /api/v4/subscriptions/` queries without an exact `topic` filter, now skip failed nodes. `meta.count` may reflect only responding nodes and is `-1` when a required count fails or the query uses filters. `meta.hasnext` is based on the available results.
 
 - Fixed node lists and node details failing when a peer's details were temporarily unavailable. `GET /api/v4/nodes/` and `GET /api/v4/nodes/:node` can now report that peer's `node_status` as `Unknown`. During a rolling upgrade, client, subscription, and node queries handled by e4.4.38 can still fail with HTTP 500.
 

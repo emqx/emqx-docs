@@ -15,11 +15,12 @@ The Audit Log is disabled by default. You can enable it on the Dashboard by clic
 When enabling the audit log, you need to configure the following parameters:
 
 - **Node max log entries**: The upper limit of stored log entries, with a default value of `5000`. Once the number of stored log entries reaches this limit, the earliest recorded log entry on that node is automatically deleted to make room for new log entries. This helps control the number of logs per node to prevent excessive resource consumption that could impact performance.
-- **Ignore high frequency events**: By default, it ignores high-frequency operations in certain scenarios, with a default value of `true`. High-frequency events include operations such as subscribe/publish/unsubscribe and kicking a specific client. These operations might be frequently called through the REST API, resulting in an excessive number of audit log entries. When enabled, EMQX will ignore these high-frequency events and not record them in the audit log to reduce the log volume. If you need to record these high-frequency events, you can set this parameter to `false`.
+- **Ignore high frequency events** (`ignore_high_frequency_events`): Before e4.4.39, this setting defaults to `true` and excludes high-frequency events such as publishing, subscribing, unsubscribing, and kicking clients through the REST API. Set it to `false` on those versions to record these events. Starting with e4.4.39, this setting no longer applies. EMQX routes eligible events to [dedicated audit logs](#collect-and-monitor-audit-logs). Events can be lost if a limit is reached or a write fails.
+- **max request body bytes to record** (`request_body_max`): Available starting with e4.4.39. Defaults to `64KB` (64 KiB). If the decoded request body (`params`) exceeds this limit, the audit record uses the `too_large` placeholder. A shared 8 KiB budget for building the record can truncate content sooner, and the encoded event is capped at 16 KiB. EMQX omits request bodies for file uploads and backup data operations.
 
 ## View Audit Log on Dashboard
 
-When the audit log is enabled, EMQX records all change-related operations. You can view the list of operations through the Dashboard or query and retrieve them via the REST API. Additionally, the operation records are also written synchronously to the `data/audit/audit.log.1` log file.
+When audit logging is enabled, you can view ordinary audit history in the Dashboard or query it through the REST API. Before e4.4.39, EMQX also writes operation records to the rotating `audit.log` files under `data/audit/`. Starting with e4.4.39, EMQX stores high-frequency events and authentication samples and summaries separately from ordinary audit history. Completed standalone logins still appear in ordinary audit history.
 
 The operation list includes the following information:
 
@@ -32,6 +33,19 @@ The operation list includes the following information:
 The operation list page is shown in the image below:
 
 ![Audit Log List](./assets/audit-log-list.png)
+
+## Collect and Monitor Audit Logs
+
+Starting with e4.4.39, collect these files from `data/audit/` on each node, including their rotated copies:
+
+- `audit.log` for ordinary audit records, including completed standalone logins.
+- `audit_hf.log` for MQTT publish, subscribe, and unsubscribe operations made through the HTTP API, including batch requests.
+- `audit_hf_critical.log` for client kick operations. This file has its own capacity and rotation settings.
+- `audit_auth.log` for samples and summaries of HTTP authentication failures and intermediate MFA steps.
+
+EMQX limits audit queue sizes. On each node, ordinary high-frequency events use a token bucket that refills at 200 tokens per second and holds up to 200 tokens. Each event consumes one token, so short bursts can exceed 200 events in a one-second window. Each node samples up to 20 authentication events in a rolling 60-second window, with separate quotas by event type. Overload or output failures can cause records to be lost.
+
+Run `emqx ctl audit_status` to check queue usage and output failures. Run `emqx ctl audit_export_stats` to export per-node counts of successful and failed ordinary and high-frequency operations that reached the statistics stage. These counts include critical high-frequency operations, exclude authentication activity and events suppressed before that stage, and do not indicate how many records were persisted.
 
 ## Audit Log Format
 

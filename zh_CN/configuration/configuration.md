@@ -1001,7 +1001,27 @@ TCP 调优参数。用户态的 Socket 缓冲区大小。
 
 #### 说明
 
-设置单个日志消息的最大长度。如超过此长度，日志消息将被截断。`-1` 表示无限制。
+设置常规文本日志的消息字符数限制，包括原始接收数据消息。`-1` 表示无限制。在 EMQX 企业版 e4.4.39 中，JSON 日志格式化器不应用 `log.chars_limit`，追踪文件每行的字符数由 Tracer 模块的 `line_max_size` 限制。若 `log.payload_limit` 截断了载荷，文本日志和追踪文件的格式化器会在载荷截断后应用各自的字符数限制。
+
+### log.force_packet_log
+
+| Type | Optional Value | Default |
+| ---- | -------------- | ------- |
+| flag | `on`、`off`    | `off`   |
+
+#### 说明
+
+从 EMQX 企业版 e4.4.39 开始支持。设为 `on` 可为节点上的所有客户端启用 MQTT 报文内容记录。此配置不会改变日志级别。关闭此开关时，如果 Tracer 模块启用了 `packet_log`，仍可记录正在进行 ClientID 追踪的客户端的报文内容。运行 `emqx ctl log force-packet-log on` 或 `emqx ctl log force-packet-log off` 可临时调整此设置，节点重启后失效。
+
+### log.payload_limit
+
+| Type                       | Default |
+| -------------------------- | ------- |
+| 非负整数或 `unlimited`     | `1024`  |
+
+#### 说明
+
+从 EMQX 企业版 e4.4.39 开始支持。设置解析后的报文日志和消息投递日志中最多记录的载荷字节数，包括追踪采集到的这类事件。设为 `0` 时不记录载荷字节，设为 `unlimited` 时取消载荷字节数限制。载荷被截断时，日志会标注其原始大小。原始接收数据日志不受载荷字节数限制。此类日志以常规文本日志输出时适用 `log.chars_limit`，写入追踪文件时适用 `line_max_size`。运行 `emqx ctl log payload-limit <Limit|unlimited>` 可临时调整载荷限制，节点重启后失效。
 
 <br />
 
@@ -1622,7 +1642,7 @@ TCP 连接建立后的发呆时间，如果这段时间内未收到任何报文�
 
 #### 说明
 
-是否开启 ACL 检查。
+是否对外部区域开启 ACL 检查。从 EMQX 企业版 e4.4.39 开始，即使此设置为 `off`，MQTT-SN 遗嘱消息以及 JT/T 808、GB/T 32960、OCPP、TCP 和 LwM2M 网关的自动发布和下行订阅仍会按已连接客户端的 ACL 检查。
 
 <br />
 
@@ -7298,11 +7318,11 @@ UDP 调优参数，指定每次从 UDP socket 读取多少个报文。
 
 | Type   | Default |
 | ------ | ------- |
-| string | `admin` |
+| string | 见说明  |
 
 #### 说明
 
-默认应用的 AppId。
+默认管理 API Key 的 AppID。旧版默认值为 `admin`。从 EMQX 企业版 e4.4.39 开始，此配置和 `management.default_application.secret` 默认均未设置。只有同时设置这两项，EMQX 才会创建所配置的默认 Key。如需在升级后停用旧 Key，请删除该 Key，并从所有配置来源移除这两项设置。如果 `management.bootstrap_apps_file` 指定的引导文件中包含相同的 AppID，也请移除该条目，以免启动时重新创建该 Key。
 
 <br />
 
@@ -7310,11 +7330,23 @@ UDP 调优参数，指定每次从 UDP socket 读取多少个报文。
 
 | Type   | Default  |
 | ------ | -------- |
-| string | `public` |
+| string | 见说明   |
 
 #### 说明
 
-默认应用的 AppSecret。
+默认管理 API Key 的 AppSecret。旧版默认值为 `public`。从 EMQX 企业版 e4.4.39 开始，此配置默认未设置。创建和升级行为请参见 `management.default_application.id`。
+
+<br />
+
+### management.bootstrap_apps_file
+
+| Type   | Default |
+| ------ | ------- |
+| string | 未设置  |
+
+#### 说明
+
+已有引导文件的路径。该文件每行包含一个 API Key，格式为 `AppID:AppSecret`。在 EMQX 企业版 e4.4.39 中，管理应用在启动时应用该文件，覆盖 AppID 相同的已有条目，并为文件中的 Key 启用所有权限类别和 `fallback`。备份接口（`/api/v4/data*`）仍拒绝这些 Key。详情请参见[使用引导文件预配置 API Key](../advanced/api-key.md#使用引导文件预配置-api-key)。
 
 <br />
 

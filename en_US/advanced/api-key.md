@@ -24,7 +24,7 @@ This section walks through the basic flow: create an API Key and use it to call 
 
 ## Authenticate to the Management API
 
-All requests to the Management API (port `8081`) must authenticate with an API Key.
+For management endpoints that require and accept API Key authentication, use the management listener (port `8081` by default). For backup endpoints, see the [authentication exception](./http-api.md#api-authentication).
 
 An API Key consists of an `AppID` and `AppSecret`, authenticated via HTTP Basic Auth:
 
@@ -63,7 +63,7 @@ The AppSecret is shown only at creation time. Store it securely.
 
 ## Permission Model
 
-API Key permissions control write operations (`PUT`, `POST`, `DELETE`) to the corresponding endpoints. Read (`GET`) requests to all APIs are always allowed, regardless of permission settings.
+API Key permissions control write operations (`PUT`, `POST`, `DELETE`) on endpoints that accept API Keys. On those endpoints, read (`GET`) requests are independent of the key's write permissions. In e4.4.39, backup endpoints (`/api/v4/data*`) reject API Keys for all methods, including `GET`, regardless of the key's permissions or `fallback` setting.
 
 **New API Keys deny all write operations by default. Enable write access only as needed.**
 
@@ -81,7 +81,7 @@ Setting a category to `true` allows the key to perform write operations on the c
 | Plugins | `plugins` | `/api/v4/plugins/` |
 | Modules | `modules` | `/api/v4/modules/`, `/api/v4/trace/`, `/api/v4/topic-metrics/`, `/api/v4/quota/`, `/api/v4/client_tags/` |
 
-New API Keys default all five categories to `false`, following the principle of least privilege. Enable only the write permissions the key actually needs. All keys can always read (GET) from any endpoint.
+New API Keys default all five categories to `false`, following the principle of least privilege. Enable only the write permissions the key actually needs.
 
 ### The `fallback` Setting
 
@@ -102,13 +102,13 @@ Read (GET) requests to these endpoints are always allowed regardless of the `fal
 
 ::: tip
 
-Most read-only monitoring APIs (clients, subscriptions, stats, metrics, nodes) fall into the uncategorized group governed by `fallback`. Since GET is always allowed, you can read monitoring data without setting `fallback` to `true`. Only set `fallback: true` if you need to perform write operations on uncategorized endpoints.
+Most read-only monitoring APIs (clients, subscriptions, stats, metrics, nodes) fall into the uncategorized group. You can read data from these endpoints without setting `fallback` to `true`. Only set `fallback: true` if you need to perform write operations on uncategorized endpoints that accept API Keys.
 
 :::
 
 ### Compatibility Mode
 
-API Keys created before the permission system was introduced operate in compatibility mode. A compatibility mode key has full read and write access to all APIs, equivalent to all categories set to `true` and `fallback` set to `true`.
+API Keys created before the permission system was introduced operate in compatibility mode. For endpoints that accept API Keys, compatibility mode is equivalent to setting all categories and `fallback` to `true`. The backup endpoint restriction still applies.
 
 To apply permission restrictions to a compatibility mode key, update the key via the Dashboard with an explicit permissions configuration. This exits compatibility mode and applies the permissions you specify.
 
@@ -133,10 +133,16 @@ You can pre-configure API Keys before EMQX starts using a bootstrap file. This i
 
 **Configuration:**
 
-Set the environment variable pointing to the file path:
+In EMQX Enterprise 4.4, set `management.bootstrap_apps_file` to the path of an existing file in `etc/plugins/emqx_management.conf`:
+
+```properties
+management.bootstrap_apps_file = /path/to/bootstrap_keys.txt
+```
+
+Alternatively, set the corresponding environment variable before starting EMQX:
 
 ```bash
-EMQX_API_KEY__BOOTSTRAP_FILE=/path/to/bootstrap_keys.txt
+export EMQX_MANAGEMENT__BOOTSTRAP_APPS_FILE=/path/to/bootstrap_keys.txt
 ```
 
 **File format:**
@@ -148,7 +154,7 @@ my_app_id:my_app_secret
 another_app:another_secret
 ```
 
-Bootstrap keys are created with full access — no permission restrictions and `fallback` set to `true`. They carry the description tag `Bootstrapped From File`. After EMQX starts, you can update these keys via the Dashboard to apply permission restrictions.
+In e4.4.39, EMQX reapplies this file every time the management application starts. It overwrites an existing key with the same AppID and enables all permission categories and `fallback` for each listed key. The backup endpoint restriction still applies. These keys carry the description `Bootstrapped From File`. If you narrow the permissions of a listed key in the Dashboard, EMQX enables all categories and `fallback` again the next time it applies the file. To create a key with permissions that remain restricted across restarts, create it in the Dashboard and keep its AppID out of the bootstrap file.
 
 ::: tip
 
@@ -158,8 +164,8 @@ Use the bootstrap file to create an initial admin key for managing other API Key
 
 ## Security Recommendations
 
-- **Principle of least privilege:** Grant only the write permissions a key actually needs. A CI/CD pipeline that only manages rules should have `rule_engine: true` and everything else `false`. All keys can still read (GET) any endpoint.
-- **Control `fallback` carefully:** Leave `fallback` as `false` unless the key specifically needs write access to uncategorized endpoints. GET requests are always allowed regardless.
+- **Principle of least privilege:** Grant only the write permissions a key actually needs. A CI/CD pipeline that only manages rules should have `rule_engine: true` and everything else `false`.
+- **Control `fallback` carefully:** Leave `fallback` as `false` unless the key specifically needs write access to uncategorized endpoints that accept API Keys.
 - **Use expiration dates:** Set an expiration for temporary keys used in short-lived pipelines or test environments.
 - **Rotate secrets:** Delete and recreate keys periodically via the Dashboard.
 - **Bootstrap for setup, Dashboard for ongoing management:** Use the bootstrap file to create your initial management key, then manage all subsequent keys through the Dashboard.

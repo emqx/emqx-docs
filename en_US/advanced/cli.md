@@ -861,6 +861,8 @@ $ ./bin/emqx_ctl log-throttling line-limit del-cluster
 
 The trace command is used to trace a client or topic, and print log information to a file. For details, see [Log and Trace](../getting-started/log.md).
 
+Starting with EMQX Enterprise e4.4.39, `trace start` can capture matching `debug` events without changing the primary log level. Before e4.4.39, run `emqx_ctl log primary-level debug` before starting a `debug` trace.
+
 | Command                                          | Description                                                    |
 | ------------------------------------------------ | -------------------------------------------------------------- |
 | `trace list                                    ` | List all started traces                                        |
@@ -874,9 +876,6 @@ The trace command is used to trace a client or topic, and print log information 
 Start client trace:
 
 ```bash
-$ ./bin/emqx_ctl log primary-level debug
-debug
-
 $ ./bin/emqx_ctl trace start client clientid log/clientid_trace.log
 trace clientid clientid successfully
 
@@ -898,9 +897,6 @@ stop tracing clientid clientid successfully
 Start Topic trace:
 
 ```bash
-$ ./bin/emqx_ctl log primary-level debug
-debug
-
 $ ./bin/emqx_ctl trace start topic topic log/topic_trace.log
 trace topic topic successfully
 

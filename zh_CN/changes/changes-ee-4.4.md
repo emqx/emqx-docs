@@ -12,9 +12,9 @@
 
 ### 增强
 
-- 为新建的日志追踪增加节点级限速，避免日志量过大影响节点。创建追踪时可设置 `max_log_rate`，默认每个节点每秒最多匹配 2,000 条事件。节点超过上限或采集出错时，会停止本节点上的该项追踪。可在 Dashboard 或通过 `GET /api/v4/trace/:name/statistics` 查看各节点的状态、停止原因、速率和计数。
+- 为 Tracer 模块新建的集群追踪增加节点级限速，避免日志量过大影响节点。在 Dashboard 中或通过 REST API 创建追踪时，可设置 `max_log_rate`，默认上限为每个节点每秒 2,000 条匹配事件。节点超过上限或采集出错时，会停止本节点上的该项追踪。对于启用限速的集群追踪，可在 Dashboard 中或通过 `GET /api/v4/trace/:name/statistics` 查看各节点的状态、停止原因、速率和事件计数。通过 `emqx_ctl trace start` 启动的本地追踪不适用此限速和统计功能。
 
-  请在所有集群节点升级并上线后创建新的追踪。升级前创建的追踪需要重建才能限速。启用限速的追踪如果因故障、重启或 Tracer 模块变更而中断，也需要重建才能恢复采集。停止追踪时，部分排队日志可能丢失。
+  请在所有集群节点升级并上线后创建集群追踪。升级前创建的追踪需要重建才能应用限速并获取新版计数。启用限速的追踪如果因故障、重启或 Tracer 模块变更而中断，也需要重建才能恢复采集。停止采集时，部分排队事件可能丢失。
 
 - `GET /api/v4/trace` 现在会返回每项追踪的速率上限、是否在升级前创建，以及各节点是否正在采集日志。
 
@@ -24,23 +24,23 @@
 
 - 减少 MQTT 调试日志的输出量。默认记录收发字节数，并记录处理成功的 CONNECT 报文。要记录正在追踪的 ClientID 对应客户端的报文内容，可开启 Tracer 模块的 `packet_log`。要记录整个节点的报文内容，可配置 `log.force_packet_log = on` 或执行 `emqx ctl log force-packet-log on`。
 
-- 解析后的报文日志和消息投递日志默认最多记录 1,024 字节的消息载荷。可打印的载荷以文本显示，截断时会标注原始大小。可通过 `log.payload_limit` 或 `emqx ctl log payload-limit <Limit|unlimited>` 调整上限，原始接收数据日志受 `log.chars_limit` 限制。通过 `force-packet-log` 或 `payload-limit` 命令所做的调整在节点重启前有效。
+- 解析后的报文日志和消息投递日志默认最多记录 1,024 字节的消息载荷。可打印的载荷以文本显示，截断时会标注原始大小。可通过 `log.payload_limit` 或 `emqx ctl log payload-limit <Limit|unlimited>` 调整上限。原始接收数据日志不受此载荷限制。此类日志以常规文本日志输出时适用 `log.chars_limit`，写入追踪文件时适用 `line_max_size`。通过 `force-packet-log` 或 `payload-limit` 命令所做的调整在节点重启前有效。
 
 - 改进管理 API 操作失败时的审计记录，并审计通过 `GET /api/v4/data/file/:filename` 发起的备份下载。审计日志对更多敏感字段进行了脱敏，限制记录的请求参数大小，并省略备份请求体。
 
 - 审计日志现在会区分认证步骤和失败原因，并分别记录连接对端和未经验证的转发地址。查询升级后生成的审计记录时，API 可在 `extra` 中返回这些信息及事件时间。
 
-- 将高频事件和认证事件从普通审计历史中分出。采集日志时，请纳入 `data/audit/` 下的 `audit.log`、以下文件及它们的轮转文件。`ignore_high_frequency_events` 配置不再生效。
+- 将高频事件以及认证采样记录和汇总从普通审计历史中分出。已完成的独立登录仍记入普通审计历史。采集日志时，请纳入 `data/audit/` 下的 `audit.log`、以下文件及它们的轮转文件。`ignore_high_frequency_events` 配置不再生效。
 
   - `audit_hf.log` 记录 HTTP API 发起的 MQTT 发布、订阅和取消订阅操作，包括批量请求。
   - `audit_hf_critical.log` 记录踢除客户端的操作，有独立的容量和轮转设置。
   - `audit_auth.log` 记录 HTTP 认证失败和 MFA 中间步骤的采样明细及汇总。
 
-- 为审计队列设置容量上限，减轻流量突增对 Broker 的影响。每个节点的普通高频事件接收速率上限为每秒 200 条，突发容量为 200 条。认证事件在任意连续 60 秒内最多采样 20 条，按事件类型分配额度。过载或写入失败时可能丢失记录。可用 `emqx ctl audit_status` 查看队列用量和输出失败情况，用 `emqx ctl audit_export_stats` 导出操作计数。[审计运维说明](../apps/emqx_plugin_libs/AUDIT.md)
+- 为审计队列设置容量上限，减轻流量突增对 Broker 的影响。每个节点通过令牌桶对普通高频事件限速，每秒补充 200 个令牌，桶容量为 200 个，每条事件消耗一个令牌。每个节点在滚动的 60 秒窗口内最多采样 20 条认证事件，并按事件类型分配额度。过载或写入失败时可能丢失记录。运行 `emqx ctl audit_status` 可查看队列用量和写入失败情况。运行 `emqx ctl audit_export_stats` 可导出进入统计阶段的普通和高频操作计数。计数排除认证活动，无法据此判断实际落盘条数。
 
 - 全新安装时不再创建默认管理 API Key（AppID 为 `admin`，Secret 为 `public`）。可在 Dashboard 中创建，也可使用 `emqx ctl mgmt insert` 或 `management.bootstrap_apps_file`。每次启动都会重新加载引导文件，覆盖 AppID 相同的应用，并为文件中的条目授予全部 API 权限。Helm Chart 同步移除默认凭据和 Prometheus 抓取用的 Basic Auth 配置。
 
-  如果需要在升级后移除原默认 API Key，请删除对应的应用，并从所有配置来源移除 `management.default_application.id` 和 `management.default_application.secret`。
+  如果需要在升级后移除原默认 API Key，请删除对应的应用，并从所有配置来源移除 `management.default_application.id` 和 `management.default_application.secret`。如果 `management.bootstrap_apps_file` 指定的引导文件中包含相同的 AppID，也请移除该条目，以免启动时重新创建该 Key。
 
 - API Key 查询接口不再返回 Secret。请保存 Dashboard 在创建时显示的 Secret，并调整依赖查询接口获取 Secret 的客户端。本机 `emqx ctl mgmt` 输出和备份仍包含 Secret。
 
@@ -74,7 +74,7 @@
 
 - 修复延迟消息无法投递给匹配的通配符订阅的问题。修复适用于升级后新提交的延迟消息。
 
-- 修复慢订阅延迟和消息过期计算把延迟消息的等待时间计入在内的问题。两者现在都从消息进入发布流程时起算。
+- 修复延迟消息的等待时间被计入消息过期时间，以及慢订阅 `whole` 和 `internal` 模式下的延迟计算的问题。这些计算现在从延迟消息进入发布流程时起算。`response` 模式仍从开始投递时起算。
 
 - 修复 MQTT 会话接管发起方提前断开后，缓存的消息无法继续投递的问题。原连接会恢复投递，且只有发起接管的连接可以完成接管。
 
@@ -110,7 +110,7 @@
 
 - 修复启用审计日志时，客户端立即复用 keep-alive 连接，可能导致部分并发 `POST /api/v4/mqtt/publish_batch` 请求收不到响应的问题。
 
-- 修复频繁或并发查询导致 CPU 使用率偏高的问题。Prometheus 指标 `emqx_vm_cpu_use` 和 `emqx_vm_cpu_idle` 使用最新的每秒采样，无法采样时返回 0。CPU 告警按配置检查周期内的平均值判断，读数为 0 后也会继续检查。
+- 修复频繁或并发查询导致 CPU 使用率读数虚高的问题。Prometheus 指标 `emqx_vm_cpu_use` 和 `emqx_vm_cpu_idle` 使用最新的每秒采样，无法采样时返回 0。CPU 告警按配置检查周期内的平均值判断，读数为 0 后也会继续检查。
 
 - 修复 `emqx ctl broker metrics` 和 `emqx ctl broker stats` 截断指标名称的问题，包括 `delivery.dropped.quota_exceeded`。
 

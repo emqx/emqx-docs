@@ -5,11 +5,15 @@ EMQX Broker's HTTP API service listens on port 8081 by default. You can modify t
 
 ## API Authentication
 
-The HTTP API (port 8081) uses [HTTP Basic Authentication](https://en.wikipedia.org/wiki/Basic_access_authentication) with an API Key's AppID and AppSecret as credentials. The default AppID and AppSecret are `admin/public`.
+For endpoints on the management listener (port 8081 by default) that accept API Keys, use [HTTP Basic Authentication](https://en.wikipedia.org/wiki/Basic_access_authentication) with an AppID and AppSecret. For `curl` examples that use an API Key, set the shell variables `APP_ID` and `APP_SECRET` to the credentials of a key with the required permissions.
 
 {% emqxee %}
 
+Fresh installations of EMQX Enterprise e4.4.39 and later do not create a default management API Key. Create a key before making API calls. Earlier releases shipped with the default `admin/public` credentials. Upgrading does not remove an existing default key. To retire it, delete the key and remove `management.default_application.id` and `management.default_application.secret` from all configuration sources. If the bootstrap file configured by `management.bootstrap_apps_file` contains the same AppID, remove that entry too so startup does not recreate the key.
+
 Each API Key can be configured with independent write permissions per API category, following the principle of least privilege. For details on creating, configuring, and managing API Keys, see [API Key](./api-key.md).
+
+In EMQX Enterprise e4.4.39, the management listener rejects API Key access to backup endpoints (`/api/v4/data*`), including `GET` requests. Use the Dashboard listener (port 18083 by default) and authenticate as a Dashboard user with the required permissions. You can use a Dashboard session token in an `Authorization: Bearer` header, or use the Dashboard username and password with HTTP Basic Authentication when the account's MFA policy permits it.
 
 {% endemqxee %}
 
@@ -104,7 +108,7 @@ Return all Endpoints supported by EMQX Broker.
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4"
 
 {"data":[{"path":"/auth_clientid","name":"list_clientid","method":"GET","descr":"List available clientid in the cluster"}, ...],"code":0}
 ```
@@ -138,7 +142,7 @@ Return basic information of all nodes in the cluster.
 Get the basic information of all nodes:
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/brokers"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/brokers"
 
 {"data":[{"version":"develop","uptime":"4 hours, 21 minutes, 19 seconds","sysdescr":"EMQX Broker","otp_release":"R21/10.3.5","node_status":"Running","node":"emqx@127.0.0.1","datetime":"2020-02-19 15:27:24"}],"code":0}
 ```
@@ -146,7 +150,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/brokers"
 Get the basic information of node emqx@127.0.0.1 :
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/brokers/emqx@127.0.0.1"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/brokers/emqx@127.0.0.1"
 
 {"data":{"version":"develop","uptime":"1 minutes, 51 seconds","sysdescr":"EMQX Broker","otp_release":"R21/10.3.5","node_status":"Running","node":"emqx@127.0.0.1","datetime":"2020-02-20 14:11:31"},"code":0}
 ```
@@ -187,7 +191,7 @@ Return the status of the node.
 Get the status of all nodes:
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes"
 
 {"data":[{"version":"develop","uptime":"7 seconds","process_used":315,"process_available":2097152,"otp_release":"R21/10.3.5","node_status":"Running","node":"emqx@127.0.0.1","memory_used":"96.75M","memory_total":"118.27M","max_fds":10240,"load5":"2.60","load15":"2.65","load1":"2.31","connections":0}],"code":0}
 ```
@@ -195,7 +199,7 @@ $ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes"
 Get the status of the specified node:
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1"
 
 {"data":{"version":"develop","uptime":"2 minutes, 21 seconds","process_used":310,"process_available":2097152,"otp_release":"R21/10.3.5","node_status":"Running","node":"emqx@127.0.0.1","memory_used":101379168,"memory_total":123342848,"max_fds":10240,"load5":"2.50","load15":"2.61","load1":"1.99","connections":0},"code":0}
 ```
@@ -284,7 +288,7 @@ After version 4.1, multiple conditions and fuzzy queries are supported. The quer
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/clients?_page=1&_limit=10"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/clients?_page=1&_limit=10"
 
 {"meta":{"page":1,"limit":10,"count":1},"data":[{"zone":"external","recv_cnt":2,"max_mqueue":1000,"node":"emqx@127.0.0.1","username":"test","mqueue_len":0,"max_inflight":32,"is_bridge":false,"mqueue_dropped":0,"inflight":0,"heap_size":2586,"max_subscriptions":0,"proto_name":"MQTT","created_at":"2020-02-19 17:01:26","proto_ver":4,"reductions":3997,"send_msg":0,"ip_address":"127.0.0.1","send_cnt":0,"mailbox_len":1,"awaiting_rel":0,"keepalive":60,"recv_msg":0,"send_pkt":0,"recv_oct":29,"clientid":"example","clean_start":true,"expiry_interval":0,"connected":true,"port":64491,"send_oct":0,"recv_pkt":1,"connected_at":"2020-02-19 17:01:26","max_awaiting_rel":100,"subscriptions_cnt":0}],"code":0}
 ```
@@ -315,7 +319,7 @@ Returns information for the specified client
 Query the specified client
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/clients/example"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/clients/example"
 
 {"data":[{"recv_cnt":2,"max_subscriptions":0,"node":"emqx@127.0.0.1","proto_ver":4,"recv_pkt":1,"inflight":0,"max_mqueue":1000,"heap_size":2586,"username":"test","proto_name":"MQTT","subscriptions_cnt":0,"send_pkt":0,"created_at":"2020-02-20 13:38:51","reductions":3978,"ip_address":"127.0.0.1","send_msg":0,"send_cnt":0,"expiry_interval":0,"keepalive":60,"mqueue_dropped":0,"is_bridge":false,"max_inflight":32,"recv_msg":0,"max_awaiting_rel":100,"awaiting_rel":0,"mailbox_len":1,"mqueue_len":0,"recv_oct":29,"connected_at":"2020-02-20 13:38:51","clean_start":true,"clientid":"example","connected":true,"port":54889,"send_oct":0,"zone":"external"}],"code":0}
 ```
@@ -340,7 +344,7 @@ Kick out the specified client. Note that this operation will terminate the conne
 Kick out the specified client
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/clients/example"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/clients/example"
 
 {"code":0}
 ```
@@ -365,7 +369,7 @@ similar with [GET /api/v4/clients](#endpoint-get-clients), Returns information a
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients?_page=1&_limit=10"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients?_page=1&_limit=10"
 
 {"meta":{"page":1,"limit":10,"count":1},"data":[{"recv_cnt":2,"max_subscriptions":0,"node":"emqx@127.0.0.1","proto_ver":4,"recv_pkt":1,"inflight":0,"max_mqueue":1000,"heap_size":2586,"username":"test","proto_name":"MQTT","subscriptions_cnt":0,"send_pkt":0,"created_at":"2020-02-19 18:25:18","reductions":4137,"ip_address":"127.0.0.1","send_msg":0,"send_cnt":0,"expiry_interval":0,"keepalive":60,"mqueue_dropped":0,"is_bridge":false,"max_inflight":32,"recv_msg":0,"max_awaiting_rel":100,"awaiting_rel":0,"mailbox_len":1,"mqueue_len":0,"recv_oct":29,"connected_at":"2020-02-19 18:25:18","clean_start":true,"clientid":"example","connected":true,"port":49509,"send_oct":0,"zone":"external"}],"code":0}
 ```
@@ -389,7 +393,7 @@ Similar with [GET /api/v4/clients/{clientid}](#endpoint-get-a-client)，return i
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients/example"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients/example"
 
 {"data":[{"recv_cnt":4,"max_subscriptions":0,"node":"emqx@127.0.0.1","proto_ver":4,"recv_pkt":1,"inflight":0,"max_mqueue":1000,"heap_size":2586,"username":"test","proto_name":"MQTT","subscriptions_cnt":0,"send_pkt":3,"created_at":"2020-02-20 13:38:51","reductions":5994,"ip_address":"127.0.0.1","send_msg":0,"send_cnt":3,"expiry_interval":0,"keepalive":60,"mqueue_dropped":0,"is_bridge":false,"max_inflight":32,"recv_msg":0,"max_awaiting_rel":100,"awaiting_rel":0,"mailbox_len":0,"mqueue_len":0,"recv_oct":33,"connected_at":"2020-02-20 13:38:51","clean_start":true,"clientid":"example","connected":true,"port":54889,"send_oct":8,"zone":"external"}],"code":0}
 ```
@@ -412,7 +416,7 @@ Similar with [DELETE /api/v4/clients/{clientid}](#endpoint-delete-a-client)，ki
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients/example"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients/example"
 
 {"code":0}
 ```
@@ -436,7 +440,7 @@ Query client information by Username. Since there may be multiple clients using 
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/clients/username/steve"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/clients/username/steve"
 
 {"data":[{"clean_start":true,"awaiting_rel":0,"recv_msg":0,"proto_name":"MQTT","recv_cnt":2,"mailbox_len":0,"node":"emqx@127.0.0.1","mqueue_len":0,"max_subscriptions":0,"created_at":"2020-02-20 13:50:11","is_bridge":false,"heap_size":2586,"proto_ver":4,"subscriptions_cnt":0,"clientid":"example","expiry_interval":0,"send_msg":0,"inflight":0,"reductions":4673,"send_pkt":1,"zone":"external","send_cnt":1,"ip_address":"127.0.0.1","keepalive":60,"max_inflight":32,"recv_oct":29,"recv_pkt":1,"max_awaiting_rel":100,"username":"steve","connected_at":"2020-02-20 13:50:11","connected":true,"port":56429,"send_oct":4,"mqueue_dropped":0,"max_mqueue":1000}],"code":0}
 ```
@@ -460,7 +464,7 @@ Similar with [GET /api/v4/clients/username/{username}](#endpoint-get-clients-by-
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients/username/test"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/clients/username/test"
 
 {"data":[{"clean_start":true,"awaiting_rel":0,"recv_msg":0,"proto_name":"MQTT","recv_cnt":6,"mailbox_len":0,"node":"emqx@127.0.0.1","mqueue_len":0,"max_subscriptions":0,"created_at":"2020-02-20 13:50:11","is_bridge":false,"heap_size":1598,"proto_ver":4,"subscriptions_cnt":0,"clientid":"example","expiry_interval":0,"send_msg":0,"inflight":0,"reductions":7615,"send_pkt":5,"zone":"external","send_cnt":5,"ip_address":"127.0.0.1","keepalive":60,"max_inflight":32,"recv_oct":37,"recv_pkt":1,"max_awaiting_rel":100,"username":"test","connected_at":"2020-02-20 13:50:11","connected":true,"port":56429,"send_oct":12,"mqueue_dropped":0,"max_mqueue":1000}],"code":0}
 ```
@@ -490,7 +494,7 @@ Query the ACL cache of the specified client.
 Querying the ACL cache
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/clients/example/acl_cache"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/clients/example/acl_cache"
 
 {"data":[{"updated_time":1582180824571,"topic":"test","result":"allow","access":"publish"}],"code":0}
 ```
@@ -515,7 +519,7 @@ Delete the ACL cache of the specified client。
 Delete the ACL cache
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/clients/example/acl_cache"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/clients/example/acl_cache"
 
 {"code":0}
 ```
@@ -558,7 +562,7 @@ After version 4.1, multiple conditions and fuzzy queries are supported:
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/subscriptions?_page=1&_limit=10"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/subscriptions?_page=1&_limit=10"
 
 {"meta":{"page":1,"limit":10000,"count":2},"data":[{"topic":"a/+/c","qos":0,"node":"emqx@127.0.0.1","clientid":"78082755-e8eb-4a87-bab7-8277541513f0"},{"topic":"a/b/c","qos":1,"node":"emqx@127.0.0.1","clientid":"7a1dfceb-89c0-4f7e-992b-dfeb09329f01"}],"code":0}
 ```
@@ -591,7 +595,7 @@ Return the subscription information of the specified client in the cluster.
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/subscriptions/123"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/subscriptions/123"
 
 {"data":[{"topic":"a/b/c","qos":1,"node":"emqx@127.0.0.1","clientid":"123"}],"code":0}
 ```
@@ -621,7 +625,7 @@ Similar with [GET /api/v4/subscriptions](#endpoint-get-subscriptions)，returns 
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/subscriptions?_page=1&limit=10"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/subscriptions?_page=1&limit=10"
 
 {"meta":{"page":1,"limit":10000,"count":2},"data":[{"topic":"a/+/c","qos":0,"node":"emqx@127.0.0.1","clientid":"78082755-e8eb-4a87-bab7-8277541513f0"},{"topic":"a/b/c","qos":1,"node":"emqx@127.0.0.1","clientid":"7a1dfceb-89c0-4f7e-992b-dfeb09329f01"}],"code":0}
 ```
@@ -649,7 +653,7 @@ Similar with [GET /api/v4/subscriptions/{clientid}](#endpoint-get-subscriptions-
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/subscriptions/sample"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/subscriptions/sample"
 
 {"data":[{"topic":"a/+/c","qos":0,"node":"emqx@127.0.0.1","clientid":"sample"}],"code":0}
 ```
@@ -678,7 +682,7 @@ List all routes, support pagination.
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/routes"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/routes"
 
 {"meta":{"page":1,"limit":10000,"count":2},"data":[{"topic":"a/+/c","node":"emqx@127.0.0.1"},{"topic":"a/b/c","node":"emqx@127.0.0.1"}],"code":0}
 ```
@@ -704,7 +708,7 @@ List all routes of a topic.
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/routes/a%2fb%2fc"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/routes/a%2fb%2fc"
 
 {"data":[{"topic":"a/b/c","node":"emqx@127.0.0.1"}],"code":0}
 ```
@@ -748,7 +752,7 @@ is the result of a match to more than one subscription, in this case their order
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/publish" -d \
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/mqtt/publish" -d \
 '{"topic":"a/b/c", "payload":"Hello World", "qos":1, "retain":false, "clientid":"example", "properties": {"user_properties": { "id": 10010, "name": "emqx", "foo": "bar"}, "content_type": "text/plain"}}'
 
 {"code":0}
@@ -778,7 +782,7 @@ Subscribe to MQTT topic
 Subscribe to the three topics of `a`, `b`, `c` at the same time
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/subscribe" -d '{"topics":"a,b,c","qos":1,"clientid":"example"}'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/mqtt/subscribe" -d '{"topics":"a,b,c","qos":1,"clientid":"example"}'
 
 {"code":0}
 ```
@@ -804,7 +808,7 @@ Unsubscribe.
 Unsubscribe from a topic
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/unsubscribe" -d '{"topic":"a","qos":1,"clientid":"example"}'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/mqtt/unsubscribe" -d '{"topic":"a","qos":1,"clientid":"example"}'
 
 {"code":0}
 ```
@@ -834,7 +838,7 @@ Publish MQTT messages in batch.
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/publish_batch" -d '[{"topic":"a/b/c","payload":"Hello World","qos":1,"retain":false,"clientid":"example","properties": {"user_properties":{"id": 10010, "name": "emqx", "foo": "bar"}}},{"topic":"a/b/c","payload":"Hello World Again","qos":0,"retain":false,"clientid":"example","properties":{"user_properties": { "id": 10010, "name": "emqx", "foo": "bar"},"content_type": "text/plain"}}]'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/mqtt/publish_batch" -d '[{"topic":"a/b/c","payload":"Hello World","qos":1,"retain":false,"clientid":"example","properties": {"user_properties":{"id": 10010, "name": "emqx", "foo": "bar"}}},{"topic":"a/b/c","payload":"Hello World Again","qos":0,"retain":false,"clientid":"example","properties":{"user_properties": { "id": 10010, "name": "emqx", "foo": "bar"},"content_type": "text/plain"}}]'
 
 {"data":[{"topic":"a/b/c","code":0},{"topic":"a/b/c","code":0}],"code":0}
 ```
@@ -863,7 +867,7 @@ Subscribe to MQTT topics in batch.
 Subscribe to the three topics of `a`,` b`, and `c` at one time
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/subscribe_batch" -d '[{"topic":"a","qos":1,"clientid":"example"},{"topic":"b","qos":1,"clientid":"example"},{"topic":"c","qos":1,"clientid":"example"}]'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/mqtt/subscribe_batch" -d '[{"topic":"a","qos":1,"clientid":"example"},{"topic":"b","qos":1,"clientid":"example"},{"topic":"c","qos":1,"clientid":"example"}]'
 
 {"code":0}
 ```
@@ -889,7 +893,7 @@ Unsubscribe in batch.
 Unsubscribe from `a`,` b` topics at one time
 
 ```bash
-$ curl -i --basic -u admin:public -X POST "http://localhost:8081/api/v4/mqtt/unsubscribe_batch" -d '[{"topic":"a","clientid":"example"},{"topic":"b","clientid":"example"}]'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X POST "http://localhost:8081/api/v4/mqtt/unsubscribe_batch" -d '[{"topic":"a","clientid":"example"},{"topic":"b","clientid":"example"}]'
 
 {"code":0}
 ```
@@ -917,7 +921,7 @@ Returns information of all plugins in the cluster.
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/plugins"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/plugins"
 
 {"data":[{"plugins":[{"version":"develop","type":"auth","name":"emqx_auth_clientid","description":"EMQX Broker Authentication with ClientId/Password","active":false}, ...],"node":"emqx@127.0.0.1"}],"code":0}
 ```
@@ -942,7 +946,7 @@ Similar with [GET /api/v4/plugins](#endpoint-get-plugins), return the plugin inf
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins"
 
 {"data":[{"version":"develop","type":"auth","name":"emqx_auth_clientid","description":"EMQX Broker Authentication with ClientId/Password","active":false}, ...],"code":0}
 ```
@@ -961,7 +965,7 @@ Load the specified plugin under the specified node.
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins/emqx_delayed_publish/load"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X PUT "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins/emqx_delayed_publish/load"
 
 {"code":0}
 ```
@@ -980,7 +984,7 @@ Unload the specified plugin under the specified node.
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins/emqx_delayed_publish/unload"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X PUT "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins/emqx_delayed_publish/unload"
 
 {"code":0}
 ```
@@ -999,7 +1003,7 @@ Reloads the specified plugin under the specified node.
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins/emqx_delayed_publish/reload"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X PUT "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/plugins/emqx_delayed_publish/reload"
 
 {"code":0}
 ```
@@ -1038,7 +1042,7 @@ Normal shutdown_count*
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/listeners"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/listeners"
 
 {"data":[{"node":"emqx@127.0.0.1","listeners":[{"shutdown_count":[],"protocol":"mqtt:ssl","max_conns":102400,"listen_on":"8883","identifier":"mqtt:ssl:external","current_conns":1,"acceptors":32},{"shutdown_count":[],"protocol":"mqtt:tcp","max_conns":1024000,"listen_on":"0.0.0.0:1883","identifier":"mqtt:tcp:external","current_conns":1,"acceptors":64},{"shutdown_count":[],"protocol":"mqtt:tcp","max_conns":1024000,"listen_on":"127.0.0.1:11883","identifier":"mqtt:tcp:internal","current_conns":0,"acceptors":4},{"shutdown_count":[],"protocol":"http:dashboard","max_conns":512,"listen_on":"18083","current_conns":0,"acceptors":4},{"shutdown_count":[],"protocol":"http:management","max_conns":512,"listen_on":"8081","current_conns":1,"acceptors":2},{"shutdown_count":[],"protocol":"mqtt:ws:8083","max_conns":102400,"listen_on":"8083","current_conns":0,"acceptors":16},{"shutdown_count":[],"protocol":"mqtt:wss:8084","max_conns":102400,"listen_on":"8084","current_conns":0,"acceptors":16}]}],"code":0}
 ```
@@ -1057,7 +1061,7 @@ Restarts a listener in the cluster
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/listeners/mqtt:tcp:external/restart"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X PUT "http://localhost:8081/api/v4/listeners/mqtt:tcp:external/restart"
 
 {"code":0}
 ```
@@ -1082,7 +1086,7 @@ Similar with [GET /api/v4/listeners](#endpoint-get-listeners), returns the liste
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/listeners"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/listeners"
 
 {"data":[{"shutdown_count":[],"protocol":"mqtt:ssl","max_conns":102400,"listen_on":"8883","identifier":"mqtt:ssl:external","current_conns":1,"acceptors":32},{"shutdown_count":[],"protocol":"mqtt:tcp","max_conns":1024000,"listen_on":"0.0.0.0:1883","identifier":"mqtt:tcp:external","current_conns":1,"acceptors":64},{"shutdown_count":[],"protocol":"mqtt:tcp","max_conns":1024000,"listen_on":"127.0.0.1:11883","identifier":"mqtt:tcp:internal","current_conns":0,"acceptors":4},{"shutdown_count":[],"protocol":"http:dashboard","max_conns":512,"listen_on":"18083","current_conns":0,"acceptors":4},{"shutdown_count":[],"protocol":"http:management","max_conns":512,"listen_on":"8081","current_conns":1,"acceptors":2},{"shutdown_count":[],"protocol":"mqtt:ws:8083","max_conns":102400,"listen_on":"8083","current_conns":0,"acceptors":16},{"shutdown_count":[],"protocol":"mqtt:wss:8084","max_conns":102400,"listen_on":"8084","current_conns":0,"acceptors":16}],"code":0}
 ```
@@ -1101,7 +1105,7 @@ Restarts a listener in the cluster
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X PUT "http://localhost:8081/api/v4/listeners/mqtt:tcp:external/restart"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X PUT "http://localhost:8081/api/v4/listeners/mqtt:tcp:external/restart"
 
 {"code":0}
 ```
@@ -1209,7 +1213,7 @@ Returns all statistical  metrics under the cluster
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/metrics"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/metrics"
 
 {"data":[{"node":"emqx@127.0.0.1","metrics":{"messages.dropped.no_subscribers":0,"packets.connack.sent":13,"bytes.received":805,"messages.received":0,"packets.unsuback.sent":0,"messages.delivered":0,"client.disconnected":0,"packets.puback.sent":0,"packets.subscribe.auth_error":0,"delivery.dropped.queue_full":0,"messages.forward":0,"delivery.dropped.qos0_msg":0,"delivery.dropped.expired":0,"bytes.sent":52,"messages.sent":0,"delivery.dropped.no_local":0,"packets.pubrec.received":0,"packets.pubcomp.received":0,"client.check_acl":0,"packets.puback.received":0,"session.takeovered":0,"messages.dropped.expired":0,"messages.qos1.sent":0,"messages.retained":0,"packets.pubcomp.inuse":0,"packets.pubrec.sent":0,"packets.received":13,"messages.acked":0,"session.terminated":0,"packets.sent":13,"packets.unsubscribe.error":0,"client.connect":13,"packets.pubrec.missed":0,"packets.auth.sent":0,"packets.disconnect.received":0,"messages.qos2.sent":0,"client.auth.anonymous":13,"packets.auth.received":0,"packets.unsubscribe.received":0,"packets.publish.auth_error":0,"client.connected":13,"packets.disconnect.sent":0,"session.created":13,"packets.pingreq.received":0,"messages.dropped":0,"packets.publish.sent":0,"session.resumed":0,"packets.connack.auth_error":0,"packets.pubrel.sent":0,"delivery.dropped":0,"packets.pubcomp.sent":0,"messages.qos2.received":0,"messages.qos0.received":0,"packets.publish.inuse":0,"client.unsubscribe":0,"packets.pubrel.received":0,"client.connack":13,"packets.connack.error":0,"packets.publish.dropped":0,"packets.publish.received":0,"client.subscribe":0,"packets.subscribe.error":0,"packets.suback.sent":0,"packets.pubcomp.missed":0,"messages.qos1.received":0,"delivery.dropped.too_large":0,"packets.pingresp.sent":0,"packets.pubrel.missed":0,"messages.qos0.sent":0,"packets.connect.received":13,"packets.puback.missed":0,"packets.subscribe.received":0,"packets.puback.inuse":0,"client.authenticate":13,"messages.publish":0,"packets.pubrec.inuse":0,"packets.publish.error":0,"messages.delayed":0,"session.discarded":0}}],"code":0}
 ```
@@ -1229,7 +1233,7 @@ Similar with [GET /api/v4/metrics](#endpoint-get-metrics), returns all monitorin
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/metrics"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/metrics"
 
 {"data":{"bytes.received":0,"client.connected":0,"packets.pingreq.received":0,"messages.delayed":0,"packets.puback.sent":0,"packets.pingresp.sent":0,"packets.publish.auth_error":0,"client.check_acl":0,"delivery.dropped.queue_full":0,"packets.publish.error":0,"packets.pubcomp.received":0,"bytes.sent":0,"packets.pubrec.inuse":0,"packets.pubrec.missed":0,"packets.pubrel.sent":0,"delivery.dropped.too_large":0,"packets.pubcomp.missed":0,"packets.subscribe.error":0,"packets.suback.sent":0,"messages.qos2.sent":0,"messages.qos1.sent":0,"packets.pubrel.missed":0,"messages.publish":0,"messages.forward":0,"packets.auth.received":0,"delivery.dropped":0,"packets.sent":0,"packets.puback.inuse":0,"delivery.dropped.qos0_msg":0,"packets.publish.dropped":0,"packets.disconnect.sent":0,"packets.auth.sent":0,"packets.unsubscribe.received":0,"session.takeovered":0,"messages.delivered":0,"client.auth.anonymous":0,"packets.connack.error":0,"packets.connack.sent":0,"packets.subscribe.auth_error":0,"packets.unsuback.sent":0,"packets.pubcomp.sent":0,"packets.publish.sent":0,"client.connack":0,"packets.publish.received":0,"client.subscribe":0,"session.created":0,"delivery.dropped.expired":0,"client.unsubscribe":0,"packets.received":0,"packets.pubrel.received":0,"packets.unsubscribe.error":0,"messages.qos0.sent":0,"packets.connack.auth_error":0,"session.resumed":0,"delivery.dropped.no_local":0,"packets.puback.missed":0,"packets.pubcomp.inuse":0,"packets.pubrec.sent":0,"messages.dropped.expired":0,"messages.dropped.no_subscribers":0,"session.discarded":0,"messages.sent":0,"messages.received":0,"packets.puback.received":0,"messages.qos0.received":0,"messages.acked":0,"client.connect":0,"packets.disconnect.received":0,"client.disconnected":0,"messages.retained":3,"session.terminated":0,"packets.publish.inuse":0,"packets.pubrec.received":0,"messages.qos2.received":0,"messages.dropped":0,"packets.connect.received":0,"client.authenticate":0,"packets.subscribe.received":0,"messages.qos1.received":0},"code":0}
 ```
@@ -1277,7 +1281,7 @@ Return all status data in the cluster.
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/stats"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/stats"
 
 {"data":[{"stats":{"topics.max":0,"topics.count":0,"subscriptions.shared.max":0,"subscriptions.shared.count":0,"subscriptions.max":0,"subscriptions.count":0,"subscribers.max":0,"subscribers.count":0,"suboptions.max":0,"suboptions.count":0,"sessions.max":0,"sessions.count":0,"routes.max":0,"routes.count":0,"retained.max":3,"retained.count":3,"resources.max":0,"resources.count":0,"connections.max":0,"connections.count":0,"channels.max":0,"channels.count":0},"node":"emqx@127.0.0.1"}],"code":0}
 ```
@@ -1297,7 +1301,7 @@ Similar with [GET /api/v4/stats](#endpoint-get-stats), returns status data on th
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/stats"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/nodes/emqx@127.0.0.1/stats"
 
 {"data":{"topics.max":0,"topics.count":0,"subscriptions.shared.max":0,"subscriptions.shared.count":0,"subscriptions.max":0,"subscriptions.count":0,"subscribers.max":0,"subscribers.count":0,"suboptions.max":0,"suboptions.count":0,"sessions.max":0,"sessions.count":0,"routes.max":0,"routes.count":0,"retained.max":3,"retained.count":3,"resources.max":0,"resources.count":0,"connections.max":0,"connections.count":0,"channels.max":0,"channels.count":0},"code":0}
 ```
@@ -1322,7 +1326,7 @@ Return the current alarm information in the cluster.
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/alarms/present"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/alarms/present"
 
 {"data":[{"node":"emqx@127.0.0.1","alarms":[{"id":"cpu_high_watermark","desc":"88.30833333333334"}]}],"code":0}
 ```
@@ -1333,7 +1337,7 @@ Returns the current alarm information under the specified node. For interface pa
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/alarms/present/emqx@127.0.0.1"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/alarms/present/emqx@127.0.0.1"
 
 {"data":[{"id":"cpu_high_watermark","desc":"91.68333333333332"}],"code":0}
 ```
@@ -1358,7 +1362,7 @@ Returns historical alarm information under the cluster.
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/alarms/history"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/alarms/history"
 
 {"data":[{"node":"emqx@127.0.0.1","alarms":[{"id":"cpu_high_watermark","desc":"93.27055293970582","clear_at":"2020-02-21 13:50:10"}]}],"code":0}
 ```
@@ -1369,7 +1373,7 @@ Returns historical alarm information under the specified node. For interface par
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X GET "http://localhost:8081/api/v4/alarms/history/emqx@127.0.0.1"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X GET "http://localhost:8081/api/v4/alarms/history/emqx@127.0.0.1"
 
 {"data":[{"id":"cpu_high_watermark","desc":"93.27055293970582","clear_at":"2020-02-21 13:50:10"}],"code":0}
 ```
@@ -1392,7 +1396,7 @@ Clean acl cache on all nodes
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/acl-cache"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/acl-cache"
 
 {"code":0}
 ```
@@ -1414,7 +1418,7 @@ Clean acl cache for specific node
 **Examples:**
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/node/emqx@127.0.0.1/acl-cache"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/node/emqx@127.0.0.1/acl-cache"
 
 {"code":0}
 ```
@@ -1440,7 +1444,7 @@ Get the blacklist
 Get blacklist:
 
 ```bash
-$ curl -i --basic -u admin:public -vX GET "http://localhost:8081/api/v4/banned"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -vX GET "http://localhost:8081/api/v4/banned"
 
 {"meta":{"page":1,"limit":10000,"count":1},"data":[{"who":"example","until":1582265833,"reason":"undefined","by":"user","at":1582265533,"as":"clientid"}],"code":0}
 ```
@@ -1471,7 +1475,7 @@ Add object to blacklist
 Add client to blacklist:
 
 ```bash
-$ curl -i --basic -u admin:public -vX POST "http://localhost:8081/api/v4/banned" -d '{"who":"example","as":"clientid","reason":"example"}'
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -vX POST "http://localhost:8081/api/v4/banned" -d '{"who":"example","as":"clientid","reason":"example"}'
 
 {"data":{"who":"example","as":"clientid"},"code":0}
 ```
@@ -1493,7 +1497,7 @@ Delete object from blacklist
 Delete client from blacklist
 
 ```bash
-$ curl -i --basic -u admin:public -X DELETE "http://localhost:8081/api/v4/banned/clientid/example"
+$ curl -i --basic -u "$APP_ID:$APP_SECRET" -X DELETE "http://localhost:8081/api/v4/banned/clientid/example"
 
 {"code":0}
 ```
@@ -1657,7 +1661,7 @@ $ curl -XPOST -d '{
       }
   }],
   "description": "test-rule"
-}' --basic -u admin:public 'http://localhost:8081/api/v4/rules'
+}' --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/rules'
 
 {"data":{"rawsql":"select * from \"t/a\"","metrics":[{"speed_max":0,"speed_last5m":0.0,"speed":0.0,"node":"emqx@127.0.0.1","matched":0}],"id":"rule:7fdb2c9e","for":["t/a"],"enabled":true,"description":"test-rule","actions":[{"params":{"a":1},"name":"inspect","metrics":[{"success":0,"node":"emqx@127.0.0.1","failed":0}],"id":"inspect_1582434715354188116"}]},"code":0}
 ```
@@ -1665,7 +1669,7 @@ $ curl -XPOST -d '{
 Use the rule ID to get the details of the rule just created:
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e'
 
 {"data":{"rawsql":"select * from \"t/a\"","metrics":[{"speed_max":0,"speed_last5m":0.0,"speed":0.0,"node":"emqx@127.0.0.1","matched":0}],"id":"rule:7fdb2c9e","for":["t/a"],"enabled":true,"description":"test-rule","actions":[{"params":{"a":1},"name":"inspect","metrics":[{"success":0,"node":"emqx@127.0.0.1","failed":0}],"id":"inspect_1582434715354188116"}]},"code":0}
 ```
@@ -1673,7 +1677,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e
 Get all the rules. Note that the data in the returned value is an array of rule objects::
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/rules'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/rules'
 
 {"data":[{"rawsql":"select * from \"t/a\"","metrics":[{"speed_max":0,"speed_last5m":0.0,"speed":0.0,"node":"emqx@127.0.0.1","matched":0}],"id":"rule:7fdb2c9e","for":["t/a"],"enabled":true,"description":"test-rule","actions":[{"params":{"a":1},"name":"inspect","metrics":[{"success":0,"node":"emqx@127.0.0.1","failed":0}],"id":"inspect_1582434715354188116"}]}],"code":0}
 ```
@@ -1681,7 +1685,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/rules'
 Update the SQL statement of the rule to `select * from "t/b"`:
 
 ```bash
-$ curl -XPUT --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e' -d '{"rawsql":"select * from \"t/b\""}'
+$ curl -XPUT --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e' -d '{"rawsql":"select * from \"t/b\""}'
 
 {"data":{"rawsql":"select * from \"t/b\"","metrics":[{"speed_max":0,"speed_last5m":0.0,"speed":0.0,"node":"emqx@127.0.0.1","matched":0}],"id":"rule:7fdb2c9e","for":["t/a"],"enabled":true,"description":"test-rule","actions":[{"params":{"a":1},"name":"inspect","metrics":[{"success":0,"node":"emqx@127.0.0.1","failed":0}],"id":"inspect_1582434715354188116"}]},"code":0}
 ```
@@ -1689,7 +1693,7 @@ $ curl -XPUT --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7f
 Disable the rule:
 
 ```bash
-$ curl -XPUT --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e' -d '{"enabled": false}'
+$ curl -XPUT --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e' -d '{"enabled": false}'
 
 {"data":{"rawsql":"select * from \"t/b\"","metrics":[{"speed_max":0,"speed_last5m":0.0,"speed":0.0,"node":"emqx@127.0.0.1","matched":0}],"id":"rule:7fdb2c9e","for":["t/a"],"enabled":false,"description":"test-rule","actions":[{"params":{"a":1},"name":"inspect","metrics":[{"success":0,"node":"emqx@127.0.0.1","failed":0}],"id":"inspect_1582434715354188116"}]},"code":0}
 ```
@@ -1697,7 +1701,7 @@ $ curl -XPUT --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7f
 Delete the rule:
 
 ```bash
-$ curl -XDELETE --basic -u admin:public 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e'
+$ curl -XDELETE --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/rules/rule:7fdb2c9e'
 
 {"code":0}
 ```
@@ -1731,7 +1735,7 @@ Get the details of an action, including the action name, parameter list, etc.
 Query the details of the inspect action:
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/actions/inspect'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/actions/inspect'
 
 {"data":{"types":[],"title":{"zh":"检查 (调试)","en":"Inspect (debug)"},"params":{},"name":"inspect","for":"$any","description":{"zh":"检查动作参数 (用以调试)","en":"Inspect the details of action params for debug purpose"},"app":"emqx_rule_engine"},"code":0}
 ```
@@ -1739,7 +1743,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/actions/inspect'
 Query all current actions:
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/actions'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/actions'
 
 {"data":[{"types":[],"title":{"zh":"空动作 (调试)","en":"Do Nothing (debug)"},"params":{},"name":"do_nothing","for":"$any","description":{"zh":"此动作什么都不做，并且不会失败 (用以调试)","en":"This action does nothing and never fails. It's for debug purpose"},"app":"emqx_rule_engine"}, ...],"code":0}
 ```
@@ -1772,7 +1776,7 @@ Get the details of an action, including the action name, parameter list, etc.
 Query details for the web_hook resource type:
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/resource_types/web_hook'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/resource_types/web_hook'
 
 {"data":{"title":{"zh":"WebHook","en":"WebHook"},"provider":"emqx_web_hook","params":{"url":{"type":"string","title":{"zh":"请求 URL","en":"Request URL"},"required":true,"format":"url","description":{"zh":"请求 URL","en":"Request URL"}},"method":{"type":"string","title":{"zh":"请求方法","en":"Request Method"},"enum":["PUT","POST"],"description":{"zh":"请求方法","en":"Request Method"},"default":"POST"},"headers":{"type":"object","title":{"zh":"请求头","en":"Request Header"},"schema":{},"description":{"zh":"请求头","en":"Request Header"},"default":{}}},"name":"web_hook","description":{"zh":"WebHook","en":"WebHook"}},"code":0}
 ```
@@ -1780,7 +1784,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/resource_types/web_
 Query all current resource types:
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/resource_types'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/resource_types'
 
 {"data":[{"title":{"zh":"WebHook","en":"WebHook"},"provider":"emqx_web_hook","params":{"url":{"type":"string","title":{"zh":"请求 URL","en":"Request URL"},"required":true,"format":"url","description":{"zh":"请求 URL","en":"Request URL"}},"method":{"type":"string","title":{"zh":"请求方法","en":"Request Method"},"enum":["PUT","POST"],"description":{"zh":"请求方法","en":"Request Method"},"default":"POST"},"headers":{"type":"object","title":{"zh":"请求头","en":"Request Header"},"schema":{},"description":{"zh":"请求头","en":"Request Header"},"default":{}}},"name":"web_hook","description":{"zh":"WebHook","en":"WebHook"}}, ...],"code":0}
 ```
@@ -1869,7 +1873,7 @@ $ curl -XPOST -d '{
       "method": "POST"
   },
   "description": "web hook resource-1"
-}' --basic -u admin:public 'http://localhost:8081/api/v4/resources'
+}' --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/resources'
 
 {"data":{"type":"web_hook","id":"resource:b12d3e44","description":"web hook resource-1","config":{"url":"http://127.0.0.1:9910","method":"POST","headers":{"token":"axfw34y235wrq234t4ersgw4t"}}},"code":0}
 ```
@@ -1877,7 +1881,7 @@ $ curl -XPOST -d '{
 Query the resource you just created using the resource ID:
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/resources/resource:b12d3e44'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/resources/resource:b12d3e44'
 
 {"data":{"type":"web_hook","status":[{"node":"emqx@127.0.0.1","is_alive":false}],"id":"resource:b12d3e44","description":"web hook resource-1","config":{"url":"http://127.0.0.1:9910","method":"POST","headers":{"token":"axfw34y235wrq234t4ersgw4t"}}},"code":0}
 ```
@@ -1885,7 +1889,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/resources/resource:
 Query all resources that was currently created:
 
 ```bash
-$ curl --basic -u admin:public 'http://localhost:8081/api/v4/resources'
+$ curl --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/resources'
 
 {"data":[{"type":"web_hook","id":"resource:b12d3e44","description":"web hook resource-1","config":{"url":"http://127.0.0.1:9910","method":"POST","headers":{"token":"axfw34y235wrq234t4ersgw4t"}}}],"code":0}
 ```
@@ -1893,7 +1897,7 @@ $ curl --basic -u admin:public 'http://localhost:8081/api/v4/resources'
 Delete the resources:
 
 ```bash
-$ curl -XDELETE --basic -u admin:public 'http://localhost:8081/api/v4/resources/resource:b12d3e44'
+$ curl -XDELETE --basic -u "$APP_ID:$APP_SECRET" 'http://localhost:8081/api/v4/resources/resource:b12d3e44'
 
 {"code":0}
 ```
@@ -1923,7 +1927,7 @@ The license contents to be uploaded.
 Upload a license file:
 
 ```sh
-$ curl -XPOST --basic -u admin:public -d @<(jq -sR '{license: .}' < path/to/new.license) 'http://localhost:8081/api/v4/license/upload'
+$ curl -XPOST --basic -u "$APP_ID:$APP_SECRET" -d @<(jq -sR '{license: .}' < path/to/new.license) 'http://localhost:8081/api/v4/license/upload'
 
 {"code":0}
 ```
