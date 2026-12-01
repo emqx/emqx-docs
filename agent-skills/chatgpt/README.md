@@ -4,7 +4,7 @@ This directory contains an Agent Skills-compatible folder for helping ChatGPT or
 
 ## Available Skills
 
-- [EMQX Enterprise Installer](./emqx-enterprise-installer/SKILL.md) covers Linux packages and Docker, with versioned Markdown references for EMQX 6.3.
+- [EMQX Enterprise Installer](./emqx-enterprise-installer/SKILL.md) covers Linux packages and Docker, with Markdown guides for the requested EMQX release line.
 
 The skill is a standalone directory with a `SKILL.md` file at its root.
 
