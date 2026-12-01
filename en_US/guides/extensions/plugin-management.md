@@ -5,7 +5,7 @@ This page explains how to deploy and manage EMQX plugins. You can manage a plugi
 EMQX supports the following plugin management modes:
 
 - **Cluster-managed plugin**: EMQX distributes the plugin package and configuration to cluster nodes and records its enabled state in `plugins.states`.
-- **Node-pinned plugin**: Starting from EMQX 6.1.6, a node can run a pre-deployed plugin independently of the cluster plugin configuration by listing its name and version in `node.pinned_plugins`.
+- **Node-pinned plugin**: Starting from EMQX 6.0.5, a node can run a pre-deployed plugin independently of the cluster plugin configuration by listing its name and version in `node.pinned_plugins`.
 
 ## Plugin Lifecycle
 
@@ -121,7 +121,7 @@ EMQX supports pre-deploying a node-pinned plugin before EMQX starts, or installi
 
 ### Pre-Deploy a Node-Pinned Plugin
 
-Starting from EMQX 6.1.6, you can pin a pre-deployed plugin to an individual node. This mode is useful when a plugin is built into a container image or another node-specific deployment artifact.
+Starting from EMQX 6.0.5, you can pin a pre-deployed plugin to an individual node. This mode is useful when a plugin is built into a container image or another node-specific deployment artifact.
 
 1. Extract the plugin package into `<plugins.install_dir>`. Before EMQX starts, the extracted files must be located in `<plugins.install_dir>/<name-vsn>`, with `release.json` directly inside that directory. For example:
 
@@ -289,6 +289,6 @@ To upgrade a cluster-managed plugin:
 
 The plugin configuration is preserved across installations.
 
-Starting from EMQX 6.1.6, different nodes in a cluster can pin different versions of the same plugin. If a node lists a plugin version in `node.pinned_plugins`, EMQX runs only that pinned version and ignores `plugins.states` entries for every version of the same plugin. Plugin authors must ensure that these versions remain compatible with respect to shared database tables, cross-node RPC, and plugin configuration formats.
+Starting from EMQX 6.0.5, different nodes in a cluster can pin different versions of the same plugin. If a node lists a plugin version in `node.pinned_plugins`, EMQX runs only that pinned version and ignores `plugins.states` entries for every version of the same plugin. Plugin authors must ensure that these versions remain compatible with respect to shared database tables, cross-node RPC, and plugin configuration formats.
 
 <!-- **Note**: (EMQX enterprise) Plugins need to be reinstalled after hot upgrades. -->

@@ -430,7 +430,7 @@ ok
 
 ::: tip 节点固定插件
 
-从 EMQX 6.1.6 开始，对于在 `node.pinned_plugins` 中配置的插件，`plugins` 命令的行为如下：
+从 EMQX 6.0.5 开始，对于在 `node.pinned_plugins` 中配置的插件，`plugins` 命令的行为如下：
 
 - `plugins start`、`plugins stop` 和 `plugins restart` 命令仅管理当前节点上固定的插件版本。
 - 对固定插件执行 `plugins allow`、`plugins install`、`plugins uninstall`、`plugins enable` 或 `plugins disable` 命令时，会返回 `plugin_pinned` 错误。

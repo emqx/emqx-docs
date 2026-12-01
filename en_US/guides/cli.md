@@ -431,7 +431,7 @@ Use the `plugins` commands to view and manage plugins.
 
 ::: tip Node-Pinned Plugins
 
-Starting from EMQX 6.1.6, the `plugins` commands behave differently for plugins configured in `node.pinned_plugins`:
+Starting from EMQX 6.0.5, the `plugins` commands behave differently for plugins configured in `node.pinned_plugins`:
 
 - `plugins start`, `plugins stop`, and `plugins restart` manage only the exact version configured in `node.pinned_plugins` on the current node. Lifecycle commands targeting another version of the same plugin are rejected.
 - `plugins allow`, `plugins install`, `plugins uninstall`, `plugins enable`, and `plugins disable` return a `plugin_pinned` error for a node-pinned plugin.

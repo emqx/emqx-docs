@@ -11,7 +11,7 @@ A plugin in EMQX is an Erlang/OTP application that runs inside EMQX nodes. Plugi
 To use a plugin in EMQX, first build it as a release package. Then choose how each node manages it:
 
 - **Cluster-managed plugin**: Install the `.tar.gz` package through the Dashboard, REST API, or CLI. EMQX distributes the package and manages its lifecycle across the cluster.
-- **Node-pinned plugin**: Starting from EMQX 6.1.6, extract the package on a specific node and list its name and version in `node.pinned_plugins`. The node runs the plugin independently of the cluster plugin configuration.
+- **Node-pinned plugin**: Starting from EMQX 6.0.5, extract the package on a specific node and list its name and version in `node.pinned_plugins`. The node runs the plugin independently of the cluster plugin configuration.
 
 Upon startup, a plugin typically registers some of its functions as EMQX *callbacks* to modify or extend the behavior of EMQX. Plugins operate in isolation from EMQX core and from other plugins, ensuring they don’t interfere with each other. Cluster-managed plugins follow a defined lifecycle for installation, startup, shutdown, and removal. Node-pinned plugins are pre-deployed on specific nodes and can be started or stopped locally. To remove one, delete its entry from `node.pinned_plugins`, remove the plugin from the node's deployment artifact, and then restart the node.
 
