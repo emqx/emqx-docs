@@ -3902,13 +3902,13 @@
               },
               {
                 "enum": [
-                  "tablestore"
+                  "syskeeper_forwarder"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "kinesis"
+                  "tablestore"
                 ],
                 "type": "string"
               },
@@ -3938,7 +3938,7 @@
               },
               {
                 "enum": [
-                  "gcp_pubsub_producer"
+                  "sqlserver"
                 ],
                 "type": "string"
               },
@@ -3974,6 +3974,12 @@
               },
               {
                 "enum": [
+                  "kafka_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "cockroachdb"
                 ],
                 "type": "string"
@@ -3981,6 +3987,18 @@
               {
                 "enum": [
                   "opents"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "bigquery"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "rabbitmq"
                 ],
                 "type": "string"
               },
@@ -4004,19 +4022,13 @@
               },
               {
                 "enum": [
-                  "cassandra"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "kafka_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "s3"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cassandra"
                 ],
                 "type": "string"
               },
@@ -4052,13 +4064,7 @@
               },
               {
                 "enum": [
-                  "syskeeper_forwarder"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "sqlserver"
+                  "kinesis"
                 ],
                 "type": "string"
               },
@@ -4076,13 +4082,13 @@
               },
               {
                 "enum": [
-                  "iotdb"
+                  "gcp_pubsub_producer"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "bigquery"
+                  "iotdb"
                 ],
                 "type": "string"
               },
@@ -4113,12 +4119,6 @@
               {
                 "enum": [
                   "confluent_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rabbitmq"
                 ],
                 "type": "string"
               },
@@ -37708,7 +37708,7 @@
         "properties": {
           "site": {
             "description": "站点的标识符。",
-            "example": "EA3258E27F200580",
+            "example": "125970CB77DC27A6",
             "type": "string"
           },
           "status": {
@@ -55674,29 +55674,29 @@
                     "summary": "Action Types",
                     "value": [
                       "http",
-                      "rabbitmq",
                       "rocketmq",
                       "cassandra",
+                      "rabbitmq",
                       "influxdb",
                       "confluent_producer",
                       "iotdb",
-                      "sqlserver",
-                      "syskeeper_forwarder",
-                      "kafka_producer",
+                      "gcp_pubsub_producer",
                       "azure_event_hub_producer",
                       "cockroachdb",
+                      "kafka_producer",
                       "greptimedb",
                       "pulsar",
                       "alloydb",
-                      "gcp_pubsub_producer",
+                      "sqlserver",
                       "mongodb",
+                      "syskeeper_forwarder",
                       "redis",
+                      "kinesis",
                       "datalayers",
                       "doris",
                       "s3",
                       "s3tables",
                       "opents",
-                      "kinesis",
                       "mqtt",
                       "redshift",
                       "clickhouse",
@@ -55722,29 +55722,29 @@
                   "items": {
                     "enum": [
                       "http",
-                      "rabbitmq",
                       "rocketmq",
                       "cassandra",
+                      "rabbitmq",
                       "influxdb",
                       "confluent_producer",
                       "iotdb",
-                      "sqlserver",
-                      "syskeeper_forwarder",
-                      "kafka_producer",
+                      "gcp_pubsub_producer",
                       "azure_event_hub_producer",
                       "cockroachdb",
+                      "kafka_producer",
                       "greptimedb",
                       "pulsar",
                       "alloydb",
-                      "gcp_pubsub_producer",
+                      "sqlserver",
                       "mongodb",
+                      "syskeeper_forwarder",
                       "redis",
+                      "kinesis",
                       "datalayers",
                       "doris",
                       "s3",
                       "s3tables",
                       "opents",
-                      "kinesis",
                       "mqtt",
                       "redshift",
                       "clickhouse",
@@ -87510,7 +87510,7 @@
         "parameters": [
           {
             "description": "站点的标识符。",
-            "example": "EA3258E27F200580",
+            "example": "125970CB77DC27A6",
             "in": "path",
             "name": "site",
             "required": true,
@@ -87573,7 +87573,7 @@
         "parameters": [
           {
             "description": "站点的标识符。",
-            "example": "EA3258E27F200580",
+            "example": "125970CB77DC27A6",
             "in": "path",
             "name": "site",
             "required": true,
@@ -87987,7 +87987,7 @@
           },
           {
             "description": "站点的标识符。",
-            "example": "EA3258E27F200580",
+            "example": "125970CB77DC27A6",
             "in": "path",
             "name": "site",
             "required": true,
@@ -88073,7 +88073,7 @@
           },
           {
             "description": "站点的标识符。",
-            "example": "EA3258E27F200580",
+            "example": "125970CB77DC27A6",
             "in": "path",
             "name": "site",
             "required": true,
@@ -93577,6 +93577,73 @@
                   },
                   {
                     "acceptors": 16,
+                    "bind": "22214",
+                    "dtls_options": {
+                      "cacertfile": "${EMQX_ETC_DIR}/certs/cacert.pem",
+                      "certfile": "${EMQX_ETC_DIR}/certs/cert.pem",
+                      "ciphers": "RSA-PSK-AES256-GCM-SHA384,RSA-PSK-AES256-CBC-SHA384,RSA-PSK-AES128-GCM-SHA256,RSA-PSK-AES128-CBC-SHA256,RSA-PSK-AES256-CBC-SHA,RSA-PSK-AES128-CBC-SHA",
+                      "fail_if_no_peer_cert": false,
+                      "keyfile": "${EMQX_ETC_DIR}/certs/key.pem",
+                      "user_lookup_fun": "emqx_tls_psk:lookup",
+                      "verify": "verify_none",
+                      "versions": [
+                        "dtlsv1.2",
+                        "dtlsv1"
+                      ]
+                    },
+                    "max_conn_rate": 1000,
+                    "max_connections": 1024000,
+                    "name": "dtls-psk",
+                    "node_status": [
+                      {
+                        "node": "emqx@127.0.0.1",
+                        "status": {
+                          "current_connections": 10,
+                          "max_connections": 1024000,
+                          "running": true
+                        }
+                      }
+                    ],
+                    "status": {
+                      "current_connections": 10,
+                      "max_connections": 1024000,
+                      "running": true
+                    },
+                    "type": "dtls"
+                  },
+                  {
+                    "acceptors": 16,
+                    "authentication": {
+                      "backend": "built_in_database",
+                      "mechanism": "password_based",
+                      "password_hash_algorithm": {
+                        "name": "sha256"
+                      },
+                      "user_id_type": "username"
+                    },
+                    "bind": "22215",
+                    "max_conn_rate": 1000,
+                    "max_connections": 1024000,
+                    "name": "tcp-with-authn",
+                    "node_status": [
+                      {
+                        "node": "emqx@127.0.0.1",
+                        "status": {
+                          "current_connections": 10,
+                          "max_connections": 1024000,
+                          "running": true
+                        }
+                      }
+                    ],
+                    "status": {
+                      "current_connections": 10,
+                      "max_connections": 1024000,
+                      "running": true
+                    },
+                    "type": "tcp"
+                  },
+                  {
+                    "acceptors": 16,
                     "bind": "33043",
                     "max_conn_rate": 1000,
                     "max_connections": 1024000,
@@ -93677,73 +93744,6 @@
                       "piggyback": "single",
                       "supported_subprotocols": "ocpp1.6"
                     }
-                  },
-                  {
-                    "acceptors": 16,
-                    "bind": "22214",
-                    "dtls_options": {
-                      "cacertfile": "${EMQX_ETC_DIR}/certs/cacert.pem",
-                      "certfile": "${EMQX_ETC_DIR}/certs/cert.pem",
-                      "ciphers": "RSA-PSK-AES256-GCM-SHA384,RSA-PSK-AES256-CBC-SHA384,RSA-PSK-AES128-GCM-SHA256,RSA-PSK-AES128-CBC-SHA256,RSA-PSK-AES256-CBC-SHA,RSA-PSK-AES128-CBC-SHA",
-                      "fail_if_no_peer_cert": false,
-                      "keyfile": "${EMQX_ETC_DIR}/certs/key.pem",
-                      "user_lookup_fun": "emqx_tls_psk:lookup",
-                      "verify": "verify_none",
-                      "versions": [
-                        "dtlsv1.2",
-                        "dtlsv1"
-                      ]
-                    },
-                    "max_conn_rate": 1000,
-                    "max_connections": 1024000,
-                    "name": "dtls-psk",
-                    "node_status": [
-                      {
-                        "node": "emqx@127.0.0.1",
-                        "status": {
-                          "current_connections": 10,
-                          "max_connections": 1024000,
-                          "running": true
-                        }
-                      }
-                    ],
-                    "status": {
-                      "current_connections": 10,
-                      "max_connections": 1024000,
-                      "running": true
-                    },
-                    "type": "dtls"
-                  },
-                  {
-                    "acceptors": 16,
-                    "authentication": {
-                      "backend": "built_in_database",
-                      "mechanism": "password_based",
-                      "password_hash_algorithm": {
-                        "name": "sha256"
-                      },
-                      "user_id_type": "username"
-                    },
-                    "bind": "22215",
-                    "max_conn_rate": 1000,
-                    "max_connections": 1024000,
-                    "name": "tcp-with-authn",
-                    "node_status": [
-                      {
-                        "node": "emqx@127.0.0.1",
-                        "status": {
-                          "current_connections": 10,
-                          "max_connections": 1024000,
-                          "running": true
-                        }
-                      }
-                    ],
-                    "status": {
-                      "current_connections": 10,
-                      "max_connections": 1024000,
-                      "running": true
-                    },
-                    "type": "tcp"
                   }
                 ],
                 "schema": {
