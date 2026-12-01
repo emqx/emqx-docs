@@ -151,7 +151,7 @@ This demonstration assumes that you run both EMQX and Apache Doris on the local 
 
    ::: warning Important Notice
 
-   Starting from EMQX 6.3.1, when batch mode is enabled, EMQX parses the SQL template when creating the Sink, escapes text and binary placeholder values with Doris-compatible syntax, and rejects unsupported templates. The template must be a single Apache Doris `INSERT INTO ... VALUES` statement with one configured row. Placeholders are supported as complete values and inside ordinary or raw string literals. SQL comments, dynamic identifiers, multiple configured rows, `INSERT SELECT`, row aliases, and `ON DUPLICATE KEY UPDATE` are not supported.
+   Starting from EMQX 6.0.4, when batch mode is enabled, EMQX parses the SQL template when creating the Sink, escapes text and binary placeholder values with Doris-compatible syntax, and rejects unsupported templates. The template must be a single Apache Doris `INSERT INTO ... VALUES` statement with one configured row. Placeholders are supported as complete values and inside ordinary or raw string literals. SQL comments, dynamic identifiers, multiple configured rows, `INSERT SELECT`, row aliases, and `ON DUPLICATE KEY UPDATE` are not supported.
 
    This validation can reject templates that earlier versions accepted. Revise any incompatible templates before upgrading.
 

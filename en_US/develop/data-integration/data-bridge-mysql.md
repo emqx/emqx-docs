@@ -151,7 +151,7 @@ This demonstration assumes that you run both EMQX and MySQL on the local machine
 
    ::: warning Important Notice
 
-   Starting from EMQX 6.3.1, when batch mode is enabled, EMQX uses a restricted SQL parser when creating the Sink, renders the template safely, and rejects unsupported syntax.
+   Starting from EMQX 6.0.4, when batch mode is enabled, EMQX uses a restricted SQL parser when creating the Sink, renders the template safely, and rejects unsupported syntax.
 
    The template must be a single MySQL `INSERT INTO ... VALUES` statement with one configured row. It supports constants, placeholders inside string literals, arithmetic expressions, functions, conditional expressions, and `ON DUPLICATE KEY UPDATE`. Assignment expressions in the `ON DUPLICATE KEY UPDATE` clause cannot contain placeholders. SQL comments, additional statements, and placeholders in identifiers are not supported.
 

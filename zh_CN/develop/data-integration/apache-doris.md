@@ -141,7 +141,7 @@ mysql -uroot -P9030 -h127.0.0.1
 
    ::: warning 重要提示
 
-   从 EMQX 6.3.1 开始，启用批量模式时，EMQX 会在创建 Sink 时解析 SQL 模板，使用与 Doris 兼容的语法转义文本和二进制占位符值，并拒绝不支持的模板。模板必须是单条 Apache Doris `INSERT INTO ... VALUES` 语句，且只能配置一行值。占位符可作为完整值，也可用于普通或原始字符串字面量中。不支持 SQL 注释、动态标识符、配置多行值、`INSERT SELECT`、行别名或 `ON DUPLICATE KEY UPDATE`。
+   从 EMQX 6.0.4 开始，启用批量模式时，EMQX 会在创建 Sink 时解析 SQL 模板，使用与 Doris 兼容的语法转义文本和二进制占位符值，并拒绝不支持的模板。模板必须是单条 Apache Doris `INSERT INTO ... VALUES` 语句，且只能配置一行值。占位符可作为完整值，也可用于普通或原始字符串字面量中。不支持 SQL 注释、动态标识符、配置多行值、`INSERT SELECT`、行别名或 `ON DUPLICATE KEY UPDATE`。
 
    此验证可能会拒绝早期版本接受的模板。升级前请修改不兼容的模板。
 

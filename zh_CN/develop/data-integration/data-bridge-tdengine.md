@@ -199,7 +199,7 @@ CREATE TABLE emqx_client_events (
 
    ::: warning 重要提示
 
-   从 EMQX 6.3.1 开始，EMQX 会在创建 Sink 时解析 SQL 模板，根据 SQL 上下文转义占位符值，并拒绝不支持的语法。模板必须是单条 TDengine `INSERT` 语句。模板支持多表 `VALUES` 插入和 `USING ... TAGS` 子句。目标表名称不使用引号或使用反引号时可包含占位符，例如 `test_${clientid}`；EMQX 会将完整目标名称渲染为一个带引号的标识符。不支持 SQL 注释、`FILE` 输入或附加语句。
+   从 EMQX 6.0.4 开始，EMQX 会在创建 Sink 时解析 SQL 模板，根据 SQL 上下文转义占位符值，并拒绝不支持的语法。模板必须是单条 TDengine `INSERT` 语句。模板支持多表 `VALUES` 插入和 `USING ... TAGS` 子句。目标表名称不使用引号或使用反引号时可包含占位符，例如 `test_${clientid}`；EMQX 会将完整目标名称渲染为一个带引号的标识符。不支持 SQL 注释、`FILE` 输入或附加语句。
 
    此验证可能会拒绝早期版本接受的模板。升级前请修改不兼容的模板。
 
@@ -207,7 +207,7 @@ CREATE TABLE emqx_client_events (
 
    ::: tip
 
-   在 EMQX 6.3.0 中，您必须手动为字符串类型的占位符值添加引号。从 EMQX 6.3.1 开始，占位符既可作为完整值，也可用于字符串字面量中；EMQX 会根据 SQL 上下文转义渲染后的值。
+   在 EMQX 6.0.3 中，您必须手动为字符串类型的占位符值添加引号。从 EMQX 6.0.4 开始，占位符既可作为完整值，也可用于字符串字面量中；EMQX 会根据 SQL 上下文转义渲染后的值。
 
    :::
 

@@ -205,7 +205,7 @@ This section demonstrates how to create a rule in the Dashboard for processing m
 
    ::: warning Important Notice
 
-   Starting from EMQX 6.3.1, EMQX parses the SQL template when creating the Sink, escapes placeholder values based on their SQL context, and rejects unsupported syntax. The template must be a single TDengine `INSERT` statement. It supports multi-table `VALUES` inserts and `USING ... TAGS` clauses. A bare or backtick-quoted target table name can contain placeholders, for example, `test_${clientid}`; EMQX renders the complete target as one quoted identifier. SQL comments, `FILE` input, and additional statements are not supported.
+   Starting from EMQX 6.0.4, EMQX parses the SQL template when creating the Sink, escapes placeholder values based on their SQL context, and rejects unsupported syntax. The template must be a single TDengine `INSERT` statement. It supports multi-table `VALUES` inserts and `USING ... TAGS` clauses. A bare or backtick-quoted target table name can contain placeholders, for example, `test_${clientid}`; EMQX renders the complete target as one quoted identifier. SQL comments, `FILE` input, and additional statements are not supported.
 
    This validation can reject templates that earlier versions accepted. Revise any incompatible templates before upgrading.
 
@@ -213,7 +213,7 @@ This section demonstrates how to create a rule in the Dashboard for processing m
 
    ::: tip
 
-   In EMQX 6.3.0, you must add quotes around string placeholder values manually. Starting from EMQX 6.3.1, placeholders can be used as complete values or inside string literals, and EMQX escapes the rendered values according to their SQL context.
+   In EMQX 6.0.3, you must add quotes around string placeholder values manually. Starting from EMQX 6.0.4, placeholders can be used as complete values or inside string literals, and EMQX escapes the rendered values according to their SQL context.
 
    :::
 
