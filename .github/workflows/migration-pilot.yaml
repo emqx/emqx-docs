@@ -27,6 +27,12 @@ on:
       - en_US/get-started/topic-permissions.md
       - en_US/get-started/connect-over-tls.md
       - en_US/develop/tls/**
+      - en_US/develop/integrations/**
+      - en_US/develop/data-integration/**
+      - en_US/develop/flow-designer/**
+      - en_US/guides/dashboard/**
+      - en_US/guides/security-guide.md
+      - en_US/guides/multi-tenancy/**
       - en_US/guides/network/**
       - en_US/guides/configuration/listener.md
       - en_US/guides/cluster/lb.md

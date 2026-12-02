@@ -46,7 +46,7 @@ Run EMQX locally with Docker. Subscribe to a topic, publish a message, and check
 
   Choose routing, delivery, session recovery, queues, and replay behavior.
 
-- [Route messages to another system <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/data-integration/data-bridges.md)
+- [Route messages to another system <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/integrations/index.md)
 
   Send MQTT data to Kafka, databases, HTTP services, and other destinations.
 
@@ -93,7 +93,7 @@ Run EMQX locally with Docker. Subscribe to a topic, publish a message, and check
 - [Configuration](guides/configuration/configuration.md)
 - [REST API](guides/api.md)
 - [CLI commands](guides/cli.md)
-- [Rule SQL](develop/data-integration/rule-sql-syntax.md)
+- [Rule SQL](develop/integrations/rule-sql/syntax.md)
 - [Metrics](guides/observability/metrics-and-stats.md)
 - [Operating limits](get-started/restrictions.md)
 - [Architecture](develop/architecture-introduction.md)

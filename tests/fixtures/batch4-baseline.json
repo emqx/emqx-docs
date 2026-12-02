@@ -1,0 +1,1347 @@
+{
+  "base_commit": "3f5598d160f5468c4d15c46178a870513a0732f8",
+  "pages": {
+    "develop/integrations/alloydb/send.md": {
+      "source": "content/en/integrate/alloydb/send.md",
+      "source_sha256": "a325276bc60ef12b551286274f88d62ce6dc9ea8b2f0b8197ccdabf3a0cfc391",
+      "code_blocks": [
+        "53e52192c21aafb79f81bd597edb2b8bc1741ccea90da5c7aba6e0207da41841",
+        "e9557961c90304a1ba714e4b55fb1cb9eebceef927b4206132f98e66c2817e7e",
+        "2dd1e1b6c5e5432df97fa61633d7edd7841fc88d10b72bacfaca5ec5081eeef1",
+        "bb60529686619bfdc3493c238a5c04f45c54c5afc83790b465924f87bce78fdc",
+        "0a669d10b8da5698db6e7e54f3841be1890863acfff6f348fbe01943b247e243",
+        "0f8b5b57d839c9b692a79c76b980b7afa504da72d8524f56e72967222d636df9",
+        "98202a0759909474c9dd94490446387e60aa74ebff5271ca9ab47e57e8cb2c76",
+        "78001c51dc42a581d2c390219b9fe8b881b4cd8ebba2f1d7003833fd822a706a",
+        "0ce803d7388dd2580fc2e5f1e47fa882cb01e0697bdc68c8c200fda68e676865"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/apache-doris/send.md": {
+      "source": "content/en/integrate/apache-doris/send.md",
+      "source_sha256": "34a3bea478c05055e31edc9d33adf7eee9b87303b1c007e253ba832fb71c93d7",
+      "code_blocks": [
+        "2adab588424c4b230c795d1ee18197dccf944cd9484dc6c8ba7791c612fc8890",
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "340830d1608948f821a7890a86b95a1cce67d3cb6577082654382a1c11f129ca",
+        "d4eb25f16064427b426c5c71bc58f337cccf88acf94a74a7b69be8103b2a1708",
+        "515e40ade20d8d97dd33af289aec9d4b1043160b7a81c44c75f4490e9235c760",
+        "657e0cf22d08b072b2efb5ab21021212085bed13148fcda45c1a2984237ec153",
+        "98202a0759909474c9dd94490446387e60aa74ebff5271ca9ab47e57e8cb2c76",
+        "5a00b6078c52e35c6c408808f6f0f75bb9e94f46da25c39c0cf49394359f7b0a",
+        "19da22e1272817f76ffd5282d02d4c4b6c59ed79b35cccd532c3b59e146e315c"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/azure-blob/send.md": {
+      "source": "content/en/integrate/azure-blob/send.md",
+      "source_sha256": "3c599c5084e7b9a162994c1c3b581a349a1ed216b22e14657f8525d91afdcd5b",
+      "code_blocks": [
+        "4ac2351616e628f63715c93f4317dae08c12528dca2577f213b8839691aa49ba",
+        "6923f93878353a8571bc3718dfb723ab23fec34032ab1e3871ae90e4ff724427",
+        "cc44453c460b5a03218d6fabda44dcfbe31b379d2059a54c8d3eda4c5a07c47c"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/azure-event-grid/receive.md": {
+      "source": "content/en/integrate/azure-event-grid/receive.md",
+      "source_sha256": "d30ebad395c0a354ceaa9d2f58adb73a77ffeed3019097c97e61af1959ec6775",
+      "code_blocks": [
+        "d6ca47f8b7692e6d2bdfe5778e186f9e7708be7103b9abbb9b6d8e694aca8132",
+        "909d53b787d40b8b2043967312616e3fef469981a149c271acc252288a65eff6"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/azure-event-grid/send.md": {
+      "source": "content/en/integrate/azure-event-grid/send.md",
+      "source_sha256": "9f8580ec92e1131a3879efea6a79116518768bc1e7d7cc7d8b32c3aac2b7c9c1",
+      "code_blocks": [
+        "bd63a76e0102a35a25192b2d8b89013800e84ceb30502ff3823748f45b5551f7",
+        "d2c9fe4cad22cdc0d042d2cdc4f37907dc192dfd53b326a3ac462ff8a44d1bad"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/azure-event-hubs/send.md": {
+      "source": "content/en/integrate/azure-event-hubs/send.md",
+      "source_sha256": "095f3aeea8eca4ccca18ae8221e4e7e0b25aefa3327fd61fab5e9cda0ab936cd",
+      "code_blocks": [
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "18e0ca9a2d2a66a87e167567b27d5fd3ee9cecd68e03ce5185857adccdc54c29",
+        "7d422eae078fecec8fb582b9c04cb8bcedf1bb1a4187b9dbb13de414c35811ac"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/bigquery/send.md": {
+      "source": "content/en/integrate/bigquery/send.md",
+      "source_sha256": "f36e8a61363635f9243ebb4b719d2bcd2da5c9d8af21e6d371fc1528204377a4",
+      "code_blocks": [
+        "14eee6d0441c4467c9da78653e5ca13d4bb981b6bb283bfd28369977014cbc7a",
+        "143766a0267cf38c0ae6869c8594b9c86b02083b9ce11c2af27d04b9756dcbd1",
+        "e800fda51f31a68ad13ddc90ee7064fc2533cd3c55653feb2c9268da8d548fce",
+        "aaed4c57852fe673ffb6a046757ce8adc251f7027a89b378554d90ee4b97a806",
+        "91945e4f125b09fe8591ad10718d11d756c7aa9ad7e16e600a230419093c598a"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/bigtable/send.md": {
+      "source": "content/en/integrate/bigtable/send.md",
+      "source_sha256": "d49352e8c59e6b5791c57748492b0aba99324f95f359f1292dbf89ea26a36914",
+      "code_blocks": [
+        "c581f4f422522a68fd723b6bbbe2f1215acff81582e9db15e1708e89be352514",
+        "809cef031793a966931f28cb4a2be6dda22cb314f56c5bc4a9e24733c826b81a"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/cassandra/send.md": {
+      "source": "content/en/integrate/cassandra/send.md",
+      "source_sha256": "82872592d4f493338915014b9bd098e8cef30cb7b2b871105816d0827df7ed0b",
+      "code_blocks": [
+        "baa1764840b8d60a8f09a85d9a03bf735358e7b9a546a991f2ce8277f1ad0676",
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "13c4050a3e1ce9b8320dd2d569bed361e4c3cdf56e6fe90dc68777f65d395d0b",
+        "de4ed74ce1021e74fb8b57fb48d60d1e82ef6e2a2b51e11d78e7f603c8835929",
+        "a74372622c7682c233a5334b815d0cbabd63bbb0a4132cdb3346281e9c15b44c"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/index.md": {
+      "source": "content/en/integrate/catalog.md",
+      "source_sha256": "ac3325e33c53c3a3413218347f517a54bfe20da212eb5ef406ffe40d35b872f0",
+      "code_blocks": [],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_applicable"
+    },
+    "develop/integrations/clickhouse/send.md": {
+      "source": "content/en/integrate/clickhouse/send.md",
+      "source_sha256": "f130e2a38dd5cc73e144017f06382560f77ee07fcaf053ceec5b330c0f844306",
+      "code_blocks": [
+        "a76adcd14a66428f5799781f0af18b3cbe8c6b85501a26b5471b3963c8300751",
+        "72c39bfea71a9a715eee8a92eebd3609e850a2b03a5b348590a9aecd5d0ac04a",
+        "62c222dc439173e2609324c40bcf8ccd3e6027f6c4ee702db86144ec60447980",
+        "ec24e1dbc750950848dfae99b908fa0ec0a11cc6e8b891a871ba30d2655166bf",
+        "5d82f9e588130b0d4d083ce1af95704b446592a69427377a189345d49fe4d707",
+        "5bd065c01a8f1ee7bca01c7c3561da863e321a778725239a48257a2336e4a860",
+        "1a478803cf46a024ca83ba375b3fa93653d8b5516d34a021c5cb0e5b83a9ab95",
+        "fcd550813c899a27bbe5ecb2bde011ee12ac4cf951eb6b1073bd4f6eea3a21cd",
+        "72a78af67660c701f771e3cc4aa0e75a8a5104fae01a17813bf97bc9a7114be9"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/cockroachdb/send.md": {
+      "source": "content/en/integrate/cockroachdb/send.md",
+      "source_sha256": "c715fd33880c0f26f1059e371b8cc941f7780222542c61e882340c5b50d9346a",
+      "code_blocks": [
+        "53e52192c21aafb79f81bd597edb2b8bc1741ccea90da5c7aba6e0207da41841",
+        "e9557961c90304a1ba714e4b55fb1cb9eebceef927b4206132f98e66c2817e7e",
+        "2dd1e1b6c5e5432df97fa61633d7edd7841fc88d10b72bacfaca5ec5081eeef1",
+        "ad78c21983ab1c2ddaf2985d38ff32616b6162bede0aef49a11ecbf5058a6327",
+        "0a669d10b8da5698db6e7e54f3841be1890863acfff6f348fbe01943b247e243",
+        "0f8b5b57d839c9b692a79c76b980b7afa504da72d8524f56e72967222d636df9",
+        "98202a0759909474c9dd94490446387e60aa74ebff5271ca9ab47e57e8cb2c76",
+        "78001c51dc42a581d2c390219b9fe8b881b4cd8ebba2f1d7003833fd822a706a",
+        "a47416b453cee909134764fcf71336d2e39673f1b7e8fa38591e784d796c59d5"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/confluent/send.md": {
+      "source": "content/en/integrate/confluent/send.md",
+      "source_sha256": "d3a8395400266816025fc6f3d376cb822b51a552332a577b1632f7a29053f054",
+      "code_blocks": [
+        "1ebab9375f268b137d34c1638a4c731aef62c1e5222f7f0ca03e5cfaa4cf6e21",
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "13f35e923085a0335ae987152b967d68a7485daa6a129851b26136cd9462b529",
+        "88790aaa11eb923b87811747bdcc15515c6c57763706ca096b73a9bc74720dbb"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/couchbase/send.md": {
+      "source": "content/en/integrate/couchbase/send.md",
+      "source_sha256": "9a82110436783c59277c37e056f7b671d101169b042f04c01907e6079d3e56d2",
+      "code_blocks": [
+        "959e3431de55e7dd33e1b67158bbe3c64e9035e170ff16f3480c6d1d12d16545",
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "734373216d8bdf1b63e1096b8c77928487dfddeb1bc1bd4801152094c96464b1",
+        "55784dc6266e012829e0a709722658655f54c309a4c76cb0a5c8e147ee5859d3",
+        "b24f7575664ffb49f8ff8472232f7f2533d4b9b3d6b6f85483f4faee51533ad1"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/databricks/send.md": {
+      "source": "content/en/integrate/databricks/send.md",
+      "source_sha256": "89043dee1fa3fce0343ac6689dacb1e542d6b9e50f261d95b50308c66ee48453",
+      "code_blocks": [
+        "4ac2351616e628f63715c93f4317dae08c12528dca2577f213b8839691aa49ba",
+        "30fb3b105b19fe868e6d5529274ec1a8b2a3259b294374312c499695b8f0ebd1",
+        "745a44d45fb01d8c9c2a589a7d39d46bd219ef4af7bc73f1355a7b04714ae027"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/datalayers/send.md": {
+      "source": "content/en/integrate/datalayers/send.md",
+      "source_sha256": "00074f64c596452c9618b695918fad1576d64ab7c7452af055bdbc49b28fbf5a",
+      "code_blocks": [
+        "af41fc39507ae025623a914f7a0c881c316e435aaa35251fdac537c5ba17840c",
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "fd409031243646f753e1698d0f3d0f3e9fadb7fb9aa3c7958e94d82e8c7c0ea2",
+        "2d48de3a73ee453fdef00a95d48208dcf9a79332b633c23b8c7b869d4ce342cd",
+        "6ada1762ab6b8f4659e7f3b5990422d8a65e13c280b2843923d4002422e4f56e"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/disk-log/send.md": {
+      "source": "content/en/integrate/disk-log/send.md",
+      "source_sha256": "9465952cf92e314f8f056cf5909a9980043815a1cb46872b2dfbb2ea1bae5c69",
+      "code_blocks": [
+        "4ac2351616e628f63715c93f4317dae08c12528dca2577f213b8839691aa49ba",
+        "c7fd0e10d93f603d07eb96291d16dab4750961e41476aa5bc17ff8cbd8a19151",
+        "3f20e72a2b71134c9862a3fb3867213351ebf7628c3d2119470d737466f9c9ed"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/dynamodb/send.md": {
+      "source": "content/en/integrate/dynamodb/send.md",
+      "source_sha256": "5ce2087be575f2356582128d42d42486d406823af952472ecf1f939afee60007",
+      "code_blocks": [
+        "eb91c149fb649b2b13938443d43ca528b8a3c8db838a729d7623b1e80c41a21b",
+        "a7e2421040e4d042e24fa98008cd827fe240b3bcbf06bd23a95158c0121024f5"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/elasticsearch/send.md": {
+      "source": "content/en/integrate/elasticsearch/send.md",
+      "source_sha256": "88c1f2d6f4077cc96986e7926b7aa9be7e50e8bdfad42f2fea8ba1d7299ff4af",
+      "code_blocks": [
+        "c419bbef204986500f50b53e724d6f02a4acec99d6e6238b2600a99949bd0171",
+        "0e0ce27765deb70a615925992511ec87a45f0516397ddb2bc52d48656603401b",
+        "7d6db4baa04ce361d275bb7e1c3caf61a15a65d95a264d101a21de5cbe1a5615",
+        "995d95d754f9275189cefc168e24ceda13c8f9bfd68ec8251bca8daa891928d6",
+        "5f2c6648b34eb183ca2be564fb3de566802c57bf05f3939b15316bd8c8f5a023",
+        "25a23493e5917aae6ca46bc876981145cb9b78488eb64b4689476e445bdcd4e4",
+        "074d0046b03a09654aa2a3bc7a1dd1d87c07590f806d195a411b630e35c03119",
+        "4e2581f24c349f3d24bd2f1ec930b3063b1fcb006f3dff7b37aa5171a75e40f6"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/emqx-tables/send.md": {
+      "source": "content/en/integrate/emqx-tables/send.md",
+      "source_sha256": "4bd93c18604d947580b5dd790d4d019da07d4f01e3318df1bf072373b8f6430f",
+      "code_blocks": [
+        "e10b613e02888d3ea24871c16505a846934290d9f04116dac09fa66fce81fad9",
+        "848f30fddbcefbc16bf6c514bba909fec72325ec80550ef751ad5867f995c679",
+        "a15f850964a1d5fa5dda24d0aeaac82a79420ed9357f9bb764fcbf0950478b1b",
+        "1fff9f2767aa10304212ab9ca22df644cf77fa54a774f6a31b76b0afc618f8f6"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/gcp-pubsub/receive.md": {
+      "source": "content/en/integrate/gcp-pubsub/receive.md",
+      "source_sha256": "76d1160b171de788c2ea80172c53f145825b315c0ef5a44d458691de910b53b9",
+      "code_blocks": [
+        "c6e53f0f139dfc11579d429b4b3911479f7426c6d256023a98398f618a016762",
+        "d61fa3ffdd1d5b8b79c91b7fde5c11e792071749605dd90a472ee0b86e6d756b",
+        "390e50dc2454f82eb8fd78dd1d629e345ba4e4d8a70101c61f3cc608302f41c8"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/gcp-pubsub/send.md": {
+      "source": "content/en/integrate/gcp-pubsub/send.md",
+      "source_sha256": "237e2f434a70fe73842299b241605e033ab9189c37ccf6a9aac1cfa51efe225a",
+      "code_blocks": [
+        "f6c39f0aaa9cbc1eca2080025dee542f103ac23a6500b5d4a726edae7bf44aef",
+        "d6a2c2e9d9938021ef2797cac82e81cc0b74985349e340248b700835caa65959"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/greptimedb/send.md": {
+      "source": "content/en/integrate/greptimedb/send.md",
+      "source_sha256": "9b35ee8bc975ea424985fa1d144592c898ba3ce7c0a53e3474a67f0c8076e17e",
+      "code_blocks": [
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "745175f99d3c3366c513253dfb59d3a57da7483c6857dfced6f7e5eef2f6cd8b",
+        "d0fbb4a5858ac8c1932053686b5403192832917b8a23ae47ec33f8a5bb4e1a74",
+        "d9cbdb4874af3cd2bb8d30799418aa74d4fa64c5890786b0c47734c95f0a6497"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/http/send.md": {
+      "source": "content/en/integrate/http/send.md",
+      "source_sha256": "b3f488314dadc51c33e2156deadde7ce6b9170295c05def2592d6395d30b2ce7",
+      "code_blocks": [
+        "86dd6bc33ee1af8023f0196cf2f89db1ebc93a2104cf0ef864032fbd08f3ae59",
+        "d7814cb784aca21e993c8bfcdc3b20430f17576b930c768cd99501b6a456de52",
+        "07b9ce9f05108b890ed5a26d572aaca2bcd6f34ae798afb0a9f0a6c07e08c62c",
+        "9605aaaa7c8427f9f13b3bde29773b771b601b647e4482b3309b005ff48c4da2",
+        "08a95e8e394916498b46ec3660f5eced067b291fd64f47ab3dfff72f455951c4",
+        "195d85da5f9cfdcdeb412f7f5c736f9ae746febad9c67311a7ff33ac94f6d49e",
+        "9433d5dba30db58ba436171cee5be47a47c69e3f944d22c54fbc1fe48e987758",
+        "24e200ef735e9f3006c8000f98d131d2f96d155682d21db83210a37b78f53589",
+        "30868f6e847e6e5b78abaf7f0981a81ea3e243f48a7add312f0fd3232a2de079",
+        "b6f1c729745d1df621f9454b735128a5a839b8dcf5ff9ef4c8e6fe54e6ad4e6f",
+        "428f293c8c53177ad39d61d4022ca921cc4dfc975d59a8e65b88186abde8ff59"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/http/webhook.md": {
+      "source": "content/en/integrate/http/webhook.md",
+      "source_sha256": "c46613d87f3261d38e228e838d650d44c38e854b4716a22d60371978bfb04e24",
+      "code_blocks": [
+        "6e6e1a26bda00ba08298dcc532df0f58c4230daf58b8c915c321fa033e7839bb"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/influxdb/send.md": {
+      "source": "content/en/integrate/influxdb/send.md",
+      "source_sha256": "199e8e0b3830840a9215329559fe303b983ad0691dc6663ef0af0b30221bc115",
+      "code_blocks": [
+        "40863315bb48ff06ffc7ae6d487afd862cc2246566721623b56c7922f6062f37",
+        "e12f849dcb8a2109cb17cc2e29b792fbd87559120aecadad0f5bad8693ab287f",
+        "0be77a59743b750f3a9642cbacf80b57ae9a2c3d18f85d15e0e38b7d9a11d3c6",
+        "b8590699d3e55feee22774fb4220c808f556715fcbf5b0dc176466cc530ac46b",
+        "b6da4a4a83fdcbf165f91e24b5ab0b4eaca32db30a2ae6a06bc8d4fb918a83c5",
+        "954f2d2ce5dd9f09456384297b75e8fde3fd46a414a7565d7f14b12f522f005e",
+        "ac3460b5b3f60e670dc8a57b2a9316233edd62498d095e95efadcfa0ef4c50e6",
+        "b063531107552f77ae801297e9ce94b4c7deaace7304d8d7a6a7bb1a102a9354"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/iotdb/send.md": {
+      "source": "content/en/integrate/iotdb/send.md",
+      "source_sha256": "c51db28834abe9b6c2101e2b12b5f201453bbb572568fe14a9e57eb9cf000dca",
+      "code_blocks": [
+        "e2aecf0425d84604aeb57a8eba21a6fc21254a63b7f52904f94d0807421a91a5",
+        "d7977a18fb8dc3a2fa7c526ca60d25b4e481fd5c925b39cf819259defc3cf72b",
+        "73c20320204ac48d5b28b53630a5b7708fc91448ed443d0d5f1577e5c33d99e3"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/kafka/receive.md": {
+      "source": "content/en/integrate/kafka/receive.md",
+      "source_sha256": "5377d6882427e51dbd10eeae002b67370ed04be8b9e817097c9af8019ca1bb8f",
+      "code_blocks": [
+        "b3bd4885e2fd73e1847973193d651cbb729d7a05717a94c73d90d62e6da84247",
+        "07c7b3eb6ba6bfc86b19f0b136c5636956c21532462d7c4c0a328f8f02d1f6c6",
+        "2b2a3469f356e1f4addcf32d3598a8faae1ebc7800c15bec4f832761f2b30945",
+        "3f3538e3a8dbb84f7baf55b3adfcdf0f0c03a30456d665e00080bb2e2c576baf",
+        "dc130f44228a052d6770bbf84fb8e4afba0ae4d0a074fbee3d60382b341269ad",
+        "e55b78eeab95076d4866c93df8030f51dc072fe9b055c24fba006962f8a31fe6",
+        "15cdad65a7f9c589ba0b6551b9cb06feec8881e69cad97184b4ab6ef04f30f4a",
+        "78d1119ccd8274589b3cea94be163ce42cdf17b29762610025c4d8399c4e0de4"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/kafka/send.md": {
+      "source": "content/en/integrate/kafka/send.md",
+      "source_sha256": "69b89c264017780da36424372b2234b3d8699e12538380d95da53c8ad26db5e3",
+      "code_blocks": [
+        "8884c173577f2fe9d3124fe1d1c3d659173a97f953b8f31e3c794b878c1b7d99",
+        "a8f2ad460f04e762318b2ce2067732dd2e14ae4a28051b25349855546767c2c8",
+        "bd63a76e0102a35a25192b2d8b89013800e84ceb30502ff3823748f45b5551f7",
+        "9dd1a4f41619101afc61eeb8f4348714cc5b82d22632c50ba77cda58c76895b9",
+        "e85e15a1fa5bd5bfe4dc753fc2cb4bbeed9b1955cf4eabba0a836ac2fc531019",
+        "899a6feacc317e83e31cb67fd8f6f91a4ef3a140147cbeee55527bd0ec8959f4",
+        "46a88fa60f6699358ac772a17a8346ce8f952470fdd89655f1a836e67e640fe0",
+        "78d1119ccd8274589b3cea94be163ce42cdf17b29762610025c4d8399c4e0de4"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/kinesis/send.md": {
+      "source": "content/en/integrate/kinesis/send.md",
+      "source_sha256": "36925068f95b0f01dd9b42c4474e52aa7eb010a61e97f27c21f1dbaaddd5a859",
+      "code_blocks": [
+        "056bbcfb147ffc270bf888d2f5f1ba54ebdf03ce4ac368c00fbfe4fd51e266d8",
+        "262a6c0b62187269f5ef5c14b05510936d231d7ea20e7d3291e6bc9cd81853bd",
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "e0303ac326f4fcd116311eaf4e40d63fe8edafb9190407903696a037230d4f3d",
+        "fbbee68de4426f60a9122029c758b351edd616e4383e6630b03f4a93eeb5322d",
+        "56d05b8f528f3618d1680b0b85cfa4b054fb69f69123259341e938b99ca5028c"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/lindorm/send.md": {
+      "source": "content/en/integrate/lindorm/send.md",
+      "source_sha256": "7249ef19249d9d0ed14830d824f9b1bc9851ea1b971126c68184e6c8955c69e4",
+      "code_blocks": [
+        "38e28ef2630fdf47cf23b3d803ae6ee4780cd682a9b75f5e225299597e97dad2",
+        "a185d9a162cef3e38f787e2181f0720bd58deb3de0fb6c37b3a8c607a281754d",
+        "8a5b7ce5e7f41a5ceecd9fa9c0bb729311bdaaf7edb12ec73f183acca5de213e",
+        "fcb5c470260f778d799654f79caebb2c4d4273c222b05e10fa3cfe7d565f5af5",
+        "2939055950ee828cc0ae6dcbaba7c654556053aa19cddeac433d6d104f82b986"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/mongodb/send.md": {
+      "source": "content/en/integrate/mongodb/send.md",
+      "source_sha256": "bfc54f5cd0eb5ed434e0e2011edd0d6d70fe12bb7b327af90979be73f19f3515",
+      "code_blocks": [
+        "9d49ead7d4bf07fef79a75e63346ffecf4365de1eb9f1411f11d96ac8b57af1e",
+        "311ddf6e62de2a5dc0254bbbbbc9f5a96afe4aeb3b5eba7038e49b2c52d3388d",
+        "21606c48cc189fa5bb025da20e999a51fa85689751ae49c735128a2d818c0ef7",
+        "9dba416252d05153c49cadad8ad598ede772b449fbdd46cfffc1a622108a3666",
+        "4ff62c60af299f2fa2e3c94001bb925577877f68ea58ddfc721d33fede50d442",
+        "23b5e66dc8dde74ca16a6b14a7e6eceaa23595f00b101ede878e69aa6ae2ad2b",
+        "1dabe6669a90453559804b9a2af054432ed2976708126cd7aab9eaaee4f7f563",
+        "92c54bc7d1385ffde0917df897c35690685eb44e5c5276291be29ef2dfb06861",
+        "9c754546af9c6870568e837adfd2621e1e43b3ae112c04bbcabc8c6869a20ba2",
+        "1f8c1091f11b0a206c8ce5f2328d76de432605f2b10daf6aaba244cb1efd560a",
+        "4ce78ac30ed966fcf1a36da8e0d163dd4f7d98ee778c74130945c73c4b5a241c"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/mqtt/receive.md": {
+      "source": "content/en/integrate/mqtt/receive.md",
+      "source_sha256": "271d290fb55e9c8ed92a4443935d9e5fd5c05b8f1fa0f6aa71032507f8b5f361",
+      "code_blocks": [
+        "be8af25484bef6ce80323cf5c639c7c29d3e618cc84ffdbdd3cfa44d74c98c85",
+        "e6b89f414476cb6f2dcfe16a8d2cc942df5e1cd3af23fe7fbc22e42959ff7603",
+        "b3e1493c3765b193207c157cb7bb92bccbbfe7eea7a0aac8b6c9bc35c779f4b5",
+        "7972491bee1f4115d3ba84a806b6566638183b1005f50655d907b37057bfa0fd",
+        "7eb8ee05f56b34dd925f0406127fd8b4a38cf24a6c864cf505cc007569f6bc62"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/mqtt/send.md": {
+      "source": "content/en/integrate/mqtt/send.md",
+      "source_sha256": "58050d044b9ee3ffbd2f279013adf23cdd5f3ee876eadffd1ed659a140d5018a",
+      "code_blocks": [
+        "2fa9b5c503f36710043d273f6b0f6f2d3a8769fd3d367686ef8674f72a6b3e7c",
+        "bd63a76e0102a35a25192b2d8b89013800e84ceb30502ff3823748f45b5551f7",
+        "a908b3b43fd0070f35b16f1a04873738d8b8a7a681711a1407a6d1a2613a8709",
+        "1bb8d546e9d904d61c1578fa7ca256eed72b2b5404e5f4d4a8603d23f0f7e733",
+        "73f207bfe4fcb9adc8108e217ded436dd514c98c4ea56ff379773b6d1c968e90",
+        "7eb8ee05f56b34dd925f0406127fd8b4a38cf24a6c864cf505cc007569f6bc62"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/mysql/send.md": {
+      "source": "content/en/integrate/mysql/send.md",
+      "source_sha256": "2ca2f1b8f43cbfd59fc8c34388358aa2f9b82dd248b01ddfc5fdbfe5feeb2d84",
+      "code_blocks": [
+        "56a08fa65654ba5cb1dd5fa560489f71eff3b50dc8da8c6805f9e06a339d1cfa",
+        "db7095a20c98e776f7ec3dca2f05ab70d8b75b32ef6954858da7035c6845f5d1",
+        "d5541ffb802cd441bb90410a05a1531f782c6cd52188bed2d781fdc6a0b196a8",
+        "011cab79f31f81278893786781ec4c160ff8e3eefa91b3d2ffa586329a947871",
+        "b4d5689e3991c9c88bf1553cd5dc528e677745c6ed8b628222d4bf102992c87d",
+        "32f9d392e1ccb62409b6bfd36d185d5eb666f63e98786de4c9eec4dfb89cc03f",
+        "d67e7b96f7064747e64ebf0c28ca71cbb6fc761ea63c0b282544646d1c1dd6b7",
+        "9523f89535d2969a6357d4d1831ea8cf6d0cb9450f06e0c1be64a467148c5dad",
+        "0694080820d2b7d4e1ae167557e166f45c3a2f48966b6f4337d11d5d080f6ca0",
+        "70e67ab313028e8e637623985775e68da17a33a8bed65ab41c39651a638839a3",
+        "36dab54b1e87ba4d7afa769e3bddde3621d59a44fd5869f35d571f32e67aaf5e",
+        "5a00b6078c52e35c6c408808f6f0f75bb9e94f46da25c39c0cf49394359f7b0a",
+        "460a5612eadfec7ab6e42aeb62c5b270b1b9d3976d36ffa537cdc6b57541df36"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/opentsdb/send.md": {
+      "source": "content/en/integrate/opentsdb/send.md",
+      "source_sha256": "2fbb829066794616cb9861a9e1202a354425a6e0b340a0705c49e5ec6aabe745",
+      "code_blocks": [
+        "6430e82a3b40ac060816ffa55061286d2e7b6d79329b787d348df5c5291ba811",
+        "ab31363efee2f84aafdabbdfbd26cf56173d3073b77b851974f4227c3f0c7908",
+        "ae5a97b75bca77faf84145542cd7569020842ec50d39459f52bf15e14169b446",
+        "d4b879a77ea55fae412ff3055975c79edb70a27afe2c1fba5584354622272c54"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/oracle/send.md": {
+      "source": "content/en/integrate/oracle/send.md",
+      "source_sha256": "930ac64605050904eb74ab71585142dcce4c1c922d6ca6f64c6784e86e4314a1",
+      "code_blocks": [
+        "010bebf4efa220889f93cbad374ac14c721f3d0d67c830f01c12eca00aa5a363",
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "99d410bf01a8248a174ea8cd8df2f63748a18f5076117ac82d3f3e3ccfa67149",
+        "d97d965f0e0d8552a4281a84b1b45cfaa27cc11151d25b17e028cc6a15d884f3",
+        "53f1ced9f51d289aef97d9f3d97e2ca22e967f885a37d46ce3f625da40f18008",
+        "243168ab7fd549574191da15503e5f7e10bb38614bf4c0a8c7481c1445d41acb",
+        "98202a0759909474c9dd94490446387e60aa74ebff5271ca9ab47e57e8cb2c76",
+        "d48f11b393a1c306d71bf3a6ccc8f0d6347e305b88386b52328b4696caab5e6a",
+        "60669f4f4351776b86d706f6605f7c3e214b5b37bdf481435b0f372c72a84572"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/postgresql/send.md": {
+      "source": "content/en/integrate/postgresql/send.md",
+      "source_sha256": "d28a273a5cc66474afc34c3e2acb83b21bbc6fef22be28af549a45a1ce9a02cf",
+      "code_blocks": [
+        "f7755386220b6aacb6fe425269d9c8607d8d82b984211172f798015a3afa68c0",
+        "d0c1b8e41d4d260ebc82b4dac23a33a2331619a780c4cf1bf7a3867145a6d5ed",
+        "aa783933d1626efb83f234364777a4f35119f12ee6457eb1acea532dfd626a96",
+        "de6ac83125cea7d76372c60bd414d54a1bf07722fb5c1a574ef41764e2c6208b",
+        "d004f26eec5fa2fb872bb6537c948fa650c188cca187aa09747397eff93e763e",
+        "1c931c279e72651af83d036af329cece808c110cd20c231fa1e3d8c001e90a0e",
+        "780e4bc5314a21ad7196530ace7bdf4998f39ee51e78bbb42689c14d54ae40da",
+        "3ccb987d97a0f16d0afe14def881d32166ba4100d07b91dc222bf558524572f2",
+        "e3e7348a801cab2109cc744709b5ceb26f882fbb36940a73bec6f6175c1e68e7",
+        "36dab54b1e87ba4d7afa769e3bddde3621d59a44fd5869f35d571f32e67aaf5e",
+        "c1370c61e3d9fdbc9f67547d5434fc85e48856f0a41908cefcbd9f9204cdc7c4",
+        "341988f2765a5a214b766da25a1cfd43631a6d226ab02a21ce1a312f369292cd"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/pulsar/send.md": {
+      "source": "content/en/integrate/pulsar/send.md",
+      "source_sha256": "4b815ed6aac43b0b58d9bdddc6220b36a165701170715eff90d78f281fd979fa",
+      "code_blocks": [
+        "30482c7ba26253247aeb74670a955fed0aa9b1ba5b5650b5ab2dcb3e03fe78a4",
+        "716b700123f263ca81ad3bff33341b179c24c4aa66a9b127e5122cc3d5033a73",
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "190ed720e8b51bb4aabd0b27bd7d23fe6c9cb395641c8eb91fe6e02a8e3777e4",
+        "7d561901a3b7af6773e6a9c011d661b391369cf316d066cc41521c6497994e33"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/quasardb/send.md": {
+      "source": "content/en/integrate/quasardb/send.md",
+      "source_sha256": "66d33d8095dc9322fbd118649a8d3d4202d2365c5216b78d9724f33dc30b6f69",
+      "code_blocks": [
+        "46e775afec4b43ed4e4bf354947406885cba7d387e831fabae1e014e60d7f87a",
+        "8ed0ec78fb15aac237c9519e19d62a7f23008c42a1385263ef943670e77771bf",
+        "8299c768bd274eaf37e06d06c88953c1377595a56c6a1f41ed8bb3469f8fad96",
+        "8d67d11c675384597f9970d25c27574efc8cde5ec2fefdf17a4dd3e7d4b8da61",
+        "c8260ff1efdb0c62b612a861bbee1fe81de6c32f1e48f123c4a02d2523fe9637"
+      ],
+      "delivery_state": "draft",
+      "runtime_status": "blocked"
+    },
+    "develop/integrations/rabbitmq/receive.md": {
+      "source": "content/en/integrate/rabbitmq/receive.md",
+      "source_sha256": "e20aa4de8eb5db7130413389b9d1057ff28f1eeaf0f461a69b6e5582e0baf03b",
+      "code_blocks": [
+        "dc63b7f4a3c8b2cf57b2d716404dc4260303f8495310a40ff5a10eda9e53d03d",
+        "243676e9e91bf9710dc42faa3b0d55c142f66c40beb5744a11159f63f1b147d1",
+        "370eb38f8be12bfee7e68bd02ef1d2ef2318c007599f8006633d67f2b310cda3",
+        "232cb85a97fce824a5869051a56a89d519e07f8aa173da36b73b9f0a84345e6c"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/rabbitmq/send.md": {
+      "source": "content/en/integrate/rabbitmq/send.md",
+      "source_sha256": "1b6f6ed9cfefeb1ad23f1c069a7edc7070c2941de80fc33af4e6daa34f1a7c9e",
+      "code_blocks": [
+        "8cc3389bc08b5c9456c475bde13e6e5d9e176f39b10da74fec180660ec1752dc",
+        "2da35ff0aaa58c36497456747cde4bc337a8a192013d275fad0edf2ddf32e719",
+        "8d75a441eca9e285cd0972e092cbfdca8423fe0dd572dae7e88c2a4839f7a0b0",
+        "3ed07223a498ca89beea6faacfd57bfdf6918e0f9a37ad512ad5a960c02b0f28",
+        "9ac2b133d33570b96ba82319e1426af779c9c9c047b6d5fbd0e3676ced3c2b65",
+        "f37bda3fbba50ba214f5ac17dd8229ffc450a7894ccc0e69ac530d6bc8d21f4b",
+        "317118ea3716298f091f3cdca7b5c47a99c958ddb909d68cbfdf2699614d679f",
+        "6b81078e1a73b7ac288fb50d8267b7744b8e7fe44d4b2e7dcf1c24cd69a5d2d4"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/redis/send.md": {
+      "source": "content/en/integrate/redis/send.md",
+      "source_sha256": "6993814e304b90115275e051f0cc41988de7d5c2010675b8257b47559b7e03e7",
+      "code_blocks": [
+        "d5195bb92fbd1381f2b9ff999a904e61879e8184f1cb030c13c0cb9fdc77e4b0",
+        "b85f3f76b4e9d04b2f227ee9bcea0264ba75d37a6e58d086e789ef451216125f",
+        "0307961566b5c5ede1b20dc722aaf2ea7b513e5caed7573d1c8e9c09f85ca086",
+        "3c58361d6ac16c9a740757d4af41a24b4c816e0daac56718606106f7e35f3c69",
+        "5a725ccf28234391cd852f3373671f013f0da4d4598a07149533b420173950bd",
+        "8b4a0b8ebc1a6b8191cfcaa695630957a1ccb632a44a72e10142a4317b9829f0",
+        "b428048b3b2ac81dda1997a28e26ca5a56dd8b4a80622d60aefee71d8d53a44a"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/redshift/send.md": {
+      "source": "content/en/integrate/redshift/send.md",
+      "source_sha256": "c07bb561489d848c91897a7f36d1187a2c85b624b95d0240de235f1a468e3a2e",
+      "code_blocks": [
+        "7ed52fc12c27179c3c2dc6ba1290ae58e397e187ff8e7735a57fe931bc55409f",
+        "e9557961c90304a1ba714e4b55fb1cb9eebceef927b4206132f98e66c2817e7e",
+        "3ccef7aaf4a134a9ba0aa56e682e722a2c28fa6b8179b65806f51b8ddad55995",
+        "3e9e7657f43d57172512617bdc973d9def18805f82ff4c353ca406bc252cc636",
+        "0a669d10b8da5698db6e7e54f3841be1890863acfff6f348fbe01943b247e243",
+        "98bd157f30fb22da6ae52b7f2b9bae3d13446a435cb3bacf02ed9f6370c3bd3d",
+        "98202a0759909474c9dd94490446387e60aa74ebff5271ca9ab47e57e8cb2c76",
+        "0cb3628972bda0e5ec3e1be47dc09d29bd02e3d3f279a4ddfcbe7dd2d021dff0",
+        "be45a920da07c2a2b9e037e6a50ce1d65397506f6db9653021fdce988d357e17"
+      ],
+      "delivery_state": "draft",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/rocketmq/send.md": {
+      "source": "content/en/integrate/rocketmq/send.md",
+      "source_sha256": "c10a8deb6bb15cdbab3cadd9d26ba5130c4920eb6a2aef371b922e5912ec27e4",
+      "code_blocks": [
+        "3e04a651e70094a9635c16cb83e98dbce10f63eb9bd3efb7f245b7e8c1009ef8",
+        "7f81f16189d973f82d9a093d3189b6df7727ef7e14f673fb9e597cd8a20c3c4f",
+        "bb0923223e4f9d0abfd9991b9af4f57695f5963585fd8227df805e14bdcd652f",
+        "3293bf1282a9679795de520b5d83a0e7bdb24311ca1b08f35b0bd88628bd7232",
+        "dc989cf0bb53892acd9e59a48b34c5a62e0cb872c612225e47a5aefc91f308e9",
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "e62b4e3920fe8ac66fab62ba64736a76d880f89534052bb49184ef948a8fed38",
+        "122d2f41a44d05926546c8e764d06af61b628218a05c76cf17a266401f228b74"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/rules/create.md": {
+      "source": "content/en/integrate/rules/create.md",
+      "source_sha256": "c0a8307e8a86d5bc3502a78819117e16017ba050689e6b417df0a6f74ec5a33a",
+      "code_blocks": [
+        "bc99e331f9c8648b79513a5b2357f789b2dea40e92ed2be83a856014c76fd372",
+        "d9cd20563ce9568450f6f7c048f1845ad8d7fbf588d7aae70355cfdb7a84410e",
+        "d7bb7206dae263033ed3a22e0ef1812416562eca1ee65f727100e2afec9aa92a",
+        "6ef5fedfc4c500273f08714f59ee5fcfddcf55ee9731d6c8d8fda29ed9cb0454",
+        "3101ad2efc6af10b6d14cbdbe31052a5b632063c8ae639a834d6285ade31b35d",
+        "4254c121fe42c23b3eb3febcdd39ebcc5ef5d9de5e799ef2aa84de19faf0ac5a",
+        "63e487370781aa1f1dc9585906107b387086bf9ddd38f8c3c943e76a78cb86c1"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run",
+      "rebuild_code_blocks": [
+        "bc99e331f9c8648b79513a5b2357f789b2dea40e92ed2be83a856014c76fd372",
+        "d7bb7206dae263033ed3a22e0ef1812416562eca1ee65f727100e2afec9aa92a",
+        "d7bb7206dae263033ed3a22e0ef1812416562eca1ee65f727100e2afec9aa92a",
+        "6ef5fedfc4c500273f08714f59ee5fcfddcf55ee9731d6c8d8fda29ed9cb0454",
+        "b9955edb08da62af515ceecfbc2069be342b681dbe296e28c5a4ee7d896e7468",
+        "4254c121fe42c23b3eb3febcdd39ebcc5ef5d9de5e799ef2aa84de19faf0ac5a",
+        "717ee3b7182fe711340abc6c3be423c2f9f99e59b8a8e616374cebeabaaf9d14"
+      ],
+      "migration_adjustments": "Approved task/management separation; console example moved to management; explicit rule-003 verification command added."
+    },
+    "develop/integrations/s3-tables/send.md": {
+      "source": "content/en/integrate/s3-tables/send.md",
+      "source_sha256": "ea683366f7f9927cb0b75fe9abfe644b043312da05021fa2dcd336ecbfcffad1",
+      "code_blocks": [
+        "5e3e6915a29332c23b3020a60320c6d05548dbbc2c6095affc8b3a1e5662ab51",
+        "34a07aa83795013539e93579cb4633f004a64c9e8058aba483bde6ac0c778672",
+        "e16b48c34917e5545879e0b7857aace07ca7448289740ee9ff0f05c90dd80d39",
+        "9008fb59babcd88e26b52991d6928279d5e5a436df82c3dc8cf3aa1f1e16ab42",
+        "6683f26a7ce6ae1f257d6adac5eb6010415cd0a57111cd517f2ae1b241edfdb2"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/s3/send.md": {
+      "source": "content/en/integrate/s3/send.md",
+      "source_sha256": "3767fc37e6a3731daa08cddfa9ceb6f26b243c932f8d99ae4bf2d663e5faef2c",
+      "code_blocks": [
+        "d0e545d52717d1b2e3757bbc259eda0a8c1e7f97ef335e5c8d35c6cbbd4c5497",
+        "a99bb28470e616a3a9182d04f183eafa22a91d07df5f8a5a69cea4140f914413",
+        "7138356ef4c1fba6ab478222fbc7239cc35419f7e02b406dd3000988342ca1c5",
+        "2eaebeb35b67fb7756f8469505b6e24ea8de581b0b3b2adfc2f2a47c7ee23b2d",
+        "81e395517deaac193c2ee7583201d6c74a166445c80c8ea1c116cc142529ad34",
+        "6feb98c082a83d0d0d6662f7818958a881331dd2ee0b6f5c88ff62a2a5788d4f",
+        "af8074299837526c1307cc2c4aad712fdb486f657fac622dcaae1a0ac8594eed",
+        "78d8efc781022d3891258edf26c9f9d63b8634db560eb8cdc64aba6faf714d43",
+        "a2464525d32fffbce6b5267f3d0d76d62d1e7e9473b3cd1f346aa9f0534579cf",
+        "7fd44e0b51273e416276a5ec57c597ef6a916b39412a735f697de081f324c227",
+        "6923f93878353a8571bc3718dfb723ab23fec34032ab1e3871ae90e4ff724427",
+        "720b031e4e448a71a824711189e57e87ac1af6329ba3d76a7080e99f29400721"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/snowflake/send.md": {
+      "source": "content/en/integrate/snowflake/send.md",
+      "source_sha256": "661a3581589810ca1e9da6aa70efe360eaf48e611e3309ac2172ff65af639725",
+      "code_blocks": [
+        "627cc95d98b162edc015878a7a5c87eaadb3e1e4e71ccee6a9ef8d32ba6831b2",
+        "467230c847ba5dcb11b1c8d2e52c91d9db7bbb4f7cfedc5e8f0805161e4f3bf4",
+        "27ed26346faf83f241caa7ee459e03efef9a7105aa48f77e8279e0f105f3a535",
+        "f68b60954a0c29ff0dc211f681a7433cb4d90f3c0313f60671ed3e0cbe35bb62",
+        "c6d1bbee6caa82fcb8f0d220d3846351f4b3f859cad63b389532faf763bfca66",
+        "2bd129c17a8775fa3fbf5f11ee99d10f27904cf855f9cd5e107b647b2ee430db",
+        "03e17460d330fca2bc844cc89ed7c6fdf9b201c289ace1ab46489273da944e38",
+        "c39e1764d2eed191aa058a0241a77427a645ad3560f7dff64992cb3cba1d3f8e",
+        "8778cb945743aec16c61080e2238a5ac9e31cda2a33438e870850cbc89e227d8",
+        "af787b56daffaf6267d68a80a598dd113f3bee78c853040c431abed9ff3976bd",
+        "49fdb4b37c47d16c68c75f4f280ff55745e80845364caf9d5347c12b34c4ec84",
+        "b4c0cd142e0a186e25ce8485a5c1c65252aa8f41a57cd7cf350d228689ff5dd1",
+        "476f5627ddd29f82d44a14dc5c6791036c9d44aa392a07f270ad797bad2e4f2c"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/sqlserver/send.md": {
+      "source": "content/en/integrate/sqlserver/send.md",
+      "source_sha256": "42cdc18ff5c0264c78b28d7a7a40cc08139d58288c2ecf20c6ff73b2ec102903",
+      "code_blocks": [
+        "80efcb6ee7e5847c236a59544fa7bdcb82ad3b32f386e94f34b9fd38f85c3dd9",
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "6922b21ef886efd8e9e6c2910d0dc77f5fc708256b2b2a858d884c49cfc7af12",
+        "5b70e58ca4f8b12f91fb9f99a0ba55bbac4fba9a8a33020cbc6ddd3f295392ce",
+        "86ae739143c1669307fdb7ffa6eac413a6d93e246a83c85763958cbaa89aecfe",
+        "96471664248b9fdf1eaa057a81541ada2f8821659010dc7852744891e77ce9fb",
+        "54bae605d580748ad7c477be6b0f754837b9b18b816a443a19a1be35fe800583",
+        "cb361cc9f6412531b5d1b3a95e6ce6637bf5458dab59c3304b3335e74c9bded4",
+        "25ae3a91c893a2f82620ec1fae748af388c10e88c61e0e86e0f51815b728de5f",
+        "36964a47750938e68c7e5347b85d9fa81d0955063be01fdf32bfcaf8f2cbe078",
+        "23f4727a7b29e90683278d8c525608acb1dd33d79602a51716ddfc3ff03717d2",
+        "413e02d2c98907ec9303b7d64a67865afbfd1fe0b8dbc0089feaecdb40d50cae",
+        "bafdde214fc667410a192c32731a4f541374910578498dcbc308078d3a74ab29",
+        "5a372fe51aa1d9c3e26a94d7a594963849b18b5fd05aa80510d050b6014cbff2"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/syskeeper/send.md": {
+      "source": "content/en/integrate/syskeeper/send.md",
+      "source_sha256": "b408c5a4cb1fa9ef93cc8ddc799075e3e73cf399fc96b429913f7f2eefd5ae96",
+      "code_blocks": [
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/tablestore/send.md": {
+      "source": "content/en/integrate/tablestore/send.md",
+      "source_sha256": "2dc04a858052cb17957156af4fb6ca4b37bf844f0d36dcc806842d74ae50a527",
+      "code_blocks": [
+        "795db2796a1d0612d755af1794a61aedf8875add9e01ec2abf474b543cce9231",
+        "9e4a7d620c9cf13ab69d58bf7df6e877d1502d575948570b18ad8db370fc9831"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/tdengine/send.md": {
+      "source": "content/en/integrate/tdengine/send.md",
+      "source_sha256": "08d69aae0a4b5b9fcb38432a53c556d077165e95a47eb17063e046ab27e6dfbc",
+      "code_blocks": [
+        "5a12f2d8874b2336ee83fa0c28a84bf5f81d3a064da2c7fe89c4a44342a6c17d",
+        "b54f68d06daf211bc76c483aeb8ef870377acfb695e12b40b13d91766d8c7660",
+        "df106134b397efc82f45c4df43dfe67581d633ec3a3911298b1d842c5a610285",
+        "b5cee17b3c9414518a4ba61f9ecb52d5c65f7b2a678efed786421e585876b135",
+        "2dc6c9b299f75d11f4aa482aa9125aae7ad107b8ec0d4de84462e67ce912f68d",
+        "a03595b673e475772175b61c8a30358f60780673312323ecf0f1f485812515ba",
+        "395a8f704066e6d9b99b3d1e1eb1a8f23c5a3d7e1a7704727b176d31c0c344aa",
+        "f433f576f8e11e8042e7c34926ec0c5372591236569721c131f4bed42e5116d5",
+        "e26d9d16f379bab1fca5bd448636526086e825ba0ce0bed8a3470fa36544b313"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/timescaledb/send.md": {
+      "source": "content/en/integrate/timescaledb/send.md",
+      "source_sha256": "f014f07ea88bd9b8237b25a9739e79138c990ceea83d7c96da65b538f056c56c",
+      "code_blocks": [
+        "8667b2e34c5d4055ce568db574db1e190367608442d01658ac2cbc7b14ff954e",
+        "95e45eccfdb94d1041688ba83384ca48c80b8c44a606a2e770625355f698968a",
+        "d8ac7b138bd7c63ecd3f4caf76bc24a6e18093436f87eb32170c0c36ec086872",
+        "910f89195b6f94288ca13fe7a32ec1e77457315d0e12ca0fcbc6c9682dd74439",
+        "d700e07c2e93b3c0ede619d00012f4c4541a2c4eff057bab6735f38b8a0e5abf",
+        "336b59161ae679b13ad9b1a342c21f9d0f24e7f2470e91a9aa682638406c9021"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/timestream-influxdb/send.md": {
+      "source": "content/en/integrate/timestream-influxdb/send.md",
+      "source_sha256": "c38e4b4241f18c82a632b693e0bf25f23a49ffbbaba6b151845e96094d9c0bcf",
+      "code_blocks": [
+        "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
+        "94350ca21962c6b5d6d892d84503949772c2829142735ae024dc8cc7f6b6a68f",
+        "4602bd28314e721192e537fd303bb3ef30a5aa266a2065229b565e39fea0547d"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/manage-connectors.md": {
+      "source": "content/en/operate/integrations/connectors.md",
+      "source_sha256": "389f135ffc9d9565ae1955c94f8ed84567af2bd8dab431c63d7c7f786fba59af",
+      "code_blocks": [],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_applicable"
+    },
+    "develop/integrations/manage-rules.md": {
+      "source": "content/en/operate/integrations/manage-rules.md",
+      "source_sha256": "21eb5801a9496fb45f97d0e8d0a80ebaa69619f458b03fca34242ff45cc5e21f",
+      "code_blocks": [
+        "717ee3b7182fe711340abc6c3be423c2f9f99e59b8a8e616374cebeabaaf9d14",
+        "e9c1ea986d3a22aa2aab6b78591ffeb7cb562248b258c1ecd95700d2c72e99b7"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run",
+      "rebuild_code_blocks": [
+        "e9c1ea986d3a22aa2aab6b78591ffeb7cb562248b258c1ecd95700d2c72e99b7"
+      ],
+      "migration_adjustments": "Approved task/management separation; console example moved to management; explicit rule-003 verification command added."
+    },
+    "develop/integrations/azure-event-grid/reference.md": {
+      "source": "content/en/reference/integrations/azure-event-grid.md",
+      "source_sha256": "a7176218e510ae199c0c0d278c11b1addfb8a0e30910ca90b736f7a783deaee3",
+      "code_blocks": [],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/delivery.md": {
+      "source": "content/en/reference/integrations/delivery.md",
+      "source_sha256": "23af6a83489706a51b91683afcb68cee54e517fbf8a64e4fa1be584f29b7cffb",
+      "code_blocks": [
+        "c3496e063b6d590219a6812e256764cbf1d2c0e58b51320b7688973a8b759f05"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_applicable"
+    },
+    "develop/integrations/gcp-pubsub/reference.md": {
+      "source": "content/en/reference/integrations/gcp-pubsub.md",
+      "source_sha256": "748f2d14d193f5f5855ff9e0b5acaaa2205bd2be4617f32867ffeeda77323680",
+      "code_blocks": [],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/kafka/reference.md": {
+      "source": "content/en/reference/integrations/kafka.md",
+      "source_sha256": "8fd2e3cc2151fdc8ff38e1c2be245e2287df95255c46df67732e7cd783415022",
+      "code_blocks": [
+        "8f34a98b934e3baee0ce802dcedd5d45c2056832ab7f534572001d0c8d41fab9",
+        "297b5aec4896b9c5ddece05c45597154e95f0a107a7b1f4d111d67c4fd934614",
+        "45fa995fe4024affdd71074ea3334081a6ecde88c50068e328b0af018784a676"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/mqtt/reference.md": {
+      "source": "content/en/reference/integrations/mqtt.md",
+      "source_sha256": "99d9c5fab18222533b6c8600ddc4749b1a869f401357d49a9d303b952a62b1fc",
+      "code_blocks": [
+        "a68ef414fb74b796fe28531956be24168ceb522911514d64a29ec39e7cac8d02",
+        "c36ca5876d6ad01c5fead88c4466ad41787f4fc310cd7ab0ef305b88ab1e9842",
+        "9c3c1f5e31a620e79b30125ecb4561af5737ad9238b68f2af6a0e64aa36b4201"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/rabbitmq/reference.md": {
+      "source": "content/en/reference/integrations/rabbitmq.md",
+      "source_sha256": "984aa605a1ab7bb7b6cd967a21c8701f41cded9dd4b7500ff354efdf5a061d74",
+      "code_blocks": [
+        "d62c6c12a3d1a11ad54a22efd4c99978f062776f14608ab9e6d0ca9422243c0d"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/rule-engine.md": {
+      "source": "content/en/reference/integrations/rule-engine.md",
+      "source_sha256": "fe0c9a4cdfe382cd27d04be2ab78b937f68749ed59b2bfb4ae0c7b3dbceb04db",
+      "code_blocks": [
+        "d8332e69881da687a5436539269935302991117628a91c7c09fd518ff00d53a7"
+      ],
+      "rebuild_code_blocks": [
+        "090400caf9c777ec99e958f5efeaacc05332d78fe6a524a2f0b40cf74c1c17e4",
+        "d8332e69881da687a5436539269935302991117628a91c7c09fd518ff00d53a7"
+      ],
+      "migration_adjustments": "Replace the processing diagram with prose that introduces the clause table.",
+      "delivery_state": "reviewed",
+      "runtime_status": "not_applicable"
+    },
+    "develop/integrations/rule-sql/events-and-fields.md": {
+      "source": "content/en/reference/rule-sql/events-and-fields.md",
+      "source_sha256": "792088813b91d7c478d376a914155d477d551e1441f2e8abfffd20e5cd0b1af5",
+      "code_blocks": [
+        "eadd1ee3edcbc54641a24a1ecef0123ef040e3fbc1cb92a82eb80b11144bdd5e",
+        "a2d3b36decb658d38feffcbcacf0237376c62d388801e818e2b4f493fd094eeb",
+        "c5711847202812bbbbde346e4ac84992e5911debc398d2699d7141940ae6d770",
+        "13df6c2909b2da3958d82074a2390068e99fbcdec942bea053ea8b11162d984a",
+        "dc3fccd29f084bf3682fb44a6a2c1c687e34741c060aeb0accb0389476dc8bc4",
+        "658a80ab33e0ae7cba41328f94ffdf7bc2fb33ab034495f5d703511d67d0d2f6",
+        "42c02d23bf71bb40e60c31c7f90813e3aecb81b12df2b38fbe31a04069aa8840",
+        "6ddf7c31531f2253cb847b7b6c861379daa6521481aa2d710b12a6f8ca67b6fa",
+        "6b85256e147bbcb0e6fb0a48a88ae36cdf591354da177f60e47bc0a2757ca5ba",
+        "a1f19912829876ef107c9cc0d704bc47bfefe11cdb8253d6587eeeeab772208d",
+        "68a2e6980ac613ccccd67d61c2a4a12d9a5030004e33927edb078dbaf266e95d",
+        "63d831f5cc09fff0e81ed776437803732adcf693f1d463dab71c462572aa65ce",
+        "6d490f6751c32426f4f0966065da0a333ac6cfa2fec4aa5e2187dfc1ba05da09",
+        "74a2a9b5222be9791c3a1c8167c5ebe545f4cea140ab49810cb92c8c419a264b",
+        "b589ce0d96b7783608ef48ef99343a6d88b39712c0da089d4c85934fe6d92bca",
+        "3aea28de7896e62355cad786daaa5b2dde434a65196852224a4886bffdee6d2d",
+        "ebc22ec4bc10f9d6e2e7c13ffff30664e3fb4daea771c85e51f02ff9ff65d18e",
+        "e67eeabb51d6ddca5bbe6ba80e0023bce787f96261ddd101bc668dd842541c9e",
+        "624b3dd7b32fb18c3410c9d504bc81430e3caca6c148dd558557efae5b2f552b",
+        "577cb65c452d1f3c06022fb150bbc3521c598f7d9ac678acf47825f25839c67b",
+        "19e9a3c75907489df4cc46716941dd3cf5ecc902135b24af414e73f363a101b4",
+        "7b36916983ebfdcd36540c36a5dd79f2ef6b89ddab6258830b5126e98eb50ddf",
+        "292406d789e3e5655864e457e1aa073110b6370d508a4c56f98ea7df50e75344",
+        "7b36916983ebfdcd36540c36a5dd79f2ef6b89ddab6258830b5126e98eb50ddf",
+        "c5ddf67d23baf62c8c0d9d6ade1e454373815d2e18d97e6941bd4c59e0a4486e",
+        "df6597da19991cfb58c81653f4bd3547d6c017577b8cc3f5b66aac2e633708e7",
+        "6916bc35dbdc8b47f27a0b6159a503dc6bdd418350c4b4cfd6a5fc576754b51b",
+        "7b397017008192f00a83e299e4a7815b6696c0558044fdc3e473b571a2a3c6cb",
+        "3f6474518ed20a8311d76a485df38f3ac329edfe791ec3c554ad6a93c7771684",
+        "70c60aa1620b1e013b8ecf39d2d38fd6330f1275bc4c57488279d8da29510b9e",
+        "9c95c0960a86c44e1976797b3d052859ce12ad8abe34ee33cd46c6fdc026abc6",
+        "1b21633fc7a3d1fd456e54ec8847395963c8763484a6317d8b1c194e089e18c1"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_applicable"
+    },
+    "develop/integrations/rule-sql/functions.md": {
+      "source": "content/en/reference/rule-sql/functions.md",
+      "source_sha256": "f7c17a5fb2c57db8380b98ab750d9bf6dcb9d35565ffdfb42f523ae4d28caec1",
+      "code_blocks": [
+        "705cc20aa7287d0feebf45e1c72a616e855f2f43b506975d70b08fa662e18545",
+        "47796febd1508a2e49c45a79bf13c262faa3fd4b865d6cd08943afd0f5609cf8",
+        "290345c4d58bf253b080c4c70594f250bcdada5c2f1f897c014ee841bfddd6a3",
+        "0c251c251e4bc58f0ae553e28c998cf9651e31f1d68afa1559c2e8e87d9992ec",
+        "5ddf8fd678391574ce4d1ffb70050cbed8edeb554367d17df44d9d4f23503287",
+        "bcbb7b12293d0afa6497ee3c9bf31fb70f8fdfbcf8d9c0fa675493067f29766c",
+        "b8a9a76925641c06fad8294da2afd7cf02460f3d0d0d53878cc90e02d210b586",
+        "e13fcf33c308cf0b4c43f36a979f7a8e0dcf245d4406d97a7e5e73325988f49b",
+        "3ab5c0ced26a8ed311e0aac51b14f3d638768bbf39fa7770a4e22442609e54a0",
+        "5e55396ef92f2f31763d53a4ff1c0aae9ca218122233f7e7e62574a59fb0901c",
+        "f9e5e1d55b36c56ffd5e7736130ea501ed5e13d082baee1d1d1dbf523bf4cc54",
+        "2f8f88726ee89b026cab2fb7a4601933edb9a36dca38a0a3238352033ca31155",
+        "3611d9a5a5c8a86e5d6eb264c0c73e232ee7ab18626de97aa42ee33667dccb5e",
+        "bb1bd72cc1dc484b9095eaec25b0205325848ea95fe35b4afd2ee2652cf70fc5",
+        "af0dff04fa7247581340e6696e3ea1bebd851a358274345a852f881d1b16efdb",
+        "ad31405fba95a6a984a5aaa957d8087c27b8cddcb8827d73c0c985a38d403fa1",
+        "1b454fa42e805295df2bee5339cd82bdf0f0ed80fab099a41119fbed1d42d801",
+        "9363950b62500b5e583caf711d192a7d812774275829ac0ea727d535471c5f2f",
+        "071a6f056408b7e4975d15edb8a3c1ceff6215406ce6a9599260258ce3a546d5",
+        "080094864d8d7d85cdb7acb4f846b90e4c6bf71a0dd0a0584025dd2c574c18ad",
+        "e96297bf265fa330a2fba89db979cabd8b5c76d633996de4d62d89841dde1207",
+        "06c3c7311a925639bbd9d6b1999c277a2ee8fabaf4d0010615cb960ff7231735",
+        "a0ba54e09d4deb6fa3ac0375a69b3cbb93873f4a380cbac46a7b14617fdf1c6c",
+        "2b4414689d90f8401c7f316b311e55e891c20704754fa6ce54bee17a489a4124",
+        "4516bcae580b2ec458388f78a5d60c24a9e18ae9b8d900f6a3fa6f5683a46620",
+        "f7706a5c68db20d2d188f30d9b3b6b2825b6f3cad8c11607a1b75c29ac9a57e1",
+        "aafbc343c58071b8d816cdd0b85b5651a03c0ec858f49248920f6a09ad865bfb",
+        "e4dcd86c45c0764ee61f750e48bdd0648724ffcbc3f57f39570a162c7d6b47e4",
+        "4bb2f9e04ef5b062bf3d37f7221b489b06829bcfe79ff53cc753fc7123c4351f",
+        "00be55909c4dd36a3e73e3c5baa4b1696efbec4dfbc6baa7260a52fc2d870c54",
+        "431a9c42d19ddcdfb3d4e119915caf631dc0a39751b5fc6fe8143cd9b998a89d",
+        "5c2c0e12ae0cfdedbb6a65e038c1ed29aaacf3cc440064542bf25d6a4f58f18f",
+        "d855b335ca7069d1dd360650cef00cff80c69781738e69b6f9ce6923c6579f12",
+        "c399225faf179357ccae9ee3e48a5fc3ffc612a6d6abd942e54e8b36e5be0876",
+        "d77865b54a05c9b9c908666722044c9a4daaf1561938f95c7399693345aa25e1",
+        "c2d7090de53e48b27b88b9f1db5c4f26d377c28afe261cece3f35237a3ecfc03",
+        "cc7b0fb8842c6eeaf0de8cba135afa0f449ddae78603c8383d4d932596be6923",
+        "83d6782f1fb4dad7605293cd735bbd269e6febddb5631df4065f6de85ff88f86",
+        "456365f03c715493f4093189a6ed14908c419ccd7e041ff8191c466ec46c0906",
+        "0d02bd15a8e5ced8e0850d96db0cb37d47ae6c14356fa322b36e8dfdc4cb8525",
+        "3b7892911e70925b6e99bf22e22be1cef32bd7644f41dfb967f4d4a8936acbea",
+        "0195aea1ffac3a91b3ae77b45ac5d6a9ff49b3f160221843ba524940eb11a0b6",
+        "f323c3633c290a7159a0c943bb919417e3d99179c1bdbb558b7d1a1d9ee7c220",
+        "9c051dd3c406a7c5db672be2e08145f434f4b853ab8965d69b4039e93106911c",
+        "5e16ad6fec76f9dd64cddd4a4eff003c73d7ca5e078297fdf880dd942b07f878",
+        "a86f85d9f45c97009f94d0c67c9e3d455965e740ccdee20b7beb18174ce23627",
+        "fc93869820ae1a7f081fae3534ab2287e3301bd05d6bff6055286a015e1c5cab",
+        "566350ef99f73a34a1fbc90f9e713bff8f8554ec79c9fdaa3aa7f76721279596",
+        "d5b58de970d566efd2bba13cf0768a07ad088cb1a427d4769b7e1a67e1ea461c",
+        "ad65a420382ef53f4f7253c1f6de91012dcae4a51ada92c16ff3e548f7e1ee5a",
+        "92bee687b165fc3f29afa44f7b501277355a618284ae7a62a8622e04ed4f6bd1",
+        "4fa8e8a644717f6af1068c5db0b1ed16d43d797f398f6b1cf195cdf5cea6d528",
+        "0f64884e45c45f549e811e9be8aa4bb760bb1008fb9f4452e24e697bd7fd2832",
+        "2bc4141540725667f1dd4477965ac486bd5f70b1ad5d8455659e444d58ecd72d",
+        "b25a47b0a5d3f58d8e8c44019355134a9fda5b0b981e8dde2aba24240b3b48ac",
+        "4826ddd5db4892e3b12c02019471e59c5f0ced25daf62d98d1634ebfd8fbfe07",
+        "a28ca7670d12be565f7c3603b1064f8333815be84eb75b4b4a7aac3ca3e33602",
+        "7d7ea13bbf8f47bd4dbc60d47b21ce7b1f743886d7d4be6a0d4d586087bec3ea",
+        "0a7bfc7da6099a7b3941354fb23adc6834ab7e23f768bf85184d0fa95f7bf3ff",
+        "c7e8d3a9cedbe69a999c3a39f6cc999ca8d5adcaca5d77f80f12af59b925c0be",
+        "0f55aa0a85370c39d23d6233c6103fd9861c3b308ee1e0a80367a45d69a8ca13",
+        "7add4a87bbd6210617770d823bc98b5c4c74cd2f4756fd516252d43e57d33a63",
+        "9349140f34d3587128d688bd5d4d51346d298c7333fdd62343db53802e34ea12",
+        "3d7ec3e896e89ab1afe448ee9fc60b2b2dd592090ec9fb40dd1f8b7997d124f1",
+        "54f91419709c8e7d63d9291bbf2627d4b6988606d7fe6ad9142f90042ff436a4",
+        "90b6012660370a99d2c385b76d494d3ea3a2ea60032d82c9f618725f6ebe8151",
+        "5c885e3eaf7aea0e4570265981b711b3b5488e2114eb0a3d6f9ade3d742c749c",
+        "d42984bcc11d76b66268167356eb09ea2dde5929bc5a7ecdc96c4429c177cd8d",
+        "c533b9e4daae3d16996f5c5506d1492023575ab41bd8f645cee2495368f808ab",
+        "7479fbba54a104cea0f4aa6b02f607d3eaa30632c4e4c5e3820e5d6525e2562d",
+        "5d0add81784f1725e211292d2a031259c2fd794e92eb34bb773d598a134cca2a",
+        "339f658dbee5e6a97a5dc5b14c6eac14b5dbebe99a357c565031792eeabc7bcb",
+        "5b8a61e2be447c85121c87ead945cd61756305fd357c616fd1a5d2b69420a7b7",
+        "931e302e5c089bd9edfcc7b688f74417a0eabf6cff99e6bde7556547be3baae6",
+        "909c3141b5e7aa502966135f5a90f25f60775fb38581ea9bc13f574e7e49c7bb",
+        "f0a0ca386273954c126d2eddc230bda59c7d60ab5326aff150af2205b99a09d5",
+        "a3d3975c4f82610a82ca2f2f6edf357a5fb8bece23afd7c1c51fd5b596d5c804",
+        "5755d63d8eec105361500635d05de1fa36e4401b8fb7f0eee40c77ecf1c96f30",
+        "9a7e34aaab1f258ba7687f50d2a605bd036bf9786b37f75707cb68f9be49f439",
+        "149736e72d5e4691f4f50fc614895ce4f61bac52d0fd11a9a039c9a877d5711b",
+        "fa318d9d60cd5609abc23dbca871e8507637daa61e50876417baabd921c7098f",
+        "9ae10c403e8a0c5b8b28c93d99555cfd81c1b44095bf628e4573cdf5e3af6b06",
+        "685a68d7d9ee7e2a2b07923f9d478ee5336432122c18e11f20b1d80b5921b8ab",
+        "ecf64101e1765dad05c62d29aeb581965afd71f3ef32aacff82ea42ecfd3709e",
+        "59020933ad40184a03f44aa2655a7432bab3790c3d03ffe58f1489af771ba077",
+        "bda77837307abdc11da4c28dd8b905c830df2d18603169ac25aff189542a9f4f",
+        "bfb7411969309f9b2fcde94a5ec16aaa50f82b28471127254eacdd2ce75fb4f5",
+        "75d69621421922d32768d1c6ff311f76849297ddab85813a2bf269c40a0ff251",
+        "ebef8a2cd49a7e08b12e0f040175117cecdeae45963cee56a4379017d87c7456",
+        "1663ba4327fa24892d271f5b1edbb8a8dbca76f296cf68a3c3f78744ae2950e8",
+        "3b1e58a2fd48f8a3f86e43b1d60eb2d6bd985603dbbba4ac92c2703d84e859f5",
+        "83bf754de9ce2da37814f1cc491425414820fd04270d2077ef295ca1085554d1",
+        "265801d0f890ec6c736fc6e710346ede34f138471d591a37bd28ee370961c640",
+        "8e17cf7a51d8e635721854b578602c4286e9891b3ae19105be720d82cdae832b",
+        "fe58ebc16a40561a9b57703cdd92cce4acac27f14c0e2c14a65bad1841a8ffb6",
+        "241e4a6266d5af0e46773ba4e7a7c37269aa6d88d78c211a76bdd2f54a16d914",
+        "06a478a647984017492f955b0ee9d04e34a94be43dff624bf4025c508d328b2c",
+        "22eb0bc82a91788f4591396f28de85405e230d462e4855446b18c4fa61ff3417",
+        "ac62e1fd1004470752a609c6a8f7143c3943d8e699d6a0a27cb79be7dc90e2c3",
+        "e8118ecf3395e9525a810dfb57ab5b8613f5ce74b7504207ffb86d29a39f8d34",
+        "17f53d56d7f59107c493433349b7c8c08524f4947bd1471afac8c429a9b1f586",
+        "00e72c27fd81fc4f564e3bd0911d95a991cbcc6a15c73cbbda82b783ad6e2cf1",
+        "ba711737f370a29d2677193255537279c9175f3bee0364e9ff765fc5aaec489c",
+        "f9663cc1bdbfab09ff8168194b36edddfbc2f20b2dcf9a2b699f70ea6952c36c",
+        "e1da0fef0c8c4384f964097a4fbbedcba58fa2e7af29c39e27261ea74cd14fd7",
+        "e37a1b976dd3eda2f0e8757d6e5cf43274c71ebdf698e6e7e59e2ad6ee49b5eb",
+        "1515390814d78a17c4ab9fa85f3c87a049783ac7f366534815ace12fe9f45e45",
+        "5e176708314c8afd25c337e2c202695bfa12a587b0520e5ca0a706a1fa06450b",
+        "5e176708314c8afd25c337e2c202695bfa12a587b0520e5ca0a706a1fa06450b",
+        "9889492919d10aea574ba6dbc8cec62855f6fda8ec3cdcf86a9a96825bf3294e",
+        "5cecbcc2b247a5798c72ce121364cc76424ead7f381cdff41a65ee2b2a582b7b",
+        "bf1e248aad15589b99b6ab66b09ee03dbdf77dd1dccb4e2458eaaa0cd45a6837",
+        "b9db3de12d5814f26d4f724735fe9207d991f1355feb07f8859accd94c116f84",
+        "4de0faaf361baea534125cd7f6b569fb0b0b31437bd92fba2f012bb87fa14af8",
+        "0561c0da7cd7b4372106ac01d47d4ab8c87bc270854677722ec3ed4c8c2a3708",
+        "e270a586f17df90e44ed0a1962747f780c6676559ee03a3c8a62cd23e38b5872",
+        "229bac1a179c94a2ce4123f59204a409e011a597f2b07d066c92327dcfd0dd76",
+        "169fc8661755996c42bc8ccefe2850429be2c58eb2b9ca41d2a98a07335dd595",
+        "e89376fef1162bcdcfe94dc5863c9a2e5bc18f96939f7ffa831a3e8594ba82d3",
+        "bb6d351de1594ace0d1d2d0e757e4c6f1581941f690abd6daec208d13f3c2e8f",
+        "043bcb71d4866110faea9dc1a77594b152984d959ffcaa49d4d877563b2e9886",
+        "80ffe9d361b1dff600454a2a9d5858cac1e0f1230d72add9a20bfcc7c9010fb9",
+        "5f830efd122cb531b35a49eee2a182107836c5d8e2d3a1d82329c0feb2d67cb3",
+        "c21aa141262de702c78784aa7eea5af929d92b1d7540cc1cf7d1ac39bf8f9c0e",
+        "b404407ec192a9339d32f31d6a020d22a3339aebfc8d20da1a775d8e2194ddfd",
+        "16d69f4b7632f0a2e6fdefa68423ab42fb1d2192e298148f0e0d59f7d4820a01",
+        "e1da0fef0c8c4384f964097a4fbbedcba58fa2e7af29c39e27261ea74cd14fd7",
+        "f9663cc1bdbfab09ff8168194b36edddfbc2f20b2dcf9a2b699f70ea6952c36c",
+        "337239d1cbaea5f6c82a7d774e7576f9c3d9b6311f978d9e4fdab5bd99052aae",
+        "e9141f26e01e85de55f083feb9c08f06dbac70f8e21186a1517cc60ad7d34c65",
+        "7e8aa775d3ba458cc030e5f303649eeccfe0ef291634e102a333c226b24a59ac",
+        "c228d9783e9abb9a4058c1a989d353bb682320d5374a239d90f5ff5850da20ea",
+        "23c2085e53b2f5216148a4d85587d2b8831ed98ab8ebcd5521d6af9b4d9a04d8",
+        "4d6dad2e91a3b92410166a4e3412e0e944e612dad76e284f8b0f22f659749cec",
+        "3e3213a6851c882888cbdc7545d7e63d054e577a221f707ce93eea06287b4705",
+        "adaa3362d40aa240c3316d309415766325413f2c007c4df6c09b8b14f9cdd60f",
+        "5e84cef7fc1e1c2738d46589d8e93c8c96b135b83380209b47324382fae3b1b4",
+        "6bc479d0a913e9fdb52ea69c164b875e6af1be4a1abe575f36ac6c574b752523",
+        "c4d2b484f7bcde09c6f091a9cbbc894a4a5c540822c3b157da320645ef7db46a",
+        "729133f906bd14fe754193f407f838a9ca13d244e77925b0c18d6bc403d3a878",
+        "528cf940f4dd7e7268f9bb1910d9d96c1a657fccc758ba06f53af31e7f7d5ce8",
+        "95567a1df6feb611c1ae8bc90aa3807bf00591fb667e62b9d5576dae1900b929",
+        "a692b12525e7d2849e825e6f4296efd2519a676b10f60e07da23db6f1a911023",
+        "029fc236395f3005423504723d3f267ff0c7a78e88ccde714964d2f0079ecbe1",
+        "037e6a638ca1ca21776fd660abed5ece7004fa1bece284e3f1a2ddf55af5d490",
+        "4868fe34e0b7ddf2bc690c3b6d9637284aee7e666b7ee9a9bed26ded09866133"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/rule-sql/syntax.md": {
+      "source": "content/en/reference/rule-sql/syntax.md",
+      "source_sha256": "b8334a4755e45ff02b90cb6df70c2655d8582aae78244a145c94d5866f78361d",
+      "code_blocks": [
+        "5bda74e6a37ace9c16f1274a4fb3cf34ee65ab9a63d7c25499593665a6d40774",
+        "81f4ce7353ad8f82f95d3c0159bc6b0314e75158e94c2e4193d0a22abbbc9c16",
+        "f12676c8da3065e6795165580cc6b5d4fc41dfbb952e7ec71b14421d25658c19",
+        "3cd5026c1455b665ffec2985c4ce4ff44a5d39c20a559b725062cc761a2905e4",
+        "aa924a49e35b83095f1489351755da36d9197416784a220a9ea9da9f9753a6ba",
+        "fb943c1b83b8cd83090673ac5462ea33381c24c86f48050291d0c3bba9049951",
+        "99356265059a3f4138e228fa2c37d267b1b17538695dbb5f1cfd9e6f3f07b030",
+        "6ca8187a6f51dfdbf612f19c62c5716f7a5e5ca03971613b1b942c828a3d4be7",
+        "09b10c27f146a0744b504e5c3f63c4b7acda547befeb0484eb7aaf0298e1a21b",
+        "d8a5e05e33451319d9a7331b69785351bb05843baf37be926f35b49df3e13599",
+        "8300c7915e986fdc82881d43192dd7b04aed06bc2f11c883ca709b76564a4275",
+        "018251e6e07a149684b0dc5e21d26a11a90ed1923a52d29a9839761c8a9eecdd",
+        "f52d2553eceb3ebc5912e4b351fc409c2b426fa2920ecf88e426ceda3d2a2dd2",
+        "69e449558aba13fae9a3495423fdb6764e660a71d98c9926ea6209fe033ae4eb",
+        "500c398bd914c948e7c463759c55c2095b28f2d8664578d5d5ae451989a16345",
+        "71f3ac4dad63819df1575d697b0b24307b012dd3d379ade4a031da9639a2a38c",
+        "458bf70165a0a829e9d22f8f101b33d12faa9f7e998b2d238bd2b27adf084fa9",
+        "e2a9d3c077d82ba76b92838d1c5e4a58dc7cd93e6bbcbe992608b67f8ef96a69",
+        "a3f58e30ecbafaa56f704b17604e086d92a4be7b44c00975469f9a9f95b108c5",
+        "2d6eb72e5fa85f75d5d3a1489c93946e2bad3aaaa72a0012baf7d97502c9904a",
+        "a3f1f5ae714e5a33485e930eb4edf057783a6fa4a9e19487495633d10ebfde80",
+        "bd63a76e0102a35a25192b2d8b89013800e84ceb30502ff3823748f45b5551f7",
+        "04caf241373cc8b4d82231994956504a8f7c84ee86f9661503f8c7e5197508e4",
+        "6b3f0a6bf5ec40e9e620a431ef5c4b0b9fe6ba762475dca9e1c386b5d6abebef",
+        "3c1b8f7586690ed352a5a31cf2c9ecb50a142f31466b2dd02838879de05c2f4b",
+        "43379c51cb4407022f15e567fd4125ea1f918a4cad7d2d210823e6165a4d1017",
+        "f12676c8da3065e6795165580cc6b5d4fc41dfbb952e7ec71b14421d25658c19",
+        "2b6f6242e5959efd6eb9f6d07ec367ae0e6e855a3734f6787bafdd0b4f2f3fee",
+        "813697c8f66ff8014e23a1aa184b3169a0900abf1a5d30a86e5527a04bfd7fff",
+        "02b97ba3ce43e72849e5ef58169e978f1399d427523ed1424a80eb6f657431ad",
+        "c0ac6e94f0cfb25d86bf85b56a678254423a4bc34de022c8cfe0f8e4e2ea3e3f",
+        "4c5bd62b39a56e1562e630287284ae34d0f3077ecfcad7532a05982884cd9c49",
+        "c95be4e645454e0ab8519ec90afde5549a4bdb1589d59208d6891263d65523b2",
+        "bf5b12e291418e0bc8682cdad4af497da11952365c43565d22feca4452af7b38",
+        "4fc4f600218e347d72393b794cdcc948642d1756285180c34e2b92305da669b0",
+        "1f35d8e8c6e45d900ee5529e93f75750f66420a539d2b4f5b34ffa24933ffd06",
+        "ff18f76ddea48a49c3982c7928105403006e69f480fe96a424425f7d123f8c31",
+        "db7b01c753f631b3db66e50dd276762f379c529d6d0ace73571bd0e0c5962d06"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_applicable"
+    },
+    "develop/integrations/data-quality/index.md": {
+      "source": "content/en/integrate/data-quality/index.md",
+      "source_sha256": "f860354cba1b1183000ac7d1b0ac8b9615b0329cbf807e50951c24488f8dfb01",
+      "code_blocks": [],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_applicable"
+    },
+    "develop/integrations/data-quality/validate.md": {
+      "source": "content/en/integrate/data-quality/validate.md",
+      "source_sha256": "ef9765134f99abd14541abd4d380015f07e4bcc66417ab1739fa8801bc1f4183",
+      "code_blocks": [
+        "f3f0a858e46b22420308c3afa27fa614fcc9a2e60f3c857e149aeb4747dddf76",
+        "faaad5cee5841873dbdc90b82a7ade5fb97de198d465da0635595ab59f120af6",
+        "c42551a3c426d85f3d8b5dd89cdb691028fbd33fc4022baa62ea1fad9ace4357",
+        "10bf37e0c39ffe62c5faa5f9bd87cd51786864700c137fc29468c0b7d8f2358a"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/data-quality/transform.md": {
+      "source": "content/en/integrate/data-quality/transform.md",
+      "source_sha256": "378163d2a96432fa04daa7cb1d4c47b39b7a6d9a8a469b03ee02d6c3195342f6",
+      "code_blocks": [
+        "d07627db360b1b9366d7601a03d20818bb20bacfe286f15b3cd8021245954b7a",
+        "c403fd08e3129bb4a88d2f8b4c523f494afc1b2a361d8f3fcadc6ca42e35405c",
+        "17f058a1a30fb3f6fea439a8b3e7b03ba6022138b09161795fe9bbe54c9cf45a",
+        "f4ee01d000ca0dfa025fc20f9818ebb72b51bea52b4c7aea97b12c18951958b8",
+        "b2c69f5a5905a06b07cae2c4fd9b40f0e66b26924cd5a37e9ebef1f07f64ee6e",
+        "bb60c825ca6a5d778f94ec06b4e96cc46f943929e7c29b0c4bde5af791145f06",
+        "325a98752bd88b2c96cc59c9fe1c1b1d6b7edeba15f358b8c0c8a446601e571a"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/data-quality/avro.md": {
+      "source": "content/en/integrate/data-quality/avro.md",
+      "source_sha256": "33fbd8b9573cafe9f457d033003dfad0eb0548a959ab0e7bbcc3f57574e99b80",
+      "code_blocks": [
+        "d8607a81ded93f15a22cb2e909e47817882c2a1dcbe9665389a920f83a5de344",
+        "dddcdacd098f3d3b6e722e629173bad0fae99b74b679250523359f39bd463de9",
+        "cbae25f2cb7babd7150d6763111993c4ad45ad442ccea1267f2d8c190db8e26e",
+        "7216422701fa861c0c91b4d9735ad398af631a9a5a58a20b3cd8c0bdac6f81d7",
+        "43e9b3809a428f0008f0f1770e9ea271df5075ef9fcc6bfba4462281e97b8c8f",
+        "239b202beed9fcecc227e5f7d757ea51df5b0c044e80b9c115c7a129e44532c3",
+        "92994239f2920663c6d6e2d4c51f1fd801b4a4a8e85cfb954d51b68e82acc6b1",
+        "2607ec768ba814b819db4722f153eec9c44615709e7eb985c0358822a7579dd0",
+        "f42fd0507321d18e5b02d1092a32e6e766873dd86d740c598ffce4c2d0eb508a",
+        "e60e354c08124f559f2a27529185706b57d559e2f7f775e6500de3b574bdb896"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/data-quality/protobuf.md": {
+      "source": "content/en/integrate/data-quality/protobuf.md",
+      "source_sha256": "fbf3024fad35ef4382f48daddc9a108101ecdde7fee63c099484f9c5f6e61a44",
+      "code_blocks": [
+        "87b573706bbe45283ef4a00db058a0ba81a0bd1c6c1af32f5e10f1bdf0e42fd3",
+        "b1669af6c2402e39a830b0c3474d65b312d9ee08163a3627a94d29ea5ac5994b",
+        "c1a9f7fff56c581d253f3646a6831301c0bacf6d9a9f9937a6d744aa05d94a16",
+        "cbef78deab9d62489f26bd410d5c0e530e3c9bc78eeef8c78b0b8c730ad08eb9",
+        "40c29dbe059de05456ee77f8bbc294681ac6be61620c5d96b25115fd072cb886",
+        "2ec46e9cb7b4bc801c2ebfe04e87c84dea22e177aac0e3073a7359983ed44f5b",
+        "9c1e4daab456f46d2f2024b71262b17511ca0c6b699cb8b089c5a2b63f69aa09",
+        "22b98f7dfdb24c87930ddb8adfd4c791e285a719130465cf7e5847838158c20d",
+        "4bca1450f568d6c411beb10da961433cd952254ccad472c696afabe66edc356d",
+        "39451fb4829514fe785c915581d1f38be1fed90bda6b2d11f93a0833fb3c193f",
+        "75b1ff39161170520937f9cedbc722fbe19e024b3ba0641ba2f9e00972827e6c"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/data-quality/json-schema.md": {
+      "source": "content/en/integrate/data-quality/json-schema.md",
+      "source_sha256": "f35947a81526783995d8d8f54fed8478043d413fc225c8fa05c889302bf0e888",
+      "code_blocks": [
+        "2e7dd2e52a468eeb25288be77c7cfdb668d12ecf3d51000bbdebcb819b0fec7c",
+        "0c7ef4fdb3412a5dac326f864143b230fcd5254dae78cab8e05644cd602da5aa",
+        "e75cb69588abd20b5694196b99ab2142900e108a0fbe8833c6fc2389bea63d1c",
+        "f00af68f59395d0daa5bdb6352fb38c8713d92b4b31838e82b37a679e4b5d3f7",
+        "a9a1d21ff93b029b7205fa2630c13583eb15bb885674ca73d5b96847d25eea65"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    },
+    "develop/integrations/data-quality/external-http-schema.md": {
+      "source": "content/en/integrate/data-quality/external-http-schema.md",
+      "source_sha256": "737e19966709e052a6c6b515c385990cdfe5b2491358bfaab5cbed4005f39ee7",
+      "code_blocks": [
+        "6d1ed68ce3371e89eb1507150e2cfb486f775ce63ebd0a3ee7b5b5ffe86fe402",
+        "13ee7521e5148939b1d6abb1fc41084ea7a39a94c4d4e827a66baea801fb8eb3",
+        "40aa4432b57e57c32302ff6194aef18f80325a389899ac017497ed2a7975a4f8",
+        "252f9d001d8c24bc4d3da947b4e30aab2c0f99d948a1ab3748eadc30eda35268",
+        "437a4b17df2ab03b7729cf834dc2fc87e0cbbd4ec90e7cfab5ac655d0e1e6d9e",
+        "a90a3dd265d34eff4b96b51b6b24632af8060fefa84ef122ec66a7ff13e061d7",
+        "71c90bf1301c51ccb64542a5875c15f5599e2c46eeb0cebbec5cc38e8220bb03"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/data-quality/sparkplug.md": {
+      "source": "content/en/integrate/data-quality/sparkplug.md",
+      "source_sha256": "2b7f7fc4ee70835185403691fd4fe027e0d025dae339941a60a1d631e19eb16d",
+      "code_blocks": [
+        "c8ec04734493a785fb3a1e8aa48ab86bb9f86dfb9a2508b28049632bdef217cc",
+        "d299a765bfe30cc1ccb97ead38af7eea69e2cf8b0de1f5bf08e6d2553eb318fd",
+        "a99f466f87f9093f8d7997f444e109fd08802795d02a928d78d6fafdf20d1644",
+        "294d9181f068f71c560991f88803056aa83c756581adba39f2b59e7ef206a7f6",
+        "181a437465127e1bf459f35922d1b7536968120da007c478e7348ee12270a557",
+        "ffa43e2b9501a3e5cf321ede10271ca1a6319d919db1e9dfbd819be3e1cc4623",
+        "497d813ede2338d2fa9bc027811c1353ed98fd02a0ff20382548c2e908a1ed90",
+        "8b2eddb31bf43dae78d776fae21c10bc8b2e34f3656e80c3cdee30f99168d1fc",
+        "6bf7960ce949021ad01c4940479a22ce1675d81285a851bd0178a75f0667571a",
+        "f936a398f254e4001805f994fb61970cb327cdcbc5176561f0d0e30692f7da53",
+        "96c9f7181a9bc96cce3b168c9161252516b4262ba580925ee2f5a3579618a190",
+        "96fd7c122fe40569d3c56761178eb088aa578f33ce6a00a21e75e8a25da7b1d6",
+        "ef84aee5059669ec7d03c3411e8fbd6830f02a1487ad4f05e2160f260383c0a7",
+        "648058d3c134478d7565d779a509347f82d467f8005a715b10e91fbd6cccca30",
+        "106398162470a6152faf603831c841c8f6ceb85e7334a9e4f6f0cb2ae59bf9a2",
+        "57d6ca084e35e406fad5ff488664668d16c799df5a191097e29e4d4b0e802c91",
+        "0ed5a0d148b3460524556f05ef451d81a2a925e67446693a8d217276efa3c3c8"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "passed"
+    },
+    "develop/integrations/data-quality/schema-registry.md": {
+      "source": "content/en/reference/data-quality/schema-registry.md",
+      "source_sha256": "9652662bfb6e5fe1af32504ce8e93c6733f998da5a875254d802c25a46dd3c91",
+      "code_blocks": [
+        "ad856afa95a15936a856f08f6910eb897e19b27a44b92cb4ad8c7e58376c23ac",
+        "530181a273188260120d119d7d0c7ad8acd819d6aa5a7a02eb7b1f8ca0472c1b",
+        "ca424b5d5473da3cb93c895152052aa61ea8ae7f255a9464bdc07c3e32dd581a",
+        "ae557cf3afa6b210146a42a2a2f74f42886f5f802bfac777ed328a7bb1da8c24",
+        "0a66a17cd51a508663e420c468c381388230546abdae051794a12944e4c267e1",
+        "4c1d499b8524a9021baf335846216d0a0c5d596c46f1a57886d6b917a986b721",
+        "b98229a5db6391d0200ad6d1562f88c97d267b6ff7b40e9d35587bed0dafe186"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_applicable"
+    },
+    "develop/integrations/rules/jq.md": {
+      "source": "content/en/integrate/rules/jq.md",
+      "source_sha256": "fe4b721056d1659948a48f97d28cfcfb9f736ee6f642ce996beef42c6f44791a",
+      "code_blocks": [
+        "5c9d14d5587367710de8f64b0b4998f1910751efc050dc207ddd656918e7db5e",
+        "2599e12c611ce5da8976e1c0fee07e45b54e01253d537333f2d582ee15e41ebe",
+        "d376348dcca39a063b24fdb83eef8751a858b492bf170b9138f42f5e1e3114f0",
+        "73515f6f7112f4c10cef42b016cf239994241491f1f171d8144373312f648e6c",
+        "f51c882b655c0fa86bddf98b3ffd828ef4b560909b38ae79f12cc3383dd23631",
+        "60d5609fac4b78a9a8a7df97e789b841a8d3a4d6042041d8572535112c56ca50",
+        "bea6772f5b190acbe46eef3b37f4d0f667b627585e3b24929da9ceccaf30d808",
+        "b9436754410e2580a9ba4e55d99f1b65ceb3023b472636e23f7345248e0ea0e2",
+        "ff22877edd8db0397133d8342e9c59daa969b53b5e1fef6729fe56c8193991a6",
+        "86184778be6ed29e8080e09dbe3b1378f36a838337646f47c166579cb315dc3e",
+        "6191ddce5605946c7b61f9345ee88a4a905b41787814d44d31af2e041601904a",
+        "052cb7c8da28ea0d695f9f6c105d47fa03797bbea5e62deb2e8cd1d57157ddb5"
+      ],
+      "delivery_state": "reviewed",
+      "runtime_status": "not_run"
+    }
+  },
+  "legacy": {
+    "en_US/get-started/feature.md": "a543b19c0ff94c5c1b6f38ec728a9fa58fe9a868461c2085a4814a1709726109",
+    "en_US/guides/dashboard/bridgeoverview.md": "a54d93bf8d408d593ec060b6092ebd815396690f3cbca6797c6d01c0d5e96d41",
+    "en_US/develop/data-integration/data-bridges.md": "243d38c37dcf67b294f459f32842d3fb30c6731b64d163eefeda4b72eb1813eb",
+    "en_US/develop/data-integration/rule-get-started.md": "4a4cff56a6e31e4934b1ed12e76ab7ba669641c29db5c607291d898f29aa636e",
+    "en_US/develop/data-integration/data-bridge-webhook.md": "9cdc6f435118c587c748c99d8bbd038515b89d5916900a599e603e1d823f75cc",
+    "en_US/develop/data-integration/data-bridge-pgsql.md": "f1abe166558ffe8a34d00cbedfaaf60175006230e1949bcc7a9553e60661207b",
+    "en_US/develop/data-integration/data-bridge-kafka.md": "37ea324e7274b7f7e86e2ac98aba3bd7ea0d9d4dc0888a58fc28c8633c8ec996",
+    "en_US/develop/data-integration/data-bridge-mysql.md": "db79d73e6e40bfc9c4255b80714393547be3e42ecb2195fff7bd99aad6cbaca8",
+    "en_US/develop/data-integration/data-bridge-redis.md": "71bbcd9634fe774777363d212cddbd4cd71a6345e49810e1478b2289e8776d32",
+    "en_US/develop/data-integration/data-bridge-mqtt.md": "2fa3ee8864137b974d9ad5d8ff6da3439d2e53681ba9ba43d954dcbdc53c6f8c",
+    "en_US/develop/data-integration/connector.md": "5d474f6e22f134bd4a6bea42d5baa28dd474598025257c3f5cd3ff5c948f4c0a",
+    "en_US/guides/dashboard/rules.md": "552fa6d5c7179af866d6e086f33fffb7c515dd8e51096fc6a26bfbc51f731d05",
+    "en_US/develop/data-integration/rules.md": "2a68d90d97e906174a10768a324dbc2319f1088ccdf8d5304d2d6204be66e065",
+    "en_US/develop/data-integration/rule-sql-syntax.md": "abcd7fb3feddd212c414bf8f6dd6e292b43ad440405fa82aba4ecd665593fba9",
+    "en_US/develop/data-integration/rule-sql-events-and-fields.md": "db6263ba804f70a26691b77511e34b24bfcf9effb708dfa5fbf6d8ffc8a02998",
+    "en_US/develop/data-integration/rule-sql-builtin-functions.md": "c13d8ddb1d45cc476d022c25641a5563dac0c9b26242c0d0f77b5ac54cbf7c0d",
+    "en_US/develop/data-integration/alloydb.md": "1c97ee174a48d2515d1dafdc34f17250d856ceb261efbea34d6e40316c21f2a0",
+    "en_US/develop/data-integration/apache-doris.md": "f28114be4619e566fb7e1285c3f4e0271dd212acdc017c882592651898b45734",
+    "en_US/develop/data-integration/azure-blob-storage.md": "11d2b34d5d5ba867f9b462f10b86e29f101bde06144eab514079641f4ecb1aaa",
+    "en_US/develop/data-integration/azure-event-grid.md": "bbf1350a634210e283b358335e04df4d298ab880e8618dd01e2c17d5b340c574",
+    "en_US/develop/data-integration/data-bridge-azure-event-hub.md": "9b6eb2635d725df651c4c5e3056e9f19a58d82f4efdfff671020092c8c4feec4",
+    "en_US/develop/data-integration/bigquery.md": "7b664d6a73816e6471d9e784c9c2bbd27dcbc7212f83dff96806daadb7f549fc",
+    "en_US/develop/data-integration/bigtable.md": "a8d7fd9cf92a6e473b71141d31b8d87f46fb10a2afdd34ff590d3d1b1e982ceb",
+    "en_US/develop/data-integration/data-bridge-cassa.md": "4e85aa855c622122a59a06868000aff3fb446ecac47fe94d4bef8cf227dfc40b",
+    "en_US/develop/data-integration/data-bridge-clickhouse.md": "cda55a1602f95d72e039fd7ce36fae3f6518c66e4a6df61c0bef569670d0f5d1",
+    "en_US/develop/data-integration/cockroachdb.md": "de2e32b67844a7ae1f5cef3aa5f6a824f0b1278c69c90bf6bae04ea41c76e090",
+    "en_US/develop/data-integration/confluent-sink.md": "29adc36ca6397a1a7364a53217b46abeaa8d8a92a467b1f585eaa5ebc04dd6b2",
+    "en_US/develop/data-integration/data-bridge-couchbase.md": "43ab224c232602aa521f78ee2041fa2b251d73d93aaf0f7510c39b694e79742c",
+    "en_US/develop/data-integration/databricks.md": "6208fa7656be4743539a2f4be04ef6e9678689832ae0f236f40a680d7c0cd1e5",
+    "en_US/develop/data-integration/data-bridge-datalayers.md": "4edc28779e73fec214e956897ca902b0bd1dc8ce6c47408d8044e82ac8cb2c2f",
+    "en_US/develop/data-integration/disk-log.md": "a85eb52036092593249e6a58218f7bb7e48bb565a4ed765165e402cdcbbf8605",
+    "en_US/develop/data-integration/data-bridge-dynamo.md": "9e87354bd74eb258ca9d26571d07a92bad81d4ba70e403f527e5a43a4de4e330",
+    "en_US/develop/data-integration/elasticsearch.md": "95266183807607b788b76c3ed43edd3781e22d82bb5adf846dbbbf772fe0f08e",
+    "en_US/develop/data-integration/emqx-tables.md": "2a1c44c0d0a8c97b65f0321dca7d6e8645af623d53cb9ec0714ba2a2f27c403f",
+    "en_US/develop/data-integration/data-bridge-gcp-pubsub.md": "fd213e51f434ff42af561e3090ba54a8e13e9527b4fe21ace60b1de726bd95e5",
+    "en_US/develop/data-integration/data-bridge-greptimedb.md": "a06fb45ad73f67d7209501ec7b36d3739131e8243e7f5781674a0df84c8b558d",
+    "en_US/develop/data-integration/webhook.md": "600b9427deb540eeba6cc246074472c66e5f55a6973af6741c85445a993c7ca3",
+    "en_US/develop/data-integration/data-bridge-influxdb.md": "a77ac89c1d5b90fbfeaeb679605933631b819f8481b4fa5a5450338d779d2447",
+    "en_US/develop/data-integration/data-bridge-iotdb.md": "c335b005fa13977a93b7449542482d71d4efd7956cea96f5002b187a3043cbdc",
+    "en_US/develop/data-integration/data-bridge-kinesis.md": "f51e44373ba7f4310361ca191340feea5fba6f8e984a1600e3a0c214f07e4adf",
+    "en_US/develop/data-integration/lindorm.md": "901d2cb3c1a9ab68c8517d7242bf7dffb232ca8cd40cc143e6bc91b027e1ee93",
+    "en_US/develop/data-integration/data-bridge-mongodb.md": "e994ac14a6aecafa2bda1239544a0b98899c26a8ebd68bbb1fe197e7e4fd48e9",
+    "en_US/develop/data-integration/data-bridge-opents.md": "bb71f5ae7c13db2366eb94a5bee50c4653794f061751bd6937a38c82d4e3e155",
+    "en_US/develop/data-integration/data-bridge-oracle.md": "d4fd3eedb2694e56721c5f725f46f80a10f005bdfee09f5727eda79e748f4e4f",
+    "en_US/develop/data-integration/data-bridge-pulsar.md": "0f165875603126fbe2d09348e82ee13cc096f99dd8dfc1448b5894f276d2e6d9",
+    "en_US/develop/data-integration/quasardb.md": "cf93236e42eac46164558496127781fa37828d231c952809f5eb31ecf152690e",
+    "en_US/develop/data-integration/data-bridge-rabbitmq.md": "b7d270958f6cbc8799f5533008b43e5624dd04fc02aa5baaf072856712df26d5",
+    "en_US/develop/data-integration/redshift.md": "65aff7e1afd8082a64c4fa44813f4c82b5bdf1c6861269743dd9792f3e65272d",
+    "en_US/develop/data-integration/data-bridge-rocketmq.md": "e799ff8eea8982cc291f01c6282e86d2791e6e2df3dfdc133010f7d79a518ed6",
+    "en_US/develop/data-integration/s3-tables.md": "f8091a91f799a4428692eb336f09108920a875bd02989bf39b571f2844fa14c6",
+    "en_US/develop/data-integration/s3.md": "86c1f308f5a8689416ed0f7046e806f6da13f2fb8baa468a4afaa72908fa8ea0",
+    "en_US/develop/data-integration/snowflake.md": "8c6b0e61f1d42ffad4e6be64262621e0b8b2310286b014a70325753e5d48dcbf",
+    "en_US/develop/data-integration/data-bridge-sqlserver.md": "9e7a215529b4a35b3ddf7bb310401feffc85fd920653727f8f9b3ba715d28f0a",
+    "en_US/develop/data-integration/syskeeper.md": "3676b1fe69858e3058c9f463cf50893d0b3eaa2444c9d95a761c2879b4a2c00c",
+    "en_US/develop/data-integration/tablestore.md": "a625f88da00604e0d9f51ccb51538c1da27a7bbc76160bc7918f8fd9ec4f7c3e",
+    "en_US/develop/data-integration/data-bridge-tdengine.md": "8e0d766f9fca8d8d18fe7b181dc2606065e0c512e42c9b17acb492c1408aa768",
+    "en_US/develop/data-integration/data-bridge-timescale.md": "f1998a910df55ad6f803b3133a58afec3db09ff4769c74b8e6ae71a06d60d72d",
+    "en_US/develop/data-integration/timestream-for-influxdb.md": "2cd8db5078daa2526f968f610b6ab29067295f3e0a0855e2fb8999e0f9a65fa7",
+    "en_US/develop/data-integration/smart-data-hub.md": "622c25ef55e0930183028f41bd865ca0154d8b0ce572b232845c8bdf41235bbe",
+    "en_US/develop/data-integration/schema-validation.md": "880497f327e995e333ec1abbdfeecb6a62ff44660be3629eac1b51b175d8589c",
+    "en_US/develop/data-integration/message-transformation.md": "d65d184f1bbd96b28fa8fc4803294da37e936575564589d3655715f1e0f21e78",
+    "en_US/develop/data-integration/schema-registry-example-avro.md": "29ec2c89e0180f7097bf195ccb53c10bda6190b79a3f462daae677df2e534aef",
+    "en_US/develop/data-integration/schema-registry-example-protobuf.md": "052bf2869267d715a359b92ad6d1bb8414f645f04ca7cfad6a8f0d9d09124024",
+    "en_US/develop/data-integration/schema-registry-example-json.md": "a49b48b54af7267bafd7098e072076679a4bacd341426b32213bd726f17d2db3",
+    "en_US/develop/data-integration/schema-registry-example-external-http.md": "3b72bdd311d7af02aee6367596bc1df2fd0cfda9998bc77519dcd6ba228fab08",
+    "en_US/develop/data-integration/sparkplug.md": "f1b35563bf3d4d67f0f57bfc58c13df4965026c15af367507ee8ff950923be42",
+    "en_US/develop/data-integration/schema-registry.md": "1823e2fd4a6d8d84cc81ca89a3fbc16fb3c325f9404d6828a17d05089d48f026",
+    "en_US/develop/data-integration/rule-sql-jq.md": "9629036049a698407d614954ee530962a81895935486e16eea0938710aa18099"
+  },
+  "locale_navigation": {
+    "ce:cn": "c3ff2d521b248fce3065cd06757137d267b298eaad9e67a84603daf2aab168c6",
+    "ce:ja": "f566f74b76e3c49a14bc524d46f4f67731bbff4ba96ed91cdda1bd05d3dd057b",
+    "ee:cn": "c3ff2d521b248fce3065cd06757137d267b298eaad9e67a84603daf2aab168c6",
+    "ee:ja": "f566f74b76e3c49a14bc524d46f4f67731bbff4ba96ed91cdda1bd05d3dd057b"
+  }
+}
