@@ -138,7 +138,7 @@ scripts/install-snowflake-driver.sh
 | 存储区（聚合模式） | `emqx`                                           | Snowflake 中用于临时存放上传文件的 Stage。                   |
 | 管道（聚合模式）   | `emqx`                                           | 从存储区加载数据至目标表的管道。                             |
 | 管道（流式模式）   | `emqxstreaming`                                  | 通过 `DATA_SOURCE(TYPE => 'STREAMING')` 创建的流式管道。     |
-| 私钥文件路径       | `file://<path to snowflake_rsa_key.private.pem>` | 用于 API 认证的 RSA 私钥路径。                               |
+| 私钥               | 完整的 PEM 内容或 `file://<path to snowflake_rsa_key.private.pem>` | 用于签发 JWT 以进行 API 认证的 RSA 私钥。从 EMQX 6.0.5 开始，在命名空间中配置流式连接器或聚合 Sink 时，必须填写完整的 PEM 内容。 |
 
 #### 生成 RSA 密钥对（聚合模式可选）
 
@@ -377,7 +377,7 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
    - **服务器地址**：服务器地址为 Snowflake 的端点 URL，通常格式为 `<你的 Snowflake 组织 ID>-<你的 Snowflake 账户名>.snowflakecomputing.com`。您需要用自己 Snowflake 实例的子域替换 `<你的 Snowflake 组织 ID>-<你的 Snowflake 账户名称>`。
    - **账户**：输入您的 Snowflake 组织 ID 和账户名，用连字符（`-`）分隔，可以在 Snowflake 控制台中找到该信息，通常也是您访问 Snowflake 平台的 URL 中的一部分。
    - **用户名**：（可选）如果您在 `odbc.ini` 中已配置，在此输入绑定了 RSA 公钥的 Snowflake 用户名（如 `snowpipeuser`）。
-   - **私钥路径**： EMQX 使用此 RSA 私钥签发 JWT 令牌，用于向 Snowflake API 进行身份认证。您可以直接将完整的 PEM 格式私钥内容粘贴为字符串，或指定私钥文件的路径，路径需以 `file://` 开头，例如：`/etc/emqx/certs/snowflake_rsa_key.private.pem`。
+   - **私钥路径**：EMQX 使用此 RSA 私钥签发 JWT，以便向 Snowflake API 进行身份认证。从 EMQX 6.0.5 开始，在命名空间中配置此连接器时，请粘贴完整的 PEM 格式私钥内容。在全局配置中，也可以使用 `file://` 引用，例如 `file:///etc/emqx/certs/snowflake_rsa_key.private.pem`。
    - **私钥密码**：用于解密 RSA 私钥文件的密码（如果该私钥已加密）。如果私钥是在未加密的情况下生成的（例如使用 OpenSSL 的 `-nocrypt` 选项），则此字段应留空。
    - **代理**：用于通过 HTTP 代理服务器连接到 Snowflake 的配置。**不支持** HTTPS 代理。默认情况下不使用代理。若需启用代理支持，请选择`开启代理`并填写以下信息：
      - **代理主机**：代理服务器的主机名或 IP 地址。
@@ -455,9 +455,9 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
    - **存储区**：输入 `emqx`，这是在 Snowflake 中预先创建的用于临时存储数据的存储区 (Stage) 名称。
    - **管道**：输入 `emqx`，这是用于将数据从存储区自动加载到表中的管道。
    - **管道用户**：输入 `snowpipeuser`，这是具有管理该管道权限的 Snowflake 用户。
-   - **私钥**：管道用户用于安全访问 Snowflake 管道的 RSA 私钥。您可以通过以下两种方式之一提供该密钥：
-     - **明文内容**：直接粘贴完整的 PEM 格式私钥内容，作为字符串填写。
-     - **文件路径**：指定私钥文件的路径，路径需以 `file://` 开头。例如：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`。该路径在集群所有节点上必须保持一致，并确保 EMQX 应用用户具备读取权限。
+   - **私钥**：管道用户用于安全访问 Snowflake 管道的 RSA 私钥。
+     - **明文内容**：直接粘贴完整的 PEM 格式私钥内容，作为字符串填写。从 EMQX 6.0.5 开始，在命名空间中配置 Sink 时必须使用此格式。
+     - **文件路径**：在全局配置中配置 Sink 时，可以使用以 `file://` 开头的私钥文件路径，例如 `file:///etc/emqx/certs/snowflake_rsa_key.private.pem`。该路径在集群的所有节点上必须一致，且 EMQX 应用用户必须拥有读取权限。详见[从文件加载 Secret](../../guides/configuration/secret-from-file.md)。
    - **私钥密码**：用于解密 RSA 私钥文件的密码（如果该私钥已加密）。如果私钥是在未加密的情况下生成的（例如使用 OpenSSL 的 `-nocrypt` 选项），则此字段应留空。
 
    - **聚合上传文件格式**：目前仅支持 `csv`。数据将以逗号分隔的 CSV 格式存储到 Snowflake。
