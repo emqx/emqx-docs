@@ -192,6 +192,12 @@ listeners.tcp.demo {
 
 The mountpoint supports the placeholders `${clientid}`, `${username}`, `${zone}`, and `${client_attrs.NAME}`. For example, with `mountpoint = "${username}/"`, when a client with username `u1` subscribes to `sensors/#`, the subscription is internally created as `u1/sensors/#`.
 
+::: warning Placeholder Values Are Inserted Without Validation
+EMQX inserts a placeholder value into the mountpoint as it is. It does not check the value for the MQTT wildcards `+` and `#` or for the level separator `/`. For example, with `mountpoint = "${username}/"`, a client whose username is `+` subscribes to `sensors/#` as `+/sensors/#`. That subscription also matches the topics of every other username.
+
+Use a placeholder only when the client cannot choose the value freely, or when authentication enforces a strict format for the value. See [Security Checklist](../access-control/security-checklist.md).
+:::
+
 ::: warning Authorization Is Checked Before the Mountpoint Is Added
 EMQX evaluates authorization rules against the topic without the listener's mountpoint. It adds the mountpoint after the authorization check. This applies to publish and subscribe operations and Will messages.
 
