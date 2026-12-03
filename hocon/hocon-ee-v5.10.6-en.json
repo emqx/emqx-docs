@@ -1840,7 +1840,7 @@
             },
             {
               "default": "\"\"",
-              "doc": "MQTT v5 Response Information (Optional).\nSpecifies a string returned to clients in the `CONNACK` packet if requested.\nThe server passes this value as-is and does automatically add it to Access Control (ACL) rules.\nIt is intended solely to help publishers and subscribers establish their own topic contract\n (e.g., a topic prefix). Leave blank to disable.",
+              "doc": "MQTT v5 Response Information (Optional).\nSpecifies a string returned to clients in the `CONNACK` packet if requested.\nThe server passes this value as-is and does not automatically add it to Access Control (ACL) rules.\nIt is intended solely to help publishers and subscribers establish their own topic contract\n (e.g., a topic prefix). Leave blank to disable.",
               "hash": "V-mqtt-S-mqtt-response_information",
               "text": "response_information",
               "type": "String"
@@ -45819,7 +45819,7 @@
                                     },
                                     {
                                       "default": "true",
-                                      "doc": "Enable/Disable, Whether to follow the traceparent passed in by the client through User-Property.",
+                                      "doc": "Whether EMQX uses the `traceparent` user property in incoming MQTT packets to link its end-to-end tracing to an existing trace.",
                                       "hash": "V-opentelemetry-S-opentelemetry-traces-S-otel_traces-filter-S-trace_filter-e2e_tracing_options-S-e2e_tracing_options-follow_traceparent",
                                       "text": "follow_traceparent",
                                       "type": "Boolean"
