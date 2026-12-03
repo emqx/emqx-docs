@@ -97,6 +97,14 @@ EMQX 拥有极高的灵活性，在命名空间功能实现之前，就已支持
 
   `listener.{TYPE}.{NAME}.mountpoint="${client_attrs.tns}/"`，该设置会为主题名称添加命名空间前缀。
 
+  ::: warning 校验命名空间取值
+
+  EMQX 不检查命名空间，直接将其写入主题前缀。如果命名空间取自客户端提供的值（例如用户名或客户端 ID），客户端可以选择包含 MQTT 通配符 `+` 的命名空间，其订阅会同时匹配其他命名空间下的主题。
+
+  为避免这种情况，请设置 `multi_tenancy.allow_only_managed_namespaces = true`，或在认证时对用于确定命名空间的字段值强制执行严格的格式校验。启用该设置后，只有当客户端所属的命名空间已由管理员创建时，EMQX 才接受连接。配置步骤参见[显式创建命名空间](./create-namespace.md#显式创建命名空间)。
+
+  :::
+
 - **规则触发隔离**
 
   启用 `rule_engine.limit_selects_in_namespace` 后，属于某个命名空间的规则只会被同一命名空间内客户端产生的消息和客户端相关事件触发。EMQX 通过客户端属性 `client_attrs.tns` 判断客户端所属的命名空间。

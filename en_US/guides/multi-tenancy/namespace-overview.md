@@ -107,6 +107,14 @@ Client ID and topic isolation are not enabled automatically. Configure them manu
 
   This setting adds a namespace prefix to the topic name.
 
+  ::: warning Validate the Namespace Value
+
+  EMQX inserts the namespace into the topic prefix without checking it. When the namespace comes from a value that the client supplies, such as the username or the client ID, a client can choose a namespace that contains the MQTT wildcard `+`. Its subscriptions then also match the topics of other namespaces.
+
+  To prevent this, either set `multi_tenancy.allow_only_managed_namespaces = true` or use authentication to enforce a strict format for the value used to derive the namespace. With this setting enabled, EMQX accepts only clients whose namespace an administrator has created. For setup steps, see [Explicit Namespace Creation](./create-namespace.md#explicit-namespace-creation).
+
+  :::
+
 - **Rule Trigger Isolation**
 
   With `rule_engine.limit_selects_in_namespace` enabled, a rule that belongs to a namespace is triggered only by messages and client-related events from clients in that same namespace. EMQX identifies the client namespace by the `client_attrs.tns` client attribute.
