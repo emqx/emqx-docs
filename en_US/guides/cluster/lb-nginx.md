@@ -265,6 +265,8 @@ stream {
 }
 ```
 
+To require a post-quantum hybrid group on the client-facing listener, see [Require Hybrid Key Exchange at a Load Balancer](../network/emqx-mqtt-tls.md#require-hybrid-key-exchange-at-a-load-balancer).
+
 ### Configure Reverse Proxy for MQTT WebSocket
 
 You can use the following configuration to reverse proxy MQTT WebSocket connections in NGINX, forwarding client requests to the backend MQTT servers. You need to specify an HTTP domain name or IP address using `server_name`:
