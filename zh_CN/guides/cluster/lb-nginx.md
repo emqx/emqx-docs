@@ -270,6 +270,8 @@ stream {
 
 ```
 
+如需在面向客户端的监听端口上强制使用后量子混合密钥交换组，请参阅[在负载均衡器上强制使用混合密钥交换](../network/emqx-mqtt-tls.md#在负载均衡器上强制使用混合密钥交换)。
+
 ### 配置反向代理 MQTT WebSocket
 
 您可以使用以下配置使 NGINX 反向代理 MQTT WebSocket 连接，将客户端请求转发至后端 MQTT 服务器。需要使用  `server_name` 指定 HTTP 域名或 IP 地址。
