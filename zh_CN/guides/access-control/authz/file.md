@@ -20,22 +20,20 @@ EMQX 支持基于 ACL 文件中存储的规则进行授权检查。您可在文�
 - 每条规则应以 `.` 结尾
 - 注释行以 `%%` 开头，在解析过程中会被丢弃
 
-代码示例：
+EMQX 7.0 随附的 `etc/acl.conf` 包含以下规则。这些规则适用于新安装的 EMQX 和使用该版本原始 ACL 文件的部署。如果使用自定义 ACL，升级时请将当前生效的规则与以下默认规则进行比较。
 
 ```erlang
-%% 允许用户名是 dashboard 的客户端订阅 "$SYS/#" 这个主题
-{allow, {user, "dashboard"}, subscribe, ["$SYS/#"]}.
+%% {allow, {username, "dashboard"}, subscribe, ["$SYS/#"]}.
+%% {allow, {ipaddr, "127.0.0.1"}, all, ["$SYS/#", "#"]}.
 
-%% 允许来自127.0.0.1 的用户发布和订阅 "$SYS/#" 以及 "#"
-{allow, {ipaddr, "127.0.0.1"}, all, ["$SYS/#", "#"]}.
-
-%% 拒绝其他所有用户订阅 `$SYS/#`，`#` 和 `+/#` 主题
 {deny, all, subscribe, ["$SYS/#", {eq, "#"}, {eq, "+/#"}]}.
-
-%% 如果前面的规则都没有匹配到，则允许所有操作
-%% 注意：在生产环境中，最后一条规则应该设置为 `{deny, all}`，并且配置 `authorization.no_match = deny`
-{allow, all}.
+{deny, all, all, ["$LINK/#"]}.
+{allow, {security_profile, legacy}}.
 ```
+
+MQTT 用户名 `dashboard` 没有特殊订阅权限。如需恢复其订阅 `$SYS/#` 的权限，请取消订阅拒绝规则上方对应允许规则的注释，或在优先检查的授权源中添加等效的允许规则。
+
+在两种安全配置模式下，`$LINK/#` 拒绝规则都会禁止发布和订阅。在接收集群连接的一侧，请在该规则之前添加允许已认证对端访问的规则。详见[配置 MQTT 连接](../../../develop/cluster-linking/configuration.md#配置-mqtt-连接)。最后一条允许规则仅在 `legacy` 模式下生效。如需在生产环境中默认拒绝访问，请以 `{deny, all}.` 作为最后一条规则，并设置 `authorization.no_match = deny`。
 
 在每个元组中：
 

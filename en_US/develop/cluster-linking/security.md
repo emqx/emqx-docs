@@ -45,7 +45,7 @@ A peer cluster communicates with the local broker over the following control top
 
 ### ACL Configuration
 
-The examples below use the [ACL file](../../guides/access-control/authz/file.md) source. The same rules apply equally with any other authorizer.
+The EMQX 7.0 [ACL file](../../guides/access-control/authz/file.md) already contains the `$LINK/#` deny rule shown below. Insert each peer’s allow rule above it, or use an authorization source checked earlier. If matching a ClientID prefix as in these examples, configure authentication so that only the designated peer can use that prefix.
 
 Granting publish and subscribe access on the catch-all `$LINK/#` is the recommended starting point. The wildcard covers all current and future control topics, so you do not need to update rules when upgrading EMQX.
 
