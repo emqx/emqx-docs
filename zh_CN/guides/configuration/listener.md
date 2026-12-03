@@ -185,7 +185,7 @@ listeners.tcp.demo {
 挂载点支持占位符 `${clientid}`、`${username}`、`${zone}` 和 `${client_attrs.NAME}`。例如，配置 `mountpoint = "${username}/"` 后，用户名为 `u1` 的客户端订阅 `sensors/#` 时，实际在 Broker 内部创建的订阅为 `u1/sensors/#`。
 
 ::: warning 校验挂载点占位符的值
-EMQX 将占位符的取值原样写入挂载点，不检查其中是否包含 MQTT 通配符 `+`、`#` 或主题层级分隔符 `/`。例如，配置 `mountpoint = "${username}/"` 后，用户名为 `+` 的客户端订阅 `sensors/#` 时，EMQX 在内部使用的主题过滤器为 `+/sensors/#`。该过滤器会同时匹配其他所有用户名下的主题。
+EMQX 将占位符的取值原样写入挂载点，不检查其中是否包含 MQTT 通配符 `+`、`#` 或主题层级分隔符 `/`。例如，配置 `mountpoint = "${username}/"` 后，用户名为 `+` 的客户端订阅 `sensors/#` 时，实际订阅为 `+/sensors/#`，该订阅会同时匹配其他所有用户名下的主题。
 
 仅当客户端无法自行选择该取值，或认证过程已强制约束其格式时，才可使用占位符。参见[安全检查清单](../access-control/security-checklist.md)。
 :::
