@@ -301,9 +301,11 @@ To protect MQTT traffic that could be recorded today and decrypted years later, 
 
    A result of `true` means the node can negotiate the hybrid group directly. If it returns `false`, you can use the Docker image above or [terminate TLS at a load balancer that supports the group](#require-hybrid-key-exchange-at-a-load-balancer).
 
-2. Use a listener that accepts TLS 1.3. The default SSL listener on port `8883` already does. To restrict it to TLS 1.3, set `listeners.ssl.default.ssl_options.versions = ["tlsv1.3"]` in `base.hocon` and restart the node. Clients using TLS 1.3 can still negotiate a classical group such as `X25519`. The listener's `ciphers` setting controls record encryption.
+2. Use a listener that accepts TLS 1.3. The default SSL listener on port `8883` already does. To restrict it to TLS 1.3, set `listeners.ssl.default.ssl_options.versions = ["tlsv1.3"]` in `base.hocon` and restart the node. The listener's `ciphers` setting controls TLS record encryption.
 
-3. If a device requires hybrid key exchange on every connection, configure its TLS client to require TLS 1.3 and offer only `X25519MLKEM768`.
+   The default EMQX 6.3.3 listener selects classical `X25519` when a client sends key shares for both `X25519MLKEM768` and `X25519` in its TLS 1.3 `ClientHello`, even if the client lists the hybrid group first. If the client advertises both groups and sends only the hybrid key share, the listener selects `X25519MLKEM768`.
+
+3. EMQX 6.3.3 has no MQTT listener setting to restrict TLS 1.3 key exchange groups. To require hybrid key exchange, configure each client to require TLS 1.3 and offer only `X25519MLKEM768`, or [enforce the group for all clients at a TLS-terminating load balancer](#require-hybrid-key-exchange-at-a-load-balancer).
 
 ### Require Hybrid Key Exchange with MQTT.js
 
@@ -334,7 +336,9 @@ try {
 
 ### Authenticate Peers with ML-DSA Certificates
 
-If your CA, broker, and devices support ML-DSA-65, you can also use post-quantum signatures to authenticate the TLS peers. Obtain an ML-DSA-65 server certificate with ML-DSA keys and signatures throughout the CA chain. On the direct EMQX listener, set `ssl_options.certfile` to the PEM certificate chain and `ssl_options.keyfile` to the matching private key. Configure clients to trust the root CA. See [FIPS 204, the ML-DSA standard](https://csrc.nist.gov/pubs/fips/204/final).
+Every client connecting to a listener that presents only an ML-DSA-65 server certificate must support TLS 1.3 and be able to verify ML-DSA-65 signatures. For a mixed fleet, keep the existing RSA or ECDSA listener and deploy the ML-DSA certificate on a separate listener. Clients can negotiate `X25519MLKEM768` on the existing listener if both sides support the group.
+
+Obtain an ML-DSA-65 server certificate and a CA chain that uses ML-DSA keys and signatures throughout. On an EMQX node that supports ML-DSA-65, set the listener's `ssl_options.certfile` to the PEM certificate chain and `ssl_options.keyfile` to the matching private key. Configure clients to trust the root CA. See [FIPS 204, the ML-DSA standard](https://csrc.nist.gov/pubs/fips/204/final).
 
 For mutual TLS on your own listener, issue an ML-DSA-65 certificate to each device. Set the MQTT.js `cert` and `key` options to the device certificate and private key. On the listener, set `ssl_options.cacertfile` to the CA bundle for client certificates and enable mandatory client verification. See [Enable SSL/TLS with Two-Way Authentication](#enable-ssl-tls-with-two-way-authentication).
 
@@ -371,4 +375,6 @@ For a private CA, add `-CAfile` with the path to your CA certificate. For mutual
 
 To verify the server's ML-DSA-65 handshake signature, use its CA file and add `-sigalgs mldsa65` to the command. Look for `Signature type: mldsa65` in the same handshake. For mutual TLS, publish a QoS 1 message with the device certificate and confirm that the broker acknowledges it.
 
-Before requiring the group across a fleet, test the larger handshake on representative devices and network links. Inventory certificate signatures, firmware signing, and hardware roots of trust alongside TLS key exchange. For U.S. National Security Systems, consult the NSA's CNSA 2.0 requirements when selecting algorithms and products. See [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final) and the [NSA advisory on immediate actions](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/).
+Before requiring the group across a fleet, test the larger handshake on representative devices and network links. Inventory certificate signatures, firmware signing, and hardware roots of trust alongside TLS key exchange. See [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/final).
+
+For U.S. National Security Systems, CNSA 2.0 specifies ML-KEM-1024 for key establishment and ML-DSA-87 for signatures. The `X25519MLKEM768` and ML-DSA-65 examples in this guide fall outside that profile. See the [CNSA 2.0 parameter table](https://www.nsa.gov/Portals/75/documents/CNSA%20Suite%20documents%2009-2026/CSI_CNSA_2.0_FAQ_.pdf#page=3) and the [NSA advisory on immediate actions](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/).

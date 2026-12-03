@@ -305,9 +305,11 @@ mqttx sub -t 't/1' -h localhost -p 8883 \
 
    如果返回 `true`，该节点可以直接协商此混合组。如果返回 `false`，您可以使用上述 Docker 镜像，或[在支持该组的负载均衡器上终结 TLS](#在负载均衡器上强制使用混合密钥交换)。
 
-2. 使用允许 TLS 1.3 连接的监听器。默认的 SSL 监听器（端口 `8883`）已启用 TLS 1.3。如需将该监听器限制为仅接受 TLS 1.3，请在 `base.hocon` 中设置 `listeners.ssl.default.ssl_options.versions = ["tlsv1.3"]`，然后重启节点。使用 TLS 1.3 的客户端仍可协商 `X25519` 等传统组。监听器的 `ciphers` 设置用于选择 TLS 记录的加密算法。
+2. 使用允许 TLS 1.3 连接的监听器。默认的 SSL 监听器（端口 `8883`）已启用 TLS 1.3。如需将该监听器限制为仅接受 TLS 1.3，请在 `base.hocon` 中设置 `listeners.ssl.default.ssl_options.versions = ["tlsv1.3"]`，然后重启节点。监听器的 `ciphers` 设置用于选择 TLS 记录的加密算法。
 
-3. 如果设备要求每次连接都使用混合密钥交换，请将其 TLS 客户端配置为仅使用 TLS 1.3，并且仅提供 `X25519MLKEM768` 组。
+   如果客户端在 TLS 1.3 的 `ClientHello` 中同时发送 `X25519MLKEM768` 和 `X25519` 的密钥份额，即使客户端将混合组列在首位，EMQX 6.3.3 的默认监听器也会选择传统的 `X25519`。如果客户端声明支持这两个组，仅发送混合组的密钥份额，监听器就会选择 `X25519MLKEM768`。
+
+3. EMQX 6.3.3 的 MQTT 监听器没有限制 TLS 1.3 密钥交换组的配置项。如需强制使用混合密钥交换，可以将每个客户端配置为仅使用 TLS 1.3 并且仅提供 `X25519MLKEM768` 组，也可以[在负载均衡器上终结 TLS，只接受使用该组的连接](#在负载均衡器上强制使用混合密钥交换)。
 
 ### 在 MQTT.js 客户端强制使用混合密钥交换
 
@@ -338,7 +340,9 @@ try {
 
 ### 使用 ML-DSA 证书进行身份认证
 
-如果 CA、EMQX 节点和设备均支持 ML-DSA-65，您还可以使用后量子签名进行 TLS 身份认证。向 CA 申请 ML-DSA-65 服务器证书，并确保整条 CA 证书链都使用 ML-DSA 密钥和签名。在直接面向客户端的 EMQX 监听器上，将 `ssl_options.certfile` 指向 PEM 格式的证书链，`ssl_options.keyfile` 指向匹配的私钥，并在客户端配置受信任的根 CA。有关 ML-DSA 在 X.509 证书中的用法，请参阅 [RFC 9881](https://www.rfc-editor.org/rfc/rfc9881.html)。
+如果监听器仅提供 ML-DSA-65 服务器证书，客户端必须支持 TLS 1.3 并能验证 ML-DSA-65 签名才能连接。如果部分设备尚不支持 ML-DSA-65，可以保留使用 RSA 或 ECDSA 证书的现有监听器，并在单独的监听器上部署 ML-DSA 证书。只要客户端和现有监听器都支持 `X25519MLKEM768`，就可以协商使用该组。
+
+向 CA 申请 ML-DSA-65 服务器证书，并确保整条 CA 证书链都使用 ML-DSA 密钥和签名。在支持 ML-DSA-65 的 EMQX 节点上，将该监听器的 `ssl_options.certfile` 指向 PEM 格式的证书链，`ssl_options.keyfile` 指向匹配的私钥，并在客户端配置受信任的根 CA。有关 ML-DSA 在 X.509 证书中的用法，请参阅 [RFC 9881](https://www.rfc-editor.org/rfc/rfc9881.html)。
 
 如需在自己的监听器上使用双向 TLS，请为每台设备签发 ML-DSA-65 证书，并通过 MQTT.js 的 `cert` 和 `key` 选项提供设备证书和私钥。在监听器上，将 `ssl_options.cacertfile` 指向验证客户端证书所用的 CA 证书包，并启用强制客户端证书验证。参阅[启用双向认证](#启用双向认证)。
 
