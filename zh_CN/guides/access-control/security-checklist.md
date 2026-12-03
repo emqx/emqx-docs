@@ -50,11 +50,7 @@
 - 为 EMQX 使用的数据库账户授予只读权限，使其仅能读取认证与授权所需的数据。EMQX 只需要读取这些数据：请将 SQL 后端配置为以预处理语句执行 `SELECT` 查询；MongoDB 后端执行 `find` 查询；Redis 认证与授权的 `cmd` 分别仅接受 `HGET` 和 `HMGET`，以及 `HMGET` 和 `HGETALL`。如果该账户拥有写入或管理权限，获得其凭据的攻击者或错误的自定义查询可能会修改认证数据或授权规则。请使用单独的管理账户创建表并维护记录。详见[认证](./authn/authn.md)与[授权](./authz/authz.md)。
 - 尽可能最小化主题权限范围，并谨慎审查通配符规则。详见[授权](./authz/authz.md)。
 - 当 ACL 主题模板中包含 `${clientid}`、`${username}` 或 `${client_attrs.X}` 占位符时（参见[授权占位符](./authz/authz.md#authorization-placeholders)），必须对这些身份字段进行校验，禁止其包含 MQTT 主题通配符（`+`、`#`）或主题分隔符（`/`）。例如模板 `clients/${clientid}/data` 在未做校验的情况下，若客户端 ID 为 `+`，整段模板会退化为通配模式，可访问其他客户端的所有子主题；若取值为 `tenantA/+` 或含有 `/`，则会突破原本分配的主题子树范围。应在认证侧强制约束身份格式，例如通过 [Client-Info](./authn/cinfo.md) 规则、JWT 声明的正则校验或 HTTP 认证拒绝不合规的请求。应在握手阶段直接拒绝连接，而不是寄希望于 ACL 兜底处理非法替换值。
-- 如果监听器[挂载点](../configuration/listener.md#挂载点mountpoint)使用 `${clientid}`、`${username}` 或 `${client_attrs.X}`，请校验占位符的值，确保其中不含 MQTT 通配符（`+`、`#`）或主题层级分隔符（`/`）。EMQX 会将这些值原样写入主题前缀，不做校验。
-
-  例如，配置 `mountpoint = "${username}/"` 后，用户名为 `+` 的客户端订阅 `data/#` 时，实际订阅为 `+/data/#`，该订阅会同时匹配其他所有用户名下的主题。取值中包含 `/` 时，前缀的层级会增加。仅当客户端无法自行选择该取值，或认证过程已强制约束其格式时，才可在挂载点中使用占位符。
-
-  如果挂载点使用命名空间（`${client_attrs.tns}`）隔离租户，还应设置 `multi_tenancy.allow_only_managed_namespaces = true`，使 EMQX 只接受命名空间已由管理员创建的客户端。参见[创建命名空间](../multi-tenancy/create-namespace.md)。
+- 校验监听器挂载点中来自客户端的占位符值。有关应拒绝的字符和占位符的使用条件，参见[校验挂载点占位符的值](../configuration/listener.md#挂载点mountpoint)。如果使用 `${client_attrs.tns}` 作为挂载点来隔离租户，还应设置 `multi_tenancy.allow_only_managed_namespaces = true`，仅接受所属命名空间已由管理员创建的客户端。参见[创建命名空间](../multi-tenancy/create-namespace.md)。
 - 检查每个[消息重发布动作](../../develop/data-integration/rule-get-started.md#添加消息重发布动作)的**主题**模板。EMQX 重发布消息时不会检查原发布客户端的权限。如果模板使用客户端可控的值（例如 `${payload.target}`），能触发规则的客户端就能影响目标主题。消息重发布动作可以将消息发布到该客户端无权直接发布的主题。请使用固定的目标主题或固定的主题前缀。不要从消息载荷中读取目标主题。
 - 除非取值已由认证或授权控制，否则不要在出站 HTTP 请求的 URL 路径中使用占位符，其他取值应放在请求体中发送。此要求适用于 HTTP [认证器](./authn/http.md)、HTTP [授权器](./authz/http.md)以及 [HTTP 动作](../../develop/data-integration/data-bridge-webhook.md)。路径中的取值可能改变 HTTP 服务器或反向代理所选择的资源。
   - HTTP 认证器：HTTP 认证器先发送请求，再根据响应作出认证决定。客户端提供的值（例如客户端 ID、用户名和密码）以及从未经验证的字段提取的客户端属性均应视为不可信，除非其他机制已验证这些值的来源。
