@@ -191,7 +191,7 @@ Regardless of upload mode, you must configure your Snowflake environment, such a
 | Stage (aggregated)     | `emqx`                                           | Snowflake stage used to hold files before ingestion.         |
 | Pipe (aggregated)      | `emqx`                                           | Pipe that loads data from the stage into the target table.   |
 | Pipe (streaming)       | `emqxstreaming`                                  | Pipe created using `DATA_SOURCE(TYPE => 'STREAMING')` to ingest data via Snowpipe Streaming API. |
-| Private Key            | `file://<path to snowflake_rsa_key.private.pem>` | RSA private key used to sign JWTs for API authentication.    |
+| Private Key            | Full PEM content or `file://<path to snowflake_rsa_key.private.pem>` | RSA private key used to sign JWTs for API authentication. Starting with EMQX 6.0.5, use the full PEM content for a streaming connector or aggregated Sink in a namespace. |
 
 #### Generate RSA Key Pair (Optional for Aggregated Mode)
 
@@ -428,7 +428,7 @@ If you plan to use the streaming upload mode in your Snowflake Sink, you need to
    - **Server Host**: The server host is the Snowflake endpoint URL, typically in the format `<Your Snowflake Organization ID>-<Your Snowflake Account Name>.snowflakecomputing.com`. You need to replace `<Your Snowflake Organization ID>-<Your Snowflake Account Name>` with the subdomain specific to your Snowflake instance.
    - **Account**: Enter your Snowflake Organization ID and Snowflake account name separated by a dash (`-`), which is part of the URL you use to access the Snowflake platform and can be found in your Snowflake console.
    - **Pipe User**: The name of a Snowflake user account that has a role with permissions to operate the target Pipe, for example, `snowpipeuser`. The role must have at least the `OPERATE` and `MONITOR` privileges.
-   - **Private Key Path**: The RSA private key used by EMQX to sign JWT tokens to authenticate itself with the Snowflake API. You can paste the full PEM-formatted private key content directly as a string or specify the path to the private key file, starting with `file://`. For example: `file:///etc/emqx/certs/snowflake_rsa_key.private.pem`.
+   - **Private Key Path**: The RSA private key EMQX uses to sign JWTs for Snowflake API authentication. Starting with EMQX 6.0.5, paste the full PEM-formatted private key content when configuring the connector in a namespace. In global configuration, you can also use a `file://` reference, such as `file:///etc/emqx/certs/snowflake_rsa_key.private.pem`.
    - **Private Key Password**: The password used to decrypt the private RSA key file, if the key is encrypted. Leave this field blank if the key was generated without encryption (i.e., with the `-nocrypt` option in OpenSSL).
    - **Proxy**: Configuration settings for connecting to Snowflake through an HTTP proxy server. HTTPS proxies are **not** supported. By default, no proxy is used. To enable proxy support, select the `Enable Proxy` and provide the following:
      - **Proxy Host**: The hostname or IP address of the proxy server.
@@ -503,9 +503,9 @@ This section demonstrates how to add a Sink to the rule to write the processed r
    - **Stage**: Enter `emqx`, the stage created in Snowflake for holding the data before loading it into the table.
    - **Pipe**: Enter `emqx`, the pipe automating the loading process from the stage to the table.
    - **Pipe User**: Enter `snowpipeuser`, the Snowflake user with the appropriate permissions to manage the pipe.
-   - **Private Key**: The RSA private key used by the pipe user to securely access the Snowflake pipe. You can provide the key in one of two formats:
-     - **Plain Text**: Paste the full PEM-formatted private key content directly as a string.
-     - **File Path**: Specify the path to the private key file, starting with `file://`. The file path must be consistent across all nodes in the cluster and accessible by the EMQX application user. For example, `file:///etc/emqx/certs/snowflake_rsa_key.private.pem`.
+   - **Private Key**: The RSA private key used by the pipe user to securely access the Snowflake pipe.
+     - **Plain Text**: Paste the full PEM-formatted private key content directly as a string. Starting with EMQX 6.0.5, use this format when configuring the Sink in a namespace.
+     - **File Path**: For a Sink in global configuration, specify the path to the private key file with a `file://` prefix, for example, `file:///etc/emqx/certs/snowflake_rsa_key.private.pem`. The file path must be the same on all nodes in the cluster, and the EMQX application user must have read access. See [Load Secrets from a File](../../guides/configuration/secret-from-file.md).
    - **Private Key Password**: The password used to decrypt the private RSA key file, if the key is encrypted. Leave this field blank if the key was generated without encryption (i.e., with the `-nocrypt` option in OpenSSL).
 
    - **Aggregation Upload Format**: Currently, only `csv` is supported. Data will be staged to Snowflake in comma-separated CSV format.

@@ -1,5 +1,12 @@
 # Known Issues in EMQX 6.0
 
+## 6.0.4
+
+| Since version | Issue | Workaround | Status |
+| ------------- | ----- | ---------- | ------ |
+| 6.0.1 | **Memory Growth in Kafka and Confluent Producer Actions When Acknowledgments Are Disabled**<br />When `parameters.required_acks = none`, the producer's memory usage increases with each Kafka produce request, and the accumulated memory is not released after the buffer is drained. This issue affects EMQX 6.0.1–6.0.4, 6.1.0–6.1.5, 6.2.0–6.2.3, and 6.3.0–6.3.2. | Wait until all buffered messages have been sent, then set the action's `parameters.required_acks` to `leader_only` or `all_isr`. Changing this setting recreates the producer and releases the accumulated memory. | Resolved in 6.3.3; see [emqx/emqx#19992](https://github.com/emqx/emqx/pull/19992). |
+| 6.0.0 | **Memory Growth in JWT Authentication with JWKS and Other HTTP Client Callers**<br />The bundled Erlang/OTP HTTP client (`httpc`) keeps about 100 bytes of process memory for each asynchronous request, and for each synchronous request that fails before it is sent. Garbage collection does not release it; it is released only when the process exits. The memory used by JWT authenticators that fetch keys from a JWKS endpoint grows with every key refresh. Affects EMQX 6.0.0–6.0.4, 6.1.0–6.1.5, 6.2.0–6.2.3, and 6.3.0–6.3.3. | Apply the [httpc hot patch](https://github.com/emqx/emqx-hot-patches/tree/main/261118-httpc-alias-leak) (6.0.0–6.0.4, 6.1.2–6.1.5, 6.2.0–6.2.3, and 6.3.0–6.3.3), then restart the JWT authenticator's resource as described there, or restart the node, to release memory already accumulated. On 6.1.0 and 6.1.1, upgrade to the latest 6.1 patch release first. | Fixed in EMQX 6.0.5. |
+
 ## 6.0.0
 
 | Since version | Issue                                                        | Workaround                                                   | Status |
