@@ -371,6 +371,241 @@
   path: guides/telemetry/telemetry
 
 /develop/:
+- title_en: Client Connections
+  lang: en
+  children:
+  - develop/clients/test-clients
+  - title_en: MQTT over TLS
+    children:
+    - title_en: Overview
+      path: develop/tls/index
+    - title_en: Enable TLS and Mutual TLS
+      path: develop/tls/enable
+    - title_en: Client TLS Settings
+      path: develop/tls/client-examples
+    - title_en: Certificates
+      path: develop/tls/certificates
+    - title_en: CRL Checks
+      path: develop/tls/crl
+    - title_en: OCSP Stapling
+      path: develop/tls/ocsp
+    - title_en: TLS-PSK
+      path: develop/tls/psk
+- title_en: MQTT Messaging
+  lang: en
+  children:
+  - develop/mqtt/basics
+  - title_en: Wildcard Subscriptions
+    path: develop/mqtt/wildcard-subscriptions
+- title_en: Client Authentication
+  lang: en
+  children:
+  - title_en: Choose a Method
+    path: develop/authentication/index
+  - title_en: Choose a Password Backend
+    path: develop/authentication/password-backends
+  - title_en: Built-in Database
+    path: develop/authentication/built-in-database
+- title_en: Client Authorization
+  lang: en
+  children:
+  - title_en: MQTT Authorization
+    path: develop/authorization/index
+  - title_en: Built-in Database
+    path: develop/authorization/built-in-database
+- title_en: Rules and Transformations
+  lang: en
+  collapsed: true
+  children:
+  - title_en: Choose an Integration
+    path: develop/integrations/index
+  - title_en: How Rules Work
+    path: develop/integrations/rule-engine
+  - title_en: Create a Rule
+    path: develop/integrations/rules/create
+  - title_en: Create a Flow Visually
+    path: develop/integrations/flow-designer/create
+    collapsed: true
+    children:
+    - title_en: LLM-Based MQTT Data Processing
+      path: develop/flow-designer/llm-based-data-processing
+      collapsed: true
+      children: &llm_flow_quick_starts
+      - develop/flow-designer/openai-node-quick-start
+      - develop/flow-designer/anthropic-node-quick-start
+      - develop/flow-designer/gemini-node-quick-start
+  - title_en: Validate and Transform Data
+    path: develop/integrations/data-quality/index
+    collapsed: true
+    children:
+    - title_en: Schema Validation
+      path: develop/integrations/data-quality/validate
+    - title_en: Message Transformation
+      path: develop/integrations/data-quality/transform
+    - title_en: Schema Registry
+      path: develop/integrations/data-quality/schema-registry
+    - title_en: Avro Schemas
+      path: develop/integrations/data-quality/avro
+    - title_en: Protobuf Schemas
+      path: develop/integrations/data-quality/protobuf
+    - title_en: JSON Schema
+      path: develop/integrations/data-quality/json-schema
+    - title_en: External HTTP Schemas
+      path: develop/integrations/data-quality/external-http-schema
+    - title_en: Sparkplug B
+      path: develop/integrations/data-quality/sparkplug
+    - title_en: jq Processing
+      path: develop/integrations/rules/jq
+  - title_en: Manage Connectors
+    path: develop/integrations/manage-connectors
+  - title_en: Manage and Troubleshoot Rules
+    path: develop/integrations/manage-rules
+  - title_en: Delivery and Failures
+    path: develop/integrations/delivery
+  - title_en: Rule SQL Reference
+    collapsed: true
+    children:
+    - title_en: SQL Syntax
+      path: develop/integrations/rule-sql/syntax
+    - title_en: Events and Fields
+      path: develop/integrations/rule-sql/events-and-fields
+    - title_en: SQL Functions
+      path: develop/integrations/rule-sql/functions
+- title_en: Connectors
+  lang: en
+  collapsed: true
+  children:
+  - title_en: AlloyDB
+    path: develop/integrations/alloydb/send
+  - title_en: Amazon Timestream for InfluxDB
+    path: develop/integrations/timestream-influxdb/send
+  - title_en: Apache Doris
+    path: develop/integrations/apache-doris/send
+  - title_en: Apache IoTDB
+    path: develop/integrations/iotdb/send
+  - title_en: Apache Kafka
+    collapsed: true
+    children:
+    - title_en: Send from EMQX
+      path: develop/integrations/kafka/send
+    - title_en: Receive into EMQX
+      path: develop/integrations/kafka/receive
+    - title_en: Reference
+      path: develop/integrations/kafka/reference
+  - title_en: Apache Pulsar
+    path: develop/integrations/pulsar/send
+  - title_en: AWS Kinesis
+    path: develop/integrations/kinesis/send
+  - title_en: AWS Redshift
+    path: develop/integrations/redshift/send
+  - title_en: AWS S3
+    path: develop/integrations/s3/send
+  - title_en: AWS S3 Tables
+    path: develop/integrations/s3-tables/send
+  - title_en: Azure Blob Storage
+    path: develop/integrations/azure-blob/send
+  - title_en: Azure Event Grid
+    collapsed: true
+    children:
+    - title_en: Send from EMQX
+      path: develop/integrations/azure-event-grid/send
+    - title_en: Receive into EMQX
+      path: develop/integrations/azure-event-grid/receive
+    - title_en: Reference
+      path: develop/integrations/azure-event-grid/reference
+  - title_en: Azure Event Hubs
+    path: develop/integrations/azure-event-hubs/send
+  - title_en: BigQuery
+    path: develop/integrations/bigquery/send
+  - title_en: Bigtable
+    path: develop/integrations/bigtable/send
+  - title_en: Cassandra
+    path: develop/integrations/cassandra/send
+  - title_en: ClickHouse
+    path: develop/integrations/clickhouse/send
+  - title_en: CockroachDB
+    path: develop/integrations/cockroachdb/send
+  - title_en: Confluent
+    path: develop/integrations/confluent/send
+  - title_en: Couchbase
+    path: develop/integrations/couchbase/send
+  - title_en: Databricks
+    path: develop/integrations/databricks/send
+  - title_en: Datalayers
+    path: develop/integrations/datalayers/send
+  - title_en: Disk Log
+    path: develop/integrations/disk-log/send
+  - title_en: DynamoDB
+    path: develop/integrations/dynamodb/send
+  - title_en: Elasticsearch
+    path: develop/integrations/elasticsearch/send
+  - title_en: EMQX Tables
+    path: develop/integrations/emqx-tables/send
+  - title_en: Google Cloud Pub/Sub
+    collapsed: true
+    children:
+    - title_en: Send from EMQX
+      path: develop/integrations/gcp-pubsub/send
+    - title_en: Receive into EMQX
+      path: develop/integrations/gcp-pubsub/receive
+    - title_en: Reference
+      path: develop/integrations/gcp-pubsub/reference
+  - title_en: GreptimeDB
+    path: develop/integrations/greptimedb/send
+  - title_en: HTTP endpoint
+    path: develop/integrations/http/send
+  - title_en: InfluxDB
+    path: develop/integrations/influxdb/send
+  - title_en: Lindorm
+    path: develop/integrations/lindorm/send
+  - title_en: Microsoft SQL Server
+    path: develop/integrations/sqlserver/send
+  - title_en: MongoDB
+    path: develop/integrations/mongodb/send
+  - title_en: MQTT
+    collapsed: true
+    children:
+    - title_en: Send from EMQX
+      path: develop/integrations/mqtt/send
+    - title_en: Receive into EMQX
+      path: develop/integrations/mqtt/receive
+    - title_en: Reference
+      path: develop/integrations/mqtt/reference
+  - title_en: MySQL
+    path: develop/integrations/mysql/send
+  - title_en: OpenTSDB
+    path: develop/integrations/opentsdb/send
+  - title_en: Oracle Database
+    path: develop/integrations/oracle/send
+  - title_en: PostgreSQL
+    path: develop/integrations/postgresql/send
+  - title_en: QuasarDB
+    path: develop/integrations/quasardb/send
+  - title_en: RabbitMQ
+    collapsed: true
+    children:
+    - title_en: Send from EMQX
+      path: develop/integrations/rabbitmq/send
+    - title_en: Receive into EMQX
+      path: develop/integrations/rabbitmq/receive
+    - title_en: Reference
+      path: develop/integrations/rabbitmq/reference
+  - title_en: Redis
+    path: develop/integrations/redis/send
+  - title_en: RocketMQ
+    path: develop/integrations/rocketmq/send
+  - title_en: Snowflake
+    path: develop/integrations/snowflake/send
+  - title_en: SysKeeper
+    path: develop/integrations/syskeeper/send
+  - title_en: Tablestore
+    path: develop/integrations/tablestore/send
+  - title_en: TDengine
+    path: develop/integrations/tdengine/send
+  - title_en: TimescaleDB
+    path: develop/integrations/timescaledb/send
+  - title_en: Webhook
+    path: develop/integrations/http/webhook
 - title_en: Developer Guides
   title_cn: 开发者指南
   title_ja: 開発者ガイド
@@ -644,12 +879,16 @@
   - title_en: LLM-Based MQTT Data Processing
     title_cn: 基于 LLM 的 MQTT 数据处理
     title_ja: LLM ベースの MQTT データ処理
+    lang: cn
     path: develop/flow-designer/llm-based-data-processing
     collapsed: true
-    children:
-    - develop/flow-designer/openai-node-quick-start
-    - develop/flow-designer/anthropic-node-quick-start
-    - develop/flow-designer/gemini-node-quick-start
+    children: *llm_flow_quick_starts
+  - title_en: LLM-Based MQTT Data Processing
+    title_ja: LLM ベースの MQTT データ処理
+    lang: ja
+    path: develop/flow-designer/llm-based-data-processing
+    collapsed: true
+    children: *llm_flow_quick_starts
 - title_en: Advanced Features
   title_cn: 高级功能
   title_ja: 高度な機能
@@ -1059,7 +1298,7 @@
     title_ja: 製品ライフサイクル終了日
     path: release-notes/eol-ee
 /:
-- title_en: EMQX Overview
+- title_en: EMQX Enterprise
   title_cn: EMQX 概览
   title_ja: EMQX 概要
   path: ./
@@ -1102,7 +1341,25 @@
     title_cn: 技术支持
     title_ja: 技術サポート
     path: get-started/support/technical-support
-- title_en: Quick Start
+- title_en: First Steps
+  lang: en
+  children:
+  - title_en: Quick Start
+    path: get-started/quick-start
+- title_en: MQTT Essentials
+  lang: en
+  children:
+  - get-started/connect-client
+  - get-started/publish-subscribe
+  - get-started/topics-and-wildcards
+  - get-started/qos
+- title_en: Secure Your Clients
+  lang: en
+  children:
+  - get-started/password-authentication
+  - get-started/topic-permissions
+  - get-started/connect-over-tls
+- title_en: Quick Start (Legacy)
   title_cn: 快速开始
   title_ja: クイックスタート
   path: get-started/getting-started
