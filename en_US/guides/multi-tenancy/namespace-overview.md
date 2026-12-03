@@ -111,7 +111,7 @@ Client ID and topic isolation are not enabled automatically. Configure them manu
 
   EMQX inserts the namespace into the topic prefix without checking it. When the namespace comes from a value that the client supplies, such as the username or the client ID, a client can choose a namespace that contains the MQTT wildcard `+`. Its subscriptions then also match the topics of other namespaces.
 
-  To prevent this, set `multi_tenancy.allow_only_managed_namespaces = true`, so that EMQX accepts only clients whose namespace an administrator has created, or enforce a strict format for the source value during authentication. See [Security Checklist](../access-control/security-checklist.md).
+  To prevent this, either set `multi_tenancy.allow_only_managed_namespaces = true` or use authentication to enforce a strict format for the value used to derive the namespace. With this setting enabled, EMQX accepts only clients whose namespace an administrator has created. See [Security Checklist](../access-control/security-checklist.md).
 
   :::
 
