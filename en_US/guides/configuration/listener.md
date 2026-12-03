@@ -195,7 +195,7 @@ The mountpoint supports the placeholders `${clientid}`, `${username}`, `${zone}`
 ::: warning Validate Mountpoint Placeholder Values
 EMQX inserts a placeholder value into the mountpoint as it is. It does not check the value for the MQTT wildcards `+` and `#` or for the level separator `/`. A value that contains `/` adds levels to the prefix. For example, with `mountpoint = "${username}/"`, a client whose username is `+` subscribes to `sensors/#` as `+/sensors/#`. That subscription also matches the topics of every other username.
 
-Use a placeholder only when the client cannot choose the value freely, or when authentication enforces a strict format for the value. See [Security Checklist](../access-control/security-checklist.md).
+Use a placeholder only when the client cannot choose the value freely, or when authentication enforces a strict format for the value.
 :::
 
 ::: warning Authorization Is Checked Before the Mountpoint Is Added
