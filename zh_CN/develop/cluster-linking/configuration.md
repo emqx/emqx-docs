@@ -72,17 +72,14 @@ cluster {
 
 根据集群的大小和配置，可能会与远程集群建立多个 MQTT 客户端连接，每个客户端必须有唯一的 ClientID。可以通过设置 `clientid` 参数来控制这些 ClientID 的分配，该参数作为这些连接的 *ClientID 前缀*。
 
-其他 MQTT 协议方面的参数，如认证和授权参数（`username`，`password`），也是可配置的。远程集群必须能够[认证](../../guides/access-control/authn/authn.md)这些连接，并[授权](../../guides/access-control/authz/authz.md)它们向集群连接设置指定的 MQTT 主题发布消息。例如，根据上述配置，远程集群可以有如下的 [ACL规则](../../guides/access-control/authz/file.md)来正常运行：
+在接收连接的集群上，使用对端专用的连接凭据对其进行[认证](../../guides/access-control/authn/authn.md)。EMQX 7.0 随附的 [ACL 文件](../../guides/access-control/authz/file.md)禁止所有客户端发布和订阅 `$LINK/#`。对于上面的示例，请在 `emqx-eu-west` 上为已认证的用户名添加允许规则，将其放在现有拒绝规则之前：
 
 ```erlang
-%% 允许集群连接MQTT客户端操作"$LINK/#"主题
-{allow, {clientid, {re, "^clink-us-east"}}, all, ["$LINK/#"]}.
-...
+{allow, {username, "clink-user:us-east"}, all, ["$LINK/#"]}.
+{deny, all, all, ["$LINK/#"]}.
 ```
 
-此规则允许 ClientID 匹配正则表达式模式 `^clink-us-east` 的 MQTT 客户端发布和订阅任何以 `$LINK/` 开头的主题。`$LINK/` 是用于集群连接相关消息的控制主题前缀。这确保了订阅实体接收所有 `$LINK/` 命名空间下的相关消息，这些消息对于维护和管理集群连接是必要的。
-
-上述单条规则只是让连接能够工作的最小授权。在生产环境中，完整的授权配置还需要禁止非集群连接客户端访问 `$LINK/`，并以默认拒绝规则收尾。完整示例及配套的 `authorization.no_match = deny` 设置详见[集群连接安全加固](./security.md)。
+这样，对端就能交换路由更新、转发的消息和响应。也可以在授权链中先于 ACL 文件检查的授权源中授予此权限。对于双向连接，还需在另一集群上为反向连接使用的身份授予相同权限。有关按对端限制主题的示例，请参阅[集群连接安全加固](./security.md)。
 
 ::: warning 与监听器挂载点不兼容
 接受集群连接的监听器不能配置[挂载点](../../guides/configuration/listener.md#挂载点mountpoint)。EMQX 会先应用挂载点，再匹配 `$LINK/` 控制主题，导致链路流量被作为普通消息路由，集群连接会静默失效。

@@ -19,22 +19,20 @@ The ACL configuration file is a list of Erlang tuples ending with a period. A _t
 
 The `%%` prefix identifies comment strings and will be abandoned in the parsing process.
 
-Example:
+EMQX 7.0 ships the following rules in `etc/acl.conf`. They apply to new installations and to deployments using the shipped file unchanged. If you maintain a custom ACL, compare your active rules with these defaults when upgrading.
 
 ```erlang
-%% Allow MQTT client using username "dashboard"  to subscribe to "$SYS/#" topics
-{allow, {user, "dashboard"}, subscribe, ["$SYS/#"]}.
+%% {allow, {username, "dashboard"}, subscribe, ["$SYS/#"]}.
+%% {allow, {ipaddr, "127.0.0.1"}, all, ["$SYS/#", "#"]}.
 
-%% Allow users with IP address "127.0.0.1" to publish/subscribe to topics "$SYS/#", "#"
-{allow, {ipaddr, "127.0.0.1"}, all, ["$SYS/#", "#"]}.
-
-%% Deny "All Users" subscribe to `$SYS/#`, `#` and `+/#`
 {deny, all, subscribe, ["$SYS/#", {eq, "#"}, {eq, "+/#"}]}.
-
-%% Allow any other publish/subscribe operation
-%% NOTE: In production, change the last rule to `{deny, all}`, and set config: `authorization.no_match = deny`
-{allow, all}.
+{deny, all, all, ["$LINK/#"]}.
+{allow, {security_profile, legacy}}.
 ```
+
+The `dashboard` MQTT username has no special subscription permission. To restore its previous access to `$SYS/#`, uncomment its rule above the subscription deny, or add an equivalent allow rule in an authorization source checked earlier.
+
+The `$LINK/#` rule denies both publishing and subscribing under either security profile. On a cluster that accepts a link, allow the authenticated peer before this deny. See [Configure MQTT Connections](../../../develop/cluster-linking/configuration.md#configure-mqtt-connections). The final allow applies only under the `legacy` profile. For a deny-by-default production ACL, end the file with `{deny, all}.` and set `authorization.no_match = deny`.
 
 The rules are matched from top to bottom. If a rule matches, its permission is applied, and the remaining rules are ignored.
 
