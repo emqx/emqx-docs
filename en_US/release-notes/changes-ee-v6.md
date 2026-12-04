@@ -10,6 +10,8 @@ EMQX Enterprise 6.0.5 reduces memory use for idle MQTT connections, improves dur
 
 ### Upgrade Notes
 
+- [#20322](https://github.com/emqx/emqx/pull/20322) Check listener and gateway mountpoints, including values substituted for placeholders such as `${username}`. EMQX now refuses connections when the resulting mountpoint is an invalid MQTT topic name. For example, with the mountpoint `${username}/`, the username `user+tag@example.com` causes EMQX to refuse the connection because the resulting mountpoint contains `+`. The same restriction applies to `#`. Check the `connection_refused_due_to_invalid_mountpoint` warning to identify affected clients.
+
 - [#20287](https://github.com/emqx/emqx/pull/20287) Replace `file://` references in namespaced secret fields with the secret value before updating or importing that namespace. An existing reference can prevent updates to its connectors, actions or sources. A rejected request returns HTTP 400 and names the field.
 
 - [#20225](https://github.com/emqx/emqx/pull/20225) Restart client listings and trace log reads after upgrading. The `cursor` from `GET /clients_v2` and the `position` from `GET /trace/{name}/log` use a new format. Using a value from before the upgrade results in an HTTP 400 response. Retry the request without the `cursor` or `position` parameter.

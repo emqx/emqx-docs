@@ -10,6 +10,8 @@ EMQX 企业版 6.0.5 降低了空闲 MQTT 连接的内存占用，改进了持�
 
 ### 升级注意事项
 
+- [#20322](https://github.com/emqx/emqx/pull/20322) 请检查监听器和网关的挂载点，包括用于替换 `${username}` 等占位符的值。如果替换后的挂载点不是有效的 MQTT 主题名，EMQX 会拒绝连接。例如，用户名 `user+tag@example.com` 会使 `${username}/` 展开后的挂载点包含 `+`，从而导致连接被拒绝。`#` 也受同样的限制。可查看 `connection_refused_due_to_invalid_mountpoint` 告警日志，识别受影响的客户端。
+
 - [#20287](https://github.com/emqx/emqx/pull/20287) 更新或导入命名空间前，请将该命名空间机密字段中的 `file://` 引用替换为对应的实际值。保留此类引用可能导致连接器、动作或 Source 无法更新。请求被拒绝时，EMQX 会返回 HTTP 400，并指出具体字段。
 
 - [#20225](https://github.com/emqx/emqx/pull/20225) 升级后，请重新查询客户端列表和读取追踪日志。`GET /clients_v2` 返回的 `cursor` 和 `GET /trace/{name}/log` 返回的 `position` 均采用新格式。使用升级前的值会收到 HTTP 400 响应。请去掉对应的 `cursor` 或 `position` 参数后重试。
