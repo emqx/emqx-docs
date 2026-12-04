@@ -69,7 +69,9 @@ Batching is configured using the following parameters under `durable_storage.<DS
 | `flush_interval`      | Flushes the buffer at this time interval if it contains at least one message. |
 | `idle_flush_interval` | Flushes the buffer early if no new messages arrive within this interval. |
 
-#### Write Overload Protection <Badge type="tip" text="6.0.5+" />
+#### Write Overload Protection
+
+<Badge type="tip" text="6.0.5+" />
 
 Write overload protection helps built-in durable storage backends handle transaction backlogs and large transactions. EMQX checks the transaction leader’s message queue length and caps the number of operations per transaction. Neither limit applies to batches that EMQX writes to persist ordinary MQTT messages.
 
