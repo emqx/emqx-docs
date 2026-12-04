@@ -205,5 +205,6 @@ sync_request.pending_responses: 0
 | EMQXバージョン | プラグインバージョン | パッケージ |
 |---|---|---|
 | 6.0.4 | 0.1.0 | [emqx_sync_request-0.1.0.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.0.4/emqx_sync_request-0.1.0.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.0.4/emqx_sync_request-0.1.0.sha256)) |
+| 6.0.5 | 0.1.0 | [emqx_sync_request-0.1.0.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.0.5/emqx_sync_request-0.1.0.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.0.5/emqx_sync_request-0.1.0.sha256)) |
 
 <!-- PLUGIN-DOWNLOADS:END -->
