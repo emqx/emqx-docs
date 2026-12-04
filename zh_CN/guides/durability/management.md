@@ -40,7 +40,7 @@
 | `durable_storage.<DS>.data_dir`           | EMQX 存储数据的文件系统中的目录。                            |
 | `durable_storage.<DS>.n_shards`           | 设置[分片数量](./managing-replication.md#分片-shard-数量)。  |
 | `durable_storage.<DS>.replication_factor` | 设置[复制因子](./managing-replication.md#复制因子-replication-factor)以确定每个分片的副本数量。 |
-| `durable_storage.<DS>.transaction`        | 控制[消息缓冲](#缓冲机制)和[写入过载保护](#写入过载保护)。 |
+| `durable_storage.<DS>.transaction`        | 控制写入路径，包括[消息缓冲](#缓冲机制)和[写入过载保护](#写入过载保护)。 |
 | `durable_storage.<DS>.layout`             | 包含控制 EMQX 如何在磁盘上布局数据的参数。请参阅[存储布局配置](#存储布局配置)。 |
 
 #### 数据库组配置

@@ -40,7 +40,7 @@ Replace `<DS>` with `messages` to configure the durable storage database for MQT
 | `durable_storage.<DS>.data_dir`           | Directory in the file system where EMQX stores the data.     |
 | `durable_storage.<DS>.n_shards`           | [Number of shards](./managing-replication.md#number-of-shards). |
 | `durable_storage.<DS>.replication_factor` | [Replication factor](./managing-replication.md#replication-factor) determines the number of replicas for each shard. |
-| `durable_storage.<DS>.transaction`        | Controls [message buffering](#buffering) and [write overload protection](#write-overload-protection). |
+| `durable_storage.<DS>.transaction`        | Controls the write path, including [message buffering](#buffering) and [write overload protection](#write-overload-protection). |
 | `durable_storage.<DS>.layout`             | Contains parameters that control how EMQX lays out data on disk. See [Storage Layout Configuration](#storage-layout-configuration). |
 
 #### Database Groups Configuration
