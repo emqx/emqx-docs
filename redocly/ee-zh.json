@@ -3896,6 +3896,12 @@
             "oneOf": [
               {
                 "enum": [
+                  "s3"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "azure_event_hub_producer"
                 ],
                 "type": "string"
@@ -3908,6 +3914,12 @@
               },
               {
                 "enum": [
+                  "rabbitmq"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "disk_log"
                 ],
                 "type": "string"
@@ -3915,6 +3927,18 @@
               {
                 "enum": [
                   "cockroachdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kinesis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "gcp_pubsub_producer"
                 ],
                 "type": "string"
               },
@@ -3938,25 +3962,7 @@
               },
               {
                 "enum": [
-                  "kafka_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rabbitmq"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "matrix"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "snowflake_streaming"
                 ],
                 "type": "string"
               },
@@ -3986,6 +3992,18 @@
               },
               {
                 "enum": [
+                  "snowflake_streaming"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3tables"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "dynamo"
                 ],
                 "type": "string"
@@ -3999,12 +4017,6 @@
               {
                 "enum": [
                   "redis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "sqlserver"
                 ],
                 "type": "string"
               },
@@ -4028,25 +4040,19 @@
               },
               {
                 "enum": [
-                  "gcp_pubsub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "snowflake"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "bigquery"
+                  "http"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "http"
+                  "kafka_producer"
                 ],
                 "type": "string"
               },
@@ -4064,13 +4070,7 @@
               },
               {
                 "enum": [
-                  "kinesis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "syskeeper_forwarder"
+                  "sqlserver"
                 ],
                 "type": "string"
               },
@@ -4082,7 +4082,7 @@
               },
               {
                 "enum": [
-                  "s3tables"
+                  "syskeeper_forwarder"
                 ],
                 "type": "string"
               },
@@ -4100,13 +4100,13 @@
               },
               {
                 "enum": [
-                  "timescale"
+                  "bigquery"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "s3"
+                  "timescale"
                 ],
                 "type": "string"
               },
@@ -5290,7 +5290,7 @@
             "type": "string"
           },
           "operation_details": {
-            "description": "Details produced by the operation, such as the generated backup filename.",
+            "description": "操作产生的详细信息，例如生成的备份文件名。",
             "example": {},
             "type": "object"
           },
@@ -37708,7 +37708,7 @@
         "properties": {
           "site": {
             "description": "站点的标识符。",
-            "example": "C9CF386B76101D77",
+            "example": "D0349347F49DBC6F",
             "type": "string"
           },
           "status": {
@@ -40828,13 +40828,13 @@
         "properties": {
           "max_control_line": {
             "default": 4096,
-            "description": "Maximum length of a NATS protocol control line, excluding the CRLF delimiter. The default is 4096 bytes and the minimum is 1024 bytes.",
+            "description": "NATS 协议控制行的最大长度，不含 CRLF 分隔符。默认值为 4096 字节，最小值为 1024 字节。",
             "minimum": 0,
             "type": "integer"
           },
           "max_payload_size": {
             "default": 1048576,
-            "description": "每个 NATS PUB/HPUB 消息允许的最大 Payload 字节数。",
+            "description": "NATS PUB Payload 或 HPUB 头部与 Payload 允许的最大字节数。此值会通过 INFO.max_payload 通告给客户端。",
             "minimum": 0,
             "type": "integer"
           }
@@ -41015,25 +41015,25 @@
         "properties": {
           "max_actions_per_transaction": {
             "default": 1000,
-            "description": "Maximum number of frames that can be buffered in a single transaction",
+            "description": "单个事务中可缓存的最大帧数量",
             "minimum": 0,
             "type": "integer"
           },
           "max_retained_bytes": {
             "default": 16777216,
-            "description": "Maximum number of bytes retained by all open transactions on a connection",
+            "description": "一个连接上所有未完成事务可保留的最大字节数",
             "minimum": 0,
             "type": "integer"
           },
           "max_transactions": {
             "default": 100,
-            "description": "Maximum number of transactions that can be open at the same time on a connection",
+            "description": "一个连接上可同时打开的最大事务数量",
             "minimum": 0,
             "type": "integer"
           },
           "timeout": {
             "default": "60s",
-            "description": "How long a transaction may stay open without being committed or aborted. Must be greater than zero.",
+            "description": "事务在未提交或未中止的情况下可保持打开的时长。必须大于零。",
             "example": "32s",
             "type": "string"
           }
@@ -48777,7 +48777,7 @@
             "type": "string"
           },
           "pinned": {
-            "description": "True when every node that reports the plugin lists it in node.pinned_plugins.<br/>Such a plugin is not managed through the cluster.",
+            "description": "当所有上报该插件信息的节点都在 `node.pinned_plugins` 中列出该插件时为 `true`。<br/>此类插件不通过集群管理。",
             "example": false,
             "type": "boolean"
           },
@@ -48857,7 +48857,7 @@
             "type": "string"
           },
           "pinned": {
-            "description": "True when this node lists the plugin in node.pinned_plugins.<br/>The node runs the plugin independently of the cluster plugin config.",
+            "description": "当本节点在 node.pinned_plugins 中列出该插件时为 true。<br/>该节点独立于集群插件配置运行此插件。",
             "example": false,
             "type": "boolean"
           },
@@ -55657,7 +55657,7 @@
   "info": {
     "description": "A request accepts at most 100 query parameters in total, including repeated and pagination parameters.",
     "title": "EMQX Enterprise API",
-    "version": "6.0.5-rc.2"
+    "version": "6.0.5"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -55678,25 +55678,25 @@
                       "rocketmq",
                       "rabbitmq",
                       "influxdb",
-                      "alloydb",
                       "syskeeper_forwarder",
-                      "gcp_pubsub_producer",
-                      "iotdb",
+                      "alloydb",
                       "sqlserver",
-                      "confluent_producer",
                       "kafka_producer",
+                      "iotdb",
+                      "confluent_producer",
                       "greptimedb",
                       "pulsar",
+                      "gcp_pubsub_producer",
                       "cockroachdb",
                       "mongodb",
                       "azure_event_hub_producer",
                       "opents",
-                      "s3",
                       "doris",
-                      "s3tables",
-                      "kinesis",
                       "redis",
+                      "s3tables",
                       "datalayers",
+                      "kinesis",
+                      "s3",
                       "mqtt",
                       "redshift",
                       "couchbase",
@@ -55726,25 +55726,25 @@
                       "rocketmq",
                       "rabbitmq",
                       "influxdb",
-                      "alloydb",
                       "syskeeper_forwarder",
-                      "gcp_pubsub_producer",
-                      "iotdb",
+                      "alloydb",
                       "sqlserver",
-                      "confluent_producer",
                       "kafka_producer",
+                      "iotdb",
+                      "confluent_producer",
                       "greptimedb",
                       "pulsar",
+                      "gcp_pubsub_producer",
                       "cockroachdb",
                       "mongodb",
                       "azure_event_hub_producer",
                       "opents",
-                      "s3",
                       "doris",
-                      "s3tables",
-                      "kinesis",
                       "redis",
+                      "s3tables",
                       "datalayers",
+                      "kinesis",
+                      "s3",
                       "mqtt",
                       "redshift",
                       "couchbase",
@@ -73143,7 +73143,7 @@
             "$ref": "#/components/parameters/public.limit"
           },
           {
-            "description": "Username. This parameter can be repeated.",
+            "description": "用户名。此参数可以重复指定。",
             "in": "query",
             "name": "username",
             "required": false,
@@ -73295,7 +73295,7 @@
             }
           },
           {
-            "description": "Client ID. This parameter can be repeated.",
+            "description": "客户端 ID。此参数可以重复指定。",
             "in": "query",
             "name": "clientid",
             "required": false,
@@ -87510,7 +87510,7 @@
         "parameters": [
           {
             "description": "站点的标识符。",
-            "example": "C9CF386B76101D77",
+            "example": "D0349347F49DBC6F",
             "in": "path",
             "name": "site",
             "required": true,
@@ -87573,7 +87573,7 @@
         "parameters": [
           {
             "description": "站点的标识符。",
-            "example": "C9CF386B76101D77",
+            "example": "D0349347F49DBC6F",
             "in": "path",
             "name": "site",
             "required": true,
@@ -87987,7 +87987,7 @@
           },
           {
             "description": "站点的标识符。",
-            "example": "C9CF386B76101D77",
+            "example": "D0349347F49DBC6F",
             "in": "path",
             "name": "site",
             "required": true,
@@ -88073,7 +88073,7 @@
           },
           {
             "description": "站点的标识符。",
-            "example": "C9CF386B76101D77",
+            "example": "D0349347F49DBC6F",
             "in": "path",
             "name": "site",
             "required": true,
@@ -105806,7 +105806,7 @@
                       "type": "string"
                     },
                     "message": {
-                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
                       "type": "string"
                     }
                   },
@@ -105897,7 +105897,7 @@
                       "type": "string"
                     },
                     "message": {
-                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
                       "type": "string"
                     }
                   },
@@ -105990,7 +105990,7 @@
                       "type": "string"
                     },
                     "message": {
-                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
                       "type": "string"
                     }
                   },
@@ -106562,7 +106562,7 @@
                       "type": "string"
                     },
                     "message": {
-                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
                       "type": "string"
                     }
                   },
@@ -106726,7 +106726,7 @@
                       "type": "string"
                     },
                     "message": {
-                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
                       "type": "string"
                     }
                   },
@@ -107092,7 +107092,7 @@
     },
     "/publish": {
       "post": {
-        "description": "发布单条信息。<br/><br/>可能的 HTTP 状态码如下：<br/><br/>200: 消息被成功发送到至少一个订阅。<br/><br/>202: 没有匹配到任何订阅。<br/><br/>400: 消息编码错误，如非法主题，或 QoS 超出范围等。<br/><br/>503: 服务重启等过程中导致转发失败。",
+        "description": "可能的 HTTP 响应状态码如下：<br/><br/><code>200</code>：消息已投递或已加入延迟投递队列。<br/><br/><code>202</code>：没有匹配的订阅者。<br/><br/><code>400</code>：消息无效，例如主题名称无效或 QoS 超出范围。<br/><br/><code>406</code>：Broker 拒绝了此次延迟发布。<br/><br/><code>503</code>：消息未能投递给订阅者。",
         "log_meta": {
           "importance": "low"
         },
@@ -107164,7 +107164,7 @@
     },
     "/publish/bulk": {
       "post": {
-        "description": "批量发布多条消息。<br/><br/>可能的 HTTP 状态码如下：<br/><br/>200: 所有的消息都被成功发送到至少一个订阅。<br/><br/>202: 至少有一个消息没有匹配到任何订阅。<br/><br/>400: 至少有一个消息编码错误，如非法主题，或 QoS 超出范围等。<br/><br/>503: 至少有一个小因为服务重启的原因导致转发失败。<br/><br/><br/>请求的 Body 或者 Body 中包含的某个消息无法通过 API 规范的类型检查时，HTTP 响应的消息与发布单个消息的 API<br/> <code>/publish</code> 是一样的。<br/>如果所有的消息都是合法的，那么 HTTP 返回的内容是一个 JSON 数组，每个元素代表了该消息转发的状态。",
+        "description": "可能的 HTTP 响应状态码如下：<br/><br/>200：所有消息均已投递或已加入延迟投递队列。<br/><br/>202：至少一条消息未投递给任何订阅者。<br/><br/>400：至少一条消息无效，例如主题名称无效或 QoS 超出范围。<br/><br/>406：Broker 拒绝了至少一条延迟发布的消息。<br/><br/>503：至少一条消息投递失败。<br/><br/><br/>如果批次中至少有一条无效消息，HTTP 响应体与 <code>/publish</code> API 的响应体相同。<br/><br/>否则，HTTP 响应体为 JSON 对象数组，每个对象包含批次中一条消息的发布结果。",
         "log_meta": {
           "importance": "low"
         },
