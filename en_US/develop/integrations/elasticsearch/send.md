@@ -169,11 +169,8 @@ This deletes the lab index, user, and role with the container. For a shared Elas
 
 ## Options and Behavior
 
-**Create** inserts documents; **Update** and **Delete** require a Document ID and different account privileges. For Create with an explicit ID, the overwrite setting determines whether an existing document can be replaced. Disable overwrite for a create-only account; a repeated ID then causes a conflict. Routing selects a shard, and upsert changes Update behavior. Configure these options intentionally before modifying existing documents.
+**Create** inserts documents; **Update** and **Delete** require a Document ID and different account privileges. For Create with an explicit ID, the overwrite setting determines whether an existing document can be replaced. Disable overwrite for a create-only account; a repeated ID then causes a conflict. If **Upsert** is enabled, Update creates the document when the target ID does not exist.
 
-Use [Delivery and failure handling](../delivery.md) for acknowledgement boundaries, retries, duplicate handling, buffering, and fallback Actions. A successful example is not a delivery guarantee. Full fields and alternative deployment details remain available in the [Elasticsearch configuration reference](../../data-integration/elasticsearch.md).
+**Index Name** accepts an index or index alias. **Index Name**, **Document ID**, and **Document Template** support placeholders. The document template must render to a JSON object. If you set custom **Routing**, use the same routing value when updating or deleting that document.
 
-## Next Steps
-
-- [Store MQTT messages in S3-compatible storage](../s3/send.md) using the same lab broker.
-- [Choose another integration](../index.md).
+In EMQX 6.3.3, **Max Retries** defaults to `2` and controls retries for failed HTTP requests within a single action query. The action buffer can independently retry recoverable errors. See [Delivery and failure handling](../delivery.md) for acknowledgement boundaries, retry behavior, buffering, and fallback Actions.

@@ -35,6 +35,8 @@ For other statements, use **SQL Examples** below the editor or see [SQL Syntax](
 
 [Optional] The SQL Generator is available from EMQX 5.10.0 and enabled by default. Toggle it through Dashboard **Settings**. On the rule editor, click **SQL Generator** and provide a **Task Description**; optionally include **Related Topics**, **Input Example (JSON)**, and **Output Example (JSON)**.
 
+Include representative input and expected output examples to help the generator infer the fields and result structure. You can edit the generated SQL in the preview before applying it, and again in the SQL Editor.
+
 For this task, describe: “Select `id`, `device_id`, and `temperature` from the JSON payload on `emqx/integration/temperature`, only when temperature is greater than 30.” Click **Generate**, inspect the result, then **Apply SQL** or return with **Back to Form**. Test generated SQL with both matching and nonmatching input before attaching actions.
 
 ### Test the SQL Before Adding an Action
@@ -44,6 +46,8 @@ Turn on **Try It Out**, choose **SQL** as the test target, select **Message Publ
 ```json
 {"id":"rule-001","device_id":"sensor-01","temperature":32.5,"unit":"C"}
 ```
+
+The test panel pre-fills fields for the selected data source, such as **Client ID**, **Username**, **Topic**, **QoS**, and **Payload** for **Message Publish**. If you adapt the SQL, update any pre-filled fields that the rule uses.
 
 Click **Run Test**. The **Output Result** should contain:
 
@@ -69,7 +73,9 @@ Click **Add Action**, set **Type of Action** to **Republish**, and enter:
 | Payload | `${.}` |
 | Direct Dispatch | `true` |
 
-`${.}` renders the whole SQL result. Set **Direct Dispatch** to `true` to deliver the republished message without triggering rules that match publications on the output topic. Rules that match message delivery events can still run. Click **Add**, then **Save** to save the rule.
+`${.}` renders the whole SQL result. Use `${temperature}` to reference just the `temperature` field. To republish the original MQTT payload unchanged, include `payload` in the SQL output and set **Payload** to `${payload}`.
+
+Set **Direct Dispatch** to `true` to deliver the republished message without triggering rules that match publications on the output topic. Rules that match message delivery events can still run. Click **Add**, then **Save** to save the rule.
 
 Republishing leaves the original MQTT publication intact. A subscriber to `emqx/integration/temperature` still receives the original message. To reject an invalid original publication, use [Schema Validation](../data-quality/validate.md).
 

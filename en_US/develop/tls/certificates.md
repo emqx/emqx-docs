@@ -82,7 +82,7 @@ Use [the TLS listener example](enable.md#enable-server-authentication) to apply 
 
 ## Managed Certificates
 
-For automatic certificate issuance and renewal, see [How ACME Works with Managed Certificates](../../guides/network/tls-certificate.md#how-acme-works-with-managed-certificates). For certificates trusted by outbound TLS clients, see [Trusted CA Certificates for Outbound TLS](../../guides/network/tls-certificate.md#trusted-ca-certificates-for-outbound-tls).
+For automatic certificate issuance and renewal, see [EMQX ACME Plugin](../../guides/extensions/plugin-catalog/6.3/emqx-acme.md). For certificates trusted by outbound TLS clients, see [Trusted CA Certificates for Outbound TLS](../../guides/network/tls-certificate.md#trusted-ca-certificates-for-outbound-tls).
 
 A bundle has a name and an optional tenant namespace. It can be reused by MQTT SSL/WSS listeners, Dashboard HTTPS, and supported TLS connectors. EMQX stores bundle material under `data/certs2/`; manage it through the Dashboard/API rather than modifying internal files.
 

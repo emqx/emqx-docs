@@ -8,14 +8,14 @@ Forward MQTT messages to `TopicTest`. An optional second rule records client con
 
 ## Before You Begin
 
-- Use an EMQX Enterprise 6.3 deployment and an account that can manage **Integration -> Connectors** and **Integration -> Rules**.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Prepare a RocketMQ NameServer and broker reachable from EMQX, with permission to publish to the target topic. Use a separate test destination and credentials with access to it.
 - Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
 - Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
-Use this Docker setup only on an isolated test host; it publishes NameServer and broker ports to the host network. Restrict access with your test network or firewall. Set `brokerIP1` to an address reachable by **both EMQX and the verification consumer**. NameServer connectivity alone is insufficient.
+Use this Docker setup only on an isolated test host; it publishes NameServer and broker ports to the host network. Restrict access with your test network or firewall. Set `brokerIP1` to an address reachable by **both EMQX and the verification consumer**. NameServer returns the advertised Broker address to clients. Confirm that both clients can also reach the Broker port at that address.
 
-### Install RocketMQ
+## Install RocketMQ
 
 1. Prepare a docker-compose file, `rocketmq.yaml`, to set up the RocketMQ.
 
@@ -111,11 +111,11 @@ The following steps assume that you run both EMQX and RocketMQ on the local mach
 3. On the **Create Connector** page, select **RocketMQ** and then click **Next**.
 4. In the **Configuration** step, configure the following information:
    - **Connector name**: Enter a name for the connector, which should be a combination of upper and lower-case letters and numbers, for example: `my_rocketmq`.
-   - **Servers**: Enter `127.0.0.1:9876`.
+   - **Servers**: Enter a NameServer address reachable from EMQX. Use `127.0.0.1:9876` only if EMQX can reach the NameServer through the same host loopback. For separate containers, use the service name on a shared network or a host address reachable from EMQX.
    - **Namespace**: Leave this field empty unless your RocketMQ service is configured with a namespace.
    - **AccessKey**, **SecretKey,** and **Secret Token**: Leave these fields empty or fill them according to your specific RocketMQ service configurations.
    - Leave others as the default.
-5. Advanced settings (optional):  For details, see [Features of Sink](../../data-integration/data-bridges.md#features-of-sink).
+5. Advanced settings (optional):  For details, see [Delivery and Failures](../delivery.md).
 6. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the RocketMQ server.
 7. Click the **Create** button at the bottom to complete the creation of the connector. In the pop-up dialog, you can click **Back to Connector List** or click **Create Rule** to continue creating rules with Sinks to specify the data to be forwarded to the RocketMQ and record client events. For detailed steps, see [Create a Rule with RocketMQ Sink for Message Storage](#create-a-rule-with-rocketmq-sink-for-message-storage) and [Create a Rule with RocketMQ Sink for Events Recording](#create-a-rule-with-rocketmq-sink-for-events-recording).
 
@@ -151,7 +151,7 @@ The following steps assume that you run both EMQX and RocketMQ on the local mach
    - **RocketMQ Topic**: Enter the topic to which messages will be forwarded, for example: `TopicTest`.
    - **Tag** (Optional): A template field that allows you to assign RocketMQ tags dynamically. The value can include placeholders that are filled at runtime using the rule SQL results, for example, `${msg_type}` or `${clientid}`.
      If this field is left empty, the message will not include a tag.
-   - **Key** (Optional): A template field used to assign a key to each message. Keys are useful for message tracing or deduplication in RocketMQ, for example, `${device_id}` or `${username}`.
+   - **Key** (Optional): A template field used to assign a key to each message. Keys let you look up messages in RocketMQ, for example, by `${device_id}` or `${username}`.
      This field also supports placeholders populated from rule SQL results.
 
 9. In the **Message Template** field, you can customize the structure of the message payload sent to RocketMQ:
@@ -164,11 +164,11 @@ The following steps assume that you run both EMQX and RocketMQ on the local mach
    - `${id}`, `${username}`, `${clientid}`, `${timestamp}`
    - `${payload}` for MQTT-message rules; use the full rule output for connection events
 
-   The actual value can be any string, including JSON-formatted templates. Placeholders are substituted at runtime using the fields selected in your rule SQL.
+   The actual value can be any string, including JSON-formatted templates. Placeholders are substituted at runtime using the fields selected in your rule SQL. An empty template forwards the full rule output.
 
 10. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](../delivery.md#fallback-actions) for more details.
 
-11. **Advanced settings (optional)**: For details, see [Features of Sink](../../data-integration/data-bridges.md#features-of-sink).
+11. **Advanced settings (optional)**: For details, see [Delivery and Failures](../delivery.md).
 
 12. Before clicking **Create**, you can click **Test Connectivity** to test that the Sink can be connected to the RocketMQ server.
 
@@ -189,7 +189,7 @@ FROM
   "$events/client_connected", "$events/client_disconnected"
 ```
 
-**For convenience, the `TopicTest` topic will be reused to receive online/offline events.**
+The example uses the supported historical event-topic aliases. For new rules, you can use `$events/client/connected` and `$events/client/disconnected`. Reuse `TopicTest` for these events.
 
 ## Verify Delivery
 

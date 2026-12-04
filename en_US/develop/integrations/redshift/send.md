@@ -12,7 +12,7 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -50,8 +50,8 @@ For Redshift Serverless, connection-pool health-check queries can incur compute 
    | Username / Password | Your Redshift database user and password |
    | TLS | Match the endpoint requirements and validate its certificate |
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. This checks the connection; the later destination query checks the write.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -127,6 +127,8 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 
 This example uses `VARCHAR` for the MQTT payload. A `SUPER` column requires a conversion path appropriate for your Redshift schema; do not change only the column type and assume the text insert is equivalent. Use your Redshift endpoint port and TLS requirements, including those for Serverless workgroups.
 
+For a `SUPER` destination column, create the column as `payload SUPER` and replace the payload value in the INSERT template with `JSON_PARSE(${payload})`. Leave the placeholder unquoted, and publish valid JSON. Query the destination to verify the structured value. See [Redshift JSON_PARSE](https://docs.aws.amazon.com/redshift/latest/dg/JSON_PARSE.html).
+
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
 
 ### Record Client Events
@@ -168,5 +170,3 @@ SELECT * FROM emqx_client_events WHERE clientid = 'docs-redshift-001';
 ```
 
 You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; the older underscore aliases remain supported for compatibility.
-
-For the complete connector-specific options and alternative deployment instructions, see the [Amazon Redshift configuration reference](../../data-integration/redshift.md).

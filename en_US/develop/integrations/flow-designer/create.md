@@ -81,7 +81,7 @@ To test with simulated input, select **Input Simulated Data** in the test panel 
 | Console Output | Inspect output in logs during development; avoid logging sensitive payloads |
 | External sink | Send selected output to a configured integration |
 
-A flow needs an input and an output. Multiple inputs can feed a flow; the visual editor supports one Data Processing node and one Filter node in the ordinary processing path. AI nodes add model processing to that path. Follow the editor's connection validation.
+A flow needs at least one input node and one output node. Add processing nodes when you need to select, transform, or filter data. Multiple inputs can feed a flow; the visual editor supports one Data Processing node and one Filter node in the ordinary processing path. AI nodes add model processing to that path. Follow the editor's connection validation.
 
 The Flows page also shows workflows created in Webhook. Refresh the page after editing a rule elsewhere.
 

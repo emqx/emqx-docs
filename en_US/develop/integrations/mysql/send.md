@@ -99,7 +99,7 @@ The local account can create tables in `emqx_data`. In production, create databa
    )
    ```
 
-   Leave the placeholders unquoted. Under **Advanced Settings**, set **Batch Size** to `1` for this first test. Keep other settings unchanged.
+   Under **Advanced Settings**, set **Batch Size** to `1` for this first test. Keep other settings unchanged. This mode uses a prepared statement. Leave placeholders unquoted and omit the trailing semicolon.
 
 3. Select **Create** in the Action form. Confirm `docs_mysql_sink` appears in **Action Outputs**, then select **Save** on the main rule page. Creating the Sink alone does not save the rule.
 
@@ -158,7 +158,9 @@ For acknowledgement boundaries, retries, duplicates, buffers, and fallback behav
 
 Starting from EMQX 6.3.1, batch mode validates SQL templates with a restricted parser when creating the Sink. Use a single MySQL `INSERT INTO ... VALUES` statement with one configured row. Constants, placeholders inside string literals, arithmetic expressions, functions, conditional expressions, and `ON DUPLICATE KEY UPDATE` are supported. Assignment expressions in the `ON DUPLICATE KEY UPDATE` clause cannot contain placeholders. SQL comments, additional statements, and placeholders in identifiers are not supported.
 
-EMQX disables the MySQL `ANSI_QUOTES` and `NO_BACKSLASH_ESCAPES` SQL modes on its connections, including composite modes that re-enable them. Before upgrading, revise templates that depend on these modes or use unsupported syntax. Review **Undefined Vars as Null** when your rule can omit template values.
+EMQX disables the MySQL `ANSI_QUOTES` and `NO_BACKSLASH_ESCAPES` SQL modes on its connections, including composite modes that re-enable them. Before upgrading, revise templates that depend on these modes or use unsupported syntax.
+
+If the rule can omit a template field, enable **Undefined Vars as Null** to write SQL `NULL` for the missing value. With the default setting disabled, the string `undefined` might be written. Check that the destination column accepts `NULL` before enabling this setting.
 
 ### Record Client Events
 
@@ -197,12 +199,3 @@ SELECT * FROM emqx_client_events WHERE clientid = 'docs-mysql-pub';
 ```
 
 You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; older underscore aliases remain supported for compatibility. See the [event field reference](../rule-sql/events-and-fields.md).
-
-For connector-specific options and alternative deployment instructions, see the [MySQL configuration reference](../../data-integration/data-bridge-mysql.md).
-
-## Next Steps
-
-- [Cache the latest message in Redis](../redis/send.md), reusing the integration lab.
-- [Forward messages to another MQTT broker](../mqtt/send.md).
-- [Transform or filter rule output](../rules/create.md).
-- [Choose another integration](../index.md).

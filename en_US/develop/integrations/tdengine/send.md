@@ -10,7 +10,7 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -19,7 +19,11 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Prepare the Destination
 
-Use a TDengine deployment with its HTTP endpoint reachable from EMQX. Create database `mqtt`, select it in the `taos` client, and create:
+Use a TDengine deployment with its HTTP endpoint reachable from EMQX. Create and select the `mqtt` database with `CREATE DATABASE mqtt;` and `USE mqtt;`. Run the statements in `taos` for a self-hosted deployment, or in **Explorer** for your TDengine Cloud instance.
+
+![Create and select the mqtt database in TDengine Cloud Explorer](./assets/tdengine_cloud_create_db.jpg)
+
+Then create the table.
 
 ```sql
 CREATE TABLE t_mqtt_msg (
@@ -68,8 +72,8 @@ CREATE TABLE t_mqtt_msg (
 
    ::::
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. This checks the connection; the later destination query checks the write.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
 For HTTPS connections to TDengine, **Enable TLS** lets you configure outbound TLS starting in EMQX 6.3.3. Server certificate verification is enabled by default. Supply the issuing CA if your endpoint uses a private CA. See [TLS for External Resource Access](../../../guides/network/overview.md#tls-for-external-resource-access).
 
@@ -102,6 +106,8 @@ For HTTPS connections to TDengine, **Enable TLS** lets you configure outbound TL
 
 Starting from EMQX 6.3.1, EMQX parses the SQL template when creating the Sink, escapes placeholder values based on their SQL context, and rejects unsupported syntax. The template must be a single TDengine `INSERT` statement. It supports multi-table `VALUES` inserts and `USING ... TAGS` clauses. A bare or backtick-quoted target table name can contain placeholders, for example, `test_${clientid}`; EMQX renders the complete target as one quoted identifier. SQL comments, `FILE` input, and additional statements are not supported.
 
+In EMQX 6.3.0, put string placeholders inside SQL string literals. Starting in 6.3.1, you can use placeholders as complete values or inside string literals.
+
 This validation can reject templates that earlier versions accepted. Revise any incompatible templates before upgrading.
 
 <a id="4-publish-and-verify"></a>
@@ -115,7 +121,7 @@ MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-tdengine-001 -t t/1 -m '{"sample_id":"docs-tdengine-001","msg":"hello TDengine"}'
 ```
 
-In `taos`, select database `mqtt` and run:
+In `taos` or TDengine Cloud **Explorer**, select the `mqtt` database and run the query below.
 
 ```sql
 SELECT * FROM t_mqtt_msg WHERE mqtt_topic = 't/1';
@@ -140,7 +146,15 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 
 ## Options and Behavior
 
-This task uses a self-hosted TDengine endpoint with username/password. For TDengine Cloud, use the provided cloud URL and Token, leaving username/password empty as instructed by that deployment. Keep database `mqtt` consistent. The primary timestamp distinguishes rows; consider timestamp collisions when designing a production schema. CSV batch field settings, including **Char Value**, are retained in the [batch-settings reference](../../data-integration/data-bridge-tdengine.md#batch-setting).
+This task uses a self-hosted TDengine endpoint with username and password. For TDengine Cloud, use the cloud URL and Token and leave username and password blank. Keep the database name consistent with the Sink template. The primary timestamp distinguishes rows, so account for collisions when designing the table.
+
+If a rule can omit a field used by the template, enable **Undefined Vars as Null** (`undefined_vars_as_null`) to use SQL `NULL` for missing values. With the default setting disabled, a missing value can be written as the string `undefined`. Check that the target column accepts `NULL` before enabling the setting.
+
+### Import Fields into the SQL Template
+
+1. Below **SQL Template**, click **Batch Setting** and download the CSV template.
+2. Fill in **Field** and **Value** with constants or placeholders. For string values, set **Char Value** to `TRUE` or `1` to have EMQX add SQL quotes. For other values, use `FALSE` or `0`. Use up to 2048 data rows. The optional **Remarks** column is skipped on import.
+3. Upload the file, click **Import**, and check the generated SQL, including the destination table name.
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
 
@@ -183,5 +197,3 @@ SELECT * FROM emqx_client_events WHERE clientid = 'docs-tdengine-001';
 ```
 
 You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; the older underscore aliases remain supported for compatibility.
-
-For the complete connector-specific options and alternative deployment instructions, see the [TDengine configuration reference](../../data-integration/data-bridge-tdengine.md).

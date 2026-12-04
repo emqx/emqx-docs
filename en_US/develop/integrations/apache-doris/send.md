@@ -10,7 +10,7 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -50,8 +50,8 @@ The replication setting above is for a single-replica test table. Choose a repli
    | Database Name | `mqtt` |
    | Username / Password | The Doris account provisioned for this table |
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. This checks the connection; the later destination query checks the write.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -162,4 +162,8 @@ SELECT * FROM emqx_client_events WHERE clientid = 'docs-apache-doris-001';
 
 You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; the older underscore aliases remain supported for compatibility.
 
-For the complete connector-specific options and alternative deployment instructions, see the [Apache Doris configuration reference](../../data-integration/apache-doris.md).
+### Tune the Connector and Sink
+
+Use **Advanced Settings** on the Connector to adjust the connection pool size, startup timeout, and health check interval. Connection pool size is per EMQX node. See [Size a Connection Pool](../manage-connectors.md#size-a-connection-pool).
+
+On the Sink, adjust the buffer pool size, per-worker queue capacity, request TTL, batch size, query mode, and inflight window. A batch size of `1` sends records individually. Check SQL template compatibility on this page before enabling batching. In asynchronous mode, check the destination table after publishing to confirm delivery.

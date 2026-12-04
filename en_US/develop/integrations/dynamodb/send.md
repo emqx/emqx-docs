@@ -12,7 +12,7 @@ Applies to EMQX Enterprise 6.3.1. The message path was verified against DynamoDB
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -23,7 +23,23 @@ Applies to EMQX Enterprise 6.3.1. The message path was verified against DynamoDB
 
 Use an existing DynamoDB table named `mqtt_msg` with partition key **device_id** of type **String** and sort key **timestamp** of type **Number**. Use an AWS region and credentials with permission to write and read this table.
 
-For DynamoDB Local, create the same schema using [the local setup instructions](../../data-integration/data-bridge-dynamo.md#install-dynamodb-local-server-and-create-table). Use the table definition above and the literal key names in step 3. Local dummy credentials are not AWS production credentials. If you start the service without `-sharedDb`, use the same access key and region for table creation, the Connector, and verification. The `-inMemory` option discards all local test data when the service stops. See [DynamoDB Local usage notes](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.UsageNotes.html).
+### Set Up DynamoDB Local
+
+Start the local service and create the example table with the AWS CLI. Use the same region and dummy keys in the Connector, and use a local endpoint reachable from EMQX. Use the dummy keys only for DynamoDB Local. With `-inMemory`, stopping the service discards the test data. If you run DynamoDB Local without `-sharedDb`, use the same access key ID and region when creating the table, configuring the Connector, and querying test results.
+
+```bash
+docker run --rm -d --name dynamodb-local -p 8000:8000 amazon/dynamodb-local:3.1.0 -jar DynamoDBLocal.jar -inMemory -sharedDb
+
+export AWS_ACCESS_KEY_ID=local
+export AWS_SECRET_ACCESS_KEY=local
+export AWS_DEFAULT_REGION=us-west-2
+
+aws dynamodb create-table \
+  --endpoint-url http://127.0.0.1:8000 --table-name mqtt_msg \
+  --attribute-definitions AttributeName=device_id,AttributeType=S AttributeName=timestamp,AttributeType=N \
+  --key-schema AttributeName=device_id,KeyType=HASH AttributeName=timestamp,KeyType=RANGE \
+  --billing-mode PAY_PER_REQUEST
+```
 
 <a id="2-create-the-connector"></a>
 
@@ -39,8 +55,8 @@ For DynamoDB Local, create the same schema using [the local setup instructions](
    | DynamoDB Endpoint | Your DynamoDB service endpoint, or the local endpoint for DynamoDB Local |
    | AWS Access Key ID / AWS Secret Access Key | Set both, or leave both blank for an eligible ECS/EC2 role-based deployment |
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. This checks the connection; the later destination query checks the write.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -93,12 +109,19 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 
 ## Options and Behavior
 
-Starting with EMQX 6.0.4, the connector can use ECS task-role or EC2 instance-role credentials. Set both access-key fields or leave both empty for the eligible role-based deployment; setting only one is invalid. The role must allow the DynamoDB operations used.
+Starting with EMQX 6.0.4, the connector can use ECS task-role or EC2 instance-role credentials. Set both access-key fields or leave both empty for the eligible role-based deployment; setting only one is invalid. The role must allow the DynamoDB operations used. EMQX obtains temporary credentials through the ECS task role or EC2 instance metadata and refreshes them before they expire.
 
 **Hash Key** and **Range Key** identify output attributes. Here they are `device_id` and `timestamp`; the SQL selects both explicitly. Do not enter `${clientid}` as the name of a table key. The empty Message Template stores the rule result, including the two key fields. Reusing the same partition/sort-key pair targets the same item.
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
 
-For client lifecycle records, use the separate [event-recording variant](../../data-integration/data-bridge-dynamo.md#create-a-rule-with-dynamodb-sink-for-events-recording) and its event table. It is optional and does not need to be configured to complete this message task. For new configurations, use `$events/client/connected` and `$events/client/disconnected`; the [event reference](../../data-integration/rule-sql-events-and-fields.md#mqtt-events) documents the supported historical aliases.
+## Record Client Lifecycle Events
 
-For the complete connector-specific options and alternative deployment instructions, see the [DynamoDB configuration reference](../../data-integration/data-bridge-dynamo.md).
+Create a separate table, such as `mqtt_client_events`, with the same key schema as `mqtt_msg`. Reuse the Connector in a separate Sink, set **Table** to the event table, and keep **Hash Key** as `device_id` and **Range Key** as `timestamp`. Leave **Message Template** empty. The rule selects the event attributes and both table keys.
+
+```sql
+SELECT clientid AS device_id, timestamp, event
+FROM "$events/client/connected", "$events/client/disconnected"
+```
+
+Connect and disconnect a test MQTT client. Query the event table by that client ID and check for `client.connected` and `client.disconnected` with their corresponding timestamps. If two events share both keys, they target the same item. For historical event-topic aliases, see the [event reference](../rule-sql/events-and-fields.md#mqtt-events).

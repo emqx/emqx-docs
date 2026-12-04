@@ -10,7 +10,7 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -36,8 +36,8 @@ Use **EMQX Enterprise 6.1 or later** and an existing [EMQX Tables deployment](ht
    | Username / Password | Credentials from the deployment |
    | Enable TLS | Match the deployment requirements |
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. This checks the connection; the later destination query checks the write.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -100,8 +100,8 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 
 ## Options and Behavior
 
-The Write Syntax placeholders must match the selected rule fields. Set **Time Precision** to `millisecond` for the EMQX `timestamp` used here. Line Protocol numbers without a suffix are floating point; use `i` for signed integers or `u` for unsigned integers when those types are appropriate.
+The **Write Syntax** placeholders must match the fields selected by the rule. The Line Protocol measurement determines the destination table name. EMQX Tables can create a missing table on the first successful write.
+
+**Time Precision** defaults to milliseconds (`ms`), which matches the EMQX `timestamp` used here. A numeric field without an integer type suffix is written as a floating-point value, even if the input is a whole number. Append `i` for signed integers and `u` for unsigned integers.
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
-
-For the complete connector-specific options and alternative deployment instructions, see the [EMQX Tables configuration reference](../../data-integration/emqx-tables.md).

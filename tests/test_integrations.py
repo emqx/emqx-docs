@@ -140,7 +140,8 @@ class IntegrationTests(unittest.TestCase):
 
     def test_complete_connector_sidebar_is_owned_by_develop(self):
         tree = yaml.safe_load((REPO / 'dir.yaml').read_text())
-        groups = {x.get('title_en'): x for x in tree['/develop/'] if isinstance(x, dict)}
+        groups = {x.get('title_en'): x for x in tree['/develop/']
+                  if isinstance(x, dict) and x.get('lang', 'en') == 'en'}
         rules = groups['Rules and Transformations']
         connectors = groups['Connectors']
         self.assertEqual(len(connectors['children']), 48)
@@ -165,9 +166,9 @@ class IntegrationTests(unittest.TestCase):
         rules = next(x for x in tree['/develop/']
                      if isinstance(x, dict) and x.get('title_en') == 'Rules and Transformations')
         self.assertEqual([x['title_en'] for x in rules['children']], [
-            'Choose an Integration', 'How Rules Work', 'Create a Rule',
-            'Create a Flow Visually', 'Validate and Transform Data', 'Manage Connectors',
-            'Manage and Troubleshoot Rules', 'Delivery and Failures', 'Rule SQL Reference',
+            'Choose an Integration', 'How Rules Work', 'Create a Rule', 'Create a Flow Visually',
+            'Manage Connectors', 'Manage and Troubleshoot Rules', 'Delivery and Failures',
+            'Validate and Transform Data', 'Rule SQL Reference',
         ])
         for config in self.generated.values():
             develop = config['en']['/develop/']
@@ -299,10 +300,205 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
         for name, expected in BASELINE['legacy'].items():
             self.assertEqual(hashlib.sha256((REPO / name).read_bytes()).hexdigest(), expected, name)
 
-    def test_chinese_and_japanese_navigation_is_unchanged(self):
+    def test_navigation_is_unchanged_outside_chinese_migration_groups(self):
+        def child_paths(group):
+            result = []
+            for child in group.get('children', []):
+                if child.get('path'):
+                    result.append(child['path'])
+                result.extend(child_paths(child))
+            return result
+
+        chinese_groups = {
+            '/': {'开始使用': ['get-started/quick-start'],
+                  'MQTT 入门练习': ['get-started/' + name for name in
+                                      ('connect-client', 'publish-subscribe', 'topics-and-wildcards', 'qos')],
+                  '保护客户端访问': ['get-started/password-authentication', 'get-started/topic-permissions',
+                              'get-started/connect-over-tls']},
+            '/develop/': {'客户端连接': ['develop/clients/test-clients'] + [
+                              'develop/tls/' + name for name in (
+                                  'index', 'enable', 'client-examples', 'certificates', 'crl', 'ocsp', 'psk',
+                              )],
+                          'MQTT 消息': ['develop/mqtt/basics', 'develop/mqtt/wildcard-subscriptions'],
+                          '客户端认证': ['develop/authentication/' + name for name in
+                                         ('index', 'password-backends', 'built-in-database')],
+                          '客户端授权': ['develop/authorization/index', 'develop/authorization/built-in-database'],
+                          '规则与转换': ['develop/integrations/' + name for name in (
+                              'index', 'rule-engine', 'rules/create', 'flow-designer/create',
+                              'manage-connectors', 'manage-rules', 'delivery', 'data-quality/index',
+                              'data-quality/validate', 'data-quality/transform',
+                              'data-quality/schema-registry', 'data-quality/json-schema',
+                              'data-quality/avro', 'data-quality/protobuf',
+                              'data-quality/external-http-schema', 'data-quality/sparkplug', 'rules/jq',
+                              'rule-sql/syntax', 'rule-sql/events-and-fields', 'rule-sql/functions',
+                          )],
+                          '连接器': ['develop/integrations/' + name for name in (
+                              'alloydb/send', 'timestream-influxdb/send', 'apache-doris/send', 'iotdb/send', 'kafka/send', 'kafka/receive', 'kafka/reference', 'pulsar/send', 'kinesis/send', 'redshift/send',
+                              's3/send', 's3-tables/send', 'azure-blob/send', 'azure-event-grid/send', 'azure-event-grid/receive',
+                              'azure-event-grid/reference', 'azure-event-hubs/send', 'bigquery/send', 'bigtable/send', 'cassandra/send',
+                              'clickhouse/send', 'cockroachdb/send', 'confluent/send', 'couchbase/send', 'databricks/send', 'datalayers/send', 'disk-log/send', 'dynamodb/send', 'elasticsearch/send',
+                              'gcp-pubsub/send', 'gcp-pubsub/receive', 'gcp-pubsub/reference',
+                              'greptimedb/send', 'http/send', 'influxdb/send', 'lindorm/send', 'sqlserver/send', 'mongodb/send', 'mqtt/send', 'mqtt/receive', 'mqtt/reference',
+                              'mysql/send', 'opentsdb/send', 'oracle/send', 'postgresql/send', 'quasardb/send', 'rabbitmq/send', 'rabbitmq/receive', 'rabbitmq/reference', 'redis/send', 'rocketmq/send', 'snowflake/send', 'syskeeper/send', 'tablestore/send', 'tdengine/send', 'timescaledb/send', 'http/webhook',
+                          )]},
+        }
+        flow_group = chinese_groups['/develop/']['规则与转换']
+        flow_index = flow_group.index('develop/integrations/flow-designer/create') + 1
+        flow_group[flow_index:flow_index] = [
+            'develop/flow-designer/' + name for name in (
+                'llm-based-data-processing', 'openai-node-quick-start',
+                'anthropic-node-quick-start', 'gemini-node-quick-start',
+            )
+        ]
         for edition, config in generated_navigation().items():
             for lang in ('cn', 'ja'):
                 value = {'sidebar': {k: v for k, v in config[lang].items() if v}, 'nav': config['nav'][lang]}
+                if lang == 'cn':
+                    develop = value['sidebar']['/develop/']
+                    self.assertFalse(any(item.get('title') == '数据集成' for item in develop))
+                    legacy_integrations = {
+                        'title': '数据集成',
+                        'path': 'develop/data-integration/data-bridges',
+                        'collapsed': True,
+                        'children': [
+                            {'title': 'AWS Redshift', 'path': 'develop/data-integration/redshift'},
+                            {'title': 'QuasarDB', 'path': 'develop/data-integration/quasardb'},
+                        ],
+                    }
+                    advanced = next(item for item in develop if item.get('path') == 'develop/advanced-features')
+                    develop.insert(develop.index(advanced), legacy_integrations)
+                    self.assertFalse(any(item.get('path') == 'develop/data-integration/webhook'
+                                         for item in legacy_integrations['children']))
+                    self.assertFalse(any(item.get('path') == 'develop/data-integration/connector'
+                                         for item in legacy_integrations['children']))
+                    legacy_integrations['children'][:0] = [
+                        {'title': '连接器', 'path': 'develop/data-integration/connector'},
+                        {'title': 'Webhook', 'path': 'develop/data-integration/webhook'},
+                    ]
+                    for name, title in (('data-bridge-rabbitmq', 'RabbitMQ'), ('tablestore', 'Tablestore'),
+                                        ('data-bridge-tdengine', 'TDengine')):
+                        path = 'develop/data-integration/' + name
+                        self.assertFalse(any(item.get('path') == path for item in legacy_integrations['children']))
+                        legacy_integrations['children'].append({'title': title, 'path': path})
+                    for name, title, next_name in (
+                        ('data-bridge-kafka', 'Apache Kafka', 'redshift'),
+                        ('data-bridge-mqtt', 'MQTT', 'quasardb'),
+                        ('data-bridge-gcp-pubsub', 'GCP PubSub', 'data-bridge-mqtt'),
+                        ('data-bridge-kinesis', 'AWS Kinesis', 'redshift'),
+                        ('data-bridge-pulsar', 'Apache Pulsar', 'data-bridge-kinesis'),
+                        ('data-bridge-iotdb', 'Apache IoTDB', 'data-bridge-pulsar'),
+                        ('elasticsearch', 'Elasticsearch', 'data-bridge-gcp-pubsub'),
+                        ('data-bridge-dynamo', 'DynamoDB', 'elasticsearch'),
+                        ('databricks', 'Databricks', 'data-bridge-dynamo'),
+                        ('data-bridge-datalayers', 'Datalayers', 'databricks'),
+                        ('data-bridge-couchbase', 'Couchbase', 'data-bridge-datalayers'),
+                        ('confluent-sink', 'Confluent', 'data-bridge-couchbase'),
+                        ('cockroachdb', 'CockroachDB', 'confluent-sink'),
+                        ('data-bridge-clickhouse', 'ClickHouse', 'cockroachdb'),
+                        ('data-bridge-cassa', 'Cassandra', 'data-bridge-clickhouse'),
+                        ('bigtable', 'Bigtable', 'data-bridge-cassa'),
+                        ('bigquery', 'BigQuery', 'bigtable'),
+                        ('data-bridge-azure-event-hub', 'Azure Event Hubs', 'bigquery'),
+                        ('azure-event-grid', 'Azure Event Grid', 'data-bridge-azure-event-hub'),
+                        ('azure-blob-storage', 'Azure Blob Storage', 'azure-event-grid'),
+                        ('timestream-for-influxdb', 'AWS Timestream', 'azure-blob-storage'),
+                        ('s3-tables', 'AWS S3 Tables', 'timestream-for-influxdb'),
+                        ('s3', 'AWS S3', 's3-tables'),
+                        ('disk-log', 'Disk Log', 'data-bridge-dynamo'),
+                        ('syskeeper', 'SysKeeper', 'tablestore'),
+                        ('apache-doris', 'Apache Doris', 'data-bridge-kafka'),
+                        ('alloydb', 'AlloyDB', 'apache-doris'),
+                        ('data-bridge-mongodb', 'MongoDB', 'data-bridge-mqtt'),
+                        ('data-bridge-sqlserver', 'Microsoft SQL Server', 'data-bridge-mongodb'),
+                        ('lindorm', 'Lindorm', 'data-bridge-sqlserver'),
+                        ('data-bridge-pgsql', 'PostgreSQL', 'quasardb'),
+                        ('data-bridge-oracle', 'Oracle Database', 'data-bridge-pgsql'),
+                        ('data-bridge-opents', 'OpenTSDB', 'data-bridge-oracle'),
+                        ('data-bridge-mysql', 'MySQL', 'data-bridge-opents'),
+                        ('data-bridge-influxdb', 'InfluxDB', 'lindorm'),
+                        ('data-bridge-greptimedb', 'GreptimeDB', 'data-bridge-influxdb'),
+                        ('data-bridge-webhook', 'HTTP Server', 'data-bridge-influxdb'),
+                        ('snowflake', 'Snowflake', 'syskeeper'),
+                        ('data-bridge-rocketmq', 'RocketMQ', 'snowflake'),
+                        ('data-bridge-redis', 'Redis', 'data-bridge-rocketmq'),
+                    ):
+                        children = legacy_integrations['children']
+                        path = 'develop/data-integration/' + name
+                        self.assertFalse(any(item.get('path') == path for item in children))
+                        following = next(item for item in children
+                                         if item.get('path') == 'develop/data-integration/' + next_name)
+                        children.insert(children.index(following), {'title': title, 'path': path})
+                    self.assertFalse(any(item.get('path') == 'develop/data-integration/data-bridge-timescale'
+                                         for item in legacy_integrations['children']))
+                    legacy_integrations['children'].append({
+                        'title': 'TimescaleDB', 'path': 'develop/data-integration/data-bridge-timescale',
+                    })
+                    self.assertFalse(any(item['title'] == '规则引擎' for item in develop))
+                    legacy_rules = dict(
+                        title='规则引擎',
+                        path='develop/data-integration/rules',
+                        collapsed=True,
+                        children=[
+                            {'path': 'develop/data-integration/' + name, 'title': title}
+                            for name, title in (
+                                ('rule-get-started', '创建规则'),
+                                ('rule-sql-syntax', 'SQL 语法与示例'),
+                                ('rule-sql-events-and-fields', 'SQL 数据源和字段'),
+                                ('rule-sql-builtin-functions', '内置 SQL 函数'),
+                                ('rule-sql-jq', 'jq 函数'),
+                            )
+                        ],
+                    )
+                    develop.insert(develop.index(legacy_integrations), legacy_rules)
+                    self.assertFalse(any(item.get('path') == 'develop/data-integration/smart-data-hub'
+                                         for item in develop))
+                    retired = {
+                        'avro': '编解码举例 - Avro',
+                        'protobuf': '编解码举例 - Protobuf',
+                        'json': 'Schema Registry 示例 - JSON Schema',
+                        'external-http': '编解码举例 - 外部 HTTP',
+                    }
+                    entries_before_retirement = [
+                        {'title': title, 'path': 'develop/data-integration/schema-registry-example-' + name}
+                        for name, title in retired.items()
+                    ]
+                    old_data_integration = 'develop/data-integration/'
+                    develop.insert(develop.index(legacy_integrations), {
+                        'title': '数据智能中心', 'path': old_data_integration + 'smart-data-hub',
+                        'collapsed': True,
+                        'children': [
+                            {'title': 'Schema Registry', 'path': old_data_integration + 'schema-registry',
+                             'collapsed': True, 'children': entries_before_retirement + [
+                                 {'title': 'Sparkplug B', 'path': old_data_integration + 'sparkplug'},
+                             ]},
+                            {'title': 'Schema 验证', 'path': old_data_integration + 'schema-validation'},
+                            {'title': '消息转换', 'path': old_data_integration + 'message-transformation'},
+                        ],
+                    })
+                    rules = next(item for item in develop if item['title'] == '规则与转换')
+                    flow = next(item for item in rules['children']
+                                if item.get('path') == 'develop/integrations/flow-designer/create')
+                    self.assertFalse(any(item.get('path') == 'develop/flow-designer/introduction'
+                                         for item in develop))
+                    # Restore the original nesting before comparing unrelated navigation.
+                    advanced = next(item for item in develop if item.get('path') == 'develop/advanced-features')
+                    develop.insert(develop.index(advanced), {
+                        'title': 'Flow 设计器', 'path': 'develop/flow-designer/introduction',
+                        'collapsed': True, 'children': flow['children'],
+                    })
+                    for section, expected in chinese_groups.items():
+                        groups = value['sidebar'][section]
+                        actual = {item['title']: child_paths(item)
+                                  for item in groups if item['title'] in expected}
+                        self.assertEqual(actual, expected)
+                        value['sidebar'][section] = [
+                            item for item in groups if item['title'] not in expected
+                        ]
+                    home = value['sidebar']['/']
+                    self.assertFalse(any(item.get('path') == 'get-started/getting-started' for item in home))
+                    # Restore the historical entry for comparison with the pre-migration snapshot.
+                    install = next(i for i, item in enumerate(home) if item['title'] == '安装部署')
+                    home.insert(install, {'title': '快速开始', 'path': 'get-started/getting-started'})
                 digest = hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
                 self.assertEqual(digest, BASELINE['locale_navigation'][edition + ':' + lang])
 

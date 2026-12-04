@@ -129,11 +129,10 @@ Keep `docs-di-emqx` and `docs-di-lab` if continuing with [MQTT bridging](../mqtt
 
 The key is based on client ID; every message from that client updates the same hash. Choose a different data model if you need history. This template does not set an expiration time; add an explicit expiration policy if your application requires one.
 
-The [dropped-message counter variant](../../data-integration/data-bridge-redis.md#create-a-rule-with-redis-sink) uses a separate rule and `HINCRBY`. Its counters describe EMQX drop events, not confirmed Redis delivery. Use the [current event-topic names](../rule-sql/events-and-fields.md) for new rules.
+To count dropped messages per topic, create a separate rule with `SELECT topic FROM "$events/message/dropped"`. Reuse the Redis Connector in a new Sink, and set the **Redis Command Template** to `HINCRBY emqx_message_dropped_count ${topic} 1`. The command increments the hash field for that topic when a matching event reaches Redis. These counts track broker drop events. To inspect a counter, run `HGET emqx_message_dropped_count <topic>`.
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). A successful cache update does not establish a delivery guarantee for failures or restarts.
 
-For connector-specific options and alternative deployment instructions, see the [Redis configuration reference](../../data-integration/data-bridge-redis.md).
 
 ## Next Steps
 

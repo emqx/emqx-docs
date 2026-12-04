@@ -20,11 +20,13 @@ def prepare(repository, output):
     fixture = repository / "tests/fixtures/migration-pilot"
     shutil.copytree(fixture, output)
     manifest = []
-    for path in sorted((fixture / "en_US").rglob("*.md")):
-        expanded = expand_markdown(path, fixture / "en_US", project_root=fixture)
-        target = output / path.relative_to(fixture)
-        target.write_text(expanded.text, encoding="utf-8")
-        manifest.append({"page": str(path.relative_to(fixture)), "dependencies": [str(p.relative_to(fixture)) for p in expanded.dependencies]})
+    for locale in ("en_US", "zh_CN"):
+        locale_root = fixture / locale
+        for path in sorted(locale_root.rglob("*.md")):
+            expanded = expand_markdown(path, locale_root, project_root=fixture)
+            target = output / path.relative_to(fixture)
+            target.write_text(expanded.text, encoding="utf-8")
+            manifest.append({"page": str(path.relative_to(fixture)), "dependencies": [str(p.relative_to(fixture)) for p in expanded.dependencies]})
     generated = subprocess.check_output([sys.executable, str(repository / "gen.py"), "ce"], cwd=output, text=True)
     directory = json.loads(generated)
     def normalize_entries(items):
@@ -35,8 +37,9 @@ def prepare(repository, output):
             elif path.endswith("/index") and not path.startswith(("https://", "http://")):
                 item["path"] = path[:-len("index")]
             normalize_entries(item.get("children", []))
-    for items in directory["en"].values():
-        normalize_entries(items)
+    for locale in ("en", "cn"):
+        for items in directory[locale].values():
+            normalize_entries(items)
     (output / "directory.json").write_text(json.dumps(directory, indent=2) + "\n", encoding="utf-8")
     (output / "include-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return output

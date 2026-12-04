@@ -110,7 +110,5 @@ When both RabbitMQ tasks are finished, remove their remaining integration object
 
 ## Next Steps
 
-- [Index MQTT messages in Elasticsearch](../elasticsearch/send.md), then [store messages in Amazon S3](../s3/send.md).
 - [Review RabbitMQ settings](reference.md).
 - [Understand delivery and failure handling](../delivery.md).
-- [Choose another integration](../index.md).

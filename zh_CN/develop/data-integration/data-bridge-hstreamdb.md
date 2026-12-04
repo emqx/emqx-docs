@@ -18,7 +18,7 @@ HStreamDB 数据集成功能将在 EMQX 6.0 中移除。
 
 ## 工作原理
 
-HStreamDB 数据集成是 EMQX 的即开即用功能，结合了 EMQX 的设备连接和消息传输能力以及 HStreamDB 强大的数据存储和处理能力。内置的[规则引擎](./rules.md)组件简化了两个平台之间的数据流和处理过程。
+HStreamDB 数据集成是 EMQX 的即开即用功能，结合了 EMQX 的设备连接和消息传输能力以及 HStreamDB 强大的数据存储和处理能力。内置的[规则引擎](../integrations/rule-engine.md)组件简化了两个平台之间的数据流和处理过程。
 
 下图展示了 EMQX 和 HStreamDB 之间的数据集成的典型架构：
 
@@ -57,8 +57,8 @@ EMQX 通过规则引擎和配置的 Sink 将 MQTT 数据转发到 Apache HStream
 
 ### 前置准备
 
-- 了解[规则](./rules.md)。
-- 了解[数据集成](./data-bridges.md)。
+- 了解[规则](../integrations/rule-engine.md)。
+- 了解[数据集成](../integrations/index.md)。
 
 ### 启动 HStreamDB 服务并创建 Stream
 
@@ -518,7 +518,7 @@ HStreamDB 资源已连接状态下，在 HStreamDB 中对 Stream 进行操作，
    - **HStreamDB gRPC 超时**：指定当发出 gRPC 请求到 HStreamDB 服务器时，系统将等待响应的最长时间。默认值是 `30` 秒。
    - **启用 TLS**： 启用 TLS 连接时，关闭**验证服务器证书**。
      - `tls-deploy/ca` 目录下生成的证书及私钥文件： `ca/certs/root_ca.crt`，`ca/hstream.crt`，`ca/hstream.key` 分别填入 `CA Cert`，`TLS Cert`，`TLS Key`。
-4. 高级配置（可选）：详细请参考 [Sink 的特性](./data-bridges.md#sink-的特性)。
+4. 高级配置（可选）：详细请参考 [Sink 的特性](../integrations/delivery.md)。
 5. 点击**创建**按钮完成连接器创建。
 6. 在弹出的**创建成功**对话框中您可以点击**创建规则**，继续创建规则以指定需要写入 HStreamDB 的数据和需要记录的客户端事件。您也可以按照[创建消息存储 Sink 规则](#创建消息存储-sink-规则)和[创建事件记录 Sink 规则](#创建事件记录-sink-规则)章节的步骤来创建规则。
 
@@ -558,9 +558,9 @@ HStreamDB 资源已连接状态下，在 HStreamDB 中对 Stream 进行操作，
    {"id": ${id}, "topic": "${topic}", "qos": ${qos}, "payload": "${payload}"}
    ```
 
-8. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](./data-bridges.md#备选动作)。
+8. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](../integrations/delivery.md#备选动作)。
 
-9. **高级配置（可选）**：根据情况配置同步/异步模式，队列等参数，详细请参考 [Sink 的特性](./data-bridges.md#sink-的特性)。
+9. **高级配置（可选）**：根据情况配置同步/异步模式，队列等参数，详细请参考 [Sink 的特性](../integrations/delivery.md)。
 
 10. 点击**添加**按钮完成 Sink 创建，新建的 Sink 将被添加到**动作输出**列表中。
 

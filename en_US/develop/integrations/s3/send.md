@@ -20,13 +20,15 @@ Use a private test bucket and an application identity with the permissions for t
 
 A [rule](../rules/create.md) selects the message fields. A Connector supplies the storage connection, and its Sink chooses the bucket, object key, and upload format.
 
-#### AWS Concepts
+### AWS Concepts
 
 For AWS deployments, [IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/access.html) controls the identity's permissions. An EC2 instance role can supply temporary credentials through [IMDSv2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/instance-metadata-security-credentials.html). Neither an EC2 instance nor an AWS account is needed for the local MinIO walkthrough.
 
-### Prepare an S3 Bucket
+## Prepare an S3 Bucket
 
 Choose an existing AWS/S3-compatible service, or prepare the disposable MinIO lab below.
+
+For Google Cloud Storage, use the Cloud Storage XML API and HMAC credentials for S3 interoperability. Verify your chosen upload mode against the target bucket. The direct and aggregated upload examples were tested on MinIO. [Google Cloud Storage interoperability](https://docs.cloud.google.com/storage/docs/interoperability)
 
 :::: tabs
 
@@ -155,6 +157,8 @@ The `lab` alias uses the same application credentials as EMQX for the later read
 
 3. Open the **ACL** dropdown and select its clear (**×**) control. The empty field shows **Select**. Clearing the requested object ACL does not make the bucket public; access remains governed by its policy.
 
+   **Object Content** defaults to `${.}`, which writes all fields in the rule output. This example uses `${payload}` to write the message body.
+
    Every sample payload supplies a unique `event_id`. Reusing the same key replaces the existing object when bucket versioning is disabled. For your application, choose a key that distinguishes messages; client ID plus a millisecond timestamp can still collide.
 
 4. Select **Create** in the Action form, confirm `docs_s3_sink` appears in **Action Outputs**, then select **Save** on the main rule page. Creating the Sink alone does not save the rule.
@@ -214,7 +218,7 @@ Add a new Amazon S3 Sink named `docs_s3_csv_sink`, reuse `docs_s3`, and set:
 
 In **Column Order**, enter each field name and press **Enter** to add it, in the order shown. For **Time Interval**, change both the value and unit from the default `30 minute` to `10 second`.
 
-Create the Sink and select **Save** on the main rule page. Publish:
+Create the Sink and select **Save** on the main rule page. Publish the two messages below. Run the last command for MinIO only. On AWS, inspect the objects under `csv/` in the S3 console.
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-s3-csv-pub -t docs/s3-csv -m '{"event_id":"s3-csv-001","temperature":31.5}'
@@ -222,7 +226,7 @@ mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-s3-csv-pub -t docs/s3-csv 
 docker exec docs-di-minio mc ls --recursive lab/docs-di/csv/
 ```
 
-Wait for the record threshold or time interval, then repeat the listing if necessary. Copy each returned object path and read it with `mc cat`; for example, replace `OBJECT_PATH` below with the full path within the bucket:
+Wait for the record threshold or time interval, then download the new files. For MinIO, replace `OBJECT_PATH` with the full path of each object within the bucket:
 
 ```bash
 docker exec docs-di-minio mc cat 'lab/docs-di/OBJECT_PATH'
@@ -242,7 +246,7 @@ For an AWS PrivateLink interface endpoint, use its Regional or Zonal DNS name, s
 
 Direct Upload stores each rule result in a separate object. Aggregated Upload writes multiple results to a file when **Max Records** or **Time Interval** is reached. Choose production thresholds based on acceptable delay and file sizes.
 
-For aggregated keys, `${action}`, `${node}`, `${datetime.{format}}`, and `${sequence}` distinguish uploads. Required placeholders omitted from the template are appended as a path suffix. `${datetime_until.{format}}` represents the aggregation's end time. Date formats include `rfc3339utc`, `rfc3339`, and `unix`; other message-field placeholders are not valid in an aggregated key. See the [S3 configuration reference](../../data-integration/s3.md#create-a-rule-with-amazon-s3-sink) for all supported key formats.
+For aggregated keys, `${action}`, `${node}`, `${datetime.{format}}`, and `${sequence}` distinguish uploads. `${sequence}` numbers successive uploads within an aggregation interval. EMQX appends any missing required placeholders as a path suffix. `${datetime_until.{format}}` represents the aggregation end time. For either timestamp, use `rfc3339utc` for UTC, `rfc3339` for local time, or `unix` for Unix time. Aggregated keys support only the aggregation placeholders listed here.
 
 **Column Order** places selected CSV columns first; other selected SQL fields follow in alphabetical order. **JSON Lines** writes one JSON value per line. **Parquet** requires the schema options below. Changing the format also requires a suitable object-key suffix and a reader that understands the format.
 
@@ -251,11 +255,9 @@ For aggregated keys, `${action}`, `${node}`, `${datetime.{format}}`, and `${sequ
 | **Min Part Size** | Minimum chunk size accumulated for multipart uploads after aggregation. | `5 MB` |
 | **Max Part Size** | Upper limit for an uploaded part. | `5 GB` |
 
-Fallback Actions and further tuning remain optional; see [Delivery and failure handling](../delivery.md).
-
 ### Parquet Format Options
 
-When **Aggregation Upload Format** is set to `parquet`, EMQX stores aggregated rule results in the Apache Parquet format, a columnar, compressed file format optimized for analytical workloads.
+In the Sink, select **Aggregated Upload**, set **Aggregation Upload Format** to `parquet`, and use an object key ending in `.parquet`.
 
 #### Parquet Schema (Avro)
 
@@ -297,11 +299,11 @@ Supported values:
 | ------------------ | ------------------------------------------------------------ |
 | `snappy` (default) | A balanced choice offering fast compression and decompression with good compression ratio. Recommended for most cases. |
 | `zstd`             | Provides a higher compression ratio with moderate CPU usage. Ideal for large-scale analytical data or long-term storage. |
-| `None`             | Disables compression. Suitable only for debugging or when compression is not desired. |
+| `none`             | Disables compression. |
 
 #### Parquet Max Row Group Bytes
 
-This option specifies the maximum size (in bytes) for each Parquet row group, which is the fundamental unit of work for reading and writing data. Once the buffered data size exceeds this threshold, EMQX flushes the current row group and starts a new one.
+EMQX uses the estimated size of buffered data to decide when to flush the current row group and start a new one. The size of the encoded row group can differ from the estimate.
 
 - **Default value:** `128 MB`
 
@@ -311,6 +313,10 @@ Guidelines:
 - **Reduce the value** to limit memory usage during writing or when using small datasets.
 
 **Parquet readers load data at the row group level. Larger row groups typically reduce metadata overhead and improve analytical query performance.**
+
+#### Verify Parquet Output
+
+Publish a test message that matches the rule and Schema. After the record count or time interval triggers an upload, download the generated `.parquet` file. Open it with a Parquet reader and check the column names, types, and test values.
 
 ## If the Record Does Not Arrive
 
@@ -342,8 +348,3 @@ For a shared or AWS service, remove only objects, credentials, and resources cre
 ## Delivery and Failure Behavior
 
 Review [delivery, buffering, retries, and fallback actions](../delivery.md). MQTT acceptance, Action processing, completed object upload, and downstream reading are separate checkpoints. Plan for retries, duplicate messages, object-key collisions, capacity limits, and recovery. This walkthrough does not exercise network interruptions or production durability.
-
-## Next Steps
-
-- [Choose another integration](../index.md).
-- [Review delivery and failure handling](../delivery.md).

@@ -37,7 +37,7 @@ Use **Rule** mode to trace SQL and action execution for a saved rule. Simulated 
    - **Client data**: Keep the page open and use a client to trigger an event that matches the rule's `FROM` clause.
    - **Simulated data**: Click **Input Simulated Data**, select the data source that matches the rule's `FROM` clause, and fill in the event fields. For an MQTT publication, enter a concrete topic that matches the filter. Click **Submit Test**.
 
-Select an execution record to inspect its SQL result and each action's result. If SQL or an action fails, the record is marked failed. An action result is an intermediate check; confirm receipt at the destination as well.
+Select an execution record on the left to inspect the message or event and the SQL result. Expand an action on the right to see its result and logs. If SQL or an action fails, the record is marked failed. An action result is an intermediate check; confirm receipt at the destination as well.
 
 Click **Stop Test** when you finish inspecting execution records.
 
@@ -96,4 +96,4 @@ Before deletion, preserve the definition and identify any shared Connectors or A
 
 ## Manage Associated Sinks and Sources
 
-The **Actions (Sink)** and **Sources** tabs list connection and enabled states, associated rules, and creation/modification times. **View Rules** shows dependent rules. Enable, disable, reconnect, or edit an item through its row; **More** provides deletion and rule creation. Click its name for statistics. Review dependencies before removing a shared Sink, Source, or Connector.
+The **Actions (Sink)** and **Sources** tabs list connection and enabled states, associated rules, and creation/modification times. **View Rules** shows dependent rules. Enable, disable, reconnect, or edit an item through its row; **More** provides deletion and rule creation. Filter by name, connection status, or enabled state. Click a column header’s sort control to change the order. Open the item by name to view its statistics and rate metrics. Review dependencies before removing a shared Sink, Source, or Connector.

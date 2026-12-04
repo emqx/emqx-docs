@@ -94,7 +94,7 @@ The log trace will capture interactions between the client connecting from the s
 
 The trace results will include the execution results of the rule SQL and the execution logs for all actions added to the rule, useful for debugging and optimizing the rule.
 
-The [Test Rules](../../develop/data-integration/rule-get-started.md#test-rules) operation can automatically create and manage this trace type. When testing a rule, EMQX will automatically generate a trace task and delete it automatically after the test stops.
+The [Test Rules](../../develop/integrations/manage-rules.md#trace-a-rule-execution) operation can automatically create and manage this trace type. When testing a rule, EMQX will automatically generate a trace task and delete it automatically after the test stops.
 
 ## View Log Trace
 

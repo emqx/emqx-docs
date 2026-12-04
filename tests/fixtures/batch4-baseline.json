@@ -40,8 +40,8 @@
       "source_sha256": "3c599c5084e7b9a162994c1c3b581a349a1ed216b22e14657f8525d91afdcd5b",
       "code_blocks": [
         "4ac2351616e628f63715c93f4317dae08c12528dca2577f213b8839691aa49ba",
-        "6923f93878353a8571bc3718dfb723ab23fec34032ab1e3871ae90e4ff724427",
-        "cc44453c460b5a03218d6fabda44dcfbe31b379d2059a54c8d3eda4c5a07c47c"
+        "cc44453c460b5a03218d6fabda44dcfbe31b379d2059a54c8d3eda4c5a07c47c",
+        "6923f93878353a8571bc3718dfb723ab23fec34032ab1e3871ae90e4ff724427"
       ],
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
@@ -104,6 +104,7 @@
       "source": "content/en/integrate/cassandra/send.md",
       "source_sha256": "82872592d4f493338915014b9bd098e8cef30cb7b2b871105816d0827df7ed0b",
       "code_blocks": [
+        "7c9dafc226fa81b258d5fdd6a84ed116030d1fbcc718d57cade551173599cc2e",
         "baa1764840b8d60a8f09a85d9a03bf735358e7b9a546a991f2ce8277f1ad0676",
         "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
         "13c4050a3e1ce9b8320dd2d569bed361e4c3cdf56e6fe90dc68777f65d395d0b",
@@ -170,6 +171,7 @@
       "source": "content/en/integrate/couchbase/send.md",
       "source_sha256": "9a82110436783c59277c37e056f7b671d101169b042f04c01907e6079d3e56d2",
       "code_blocks": [
+        "e4598c08786cbe96ced23151618847992adc5c877aa9b42a265ea123819d8348",
         "959e3431de55e7dd33e1b67158bbe3c64e9035e170ff16f3480c6d1d12d16545",
         "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
         "734373216d8bdf1b63e1096b8c77928487dfddeb1bc1bd4801152094c96464b1",
@@ -194,11 +196,16 @@
       "source": "content/en/integrate/datalayers/send.md",
       "source_sha256": "00074f64c596452c9618b695918fad1576d64ab7c7452af055bdbc49b28fbf5a",
       "code_blocks": [
+        "880c6d449618daa7ad0abd1179f41a7eb4254bdb168461827d631afca7b29747",
         "af41fc39507ae025623a914f7a0c881c316e435aaa35251fdac537c5ba17840c",
         "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
         "fd409031243646f753e1698d0f3d0f3e9fadb7fb9aa3c7958e94d82e8c7c0ea2",
         "2d48de3a73ee453fdef00a95d48208dcf9a79332b633c23b8c7b869d4ce342cd",
-        "6ada1762ab6b8f4659e7f3b5990422d8a65e13c280b2843923d4002422e4f56e"
+        "6ada1762ab6b8f4659e7f3b5990422d8a65e13c280b2843923d4002422e4f56e",
+        "42a07c2b2d6b6624e3415c7c770950baa0c38a35309c040ac1893df3d97db22e",
+        "b703ec2d9b9e09d67779f6c9a3a6a2a657297eede43eb31114ad45c6bb1e5f3f",
+        "8fe958ae3a88b90cd24185408f9f983a8ec48753d1f8db4a8bc71579428f5cbe",
+        "b2ff8f536062e3998cee7869d9e5b10abcfb1f6d8996d4e92d8b629ec13937ab"
       ],
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
@@ -218,8 +225,10 @@
       "source": "content/en/integrate/dynamodb/send.md",
       "source_sha256": "5ce2087be575f2356582128d42d42486d406823af952472ecf1f939afee60007",
       "code_blocks": [
+        "ae6b91eec379272605a1e16e03f5a6c303d4ac7568d467a43010840a6d598d98",
         "eb91c149fb649b2b13938443d43ca528b8a3c8db838a729d7623b1e80c41a21b",
-        "a7e2421040e4d042e24fa98008cd827fe240b3bcbf06bd23a95158c0121024f5"
+        "a7e2421040e4d042e24fa98008cd827fe240b3bcbf06bd23a95158c0121024f5",
+        "32c392fce6bb432990253d53acd487c671c903c1b70dbd7ee675e9a687a365c0"
       ],
       "delivery_state": "reviewed",
       "runtime_status": "passed"
@@ -297,6 +306,9 @@
         "195d85da5f9cfdcdeb412f7f5c736f9ae746febad9c67311a7ff33ac94f6d49e",
         "9433d5dba30db58ba436171cee5be47a47c69e3f944d22c54fbc1fe48e987758",
         "24e200ef735e9f3006c8000f98d131d2f96d155682d21db83210a37b78f53589",
+        "54f95cc9c63c634f0c18943d572900e72230f14c0c554d5c8458b055b4bca0c1",
+        "063f1941323fb078e89b35e47cc74a4c90c7bebfe8c38f35042613dc51c5527e",
+        "4c78abe36921490f6d796d6aef69f13aa1151eda2895fb4e35605014fc6bacb1",
         "30868f6e847e6e5b78abaf7f0981a81ea3e243f48a7add312f0fd3232a2de079",
         "b6f1c729745d1df621f9454b735128a5a839b8dcf5ff9ef4c8e6fe54e6ad4e6f",
         "428f293c8c53177ad39d61d4022ca921cc4dfc975d59a8e65b88186abde8ff59"
@@ -333,6 +345,7 @@
       "source": "content/en/integrate/iotdb/send.md",
       "source_sha256": "c51db28834abe9b6c2101e2b12b5f201453bbb572568fe14a9e57eb9cf000dca",
       "code_blocks": [
+        "8cd81bf62d90d10795996beee0007f7535fbcd6906b944eab37d1e8938bd786d",
         "e2aecf0425d84604aeb57a8eba21a6fc21254a63b7f52904f94d0807421a91a5",
         "d7977a18fb8dc3a2fa7c526ca60d25b4e481fd5c925b39cf819259defc3cf72b",
         "73c20320204ac48d5b28b53630a5b7708fc91448ed443d0d5f1577e5c33d99e3"
@@ -772,9 +785,14 @@
       "source": "content/en/integrate/timestream-influxdb/send.md",
       "source_sha256": "c38e4b4241f18c82a632b693e0bf25f23a49ffbbaba6b151845e96094d9c0bcf",
       "code_blocks": [
+        "2bde2532719b3296a67afc71bb8dc22e99cbf6327e559a2d1cfab49f5b37a8b6",
         "0eee8feba2ef8b34eae90e3e7c8b1b56a0d3690b9d1fbd2c696e56b4a8f08903",
         "94350ca21962c6b5d6d892d84503949772c2829142735ae024dc8cc7f6b6a68f",
-        "4602bd28314e721192e537fd303bb3ef30a5aa266a2065229b565e39fea0547d"
+        "4602bd28314e721192e537fd303bb3ef30a5aa266a2065229b565e39fea0547d",
+        "d9fd3c37c3d0892f729f11270eff30c434739efe17fa08333321c509771066cd",
+        "6878ec54e12a0fd14a247e74d318b0e1cc214f5513ab23ae8a64d249874f00c7",
+        "43434adf70072172a99838025149f2552c2e80a400582e47c5823e6549e07cf4",
+        "94350ca21962c6b5d6d892d84503949772c2829142735ae024dc8cc7f6b6a68f"
       ],
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
@@ -811,7 +829,8 @@
       "source": "content/en/reference/integrations/delivery.md",
       "source_sha256": "23af6a83489706a51b91683afcb68cee54e517fbf8a64e4fa1be584f29b7cffb",
       "code_blocks": [
-        "c3496e063b6d590219a6812e256764cbf1d2c0e58b51320b7688973a8b759f05"
+        "c3496e063b6d590219a6812e256764cbf1d2c0e58b51320b7688973a8b759f05",
+        "86f9c050730f4b5ca1c01859bf3020106d8497d511d0d74baaab37e77b866e23"
       ],
       "delivery_state": "reviewed",
       "runtime_status": "not_applicable"
@@ -1269,74 +1288,9 @@
     }
   },
   "legacy": {
-    "en_US/get-started/feature.md": "a543b19c0ff94c5c1b6f38ec728a9fa58fe9a868461c2085a4814a1709726109",
-    "en_US/guides/dashboard/bridgeoverview.md": "a54d93bf8d408d593ec060b6092ebd815396690f3cbca6797c6d01c0d5e96d41",
-    "en_US/develop/data-integration/data-bridges.md": "243d38c37dcf67b294f459f32842d3fb30c6731b64d163eefeda4b72eb1813eb",
-    "en_US/develop/data-integration/rule-get-started.md": "4a4cff56a6e31e4934b1ed12e76ab7ba669641c29db5c607291d898f29aa636e",
-    "en_US/develop/data-integration/data-bridge-webhook.md": "9cdc6f435118c587c748c99d8bbd038515b89d5916900a599e603e1d823f75cc",
-    "en_US/develop/data-integration/data-bridge-pgsql.md": "f1abe166558ffe8a34d00cbedfaaf60175006230e1949bcc7a9553e60661207b",
-    "en_US/develop/data-integration/data-bridge-kafka.md": "37ea324e7274b7f7e86e2ac98aba3bd7ea0d9d4dc0888a58fc28c8633c8ec996",
-    "en_US/develop/data-integration/data-bridge-mysql.md": "db79d73e6e40bfc9c4255b80714393547be3e42ecb2195fff7bd99aad6cbaca8",
-    "en_US/develop/data-integration/data-bridge-redis.md": "71bbcd9634fe774777363d212cddbd4cd71a6345e49810e1478b2289e8776d32",
-    "en_US/develop/data-integration/data-bridge-mqtt.md": "2fa3ee8864137b974d9ad5d8ff6da3439d2e53681ba9ba43d954dcbdc53c6f8c",
-    "en_US/develop/data-integration/connector.md": "5d474f6e22f134bd4a6bea42d5baa28dd474598025257c3f5cd3ff5c948f4c0a",
-    "en_US/guides/dashboard/rules.md": "552fa6d5c7179af866d6e086f33fffb7c515dd8e51096fc6a26bfbc51f731d05",
-    "en_US/develop/data-integration/rules.md": "2a68d90d97e906174a10768a324dbc2319f1088ccdf8d5304d2d6204be66e065",
-    "en_US/develop/data-integration/rule-sql-syntax.md": "abcd7fb3feddd212c414bf8f6dd6e292b43ad440405fa82aba4ecd665593fba9",
-    "en_US/develop/data-integration/rule-sql-events-and-fields.md": "db6263ba804f70a26691b77511e34b24bfcf9effb708dfa5fbf6d8ffc8a02998",
-    "en_US/develop/data-integration/rule-sql-builtin-functions.md": "c13d8ddb1d45cc476d022c25641a5563dac0c9b26242c0d0f77b5ac54cbf7c0d",
-    "en_US/develop/data-integration/alloydb.md": "1c97ee174a48d2515d1dafdc34f17250d856ceb261efbea34d6e40316c21f2a0",
-    "en_US/develop/data-integration/apache-doris.md": "0fe69f908e229bf3604c12bdf29be6b93e2df3e92c2f1de66a58033e4b16c47e",
-    "en_US/develop/data-integration/azure-blob-storage.md": "11d2b34d5d5ba867f9b462f10b86e29f101bde06144eab514079641f4ecb1aaa",
-    "en_US/develop/data-integration/azure-event-grid.md": "bbf1350a634210e283b358335e04df4d298ab880e8618dd01e2c17d5b340c574",
-    "en_US/develop/data-integration/data-bridge-azure-event-hub.md": "9b6eb2635d725df651c4c5e3056e9f19a58d82f4efdfff671020092c8c4feec4",
-    "en_US/develop/data-integration/bigquery.md": "70925077af67f94b0355ac0d620c9678a229bb994d953546fa0cc15b64ecae18",
-    "en_US/develop/data-integration/bigtable.md": "18e973e355460100f8d9b75c8c8a86eca66dc2f591082b5df098c5b6668f742a",
-    "en_US/develop/data-integration/data-bridge-cassa.md": "4e85aa855c622122a59a06868000aff3fb446ecac47fe94d4bef8cf227dfc40b",
-    "en_US/develop/data-integration/data-bridge-clickhouse.md": "8951abaf3bc58d68c92b8bec7a6075cb666408277ba5785d2d46177d9ac31a34",
-    "en_US/develop/data-integration/cockroachdb.md": "de2e32b67844a7ae1f5cef3aa5f6a824f0b1278c69c90bf6bae04ea41c76e090",
-    "en_US/develop/data-integration/confluent-sink.md": "29adc36ca6397a1a7364a53217b46abeaa8d8a92a467b1f585eaa5ebc04dd6b2",
-    "en_US/develop/data-integration/data-bridge-couchbase.md": "43ab224c232602aa521f78ee2041fa2b251d73d93aaf0f7510c39b694e79742c",
-    "en_US/develop/data-integration/databricks.md": "6208fa7656be4743539a2f4be04ef6e9678689832ae0f236f40a680d7c0cd1e5",
-    "en_US/develop/data-integration/data-bridge-datalayers.md": "6c8e30c0446f0905c116861354f63f3620e75cce2ab7266dfb03ac1e3d8dea33",
-    "en_US/develop/data-integration/disk-log.md": "a85eb52036092593249e6a58218f7bb7e48bb565a4ed765165e402cdcbbf8605",
-    "en_US/develop/data-integration/data-bridge-dynamo.md": "9e87354bd74eb258ca9d26571d07a92bad81d4ba70e403f527e5a43a4de4e330",
-    "en_US/develop/data-integration/elasticsearch.md": "95266183807607b788b76c3ed43edd3781e22d82bb5adf846dbbbf772fe0f08e",
-    "en_US/develop/data-integration/emqx-tables.md": "2a1c44c0d0a8c97b65f0321dca7d6e8645af623d53cb9ec0714ba2a2f27c403f",
-    "en_US/develop/data-integration/data-bridge-gcp-pubsub.md": "627b49c1aa94758c2243dcd8fd4378e1b8b0e00a80ee09a56f5e83a7cf362896",
-    "en_US/develop/data-integration/data-bridge-greptimedb.md": "a06fb45ad73f67d7209501ec7b36d3739131e8243e7f5781674a0df84c8b558d",
-    "en_US/develop/data-integration/webhook.md": "600b9427deb540eeba6cc246074472c66e5f55a6973af6741c85445a993c7ca3",
-    "en_US/develop/data-integration/data-bridge-influxdb.md": "a77ac89c1d5b90fbfeaeb679605933631b819f8481b4fa5a5450338d779d2447",
-    "en_US/develop/data-integration/data-bridge-iotdb.md": "c335b005fa13977a93b7449542482d71d4efd7956cea96f5002b187a3043cbdc",
-    "en_US/develop/data-integration/data-bridge-kinesis.md": "503244608041e7843efed2610eded0d13b2ee6af727c24573889c4d4687bdf32",
-    "en_US/develop/data-integration/lindorm.md": "901d2cb3c1a9ab68c8517d7242bf7dffb232ca8cd40cc143e6bc91b027e1ee93",
-    "en_US/develop/data-integration/data-bridge-mongodb.md": "e994ac14a6aecafa2bda1239544a0b98899c26a8ebd68bbb1fe197e7e4fd48e9",
-    "en_US/develop/data-integration/data-bridge-opents.md": "91cf9e2715722f2987dce748dac1cfd82357ed6d8e7bfb8328c3abe3d59e534f",
-    "en_US/develop/data-integration/data-bridge-oracle.md": "d4fd3eedb2694e56721c5f725f46f80a10f005bdfee09f5727eda79e748f4e4f",
-    "en_US/develop/data-integration/data-bridge-pulsar.md": "0f165875603126fbe2d09348e82ee13cc096f99dd8dfc1448b5894f276d2e6d9",
-    "en_US/develop/data-integration/quasardb.md": "cf93236e42eac46164558496127781fa37828d231c952809f5eb31ecf152690e",
-    "en_US/develop/data-integration/data-bridge-rabbitmq.md": "b7d270958f6cbc8799f5533008b43e5624dd04fc02aa5baaf072856712df26d5",
-    "en_US/develop/data-integration/redshift.md": "65aff7e1afd8082a64c4fa44813f4c82b5bdf1c6861269743dd9792f3e65272d",
-    "en_US/develop/data-integration/data-bridge-rocketmq.md": "e799ff8eea8982cc291f01c6282e86d2791e6e2df3dfdc133010f7d79a518ed6",
-    "en_US/develop/data-integration/s3-tables.md": "f8091a91f799a4428692eb336f09108920a875bd02989bf39b571f2844fa14c6",
-    "en_US/develop/data-integration/s3.md": "5a9c37bf5bbea983869d957b8bf6467eb0533e8e474bdafbd5f3bb2375061b06",
-    "en_US/develop/data-integration/snowflake.md": "8c6b0e61f1d42ffad4e6be64262621e0b8b2310286b014a70325753e5d48dcbf",
-    "en_US/develop/data-integration/data-bridge-sqlserver.md": "9e7a215529b4a35b3ddf7bb310401feffc85fd920653727f8f9b3ba715d28f0a",
-    "en_US/develop/data-integration/syskeeper.md": "3676b1fe69858e3058c9f463cf50893d0b3eaa2444c9d95a761c2879b4a2c00c",
-    "en_US/develop/data-integration/tablestore.md": "5fc4cbcb2378342086c48d341627744b67d55c67b8b46ab8dce345b28001d624",
-    "en_US/develop/data-integration/data-bridge-tdengine.md": "b3e9e51dca7cf462353b78a80039634e2fdacc5e2d2028b4effd0c734bda692c",
-    "en_US/develop/data-integration/data-bridge-timescale.md": "f1998a910df55ad6f803b3133a58afec3db09ff4769c74b8e6ae71a06d60d72d",
-    "en_US/develop/data-integration/timestream-for-influxdb.md": "2cd8db5078daa2526f968f610b6ab29067295f3e0a0855e2fb8999e0f9a65fa7",
-    "en_US/develop/data-integration/smart-data-hub.md": "622c25ef55e0930183028f41bd865ca0154d8b0ce572b232845c8bdf41235bbe",
-    "en_US/develop/data-integration/schema-validation.md": "880497f327e995e333ec1abbdfeecb6a62ff44660be3629eac1b51b175d8589c",
-    "en_US/develop/data-integration/message-transformation.md": "d65d184f1bbd96b28fa8fc4803294da37e936575564589d3655715f1e0f21e78",
-    "en_US/develop/data-integration/schema-registry-example-avro.md": "29ec2c89e0180f7097bf195ccb53c10bda6190b79a3f462daae677df2e534aef",
-    "en_US/develop/data-integration/schema-registry-example-protobuf.md": "052bf2869267d715a359b92ad6d1bb8414f645f04ca7cfad6a8f0d9d09124024",
-    "en_US/develop/data-integration/schema-registry-example-json.md": "a49b48b54af7267bafd7098e072076679a4bacd341426b32213bd726f17d2db3",
-    "en_US/develop/data-integration/schema-registry-example-external-http.md": "3b72bdd311d7af02aee6367596bc1df2fd0cfda9998bc77519dcd6ba228fab08",
-    "en_US/develop/data-integration/sparkplug.md": "f1b35563bf3d4d67f0f57bfc58c13df4965026c15af367507ee8ff950923be42",
-    "en_US/develop/data-integration/schema-registry.md": "1823e2fd4a6d8d84cc81ca89a3fbc16fb3c325f9404d6828a17d05089d48f026",
-    "en_US/develop/data-integration/rule-sql-jq.md": "f1f74058d43924e6cbae108ef1b4e0d9dabf5be072bc510a6bb292fe494d3a2f"
+    "en_US/get-started/feature.md": "ddbab979097e8f9529c1c02627ef09b2034fdbe01d721f9962ab7d0db7b887d1",
+    "en_US/guides/dashboard/bridgeoverview.md": "61f5fa015effaca6439b449aa38c853cba164f34e344c75894a7637127ff9547",
+    "en_US/guides/dashboard/rules.md": "0ed73292541fc4b00122d5f28452284e422fcb4c2aa1e33a993cd11a63a2eedc"
   },
   "locale_navigation": {
     "ce:cn": "0179d70c3863c4e1924708432ad4b1772e64e963805790d777a6b8ca41453fa5",

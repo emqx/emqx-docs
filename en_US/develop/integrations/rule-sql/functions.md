@@ -2105,7 +2105,7 @@ Return the value of the environment variable `Name` with the following constrain
 
 ### coalesce(Value1: any, Value2: any) -> any
 
-Returns `Value2` if `Value1` is null.
+Returns `Value1` if it is non-null, or `Value2` otherwise. To check more than two values, pass a single array to `coalesce(Values: array) -> any`. It returns the first non-null element, or null if the array is empty or contains only nulls. For example, use `coalesce([payload.value, payload.fallback, 0])`.
 This is useful in cases where you want to check if a data field is null and replace it with a default value.
 
 For example, `coalesce(payload.value, 0)` returns `payload.value` if it is not null, or `0` if it is null.

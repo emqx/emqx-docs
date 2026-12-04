@@ -32,6 +32,12 @@ class PilotTests(unittest.TestCase):
             self.assertEqual(directory["en"]["/"][0]["path"], "./")
             self.assertEqual(directory["en"]["/reference/"][0]["path"], "reference/")
             self.assertEqual(len(list((output / "en_US").rglob("*.md"))), 6)
+            self.assertEqual(len(list((output / "zh_CN").rglob("*.md"))), 6)
+            self.assertEqual([r["title"] for r in directory["nav"]["cn"]], ["快速开始", "开发者指南", "运维指南", "参考资料"])
+            chinese_task = (output / "zh_CN/get-started/publish-subscribe.md").read_text()
+            self.assertIn('mqttx sub -h 127.0.0.1 -p 1883', chinese_task)
+            self.assertIn('未收到消息时如何排查', chinese_task)
+            self.assertNotIn("<!-- include:", chinese_task)
             for page in (output / "en_US").rglob("*.md"):
                 text = page.read_text()
                 self.assertNotIn("<!-- include:", text)

@@ -58,7 +58,7 @@ These commands do not request session retention or retained publishing, so they 
 | --- | --- |
 | Connection fails | Use the same host and MQTT port as in Connect a Client. Check that the broker is running; see the [Quick Start checks](quick-start.md#if-the-message-does-not-arrive). |
 | One client disconnects when the other connects | Use different Client IDs: `docs-reader` for the subscriber and `docs-writer` for the publisher. Restart the subscriber and wait for subscription confirmation before publishing again. |
-| Subscription fails | Read the reported subscription error. If you enabled topic permissions after Quick Start, check that the subscriber can subscribe to `docs/test`; see [authorization](../guides/access-control/authz/authz.md). |
+| Subscription fails | Read the reported subscription error. If you enabled topic permissions after Quick Start, check that the subscriber can subscribe to `docs/test`; see [authorization](../develop/authorization/index.md). |
 | Connected, but no message | Keep Terminal 1 running, confirm the subscription succeeds, and publish again. Both commands must use the same host, port, and exact topic `docs/test`. Check for the payload you just sent. |
 
 For other failures, see the [client testing checks](../develop/clients/test-clients.md#if-the-message-does-not-arrive).

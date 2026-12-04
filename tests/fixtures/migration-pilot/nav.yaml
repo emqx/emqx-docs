@@ -1,12 +1,12 @@
 - title_en: Get Started
-  lang: en
+  title_cn: 快速开始
   path: ./
 - title_en: Develop
-  lang: en
+  title_cn: 开发者指南
   path: develop/
 - title_en: Operate
-  lang: en
+  title_cn: 运维指南
   path: operate/
 - title_en: Reference
-  lang: en
+  title_cn: 参考资料
   path: reference/

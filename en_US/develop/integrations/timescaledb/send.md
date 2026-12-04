@@ -12,7 +12,7 @@ Applies to EMQX Enterprise 6.3.1. The table creation, hypertable conversion, and
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -21,7 +21,7 @@ Applies to EMQX Enterprise 6.3.1. The table creation, hypertable conversion, and
 
 ## Prepare the Destination
 
-For a managed deployment, [prepare a Timescale service](../../data-integration/data-bridge-timescale.md#install-timescale-and-create-data-table) and use the connection information from its console. For a self-hosted deployment, install and start TimescaleDB before running the SQL below.
+For a managed deployment, create a service in the Tiger Data console. Save its password and copy the database name, host, port, and username from the service overview. Connect with `psql` using the service connection URI with `sslmode=require`, then run the SQL below. For a self-hosted deployment, install and start TimescaleDB before running the SQL.
 
 Connect a PostgreSQL client to the target database (`tsdb` in this example). As a database administrator, enable the installed extension if it is not already enabled, then create the table:
 
@@ -61,8 +61,8 @@ Expect `public` and `sensor_data` when using the default schema. Give the Connec
    | Username / Password | Your TimescaleDB user |
    | TLS | Match the service’s connection requirements |
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. This checks the connection; the later destination query checks the write.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -131,5 +131,3 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 The insertion template uses database `NOW()` for the row time. This is write time, not the original device sampling time. For a managed Timescale service, use its endpoint, port, credentials, and TLS requirements; a local `postgres` account is not a managed-service default.
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
-
-For the complete connector-specific options and alternative deployment instructions, see the [TimescaleDB configuration reference](../../data-integration/data-bridge-timescale.md).

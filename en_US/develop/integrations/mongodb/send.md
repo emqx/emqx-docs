@@ -176,13 +176,15 @@ Keep `docs-di-emqx` and `docs-di-lab` if continuing with [InfluxDB](../influxdb/
 
 ## Options and Behavior
 
-The template above stores the MQTT timestamp as a number and the JSON payload as a nested document. To store a BSON date and a JSON-encoded payload string instead, use `mongo_date(timestamp)` and `json_encode(payload)` deliberately; the resulting types differ. See [MongoDB payload and timestamp types](../../data-integration/data-bridge-mongodb.md#create-a-rule-with-mongodb-sink).
+The template above stores the MQTT timestamp as a number and the JSON payload as a nested document. To store a BSON date and a JSON string instead, use `mongo_date(timestamp) AS timestamp` and `json_encode(payload) AS payload` in the rule SQL. Keep the corresponding placeholders `${timestamp}` and `${payload}` unquoted in the Sink template so the values retain the types produced by the rule.
 
-Select the deployment mode, legacy protocol, SRV settings, and write mode to match your MongoDB topology. `safe` waits for a database acknowledgement; `unsafe` does not wait for that acknowledgement. Neither a connected Connector nor an unacknowledged write establishes that a document was stored. This standalone example does not test replica-set durability or failover.
+Select **MongoDB Mode** according to your deployment. Use `single` for a standalone server, `rs` for a replica set, or `sharded` for a sharded cluster. Enable **SRV Record** if you use DNS SRV for server discovery. **Use Legacy Protocol** defaults to `auto`, which selects a wire protocol based on the server version. Set **Auth Source** to the database where the user credentials are defined.
+
+Under **Advanced Settings**, configure Connect Timeout for establishing connections, Socket Timeout for socket operations, and Wait Queue Timeout for acquiring a pooled connection. **Max Overflow Workers** controls how many extra workers can be created when the pool is busy. Heartbeat Period and Minimum Heartbeat Period control the cadence of topology checks.
+
+In **Write Mode**, `safe` waits for a database acknowledgement, while `unsafe` returns without waiting for one. Verify the document in MongoDB to confirm delivery. This tutorial uses a standalone server.
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). A successful sample write does not establish a delivery guarantee for failures or restarts.
-
-For the complete connector-specific options and alternative deployment instructions, see the [MongoDB configuration reference](../../data-integration/data-bridge-mongodb.md).
 
 ## Next Steps
 

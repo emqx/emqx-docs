@@ -8,10 +8,14 @@ Select MQTT fields that match a BigQuery table, insert rows through a Sink, and 
 
 ## Before You Begin
 
-- Use an EMQX Enterprise 6.3 deployment and an account that can manage **Integration -> Connectors** and **Integration -> Rules**.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Prepare a Google Cloud project, dataset, table, and a service account authorized to write the table. Use a separate test destination and credentials with access to it.
 - Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
 - Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
+
+## Prepare BigQuery
+
+Complete the setup for one authentication method, then create the dataset and table.
 
 ### Create Service Account Key in GCP
 
@@ -52,7 +56,7 @@ In [Microsoft Entra ID](https://portal.azure.com/), register an application that
 
 **Note**
 
-The `scope` must exactly match the application's audience (aud). Otherwise, the token exchange with GCP STS will fail. See the [OAuth 2.0 client credentials flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow) in the Microsoft documentation for details.
+Request the scope for the target application. The resulting token’s `aud` claim must satisfy the audience configured for the GCP WIF provider. See the [OAuth 2.0 client credentials flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow) in the Microsoft documentation for details.
 
 When granting the Service Account access to the WIF pool, match the Subject to your provider's `google.subject` attribute mapping; when it maps `assertion.oid`, use the service principal's **Object ID**, not its Application ID. The Object ID is visible on the application's Overview page in the Azure portal under **Enterprise applications**.
 
@@ -164,21 +168,21 @@ Starting in EMQX 6.3.3, use **Enable TLS** in the Workload Identity Federation i
 
 7. In the **Name** field, enter a name for the Sink. The name should be a combination of upper/lower case letters and numbers.
 
-8. Select the `my_bigquery` just created from the **Connector** dropdown box. You can also create a new Connector by clicking the button next to the dropdown box. For the configuration parameters, see [Create a Connector](../../data-integration/bigquery.md#create-a-bigquery-connector).
+8. Select the `my_bigquery` just created from the **Connector** dropdown box. You can also create a new Connector by clicking the button next to the dropdown box. For the configuration parameters, see [Create a Connector](#create-a-bigquery-connector).
 
 9. Configure the following BigQuery resource parameters:
    - **Project ID** (optional): Enter the ID of the GCP project that contains the target dataset and table. If specified, this value overrides the project ID extracted from the selected connector's authentication configuration and applies only to this Sink. If left empty, EMQX uses the project ID obtained from the authentication configuration.
    - **Dataset** and **Table**: Enter the dataset and table names you created in [Create and Manage Datasets and Tables in GCP](#create-and-manage-datasets-and-tables-in-gcp), respectively.
 
-12. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](../delivery.md#fallback-actions) for more details.
+10. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](../delivery.md#fallback-actions) for more details.
 
-13. **Advanced settings (optional)**: Configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
+11. **Advanced settings (optional)**: Configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
 
-14. Before clicking **Create**, you can click **Test Connectivity** to test that the Connector can connect to the BigQuery server.
+12. If the Sink form provides **Test Connectivity**, use it to check the connection.
 
-15. Click the **Create** button to complete the Sink configuration and you will see the new Sink appear under the **Action Outputs** tab.
+13. Click the **Create** button to complete the Sink configuration and you will see the new Sink appear under the **Action Outputs** tab.
 
-16. Back on the **Create Rule** page, click **Create** to create the rule.
+14. Back on the **Create Rule** page, click **Create** to create the rule.
 
 ## Verify Delivery
 

@@ -21,9 +21,12 @@ class Page(HTMLParser):
  def handle_endtag(self,tag):
   if tag=='div' and self.depth:self.depth-=1
 
-pages={p:Page(p.read_text()) for p in (root/'en/emqx/v6.3').rglob('*.html')}
-if len(pages) != 6:
- raise ValueError(f"Expected 6 rendered fixture pages, found {len(pages)}")
+pages={}
+for locale in ('en', 'zh'):
+ locale_pages={p:Page(p.read_text()) for p in (root/locale/'emqx/v6.3').rglob('*.html')}
+ if len(locale_pages) != 6:
+  raise ValueError(f"Expected 6 rendered fixture pages for {locale}, found {len(locale_pages)}")
+ pages.update(locale_pages)
 checked=0
 for p,data in pages.items():
  for link in data.links:

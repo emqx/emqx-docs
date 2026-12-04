@@ -8,10 +8,14 @@ Map MQTT fields to a Snowflake table. Choose staged CSV uploads or the Snowpipe 
 
 ## Before You Begin
 
-- Use an EMQX Enterprise 6.3 deployment and an account that can manage **Integration -> Connectors** and **Integration -> Rules**.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Prepare a Snowflake account, an administrator to create dedicated ingestion resources, and an ingestion identity. Use a separate test destination and credentials with access to it.
 - Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
 - Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
+
+## Prepare Snowflake
+
+Choose an upload mode first, then prepare the driver and Snowflake resources required for that mode.
 
 ### Choose Upload Mode
 
@@ -452,7 +456,22 @@ Confirm `snowflake-001` in the payload. A staged file is an intermediate checkpo
 
 ## Advanced Settings
 
-Both aggregate and streaming action schemas default to a **Batch Size** of `100` records. For aggregated uploads, also review the file aggregation settings because they control when an upload is finalized. See [batching](../delivery.md#batching) and [buffer and expiry settings](../delivery.md#buffers-and-expiry).
+Both Snowflake Sinks use the following Action `resource_opts` defaults. Use the Sink’s **Advanced Settings** to adjust them.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `worker_pool_size` | `16` | Number of buffer workers. |
+| `request_ttl` | `45s` | Maximum lifetime of a buffered request. |
+| `health_check_interval` | `15s` | Interval between health checks. |
+| `health_check_interval_jitter` | `0ms` | Upper bound of the random delay added to the health check interval. |
+| `health_check_timeout` | `60s` | Health check deadline. |
+| `max_buffer_bytes` | `256MB` | Maximum buffered bytes per worker. |
+| `query_mode` | `async` | Use `sync` to wait for the action result or `async` to submit work asynchronously. |
+| `batch_size` | `100` | Maximum number of records in an action batch. Set to `1` to submit records individually. |
+| `batch_time` | `10ms` | Maximum time to wait for an action batch to fill. |
+| `inflight_window` | `100` | Maximum concurrent requests awaiting a response per buffer worker in asynchronous mode. |
+
+In aggregated mode, the file aggregation settings separately determine when EMQX finalizes a file for upload. The aggregated Connector also uses its own `resource_opts.health_check_timeout` for its ODBC health check. See [batching](../delivery.md#batching) and [buffer and expiry settings](../delivery.md#buffers-and-expiry).
 
 ## If the Record Does Not Arrive
 

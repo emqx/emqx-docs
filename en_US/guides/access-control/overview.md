@@ -1,24 +1,7 @@
 # Access Control
 
-This chapter will introduce how to configure the access control policies in EMQX, covering the following topics:
+Use the following guides to control how MQTT clients connect to EMQX and what they can do after connecting.
 
-- [Authentication](./authn/authn.md)
-
-  Authentication is the process of verifying the identity of a client. It is essential to most applications and can help protect our services from illegal client connections. EMQX supports several authentication mechanisms to better protect our clients, including:
-
-  - Username/password authentication
-  - JWT authentication
-  - Enhanced authentication of MQTT 5.0
-
-- [Authorization](./authz/authz.md)
-
-  In EMQX, authorization refers to the permission control over the publish/subscribe operation of the MQTT clients. This chapter will introduce how to use the built-in database, ACL file, or how to integrate with MySQL, PostgreSQL, MongoDB, or Redis to configure the authorization rules. 
-
-- [Banned Client](./blacklist.md)
-
-  EMQX provides a blacklisting/banning functionality. System admins can block certain clients from accessing EMQX via Dashboard or HTTP API with their client ID, user name, or IP address. 
-  
-  
-
-
-
+- [Client Authentication](../../develop/authentication/index.md) covers how EMQX verifies client identities.
+- [Client Authorization](../../develop/authorization/index.md) covers how EMQX controls which topics clients can publish to or subscribe to.
+- [Banned Clients](./blacklist.md) covers how to block clients by client ID, username, or IP address.

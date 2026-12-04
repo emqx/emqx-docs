@@ -155,7 +155,5 @@ Keep `docs-di-emqx` and `docs-di-lab` if continuing with another integration. Wh
 ## Next Steps
 
 - [Receive RabbitMQ messages in MQTT](receive.md), reusing the Connector and local lab.
-- [Index messages in Elasticsearch](../elasticsearch/send.md), then [store messages in Amazon S3](../s3/send.md).
 - [Configure message headers and properties](reference.md).
 - [Understand delivery and failure handling](../delivery.md).
-- [Choose another integration](../index.md).

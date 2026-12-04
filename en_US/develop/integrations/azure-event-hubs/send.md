@@ -8,12 +8,12 @@ Send MQTT payloads to an Event Hub through its Kafka endpoint, then consume the 
 
 ## Before You Begin
 
-- Use an EMQX Enterprise 6.3 deployment and an account that can manage **Integration -> Connectors** and **Integration -> Rules**.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Prepare an Event Hubs namespace with Kafka support, an Event Hub, and a connection string authorized to send. Use a separate test destination and credentials with access to it.
 - Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
 - Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
-### Set Up Azure Event Hub
+## Set Up Azure Event Hub
 
 To use Azure Event Hub data integration, a Namespace and Event Hub must be set up in the Azure account.  The following links to the official documentation provide details on how to do the setup.
 
@@ -81,7 +81,7 @@ Now, Azure Event Hubs should be listed in the connector list (**Integration** ->
 
 9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](../delivery.md#fallback-actions) for more details.
 
-10. **Advanced settings (optional)**:  Choose whether to use **sync** or **async** query mode as needed. For details, see [Features of Sink](../../data-integration/data-bridges.md#features-of-sink).
+10. **Advanced settings (optional)**:  Choose whether to use **sync** or **async** query mode as needed. For details, see [Synchronous and Asynchronous Requests](../delivery.md#synchronous-and-asynchronous-requests).
 
 11. Click the **Create** button to complete the Sink configuration. Back on the **Create Rule** page, you will see the new Sink appear under the **Action Outputs** tab.
 

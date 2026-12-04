@@ -19,7 +19,7 @@ One client can take both roles. Run this exchange with [MQTTX](../clients/test-c
 
 Configure the broker address and listener port, transport, Client ID, authentication credentials, and protocol version. TCP, TLS, and WebSocket connections need compatible listeners; a WebSocket client cannot use an ordinary TCP port.
 
-Use a stable Client ID when reconnecting to the same session and distinct IDs for concurrently running clients. Configure certificate validation for TLS and provide credentials accepted by the broker's [authentication chain](../../guides/access-control/authn/authn.md). Successful authentication does not automatically authorize every topic.
+Use a stable Client ID when reconnecting to the same session and distinct IDs for concurrently running clients. Configure certificate validation for TLS and provide credentials accepted by the broker's [authentication chain](../authentication/index.md). Successful authentication does not automatically authorize every topic.
 
 Keep Alive lets the broker detect an inactive connection. When Keep Alive is nonzero, the client must send a `PINGREQ` if it sends no other MQTT control packets within that interval. See [Keep Alive details](../../get-started/mqtt-advanced.md#keep-alive).
 

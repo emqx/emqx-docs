@@ -10,7 +10,7 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -19,7 +19,7 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Prepare the Destination
 
-Use a Tablestore instance and a **TimeSeries** table named `timeseries_demo_with_data`. Obtain its endpoint, instance name, and access credentials with the permissions needed to write and query. This connector path supports the TimeSeries model. Create the table using [the Tablestore setup instructions](../../data-integration/tablestore.md#create-a-time-series-table).
+In the Tablestore console, create a TimeSeries model instance. In **Instance Management**, open its **Instance Details**, open **Time Series Tables**, click **Create Time Series Table**, and create `timeseries_demo_with_data`. Obtain the instance endpoint and name, and use credentials with permission to write and query. You can add a series manually under **Query Data**, or let Tablestore create the series on the first write.
 
 <a id="2-create-the-connector"></a>
 
@@ -36,8 +36,8 @@ Use a Tablestore instance and a **TimeSeries** table named `timeseries_demo_with
    | Access Key ID / Access Key Secret | Credentials permitted to access the target table |
    | Storage Model Type | `TimeSeries` |
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. This checks the connection; the later destination query checks the write.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
 Tablestore endpoints use HTTPS by default. Starting in EMQX 6.3.3, use **Enable TLS** to customize TLS settings when needed. Server certificate verification is enabled by default. Supply the issuing CA if your endpoint uses a private CA. See [TLS for External Resource Access](../../../guides/network/overview.md#tls-for-external-resource-access).
 
@@ -92,8 +92,8 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 
 ## Options and Behavior
 
-Tablestore timestamps are integer microseconds; the example selects `NOW` in the action to avoid inserting an old fixed date. Fields are floating point unless **Is Int** is enabled; string/binary behavior is controlled by **Is Binary**. Variable names in the action must be selected by the rule. Configure the metadata update model to match whether series metadata should be updated; see [Tablestore action parameters](../../data-integration/tablestore.md#create-a-rule-with-tablestore-sink).
+**Table Name**, **Measurement**, and the field **Column** can use placeholders. Make sure the rule selects every value referenced by the action. A field value can be a variable, boolean, number, or binary value. Numerical fields default to floating point. Enable **Is Int** to write an integer and **Is Binary** to store binary content instead of a string. In a configuration file, these flags can also use placeholders.
+
+**Timestamp** accepts an integer in microseconds, a placeholder resolving to such an integer, or `NOW` to use the current time. Under **Meta Update Model**, `MUM_IGNORE` skips metadata updates. `MUM_NORMAL` creates missing metadata and can overwrite conflicting metadata.
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
-
-For the complete connector-specific options and alternative deployment instructions, see the [Tablestore configuration reference](../../data-integration/tablestore.md).

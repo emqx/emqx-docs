@@ -299,7 +299,7 @@ Suppose you get messages from a device on the topic `my/sparkplug/topic` and wan
 
 You can simulate an MQTT client using the MQTTX client tool to publish the Sparkplug B message to the topic `my/sparkplug/topic`. Then, you can verify that the message is transformed and forwarded to the topic `interesting_counters/counter1_run_updates` as a JSON-formatted message:
 
-1. Open the MQTTX client desktop and connect to the EMQX broker. For detailed information on working with the MQTTX, refer to the [MQTTX Client](../../../get-started/messaging/publish-and-subscribe.md).
+1. Open the MQTTX client desktop and connect to the EMQX broker. For detailed information on working with the MQTTX, refer to the [MQTTX Client](../../clients/test-clients.md#test-with-mqttx-desktop).
 
 2. Create a new subscription and subscribe to the topic `interesting_counters/counter1_run_updates`.
 

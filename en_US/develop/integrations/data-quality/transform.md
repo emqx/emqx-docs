@@ -46,6 +46,8 @@ Click **Preview**. In the incoming-message context, set **Topic** to `emqx/trans
 {"id":"transform-001","temp":23}
 ```
 
+If an expression uses publisher metadata, also set the username or client ID in the preview context.
+
 Click **Execute Transformation**. Check that the output payload contains:
 
 ```json

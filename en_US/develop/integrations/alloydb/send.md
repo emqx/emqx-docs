@@ -10,7 +10,7 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -18,6 +18,8 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 <a id="1-prepare-the-destination"></a>
 
 ## Prepare the Destination
+
+For a new deployment, follow the [Google Cloud AlloyDB quickstart](https://cloud.google.com/alloydb/docs/quickstart/create-and-connect) to provision an instance and connect from a network that can reach it. Create the database account during provisioning or later through the Google Cloud console, the `gcloud` CLI, or SQL.
 
 Use a running AlloyDB deployment. Create the database `emqx_data` and a SQL user `emqx_user` with access to it. Use a database administrator to create the table below; the connector account needs permission to write the table. Connect a PostgreSQL-compatible SQL client to `emqx_data`.
 
@@ -49,8 +51,10 @@ CREATE TABLE t_mqtt_msg (
    | Username / Password | `emqx_user` and its password |
    | TLS | Match the service encryption and CA requirements |
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. This checks the connection; the later destination query checks the write.
+   Start the connector name with a letter or number. It can contain letters, numbers, hyphens, and underscores. If you enable TLS, follow [Configure Outbound TLS](../manage-connectors.md#configure-outbound-tls) to configure certificate verification. Use **Advanced Settings** to adjust connection pool size, idle timeout, and request timeout as needed.
+
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -120,6 +124,8 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
 
+If you adapt the SQL template to update or delete rows, grant the application account the corresponding privileges.
+
 ### Record Client Events
 
 This optional variant uses a separate rule and Sink. Create its event table in the same database, then reuse the Connector:
@@ -159,5 +165,3 @@ SELECT * FROM emqx_client_events WHERE clientid = 'docs-alloydb-001';
 ```
 
 You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; the older underscore aliases remain supported for compatibility.
-
-For the complete connector-specific options and alternative deployment instructions, see the [AlloyDB configuration reference](../../data-integration/alloydb.md).

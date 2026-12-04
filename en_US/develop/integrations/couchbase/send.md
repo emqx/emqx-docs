@@ -10,7 +10,7 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -19,7 +19,15 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Prepare the Destination
 
-Use a running Couchbase cluster. Create a bucket named `emqx_data`, using its `_default` scope and `_default` collection. Create a primary index in the Query workbench so the verification query can find the document:
+If you do not already have a test cluster and EMQX runs on the local host, start a disposable Couchbase Server container. The Web Console and Query Service ports in this command are bound to localhost.
+
+```bash
+docker run -d --name docs-couchbase -p 127.0.0.1:8091:8091 -p 127.0.0.1:8093:8093 couchbase/server:enterprise-7.2.0
+```
+
+Open `http://localhost:8091` in a browser. Select **Setup New Cluster**, enter the cluster name and administrator credentials, accept the terms, and select **Finish with Defaults**. Verify that the Data, Query, and Index services are enabled. If EMQX runs in another container, use a shared network and the Query Service address reachable from EMQX.
+
+In the Couchbase Web Console, open **Buckets** → **Add Bucket** and create `emqx_data`. Use its `_default` scope and `_default` collection. Create a primary index in the Query workbench so the verification query can find the document:
 
 ```sql
 CREATE PRIMARY INDEX ON default:emqx_data._default._default;
@@ -37,11 +45,11 @@ Use credentials allowed to write and query this collection. The bucket name must
 
    | Field | Value for this task |
    | --- | --- |
-   | Server Host | Your Couchbase server host |
+   | Server Host | Couchbase Query Service address, for example `127.0.0.1:8093` in the local test |
    | Username / Password | Credentials with access to the target bucket |
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. This checks the connection; the later destination query checks the write.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -104,4 +112,16 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
 
-For the complete connector-specific options and alternative deployment instructions, see the [Couchbase configuration reference](../../data-integration/data-bridge-couchbase.md).
+### Tune Connector Settings
+
+Use the Connector’s **Advanced Settings** to tune these parameters for your workload.
+
+| Setting | What it controls |
+| --- | --- |
+| **HTTP Pipelining** | The number of requests a connection can send without waiting for responses. Set it to `1` to wait for each response before sending another request. |
+| **Connection Pool Size** | The number of connections per EMQX node. See [Size a Connection Pool](../manage-connectors.md#size-a-connection-pool). |
+| **Connect Timeout** | How long to wait when establishing a connection to Couchbase. |
+| **Start Timeout** | How long to wait for the resource to become healthy when creating the Connector. |
+| **Health Check Interval** | How often EMQX checks the connection. |
+
+For encrypted connections, use the TLS-enabled Query Service endpoint provided by your Couchbase deployment. See [Configure Outbound TLS](../manage-connectors.md#configure-outbound-tls).

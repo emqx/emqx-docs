@@ -48,6 +48,8 @@ Open **Smart Data Hub -> Schema Validation -> Create** and set:
 | Output Logs | Enabled |
 | Logs Level | `warning` |
 
+You can add an optional **Note** to identify the validator in the Dashboard.
+
 Create the validator and confirm it is enabled. A validator can match several topics or topic filters. Within one validator, **All Pass** requires every check to pass; **Any Pass** stops and succeeds when a check passes. Checks may use JSON Schema, Avro, Protobuf, or rule-engine SQL.
 
 <a id="3-verify-accepted-and-rejected-data"></a>
@@ -88,7 +90,7 @@ Publish authorization runs first, then matching validators check the input. A su
 
 For MQTT 5.0, a rejected QoS 1 publication can report reason code 131 (`Implementation Specific Error`) in PUBACK; QoS 2 uses PUBREC. QoS 0 has no publication acknowledgment. Check subscriber delivery and validation logs instead of treating a successful client send as validation success.
 
-Failure logging is configurable and defaults to level `warning`. The `$events/schema_validation/failed` rule event can send failure information to another topic or external system. Avoid routing a failure message back into the same validation path unintentionally.
+Set the failure log level to `warning` for this example. In configuration files and API requests, specify the validation strategy explicitly. If you omit `log_failure.level`, the configuration schema defaults to `info`. Set it to `none` to disable failure logging. The `$events/schema_validation/failed` rule event can send failure information to another topic or external system. Avoid routing a failure message back into the same validation path unintentionally.
 
 ## Diagnose and Monitor
 

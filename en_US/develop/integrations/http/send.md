@@ -8,7 +8,7 @@ Create a rule that posts MQTT payloads to an HTTP service. Verify delivery by fi
 
 **Tested environment:** EMQX Enterprise 6.3.1, MQTTX CLI 1.13.0, and Python 3.13.7 on a macOS ARM64 Docker host. The Connector, Sink, and rule were created in Dashboard, and two distinct messages were received at the HTTP endpoint.
 
-For simple message/event forwarding without custom rule SQL, use the [Webhook workflow](../../data-integration/webhook.md).
+For simple message/event forwarding without custom rule SQL, use the [Webhook workflow](webhook.md).
 
 ## Before You Begin
 
@@ -153,6 +153,40 @@ Starting in EMQX 6.3.3, HTTP 502 and 504 responses and temporary DNS resolution 
 | HTTP 401/403 from a real service | Required headers/token scopes and whether the target accepts the configured authentication method. |
 | Duplicate requests or timeout | Check target latency, request TTL, and retry behavior. Use an application event ID if the target must deduplicate. |
 
+## Build Requests from Rule Results
+
+Set the scheme, host, and port in the Connector URL. For each rule result, EMQX renders placeholders in the URL path and joins the Connector's path with the Sink's **URL Path**. It also renders header names and values and the Sink's **Body**. An action header overrides a Connector header with the same name.
+
+For example, to forward messages to a service that routes requests by client ID, select the template fields in the rule:
+
+```sql
+SELECT clientid, qos, timestamp,
+       json_encode(clientid) AS clientid_json,
+       json_encode(topic) AS topic_json,
+       json_encode(payload) AS payload_json
+FROM "t/#"
+```
+
+Use these settings for that service:
+
+| Sink field | Example |
+| --- | --- |
+| URL Path | `/devices/${clientid}/messages` |
+| Headers | `content-type: application/json` and `x-mqtt-client: ${clientid}` |
+| Body | The JSON template below |
+
+```json
+{
+  "topic": ${topic_json},
+  "payload": ${payload_json},
+  "clientid": ${clientid_json},
+  "qos": ${qos},
+  "timestamp": ${timestamp}
+}
+```
+
+This example includes the MQTT payload as a JSON string. Use a client ID that is safe in a URL path. The rule pre-encodes string values for the JSON body. Keep the fixed path and body from the earlier example when testing with its local receiver.
+
 ## Secure Requests with OAuth2
 
 HTTP Connectors support OAuth2 Client Credentials from EMQX 6.0.4. EMQX obtains and refreshes a token, then adds `Authorization: Bearer <access_token>` to target requests.
@@ -167,11 +201,26 @@ In the Connector, turn on **OAuth2 Client Credentials**:
 | Token Request Timeout | Token-request timeout; documented default is 5 seconds. |
 | Enable TLS | TLS configuration for the token endpoint, separate from the target HTTP server's TLS configuration. |
 
-The token endpoint must accept `grant_type=client_credentials`, `client_id`, `client_secret`, and optional `scope` as form fields. It must return HTTP `200` with JSON containing `access_token`; if included, `token_type` must be `Bearer` and `expires_in` must be a positive integer. Client authentication using an HTTP Basic header at the token endpoint is not supported by this flow.
+EMQX sends an HTTP `POST` to the token endpoint with the `application/x-www-form-urlencoded` content type. The endpoint must accept `grant_type=client_credentials`, `client_id`, `client_secret`, and optional `scope` as form fields. It must return HTTP `200` with JSON containing `access_token`; if included, `token_type` must be `Bearer` and `expires_in` must be a positive integer. Client authentication using an HTTP Basic header at the token endpoint is not supported by this flow.
 
 Do not add an `Authorization` header to the Connector or Sink when OAuth2 is enabled: it conflicts with EMQX's generated header. Failure to obtain a token makes the Connector health check report `disconnected`.
 
-For configuration-file deployments, the `oauth2` block belongs inside the HTTP Connector alongside `url`, `headers`, and `ssl`. See the [HTTP Connector configuration example](../../data-integration/data-bridge-webhook.md#configure-oauth2-client-credentials) for the full block and TLS settings.
+For configuration-file deployments, add the following `oauth2` block inside the HTTP Connector, alongside `url`, `headers`, and `ssl`. Replace the token URL and client credentials with the values issued for your deployment. The nested `ssl` block applies to the token endpoint.
+
+```hocon
+oauth2 {
+    enable = true
+    grant_type = client_credentials
+    token_endpoint = "https://auth.example.com/oauth/token"
+    client_id = "emqx-client"
+    client_secret = "emqx-client-secret"
+    scope = "messages.write"
+    timeout = 5s
+    ssl {
+        enable = true
+    }
+}
+```
 
 ## Clean Up
 
@@ -206,4 +255,4 @@ You can also remove the `http_receiver.py` file you created for this tutorial wh
 - [Choose another integration](../index.md).
 - [Filter and transform rule output](../rules/create.md).
 - [Understand retries, buffering, and fallback actions](../delivery.md).
-- [Forward events with Webhooks](../../data-integration/webhook.md).
+- [Forward events with Webhooks](webhook.md).

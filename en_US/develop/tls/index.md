@@ -32,7 +32,7 @@ CRL and OCSP listener options do not apply to WSS or QUIC listeners.
 
 ## Outbound TLS
 
-Open the authentication backend or data integration connector, enable TLS, and configure the following settings. Configuration paths vary by backend or connector. Follow the complete example in the corresponding [authentication](../authentication/index.md) or [data integration](../data-integration/data-bridges.md) guide.
+Open the authentication backend or data integration connector, enable TLS, and configure the following settings. Configuration paths vary by backend or connector. Follow the complete example in the corresponding [authentication](../authentication/index.md) or [data integration](../integrations/index.md) guide.
 
 | Setting | What to Provide |
 | --- | --- |

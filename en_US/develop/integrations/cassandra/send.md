@@ -10,7 +10,8 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- The Cassandra connector supports Cassandra 3.x. Cassandra 4.x is unsupported.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -18,6 +19,15 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 <a id="1-prepare-the-destination"></a>
 
 ## Prepare the Destination
+
+If you already have a Cassandra 3.x instance, connect to it directly. For EMQX running on the same host, you can start a disposable Cassandra instance in Docker with its port bound to localhost.
+
+```bash
+docker run -d --name cassa --rm -p 127.0.0.1:9042:9042 cassandra:3.11.14
+docker exec -it cassa cqlsh
+```
+
+If Cassandra is still starting, wait and retry `cqlsh`. If EMQX runs in a separate container, use a shared container network and a Cassandra address reachable from EMQX.
 
 Use a running Cassandra service and open `cqlsh` against it. Create the following test keyspace and table. The single-replica `SimpleStrategy` keyspace is for this example; select a topology-aware replication policy for production.
 
@@ -41,10 +51,10 @@ CREATE TABLE mqtt.mqtt_msg (
    | --- | --- |
    | Servers | Cassandra node addresses; local example `127.0.0.1:9042` |
    | Keyspace | `mqtt` |
-   | Authentication / TLS | Match your Cassandra deployment |
+   | Authentication / TLS | Match your Cassandra deployment. See [Configure Outbound TLS](../manage-connectors.md#configure-outbound-tls). |
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. This checks the connection; the later destination query checks the write.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -105,6 +115,6 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 
 ## Options and Behavior
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+Choose a [synchronous or asynchronous query mode](../delivery.md#synchronous-and-asynchronous-requests) for your workload. Use [fallback actions](../delivery.md#fallback-actions) to handle a failed write.
 
-For the complete connector-specific options and alternative deployment instructions, see the [Cassandra configuration reference](../../data-integration/data-bridge-cassa.md).
+For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.

@@ -12,7 +12,7 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -23,7 +23,9 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 Use a QuasarDB deployment and install/register its ODBC driver and C API library in the EMQX runtime on every node. The driver's CPU architecture and shared-library dependencies must match that runtime; an ARM64 database server does not make an x86 ODBC driver usable inside an ARM64 EMQX container. Define the `qdb` DSN in `odbc.ini`, pointing to the registered driver. Supply the cluster IP address and credentials/public key required by your deployment. The documented connector URI uses an **IP address**, for example `qdb://127.0.0.1:2836`, rather than a hostname.
 
-Follow [QuasarDB ODBC setup](../../data-integration/quasardb.md#install-and-configure-the-odbc-driver), using a persistent installation path readable by the EMQX process. In the QuasarDB shell, create:
+On every EMQX node, install the QuasarDB C API library and the matching ODBC driver for the runtime architecture. Extract the driver to a persistent directory readable by EMQX. Register it under `[qdb_odbc_driver]` in `odbcinst.ini` and point `Driver` and `Setup` to the extracted `libqdb_odbc_driver.so`. In `odbc.ini`, add a DSN section such as `[qdb]` with `Driver = qdb_odbc_driver`. Enter `qdb` in the Connector’s **ODBC Data Source Name**. For installation packages and platform instructions, see the [QuasarDB ODBC documentation](https://doc.quasar.ai/master/user-guide/integration/odbc.html).
+
+In the QuasarDB shell, create the test table.
 
 ```sql
 CREATE TABLE temp_hum (temp DOUBLE, hum DOUBLE);
@@ -44,8 +46,8 @@ CREATE TABLE temp_hum (temp DOUBLE, hum DOUBLE);
    | Username / Password | User name and secret key, if configured |
    | Cluster Public Key | The cluster public key, if configured |
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. This checks the connection; the later destination query checks the write.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -107,6 +109,8 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 
 For **EMQX 6.3.1**, the action validates the `INSERT INTO ... VALUES (...)` structure and escapes values according to their SQL context. Numeric placeholders remain unquoted; text is quoted automatically, or can be explicitly single-quoted to force text. NUL values are unsupported by the QuasarDB query API. Do not infer SQL preparation behavior from another database connector. This Sink supports INSERT templates; UPDATE and DELETE templates are not supported. **Health Check Table** uses `SHOW TABLE temp_hum` to probe table existence; a healthy probe does not prove that a message was inserted.
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+The connector defaults to a connection pool of `8`, a connection timeout of `5s`, and a startup timeout of `5s`. The connector and Sink both default to a health check interval of `15s` and a health check timeout of `60s`. The Sink's health check jitter defaults to `0ms`.
 
-For the complete connector-specific options and alternative deployment instructions, see the [QuasarDB configuration reference](../../data-integration/quasardb.md).
+The Sink defaults to `16` buffer workers, up to `256MB` of buffered data per worker, and a request TTL of `45s`. It uses asynchronous requests by default, with up to `100` requests in flight. The default batch size is `100` records and the default batch time is `100ms`. Set **Batch Size** to `1` to send records individually.
+
+For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.

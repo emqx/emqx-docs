@@ -8,10 +8,14 @@ Write MQTT messages to the `my_stream` Kinesis data stream and read a record bac
 
 ## Before You Begin
 
-- Use an EMQX Enterprise 6.3 deployment and an account that can manage **Integration -> Connectors** and **Integration -> Rules**.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Prepare a Kinesis stream in the required AWS region, or a LocalStack test instance. Use a separate test destination and credentials with access to it.
 - Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
 - Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
+
+## Prepare Amazon Kinesis
+
+Create a stream in AWS or run a local emulator, then choose the credential method for your deployment.
 
 ### Create Stream in Amazon Kinesis Data Streams
 
@@ -137,6 +141,19 @@ To use static credentials, enter both the **AWS Access Key ID** and **AWS Secret
 ## Advanced Settings
 
 In EMQX 6.3.3, the Sink accepts a **Batch Size** from `1` to `500` records and defaults to `100`. The default **Batch Time** is `100ms`. See [batching](../delivery.md#batching) and [buffer and expiry settings](../delivery.md#buffers-and-expiry).
+
+`resource_opts` contains these settings. Health-check interval and timeout apply separately to the Connector and the Sink.
+
+| Applies to | Setting | Default | Description |
+| --- | --- | --- | --- |
+| Connector and Sink | `health_check_interval` | `15s` | Base interval between health checks. |
+| Connector and Sink | `health_check_timeout` | `60s` | Maximum wait for one health check. |
+| Sink | `health_check_interval_jitter` | `15s` | Adds a random delay to spread out health checks. |
+| Sink | `worker_pool_size` | `16` | Number of buffer workers. |
+| Sink | `request_ttl` | `45s` | Maximum lifetime of a buffered request. |
+| Sink | `max_buffer_bytes` | `256MB` | Buffer capacity per worker. |
+| Sink | `query_mode` | `async` | Use `sync` or `async` requests. |
+| Sink | `inflight_window` | `100` | Maximum concurrent requests awaiting results in asynchronous mode. |
 
 ## If the Record Does Not Arrive
 

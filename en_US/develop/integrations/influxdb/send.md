@@ -144,13 +144,31 @@ Keep `docs-di-emqx` and `docs-di-lab` if continuing with [ClickHouse](../clickho
 
 ## Options and Behavior
 
-This tutorial uses **v2**. InfluxDB v1 instead uses a database and optional username/password; v3 uses a database and token. Do not mix their credential fields. Use the version table in the [connector reference](../../data-integration/data-bridge-influxdb.md#create-a-connector) for other versions. Signed integers use the `i` suffix; unsigned integers use `u`.
+### Connector Settings by InfluxDB Version
 
-The alternative JSON editor supports CSV field imports, up to **2048 rows** per file. The Remarks column is not imported. See [Batch field settings](../../data-integration/data-bridge-influxdb.md#batch-setting).
+The example uses v2. Select the version that matches your deployment and configure the corresponding fields.
+
+| Version | Destination | Authentication |
+| --- | --- | --- |
+| v1 | **Database Name** | Optional **Username** and **Password** |
+| v2 | **Organization** and **Bucket** | **Token** with write access to the bucket |
+| v3 | **Database Name** | **Token** with write access to the database |
+
+For InfluxDB Cloud endpoints that use HTTPS on port 443, specify the port in **Server Host** and enable TLS.
+
+### Import Sink Fields from CSV
+
+In the JSON editor, use **Batch Setting** in the **Fields** table to import field mappings.
+
+1. Download the CSV template from **Import Batch Setting**.
+2. Fill in the `Field` and `Value` columns. Both accept constants or placeholders such as `${payload.temp}`. To write a signed integer, use a value such as `${payload.precip}i`. Use `u` for unsigned integers. Each CSV file can contain up to 2048 data rows. The optional `Remarks` column is for notes and is skipped on import.
+3. Upload the completed file and click **Import**. Review and adjust the imported mappings in the **Fields** table.
+
+### Delivery Behavior
+
+In the Sink’s **Advanced Settings**, use **Batch Size** and **Batch Time** to control when EMQX sends buffered records. In 6.3.3, the defaults are `100` records and `100ms`. Set **Batch Size** to `1` to send records individually. The default **Request TTL** is `45s`. In asynchronous mode, **Inflight Window** limits requests awaiting a response and defaults to `100`.
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). A successful sample write does not establish a delivery guarantee for failures or restarts.
-
-For the complete connector-specific options and alternative deployment instructions, see the [InfluxDB configuration reference](../../data-integration/data-bridge-influxdb.md).
 
 ## Next Steps
 

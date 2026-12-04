@@ -28,7 +28,12 @@ class MigrationCompatibilityTests(unittest.TestCase):
         for name in ("get-started/getting-started", "get-started/messaging/publish-and-subscribe", "get-started/mqtt-basics"):
             self.assertTrue((REPO / "en_US" / (name + ".md")).is_file())
             self.assertIn(name, entries)
-        self.assertIn("## EMQX Overview", (REPO / "en_US/index.md").read_text())
+        entry = next(item for item in tree["/"] if isinstance(item, dict)
+                     and item.get("path") == "get-started/getting-started")
+        self.assertEqual(entry["lang"], "ja")
+        for locale, heading in (("en_US", "EMQX Overview and Use Cases"),
+                                ("zh_CN", "EMQX 概览和使用场景")):
+            self.assertNotIn("::: details " + heading, (REPO / locale / "index.md").read_text())
 
 
 if __name__ == "__main__":

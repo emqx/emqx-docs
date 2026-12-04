@@ -73,7 +73,8 @@ class AccessControlTests(unittest.TestCase):
     def test_navigation_uses_reader_topics(self):
         tree = yaml.safe_load((REPO / "dir.yaml").read_text())
         def groups(key):
-            return {x.get("title_en"): x for x in tree[key] if isinstance(x, dict)}
+            return {x.get("title_en"): x for x in tree[key]
+                    if isinstance(x, dict) and x.get("lang", "en") == "en"}
         start, develop = groups("/"), groups("/develop/")
         self.assertEqual(start["Secure Your Clients"]["children"], [
             "get-started/password-authentication", "get-started/topic-permissions",

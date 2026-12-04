@@ -20,7 +20,7 @@ Choose a new output directory outside the checkout. The generator refuses existi
 python3 .github/scripts/prepare_migration_pilot.py --output /tmp/emqx-migration-pilot-output
 ```
 
-The output contains generated `en_US`, `directory.json`, and an include dependency manifest. Pilot directory-entry links are normalized to trailing-slash paths in generated navigation so they match VitePress routing and pagination. Production navigation generation is not normalized by this PR. Copy `en_US` into an isolated formal frontend checkout under `docs/en/emqx/v6.3/`, and copy `directory.json` into `docs/.vitepress/config/`. Build with `DOCS_TYPE=emqx VERSION=v6.3` and the frontend's Node.js and pnpm versions. Do not overwrite an unrelated local preview.
+The output contains generated `en_US`, `zh_CN`, `directory.json`, and an include dependency manifest. Pilot directory-entry links use trailing slashes to match VitePress routing and pagination. In an isolated frontend checkout, copy `en_US` to `docs/en/emqx/v6.3/`, `zh_CN` to `docs/zh/emqx/v6.3/`, and `directory.json` to `docs/.vitepress/config/`. Build with `DOCS_TYPE=emqx VERSION=v6.3` and the frontend's Node.js and pnpm versions.
 
 ## Validate the Formal Frontend
 
@@ -30,6 +30,6 @@ Check workspace selection, page titles, the MQTTX CLI section, the shared sectio
 python3 .github/scripts/check_migration_pilot_html.py --dist /path/to/frontend/docs/.vitepress/dist
 ```
 
-This check expects the six-page v6.3 fixture, validates content links, images, and fragment IDs, and fails on missing destinations. It does not replace a full-site link checker or browser navigation testing.
+This check expects six v6.3 fixture pages per locale. It validates content links, images, and fragment IDs and fails on missing destinations.
 
-The current pilot does not implement old-URL redirects or EN/ZH/JA correspondence. Do not enable new production navigation until those policies and tests are ready. Chinese and Japanese product content is unchanged.
+The pilot's English and Chinese pages are available only in the isolated fixture. Test production navigation and legacy URLs against the full documentation build.

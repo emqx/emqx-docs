@@ -78,13 +78,46 @@ From EMQX 5.9.0, an action can define fallback actions for failures such as deli
 | --- | --- |
 | All configured fallbacks are triggered concurrently | They are not an ordered failover list that stops after the first success. |
 | Fallback execution is asynchronous | Its configured primary request mode does not make fallback processing synchronous. |
-| Fallbacks also use buffering and expiry | A secondary target can fail; adding a fallback is not a no-loss guarantee. |
+| Fallbacks also use buffering and expiry | Retryable failures follow the fallback action's retry behavior, subject to its request TTL and buffer capacity. Verify delivery at the fallback destination. |
 | A fallback does not recursively trigger its own fallbacks | Design and monitor the complete recovery path explicitly. |
 | Fallback processing does not alter the original rule/primary action's metrics | Monitor the fallback separately. |
 
 For example, an HTTP Sink can reference a second Sink and a republish action. A primary failure triggers both. If that referenced Sink then fails as a fallback, its own fallback list is not followed. If the same Sink is invoked as a primary action by a different rule, its own fallback list can apply.
 
-See the [fallback configuration example](../data-integration/data-bridges.md#fallback-actions) for the `kind = reference` and `kind = republish` configuration forms. Configure observability and downstream duplicate handling before enabling a fallback on production traffic.
+### Define a Fallback Action
+
+In this configuration excerpt, `kind = reference` invokes an existing MQTT action and `kind = republish` republishes rule output to a topic. Add `fallback_actions` to existing action definitions and make sure all referenced actions exist.
+
+```hcl
+actions {
+  http {
+    my_http {
+      fallback_actions = [
+        {kind = reference, type = mqtt, name = fallback},
+        {
+          kind = republish,
+          args = {
+            topic = "fallback/republish/topic"
+            qos = 1
+            payload = "${payload}"
+          }
+        }
+      ]
+      # other configs omitted
+    }
+  }
+  mqtt {
+    fallback {
+      fallback_actions = [
+        {kind = reference, type = mqtt, name = another_fallback}
+      ]
+      # other configs omitted
+    }
+  }
+}
+```
+
+Configure observability and downstream duplicate handling before enabling a fallback on production traffic.
 
 ## Metrics and Health
 

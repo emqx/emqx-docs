@@ -149,7 +149,7 @@ On the Cluster Overview page in the EMQX Dashboard, you can check metrics such a
 
 ## Next Steps
 
-So far, you have completed the installation, startup, and access test of EMQX, you can continue to try out more advanced capabilities of EMQX, such as [authentication and authorization](../guides/access-control/authn/authn.md) and integration with [Rule Engine](../develop/data-integration/rules.md).
+So far, you have completed the installation, startup, and access test of EMQX, you can continue to try out more advanced capabilities of EMQX, such as [authentication and authorization](../guides/access-control/authn/authn.md) and integration with [Rule Engine](../develop/integrations/rule-engine.md).
 
 ## Frequently Asked Questions
 

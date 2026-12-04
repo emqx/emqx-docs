@@ -8,12 +8,12 @@ Forward MQTT messages from EMQX in Security Zone I–II through Nari SysKeeper t
 
 ## Before You Begin
 
-- Use an EMQX Enterprise 6.3 deployment and an account that can manage **Integration -> Connectors** and **Integration -> Rules**.
-- Prepare two EMQX deployments and a configured Nari SysKeeper network path between the security zones. Use a separate test destination and credentials with access to it.
+- Two existing EMQX Enterprise deployments and Dashboard access to manage Connectors and rules on each deployment.
+- A configured Nari SysKeeper network path between the security zones. Use a separate test destination and credentials with access to it.
 - Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
 - Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
-### Start a Nari SysKeeper Proxy in Security Zone III
+## Start a Nari SysKeeper Proxy in Security Zone III
 
 To deliver MQTT messages through Nari SysKeeper, you need to enable a data proxy in Zone III to receive connections from the SysKeeper Forwarder in Zone I-II.
 
@@ -110,3 +110,5 @@ Disable the test rule first, then remove its Action and any connector used only 
 ## Delivery and Failure Behavior
 
 Review [delivery, buffering, retries, and fallback actions](../delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.
+
+If the receiving proxy is unavailable, pending requests can remain in the action buffer. The default buffer mode is `memory_only`. With `volatile_offload`, EMQX can temporarily offload buffered requests to disk. Pending data in either mode is lost when the action or node restarts.

@@ -10,7 +10,7 @@ Publish MQTT messages from `/devices/+/events` to `my-iot-core`, then read the m
 
 - In Google Cloud, create a Pub/Sub topic named `my-iot-core` in your test project. The publishing identity must be able to publish to it; the consuming identity must be able to inspect the topic and create/consume the subscription used by EMQX.
 - Choose [Service Account JSON, Workload Identity Federation, or an attached service account](reference.md#authentication). Configure IAM for the target resources and allow outbound HTTPS from each EMQX node.
-- Use EMQX Enterprise 6.3 and a Dashboard account that can manage integrations. Install [MQTTX CLI](https://mqttx.app/cli). The local test commands assume the MQTT listener is `127.0.0.1:1883`; change the host, TLS, and credentials for your deployment.
+- Use an existing EMQX Enterprise deployment and a Dashboard account that can manage integrations. Install [MQTTX CLI](https://mqttx.app/cli). The local test commands assume the MQTT listener is `127.0.0.1:1883`; change the host, TLS, and credentials for your deployment.
 
 <a id="1-create-the-verification-subscription"></a>
 

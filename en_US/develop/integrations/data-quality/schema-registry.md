@@ -15,6 +15,8 @@ Schema Registry manages schema definitions used to encode, decode, and validate 
 | JSON Schema | Validates JSON data; it is not an encoding format. | [Filter a rule with JSON Schema](json-schema.md) |
 | External HTTP | Calls a custom service for encoding or decoding. | [Use an HTTP codec](external-http-schema.md) |
 
+Use the schema name when calling a codec or check from a rule, selecting a validator schema, or configuring a message transformation.
+
 Create these definitions under **Smart Data Hub -> Schema Registry -> Internal**. Protobuf can be entered as one schema or uploaded as a bundle; the [Protobuf task](protobuf.md) explains the entry-file requirement.
 
 **External HTTP** is different from an **external Confluent Schema Registry**. The HTTP codec runs your conversion logic. The external registry supplies Avro schemas to EMQX during rule processing.
@@ -66,6 +68,12 @@ To decode a publication, a rule calls a codec explicitly, or a [Message Transfor
 ## JSON Schema Support
 
 EMQX 6.0.4 added draft 2019-09 and 2020-12 alongside draft-03, draft-04, and draft-06. `$schema` selects the version; omitting it uses draft-06. The [JSON Schema task](json-schema.md#supported-json-schema-drafts) lists unsupported recursive/dynamic and remote references.
+
+## Manage Local Schemas with the REST API
+
+Use `GET /api/v5/schema_registry` to list local schemas and `POST /api/v5/schema_registry` to create one. Include the unique schema name in the creation request body. Use `GET`, `PUT`, or `DELETE` on `/api/v5/schema_registry/{name}` to retrieve, update, or delete a schema by name.
+
+For request schemas and authentication, see [Access API Specification Endpoints](../../../guides/api.md#access-api-specification-endpoints).
 
 ## External Schema Registry
 

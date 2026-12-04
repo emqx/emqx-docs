@@ -43,7 +43,8 @@ class DocumentationStructureTests(unittest.TestCase):
 
     def test_develop_pages_use_canonical_navigation_groups(self):
         tree = yaml.safe_load((REPO / "dir.yaml").read_text())
-        groups = {x.get("title_en"): x for x in tree["/develop/"] if isinstance(x, dict)}
+        groups = {x.get("title_en"): x for x in tree["/develop/"]
+                  if isinstance(x, dict) and x.get("lang", "en") == "en"}
         self.assertNotIn("Client Testing and MQTT Basics", groups)
         self.assertNotIn("TLS and Certificates", groups)
         self.assertEqual(groups["Client Connections"]["children"][0], "develop/clients/test-clients")
@@ -70,7 +71,8 @@ class DocumentationStructureTests(unittest.TestCase):
 
     def test_essentials_navigation_and_task_sequence(self):
         tree = yaml.safe_load((REPO / "dir.yaml").read_text())
-        groups = {x.get("title_en"): x for x in tree["/"] if isinstance(x, dict)}
+        groups = {x.get("title_en"): x for x in tree["/"]
+                  if isinstance(x, dict) and x.get("lang", "en") == "en"}
         self.assertEqual(groups["First Steps"]["children"], [
             {"title_en": "Quick Start", "path": "get-started/quick-start"},
         ])

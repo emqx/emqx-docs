@@ -403,9 +403,9 @@ For more information, refer to the [**Authorization**](../../guides/access-contr
 HiveMQ relies on individual extensions (e.g., Kafka Extension) for data integration. In EMQX, all data integrations are built in and enabled out of the box.
 
 Before configuring specific integrations, familiarize yourself with these core concepts:
-- [**Data Integration Overview**](../../develop/data-integration/data-bridges.md)
-- [**Rule Engine**](../../develop/data-integration/rules.md)
-- [**Flow Designer**](../../develop/flow-designer/introduction.md)
+- [**Data Integration Overview**](../../develop/integrations/index.md)
+- [**Rule Engine**](../../develop/integrations/rule-engine.md)
+- [**Flow Designer**](../../develop/integrations/flow-designer/create.md)
 
 #### Example: Migrate Kafka Extension
 

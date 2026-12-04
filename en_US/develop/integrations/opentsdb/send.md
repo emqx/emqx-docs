@@ -12,7 +12,7 @@ Applies to EMQX Enterprise 6.3.1. The write and query below were verified with O
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -46,8 +46,8 @@ Successful assignments return the metric and tag UIDs. An already assigned name 
    | --- | --- |
    | Server | Your OpenTSDB HTTP endpoint; local example `http://127.0.0.1:4242` |
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. Wait for the Connector to become **Connected** before publishing. This checks the connection; the later destination query checks the write.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. Wait for the Connector to become **Connected** before publishing. This checks the connection; the later destination query checks the write.
 
 For HTTPS connections to OpenTSDB, **Enable TLS** lets you configure outbound TLS starting in EMQX 6.3.3. Server certificate verification is enabled by default. Supply the issuing CA if your endpoint uses a private CA. See [TLS for External Resource Access](../../../guides/network/overview.md#tls-for-external-resource-access).
 
@@ -108,5 +108,3 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 The timestamp unit must be accepted by your OpenTSDB endpoint. EMQX `timestamp` is milliseconds. Keep the metric name, tag map, and numeric value aligned across the rule output and **Write Data** configuration. Use an explicitly installed OpenTSDB service; the original third-party Docker image is not required for this task.
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
-
-For the complete connector-specific options and alternative deployment instructions, see the [OpenTSDB configuration reference](../../data-integration/data-bridge-opents.md).

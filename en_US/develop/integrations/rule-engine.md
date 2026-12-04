@@ -30,7 +30,7 @@ An action template references selected fields as `${field}`. For example, `SELEC
 | [Forward through a Sink](index.md#choose-an-integration) | Send a result to an external system | The Sink defines the payload mapping and delivery behavior; its Connector holds connection settings. |
 | [Console Output](manage-rules.md#inspect-console-output) | Inspect selected data while debugging | Remove it after debugging; continuous output can affect performance. |
 
-A rule can invoke several actions for a result. This does not establish a transaction across destinations or prove that downstream consumers have received the data. Verify the payload at each required destination and review the integration's delivery settings.
+For each result, EMQX invokes actions in the order configured in the rule. An asynchronous action can finish after a later action, so invocation order does not guarantee delivery order. This does not establish a transaction across destinations or prove that downstream consumers have received the data. Verify the payload at each required destination and review the integration's delivery settings.
 
 <a id="example-select-one-field-from-a-clients-messages"></a>
 

@@ -160,9 +160,17 @@ For acknowledgement boundaries, retries, duplicates, buffers, and fallback behav
 
 Starting from EMQX 6.3.1, EMQX parses the SQL template when creating the Sink, escapes placeholder values based on their SQL context, and rejects unsupported syntax. The template must be a single ClickHouse `INSERT` statement using `VALUES`, `FORMAT Values`, or `FORMAT JSONCompactEachRow`. Placeholders are supported in value positions and inside string literals. SQL comments, additional statements, and placeholders in identifiers are not supported.
 
-This validation can reject templates that earlier versions accepted. Revise any incompatible templates before upgrading.
+This validation can reject templates that earlier versions accepted. Revise any incompatible templates before upgrading. As of EMQX 6.3.1, the legacy **Batch Value Separator** setting is retained for compatibility. The SQL format determines the separator.
 
-For the complete connector-specific options and alternative deployment instructions, see the [ClickHouse configuration reference](../../data-integration/data-bridge-clickhouse.md).
+### Handle Undefined Variables
+
+**Undefined Vars as Null** (`undefined_vars_as_null`) controls how the SQL template handles missing rule-output fields. In an unquoted value position, enabling it renders SQL `NULL`, and disabling it renders the string `undefined`. In JSON format, the corresponding values are JSON `null` and the string `"undefined"`. Inside a SQL string literal, the rendered text remains part of that string. To write SQL `NULL`, use an unquoted placeholder and check that the destination column is nullable.
+
+### Tune the Connector and Sink
+
+In the Connector’s **Advanced Settings**, adjust the per-node [connection pool size](../manage-connectors.md#size-a-connection-pool), ClickHouse connection timeout, start timeout, and health check interval. The connection timeout limits the time allowed to establish a connection. The Sink’s request TTL controls how long a buffered request remains valid.
+
+In the Sink’s **Advanced Settings**, adjust the buffer pool size, per-worker buffer capacity, request TTL, batch size, query mode, and inflight window. Set the batch size to `1` to send records individually. Verify writes before tuning [batching](../delivery.md#batching) and [buffers and expiry](../delivery.md#buffers-and-expiry) for your workload.
 
 ## Next Steps
 

@@ -8,20 +8,22 @@ Write MQTT payloads to blobs in the `iot-data` container, then download a blob a
 
 ## Before You Begin
 
-- Use an EMQX Enterprise 6.3 deployment and an account that can manage **Integration -> Connectors** and **Integration -> Rules**.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Prepare an Azure Storage account, a private container, and its account key. Use a separate test destination and credentials with access to it.
 - Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
 - Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
-### Create a Container in Azure Storage
+## Create a Container in Azure Storage
 
 1. To access Azure Storage, you'll need an Azure subscription. If you don't already have a subscription, create a [free account](https://azure.microsoft.com/free/) before you begin.
 
 2. All access to Azure Storage takes place through a storage account. For this quickstart, create a storage account using the [Azure portal](https://portal.azure.com/), Azure PowerShell, or Azure CLI. For help creating a storage account, see [Create a storage account](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-create).
 
-3. To create a container in the Azure portal, navigate to your new storage account in the Azure portal. In the left menu for the storage account, scroll to the Data storage section, then select Containers. Select the + **Container** button, use `iot-data` as a name for your new container, and click **Create** to create the container.
+3. In the Azure portal, open the storage account and go to **Data storage** > **Containers**. Select **+ Container**, enter `iot-data` under **Name**, leave **Anonymous access level** set to **Private (no anonymous access)**, and click **Create**.
 
-4. Navigate to **Security+Networking** -> **Access keys** in the storage account, and copy the **Key**. You will need this key to configure the Sink in EMQX.
+   ![Create the private iot-data container in the Azure portal](./assets/azure-storage-container-create.png)
+
+4. Go to **Security + networking** > **Access keys** and copy the **Key** for the EMQX Connector.
 
 ## Create a Connector
 
@@ -115,19 +117,33 @@ Write MQTT payloads to blobs in the `iot-data` container, then download a blob a
 
    ::::
 
-10. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](../delivery.md#fallback-actions) for more details.
+9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](../delivery.md#fallback-actions) for more details.
 
-11. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
+10. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
 
-12. Use the default values for the remaining settings. Click the **Create** button to complete the Sink creation. After successful creation, the page will return to the rule creation, and the new Sink will be added to the rule actions.
+11. Use the default values for the remaining settings. Click the **Create** button to complete the Sink creation. After successful creation, the page will return to the rule creation, and the new Sink will be added to the rule actions.
 
-13. Back on the rule creation page, confirm the Sink appears in **Action Outputs**, then click **Save**.
+12. Back on the rule creation page, confirm the Sink appears in **Action Outputs**, then click **Save**.
 
-### Parquet Format Options
+## Verify Delivery
+
+For this first check, choose **Direct Upload**, set the content to `${payload}`, and use the key or blob name `msgs/${clientid}_${timestamp}.json`.
+
+1. On the MQTT client machine, publish:
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"azure-blob-001","temperature":25.6}'
+   ```
+
+2. Open `iot-data` in the storage console, find the new object under `msgs/`, and download it. Confirm that the downloaded content contains the test ID `azure-blob-001` and temperature `25.6`.
+
+   For **Aggregated Upload**, wait for the configured **Time Interval** or **Max Records** threshold, download the new file, and inspect a row with the matching test ID. Select fields in the rule that match the configured file schema.
+
+## Parquet Format Options
 
 When the **Aggregation Type** is set to `parquet`, EMQX stores aggregated rule results in the Apache Parquet format, a columnar, compressed file format optimized for analytical workloads.
 
-#### Parquet Schema (Avro)
+### Parquet Schema (Avro)
 
 This option defines how MQTT message fields are mapped to the columns in the Parquet file. EMQX uses the Apache Avro schema specification to describe the structure of the Parquet data.
 
@@ -157,7 +173,7 @@ You can choose one of the following options:
 
 **Ensure that the field names and data types match the fields returned by your rule SQL. Incorrect or missing fields may cause serialization errors when writing to Parquet.**
 
-#### Parquet Default Compression
+### Parquet Default Compression
 
 This option specifies the compression algorithm applied to Parquet data pages within each row group. Compression helps reduce storage space and can improve I/O efficiency when querying data.
 
@@ -169,7 +185,7 @@ Supported values:
 | `zstd`             | Provides a higher compression ratio with moderate CPU usage. Ideal for large-scale analytical data or long-term storage. |
 | `None`             | Disables compression. Suitable only for debugging or when compression is not desired. |
 
-#### Parquet Max Row Group Bytes
+### Parquet Max Row Group Bytes
 
 This option specifies the maximum size (in bytes) for each Parquet row group, which is the fundamental unit of work for reading and writing data. Once the buffered data size exceeds this threshold, EMQX flushes the current row group and starts a new one.
 
@@ -181,20 +197,6 @@ Guidelines:
 - **Reduce the value** to limit memory usage during writing or when using small datasets.
 
 **Parquet readers load data at the row group level. Larger row groups typically reduce metadata overhead and improve analytical query performance.**
-
-## Verify Delivery
-
-For this first check, choose **Direct Upload**, set the content to `${payload}`, and use the key or blob name `msgs/${clientid}_${timestamp}.json`.
-
-1. On the MQTT client machine, publish:
-
-   ```bash
-   mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"azure-blob-001","temperature":25.6}'
-   ```
-
-2. Open `iot-data` in the storage console, find the new object under `msgs/`, and download it. Confirm that its content contains the test ID above. An object count or successful Action counter is not sufficient.
-
-   For **Aggregated Upload**, wait for the configured **Time Interval** or **Max Records** threshold, download the new file, and inspect a row with the matching test ID. Select fields in the rule that match the configured file schema.
 
 ## Advanced Settings
 

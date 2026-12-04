@@ -8,17 +8,17 @@ Map MQTT JSON fields to an Iceberg table, then query the inserted row in Athena.
 
 ## Before You Begin
 
-- Use an EMQX Enterprise 6.3 deployment and an account that can manage **Integration -> Connectors** and **Integration -> Rules**.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Prepare an S3 table bucket, namespace, Iceberg table, and access to query it with Athena. Use a separate test destination and credentials with access to it.
 - Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
 - Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
 ### EMQX Concepts
 
-- [Rule Engine](../../data-integration/rules.md): Understand how rules define the logic for extracting and transforming data from MQTT messages.
-- [Data Integration](../../data-integration/data-bridges.md): Understand the concept of connectors and sinks in EMQX data integration.
+- [Rule Engine](../rule-engine.md): Understand how rules define the logic for extracting and transforming data from MQTT messages.
+- [Data Integration](../index.md#how-data-integration-works): Understand the concept of connectors and sinks in EMQX data integration.
 
-#### AWS Concepts
+### AWS Concepts
 
 If you're new to AWS S3 Tables, review the following key terms:
 
@@ -31,7 +31,7 @@ If you're new to AWS S3 Tables, review the following key terms:
 - **Database (Namespace)**: A logical group of tables under a catalog.
 - **Iceberg Table**: A high-performance, transactional table format for data lakes. It supports schema evolution, partition pruning, and time travel queries.
 
-### Deployment Prerequisites and Credential Sources
+## Deployment Prerequisites and Credential Sources
 
 The S3 Tables connector supports two ways to obtain credentials. Choose based on your EMQX deployment environment:
 
@@ -48,9 +48,9 @@ The S3 Tables connector supports two ways to obtain credentials. Choose based on
 **Note**
 
 - Ensure the instance role has sufficient permissions to the target S3 Tables (bucket/table) and Athena; otherwise, **Test Connectivity** may fail.
-- It’s recommended to use an IAM role attached to EC2 instance to manage temporary credentials; if you are not on EC2 or no role is attached, use **Option 1** and enter access keys manually.
+- If EMQX runs outside EC2, or the EC2 instance has no IAM role with the required permissions, configure access keys manually.
 
-### Prepare an S3 Tables Bucket
+## Prepare an S3 Tables Bucket
 
 Before creating a Sink in EMQX, you need to prepare the destination of MQTT data in AWS S3 Tables, including:
 
@@ -145,8 +145,8 @@ Before creating a Sink in EMQX, you need to prepare the destination of MQTT data
 
    - **Namespace**: The namespace where your table resides. If it includes multiple segments, use dot notation (e.g., `my.name.space`).
    - **Table**: The name of the Iceberg table to append data to (e.g., `testtable`).
-   - **Max Records**: The maximum number of records to batch before writing to S3. Once reached, the batch is flushed and uploaded immediately.
-   - **Time Interval**: The maximum time (in milliseconds) to wait before flushing data, even if the record count has not reached the Max Records threshold.
+   - **Max Records**: The maximum records per aggregated file. The default is `100000`. Reaching this limit finalizes and uploads the file.
+   - **Time Interval**: How long each node aggregates records before uploading a file, even if the record count has not reached **Max Records**. The default is `120s`.
    - **Data File Format**: Defines the format of the data file used to store batched MQTT messages in S3. Supported values:
      - `avro`: (Default) Stores records in Avro format, which is row-based and ideal for streaming data and evolving schemas.
      - `parquet`: Stores records in Apache Parquet format, which is column-based and optimized for analytical queries over large datasets.

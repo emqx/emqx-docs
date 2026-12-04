@@ -10,7 +10,7 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 
 ## Before You Begin
 
-- An EMQX Enterprise deployment with Dashboard access to create Connectors, rules, and Actions (Sinks).
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
 - An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
 - A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
@@ -18,6 +18,28 @@ Create a Connector and rule, publish a sample message, then confirm it in the de
 <a id="1-prepare-the-destination"></a>
 
 ## Prepare the Destination
+
+To start a local IoTDB 2.0.5 test server with REST enabled, run the following command.
+
+```bash
+docker run -d --name docs-iotdb --hostname docs-iotdb \
+  -p 127.0.0.1:18080:18080 -p 127.0.0.1:6667:6667 \
+  -e enable_rest_service=true \
+  -e cn_internal_address=docs-iotdb \
+  -e cn_internal_port=10710 \
+  -e cn_consensus_port=10720 \
+  -e cn_seed_config_node=docs-iotdb:10710 \
+  -e dn_rpc_address=docs-iotdb \
+  -e dn_internal_address=docs-iotdb \
+  -e dn_rpc_port=6667 \
+  -e dn_mpp_data_exchange_port=10740 \
+  -e dn_schema_region_consensus_port=10750 \
+  -e dn_data_region_consensus_port=10760 \
+  -e dn_seed_config_node=docs-iotdb:10710 \
+  apache/iotdb:2.0.5-standalone
+```
+
+Port `18080` is the REST port. Run `curl -fsS http://127.0.0.1:18080/ping` and wait for a response with `"code": 200`. Port `6667` is the IoTDB RPC port, which the CLI can use to create the test database. If EMQX runs in a separate container, put both containers on the same Docker network and use `http://docs-iotdb:18080` as the REST endpoint.
 
 Use an IoTDB server with its REST service enabled (`enable_rest_service=true`). This path uses **REST API** and **Tree Model**. Create the `root.sg27` database using the [IoTDB Tree Model database instructions](https://iotdb.apache.org/UserGuide/latest/Basic-Concept/Operate-Metadata_apache.html#_1-1-create-database). Keep the Connector and Sink SQL dialect set to **Tree Model**. The example REST endpoint is `http://127.0.0.1:18080` when both processes share the host network.
 
@@ -38,8 +60,8 @@ Use an IoTDB server with its REST service enabled (`enable_rest_service=true`). 
    | Username / Password | Your IoTDB credentials |
    | TLS | Use the endpoint’s configured TLS settings |
 
-4. Click **Test Connectivity** and resolve any errors.
-5. Click **Create**. This checks the connection; the later destination query checks the write.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](../manage-connectors.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -96,8 +118,12 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 
 ## Options and Behavior
 
-For **Table Model**, create the database and table first, select the same SQL dialect in the Connector and Sink, and specify **Database Name** and **Table**. Tree Model **Device ID** is not a table name. A configured Device ID takes precedence over one supplied by the rule or payload. See the [IoTDB model and field reference](../../data-integration/data-bridge-iotdb.md#add-an-apache-iotdb-sink).
+The example uses **REST API**, which takes a REST service base URL. If your deployment uses **Thrift Protocol**, enter the Thrift service address in **Server Host**. Select the installed IoTDB version.
+
+For **Table Model**, create the database and table first, select the same SQL dialect in the Connector and Sink, and specify **Database Name** and **Table**. For **Tree Model**, a fixed **Device ID** overrides the value supplied by the message or rule. **Align Timeseries** is off by default. Enable it to share one timestamp column across a group of aligned time series.
+
+### Import Write Data from CSV
+
+In **Write Data**, open **Batch Setting** and download the template for the selected model. Fill in **Measurement**, **Data Type**, and **Value**. Supported types are `boolean`, `int32`, `int64`, `float`, `double`, and `text`. In Table Model, set **Column Category** to `tag`, `field`, or `attribute`. Tags must be strings. **Timestamp** supports placeholders and `now` or `now_ms` for milliseconds, `now_us` for microseconds, and `now_ns` for nanoseconds. A blank timestamp uses the current time in milliseconds. Keep the CSV under 1 MB and use at most 2000 data rows. **Remarks** is skipped on import. Upload the file, click **Import**, and review the rows in **Write Data**.
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
-
-For the complete connector-specific options and alternative deployment instructions, see the [Apache IoTDB configuration reference](../../data-integration/data-bridge-iotdb.md).

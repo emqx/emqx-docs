@@ -644,9 +644,9 @@ and `concat()` help in adjusting the format of extracted strings, while `hash()`
 Below are the functions that can be used in the expressions:
 
 - **String functions**:
-  - [String Operation Functions](../../develop/data-integration/rule-sql-builtin-functions.md#string-operation-functions)
+  - [String Operation Functions](../../develop/integrations/rule-sql/functions.md#string-operation-functions)
   - A new function `any_to_string/1` is also added to convert any intermediate non-string value to a string.
-- **Array functions**: [nth/2](../../develop/data-integration/rule-sql-builtin-functions.md#nth-n-integer-array-array-any)
+- **Array functions**: [nth/2](../../develop/integrations/rule-sql/functions.md#nth-n-integer-array-array-any)
 - **Topic functions**:
   - `topic_join(Words)`: Join topic levels in an array with `/` into an MQTT topic or topic filter. For example, `topic_join(['devices', clientid, '#'])` generates `devices/<clientid>/#`.
   - `topic_join(Parent, Word)`: Append `Word` to the `Parent` topic. If `Parent` already ends with `/`, no extra separator is added.
@@ -654,14 +654,14 @@ Below are the functions that can be used in the expressions:
   - `topic_split(Topic)`: Split an MQTT topic into an array of topic levels by `/`.
 - **Random functions**: rand_str, rand_int
 - **Schema-less encode/decode functions**:
-  - [bin2hexstr(Data)](../../develop/data-integration/rule-sql-builtin-functions.md#bin2hexstr-data-binary-string)
-  - [hexstr2bin(Data)](../../develop/data-integration/rule-sql-builtin-functions.md#hexstr2bin-data-string-binary)
-  - [base64_decode(Data)](../../develop/data-integration/rule-sql-builtin-functions.md#base64-decode-data-string-bytes-string)
-  - [base64_decode(Data, 'no_padding')](../../develop/data-integration/rule-sql-builtin-functions.md#base64-decode-data-string-bytes-string)  (since 6.0.2)
-  - [base64_decode(Data, 'no_padding', 'urlsafe')](../../develop/data-integration/rule-sql-builtin-functions.md#base64-decode-data-string-bytes-string)  (since 6.0.2)
-  - [base64_encode(Data)](../../develop/data-integration/rule-sql-builtin-functions.md#base64-encode-data-string-bytes-string)
-  - [base64_encode(Data, 'no_padding')](../../develop/data-integration/rule-sql-builtin-functions.md#base64-encode-data-string-bytes-string) (since 6.0.2)
-  - [base64_encode(Data, 'no_padding', 'urlsafe')](../../develop/data-integration/rule-sql-builtin-functions.md#base64-encode-data-string-bytes-string) (since 6.0.2)
+  - [bin2hexstr(Data)](../../develop/integrations/rule-sql/functions.md#bin2hexstr-data-binary-string)
+  - [hexstr2bin(Data)](../../develop/integrations/rule-sql/functions.md#hexstr2bin-data-string-binary)
+  - [base64_decode(Data)](../../develop/integrations/rule-sql/functions.md#base64-decode-data-string-bytes-string)
+  - [base64_decode(Data, 'no_padding')](../../develop/integrations/rule-sql/functions.md#base64-decode-data-string-bytes-string)  (since 6.0.2)
+  - [base64_decode(Data, 'no_padding', 'urlsafe')](../../develop/integrations/rule-sql/functions.md#base64-decode-data-string-bytes-string)  (since 6.0.2)
+  - [base64_encode(Data)](../../develop/integrations/rule-sql/functions.md#base64_encodedata-binary-string---string)
+  - [base64_encode(Data, 'no_padding')](../../develop/integrations/rule-sql/functions.md#base64_encodedata-binary-string-option1-string---string) (since 6.0.2)
+  - [base64_encode(Data, 'no_padding', 'urlsafe')](../../develop/integrations/rule-sql/functions.md#base64_encodedata-binary-string-option1-string---string) (since 6.0.2)
   - `int2hexstr(Integer)`: Encode an integer to hex string. e.g. 15 as 'F' (uppercase).
 - **Hash functions**:
   - `hash(Algorithm, Data)`: Algorithm can be one of: md4 | md5, sha (or sha1) | sha224 | sha256 | sha384 | sha512 | sha3_224 | sha3_256 | sha3_384 | sha3_512 | shake128 | shake256 | blake2b | blake2s

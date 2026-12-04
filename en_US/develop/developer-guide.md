@@ -16,13 +16,13 @@ The Developer Guides help developers connect clients to EMQX, process MQTT data,
 
 - [Tutorials](./tutorial/tutorial.md) provides practical guides for MQTT programming and common EMQX development scenarios.
 
-- [Rule Engine](./data-integration/rules.md) introduces the built-in data processing engine that lets you extract, filter, enrich, and transform IoT data in real time, working in conjunction with Data Integration.
+- [Rule Engine](integrations/rule-engine.md) introduces the built-in data processing engine that lets you extract, filter, enrich, and transform IoT data in real time, working in conjunction with Data Integration.
 
-- [Smart Data Hub](./data-integration/smart-data-hub.md) provides an all-in-one solution for managing schemas, validating data, and transforming MQTT messages in real time.
+- [Smart Data Hub](integrations/data-quality/index.md) provides an all-in-one solution for managing schemas, validating data, and transforming MQTT messages in real time.
 
-- [Data Integration](./data-integration/data-bridges.md) explains how to connect EMQX with external data systems, including databases, message queues, and cloud services, using Sink and Source components.
+- [Data Integration](integrations/index.md) explains how to connect EMQX with external data systems, including databases, message queues, and cloud services, using Sink and Source components.
 
-- [Flow Designer](./flow-designer/introduction.md) (EMQX Enterprise feature) is a visual, no-code tool for building data processing pipelines by connecting rules, actions, and integrations in a graphical interface.
+- [Flow Designer](integrations/flow-designer/create.md) (EMQX Enterprise feature) is a visual, no-code tool for building data processing pipelines by connecting rules, actions, and integrations in a graphical interface.
 
 - [Advanced Features](./advanced-features.md) introduces advanced capabilities such as Message Queue, MQTT over WebSocket, MQTT over QUIC, Cluster Linking, File Transfer over MQTT, Multi-Protocol Gateway, and client attributes.
 

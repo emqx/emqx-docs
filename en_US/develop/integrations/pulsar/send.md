@@ -8,10 +8,14 @@ Write messages from `t/#` to `persistent://public/default/my-topic`, then consum
 
 ## Before You Begin
 
-- Use an EMQX Enterprise 6.3 deployment and an account that can manage **Integration -> Connectors** and **Integration -> Rules**.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
 - Prepare a Pulsar service, its authentication details, and permission to produce to the target topic. Use a separate test destination and credentials with access to it.
 - Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
 - Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
+
+## Prepare Apache Pulsar
+
+Prepare a Pulsar deployment and create the destination topic before configuring EMQX.
 
 ### Install Pulsar
 
@@ -118,21 +122,29 @@ The following steps assume that you run both EMQX and Pulsar on the local machin
 
 Starting in EMQX 6.3.3, the Pulsar Connector uses `resource_opts.health_check_timeout` for its internal health-check call. The default is 10 seconds.
 
-| Parameter | Meaning | Default in 6.3.1 |
+The following resource options control the check schedule and startup wait.
+
+| Configuration key | Applies to | Description | Default |
+| --- | --- | --- | --- |
+| `resource_opts.health_check_interval` | Connector and Sink | Time between health checks. | `15s` |
+| `resource_opts.start_timeout` | Connector | Maximum time to wait for the Connector to become healthy at startup. | `5s` |
+
+| Parameter | Meaning | Default |
 | --- | --- | --- |
 | `batch_size` | Maximum number of individual requests to batch in a Pulsar message. | `100` |
 | `buffer` | Configure producer message buffer. Tell Pulsar producer how to buffer messages when EMQX has more messages to send than Pulsar can keep up, or when Pulsar is down. | `—` |
 | `compression` | Compression method. | `no_compression` |
-| `max_batch_bytes` | Maximum bytes to collect in a Pulsar message batch. Most of the Pulsar brokers default to a limit of 5 MB batch size. EMQX's default value is less than 5 MB in order to compensate Pulsar message encoding overheads (especially when each individual message is very small). When a single message is over the limit, it is still sent (as a single element batch). | `900KB` |
+| `max_batch_bytes` | Maximum bytes to collect in a Pulsar message batch. Allow room for Pulsar encoding overhead within your broker's message size limit. When a single message is over the limit, it is still sent (as a single element batch). | `900KB` |
 | `max_inflight` | The maximum number of message batches that the producer can send to each partition before it must wait for a receipt. Setting a higher number can enhance throughput. | `10` |
 | `message` | Template to render a Pulsar message. | `—` |
 | `pulsar_topic` | Pulsar topic name | `—` |
 | `retention_period` | The amount of time messages will be buffered while there is no connection to the Pulsar broker. Longer times mean that more memory/disk will be used | `infinity` |
 | `send_buffer` | Fine tune the socket send buffer. The default value is tuned for high throughput. | `1MB` |
 | `strategy` | Partition strategy is to tell the producer how to dispatch messages to Pulsar partitions. random : Randomly pick a partition for each message. roundrobin : Pick each available producer in turn for each message. key_dispatch : Hash Pulsar message key of the first message in a batch to a partition number. | `random` |
+| `resource_opts.query_mode` | Use `async` for asynchronous requests or `sync` to wait for a Pulsar receipt. | `async` |
 | `sync_timeout` | Maximum wait time for receiving a receipt from Pulsar when publishing synchronously. | `3s` |
 
-| Parameter | Meaning | Default in 6.3.1 |
+| Parameter | Meaning | Default |
 | --- | --- | --- |
 | `memory_overload_protection` | Applicable when buffer mode is set to memory EMQX will drop old buffered messages under high memory pressure. The high memory threshold is defined in config sysmon.os.sysmem_high_watermark . NOTE: This config only works on Linux. | `false` |
 | `mode` | Message buffer mode. memory : Buffer all messages in memory. The messages will be lost in case of EMQX node restart disk : Buffer all messages on disk. The messages on disk are able to survive EMQX node restart. hybrid : Buffer message in memory first, when up to certain limit (see segment_bytes config for more information), then start offloading messages to disk, Like memory mode, the messages will be lost in case of EMQX node restart. | `memory` |
