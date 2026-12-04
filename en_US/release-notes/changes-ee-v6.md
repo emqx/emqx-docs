@@ -2,7 +2,7 @@
 
 ## 6.0.5
 
-*Release Date: 2026-12-02*
+*Release Date: 2026-12-04*
 
 ### Summary
 
