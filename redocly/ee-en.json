@@ -3896,31 +3896,7 @@
             "oneOf": [
               {
                 "enum": [
-                  "pgsql"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "syskeeper_forwarder"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "tablestore"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "timescale"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "redshift"
+                  "azure_event_hub_producer"
                 ],
                 "type": "string"
               },
@@ -3938,19 +3914,19 @@
               },
               {
                 "enum": [
-                  "couchbase"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "alloydb"
+                  "cockroachdb"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
                   "pulsar"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kafka_producer"
                 ],
                 "type": "string"
               },
@@ -3968,13 +3944,7 @@
               },
               {
                 "enum": [
-                  "cockroachdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "opents"
+                  "syskeeper_forwarder"
                 ],
                 "type": "string"
               },
@@ -3986,7 +3956,13 @@
               },
               {
                 "enum": [
-                  "s3tables"
+                  "matrix"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3"
                 ],
                 "type": "string"
               },
@@ -3998,25 +3974,13 @@
               },
               {
                 "enum": [
-                  "azure_event_hub_producer"
+                  "confluent_producer"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "cassandra"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "snowflake"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "doris"
+                  "pgsql"
                 ],
                 "type": "string"
               },
@@ -4028,7 +3992,7 @@
               },
               {
                 "enum": [
-                  "bigquery"
+                  "dynamo"
                 ],
                 "type": "string"
               },
@@ -4046,43 +4010,7 @@
               },
               {
                 "enum": [
-                  "matrix"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "sqlserver"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rabbitmq"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "elasticsearch"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "dynamo"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "iotdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "s3"
+                  "redis"
                 ],
                 "type": "string"
               },
@@ -4094,13 +4022,37 @@
               },
               {
                 "enum": [
-                  "http"
+                  "azure_blob_storage"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "redis"
+                  "rabbitmq"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "tablestore"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "iotdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "snowflake"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "http"
                 ],
                 "type": "string"
               },
@@ -4112,19 +4064,43 @@
               },
               {
                 "enum": [
-                  "azure_blob_storage"
+                  "elasticsearch"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "confluent_producer"
+                  "bigquery"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "kafka_producer"
+                  "alloydb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "redshift"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "doris"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "timescale"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3tables"
                 ],
                 "type": "string"
               },
@@ -4142,7 +4118,31 @@
               },
               {
                 "enum": [
+                  "couchbase"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "opents"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "influxdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cassandra"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "sqlserver"
                 ],
                 "type": "string"
               }
@@ -37708,7 +37708,7 @@
         "properties": {
           "site": {
             "description": "The identifier of the site.",
-            "example": "8BE39473F220342F",
+            "example": "94984AEACA9E207B",
             "type": "string"
           },
           "status": {
@@ -55657,7 +55657,7 @@
   "info": {
     "description": "A request accepts at most 100 query parameters in total, including repeated and pagination parameters.",
     "title": "EMQX Enterprise API",
-    "version": "6.0.5-rc.1"
+    "version": "6.0.5-rc.2"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -55674,46 +55674,46 @@
                     "summary": "Action Types",
                     "value": [
                       "http",
+                      "cassandra",
                       "rocketmq",
                       "rabbitmq",
-                      "cassandra",
-                      "influxdb",
-                      "kafka_producer",
-                      "confluent_producer",
-                      "gcp_pubsub_producer",
-                      "iotdb",
                       "sqlserver",
-                      "azure_event_hub_producer",
-                      "cockroachdb",
-                      "greptimedb",
-                      "pulsar",
+                      "influxdb",
                       "alloydb",
-                      "mongodb",
+                      "iotdb",
+                      "gcp_pubsub_producer",
+                      "confluent_producer",
                       "syskeeper_forwarder",
+                      "greptimedb",
+                      "kafka_producer",
+                      "pulsar",
+                      "cockroachdb",
+                      "mongodb",
+                      "azure_event_hub_producer",
+                      "opents",
+                      "s3tables",
+                      "doris",
                       "redis",
-                      "s3",
                       "kinesis",
                       "datalayers",
-                      "doris",
-                      "s3tables",
-                      "opents",
+                      "s3",
                       "mqtt",
                       "redshift",
+                      "couchbase",
                       "clickhouse",
+                      "timescale",
+                      "snowflake",
+                      "tablestore",
                       "azure_blob_storage",
                       "oracle",
-                      "snowflake",
                       "tdengine",
-                      "couchbase",
-                      "timescale",
-                      "tablestore",
                       "snowflake_streaming",
                       "disk_log",
                       "elasticsearch",
                       "matrix",
                       "bigquery",
-                      "mysql",
                       "pgsql",
+                      "mysql",
                       "dynamo"
                     ]
                   }
@@ -55722,46 +55722,46 @@
                   "items": {
                     "enum": [
                       "http",
+                      "cassandra",
                       "rocketmq",
                       "rabbitmq",
-                      "cassandra",
-                      "influxdb",
-                      "kafka_producer",
-                      "confluent_producer",
-                      "gcp_pubsub_producer",
-                      "iotdb",
                       "sqlserver",
-                      "azure_event_hub_producer",
-                      "cockroachdb",
-                      "greptimedb",
-                      "pulsar",
+                      "influxdb",
                       "alloydb",
-                      "mongodb",
+                      "iotdb",
+                      "gcp_pubsub_producer",
+                      "confluent_producer",
                       "syskeeper_forwarder",
+                      "greptimedb",
+                      "kafka_producer",
+                      "pulsar",
+                      "cockroachdb",
+                      "mongodb",
+                      "azure_event_hub_producer",
+                      "opents",
+                      "s3tables",
+                      "doris",
                       "redis",
-                      "s3",
                       "kinesis",
                       "datalayers",
-                      "doris",
-                      "s3tables",
-                      "opents",
+                      "s3",
                       "mqtt",
                       "redshift",
+                      "couchbase",
                       "clickhouse",
+                      "timescale",
+                      "snowflake",
+                      "tablestore",
                       "azure_blob_storage",
                       "oracle",
-                      "snowflake",
                       "tdengine",
-                      "couchbase",
-                      "timescale",
-                      "tablestore",
                       "snowflake_streaming",
                       "disk_log",
                       "elasticsearch",
                       "matrix",
                       "bigquery",
-                      "mysql",
                       "pgsql",
+                      "mysql",
                       "dynamo"
                     ],
                     "type": "string"
@@ -87510,7 +87510,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "8BE39473F220342F",
+            "example": "94984AEACA9E207B",
             "in": "path",
             "name": "site",
             "required": true,
@@ -87573,7 +87573,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "8BE39473F220342F",
+            "example": "94984AEACA9E207B",
             "in": "path",
             "name": "site",
             "required": true,
@@ -87987,7 +87987,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "8BE39473F220342F",
+            "example": "94984AEACA9E207B",
             "in": "path",
             "name": "site",
             "required": true,
@@ -88073,7 +88073,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "8BE39473F220342F",
+            "example": "94984AEACA9E207B",
             "in": "path",
             "name": "site",
             "required": true,
@@ -110327,8 +110327,8 @@
                     "summary": "Source types",
                     "value": [
                       "rabbitmq",
-                      "kafka_consumer",
                       "gcp_pubsub_consumer",
+                      "kafka_consumer",
                       "mqtt"
                     ]
                   }
@@ -110337,8 +110337,8 @@
                   "items": {
                     "enum": [
                       "rabbitmq",
-                      "kafka_consumer",
                       "gcp_pubsub_consumer",
+                      "kafka_consumer",
                       "mqtt"
                     ],
                     "type": "string"
