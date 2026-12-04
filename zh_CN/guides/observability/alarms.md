@@ -82,7 +82,7 @@ EMQX 提供多种方式获取告警并查看详细信息。其中一种方式是
 
 ### 集成 Webhook 发送告警事件通知
 
-从 EMQX 版本 5.8.5 开始，规则引擎支持两个新的客户端事件：[系统告警激活事件](../../develop/data-integration/rule-sql-events-and-fields.md#alarm-activated-event-events-sys-alarm-activated)和[系统告警解除事件](../../develop/data-integration/rule-sql-events-and-fields.md#alarm-deactivated-event-events-sys-alarm-deactivated)。这些事件允许您通过 Webhook 集成，将告警活动的通知发送到外部 HTTP 服务。
+从 EMQX 版本 5.8.5 开始，规则引擎支持两个新的客户端事件：[系统告警激活事件](../../develop/integrations/rule-sql/events-and-fields.md#event-sys-alarm-activated)和[系统告警解除事件](../../develop/integrations/rule-sql/events-and-fields.md#event-sys-alarm-deactivated)。这些事件允许您通过 Webhook 集成，将告警活动的通知发送到外部 HTTP 服务。
 
 配置 Webhook 集成的步骤如下：
 
@@ -90,7 +90,7 @@ EMQX 提供多种方式获取告警并查看详细信息。其中一种方式是
 2. 点击右上角的**配置告警 Webhook** 按钮，打开 Webhook 集成设置页面。
 3. 为 Webhook 集成输入一个名称，并填写备注（可选）。在**触发器**字段中，`系统告警激活` 和 `系统告警解除` 已自动被选中。
 4. 输入您希望接收通知的 Webhook URL。
-5. 若需要更多配置选项，请参考[创建 Webhook](../../develop/data-integration/webhook.md)。
+5. 若需要更多配置选项，请参考[创建 Webhook](../../develop/integrations/http/webhook.md)。
 6. 配置完成后，点击**保存**。
 
 ![alarm_webhook_setup](./assets/alarm_webhook_setup.png)

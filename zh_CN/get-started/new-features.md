@@ -165,20 +165,20 @@ EMQX 6.x 持续增强数据集成功能，支持将 MQTT 数据接入云服务�
 
 EMQX 6.x 系列新增了以下数据集成：
 
-- **[Google Bigtable](../develop/data-integration/bigtable.md)（6.3.0）**：将 MQTT 数据追加写入 Bigtable，用于可扩展、低延迟的物联网运行数据存储与检索。
-- **[Google BigQuery](../develop/data-integration/bigquery.md)（6.0.0）**：将 MQTT 数据流式传输至 BigQuery，实现大规模数据仓储与高级查询，从海量物联网数据中获取洞察。
-- **[AWS AlloyDB](../develop/data-integration/alloydb.md)（6.0.0）**、**[CockroachDB](../develop/data-integration/cockroachdb.md)（6.0.0）** 和 **[AWS Redshift](../develop/data-integration/redshift.md)（6.0.0）**：将 MQTT 数据流式发送至这些高性能分布式数据库，用于实时分析与可扩展存储，非常适合企业级物联网分析场景。
+- **[Google Bigtable](../develop/integrations/bigtable/send.md)（6.3.0）**：将 MQTT 数据追加写入 Bigtable，用于可扩展、低延迟的物联网运行数据存储与检索。
+- **[Google BigQuery](../develop/integrations/bigquery/send.md)（6.0.0）**：将 MQTT 数据流式传输至 BigQuery，实现大规模数据仓储与高级查询，从海量物联网数据中获取洞察。
+- **[AWS AlloyDB](../develop/integrations/alloydb/send.md)（6.0.0）**、**[CockroachDB](../develop/integrations/cockroachdb/send.md)（6.0.0）** 和 **[AWS Redshift](../develop/integrations/redshift/send.md)（6.0.0）**：将 MQTT 数据流式发送至这些高性能分布式数据库，用于实时分析与可扩展存储，非常适合企业级物联网分析场景。
 
 #### 增强的集成能力
 
 除了新增集成外，EMQX 6.x 还增强了现有集成的身份认证、数据管理、性能和可用性：
 
-- **云原生身份认证（6.3.0）**：[GCP Pub/Sub](../develop/data-integration/data-bridge-gcp-pubsub.md#附加服务账号前提条件) Producer 和 Consumer 连接器以及 [BigQuery](../develop/data-integration/bigquery.md#附加服务账号前提条件) 连接器可通过附加服务账号获取访问令牌。连接 Amazon MSK 时，[Kafka](../develop/data-integration/data-bridge-kafka.md#认证方式) Producer 和 Consumer 连接器支持 AWS IAM Roles Anywhere，可通过凭据助手获取临时 AWS 凭据。
-- **[Disk Log 连接器](../develop/data-integration/disk-log.md#日志轮转机制)（6.3.0）**：支持按小时或按天轮换文件，并可配置文件保留时间和轮换时区。
-- **[Snowflake Snowpipe Streaming](../develop/data-integration/snowflake.md#创建-snowflake-streaming-连接器)（6.0.0）**：支持通过 Snowpipe Streaming（Snowflake 的预览版功能）将数据低延迟写入 Snowflake 表，适用于 AWS 托管账户。
+- **云原生身份认证（6.3.0）**：[GCP Pub/Sub](../develop/integrations/gcp-pubsub/reference.md#认证) Producer 和 Consumer 连接器以及 [BigQuery](../develop/integrations/bigquery/send.md#附加服务账号前提条件) 连接器可通过附加服务账号获取访问令牌。连接 Amazon MSK 时，[Kafka](../develop/integrations/kafka/reference.md#认证方式) Producer 和 Consumer 连接器支持 AWS IAM Roles Anywhere，可通过凭据助手获取临时 AWS 凭据。
+- **[Disk Log 连接器](../develop/integrations/disk-log/send.md#日志轮转与保留)（6.3.0）**：支持按小时或按天轮换文件，并可配置文件保留时间和轮换时区。
+- **[Snowflake Snowpipe Streaming](../develop/integrations/snowflake/send.md#创建-snowflake-streaming-连接器)（6.0.0）**：支持通过 Snowpipe Streaming（Snowflake 的预览版功能）将数据低延迟写入 Snowflake 表，适用于 AWS 托管账户。
 - **RocketMQ 动作（6.0.0）**：新增 `key` 与 `tag` 模板字段，并提供 `key_dispatch` 消息分发策略，实现更灵活的消息路由与元数据管理。
-- **[AWS S3](../develop/data-integration/s3.md#准备-s3-存储桶) 和 [AWS S3 Tables](../develop/data-integration/s3-tables.md#部署前提与凭证获取方式) 连接器（6.0.0）**：`access_key_id` 与 `secret_access_key` 参数为可选项，EMQX 可自动通过 AWS EC2 Instance Metadata Service v2 获取凭证。
-- **[RabbitMQ Sink](../develop/data-integration/data-bridge-rabbitmq.md#设置-headers-和属性模板)（6.0.0）**：支持自定义消息 Headers 与 Properties 模板，提升消息在 RabbitMQ 中的消息路由能力和兼容性。
+- **[AWS S3](../develop/integrations/s3/send.md#准备-s3-存储桶) 和 [AWS S3 Tables](../develop/integrations/s3-tables/send.md#选择-aws-凭证) 连接器（6.0.0）**：`access_key_id` 与 `secret_access_key` 参数为可选项，EMQX 可自动通过 AWS EC2 Instance Metadata Service v2 获取凭证。
+- **[RabbitMQ Sink](../develop/integrations/rabbitmq/reference.md#headers-和属性模板)（6.0.0）**：支持自定义消息 Headers 与 Properties 模板，提升消息在 RabbitMQ 中的消息路由能力和兼容性。
 
 ### 其他增强功能
 

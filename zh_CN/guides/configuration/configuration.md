@@ -651,9 +651,9 @@ EMQX 包含一系列丰富的字符串、数组、随机和散列函数，类似
 以下是可以在表达式中使用的函数：
 
 - **字符串函数**：
-  - [字符串操作函数](../../develop/data-integration/rule-sql-builtin-functions.md#string-operation-functions)
+  - [字符串操作函数](../../develop/integrations/rule-sql/functions.md#字符串操作函数)
   - 还添加了一个新函数 `any_to_string/1`，用于将任何中间非字符串值转换为字符串。
-- **数组函数**：[nth/2](../../develop/data-integration/rule-sql-builtin-functions.md#nth-n-integer-array-array-any)
+- **数组函数**：[nth/2](../../develop/integrations/rule-sql/functions.md#nth-n-integer-array-array-any)
 - **主题函数**：
   - `topic_join(Words)`：将数组中的主题层级用 `/` 拼接为 MQTT 主题或主题过滤器。例如，`topic_join(['devices', clientid, '#'])` 会生成 `devices/<clientid>/#`。
   - `topic_join(Parent, Word)`：将 `Word` 追加到 `Parent` 主题之后。如果 `Parent` 已经以 `/` 结尾，则不会重复添加分隔符。
@@ -661,14 +661,14 @@ EMQX 包含一系列丰富的字符串、数组、随机和散列函数，类似
   - `topic_split(Topic)`：按 `/` 将 MQTT 主题拆分为主题层级数组。
 - **随机函数**：rand_str, rand_int
 - **无模式编码/解码函数**：
-  - [bin2hexstr/1](../../develop/data-integration/rule-sql-builtin-functions.md#bin2hexstr-data-binary-string)
-  - [hexstr2bin/1](../../develop/data-integration/rule-sql-builtin-functions.md#hexstr2bin-data-string-binary)
-  - [base64_decode/1](../../develop/data-integration/rule-sql-builtin-functions.md#base64-decode-data-string-bytes-string)
-  - [base64_decode(Data, 'no_padding')](../../develop/data-integration/rule-sql-builtin-functions.md#base64-decode-data-string-bytes-string)  (自 6.0.2 起)
-  - [base64_decode(Data, 'no_padding', 'urlsafe')](../../develop/data-integration/rule-sql-builtin-functions.md#base64-decode-data-string-bytes-string)  (自 6.0.2 起)
-  - [base64_encode/1](../../develop/data-integration/rule-sql-builtin-functions.md#base64-encode-data-string-bytes-string)
-  - [base64_encode(Data, 'no_padding')](../../develop/data-integration/rule-sql-builtin-functions.md#base64-encode-data-string-bytes-string) (自 6.0.2 起)
-  - [base64_encode(Data, 'no_padding', 'urlsafe')](../../develop/data-integration/rule-sql-builtin-functions.md#base64-encode-data-string-bytes-string) (自 6.0.2 起)
+  - [bin2hexstr/1](../../develop/integrations/rule-sql/functions.md#bin2hexstr-data-binary-string)
+  - [hexstr2bin/1](../../develop/integrations/rule-sql/functions.md#hexstr2bin-data-string-binary)
+  - [base64_decode/1](../../develop/integrations/rule-sql/functions.md#base64-decode-data-string-bytes-string)
+  - [base64_decode(Data, 'no_padding')](../../develop/integrations/rule-sql/functions.md#base64-decode-data-string-bytes-string)  (自 6.0.2 起)
+  - [base64_decode(Data, 'no_padding', 'urlsafe')](../../develop/integrations/rule-sql/functions.md#base64-decode-data-string-bytes-string)  (自 6.0.2 起)
+  - [base64_encode/1](../../develop/integrations/rule-sql/functions.md#base64-encode-data-binary-string-string)
+  - [base64_encode(Data, 'no_padding')](../../develop/integrations/rule-sql/functions.md#base64-encode-data-binary-string-option1-string-string) (自 6.0.2 起)
+  - [base64_encode(Data, 'no_padding', 'urlsafe')](../../develop/integrations/rule-sql/functions.md#base64-encode-data-binary-string-option1-string-string) (自 6.0.2 起)
   - `int2hexstr(Integer)`: Encode an integer to hex string. e.g. 15 as 'F' (uppercase).
 - **散列函数**：
   - `hash(Algorithm, Data)`：其中算法可以是以下之一：md4 | md5, sha (或 sha1) | sha224 | sha256 | sha384 | sha512 | sha3_224 | sha3_256 | sha3_384 | sha3_512 | shake128 | shake256 | blake2b | blake2s

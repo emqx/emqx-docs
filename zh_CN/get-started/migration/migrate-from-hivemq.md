@@ -409,9 +409,9 @@ HiveMQ 依赖独立扩展（例如 Kafka 扩展）实现数据集成功能；而
 
 在配置具体的数据集成之前，请先熟悉以下核心概念：
 
-- [**数据集成概述**](../../develop/data-integration/data-bridges.md)
-- [**规则引擎**](../../develop/data-integration/rules.md)
-- [**可视化 Flow 设计器**](../../develop/flow-designer/introduction.md)
+- [**数据集成概述**](../../develop/integrations/index.md)
+- [**规则引擎**](../../develop/integrations/rule-engine.md)
+- [**可视化 Flow 设计器**](../../develop/integrations/flow-designer/create.md)
 
 #### 示例：迁移 Kafka 扩展
 

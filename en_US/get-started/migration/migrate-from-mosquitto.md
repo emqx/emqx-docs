@@ -208,7 +208,7 @@ pattern write devices/%u/data
 
 ### Configure Data Integration (Replacing Bridges & Scripts)
 
-Mosquitto uses bridges to forward messages and external scripts (Python/Node.js) for data processing. EMQX replaces these with the built-in [Rule Engine](../../develop/data-integration/rules.md) and [Data Integration](../../develop/data-integration/data-bridges.md).
+Mosquitto uses bridges to forward messages and external scripts (Python/Node.js) for data processing. EMQX replaces these with the built-in [Rule Engine](../../develop/integrations/rule-engine.md) and [Data Integration](../../develop/integrations/index.md).
 
 > The EMQX Rule Engine allows you to select, filter, and transform messages before forwarding them to external systems through Connectors.
 

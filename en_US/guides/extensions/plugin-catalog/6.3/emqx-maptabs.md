@@ -4,7 +4,7 @@ The EMQX Mapping Tables plugin provides named mapping tables for Rule SQL. Use t
 
 This plugin is available starting from EMQX 6.3.0. Install and start the plugin before using `maptab_lookup` in Rule SQL.
 
-Mapping tables are loaded from JSON files through the `emqx ctl maptabs` CLI and stored in EMQX's replicated database. Rules query the tables with the `maptab_lookup` SQL function. For function signatures and SQL examples, see [Built-in SQL Functions](../../../../develop/data-integration/rule-sql-builtin-functions.md).
+Mapping tables are loaded from JSON files through the `emqx ctl maptabs` CLI and stored in EMQX's replicated database. Rules query the tables with the `maptab_lookup` SQL function. For function signatures and SQL examples, see [Built-in SQL Functions](../../../../develop/integrations/rule-sql/functions.md).
 
 ## Table Files
 

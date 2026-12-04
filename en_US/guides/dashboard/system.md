@@ -217,6 +217,6 @@ In the **Settings** menu, you can customize the Dashboard's language and theme:
 - **Language**: Choose your preferred display language.
 - **Theme**: Select between light and dark themes, or enable automatic synchronization with your operating system's theme. When sync is enabled, the theme will follow your OS settings, and manual selection will be disabled.
 
-Additionally, the Settings menu includes a toggle to enable or disable the [AI SQL Generator](../../develop/data-integration/rule-get-started.md#sql-generator) feature on the **Rules** page.
+Additionally, the Settings menu includes a toggle to enable or disable the [AI SQL Generator](../../develop/integrations/rules/create.md#generate-sql-from-a-description) feature on the **Rules** page.
 
 <img src="./assets/settings_ee.png" alt="settings_ee" style="zoom:67%;" />
