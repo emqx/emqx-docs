@@ -90,6 +90,8 @@ EMQX 企业版 6.0.5 降低了空闲 MQTT 连接的内存占用，改进了持�
 
 - [#20259](https://github.com/emqx/emqx/pull/20259) CoAP 网关会保留当前的 UDP 下行地址，直到验证通过新地址提交的客户端 ID 和令牌。通过 DTLS 恢复客户端会话时，原有的授权属性会保留。如果初次连接使用了客户端证书，恢复时必须提供同一份证书。处于休眠状态的 MQTT-SN 客户端从新地址唤醒时，会保留原有的 ACL。
 
+- [#20317](https://github.com/emqx/emqx/pull/20317) CoAP 客户端使用客户端 ID 和令牌通过新的 DTLS 会话恢复原有会话后，仍会显示在网关客户端列表中，并计入连接数。`GET /gateways/coap/clients/{clientid}` 现在会返回该客户端。
+
 - [#19059](https://github.com/emqx/emqx/pull/19059) [#19855](https://github.com/emqx/emqx/pull/19855) [#19741](https://github.com/emqx/emqx/pull/19741) 修复了 STOMP、NATS、JT/T 808 和 GB/T 32960 网关的帧限制和分片帧处理问题。STOMP 网关能够处理紧跟在心跳后的帧，限制事务占用，并在客户端要求回执时于事务提交后返回回执。NATS 网关分别限制控制行和消息载荷的大小。LwM2M 网关会在客户端重新注册时检查其身份。
 
 - [#19582](https://github.com/emqx/emqx/pull/19582) [#20030](https://github.com/emqx/emqx/pull/20030) MQTT-SN 网关会对 QoS -1 的发布消息执行认证和发布授权检查。Hook 和日志会报告正确的连接拒绝原因。
