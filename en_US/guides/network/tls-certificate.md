@@ -213,8 +213,25 @@ A managed certificate bundle may contain the following files:
 | `key.pem`          | Yes      | Private key                                       |
 | `chain.pem`        | Yes      | Certificate chain (excluding the root CA)         |
 | `ca.pem`           | Optional | Root CA bundle used for validating peers          |
-| `key-password.pem` | Optional | Key to decrypt the private key if it's encrypted. |
+| `key-password`     | Optional | Passphrase for the private key, if it is encrypted. |
 
+##### Private Key File Permissions
+
+Starting in EMQX 6.1.6, when you upload or replace a managed certificate bundle's `key.pem` or `key-password` file, EMQX sets the file mode to `0600` before writing the contents. Only the file owner can read and write the file. If EMQX cannot set the mode, the upload of that file fails. The certificate chain (`chain.pem`) and CA bundle (`ca.pem`) retain their default permission handling.
+
+EMQX does not automatically correct the permissions of files written by an earlier release or files copied to a node when it joins a cluster. Run the following command on each node that needs its file permissions corrected. The node must be running EMQX 6.1.6 or later.
+
+- When upgrading, run the command on each node after it finishes upgrading.
+- When a node joins the cluster, run the command on that node after it finishes copying the managed certificate bundles.
+
+```bash
+emqx eval 'emqx_managed_certs:ensure_private_file_modes().'
+```
+
+The command sets the mode of private files in global and namespaced managed certificate bundles on the local node to `0600` as needed. It leaves certificate chain and CA bundle permissions unchanged and skips non-regular files and paths for which it cannot read file metadata.
+
+- `ok` means no permission changes failed. Some files may have been skipped.
+- `{error, ...}` means one or more permission changes failed. The result includes the file path and reason for each failure.
 
 #### Multiple Certificates with SNI
 
@@ -330,7 +347,7 @@ Supported file types:
 - `key`: private key
 - `chain`: certificate chain (excluding root CA)
 - `ca`: CA certificate bundle
-- `key-password`: Key to decrypt the private key
+- `key-password`: Passphrase for the private key
 
 Upload a certificate file under a specified namespace:
 
