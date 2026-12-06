@@ -126,11 +126,13 @@ authorization.include_mountpoint = true
 
 This allows authorization backends to receive topics with the mountpoint prefix.
 
-::: warning Validate the Namespace Value
+When `mqtt.namespace_as_mountpoint` is enabled, EMQX generates the `{namespace}/` prefix at connection time if the listener has no `mountpoint` configured and EMQX can identify the client's namespace. Starting in EMQX 6.1.6, EMQX also validates the prefix. If the prefix is not a valid MQTT topic name, for example, because it contains `+` or `#`, EMQX refuses the connection. The `/` topic level separator is still allowed.
 
-EMQX inserts the namespace into the topic prefix without checking it. When the namespace comes from a value that the client supplies, such as the username or the client ID, a client can choose a namespace that contains the MQTT wildcard `+`. Its subscriptions then also match the topics of other namespaces.
+::: warning Topic Isolation in Earlier 6.1 Releases
 
-To prevent this, either set `multi_tenancy.allow_only_managed_namespaces = true` or use authentication to enforce a strict format for the value used to derive the namespace. With this setting enabled, EMQX accepts only clients whose namespace an administrator has created. For setup steps, see [Explicit Namespace Creation](./create-namespace.md#explicit-namespace-creation).
+In earlier 6.1 releases, EMQX used the namespace as a prefix without this check. If the namespace was derived from a client-supplied value such as the username or client ID, a wildcard in the prefix could cause subscriptions to match topics in other namespaces.
+
+To control which namespace values clients can use, either set `multi_tenancy.allow_only_managed_namespaces = true` or use authentication to enforce a strict format for the value used to derive the namespace. With `multi_tenancy.allow_only_managed_namespaces` enabled, EMQX accepts only clients whose namespace an administrator has created. For setup steps, see [Explicit Namespace Creation](./create-namespace.md#explicit-namespace-creation).
 
 :::
 

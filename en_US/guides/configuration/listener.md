@@ -192,18 +192,26 @@ listeners.tcp.demo {
 
 The mountpoint supports the placeholders `${clientid}`, `${username}`, `${zone}`, and `${client_attrs.NAME}`. For example, with `mountpoint = "${username}/"`, when a client with username `u1` subscribes to `sensors/#`, the subscription is internally created as `u1/sensors/#`.
 
-::: warning Validate Mountpoint Placeholder Values
-EMQX inserts a placeholder value into the mountpoint as it is. It does not check the value for the MQTT wildcards `+` and `#` or for the level separator `/`. A value that contains `/` adds levels to the prefix. For example, with `mountpoint = "${username}/"`, a client whose username is `+` subscribes to `sensors/#` as `+/sensors/#`. That subscription also matches the topics of every other username.
-
-Use a placeholder only when the client cannot choose the value freely, or when authentication enforces a strict format for the value.
-:::
-
 ::: warning Authorization Is Checked Before the Mountpoint Is Added
 EMQX evaluates authorization rules against the topic without the listener's mountpoint. It adds the mountpoint after the authorization check. This applies to publish and subscribe operations and Will messages.
 
 For a listener with a mountpoint, write authorization rules against the unmounted topic, not the mounted topic. A rule written for the mounted topic, such as a deny on `department-a/secret/#`, does not match a client that publishes or subscribes to `secret/#` through that listener.
 :::
 
+
+### Mountpoint Validation
+
+Starting in EMQX 6.1.6, EMQX validates the mountpoint when a client connects, after substituting any placeholders. If the resulting mountpoint is non-empty and is not a valid MQTT topic name, for example, because it contains `+` or `#`, EMQX refuses the connection and logs `connection_refused_due_to_invalid_mountpoint`. You can still omit the mountpoint or leave it empty.
+
+The `/` level separator is still allowed. A `/` in a placeholder value adds a topic level to the prefix.
+
+In earlier 6.1 releases, EMQX did not perform this check. Wildcards in the mountpoint could cause subscriptions to match topics outside the intended prefix.
+
+Use a placeholder only when the client cannot choose the value freely or when authentication enforces a strict format for the value.
+
+::: warning Check Mountpoints Before Upgrading
+Before upgrading to EMQX 6.1.6 or later, check the configured mountpoints and the values that replace their placeholders. Fix any invalid results to avoid connection refusals after the upgrade.
+:::
 
 ### Incompatibility with Topic-Prefix Extension Features
 
