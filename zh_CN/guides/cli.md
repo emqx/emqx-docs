@@ -960,12 +960,12 @@ Restarted tcp:default listener successfully.
 
 ```bash
 $ emqx ctl listeners enable tcp:default true
-Enabled tcp:default listener successfully.
+Updated 'enable' to: 'true' successfully.
 ```
 
 ```bash
 $ emqx ctl listeners enable tcp:default false
-Disabled tcp:default listener successfully.
+Updated 'enable' to: 'false' successfully.
 ```
 
 ## authz cache-clean
