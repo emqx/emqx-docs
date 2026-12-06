@@ -114,8 +114,16 @@ DockerでのClickHouseの実行に関する詳細は[dockerhub](https://hub.dock
 6. **Type of Action** ドロップダウンから `ClickHouse` を選択します。**Action** はデフォルトの `Create Action` のままにします。既に作成済みのClickHouse Sinkを選択することもできますが、ここでは新規Sinkを作成します。
 7. Sinkの名前を入力します。英数字の大文字・小文字の組み合わせで指定してください。
 8. **Connector** ドロップダウンから先ほど作成した `my_clickhouse` を選択します。新規コネクターを作成する場合はドロップダウン横のボタンをクリックしてください。設定パラメータは[コネクター作成](#create-a-connector)を参照してください。
-9. **Batch Value Separator** はデフォルトの `,` のままにします。これは複数の入力項目を区切るための設定で、[バッチモード](./data-bridges.md)を有効にし、ClickHouseのFORMAT構文で別の形式を指定する場合のみ変更が必要です。
-10. SQLテンプレートに以下のコマンドを入力します（[ルールエンジン](./rules.md)を使って、SQLインジェクション対策のために入力SQL文中の文字列を適切にエスケープしてください）：
+9. **Batch Value Separator** 設定は互換性維持のため残っていますが、EMQX 6.0.4以降は無視されます。[バッチモード](./data-bridges.md)が有効な場合、区切り文字はSQLフォーマットから自動判別されます。
+10. **SQL Template** に以下のコマンドを入力します：
+
+    ::: warning 重要なお知らせ
+
+    EMQX 6.0.4以降、Sink作成時にSQLテンプレートを解析し、SQLコンテキストに基づいてプレースホルダー値をエスケープし、サポートされない構文は拒否されます。テンプレートは単一のClickHouse `INSERT` 文で、`VALUES`、`FORMAT Values`、または`FORMAT JSONCompactEachRow`を使用する必要があります。プレースホルダーは値の位置および文字列リテラル内でのみサポートされます。SQLコメント、追加ステートメント、識別子内のプレースホルダーはサポートされません。
+
+    この検証により、以前のバージョンで受け入れられたテンプレートが拒否される場合があります。アップグレード前に互換性のないテンプレートを修正してください。
+
+    :::
 
     ```sql
     INSERT INTO messages(data, arrived) VALUES ('${data}', ${timestamp})

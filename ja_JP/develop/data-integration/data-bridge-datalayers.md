@@ -172,9 +172,14 @@ Datalayersデータ統合は以下の特長と利点を提供します：
 
    - **Enable TLS**（任意）：暗号化接続を有効にします。有効化すると証明書パスや検証オプションを設定可能です。詳細は[外部リソースアクセスのTLS有効化](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
 
-     ::: tip 注意
+     ::: warning Arrow Flight TLS要件
 
-     Arrow Flight SQLプロトコル使用時は、証明書検証をスキップできません（ライブラリの制約により`verify_none`は非対応）。gRPCサーバーの証明書のCommon Name（CN）がサーバーホストと一致している必要があります。
+     <Badge type="tip" text="6.0.5+" /> Arrow FlightドライバーでTLSを有効にする場合の要件は以下の通りです。
+
+     - **CA Cert**（`ssl.cacertfile`）には、EMQXが読み込めるPEM形式のCA証明書ファイルを明示的に指定する必要があります。パスは環境変数展開に対応し、相対パスは絶対パスに解決されます。Arrow Flightは`system_default`をサポートしません。
+     - EMQXは常にDatalayersサーバー証明書を検証します。**TLS Verify**は有効のままにしてください。`ssl.verify`が省略または`null`の場合、EMQXは`verify_peer`を使用します。Arrow Flightは`verify_none`を拒否します。
+     - クライアント証明書（`ssl.certfile`）および秘密鍵（`ssl.keyfile`）は設定しないでください。Arrow Flightはクライアント証明書や管理証明書バンドル（`ssl.managed_certs`）をサポートしません。
+     - デフォルトではサーバー証明書はコネクターのホスト名と一致する必要があります。`ssl.server_name_indication`を設定した場合は指定したサーバー名と一致する必要があります。Arrow Flightはこの設定の`disable`を拒否します。
 
      :::
 

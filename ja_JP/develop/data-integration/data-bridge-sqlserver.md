@@ -303,7 +303,13 @@ ODBCインターフェースの制限により、CJK文字や絵文字などUnic
 
 8. メッセージ保存用の**SQL Template**を以下のSQL文で設定します。
 
-   注意：これは前処理済みSQLのため、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
+   ::: warning 重要
+
+   EMQX 6.0.4以降、Sink作成時にSQLテンプレートを解析し、SQLコンテキストに基づいてプレースホルダー値をエスケープし、サポートされない構文を拒否します。テンプレートはMicrosoft SQL Serverの単一の`INSERT INTO ... VALUES`文で、1行のみ設定可能です。プレースホルダーは値の位置および文字列リテラル内でサポートされます。SQLコメント、追加文、複数行設定、識別子内のプレースホルダーはサポートされません。
+
+   この検証により、以前のバージョンで許容されたテンプレートが拒否される場合があります。アップグレード前に互換性のないテンプレートを修正してください。
+
+   :::
 
    ```sql
    insert into dbo.t_mqtt_msg(msgid, topic, qos, payload) values ( ${id}, ${topic}, ${qos}, ${payload} )
@@ -365,6 +371,8 @@ FROM
 ```
 
 イベント記録用のSQLテンプレートは以下の通りです。
+
+前述の SQL テンプレート制限は、このテンプレートにも適用されます。
 
 ```sql
 insert into dbo.t_mqtt_events(clientid, event_type, event_time) values ( ${clientid}, ${event}, DATEADD(MS, ${ms_shift}, DATEADD(S, ${s_shift}, '19700101 00:00:00:000') ) )

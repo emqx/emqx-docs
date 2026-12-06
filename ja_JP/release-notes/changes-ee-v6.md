@@ -2043,6 +2043,170 @@ HTTP APIによる集中管理型証明書管理を追加。証明書を独立し
 
 - [#16311](https://github.com/emqx/emqx/pull/16311) 誤記されていたエラーコード`REST_FAILED`を`RESET_FAILED`に修正しました。
 
+## 6.0.5
+
+*リリース日: 2026-12-04*
+
+### 概要
+
+EMQX Enterprise 6.0.5では、アイドル状態のMQTT接続におけるメモリ使用量を削減し、耐久セッションの復旧を改善し、古いリリースからのローリングアップグレード時のノード退避を復元しました。また、ノードローカルのピン留めプラグインとUbuntu 26.04パッケージを追加しています。アップグレード前に、ネームスペース付きシークレット、DatalayersのTLS設定、およびページネーションカーソルを保存するAPIクライアントを確認してください。
+
+### アップグレードノート
+
+- [#20322](https://github.com/emqx/emqx/pull/20322) リスナーおよびゲートウェイのマウントポイントをチェックし、`${username}`などのプレースホルダーに置換された値も含めて検証します。EMQXは、結果として無効なMQTTトピック名になるマウントポイントの場合、接続を拒否します。例えば、マウントポイントが`${username}/`で、ユーザー名が`user+tag@example.com`の場合、`+`を含むため接続が拒否されます。同様に`#`も制限対象です。影響を受けるクライアントは`connection_refused_due_to_invalid_mountpoint`警告で確認してください。
+
+- [#20287](https://github.com/emqx/emqx/pull/20287) ネームスペース付きシークレットのフィールド内の`file://`参照は、ネームスペースの更新またはインポート前にシークレット値に置き換えてください。既存の参照があるとコネクター、アクション、ソースの更新が妨げられます。拒否されたリクエストはHTTP 400を返し、該当フィールドを示します。
+
+- [#20225](https://github.com/emqx/emqx/pull/20225) アップグレード後はクライアントリストとトレースログ読み取りを再起動してください。`GET /clients_v2`の`cursor`と`GET /trace/{name}/log`の`position`は新しい形式を使用します。アップグレード前の値を使うとHTTP 400が返ります。`cursor`や`position`パラメータなしで再試行してください。
+
+- [#18878](https://github.com/emqx/emqx/pull/18878) [#20058](https://github.com/emqx/emqx/pull/20058) Datalayersコネクターで空でないデータベース名を指定してください。Arrow FlightドライバーでTLSを使う場合はPEM形式のCAファイルを指定し、`verify_peer`を使用します。`verify_none`は拒否され、クライアント証明書、管理証明書、SNI無効はサポートされません。デフォルトの`influxdb_v1`ドライバーは従来のTLS動作を維持します。
+
+- [#19254](https://github.com/emqx/emqx/pull/19254) [#19294](https://github.com/emqx/emqx/pull/19294) `GET /api/v5/configs`のプレーンテキスト設定エクスポートはグローバル管理者アカウントを使用します。マスクされたJSONエクスポートは変更ありません。ビューアーはバックアップファイル一覧を取得できますが、ダウンロードは管理者のみ可能です。
+
+- [#19882](https://github.com/emqx/emqx/pull/19882) ルールSQLの`jq`関数は`env`および`$ENV`に対して空のオブジェクトを返すようになりました。プロセス環境変数を読むルールを更新してください。
+
+- [#19694](https://github.com/emqx/emqx/pull/19694) [#20146](https://github.com/emqx/emqx/pull/20146) 古いHTTP/WebSocketサービスとの連携を確認してください。HTTPクライアントはレスポンスヘッダーとフレームの制限を強制します。REST APIは最大100個のクエリパラメータを受け付けます。インバウンドリクエストでは、HTTP/2ストリームはデコード済みヘッダーが32KBを超えるとリセットされ、HTTP/1.1ヘッダー行が100行を超えると431を返し、不完全なマルチパートヘッダーは2,048バイト超で拒否されます。完全なマルチパートヘッダーはより大きくても構いません。
+
+- [#20191](https://github.com/emqx/emqx/pull/20191) `plugins.install_dir`の変更はノード再起動が必要になりました。設定ファイルか`EMQX_PLUGINS__INSTALL_DIR`でディレクトリを指定してください。
+
+### 強化点
+
+#### メモリ、ストレージ、スループット
+
+- [#19247](https://github.com/emqx/emqx/pull/19247) [#19860](https://github.com/emqx/emqx/pull/19860) アイドルMQTT接続は`mqtt.idle_timeout`の半分経過後にハイバネートし、3秒から15秒の範囲で制限されます。接続はレートリミッターの状態を必要に応じて割り当て、共通設定を共有するため、レート制限設定時に接続あたり約0.5KBのメモリ節約になります。
+
+- [#19751](https://github.com/emqx/emqx/pull/19751) [#19824](https://github.com/emqx/emqx/pull/19824) [#20223](https://github.com/emqx/emqx/pull/20223) 定期的なグローバルガベージコレクションはデフォルトで15分ごとに実行されます。各スイープは時間を分散し、サービス停止時に停止します。無効化するには`node.global_gc_interval = disabled`に設定しノードを再起動してください。
+
+- [#19763](https://github.com/emqx/emqx/pull/19763) [#19787](https://github.com/emqx/emqx/pull/19787) 起動時のメモリ使用量を約1.5MB削減し、小さな読み込み後の過剰なソケットバッファ保持を減らしました。デフォルトのErlang分散およびクラスターRPCソケットバッファは1088KiBになりました。
+
+- [#19556](https://github.com/emqx/emqx/pull/19556) [#20106](https://github.com/emqx/emqx/pull/20106) 高いサブスクリプション変動時のSUBSCRIBEレイテンシを削減しました。レプリカントノードは切断されたクライアントをバッチでレジストリから削除し、コアノードへの往復が遅い場合でもクライアントが早く再接続できます。
+
+- [#19624](https://github.com/emqx/emqx/pull/19624) [#19997](https://github.com/emqx/emqx/pull/19997) [#20171](https://github.com/emqx/emqx/pull/20171) 耐久ストレージはトランザクションごとの操作数を制限し、書き込みキューが設定上限を超えると古いトランザクションを破棄します。耐久セッションはトランザクション競合の追跡に少ないメモリを使い、QoS 2パブリッシュ処理時の冗長なストレージ操作をスキップします。
+
+- [#19623](https://github.com/emqx/emqx/pull/19623) メッセージキューのコンシューマは再生開始・再開時に保持期間外のレコードをスキップし、保存済みアックを維持します。
+
+#### プラグインとデプロイ
+
+- [#19359](https://github.com/emqx/emqx/pull/19359) `node.pinned_plugins`を設定すると特定ノードで事前インストール済みのプラグインバージョンを起動します。展開済みパッケージは`plugins.install_dir`に存在する必要があります。ノードはクラスタ全体のプラグイン状態に関係なく起動時にプラグインを開始します。APIは`pinned`として報告し、ローカルCLIでライフサイクルを管理します。クラスタ内で異なるバージョンが動作する場合は互換性が必要です。
+
+- [#18843](https://github.com/emqx/emqx/pull/18843) 新しい`plugin_api`スコープはAPIキーとダッシュボードユーザーにプラグインが公開するエンドポイントへのアクセスを許可します。プラグインのインストール、設定、ライフサイクル操作は引き続き`system`スコープが必要です。
+
+- [#19931](https://github.com/emqx/emqx/pull/19931) プラグインがパブリッシュフックでメッセージの永続化を報告するための`emqx_message:mark_persisted/1`を追加しました。
+
+- [#19974](https://github.com/emqx/emqx/pull/19974) [#20025](https://github.com/emqx/emqx/pull/20025) Ubuntu 26.04パッケージを追加しました。Debianパッケージは`procps`、`adduser`、`awk`への依存を宣言します。
+
+### バグ修正
+
+#### MQTT、セッション、ルーティング
+
+- [#18438](https://github.com/emqx/emqx/pull/18438) [#19174](https://github.com/emqx/emqx/pull/19174) [#20103](https://github.com/emqx/emqx/pull/20103) [#20170](https://github.com/emqx/emqx/pull/20170) [#20210](https://github.com/emqx/emqx/pull/20210) MQTTパケットサイズチェックは固定ヘッダーを含み、クライアントの最大サイズと同じサイズの送信パケットも送信します。`parse_unit = frame`の場合、TCP/TLSリスナーはCONNECTボディのバッファリング前に`mqtt.max_connect_packet_size`を強制します。CONNECT後の過大パケットは`frame_too_large`とカウントされます。パーサーは4バイトを超えるRemaining Lengthフィールドを拒否します。
+
+- [#19812](https://github.com/emqx/emqx/pull/19812) [#20229](https://github.com/emqx/emqx/pull/20229) サブスクライバーの最大パケットサイズを超えるメッセージ破棄後も、後続のQoS 1およびQoS 2配信を許可します。MQTT 3.xクライアントが過大パケットを送信しても、サブスクリプションや保留メッセージを含む永続セッションは維持されます。
+
+- [#19511](https://github.com/emqx/emqx/pull/19511) [#20283](https://github.com/emqx/emqx/pull/20283) EMQXは同一接続でDISCONNECT後に続くパケットや解析不能なバイトがあっても正常なDISCONNECT処理を完了し、後続データを無視します。
+
+- [#19737](https://github.com/emqx/emqx/pull/19737) [#20056](https://github.com/emqx/emqx/pull/20056) 他のサブスクライバーが離脱した共有トピックフィルターへの配信を修正しました。ルーティングスキーマv3では、共有サブスクリプショングループはクラスタから離脱したノードのメンバーを削除します。
+
+- [#20143](https://github.com/emqx/emqx/pull/20143) [#19612](https://github.com/emqx/emqx/pull/19612) ノード再起動直後に接続するクライアントの信頼性の高いセッションテイクオーバーを復元しました。MQTT 5.0では再認証中のインメモリセッションテイクオーバー時にWill Delayルールも適用されます。
+
+- [#19826](https://github.com/emqx/emqx/pull/19826) [#19899](https://github.com/emqx/emqx/pull/19899) リテイナーの配信およびパブリッシュレート制限のランタイム変更は即時に反映されます。遅延パブリッシュが意図的に保持された時間は遅いサブスクリプション統計から除外されます。
+
+- [#19412](https://github.com/emqx/emqx/pull/19412) [#19703](https://github.com/emqx/emqx/pull/19703) [#20085](https://github.com/emqx/emqx/pull/20085) Sparkplug Bのメトリックエイリアスをトピックマウントポイントやノードデータがデバイスバーストメッセージより先に届く場合に正しく処理しました。大きなバーストメッセージはペイロード全体のデコード不要になりました。
+
+#### 耐久セッションとメッセージキュー
+
+- [#19304](https://github.com/emqx/emqx/pull/19304) ネットワーク分断時の耐久セッションのテイクオーバー、終了、期限切れを修正しました。期限切れタイマーは再試行し、セッション所有権を尊重します。切断されたセッションは正しい`awaiting_rel_cnt`を報告します。耐久ストレージはスラブ破棄後に再起動不要でディスクスペースを解放します。
+
+- [#19572](https://github.com/emqx/emqx/pull/19572) [#19621](https://github.com/emqx/emqx/pull/19621) [#19652](https://github.com/emqx/emqx/pull/19652) 耐久セッションはコミットタイムアウトや非同期チェックポイント失敗から復旧します。チェックポイントタイマーはセッション間の負荷を分散します。
+
+- [#19211](https://github.com/emqx/emqx/pull/19211) [#19259](https://github.com/emqx/emqx/pull/19259) [#19264](https://github.com/emqx/emqx/pull/19264) 最終値キューや件数・サイズ制限付きキューの期限切れレコードのガベージコレクションを修正しました。コンシューマは再起動後に配信を再開し、ストレージサブスクリプション復元中に届いたアックも受け入れます。
+
+- [#19753](https://github.com/emqx/emqx/pull/19753) [#19943](https://github.com/emqx/emqx/pull/19943) オフライン耐久セッションをREST APIでキックできなかった問題を修正しました。耐久ストレージトランザクションリーダー停止時の過剰なログも削減しました。
+
+#### リスナー、ゲートウェイ、クラスターリンク
+
+- [#19581](https://github.com/emqx/emqx/pull/19581) [#20285](https://github.com/emqx/emqx/pull/20285) 古いノード（6.0.0–6.0.3）からのローリングアップグレード時のノード退避を復元しました。退避後のセッションキックや置換でクラッシュレポートが発生しなくなりました。
+
+- [#19556](https://github.com/emqx/emqx/pull/19556) 一時的な障害後のetcdクラスター検出を修正しました。ノードはバックオフしながら再接続し、再登録します。
+
+- [#19190](https://github.com/emqx/emqx/pull/19190) [#19600](https://github.com/emqx/emqx/pull/19600) ソケットバックエンドを使うTCPリスナーはリスニングソケットに受信・送信バッファサイズと`nodelay`を適用します。リスナー停止カウンターは早期クローズとアクセスルール拒否を区別します。IPv6専用、ソケット調整オプション、PROXYプロトコルヘッダー処理を修正しました。TLS終端プロキシ背後のリスナーはPROXY v2ヘッダーのクライアント証明書情報を使用します。
+
+- [#19632](https://github.com/emqx/emqx/pull/19632) [#19674](https://github.com/emqx/emqx/pull/19674) [#19679](https://github.com/emqx/emqx/pull/19679) [#19641](https://github.com/emqx/emqx/pull/19641) WSSリスナーは`ssl_options.handshake_timeout`を尊重します。CLIはランタイム変更後のWS/WSS接続制限を報告します。WebSocket経由MQTTは部分MQTTパケットで終わるWebSocketメッセージでもパケット順序を保持します。
+
+- [#20259](https://github.com/emqx/emqx/pull/20259) CoAPは新しいUDPダウンリンクアドレスのクライアントIDとトークンを検証するまで現在のアドレスを保持します。DTLSセッションでクライアントを再開すると認可属性を保持し、初回にクライアント証明書が使われていれば同じ証明書を提示する必要があります。MQTT-SNのスリーピングクライアントは新しいアドレスから復帰してもACLを保持します。
+
+- [#20317](https://github.com/emqx/emqx/pull/20317) CoAPクライアントが新しいDTLSセッションでクライアントIDとトークンを使ってセッションを再開すると、ゲートウェイクライアントリストに残り接続数に含まれます。`GET /gateways/coap/clients/{clientid}`はクライアントを返します。
+
+- [#19059](https://github.com/emqx/emqx/pull/19059) [#19855](https://github.com/emqx/emqx/pull/19855) [#19741](https://github.com/emqx/emqx/pull/19741) STOMP、NATS、JT/T 808、GB/T 32960ゲートウェイのフレーム制限と断片化フレーム処理を修正しました。STOMPはハートビート後のフレームを処理し、トランザクション使用を制限し、コミット時にレシートを返します。NATSは制御ラインとペイロードに別々の制限を適用します。LwM2Mは再登録時にクライアントIDを確認します。
+
+- [#19582](https://github.com/emqx/emqx/pull/19582) [#20030](https://github.com/emqx/emqx/pull/20030) MQTT-SNはQoS -1パブリッシュに認証とパブリッシュ認可を適用します。フックとログは正しい接続拒否理由を報告します。
+
+- [#19742](https://github.com/emqx/emqx/pull/19742) [#19758](https://github.com/emqx/emqx/pull/19758) [#19856](https://github.com/emqx/emqx/pull/19856) [#20284](https://github.com/emqx/emqx/pull/20284) ゲートウェイWebSocketキープアライブはプロトコルパケットをカウントします。WebSocketゲートウェイは省略されたオプションのサブプロトコルを受け入れ、要求されたサブプロトコルのみ返します。OCPPは要求なしの場合1.6をデフォルトにします。ゲートウェイはライセンス拒否をクリーンに報告し、制限回復時に再接続を許可します。予期しないMQTTテキストフレームとOCPPバイナリフレームはデバッグレベルでログ出力されます。
+
+- [#19139](https://github.com/emqx/emqx/pull/19139) [#19885](https://github.com/emqx/emqx/pull/19885) [#19931](https://github.com/emqx/emqx/pull/19931) [#20250](https://github.com/emqx/emqx/pull/20250) クラスターリンクはMQTT PINGでリモートブローカーをプローブし、設定されたQoS再送間隔を尊重し、レプリケーション操作タイプを検証します。リンクはMQTTプロパティとパブリッシャーID属性を転送します。プラグインローカルヘッダーは発信元クラスタに留まります。
+
+- [#19990](https://github.com/emqx/emqx/pull/19990) [#20150](https://github.com/emqx/emqx/pull/20150) [#20205](https://github.com/emqx/emqx/pull/20205) クラスターRPC認証改善を含む`gen_rpc` 4.0.4に更新しました。ワイヤフォーマットは変更ありません。
+
+#### データ統合
+
+- [#19117](https://github.com/emqx/emqx/pull/19117) [#19122](https://github.com/emqx/emqx/pull/19122) [#19885](https://github.com/emqx/emqx/pull/19885) MQTTアクションは接続障害時にメッセージをバッファリングします。コネクターのヘルスチェックはリモートブローカーのPINGRESPを待ち、QoS再送は設定された`retry_interval`を使用します。
+
+- [#19222](https://github.com/emqx/emqx/pull/19222) [#19249](https://github.com/emqx/emqx/pull/19249) [#19363](https://github.com/emqx/emqx/pull/19363) [#19386](https://github.com/emqx/emqx/pull/19386) Pulsar、MongoDB、Redis、PostgreSQL、Couchbase統合はヘルスチェックに`resource_opts.health_check_timeout`を尊重します。
+
+- [#19619](https://github.com/emqx/emqx/pull/19619) [#19261](https://github.com/emqx/emqx/pull/19261) [#20060](https://github.com/emqx/emqx/pull/20060) HTTPアクションはアクションバッファに回復可能なレスポンスを返し、`resume_interval`と`request_ttl`で再試行を制御します。HTTPベースのコネクター、認証器、認可器はTCPキープアライブを有効にします。HTTPアクションとGCP Pub/Subプロデューサーは負荷時の一時的ソケットエラーを再試行します。
+
+- [#18878](https://github.com/emqx/emqx/pull/18878) [#19976](https://github.com/emqx/emqx/pull/19976) Datalayers Arrow Flightコネクターはタイムアウトやソケット終了後にインフライトリクエストを解放します。アクションはDatalayersクライアントプロセスがクラッシュしても削除可能になりました。データベース選択エラーはデータベース名を特定します。
+
+- [#19287](https://github.com/emqx/emqx/pull/19287) [#19490](https://github.com/emqx/emqx/pull/19490) [#19707](https://github.com/emqx/emqx/pull/19707) GreptimeDBは他のポイントが検証失敗しても有効なポイントをバッチで書き込みます。書き込みテンプレートの文字列補間と整数サフィックス処理を修正しました。型付きタグは単一プレースホルダーの後にリテラル`i`または`u`サフィックスを指定してください。既存タグ列の型が誤っている場合は新しいメジャーメントに書き込み、GreptimeDBに意図した型で作成させます。
+
+- [#19364](https://github.com/emqx/emqx/pull/19364) [#19870](https://github.com/emqx/emqx/pull/19870) PostgreSQLアクションはテーブルヘルスチェック後にトランザクションを開いたままにせず、準備済みステートメント無効時の障害時にバッファリングされたメッセージを失わないようにしました。
+
+- [#19650](https://github.com/emqx/emqx/pull/19650) Oracle、PostgreSQL系、Cassandra、Datalayers Arrow Flightアクションは再接続コールバックをクリーンアップします。Oracleワーカーは削除済みアクションのSQLをリプレイせず現在のSQLテンプレートを検証します。
+
+- [#19663](https://github.com/emqx/emqx/pull/19663) [#19845](https://github.com/emqx/emqx/pull/19845) MongoDB認証、認可、データ統合は接続再利用時に`overflow_ttl`と`overflow_check_period`を尊重します。MongoDBアクション追加時の冗長なヘルスチェック増加を防止しました。
+
+- [#20037](https://github.com/emqx/emqx/pull/20037) Redisアクションは一時的な接続、リダイレクト、サーバーエラーを再試行します。Redis認証タイムアウトはコネクター回復中のバッファリングを許可します。
+
+- [#19910](https://github.com/emqx/emqx/pull/19910) [#19995](https://github.com/emqx/emqx/pull/19995) RabbitMQは設定されたハートビート間隔を使い、サーバーがサブスクリプションをキャンセルした後にソースを再サブスクライブします。
+
+- [#19647](https://github.com/emqx/emqx/pull/19647) [#19664](https://github.com/emqx/emqx/pull/19664) [#19777](https://github.com/emqx/emqx/pull/19777) [#19670](https://github.com/emqx/emqx/pull/19670) S3 Direct Uploadは設定されたカスタムHTTPヘッダーを送信します。RocketMQアクションの削除と再作成は以前のプロデューサーオプションをクリアします。コネクター共有のTablestoreアクションは別のアクション追加時も書き込みを継続します。
+
+- [#19888](https://github.com/emqx/emqx/pull/19888) [#20003](https://github.com/emqx/emqx/pull/20003) [#20096](https://github.com/emqx/emqx/pull/20096) コネクターチャンネルは登録成功後に再試行を停止します。データ統合の再起動はソース、アクション、コネクター接続をクリーンアップします。KafkaとPulsarのプロデューサーアクションは非同期クエリモードでフォールバックアクションを呼び出します。
+
+- [#19803](https://github.com/emqx/emqx/pull/19803) [#19934](https://github.com/emqx/emqx/pull/19934) GCP Pub/Subプロデューサーはリクエストボディをログとトレースからマスクします。バッファーワーカーは期限切れリクエスト後の繰り返しログをスロットルします。
+
+#### アクセス制御、設定、プラグイン
+
+- [#20190](https://github.com/emqx/emqx/pull/20190) [#19520](https://github.com/emqx/emqx/pull/19520) ダッシュボードLDAPシングルサインオンとLDAPバインド認証器は空パスワードを誤ったパスワードとして扱い、バインドエラーをログに出さなくなりました。LDAP SSOバックエンドの繰り返し削除はHTTP 404を返し、バックエンドは再作成可能です。
+
+- [#20246](https://github.com/emqx/emqx/pull/20246) HTTP認証と認可はプレースホルダー置換後にドットセグメントを含むURLパスを拒否します。設定URLからこれらのセグメントを除去してください。認証は次の認証器へ継続し、認可はアクションを拒否します。
+
+- [#19660](https://github.com/emqx/emqx/pull/19660) [#19689](https://github.com/emqx/emqx/pull/19689) メッセージキュー、ログ、ダッシュボード、コネクターアドレス、メッセージ変換の部分的設定マージを修正しました。TLS暗号スイートを省略すると既存リストを保持し、リスナー設定のマージは削除済みデフォルトリスナーを保持します。
+
+- [#19823](https://github.com/emqx/emqx/pull/19823) 設定検証はInfluxDB、GreptimeDB、Datalayersアクションの操作キー・値不足や`write_syntax`フィールド不足を検出します。
+
+- [#19034](https://github.com/emqx/emqx/pull/19034) [#19339](https://github.com/emqx/emqx/pull/19339) [#19358](https://github.com/emqx/emqx/pull/19358) [#19373](https://github.com/emqx/emqx/pull/19373) プラグインインストールとロードを改善しました。EMQXが既に提供するアプリケーションをバンドルしたパッケージも含みます。クラスタ同期は要求されたプラグインバージョンを維持し、ノード起動はローカルオーバーライドがあってもクラスタ全体のプラグイン状態を保持します。
+
+- [#19391](https://github.com/emqx/emqx/pull/19391) [#19700](https://github.com/emqx/emqx/pull/19700) 拒否されたプラグインアップロードは競合するロード済みバージョンを名前で示します。部分的なクラスタアップロード後のエラーはパッケージを受け入れたノードを列挙し、クラスタ全体削除で削除可能です。
+
+- [#19433](https://github.com/emqx/emqx/pull/19433) [#19448](https://github.com/emqx/emqx/pull/19448) プラグインとprotobufバンドルアップロードAPIはHTTP 400と`BAD_FORM_DATA`を返し、期待されるフォームフィールドを示します。
+
+- [#19702](https://github.com/emqx/emqx/pull/19702) 明示的な`cacertfile`なしのアウトバウンドHTTPコネクターで使用されるMozilla CAトラストストアを更新しました。特定のトラストアンカーが必要なサービスは明示的なCAファイルを設定してください。
+
+#### 管理、診断、ランタイム
+
+- [#19435](https://github.com/emqx/emqx/pull/19435) [#19565](https://github.com/emqx/emqx/pull/19565) [#20160](https://github.com/emqx/emqx/pull/20160) [#20303](https://github.com/emqx/emqx/pull/20303) ダッシュボードとREST APIは認証失敗時とCORS有効時に有効なHTTP/2レスポンスを返します。破損したAuthorizationヘッダーはHTTP 401を返します。内部エラー応答とログはリクエスト値をマスクします。既存APIパスの未サポートメソッドは`Allow`ヘッダー付きHTTP 405を返します。
+
+- [#19560](https://github.com/emqx/emqx/pull/19560) [#19877](https://github.com/emqx/emqx/pull/19877) [#20296](https://github.com/emqx/emqx/pull/20296) `payload_encode = hidden`時のログフォーマットを修正し、トレースペイロード制限が無制限時に完全なペイロードを復元しました。空シークレットはAPI応答とログで設定済み認証情報と区別可能です。
+
+- [#19269](https://github.com/emqx/emqx/pull/19269) [#19441](https://github.com/emqx/emqx/pull/19441) [#19897](https://github.com/emqx/emqx/pull/19897) 設定リロード、ネームスペースロード、リスナー検索、トピックルート、ライセンス情報の非ASCII名のCLI出力を修正しました。クライアント一覧と排他サブスクリプションは同時変更に耐性があります。
+
+- [#19616](https://github.com/emqx/emqx/pull/19616) [#19618](https://github.com/emqx/emqx/pull/19618) [#19895](https://github.com/emqx/emqx/pull/19895) ライセンス監視はライセンス再利用時に回復します。バックアップエクスポートは誤検知のファイル読み取り警告を回避し、生成ファイル名を監査ログに記録します。
+
+- [#19967](https://github.com/emqx/emqx/pull/19967) [#20125](https://github.com/emqx/emqx/pull/20125) [#20232](https://github.com/emqx/emqx/pull/20232) QUICをquicer 0.4.13、Erlang/OTP 27.3.4.2-11に更新しました。HTTPクライアントのメモリ増加問題（繰り返しのJWKS更新含む）を修正し、外部ターム検証を改善しました。
+
+- [#20036](https://github.com/emqx/emqx/pull/20036) [#20295](https://github.com/emqx/emqx/pull/20295) `emqx start`は既に起動中のノードを検出します。`emqx ertspath`は呼び出し元環境の`ERTS_DIR`不要でErlangランタイムディレクトリを表示します。
+
 ## 6.0.4
 
 *リリース日: 2026-09-30*
