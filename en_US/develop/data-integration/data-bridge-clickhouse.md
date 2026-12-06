@@ -123,13 +123,13 @@ This section demonstrates how to create a rule in Dashboard for processing messa
 
 8. Select the `my_clickhouse` just created from the **Connector** dropdown box. You can also create a new Connector by clicking the button next to the dropdown box. For the configuration parameters, see [Create a Connector](#create-a-connector).
 
-9. The **Batch Value Separator** setting is retained for compatibility but is ignored starting from EMQX 6.0.4. EMQX derives the separator from the SQL format when [batch mode](./data-bridges.md) is enabled.
+9. The **Batch Value Separator** setting is retained for compatibility but is ignored starting from EMQX 6.1.5. EMQX derives the separator from the SQL format when [batch mode](./data-bridges.md) is enabled.
 
 10. Enter the following command in the **SQL Template**:
 
     ::: warning Important Notice
 
-    Starting from EMQX 6.0.4, EMQX parses the SQL template when creating the Sink, escapes placeholder values based on their SQL context, and rejects unsupported syntax. The template must be a single ClickHouse `INSERT` statement using `VALUES`, `FORMAT Values`, or `FORMAT JSONCompactEachRow`. Placeholders are supported in value positions and inside string literals. SQL comments, additional statements, and placeholders in identifiers are not supported.
+    Starting from EMQX 6.1.5, EMQX parses the SQL template when creating the Sink, escapes placeholder values based on their SQL context, and rejects unsupported syntax. The template must be a single ClickHouse `INSERT` statement using `VALUES`, `FORMAT Values`, or `FORMAT JSONCompactEachRow`. Placeholders are supported in value positions and inside string literals. SQL comments, additional statements, and placeholders in identifiers are not supported.
 
     This validation can reject templates that earlier versions accepted. Revise any incompatible templates before upgrading.
 

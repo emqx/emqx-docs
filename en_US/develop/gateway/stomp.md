@@ -96,7 +96,7 @@ In the **Basic Configuration** tab, you can set the maximum header allowed, the 
 
    **Note**: This topic prefix is managed by the gateway. Clients do not need to add this prefix explicitly when publishing and subscribing.
 
-### Limit STOMP Transactions <Badge type="tip" text="6.0.5+" />
+### Limit STOMP Transactions <Badge type="tip" text="6.1.6+" />
 
 You can use `gateway.stomp.transaction` to limit the transaction state retained by each STOMP connection. EMQX applies the following defaults when the transaction settings are omitted:
 

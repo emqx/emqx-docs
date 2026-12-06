@@ -12,7 +12,7 @@
 
 - [从文件加载 Secret](./configuration/secret-from-file.md)
 
-  在全局配置的 secret 类型字段中使用 `file://` 引用，可避免将敏感值直接写入 `emqx.conf` 或 API 请求。EMQX 会在启动和每次配置重载时从文件读取实际值。从 EMQX 6.0.5 开始，命名空间配置中的 secret 字段必须直接填写实际值。
+  在全局配置的 secret 类型字段中使用 `file://` 引用，可避免将敏感值直接写入 `emqx.conf` 或 API 请求。EMQX 会在启动和每次配置重载时从文件读取实际值。从 EMQX 6.1.6 开始，命名空间配置中的 secret 字段必须直接填写实际值。
 
 - [认证](./access-control/authn/authn.md)
 

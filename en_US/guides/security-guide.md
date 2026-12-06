@@ -10,7 +10,7 @@ Security is a critical aspect of any MQTT-based application, and this guide is d
 
 - [Load Secrets from a File](./configuration/secret-from-file.md)
 
-  Use `file://` references in global secret-typed configuration fields to keep sensitive values out of `emqx.conf` and API requests. EMQX reads the values from the files at startup and on each configuration reload. Starting with EMQX 6.0.5, enter secret values directly in namespace configurations.
+  Use `file://` references in global secret-typed configuration fields to keep sensitive values out of `emqx.conf` and API requests. EMQX reads the values from the files at startup and on each configuration reload. Starting with EMQX 6.1.6, enter secret values directly in namespace configurations.
 
 - [Authentication](./access-control/authn/authn.md)
 

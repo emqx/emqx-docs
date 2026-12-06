@@ -142,7 +142,7 @@ CREATE TABLE emqx_client_events (
 
    ::: warning 重要提示
 
-   从 EMQX 6.0.4 开始，启用批量模式时，EMQX 会在创建 Sink 时使用受限的 SQL 解析器，安全渲染模板并拒绝不支持的语法。
+   从 EMQX 6.1.5 开始，启用批量模式时，EMQX 会在创建 Sink 时使用受限的 SQL 解析器，安全渲染模板并拒绝不支持的语法。
 
    模板必须是单条 MySQL `INSERT INTO ... VALUES` 语句，且只能配置一行值。模板支持常量、字符串字面量中的占位符、算术表达式、函数、条件表达式以及 `ON DUPLICATE KEY UPDATE`。`ON DUPLICATE KEY UPDATE` 子句的赋值表达式中不能包含占位符。不支持 SQL 注释、附加语句或在标识符中使用占位符。
 

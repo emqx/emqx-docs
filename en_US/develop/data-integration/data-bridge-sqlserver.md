@@ -305,7 +305,7 @@ This section demonstrates how to create a rule in the Dashboard for processing m
 
    ::: warning Important Notice
 
-   Starting from EMQX 6.0.4, EMQX parses the SQL template when creating the Sink, escapes placeholder values based on their SQL context, and rejects unsupported syntax. The template must be a single Microsoft SQL Server `INSERT INTO ... VALUES` statement with one configured row. Placeholders are supported in value positions and inside string literals. SQL comments, additional statements, multiple configured rows, and placeholders in identifiers are not supported.
+   Starting from EMQX 6.1.5, EMQX parses the SQL template when creating the Sink, escapes placeholder values based on their SQL context, and rejects unsupported syntax. The template must be a single Microsoft SQL Server `INSERT INTO ... VALUES` statement with one configured row. Placeholders are supported in value positions and inside string literals. SQL comments, additional statements, multiple configured rows, and placeholders in identifiers are not supported.
 
    This validation can reject templates that earlier versions accepted. Revise any incompatible templates before upgrading.
 

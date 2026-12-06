@@ -1,6 +1,6 @@
 # Load Secrets from a File
 
-Many EMQX configuration fields hold sensitive values, including SSL listener key passphrases, connector passwords, OIDC client secrets, S3 secret access keys, and API keys. In global configuration, you can use a `file://` reference in secret-typed fields to keep these values out of `emqx.conf` and API requests. EMQX reads the value from the referenced file at startup and on each configuration reload. Starting with EMQX 6.0.5, set secret values directly in namespace configurations.
+Many EMQX configuration fields hold sensitive values, including SSL listener key passphrases, connector passwords, OIDC client secrets, S3 secret access keys, and API keys. In global configuration, you can use a `file://` reference in secret-typed fields to keep these values out of `emqx.conf` and API requests. EMQX reads the value from the referenced file at startup and on each configuration reload. Starting with EMQX 6.1.6, set secret values directly in namespace configurations.
 
 ## Syntax
 
@@ -47,13 +47,13 @@ The `file://` convention applies to secret-typed fields in global configuration.
 
 The Dashboard tooltip can indicate that a field supports `file://`. Check the namespace restriction below before using a file reference.
 
-### Namespace Configurations <Badge type="tip" text="6.0.5+" />
+### Namespace Configurations <Badge type="tip" text="6.1.6+" />
 
 EMQX rejects `file://` references in secret-typed fields in namespace configurations, including connectors, actions, and sources. If a namespace user submits such a reference in a REST API request to create, update, or test a configuration, EMQX returns `400 BAD_REQUEST` and identifies the field.
 
 EMQX validates the entire configuration section being updated. For example, a file reference in a secret-typed field of one connector can block an update to another connector in the same namespace.
 
-- **Before upgrading to 6.0.5**, replace each file reference in a namespace secret field with the file contents after removing trailing whitespace.
+- **Before upgrading to 6.1.6**, replace each file reference in a namespace secret field with the file contents after removing trailing whitespace.
 - **After upgrading**, existing connectors, actions, and sources can continue using their file references. EMQX checks for these references when you update the configuration.
   - If the remaining references in a configuration section are all in one resource, edit that resource and replace every reference with the actual secret value in the same update.
   - If the references are spread across multiple resources in the same section, such as `connectors`, `actions`, or `sources`, updating one resource at a time fails because other references remain in the section. Prepare a HOCON file with the affected resources and their secret values set directly. Load it with `emqx ctl conf load --namespace <namespace> --merge <file>`. You can also import a backup that replaces all the remaining references in that section. Once the update succeeds, retry the original change.

@@ -191,7 +191,7 @@ macOSでSnowflake ODBCドライバーをインストールおよび設定する�
 | ステージ（集約モード）   | `emqx`                                              | データ取り込み前にファイルを保持するSnowflakeステージ。       |
 | パイプ（集約モード）     | `emqx`                                              | ステージからテーブルへデータをロードするパイプ。               |
 | パイプ（ストリーミング） | `emqxstreaming`                                     | Snowpipe Streaming API経由でデータを取り込むためのストリーミングパイプ。 |
-| Private Key             | PEM 形式の完全な内容または `file://<path to snowflake_rsa_key.private.pem>` | API 認証用 JWT に署名するための RSA 秘密鍵。EMQX 6.0.5 以降は名前空間設定で PEM 内容を直接使用。 |
+| Private Key             | PEM 形式の完全な内容または `file://<path to snowflake_rsa_key.private.pem>` | API 認証用 JWT に署名するための RSA 秘密鍵。EMQX 6.1.6 以降は名前空間設定で PEM 内容を直接使用。 |
 
 #### RSAキーペアの生成（集約モードは任意）
 
@@ -436,7 +436,7 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
    - **Pipe User**：対象パイプの操作権限を持つSnowflakeユーザー名（例：`snowpipeuser`）。少なくとも`OPERATE`と`MONITOR`権限が必要です。
 
-   - **Private Key Path**：EMQX が JWT に署名するための RSA 秘密鍵。EMQX 6.0.5 以降は名前空間設定で PEM 形式の秘密鍵全文を貼り付け可能。グローバル設定では `file://` 参照（例：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`）も使用可能。
+   - **Private Key Path**：EMQX が JWT に署名するための RSA 秘密鍵。EMQX 6.1.6 以降は名前空間設定で PEM 形式の秘密鍵全文を貼り付け可能。グローバル設定では `file://` 参照（例：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`）も使用可能。
 
    - **Private Key Password**：プライベートキーが暗号化されている場合の復号パスワード。`-nocrypt`オプションで生成した場合は空欄。
 
@@ -528,7 +528,7 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
    - **Private Key**：パイプユーザーがSnowflakeパイプに安全にアクセスするためのRSAプライベートキー。以下のいずれかの形式で指定可能。
 
-     - **プレーンテキスト**：PEM 形式の秘密鍵全文を文字列として直接貼り付け。EMQX 6.0.5 以降は名前空間設定でこの形式を使用。
+     - **プレーンテキスト**：PEM 形式の秘密鍵全文を文字列として直接貼り付け。EMQX 6.1.6 以降は名前空間設定でこの形式を使用。
 
      - **ファイルパス**：グローバル設定の Sink では秘密鍵ファイルのパスを `file://` プレフィックス付きで指定（例：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`）。クラスター内全ノードで同一パスかつ EMQX アプリケーションユーザーに読み取り権限が必要。詳細は[ファイルからのシークレット読み込み](../../guides/configuration/secret-from-file.md)を参照。
 

@@ -156,7 +156,7 @@ Datalayers 数据集成具有以下特性与优势：
 
      ::: warning Arrow Flight TLS 配置要求
 
-     <Badge type="tip" text="6.0.5+" /> 为 `Arrow Flight` 驱动启用 TLS 时，必须满足以下要求。
+     <Badge type="tip" text="6.1.6+" /> 为 `Arrow Flight` 驱动启用 TLS 时，必须满足以下要求。
 
      - 必须在 **CA 证书**（`ssl.cacertfile`）中显式提供 EMQX 可读取的 PEM 格式 CA 证书文件。文件路径支持环境变量，EMQX 会将相对路径转换为绝对路径。Arrow Flight 不支持 `system_default`。
      - EMQX 始终验证 Datalayers 服务端证书。请保持 **TLS 验证**开启。如果未设置 `ssl.verify` 或将其设置为 `null`，EMQX 会使用 `verify_peer`。Arrow Flight 不接受 `verify_none`。

@@ -174,7 +174,7 @@ Datalayersデータ統合は以下の特長と利点を提供します：
 
      ::: warning Arrow Flight TLS要件
 
-     <Badge type="tip" text="6.0.5+" /> Arrow FlightドライバーでTLSを有効にする場合の要件は以下の通りです。
+     <Badge type="tip" text="6.1.6+" /> Arrow FlightドライバーでTLSを有効にする場合の要件は以下の通りです。
 
      - **CA Cert**（`ssl.cacertfile`）には、EMQXが読み込めるPEM形式のCA証明書ファイルを明示的に指定する必要があります。パスは環境変数展開に対応し、相対パスは絶対パスに解決されます。Arrow Flightは`system_default`をサポートしません。
      - EMQXは常にDatalayersサーバー証明書を検証します。**TLS Verify**は有効のままにしてください。`ssl.verify`が省略または`null`の場合、EMQXは`verify_peer`を使用します。Arrow Flightは`verify_none`を拒否します。

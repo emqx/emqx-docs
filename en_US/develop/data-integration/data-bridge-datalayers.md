@@ -162,7 +162,7 @@ The steps below assume that both EMQX and Datalayers are running locally. If you
 
      ::: warning Arrow Flight TLS Requirements
 
-     <Badge type="tip" text="6.0.5+" /> The following requirements apply when TLS is enabled for the `Arrow Flight` driver.
+     <Badge type="tip" text="6.1.6+" /> The following requirements apply when TLS is enabled for the `Arrow Flight` driver.
 
      - In **CA Cert** (`ssl.cacertfile`), you must explicitly provide a PEM-encoded CA certificate file that EMQX can read. The path supports environment variable interpolation, and EMQX resolves relative paths to absolute paths. Arrow Flight does not support `system_default`.
      - EMQX always verifies the Datalayers server certificate. Keep **TLS Verify** enabled. If `ssl.verify` is omitted or set to `null`, EMQX uses `verify_peer`. Arrow Flight rejects `verify_none`.
