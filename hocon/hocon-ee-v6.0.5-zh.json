@@ -11099,14 +11099,14 @@
             },
             {
               "default": "[]",
-              "doc": "Plugins that this node runs independently of the cluster plugin config.\nSet a comma-separated string, for example `\"my_plugin-1.0.0,other_plugin-2.1.0\"`, or an array of name-vsn strings.\nThe list order is the start order. Pinned plugins start before the plugins in `plugins.states`.\n\nA pinned plugin:\n- Runs from the directory `<plugins.install_dir>/<name-vsn>`, which must already hold the extracted package, for example in the container image. Nothing is extracted from a package file, and nothing is copied from or to other nodes.\n- Is always enabled, and needs no `plugins.states` entry and no `plugins allow` grant.\n- Takes its config from the default `config.hocon` in the package. When `etc/plugins/<name>.hocon` exists, its values override the default. A config saved through the API or the Dashboard is stored in `data/plugins/<name>/config.hocon`, and from then on that file is the whole config. The config is never copied from other nodes.\n- Ignores any `plugins.states` entry with the same plugin name, in any version.\n\nOnly the CLI can stop and start a pinned plugin, and only on its own node.\nA stop lasts until the node starts all its plugins again, at boot or after a cluster join.\nTo remove a plugin from this node, edit this setting and restart the node.\nWhen a pinned plugin directory is missing or the plugin fails to start, the node logs an error, raises an alarm, and keeps running.\n\nNodes of one cluster can run different versions of the same plugin this way.\nThe plugin must then be compatible across these versions, for example in shared database tables, in RPC between its instances, and in its config.",
+              "doc": "本节点独立于集群插件配置运行的插件。\n可设置为以逗号分隔的字符串，例如 `\"my_plugin-1.0.0,other_plugin-2.1.0\"`，也可设置为 name-vsn 字符串数组。\n列表顺序即启动顺序。固定插件先于 `plugins.states` 中的插件启动。\n\n固定插件：\n- 从目录 `<plugins.install_dir>/<name-vsn>` 运行，该目录必须已包含解压后的插件内容，例如包含在容器镜像中。EMQX 不会从插件包中解压任何内容，也不会在本节点与其他节点之间复制任何内容。\n- 始终处于启用状态，无需 `plugins.states` 条目，也无需 `plugins allow` 授权。\n- 使用插件包中默认的 `config.hocon` 作为配置。当 `etc/plugins/<name>.hocon` 存在时，其中的值会覆盖默认配置。通过 API 或 Dashboard 保存的配置存储在 `data/plugins/<name>/config.hocon`，此后该文件即为完整配置。配置不会从其他节点复制。\n- 忽略 `plugins.states` 中同名插件的任何条目，无论版本。\n\n只有 CLI 可以停止和启动固定插件，且仅能在其所在节点上操作。\n停止状态会持续到该节点再次启动其所有插件为止，即节点启动时或加入集群后。\n如需将某个插件从本节点的固定插件列表中移除，请修改此配置并重启节点。\n当固定插件的目录缺失或插件启动失败时，节点会记录错误日志、触发告警，并继续运行。\n\n通过这种方式，同一集群中的各节点可以运行同一插件的不同版本。\n此时该插件必须在这些版本之间保持兼容，例如共享的数据库表、各实例之间的 RPC 以及配置。",
               "hash": "V-node-S-node-pinned_plugins",
               "text": "pinned_plugins",
               "type": "Array(String)"
             },
             {
               "default": "\"15m\"",
-              "doc": "全局垃圾回收的周期性执行间隔。设置为 <code>disabled</code> 可禁用此功能。<br/>仅当 EMQX 的内存使用持续增长且明显超过正常水平，并且手动触发垃圾回收确实能释放大量内存时，才建议使用此功能作为临时解决方案。",
+              "doc": "全局垃圾回收的周期性执行间隔。设置为 <code>disabled</code> 可禁用此功能。<br/>\n每一轮会遍历所有进程，并对其中处于等待状态的进程强制执行一次垃圾回收。该轮操作被分散到间隔的前一半时间内执行，因此其开销只占节点 CPU 时间的一小部分，而不会形成尖峰。",
               "hash": "V-node-S-node-global_gc_interval",
               "text": "global_gc_interval",
               "type": "OneOf(String(\"disabled\"),Duration)"
@@ -12676,22 +12676,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_raft_messages-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts automatically aborting new pending transactions and prompting clients to retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_raft_messages-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_raft_messages-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -12845,22 +12845,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_local_messages-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts automatically aborting new pending transactions and prompting clients to retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_local_messages-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_local_messages-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -13044,22 +13044,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts automatically aborting new pending transactions and prompting clients to retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -13183,22 +13183,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_local-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts automatically aborting new pending transactions and prompting clients to retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -13352,22 +13352,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts automatically aborting new pending transactions and prompting clients to retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -13491,22 +13491,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_local-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts automatically aborting new pending transactions and prompting clients to retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -13660,22 +13660,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts automatically aborting new pending transactions and prompting clients to retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -13799,22 +13799,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_local-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts automatically aborting new pending transactions and prompting clients to retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -13968,22 +13968,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts automatically aborting new pending transactions and prompting clients to retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -14107,22 +14107,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_local-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts automatically aborting new pending transactions and prompting clients to retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -14276,22 +14276,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts automatically aborting new pending transactions and prompting clients to retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -14415,22 +14415,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_local-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts automatically aborting new pending transactions and prompting clients to retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -48575,28 +48575,28 @@
                           "fields": [
                             {
                               "default": "100",
-                              "doc": "Maximum number of transactions that can be open at the same time on a connection",
+                              "doc": "一个连接上可同时打开的最大事务数量",
                               "hash": "V-gateway-S-gateway-stomp-S-stomp-transaction-S-stomp_transaction-max_transactions",
                               "text": "max_transactions",
                               "type": "Integer(0..+inf)"
                             },
                             {
                               "default": "1000",
-                              "doc": "Maximum number of frames that can be buffered in a single transaction",
+                              "doc": "单个事务中可缓存的最大帧数量",
                               "hash": "V-gateway-S-gateway-stomp-S-stomp-transaction-S-stomp_transaction-max_actions_per_transaction",
                               "text": "max_actions_per_transaction",
                               "type": "Integer(0..+inf)"
                             },
                             {
                               "default": "16777216",
-                              "doc": "Maximum number of bytes retained by all open transactions on a connection",
+                              "doc": "一个连接上所有未完成事务可保留的最大字节数",
                               "hash": "V-gateway-S-gateway-stomp-S-stomp-transaction-S-stomp_transaction-max_retained_bytes",
                               "text": "max_retained_bytes",
                               "type": "Integer(0..+inf)"
                             },
                             {
                               "default": "\"60s\"",
-                              "doc": "How long a transaction may stay open without being committed or aborted. Must be greater than zero.<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
+                              "doc": "事务在未提交或未中止的情况下可保持打开的时长。必须大于零。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
                               "hash": "V-gateway-S-gateway-stomp-S-stomp-transaction-S-stomp_transaction-timeout",
                               "text": "timeout",
                               "type": "Duration"
@@ -49291,14 +49291,14 @@
                           "fields": [
                             {
                               "default": "1048576",
-                              "doc": "每个 NATS PUB/HPUB 消息允许的最大 Payload 字节数。",
+                              "doc": "NATS PUB Payload 或 HPUB 头部与 Payload 允许的最大字节数。此值会通过 INFO.max_payload 通告给客户端。",
                               "hash": "V-gateway-S-gateway-nats-S-nats-protocol-S-protocol-max_payload_size",
                               "text": "max_payload_size",
                               "type": "Integer(0..+inf)"
                             },
                             {
                               "default": "4096",
-                              "doc": "Maximum length of a NATS protocol control line, excluding the CRLF delimiter. The default is 4096 bytes and the minimum is 1024 bytes.",
+                              "doc": "NATS 协议控制行的最大长度，不含 CRLF 分隔符。默认值为 4096 字节，最小值为 1024 字节。",
                               "hash": "V-gateway-S-gateway-nats-S-nats-protocol-S-protocol-max_control_line",
                               "text": "max_control_line",
                               "type": "Integer(0..+inf)"
