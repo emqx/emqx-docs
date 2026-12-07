@@ -83,7 +83,7 @@ EMQX connectors, bridges, and actions open outbound network connections to exter
 
 ### Use `rule_engine.ssrf` for HTTP and MQTT Connectors
 
-Starting from EMQX `6.0.3`, EMQX provides a cluster-level SSRF policy for outbound rule engine targets. Starting from EMQX `6.0.4`, the policy applies only to the `url` field of HTTP connectors and the `server` field of MQTT connectors:
+Starting from EMQX `6.1.2`, EMQX provides a cluster-level SSRF policy for outbound rule engine targets. Starting from EMQX `6.1.4`, the policy applies only to the `url` field of HTTP connectors and the `server` field of MQTT connectors:
 
 ```hocon
 rule_engine {
@@ -114,7 +114,7 @@ rule_engine {
 }
 ```
 
-To configure the policy in the Dashboard, see [Rule Engine Security](../dashboard/cluster_settings.md#rule-engine-security).
+Starting with EMQX 6.1.6, set `rule_engine.ssrf` in each node's `etc/emqx.conf` and run `emqx ctl conf reload` on that node. To load a configuration file across the cluster, run `emqx ctl conf load <file>`. The REST API and the [Rule Engine Security](../dashboard/cluster_settings.md#rule-engine-security) page show the current policy as read-only.
 
 When enabled, EMQX validates these HTTP and MQTT connector targets when a connector configuration is tested, created, or updated. Exact matches in `deny_hosts` are rejected immediately. Resolved IPs are checked against `allow_cidrs` first, and then against `deny_cidrs` if no allowlist match is found.
 
