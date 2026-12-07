@@ -16,7 +16,7 @@ EMQX 支持对 MQTT 客户端连接进行 SSL/TLS 加密，实现客户端与消
 
 本章节中的[开启 SSL/TLS 连接](./emqx-mqtt-tls.md)将逐步介绍如何为 MQTT 客户端配置 TLS 监听器，包括通过 Dashboard 和配置文件进行监听器配置。
 
-如需配置 TLS 1.3 混合密钥交换和 ML-DSA 证书认证，请参阅[为 MQTT 连接启用后量子密码算法](./emqx-mqtt-tls.md#为-mqtt-连接启用后量子密码算法)。
+如需配置 TLS 1.3 混合密钥交换和 ML-DSA 证书认证，请参阅 [为 MQTT 连接启用后量子密码算法](./post-quantum-cryptography.md)。
 
 ### 证书管理
 

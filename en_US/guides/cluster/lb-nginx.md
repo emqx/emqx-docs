@@ -265,7 +265,7 @@ stream {
 }
 ```
 
-To require a post-quantum hybrid group on the client-facing listener, see [Require Hybrid Key Exchange at a Load Balancer](../network/emqx-mqtt-tls.md#require-hybrid-key-exchange-at-a-load-balancer).
+To require a post-quantum hybrid group on the client-facing listener, see [Require Hybrid Key Exchange at a Load Balancer](../network/post-quantum-cryptography.md#require-hybrid-key-exchange-at-a-load-balancer).
 
 ### Configure Reverse Proxy for MQTT WebSocket
 
