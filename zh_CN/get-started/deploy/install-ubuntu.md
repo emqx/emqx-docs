@@ -1,6 +1,6 @@
 # 在 Ubuntu 上安装 EMQX
 
-本页将指导您如何在 Ubuntu 系统中下载安装并启动最新版 EMQX。
+本页将指导您如何在 Ubuntu 系统中下载安装并启动 EMQX。
 
 支持的 Ubuntu 版本：
 
@@ -39,7 +39,7 @@ EMQX 支持通过 `.deb` 软件包或 `.tar.gz` 压缩包进行安装。如希�
 ### 通过 deb 安装
 
 1. 前往官方下载页面，选择 [Ubuntu 页签](https://www.emqx.com/zh/downloads-and-install/enterprise?os=Ubuntu)。
-2. 选择最新版本 `@EE_VERSION@`，在**安装包类型**中根据需要的版本和 CPU 架构选择 `deb` 安装包。
+2. 选择要安装的 EMQX 版本，然后在**安装包类型**下拉列表中选择与 Ubuntu 版本和 CPU 架构匹配的 `deb` 安装包。
 3. 点击下方的下载链接。您也可以参照命令行指导步骤进行下载与安装。
 
 #### 启动 EMQX
@@ -61,7 +61,7 @@ sudo apt remove --purge emqx
 ### 通过 tar.gz 安装
 
 1. 前往官方下载页面，选择 [Ubuntu 页签](https://www.emqx.com/zh/downloads-and-install/enterprise?os=Ubuntu)。
-2. 选择最新版本 `@EE_VERSION@`，在**安装包类型**中根据需要的版本和 CPU 架构选择 `tar.gz`。
+2. 选择要安装的 EMQX 版本，然后在**安装包类型**下拉列表中选择与 Ubuntu 版本和 CPU 架构匹配的 `tar.gz` 安装包。
 3. 点击下方的下载链接。您也可以参照命令行指导步骤进行下载与安装。
 
 安装完成后，可通过如下命令启动 EMQX。
