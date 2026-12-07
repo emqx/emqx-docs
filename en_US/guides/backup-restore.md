@@ -50,7 +50,7 @@ Data can be exported from any running cluster node.
 
 ### Import
 
-Use `emqx ctl data import <backup-file>` on a core node to restore a cluster backup. The CLI restores the rule engine SSRF policy (`rule_engine.ssrf`) if the backup contains it. Starting with EMQX 6.0.6, Dashboard and REST API imports keep the current policy.
+Use `emqx ctl data import <backup-file>` on a core node to restore a cluster backup. The CLI restores the [rule engine SSRF policy](./cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules) (`rule_engine.ssrf`) if the backup contains it. Starting with EMQX 6.0.6, Dashboard and REST API imports keep the current policy.
 
 To import data, the EMQX node must be running, and some conditions need to be met for the import operation to be successful:
 
