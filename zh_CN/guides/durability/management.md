@@ -30,7 +30,7 @@
 
 ### 持久存储配置
 
-`<DS>` 占位符代表 "durable storage"。当前，`<DS>` 的可用参数为 `message`。
+要配置存储 MQTT 消息的持久存储数据库，请将 `<DS>` 替换为 `messages`。
 
 #### 持久存储关键参数
 
@@ -40,7 +40,7 @@
 | `durable_storage.<DS>.data_dir`           | EMQX 存储数据的文件系统中的目录。                            |
 | `durable_storage.<DS>.n_shards`           | 设置[分片数量](./managing-replication.md#分片-shard-数量)。  |
 | `durable_storage.<DS>.replication_factor` | 设置[复制因子](./managing-replication.md#复制因子-replication-factor)以确定每个分片的副本数量。 |
-| `durable_storage.<DS>.transaction`        | 包含与消息缓冲相关的参数。请参阅[缓冲机制](#缓冲机制)。      |
+| `durable_storage.<DS>.transaction`        | 控制写入路径，包括[消息缓冲](#缓冲机制)和[写入过载保护](#写入过载保护)。 |
 | `durable_storage.<DS>.layout`             | 包含控制 EMQX 如何在磁盘上布局数据的参数。请参阅[存储布局配置](#存储布局配置)。 |
 
 #### 数据库组配置
@@ -67,6 +67,19 @@
 | `max_pending`         | 当缓冲区累积到该指定数量的消息时触发刷新。               |
 | `flush_interval`      | 如果缓冲区包含至少一条消息，则会按照该时间间隔进行刷新。 |
 | `idle_flush_interval` | 如果在该时间间隔内没有新消息到达，缓冲区将被提前刷新。   |
+
+#### 写入过载保护
+
+<Badge type="tip" text="6.1.6+" />
+
+写入过载保护帮助内置持久存储后端应对事务积压和大型事务。EMQX 检查事务 Leader 进程的消息队列长度，并限制单个事务的操作数。普通 MQTT 消息的持久化批次不受这两个限制。
+
+通过 `durable_storage.<DS>.transaction.overload_protection` 配置这两个限制。
+
+| 参数 | 默认值 | 描述 |
+| --- | --- | --- |
+| `max_mql` | `1000` | 设置乐观事务 Leader 进程的消息队列长度阈值。当队列长度达到或超过阈值时，Leader 会中止最早进入队列的待处理事务，并返回可恢复错误 `overloaded`。调用方可稍后重试。该参数可设为正整数，也可设为 `infinity` 以禁用队列长度检查。 |
+| `max_ops` | `10000` | 设置单个事务的最大操作数。每次写入计为一次操作。按主题删除时，每条待删除的记录也计为一次操作。事务的操作数超过上限时，EMQX 会拒绝该事务，并返回不可恢复错误 `transaction_too_large`。该参数必须为正整数。 |
 
 #### 存储布局配置
 

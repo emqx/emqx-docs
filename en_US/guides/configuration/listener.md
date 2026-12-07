@@ -199,6 +199,20 @@ For a listener with a mountpoint, write authorization rules against the unmounte
 :::
 
 
+### Mountpoint Validation
+
+Starting in EMQX 6.1.6, EMQX validates the mountpoint when a client connects, after substituting any placeholders. If the resulting mountpoint is non-empty and is not a valid MQTT topic name, for example, because it contains `+` or `#`, EMQX refuses the connection and logs `connection_refused_due_to_invalid_mountpoint`. You can still omit the mountpoint or leave it empty.
+
+The `/` level separator is still allowed. A `/` in a placeholder value adds a topic level to the prefix.
+
+In earlier 6.1 releases, EMQX did not perform this check. Wildcards in the mountpoint could cause subscriptions to match topics outside the intended prefix.
+
+Use a placeholder only when the client cannot choose the value freely or when authentication enforces a strict format for the value.
+
+::: warning Check Mountpoints Before Upgrading
+Before upgrading to EMQX 6.1.6 or later, check the configured mountpoints and the values that replace their placeholders. Fix any invalid results to avoid connection refusals after the upgrade.
+:::
+
 ### Incompatibility with Topic-Prefix Extension Features
 
 Several EMQX features are triggered by publishing or subscribing to topics that start with a special `$` prefix. EMQX adds the mountpoint prefix before it matches these prefixes. For example, if a client connects through a listener with mountpoint `mp/` and publishes to `$delayed/10/t`, the broker receives the topic as `mp/$delayed/10/t`, which no longer starts with `$delayed/`. The feature is silently bypassed: EMQX routes the message as an ordinary message to the mounted literal topic, and no error is reported to the client.

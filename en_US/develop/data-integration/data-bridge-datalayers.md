@@ -160,9 +160,14 @@ The steps below assume that both EMQX and Datalayers are running locally. If you
 
    - **Enable TLS** (Optional): Toggle to enable encrypted connections. When enabled, you can configure certificate paths and validation options. For more details, see [Enable TLS for External Resources](../../guides/network/overview.md#tls-for-external-resource-access).
 
-     ::: tip Note
+     ::: warning Arrow Flight TLS Requirements
 
-     When using the Arrow Flight SQL protocol, certificate validation cannot be skipped (i.e., `verify_none` is not supported due to library constraints). Ensure the gRPC server’s certificate has a valid Common Name (CN) that matches the server host.
+     <Badge type="tip" text="6.1.6+" /> The following requirements apply when TLS is enabled for the `Arrow Flight` driver.
+
+     - In **CA Cert** (`ssl.cacertfile`), you must explicitly provide a PEM-encoded CA certificate file that EMQX can read. The path supports environment variable interpolation, and EMQX resolves relative paths to absolute paths. Arrow Flight does not support `system_default`.
+     - EMQX always verifies the Datalayers server certificate. Keep **TLS Verify** enabled. If `ssl.verify` is omitted or set to `null`, EMQX uses `verify_peer`. Arrow Flight rejects `verify_none`.
+     - Leave the client certificate (`ssl.certfile`) and private key (`ssl.keyfile`) unset. Arrow Flight does not support client certificates or managed certificate bundles (`ssl.managed_certs`).
+     - By default, the server certificate must match the connector host. If you set `ssl.server_name_indication`, the certificate must match the specified server name. Arrow Flight rejects `disable` for this setting.
 
      :::
 

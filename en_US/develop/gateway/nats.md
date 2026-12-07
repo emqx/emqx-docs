@@ -142,7 +142,7 @@ In addition to the default settings, EMQX provides various configuration options
 
    - **Maximum Payload Size**: The maximum allowed size of message data. For `PUB`, the limit applies to the payload. For `HPUB`, both the header section and the combined size of the headers and payload must not exceed this value. EMQX advertises the configured value as `INFO.max_payload`. Default: `1048576` bytes.
 
-   - **Maximum Control Line** <Badge type="tip" text="6.0.5+" />: The maximum length of a NATS protocol control line, excluding the CRLF delimiter. Default: `4096` bytes. The minimum configurable value is `1024` bytes.
+   - **Maximum Control Line** <Badge type="tip" text="6.1.6+" />: The maximum length of a NATS protocol control line, excluding the CRLF delimiter. Default: `4096` bytes. The minimum configurable value is `1024` bytes.
 
    - **Idle Timeout**: The period (in seconds) after which an inactive client connection is considered stale and will be closed. Default: `30` seconds.
 

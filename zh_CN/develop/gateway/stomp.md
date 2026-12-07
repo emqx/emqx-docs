@@ -59,7 +59,7 @@ gateway.stomp {
 
 Stomp 网关支持 TCP、SSL 类型的监听器，其完整可配置的参数列表可以参考 [EMQX 企业版配置手册](https://docs.emqx.com/zh/enterprise/v@EE_VERSION@/hocon/)中的网关配置 - 监听器。
 
-## 限制 Stomp 事务 <Badge type="tip" text="6.0.5+" />
+## 限制 Stomp 事务 <Badge type="tip" text="6.1.6+" />
 
 可以使用 `gateway.stomp.transaction` 限制每个 Stomp 连接保留的事务状态。未配置事务限制时，EMQX 使用以下默认值：
 

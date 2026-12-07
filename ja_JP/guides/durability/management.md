@@ -30,7 +30,7 @@ DashboardでDurable Sessionsのパラメータを設定できます。Dashboard�
 
 ### Durable Storage の設定
 
-`<DS>` は「durable storage（耐久ストレージ）」のプレースホルダーです。現在利用可能な `<DS>` のパラメータは `message` です。
+MQTT メッセージ用の耐久ストレージデータベースを設定する場合は、`<DS>` を `messages` に置き換えて設定してください。
 
 #### コア Durable Storage パラメータ
 
@@ -40,7 +40,7 @@ DashboardでDurable Sessionsのパラメータを設定できます。Dashboard�
 | `durable_storage.<DS>.data_dir`           | EMQXがデータを保存するファイルシステム上のディレクトリです。 |
 | `durable_storage.<DS>.n_shards`           | [シャード数](./managing-replication.md#number-of-shards)を指定します。 |
 | `durable_storage.<DS>.replication_factor` | [レプリケーション係数](./managing-replication.md#replication-factor)で、各シャードのレプリカ数を決定します。 |
-| `durable_storage.<DS>.transaction`        | メッセージのバッファリングに関連するパラメータを含みます。詳細は[バッファリング](#buffering)を参照してください。 |
+| `durable_storage.<DS>.transaction`        | 書き込みパスを制御し、[メッセージバッファリング](#バッファリング)や[書き込み過負荷保護](#書き込み過負荷保護)を含みます。 |
 | `durable_storage.<DS>.layout`             | EMQXがディスク上にデータを配置する方法を制御するパラメータを含みます。詳細は[ストレージレイアウトの設定](#storage-layout-configuration)を参照してください。 |
 
 #### データベースグループの設定
@@ -67,6 +67,19 @@ EMQXはクライアントからのMQTTメッセージを耐久ストレージに
 | `max_pending`         | 指定したメッセージ数に達した時点でバッファをフラッシュします。 |
 | `flush_interval`      | バッファに少なくとも1件のメッセージがある場合、この時間間隔でフラッシュします。 |
 | `idle_flush_interval` | 新規メッセージがこの間隔内に到着しなければ早期にバッファをフラッシュします。 |
+
+#### 書き込み過負荷保護
+
+<Badge type="tip" text="6.1.6+" />
+
+書き込み過負荷保護は、組み込みの耐久ストレージバックエンドがトランザクションのバックログや大規模トランザクションを処理するのを支援します。EMQX はトランザクションリーダーのメッセージキュー長を監視し、トランザクションあたりの操作数に上限を設けます。これらの制限は通常の MQTT メッセージの永続化に対するバッチ書き込みには適用されません。
+
+これらの制限は `durable_storage.<DS>.transaction.overload_protection` で設定します。
+
+| パラメータ     | デフォルト | 説明                                                                                  |
+| -------------- | ---------- | ------------------------------------------------------------------------------------- |
+| `max_mql`      | `1000`     | 楽観的トランザクションリーダープロセスのメッセージキュー長の閾値。キュー長がこの値以上になると、リーダーは最も古い保留中トランザクションを回復可能な `overloaded` エラーで中止します。呼び出し元は後で再試行可能です。正の整数で閾値を設定し、`infinity` でキュー長チェックを無効化します。 |
+| `max_ops`      | `10000`    | トランザクションあたりの最大操作数。書き込みおよびトピック削除による個別レコード削除がカウントされます。制限を超えると EMQX は回復不能な `transaction_too_large` エラーで拒否します。正の整数で設定してください。 |
 
 #### ストレージレイアウトの設定
 

@@ -199,6 +199,79 @@ Permission preset is supported in JWT and HTTP authentication. An [Access Contro
 
 You can check if a user is a superuser with the  `is_superuser` field in a database query, HTTP response, or JWT claims.
 
+## Bind Client Identity to Credentials
+
+Authentication proves that a client holds a valid credential, such as a password, a token, or a certificate. It does not prove that every identity field of the connection is bound to that credential. An authenticator verifies only the fields that it checks. Client-supplied identity values that it does not check remain unverified by that authenticator.
+
+After authentication, EMQX uses identity fields for the following purposes:
+
+- **Sessions**: EMQX identifies a session by its Client ID only. When a client connects with the Client ID of an existing session, EMQX disconnects the existing connection. If the new connection sets `Clean Start = 0`, it resumes the existing session, including the subscriptions that EMQX authorized for the previous owner.
+- **Authorization**: Authorization rules and the `${clientid}`, `${username}`, and `${client_attrs.NAME}` placeholders use the values of these fields.
+- **Tenant isolation**: In [multi-tenancy](../../multi-tenancy/namespace-overview.md), the `client_attrs.tns` attribute determines the namespace of the client.
+
+Make sure that each identity field that your deployment relies on for these purposes either comes from a trusted source or is verified by an authenticator.
+
+### Sources of Identity Fields
+
+The following table lists where each identity field comes from and when you can trust it.
+
+| Identity Field | Source | Trusted When |
+| --- | --- | --- |
+| Client ID | The `CONNECT` packet, unless EMQX sets a different value, for example with `mqtt.use_username_as_clientid` or `peer_cert_as_clientid`. If the packet contains an empty Client ID and no other ID has been set, EMQX generates one. | An authenticator verifies that the Client ID is bound to the credential, or EMQX replaces it with a verified value |
+| Username | The `CONNECT` packet, unless EMQX replaces it with `peer_cert_as_username` | A password-based authenticator uses the username to look up the credential and successfully verifies the password. The username is also trusted if an authenticator verifies it against the credential, for example with a JWT claim check, or if EMQX maps it from a trusted certificate field. See the Certificate fields row for the conditions that apply to certificate fields. |
+| Certificate fields (used by `peer_cert_as_username`, `peer_cert_as_clientid`, and certificate placeholders) | A client certificate presented directly to EMQX, or supported certificate fields (such as the Common Name) forwarded by a TLS-terminating proxy over Proxy Protocol v2 | For direct TLS, EMQX requires a client certificate and verifies it against a CA that you control. When a proxy terminates TLS, the trusted proxy must require and verify the client certificate before forwarding its fields. Only that proxy can reach the EMQX listener. See [Certificate Information Mapping](./x509.md#certificate-information-mapping). |
+| Client address (`${peerhost}`, deprecated for [authentication templates](#authentication-placeholders)) | The TCP peer address, or the address reported by Proxy Protocol or by forwarded headers on WebSocket listeners | Only a trusted proxy can reach a listener that uses Proxy Protocol or forwarded headers. For WebSocket headers, the proxy also replaces any client-supplied address header with one based on the address it observed. |
+| Client attributes extracted by `mqtt.client_attrs_init` | Extracted before authentication from fields such as the username, the Client ID, or the client certificate | The source field is trusted |
+| Client attributes returned by an authenticator | The `client_attrs` object in a verified JWT or a successful HTTP authentication response | The trusted JWT issuer or HTTP authentication service sets or validates the attribute based on the verified identity. Protect the connection to the HTTP authentication service. |
+
+### Bind Client IDs and Usernames
+
+Use one of the following methods to make sure that a client can connect only with a Client ID bound to its credential:
+
+- **Use the username as the Client ID**: Set `mqtt.use_username_as_clientid = true`. EMQX replaces the Client ID with the username, and the password-based authenticator verifies the username.
+- **Built-in Database**: Set **UserID Type** (`user_id_type`) to `clientid`. EMQX then looks up the credential by the Client ID. See [Built-in Database](./mnesia.md).
+- **Database authenticators**: Include `${clientid}` in the query so that the query returns a credential only for a matching pair of username and Client ID. For example, with MySQL:
+
+  ```sql
+  SELECT password_hash, salt FROM mqtt_user WHERE username = ${username} AND clientid = ${clientid} LIMIT 1
+  ```
+
+- **HTTP Server**: Send `${clientid}` together with the credential to the authentication service. The service returns `deny` if the Client ID is not bound to the credential. See [HTTP Server Authentication](./http.md).
+- **JWT**: Add a JWT claim check with `${clientid}` as the expected value. For example, check the `clientid` claim. In the Dashboard, add the check under **Payload**. In the configuration file, add it to `verify_claims`. See [JWT Authentication](./jwt.md).
+- **X.509 certificate**: Set `peer_cert_as_clientid` to map a certificate field to the Client ID, on a listener that enforces mutual TLS. See [Certificate Information Mapping](./x509.md#certificate-information-mapping).
+- **Client-Info**: Add a check that denies the connection when the Client ID differs from a verified value. For example, on a listener that enforces mutual TLS, the condition `str_neq(clientid, cert_common_name)` with the result `deny` rejects a client whose Client ID differs from the common name of its certificate. Place the Client-Info authenticator before the authenticator that verifies the credential. See [Client-Info Authentication](./cinfo.md).
+
+When an authenticator does not check the username, bind the username in the same way. For example, add a JWT claim check with the expected value `${username}`, or map the username from a verified certificate with `peer_cert_as_username`.
+
+### Bind Gateway Client Identities
+
+The same rule applies to clients that connect through a gateway. The table below shows where each gateway gets the Client ID. If your authentication configuration supports the `${clientid}` placeholder, you can use it to reference the gateway client's ID.
+
+| Gateway | Client ID Source | Credential Available to the Authenticator |
+| --- | --- | --- |
+| [MQTT-SN](../../../develop/gateway/mqttsn.md) | The Client ID field of the `CONNECT` message | None. The `CONNECT` message carries no username or password. |
+| [CoAP](../../../develop/gateway/coap.md) (connection mode) | The `clientid` parameter of the request that creates the connection | The `username` and `password` parameters of the same request |
+| [LwM2M](../../../develop/gateway/lwm2m.md) | The Endpoint Name, or the non-standard `device_id` registration parameter | None in the standard registration request |
+| [STOMP](../../../develop/gateway/stomp.md) | Generated by EMQX | The `login` and `passcode` headers |
+| [OCPP](../../../develop/gateway/ocpp.md) | The charge point identity in the connection URL path | The username and password of HTTP Basic authentication |
+| [GB/T 32960](../../../develop/gateway/gbt32960.md) | The Vehicle Identification Number (VIN) of the login command | None. The VIN is also used as the username. |
+| [JT/T 808](../../../develop/gateway/jt808.md) | The terminal phone number | The authentication code issued by the registration service |
+| [NATS](../../../develop/gateway/nats.md) | Generated by EMQX by default | The `user` and `pass` fields of the `CONNECT` message |
+| [ExProto](../../../develop/gateway/exproto.md) | Set by your ConnectionAdapter in the `Authenticate` call | Set by your ConnectionAdapter in the `Authenticate` call |
+
+Apply the following guidance:
+
+- When the client sets the Client ID and also sends a credential, as with CoAP and OCPP, configure the authenticator to verify that the Client ID is bound to the credential. See [Bind Client IDs and Usernames](#bind-client-ids-and-usernames).
+- When protocol messages carry no secret credentials such as a password, as with MQTT-SN, standard LwM2M registration, and GB/T 32960, the authenticator can check the values the client claims but cannot use those values alone to verify the client's identity. Allow only trusted networks to reach these listeners, with the listener `access_rules` setting and network firewall rules.
+- For JT/T 808, make the registration service issue each authentication code for one phone number, and verify the pair of phone number and authentication code during authentication.
+- For ExProto, make your ConnectionAdapter pass only identity values that it has verified.
+
+### Use Trusted Client Attributes
+
+If authorization rules or multi-tenancy use [client attributes](../../../develop/client-attributes/client-attributes.md), check where each attribute comes from. EMQX extracts the attributes configured in `mqtt.client_attrs_init` from client-supplied fields before authentication. Rely on an extracted attribute only if its source field is verified. Examples include a certificate field on a listener that enforces mutual TLS and a username that a password-based authenticator verifies.
+
+If the source field is not verified, have a trusted JWT issuer or HTTP authentication service set or validate the attribute based on the verified identity. An attribute returned by an authenticator overwrites an extracted attribute with the same name after authentication.
+
 ## Password Hashing
 
 Storing a password in plain text would mean that anyone who looked through the database would be able to just read the user’s passwords. Therefore it is recommended to use password hashing algorithms to store the password as the generated hash. EMQX supports a variety of password hashing algorithms to meet various security requirements.

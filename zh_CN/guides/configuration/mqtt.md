@@ -16,10 +16,11 @@ EMQX 完全兼容 MQTT 5.0 和 3.x，本节将介绍 MQTT 相关功能的基本�
 
 **示例代码：**
 
-```bash
+```hocon
 mqtt {
   max_packet_size = 1MB
   max_connect_packet_size = 1MB
+  max_connect_user_properties = 100
   max_clientid_len = 65535
   max_topic_levels = 128
   max_qos_allowed = 2
@@ -34,6 +35,7 @@ mqtt {
 | ------------------ | ------------------ | ------------------------------------------------------------ | ---------- | --------------- |
 | `max_packet_size`  | 最大报文大小       | MQTT 报文用于在 MQTT 客户端和 EMQX 之间发送消息。<br /><br />此设置允许的最大 MQTT 报文大小。 | `1MB`      |                 |
 | `max_connect_packet_size` | 最大 CONNECT 报文大小 | 设置 CONNECT 报文的最大大小。CONNECT 报文不得超过 `max_connect_packet_size` 设定的上限，也不得超过 `max_packet_size` 设定的上限。超过任一上限时，EMQX 都会关闭连接。 | `1MB` | |
+| `max_connect_user_properties` <Badge type="tip" text="6.1.5+" /> | CONNECT 用户属性数量上限 | 限制 MQTT 5.0 CONNECT 报文中的用户属性键值对数量。CONNECT 属性和遗嘱属性分别计数，任一组超过上限时，EMQX 会拒绝该 CONNECT 报文并关闭连接。此数量限制仅适用于 CONNECT 报文。CONNECT 报文大小同时受 `max_connect_packet_size` 和 `max_packet_size` 限制。<br /><br />设为 `infinity` 可取消数量限制。运行时修改此配置后，新值可能仅对之后建立的连接生效。 | `100` | 非负整数、`infinity` |
 | `max_clientid_len` | 最大客户端 ID 长度 | 此设置 MQTT 客户端 ID 的最大长度。<br /><br />它可以帮助防止客户端使用过长的客户端 ID 导致问题。 | `65535`    | `23` - `65535`  |
 | `max_topic_levels` | 最大主题层级       | MQTT 主题用于组织和分类消息。<br /><br />此设置允许 MQTT 主题中的最大级别数量。 | `128`      | `1` - `65535`   |
 | `max_qos_allowed`  | 最大 QoS           | QoS 等级决定了消息的可靠性和传递保证等级。<br /><br />此设置允许 MQTT 消息的最大服务质量（QoS）等级。 |            |                 |

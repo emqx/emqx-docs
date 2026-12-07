@@ -5,7 +5,7 @@ Starting from EMQX 5.9.0, the Namespace feature allows users to logically group 
 The Namespace feature in EMQX consists of two parts:
 
 - **MQTT client namespace** — logical grouping of MQTT clients (by username, SNI, or other connection metadata) with per-namespace quotas, rate limits, and isolation knobs for client IDs and topics.
-- **Admin user namespace** — Dashboard, CLI, and API users scoped to a specific namespace via [namespaced roles](../dashboard/system.md#namespaced-roles), so delegated administrators only see and operate on resources within their assigned namespace. Available since EMQX 6.0.
+- **Admin user namespace** — Dashboard, CLI, and API users scoped to a specific namespace via [namespaced roles](../dashboard/system.md#namespaced-roles) for managing namespace-aware resources. Cluster-wide metadata, such as MQTT subscription information, can remain visible across namespaces. Available since EMQX 6.0.
 
 ::: warning Trusted Deployments Only
 
@@ -56,13 +56,13 @@ A namespace becomes effective once it is created, regardless of whether it is cr
   Starting from EMQX 6.0, namespaces are extended to Dashboard, CLI, and API users through [namespaced roles](../dashboard/system.md#namespaced-roles). See the [Trusted Deployments Only](#namespace) notice at the top of this page for the trust model and required safeguards.
 
   - Admin users can be created with roles restricted to a specific namespace, e.g., `ns:team_a::administrator`.
-  - Namespaced users only see and operate on resources within their assigned namespace.
+  - Namespaced users can view and manage namespace-aware resources, such as rules, connectors, actions, and sources, only within their assigned namespace and according to their role and scopes.
+  - Cluster-wide metadata, such as MQTT subscription information, can be viewed across namespaces, subject to the user's role, scopes, and endpoint restrictions.
   - Cluster-level configurations not yet namespace-aware are visible but read-only for namespaced users, and only modifiable by global administrators.
   - Starting from EMQX 6.0.4, namespaced administrators can [manage API keys within their own namespace](../api.md#manage-api-keys-as-a-namespaced-administrator). Global keys and keys in other namespaces remain inaccessible.
-  - This ensures secure, tenant-specific administrative access alongside data isolation.
 - **Multi-Tenant Management**
 
-  System administrators can manage multiple namespaces within the same cluster, while each tenant operates in a self-contained environment with isolated resources and user permissions.
+  System administrators can manage multiple namespaces within the same cluster and delegate management of namespace-aware resources to each namespace's users.
 
 ## Operational Security for Admin Namespaces
 
@@ -125,6 +125,16 @@ authorization.include_mountpoint = true
 ```
 
 This allows authorization backends to receive topics with the mountpoint prefix.
+
+When `mqtt.namespace_as_mountpoint` is enabled, EMQX generates the `{namespace}/` prefix at connection time if the listener has no `mountpoint` configured and EMQX can identify the client's namespace. Starting in EMQX 6.1.6, EMQX also validates the prefix. If the prefix is not a valid MQTT topic name, for example, because it contains `+` or `#`, EMQX refuses the connection. The `/` topic level separator is still allowed.
+
+::: warning Topic Isolation in Earlier 6.1 Releases
+
+In earlier 6.1 releases, EMQX used the namespace as a prefix without this check. If the namespace was derived from a client-supplied value such as the username or client ID, a wildcard in the prefix could cause subscriptions to match topics in other namespaces.
+
+To control which namespace values clients can use, either set `multi_tenancy.allow_only_managed_namespaces = true` or use authentication to enforce a strict format for the value used to derive the namespace. With `multi_tenancy.allow_only_managed_namespaces` enabled, EMQX accepts only clients whose namespace an administrator has created. For setup steps, see [Explicit Namespace Creation](./create-namespace.md#explicit-namespace-creation).
+
+:::
 
 ### Rule Namespace Isolation
 

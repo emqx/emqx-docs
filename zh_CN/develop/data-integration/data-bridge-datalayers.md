@@ -154,9 +154,14 @@ Datalayers 数据集成具有以下特性与优势：
 
    - **启用 TLS**（可选）：是否启用加密连接。开启后可配置证书文件路径、校验证书等。有关 TLS 连接选项的详细信息，请参阅[启用 TLS 加密访问外部资源](../../guides/network/overview.md#启用-tls-加密访问外部资源)。
 
-     ::: tip
+     ::: warning Arrow Flight TLS 配置要求
 
-     使用 Arrow Flight SQL 协议连接 Datalayers 时，由于依赖库限制，不能跳过证书校验（即不支持 `verify_none` 模式）。请确保 Datalayers gRPC 服务端证书合法，Common Name 与服务器地址匹配。
+     <Badge type="tip" text="6.1.6+" /> 为 `Arrow Flight` 驱动启用 TLS 时，必须满足以下要求。
+
+     - 必须在 **CA 证书**（`ssl.cacertfile`）中显式提供 EMQX 可读取的 PEM 格式 CA 证书文件。文件路径支持环境变量，EMQX 会将相对路径转换为绝对路径。Arrow Flight 不支持 `system_default`。
+     - EMQX 始终验证 Datalayers 服务端证书。请保持 **TLS 验证**开启。如果未设置 `ssl.verify` 或将其设置为 `null`，EMQX 会使用 `verify_peer`。Arrow Flight 不接受 `verify_none`。
+     - 请将客户端证书（`ssl.certfile`）和私钥（`ssl.keyfile`）留空。Arrow Flight 不支持客户端证书或托管证书包（`ssl.managed_certs`）。
+     - 默认情况下，服务端证书必须与连接器配置的主机名匹配。如果设置了 `ssl.server_name_indication`，则证书必须与指定的服务器名称匹配。该配置项不能设为 `disable`。
      :::
 
 6. 若选择的是 `Arrow Flight` 驱动，还需设置是否**启用预处理语句**，用于控制是否允许 Sink 使用 SQL 模板方式写入数据；默认为开启。
