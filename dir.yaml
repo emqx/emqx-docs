@@ -423,6 +423,7 @@
   lang: en
   collapsed: true
   children:
+  - develop/clients/overview
   - develop/clients/test-clients
   - title_en: MQTT over TLS
     collapsed: true
@@ -446,6 +447,7 @@
   lang: cn
   collapsed: true
   children:
+  - develop/clients/overview
   - develop/clients/test-clients
   - title_en: MQTT over TLS
     title_cn: MQTT over TLS
@@ -488,14 +490,14 @@
     path: develop/connect-emqx/wechat-miniprogram
 - develop/connect-emqx/curl
 - develop/connect-emqx/node-red
-- title_en: MQTT Messaging
+- title_en: MQTT Messaging Basics
   lang: en
   children:
   - develop/mqtt/basics
   - title_en: Wildcard Subscriptions
     path: develop/mqtt/wildcard-subscriptions
-- title_en: MQTT Messaging
-  title_cn: MQTT 消息
+- title_en: MQTT Messaging Basics
+  title_cn: MQTT 消息基础
   lang: cn
   children:
   - develop/mqtt/basics
@@ -1683,13 +1685,10 @@
   - get-started/publish-subscribe
   - get-started/topics-and-wildcards
   - get-started/qos
-- title_en: First Steps
-  title_cn: 开始使用
+- title_en: Quick Start
+  title_cn: 快速开始
   lang: cn
-  children:
-  - title_en: Quick Start
-    title_cn: 快速开始
-    path: get-started/quick-start
+  path: get-started/quick-start
 - title_en: MQTT Essentials
   title_cn: MQTT 入门练习
   lang: cn

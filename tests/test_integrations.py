@@ -310,16 +310,16 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
             return result
 
         chinese_groups = {
-            '/': {'开始使用': ['get-started/quick-start'],
+            '/': {'快速开始': [],
                   'MQTT 入门练习': ['get-started/' + name for name in
                                       ('connect-client', 'publish-subscribe', 'topics-and-wildcards', 'qos')],
                   '保护客户端访问': ['get-started/password-authentication', 'get-started/topic-permissions',
                               'get-started/connect-over-tls']},
-            '/develop/': {'客户端连接': ['develop/clients/test-clients'] + [
+            '/develop/': {'客户端连接': ['develop/clients/overview', 'develop/clients/test-clients'] + [
                               'develop/tls/' + name for name in (
                                   'index', 'enable', 'client-examples', 'certificates', 'crl', 'ocsp', 'psk',
                               )],
-                          'MQTT 消息': ['develop/mqtt/basics', 'develop/mqtt/wildcard-subscriptions'],
+                          'MQTT 消息基础': ['develop/mqtt/basics', 'develop/mqtt/wildcard-subscriptions'],
                           '规则与转换': ['develop/integrations/' + name for name in (
                               'index', 'rule-engine', 'rules/create', 'flow-designer/create',
                               'manage-connectors', 'manage-rules', 'delivery', 'data-quality/index',

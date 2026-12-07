@@ -8,6 +8,8 @@ Use `+` to match one topic level or `#` to match a topic and its descendants. Pu
 
 Use this guide to check matching rules, design topic filters, and troubleshoot subscriptions. For step-by-step CLI exercises with expected results, see [single-level matching](../../get-started/topics-and-wildcards.md#verify-single-level-matching) and [multi-level matching](../../get-started/topics-and-wildcards.md#verify-multi-level-matching) in [Use Topics and Wildcards](../../get-started/topics-and-wildcards.md). Your client needs subscribe permission for the filter, and the publisher needs permission for each topic.
 
+To try wildcard subscriptions in MQTTX Desktop, see [Wildcard Subscription](../../get-started/messaging/mqtt-wildcard-subscription.md).
+
 ## Choose a Filter
 
 | Filter | Matches | Does Not Match |

@@ -47,19 +47,19 @@ class DocumentationStructureTests(unittest.TestCase):
                   if isinstance(x, dict) and x.get("lang", "en") == "en"}
         self.assertNotIn("Client Testing and MQTT Basics", groups)
         self.assertNotIn("TLS and Certificates", groups)
-        self.assertEqual(groups["Client Connections"]["children"][0], "develop/clients/test-clients")
-        tls = groups["Client Connections"]["children"][1]
+        self.assertEqual(groups["Client Connections"]["children"][:2], ["develop/clients/overview", "develop/clients/test-clients"])
+        tls = groups["Client Connections"]["children"][2]
         self.assertEqual(tls["title_en"], "MQTT over TLS")
         self.assertEqual([entry["path"] for entry in tls["children"]], [
             "develop/tls/" + name for name in (
                 "index", "enable", "client-examples", "certificates", "crl", "ocsp", "psk",
             )
         ])
-        self.assertEqual(groups["MQTT Messaging"]["children"], [
+        self.assertEqual(groups["MQTT Messaging Basics"]["children"], [
             "develop/mqtt/basics",
             {"title_en": "Wildcard Subscriptions", "path": "develop/mqtt/wildcard-subscriptions"},
         ])
-        for label in ("Client Connections", "MQTT Messaging"):
+        for label in ("Client Connections", "MQTT Messaging Basics"):
             self.assertEqual(groups[label]["lang"], "en")
         for name, title, heading in (
             ("basics", "MQTT Basics", "# MQTT Basics"),

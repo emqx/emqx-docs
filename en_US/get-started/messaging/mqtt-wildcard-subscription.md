@@ -8,6 +8,8 @@ Wildcards can only be used for subscriptions, not for publishing. Additionally, 
 
 :::
 
+For help designing topic filters or troubleshooting matching, see [Subscribe to Multiple Topics](../../develop/mqtt/wildcard-subscriptions.md).
+
 ## Single-Level Wildcard
 
 `+` (U+002B) is a wildcard character that matches only one topic level. The single-level wildcard can be used at any level in the topic filter, including the first and last levels. Where it is used, it must occupy an entire level of the filter. It can be used at more than one level in the topic filter and can be used in conjunction with the multi-level wildcard. Below are some examples of using the single-level wildcard:

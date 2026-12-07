@@ -57,4 +57,6 @@ When duplicate business operations would be harmful, use application message IDs
 
 ## Related Resources
 
-The [MQTT 5 reference](../../get-started/mqtt-advanced.md) covers request/response, metadata, expiry, and subscription options. For longer tutorials, see EMQX's articles on [getting started](https://www.emqx.com/en/blog/the-easiest-guide-to-getting-started-with-mqtt), [connection parameters](https://www.emqx.com/en/blog/how-to-set-parameters-when-establishing-an-mqtt-connection), and [QoS](https://www.emqx.com/en/blog/introduction-to-mqtt-qos).
+- [Publish/Subscribe](../../get-started/messaging/introduction.md) covers shared subscriptions, retained messages, Will messages, and delayed publishing.
+- [Message Queue](../message-queue/message-queue-concept.md) and [MQTT Streams](../mqtt-stream/mqtt-stream-concept.md) describe how to consume queued messages and replay messages from a stream.
+- [MQTT Reference](../mqtt-reference.md) covers protocol versions, features, and reason codes.

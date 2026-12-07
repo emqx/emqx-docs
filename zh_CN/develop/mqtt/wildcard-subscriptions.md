@@ -8,6 +8,8 @@ description: "了解 MQTT 主题过滤器的匹配规则，设计通配符订阅
 
 本页介绍如何选择过滤器和排查订阅问题。要使用 MQTTX CLI 验证匹配结果，请参见[单层通配符](../../get-started/topics-and-wildcards.md#验证单层匹配)和[多层通配符](../../get-started/topics-and-wildcards.md#验证多层匹配)练习。订阅者需要有权订阅所用的过滤器，发布者需要有权向测试涉及的每个主题发布消息。
 
+如需在 MQTTX Desktop 中练习，请参见[通配符订阅](../../get-started/messaging/mqtt-wildcard-subscription.md)。
+
 ## 选择主题过滤器
 
 | 主题过滤器 | 匹配 | 不匹配 |

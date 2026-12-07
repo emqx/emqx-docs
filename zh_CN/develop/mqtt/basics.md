@@ -57,4 +57,6 @@ Keep Alive 帮助服务端检测不再活动的连接。Keep Alive 大于零时�
 
 ## 相关资源
 
-[MQTT 消息功能](../../get-started/messaging/introduction.md)介绍了请求响应、消息属性、过期和订阅等相关功能。更多示例请参见 EMQX 的 [MQTT 入门](https://www.emqx.com/zh/blog/the-easiest-guide-to-getting-started-with-mqtt)、[MQTT 连接参数](https://www.emqx.com/zh/blog/how-to-set-parameters-when-establishing-an-mqtt-connection)和 [MQTT QoS](https://www.emqx.com/zh/blog/introduction-to-mqtt-qos)。
+- [发布订阅](../../get-started/messaging/introduction.md)介绍共享订阅、保留消息、遗嘱消息和延迟发布等功能。
+- [消息队列](../message-queue/message-queue-concept.md)和[MQTT 消息流](../mqtt-stream/mqtt-stream-concept.md)分别介绍如何消费队列消息和重放流中的消息。
+- [MQTT 参考指南](../mqtt-reference.md)介绍协议版本、功能和原因码。

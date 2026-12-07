@@ -123,7 +123,7 @@ class TLSTests(unittest.TestCase):
                         visit(item)
             groups = {entry["title"]: entry for entry in generated["en"]["/develop/"]}
             self.assertNotIn("TLS and Certificates", groups)
-            tls = groups["Client Connections"]["children"][1]
+            tls = groups["Client Connections"]["children"][2]
             self.assertEqual(tls["title"], "MQTT over TLS")
             self.assertEqual([entry["path"] for entry in tls["children"]], [
                 "develop/tls/" + name for name in (
