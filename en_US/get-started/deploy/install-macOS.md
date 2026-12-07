@@ -5,7 +5,6 @@ Supported versions:
 
 - macOS 26
 - macOS 15
-- macOS 14
 
 For installation on other systems or to install other versions, visit the [EMQX Enterprise download site](https://www.emqx.com/en/downloads-and-install/enterprise).
 
