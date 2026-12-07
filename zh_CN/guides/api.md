@@ -353,8 +353,10 @@ team-a-ops:8d4f2a7c1e6b9035:ns:team-a::administrator:connections,monitoring
 在 EMQX 企业版中，REST API 实现了基于角色的访问控制，API 密钥创建时，可以分配以下 3 个预定义的角色：
 
 - **管理员**：此角色可以访问所有资源，未指定角色时默认使用此值。对应的角色标识为 `administrator`。
-- **查看者**：此角色只能查看资源和数据，对应于 REST API 中的所有 GET 请求。对应的角色标识为 `viewer`。
+- **查看者**：此角色可以通过获准的 `GET` 请求以只读方式访问资源和数据。对应的角色标识为 `viewer`。
 - **发布者**：专门为 MQTT 消息发布定制，此角色仅限于访问与消息发布相关的 API。对应的角色标识为 `publisher`。
+
+从 EMQX 6.0.5 开始，只有全局管理员可以通过 `GET /api/v5/configs` 以 `text/plain` 格式导出 HOCON 配置，因为该输出未完全脱敏。请求未设置 `Accept` 请求头或发送 `Accept: */*` 时，接口默认选择 `text/plain` 格式。接口选用 `text/plain` 时，查看者和命名空间管理员会收到 HTTP `403`（`UNAUTHORIZED_ROLE`）。如需获取脱敏后的 JSON 配置，请发送 `Accept: application/json`。JSON 格式沿用原有的访问权限规则。
 
 ::: tip 注意
 `publisher` 密钥只接受 `publish` 权限范围。分配权限范围时，除 `publish` 以外的任何权限范围都会返回 HTTP 400。如果您将某个密钥的角色更改为 `publisher`，请在同一请求中包含 `"scopes": ["publish"]` 或空列表；否则，若该密钥已有的权限范围中包含 `publish` 以外的项，请求将被拒绝。
