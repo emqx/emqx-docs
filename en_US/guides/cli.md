@@ -957,12 +957,12 @@ Enable or disable a listener. (Persisted to the configuration; permanently effec
 
 ```bash
 $ emqx ctl listeners enable tcp:default true
-Enabled tcp:default listener successfully.
+Updated 'enable' to: 'true' successfully.
 ```
 
 ```bash
 $ emqx ctl listeners enable tcp:default false
-Disabled tcp:default listener successfully.
+Updated 'enable' to: 'false' successfully.
 ```
 
 

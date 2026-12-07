@@ -285,6 +285,8 @@ This section demonstrates how to create a rule for recording the clients' online
 
 The rule creation steps are similar to those in [Creating a rule with TDengine Sink for Message Storage](#create-a-rules-with-tdengine-sink-for-message-storage) except for the SQL rule syntax and SQL template.
 
+The SQL template restrictions described in that section also apply to this template.
+
 The SQL rule syntax for online/offline status recording is as follows:
 
 ```sql
