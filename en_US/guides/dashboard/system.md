@@ -27,6 +27,8 @@ Currently, either of the following two predefined roles can be set for a user. Y
 
     Viewers have read-only access to permitted EMQX data and configurations. They cannot create, modify, or delete data. Starting from EMQX 6.0.5, only global administrators can [export the plain-text HOCON configuration](../api.md#roles-and-permissions).
 
+    Viewers can [view the backup file list](../backup-restore.md#manage-backup-files-in-dashboard). Starting from EMQX 6.0.5, only administrators can download backup files within the scope they administer.
+
 ### Login User Scopes
 
 You can assign scopes to Dashboard login users to further restrict which parts of the API they can access within their role. Starting from EMQX 6.0.5, Dashboard users can use the [11 API-key scopes](../api.md#built-in-api-key-scopes) and 4 additional scopes that apply only to browser sessions:

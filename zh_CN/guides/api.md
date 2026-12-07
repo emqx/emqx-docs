@@ -358,6 +358,8 @@ team-a-ops:8d4f2a7c1e6b9035:ns:team-a::administrator:connections,monitoring
 
 从 EMQX 6.0.5 开始，只有全局管理员可以通过 `GET /api/v5/configs` 以 `text/plain` 格式导出 HOCON 配置，因为该输出未完全脱敏。请求未设置 `Accept` 请求头或发送 `Accept: */*` 时，接口默认选择 `text/plain` 格式。接口选用 `text/plain` 时，查看者和命名空间管理员会收到 HTTP `403`（`UNAUTHORIZED_ROLE`）。如需获取脱敏后的 JSON 配置，请发送 `Accept: application/json`。JSON 格式沿用原有的访问权限规则。
 
+从 EMQX 6.0.5 开始，全局查看者和命名空间查看者仍可通过 `GET /api/v5/data/files` 查看备份文件列表，但通过 `GET /api/v5/data/files/{filename}` 下载文件时会收到 HTTP `403`（`UNAUTHORIZED_ROLE`）。全局管理员可以下载全局范围或具体命名空间下的备份，命名空间管理员只能下载所属命名空间的备份。详情请参见[通过 REST API 管理备份文件](./backup-restore.md#通过-rest-api-管理备份文件)。
+
 ::: tip 注意
 `publisher` 密钥只接受 `publish` 权限范围。分配权限范围时，除 `publish` 以外的任何权限范围都会返回 HTTP 400。如果您将某个密钥的角色更改为 `publisher`，请在同一请求中包含 `"scopes": ["publish"]` 或空列表；否则，若该密钥已有的权限范围中包含 `publish` 以外的项，请求将被拒绝。
 :::
