@@ -4,10 +4,13 @@ This page guides you on installing and starting EMQX on the Ubuntu system.
 
 Supported versions:
 
+- Ubuntu 26.04 (EMQX 6.0.5 and later)
 - Ubuntu 24.04
 - Ubuntu 22.04
 
 ## Install with Apt Package Manager
+
+The EMQX Apt repository does not provide Ubuntu 26.04 packages. For Ubuntu 26.04, download the package from the [EMQX Enterprise download site](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu) and follow the [manual package installation](#manual-package-installation) steps.
 
 EMQX supports installing with Apt Package Manager to provide our users with a convenient and reliable way to manage EMQX installation and updates. Here is how to install EMQX with apt:
 

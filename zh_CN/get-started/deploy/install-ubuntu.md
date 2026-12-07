@@ -4,10 +4,13 @@
 
 支持的 Ubuntu 版本：
 
+- Ubuntu 26.04（EMQX 6.0.5 及以上）
 - Ubuntu 24.04
 - Ubuntu 22.04
 
 ## 使用 Apt 包管理器安装
+
+EMQX 的 Apt 源不提供 Ubuntu 26.04 安装包。若使用 Ubuntu 26.04，请从 [EMQX 企业版下载页面](https://www.emqx.com/zh/downloads-and-install/enterprise?os=Ubuntu)下载安装包，并按[手动安装软件包](#手动安装软件包)中的步骤安装。
 
 EMQX 支持使用 Apt 包管理器进行安装，为用户提供了一种便捷且可靠的方式来管理 EMQX 的安装和更新。以下是使用 apt 安装 EMQX 的步骤：
 
