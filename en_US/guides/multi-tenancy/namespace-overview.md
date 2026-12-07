@@ -65,7 +65,7 @@ Namespaces are identified by a special client attribute `tns` (tenant namespace)
 
 Delegated namespace administrators can configure outbound targets such as connectors, bridges, and actions. Without additional controls, this could allow unintended access to internal or sensitive network destinations.
 
-Enable `rule_engine.ssrf` where available to validate HTTP and MQTT connector targets when a connector configuration is tested, created, or updated. Starting from EMQX 6.0.4, the policy does not cover other connector types or runtime connections. Add egress controls on the EMQX hosts to enforce an outbound network boundary across connector types:
+The SSRF policy applies across namespaces. Starting with EMQX 6.0.6, it is read-only in the Dashboard and REST API. Set `rule_engine.ssrf.enable = true` in the cluster configuration file and run `emqx ctl conf reload` on each node to validate HTTP and MQTT connector targets when a connector configuration is tested, created, or updated. Starting from EMQX 6.0.4, the policy does not cover other connector types or runtime connections. Add egress controls on the EMQX hosts to enforce an outbound network boundary across connector types:
 
 - Allow outbound access only to approved destinations, such as identity providers (IdPs), webhooks, or connector backends.
 - Deny access to instance metadata services, loopback addresses, link-local addresses, and internal management networks unless explicitly required. Typical metadata endpoints to block include `100.100.100.200`, `169.254.169.253`, `169.254.169.254`, and `fd00:ec2::254`.

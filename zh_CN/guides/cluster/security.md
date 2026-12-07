@@ -151,7 +151,7 @@ rule_engine {
 }
 ```
 
-如需在 Dashboard 中配置该策略，参见[规则引擎安全](../dashboard/cluster_settings.md#规则引擎安全)。
+从 EMQX 6.0.6 开始，请在配置文件中设置 `rule_engine.ssrf`，然后在每个节点上运行 `emqx ctl conf reload`。如需将配置文件应用到整个集群，请运行 `emqx ctl conf load <文件>`。REST API 和 Dashboard 的[规则引擎安全](../dashboard/cluster_settings.md#规则引擎安全)页面仅供查看当前策略。
 
 启用后，EMQX 会在测试、创建或更新 HTTP、MQTT 连接器配置时校验对应的目标地址。`deny_hosts` 中的主机会被直接拒绝；解析得到的 IP 会先匹配 `allow_cidrs`，如果没有命中，再继续匹配 `deny_cidrs`。
 
