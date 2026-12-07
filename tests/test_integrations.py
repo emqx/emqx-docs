@@ -320,9 +320,6 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                                   'index', 'enable', 'client-examples', 'certificates', 'crl', 'ocsp', 'psk',
                               )],
                           'MQTT 消息': ['develop/mqtt/basics', 'develop/mqtt/wildcard-subscriptions'],
-                          '客户端认证': ['develop/authentication/' + name for name in
-                                         ('index', 'password-backends', 'built-in-database')],
-                          '客户端授权': ['develop/authorization/index', 'develop/authorization/built-in-database'],
                           '规则与转换': ['develop/integrations/' + name for name in (
                               'index', 'rule-engine', 'rules/create', 'flow-designer/create',
                               'manage-connectors', 'manage-rules', 'delivery', 'data-quality/index',
@@ -353,7 +350,20 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
         for edition, config in generated_navigation().items():
             for lang in ('cn', 'ja'):
                 value = {'sidebar': {k: v for k, v in config[lang].items() if v}, 'nav': config['nav'][lang]}
+                for section in ('/develop/authentication/', '/develop/authorization/'):
+                    self.assertEqual(value['sidebar'].pop(section), value['sidebar']['/guides/'])
                 if lang == 'cn':
+                    security = next(item for item in value['sidebar']['/guides/']
+                                    if item.get('path') == 'guides/security-guide')
+                    # Keep the historical security tree for comparison with the baseline.
+                    for group in security['children']:
+                        if group.get('path') in ('guides/access-control/authn/authn',
+                                                 'guides/access-control/authz/authz'):
+                            group['children'] = [
+                                item for item in group['children']
+                                if not item.get('path', '').startswith(('develop/authentication/',
+                                                                        'develop/authorization/'))
+                            ]
                     develop = value['sidebar']['/develop/']
                     self.assertFalse(any(item.get('title') == '数据集成' for item in develop))
                     legacy_integrations = {

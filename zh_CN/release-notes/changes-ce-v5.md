@@ -1341,7 +1341,7 @@
 
 - [#12381](https://github.com/emqx/emqx/pull/12381) 新增 SQL 函数：`map_keys()`、`map_values()`、`map_to_entries()`、`join_to_string()`、`join_to_sql_values_string()`、`is_null_var()`、`is_not_null_var()`。
 
-  有关函数及其使用的更多信息，请参阅文档：[内置 SQL 函数](../develop/data-integration/rule-sql-builtin-functions.md)。
+  有关函数及其使用的更多信息，请参阅文档：[内置 SQL 函数](../develop/integrations/rule-sql/functions.md)。
 
 - [#12427](https://github.com/emqx/emqx/pull/12427) 实现了限制 Kafka 分区数量的功能以用于 Kafka 数据集成。
 

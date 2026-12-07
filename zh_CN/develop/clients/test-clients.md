@@ -147,6 +147,8 @@ description: "使用 MQTTX CLI、MQTTX Desktop、MQTTX Web 或 EMQX Dashboard �
 
 ## 下一步
 
+如需验证客户端身份并控制客户端可发布或订阅的主题，请参见[客户端认证](../authentication/index.md)和[客户端授权](../authorization/index.md)。
+
 有关证书信任和加密连接，请参见 [MQTT over TLS](../tls/index.md)。
 
 你也可以继续了解 [MQTT 消息功能](../../get-started/messaging/introduction.md)，或阅读 [MQTT 核心概念](../../get-started/messaging/mqtt-concepts.md)以理解测试结果。

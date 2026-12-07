@@ -1397,7 +1397,7 @@ Note: This is a breaking change. This option is enabled by default, so the defau
 
 - [#12381](https://github.com/emqx/emqx/pull/12381) Added new SQL functions: `map_keys()`, `map_values()`, `map_to_entries()`, `join_to_string()`, `join_to_string()`, `join_to_sql_values_string()`, `is_null_var()`, `is_not_null_var()`.
 
-  For more information on the functions and their usage, refer to [Built-in SQL Functions](../develop/data-integration/rule-sql-builtin-functions.md) the documentation.
+  For more information on the functions and their usage, refer to [Built-in SQL Functions](../develop/integrations/rule-sql/functions.md).
 
 - [#12336](https://github.com/emqx/emqx/pull/12336) Performance enhancement. Created a dedicated async task handler pool to handle client session cleanup tasks.
 

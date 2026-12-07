@@ -73,9 +73,8 @@ class DocumentationStructureTests(unittest.TestCase):
         tree = yaml.safe_load((REPO / "dir.yaml").read_text())
         groups = {x.get("title_en"): x for x in tree["/"]
                   if isinstance(x, dict) and x.get("lang", "en") == "en"}
-        self.assertEqual(groups["First Steps"]["children"], [
-            {"title_en": "Quick Start", "path": "get-started/quick-start"},
-        ])
+        self.assertNotIn("First Steps", groups)
+        self.assertEqual(groups["Quick Start"]["path"], "get-started/quick-start")
         quick_start = (REPO / "en_US/get-started/quick-start.md").read_text()
         metadata = yaml.safe_load(quick_start.split("---", 2)[1])
         self.assertNotIn("title", metadata)

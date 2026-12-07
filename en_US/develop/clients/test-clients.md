@@ -148,6 +148,8 @@ A public test broker is suitable only for disposable, non-sensitive examples. Us
 
 ## Next Steps
 
+To verify client identities and control which topics clients can publish to or subscribe to, see [Client Authentication](../authentication/index.md) and [Client Authorization](../authorization/index.md).
+
 For certificate trust and encrypted connections, see [TLS and Certificates](../tls/index.md).
 
 Continue with [messaging features](../../get-started/messaging/introduction.md), or inspect [MQTT concepts](../../get-started/messaging/mqtt-concepts.md) to understand the result.

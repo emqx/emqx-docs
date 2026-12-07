@@ -80,18 +80,20 @@ class AccessControlTests(unittest.TestCase):
             "get-started/password-authentication", "get-started/topic-permissions",
             "get-started/connect-over-tls",
         ])
-        self.assertEqual(develop["Client Authentication"]["children"], [
-            {"title_en": "Choose a Method", "path": "develop/authentication/index"},
-            {"title_en": "Choose a Password Backend", "path": "develop/authentication/password-backends"},
-            {"title_en": "Built-in Database", "path": "develop/authentication/built-in-database"},
-        ])
-        self.assertEqual(develop["Client Authorization"]["children"], [
-            {"title_en": "MQTT Authorization", "path": "develop/authorization/index"},
-            {"title_en": "Built-in Database", "path": "develop/authorization/built-in-database"},
-        ])
-        for group in (start["Secure Your Clients"], develop["Client Authentication"],
-                      develop["Client Authorization"]):
-            self.assertEqual(group["lang"], "en")
+        self.assertNotIn("Client Authentication", develop)
+        self.assertNotIn("Client Authorization", develop)
+        security = groups("/guides/")["Security Guide"]["children"]
+        for title, legacy, pages in (
+            ("Authentication", "authn/authn", ("index", "password-backends", "built-in-database")),
+            ("Authorization", "authz/authz", ("index", "built-in-database")),
+        ):
+            group = next(item for item in security if isinstance(item, dict)
+                         and item.get("title_en") == title)
+            self.assertEqual(group["path"], f"guides/access-control/{legacy}")
+            for lang in ("en", "cn"):
+                paths = [item["path"] for item in group["children"] if isinstance(item, dict)
+                         and item.get("lang") == lang]
+                self.assertEqual(paths, [f"develop/{title.lower()}/{page}" for page in pages])
 
     def test_shared_expansion_does_not_modify_sources(self):
         for name in ("get-started/password-authentication.md", "get-started/topic-permissions.md"):

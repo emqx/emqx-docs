@@ -1,5 +1,5 @@
 ---
-/guides/:
+/guides/: &guides_sidebar
 - title_en: User Guides
   title_cn: 使用指南
   title_ja: ユーザーガイド
@@ -176,6 +176,30 @@
     path: guides/access-control/authn/authn
     collapsed: true
     children:
+    - title_en: Choose a Method
+      title_cn: 选择认证方式
+      lang: en
+      path: develop/authentication/index
+    - title_en: Choose a Method
+      title_cn: 选择认证方式
+      lang: cn
+      path: develop/authentication/index
+    - title_en: Choose a Password Backend
+      title_cn: 选择密码认证后端
+      lang: en
+      path: develop/authentication/password-backends
+    - title_en: Choose a Password Backend
+      title_cn: 选择密码认证后端
+      lang: cn
+      path: develop/authentication/password-backends
+    - title_en: Set Up Built-in Database Authentication
+      title_cn: 配置内置数据库认证
+      lang: en
+      path: develop/authentication/built-in-database
+    - title_en: Set Up Built-in Database Authentication
+      title_cn: 配置内置数据库认证
+      lang: cn
+      path: develop/authentication/built-in-database
     - guides/access-control/authn/x509
     - guides/access-control/authn/jwt
     - title_en: Password-Based Authentication
@@ -204,6 +228,22 @@
     path: guides/access-control/authz/authz
     collapsed: true
     children:
+    - title_en: Verify MQTT Topic Permissions
+      title_cn: 验证 MQTT 主题权限
+      lang: en
+      path: develop/authorization/index
+    - title_en: Verify MQTT Topic Permissions
+      title_cn: 验证 MQTT 主题权限
+      lang: cn
+      path: develop/authorization/index
+    - title_en: Set Up Built-in Database Authorization
+      title_cn: 配置内置数据库授权
+      lang: en
+      path: develop/authorization/built-in-database
+    - title_en: Set Up Built-in Database Authorization
+      title_cn: 配置内置数据库授权
+      lang: cn
+      path: develop/authorization/built-in-database
     - guides/access-control/authz/file
     - guides/access-control/authz/mnesia
     - guides/access-control/authz/mysql
@@ -370,6 +410,10 @@
   title_ja: テレメトリ
   path: guides/telemetry/telemetry
 
+# Keep the existing auth URLs in the Guides sidebar.
+/develop/authentication/: *guides_sidebar
+/develop/authorization/: *guides_sidebar
+
 /develop/:
 - title_en: Developer Guides
   title_cn: 开发者指南
@@ -456,43 +500,6 @@
   children:
   - develop/mqtt/basics
   - develop/mqtt/wildcard-subscriptions
-- title_en: Client Authentication
-  lang: en
-  children:
-  - title_en: Choose a Method
-    path: develop/authentication/index
-  - title_en: Choose a Password Backend
-    path: develop/authentication/password-backends
-  - title_en: Built-in Database
-    path: develop/authentication/built-in-database
-- title_en: Client Authorization
-  lang: en
-  children:
-  - title_en: MQTT Authorization
-    path: develop/authorization/index
-  - title_en: Built-in Database
-    path: develop/authorization/built-in-database
-- title_en: Client Authentication
-  title_cn: 客户端认证
-  lang: cn
-  children:
-  - title_en: Choose a Method
-    title_cn: 选择认证方式
-    path: develop/authentication/index
-  - develop/authentication/password-backends
-  - title_en: Built-in Database
-    title_cn: 内置数据库认证
-    path: develop/authentication/built-in-database
-- title_en: Client Authorization
-  title_cn: 客户端授权
-  lang: cn
-  children:
-  - title_en: MQTT Authorization
-    title_cn: MQTT 授权
-    path: develop/authorization/index
-  - title_en: Built-in Database
-    title_cn: 内置数据库授权
-    path: develop/authorization/built-in-database
 - title_en: Rules and Transformations
   lang: en
   collapsed: true
@@ -1666,11 +1673,9 @@
     title_cn: 技术支持
     title_ja: 技術サポート
     path: get-started/support/technical-support
-- title_en: First Steps
+- title_en: Quick Start
   lang: en
-  children:
-  - title_en: Quick Start
-    path: get-started/quick-start
+  path: get-started/quick-start
 - title_en: MQTT Essentials
   lang: en
   children:
