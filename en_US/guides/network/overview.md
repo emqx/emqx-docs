@@ -22,11 +22,11 @@ EMQX also offers you the option of enabling TLS when there is a need to access e
 - When the server needs to verify the client certificate, the **TLS Cert** and **TLS Key** must be filled in.
 - After enabling **TLS Verify**, specify the appropriate certificate in **CA Cert** if the integration requires a custom CA to verify the server certificate.
 
-Some HTTP-based integrations use the CA trust store bundled with EMQX to verify server certificates. EMQX 5.10.6 updates this store to the Mozilla CA set as of October 20, 2026. Trust anchors can change between releases. Support for using `cacertfile` to select a private CA or a fixed trust store depends on the integration.
+When the Hackney HTTP client verifies a server certificate without a custom CA configuration, it uses the CA trust store bundled with EMQX. EMQX 5.10.6 updates this store to the Mozilla CA set as of October 20, 2026. Trust anchors can change between releases. Support for using `cacertfile` to select a private CA or a fixed trust store depends on the integration.
 
 ::: tip Note
 
-Starting in EMQX 6.3.3, when the Hackney HTTP client verifies a server certificate without a custom CA configuration, it uses the trust store configured in `node.trusted_certs`. This setting defaults to the system CA trust store.
+After you upgrade to EMQX 6.3.3 or later, when the Hackney HTTP client verifies a server certificate without a custom CA configuration, it uses the CA trust store configured in `node.trusted_certs`. This setting defaults to the system CA trust store.
 
 :::
 

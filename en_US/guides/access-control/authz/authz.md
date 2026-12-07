@@ -281,11 +281,11 @@ Where,
 
   * `cache.ttl`: Specifies the effective time of cached values, default: `1m` (one minute).
 
-::: tip Recommendation for brokers exposed to untrusted networks
+::: tip Recommendation for Brokers Exposed to Untrusted Networks
 
-For brokers exposed to untrusted or public networks, consider setting `deny_action` to `disconnect` to stop clients from making further unauthorized requests on the same connection. Use [flapping detection](../flapping-detect.md) to limit frequent reconnections and tune its thresholds for your workload. Set thresholds that allow normal bursts of reconnections to avoid banning legitimate clients.
+For brokers exposed to untrusted or public networks, consider setting `authorization.deny_action = disconnect`. With `disconnect`, EMQX closes the client's connection if the client attempts to publish to or subscribe to a topic it is not authorized to access. This prevents the client from making further unauthorized requests on the same connection. If you enable [flapping detection](../flapping-detect.md#enable-flapping-detect-in-configuration-file), EMQX temporarily bans a client ID when its disconnection count reaches the configured threshold within the detection window. Tune the threshold and window to allow normal bursts of reconnections and avoid banning legitimate clients.
 
-This setting applies globally to all listeners. It also disconnects legitimate clients that attempt an operation they are not authorized to perform.
+This setting applies globally to all listeners. It also disconnects legitimate clients that attempt an operation they are not authorized to perform. Use `disconnect` in deployments where clients normally publish and subscribe only to authorized topics.
 
 :::
 
