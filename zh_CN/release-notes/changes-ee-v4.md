@@ -1,5 +1,329 @@
 # EMQX 企业版 v4 版本
 
+## e4.4.39
+
+*发布日期: 2026-11-30*
+
+### 安装包变更
+
+- 停止发布 Ubuntu 18.04 的 amd64 和 arm64 架构 DEB 包和 ZIP 包。
+
+- 签名版 macOS ZIP 包改用 macOS 15 构建。从早期版本迁移到该安装包时，需要停止 EMQX 后再升级。
+
+### 增强
+
+- 为 Tracer 模块新建的集群追踪增加节点级限速，避免日志量过大影响节点。在 Dashboard 中或通过 REST API 创建追踪时，可设置 `max_log_rate`，默认上限为每个节点每秒 2,000 条匹配事件。节点超过上限或采集出错时，会停止本节点上的该项追踪。对于启用限速的集群追踪，可在 Dashboard 中或通过 `GET /api/v4/trace/:name/statistics` 查看各节点的状态、停止原因、速率和事件计数。通过 `emqx_ctl trace start` 启动的本地追踪不适用此限速和统计功能。
+
+  请在所有集群节点升级并上线后创建集群追踪。升级前创建的追踪需要重建才能应用限速并获取新版计数。启用限速的追踪如果因故障、重启或 Tracer 模块变更而中断，也需要重建才能恢复采集。停止采集时，部分排队事件可能丢失。
+
+- `GET /api/v4/trace` 现在会返回每项追踪的速率上限、是否在升级前创建，以及各节点是否正在采集日志。
+
+- 日志追踪现在无需调高全局日志级别，即可采集符合条件的 `debug` 日志。
+
+- 将追踪日志的单行长度配置 `line_max_size` 限制在 40–8,192 个字符。已有配置为 0 或超过 8,192 时，按 8,192 处理。
+
+- 减少 MQTT 调试日志的输出量。默认记录收发字节数，并记录处理成功的 CONNECT 报文。要记录正在追踪的 ClientID 对应客户端的报文内容，可开启 Tracer 模块的 `packet_log`。要记录整个节点的报文内容，可配置 `log.force_packet_log = on` 或执行 `emqx ctl log force-packet-log on`。
+
+- 解析后的报文日志和消息投递日志默认最多记录 1,024 字节的消息载荷。可打印的载荷以文本显示，截断时会标注原始大小。可通过 `log.payload_limit` 或 `emqx ctl log payload-limit <Limit|unlimited>` 调整上限。原始接收数据日志不受此载荷限制。此类日志以常规文本日志输出时适用 `log.chars_limit`，写入追踪文件时适用 `line_max_size`。通过 `force-packet-log` 或 `payload-limit` 命令所做的调整在节点重启前有效。
+
+- 改进管理 API 操作失败时的审计记录，并审计通过 `GET /api/v4/data/file/:filename` 发起的备份下载。审计日志对更多敏感字段进行了脱敏，限制记录的请求参数大小，并省略备份请求体。
+
+- 审计日志现在会区分认证步骤和失败原因，并分别记录连接对端和未经验证的转发地址。查询升级后生成的审计记录时，API 可在 `extra` 中返回这些信息及事件时间。
+
+- 将高频事件以及认证采样记录和汇总从普通审计历史中分出。已完成的独立登录仍记入普通审计历史。采集日志时，请纳入 `data/audit/` 下的 `audit.log`、以下文件及它们的轮转文件。`ignore_high_frequency_events` 配置不再生效。
+
+  - `audit_hf.log` 记录 HTTP API 发起的 MQTT 发布、订阅和取消订阅操作，包括批量请求。
+  - `audit_hf_critical.log` 记录踢除客户端的操作，有独立的容量和轮转设置。
+  - `audit_auth.log` 记录 HTTP 认证失败和 MFA 中间步骤的采样明细及汇总。
+
+- 为审计队列设置容量上限，减轻流量突增对 Broker 的影响。每个节点通过令牌桶对普通高频事件限速，每秒补充 200 个令牌，桶容量为 200 个，每条事件消耗一个令牌。每个节点在滚动的 60 秒窗口内最多采样 20 条认证事件，并按事件类型分配额度。过载或写入失败时可能丢失记录。运行 `emqx ctl audit_status` 可查看队列用量和写入失败情况。运行 `emqx ctl audit_export_stats` 可导出进入统计阶段的普通和高频操作计数。计数排除认证活动，无法据此判断实际落盘条数。
+
+- 全新安装时不再创建默认管理 API Key（AppID 为 `admin`，Secret 为 `public`）。可在 Dashboard 中创建，也可使用 `emqx ctl mgmt insert` 或 `management.bootstrap_apps_file`。每次启动都会重新加载引导文件，覆盖 AppID 相同的应用，并为文件中的条目授予全部 API 权限。Helm Chart 同步移除默认凭据和 Prometheus 抓取用的 Basic Auth 配置。
+
+  如果需要在升级后移除原默认 API Key，请删除对应的应用，并从所有配置来源移除 `management.default_application.id` 和 `management.default_application.secret`。如果 `management.bootstrap_apps_file` 指定的引导文件中包含相同的 AppID，也请移除该条目，以免启动时重新创建该 Key。
+
+- API Key 查询接口不再返回 Secret。请保存 Dashboard 在创建时显示的 Secret，并调整依赖查询接口获取 Secret 的客户端。本机 `emqx ctl mgmt` 输出和备份仍包含 Secret。
+
+- 新增 `emqx ctl admins mfa <Username> enable [totp]`，可要求用户下次登录时设置 TOTP。执行 `emqx ctl admins mfa <Username> disable` 可清除密钥并解除 MFA 要求。命令设置的用户策略优先于 SAML SSO 后端的 `force_mfa` 配置。
+
+- 降低处理 MQTT 订阅请求的开销。当同一过滤器仍有本地订阅者时，也减少取消订阅的开销。
+
+### 修复
+
+- 将 Erlang/OTP 升级到 24.3.4.17-3，修复解码格式异常的引用时可能导致运行时崩溃的问题（CVE-2026-116293）。重启 EMQX 后，运行时修复才会生效。
+
+- 修复 Dashboard MFA 令牌可跨登录步骤使用的问题。API 现在会验证令牌是否适用于当前步骤。
+
+- 修复 MQTT TCP/TLS 监听器将无效连接计入 `max_conn_rate` 配额的问题，包括接收时已关闭的连接，以及在 TLS 握手等准备阶段由对端断开的连接。热升级后即可生效。
+
+- 修复密码校验异常可能导致客户端以匿名身份连接的问题。Redis、MySQL、PostgreSQL 和 MongoDB 认证后端查到匹配的用户记录时，会拒绝未提供密码的连接。
+
+- 为 MQTT-SN 遗嘱消息，以及 JT/T 808、GB/T 32960、OCPP、TCP 和 LwM2M 网关的自动发布和下行订阅增加 ACL 检查。即使关闭 `zone.external.enable_acl`，这些操作也会检查连接客户端的 ACL。升级前请检查网关主题的权限。升级后重连受影响的客户端，即可对已有下行订阅应用这些检查。
+
+- 修复企业版 LwM2M 模块订阅错误下行主题的问题。设备注册时会订阅配置的 `command_topic`。热升级后，已注册且具有下行订阅的设备需要重新连接。
+
+- 修复两种并发场景下的消息投递故障。一种是最后一个普通订阅被取消时，新客户端恰好订阅同一过滤器。另一种是取消订阅与重建通配符路由索引同时发生。
+
+- 修复最后一个普通订阅已移除，但节点上仍残留对应路由的问题。客户端在取消订阅时断开，或持久会话把普通订阅切换为同一过滤器的共享订阅后迁移到其他节点，都可能触发此问题。
+
+  所有节点升级后，在残留路由所在的节点上，对受影响的过滤器创建并取消一次普通订阅。如果路由仍存在且该过滤器已无普通订阅者，请重启该节点。
+
+- 修复连接已关闭但尚未取消订阅的客户端仍被选为共享消息投递目标的问题。旧版本残留的记录会在持有记录的节点重启，或原订阅者所属节点退出集群时清理。
+
+- 修复启用 `broker.shared_dispatch_ack_enabled` 时，共享订阅者达到客户端标签配额后，QoS 1 和 2 消息可能无法继续投递的问题。Broker 会保留限流客户端的连接，并尝试其他符合条件的订阅者。没有可用订阅者时丢弃消息。滚动升级期间，运行 e4.4.38 的派发节点仍可能多尝试一次。
+
+- 修复延迟消息无法投递给匹配的通配符订阅的问题。修复适用于升级后新提交的延迟消息。
+
+- 修复延迟消息的等待时间被计入消息过期时间，以及慢订阅 `whole` 和 `internal` 模式下的延迟计算的问题。这些计算现在从延迟消息进入发布流程时起算。`response` 模式仍从开始投递时起算。
+
+- 修复 MQTT 会话接管发起方提前断开后，缓存的消息无法继续投递的问题。原连接会恢复投递，且只有发起接管的连接可以完成接管。
+
+- 修复部分 MQTT 会话接管丢失会话状态的问题。升级后，节点内接管或已升级节点之间的接管会保留完整会话状态。涉及旧节点时，按该节点支持的协议接管。
+
+- 修复节点暂时离线时，其路由、共享订阅和客户端登记被清除的问题。在线节点会保留这些数据，派发共享消息时则跳过离线节点上的订阅者。节点退出集群后，观察到其离线的已升级节点会在宽限期结束且所有运行节点均支持清理时，删除各自的本地副本。
+
+- 修复冲突的集群操作可能同时变更成员关系的问题。自动加入期间，手动加入请求可能被拒绝。自动移除离线成员前会重新检查成员状态，避免移除已重新加入的节点。
+
+- 修复节点重启后残留旧路由的问题。节点会先撤销旧路由并重建通配符路由索引，再接受 MQTT 连接。路由表较大时，启动可能更久。
+
+  从 e4.4.38 滚动重启时，请先热升级其他节点。若仍有节点运行 e4.4.38，请让待重启节点保持停止，直到确认每个旧节点均已处理完该节点的路由清理。
+
+- 修复多个连接登记了同一个 ClientID 时，查询结果可能保留失效登记的问题。查询时会清除已确认断开的连接记录。
+
+- 修复集群领导节点暂时不可用或已有自愈在执行时，网络分区报告可能丢失的问题。领导节点不可用期间，检测节点每三秒重试确认分区，并向当时的领导节点上报。自愈过程中收到的报告会保留，供后续检查。自愈失败且仍有待处理报告时，协调节点会记录受影响的节点和失败详情。
+
+- 修复集群操作冲突解除后，自愈仍按旧的分区信息重试的问题。自愈会重新检查当前分区，并跳过已恢复的节点。
+
+- 修复某个监听器启动失败后，本次已启动的其他监听器仍占用端口的问题。EMQX 会关闭这些监听器，排除故障后即可重新启动。
+
+- 改进自愈期间 MQTT 监听器启动失败的处理。系统会重试启动一次。重试仍失败时，节点会尝试停止 MQTT 服务和本地集群数据库，并通过 `autoheal_listener_start_failed` 记录结果。
+
+  在三节点集群中，如果另外两个节点均上报了分区，协调节点可在连接恢复后对另一个节点执行自愈。启动已停止的节点前，请排除监听器故障，确认自愈完成，并验证已恢复节点之间的双向 MQTT 投递。
+
+- 修复节点无法响应时，集群客户端和订阅列表查询失败的问题。`GET /api/v4/clients/` 和未按 `topic` 精确筛选的 `GET /api/v4/subscriptions/` 会跳过查询失败的节点。`meta.count` 可能只统计有响应的节点。所需计数失败或使用筛选条件时，该字段返回 `-1`。`meta.hasnext` 根据本次查到的结果判断。
+
+- 修复暂时无法获取对端详情时，节点列表或详情接口可能失败的问题。`GET /api/v4/nodes/` 和 `GET /api/v4/nodes/:node` 现在可将该节点的 `node_status` 返回为 `Unknown`。滚动升级期间，若由 e4.4.38 节点处理，客户端、订阅和节点查询仍可能返回 HTTP 500。
+
+- 修复创建或更新 API Key 时，权限或回退设置无效会导致连接关闭且收不到错误响应的问题。此类请求现在返回 HTTP 400，响应体包含 JSON `message` 字段，客户端可以继续复用连接。
+
+- 修复请求在整个集群重启 HTTP 监听器时，连接关闭且收不到错误响应的问题。此类请求现在返回 HTTP 403，响应体包含 JSON `message` 字段，客户端可以继续复用连接。
+
+- 修复启用审计日志时，客户端立即复用 keep-alive 连接，可能导致部分并发 `POST /api/v4/mqtt/publish_batch` 请求收不到响应的问题。
+
+- 修复频繁或并发查询导致 CPU 使用率读数虚高的问题。Prometheus 指标 `emqx_vm_cpu_use` 和 `emqx_vm_cpu_idle` 使用最新的每秒采样，无法采样时返回 0。CPU 告警按配置检查周期内的平均值判断，读数为 0 后也会继续检查。
+
+- 修复 `emqx ctl broker metrics` 和 `emqx ctl broker stats` 截断指标名称的问题，包括 `delivery.dropped.quota_exceeded`。
+
+- 修复跨节点异步转发被拒绝时仍计入成功数的问题。`messages.forward` 现在统计本节点传输组件已接收的消息，新增的 `messages.forward.failed` 统计被拒绝的消息，对应 Prometheus 指标为 `emqx_messages_forward_failed`。两个计数均在发送端记录，反映消息交给传输组件的结果。
+
+- 修复节点重启或网络分区后，已启用的规则因动作未初始化而无法处理消息的问题。匹配规则的消息会触发动作初始化，必要时在后台重试。依赖恢复后，规则会自动处理新消息。中断期间丢弃的消息不会重放。
+
+- 修复资源重启后，仅在备用动作中使用该资源的规则未恢复的问题。
+
+- 修复自动恢复与修改规则或启动资源并发时，可能覆盖规则变更、恢复已删除或已停用的规则，或留下失效动作的问题。冲突请求返回可重试错误，v4 API 响应体中的 `code` 为 503。清理失败也会返回错误。创建或更新规则发生冲突时，`emqx ctl rules` 会以非零状态退出。所有节点升级后，集群并发保护完整生效。
+
+- 修复规则更新中的无效 SQL 导致原规则停止的问题。更新会被拒绝，原规则及其动作继续运行。
+
+- 删除规则超时时，API 现在返回 HTTP 500，并提示删除结果未确认。删除操作可能在后台继续，请先检查规则状态再重试。
+
+- 修复备份导入在规则创建失败时仍报告成功的问题。导入现在会停止并指出失败的规则。因动作初始化失败而被系统停用的规则，可以用同一备份重试导入。
+
+- 修复热升级期间正在进行的 MQTT 发布可能被打断的问题。更新路由和停止旧的规则重试时，已有连接可以完成当前发布。
+
+- 热升级后会接续待处理的规则和资源恢复任务，升级后的节点按新的恢复逻辑继续重试。
+
+- 修复从尚未引入规则缓存的版本热升级时，规则暂时无法匹配消息的问题。缓存初始化期间，已有规则仍可匹配消息。
+
+- 修复某个升级后处理步骤失败会阻断后续步骤的问题。例如，规则缓存更新失败后，节点仍会继续恢复审计、日志追踪、连接限流、CPU 监控和集群路由。
+
+## e4.4.38
+
+*发布日期: 2026-09-01*
+
+### 增强
+
+- Dashboard 用户支持基于 Category 的精细权限控制。
+
+  此前 Dashboard 用户仅有 `administrator` 与 `viewer` 两种角色：管理员可访问所有接口，Viewer 可访问所有只读接口。
+
+  本版本引入基于 Category 的权限模型，共包含 9 个 Category：
+
+  - 6 个已有业务 Category：`banned`、`rule_engine`、`resources`、`plugins`、`modules`、`others`。这些 Category 同时适用于 API Key 与 Dashboard 用户。
+  - 3 个仅适用于 Dashboard 用户的新增 Category：`user_management`（管理其他 Dashboard 账号）、`mfa_management`（管理其他用户的 MFA）、`app_management`（管理 API Key）。
+
+  如需收窄 Dashboard 用户的权限，可在该用户的 `tags` 字段中设置 `scopes` 数组。未显式设置 `scopes` 字段的用户保持升级前的行为：
+
+  - 管理员可访问所有接口。
+  - Viewer 可访问除备份归档下载外的所有只读接口。
+
+  设置 `scopes` 后，将适用以下规则：
+
+  - 显式设置了 `scopes` 的管理员用户，其读写操作均被限制在所列范围内：管理员的显式 scope 列表会生效。
+  - Viewer 用户保持只读。对其他用户资源的非 GET 请求一律拒绝，与 `scopes` 无关。
+  - Viewer 用户不能持有 `user_management` 或 `app_management`，默认 Viewer scope 集合也不包含这些 Category 和 `mfa_management`。对于 Viewer，`mfa_management` 仅允许在强制 MFA 锁定时豁免自己的账号，不能管理其他用户的 MFA。
+  - GET 请求同样受 scope 约束，未映射到任何 Category 的 API 路径对设置了 `scopes` 的用户拒绝访问（fail-closed）。显式设置为空列表时，除自助操作外全部拒绝：修改自己的密码、管理自己的 MFA、登出。
+  - 自助操作不受 `scopes` 影响：Viewer 始终可以修改自己的密码、管理自己的 MFA、以及登出。
+  - Viewer 用户不再允许下载备份归档（`/api/v4/data/file/*`），因为备份中包含 Dashboard 用户密码哈希、TOTP 密钥与 API Key 凭据。查看导出列表（`/data/export`）仍对 Viewer 开放。
+
+  此外，由 `dashboard.default_user.login` 配置的默认管理员账号受到额外保护：不允许被降级、不允许被显式设置 `scopes`、不允许被删除。
+
+- SAML SSO 后端支持对 `force_mfa` 进行逐用户覆盖。
+
+  此前，每个 SAML 后端的 `force_mfa` 标志统一作用于所有用户，无法针对单个账号调整 MFA 要求。
+
+  本版本在每个 Dashboard 用户的 `tags` 字段中新增 `admin_override` 内部状态。当管理员使用现有接口为其他用户启用或关闭 MFA 时，该状态会被隐式维护。
+
+  `admin_override` 状态语义如下：
+
+  - `admin_override = mfa_required`：无论后端 `force_mfa` 如何，该用户 SSO 登录时都必须完成 MFA。
+  - `admin_override = mfa_exempted`：无论后端 `force_mfa` 如何，该用户 SSO 登录时都可以跳过 MFA。
+  - 未设置（默认）：跟随后端 `force_mfa` 配置。
+
+  用户自助修改 MFA 不会修改 `admin_override`，因此会保留原有语义。
+
+  **滚动升级注意事项**：升级期间若集群中仍存在未升级到本版本的旧节点，`admin_override = mfa_required` 在旧节点上不会生效。旧节点会继续只按后端 `force_mfa` 判定。`admin_override = mfa_exempted` 通过现有的 `disable_mfa` 占位记录路径在旧节点上仍然生效。
+
+- 通过 `emqx_ctl log-throttling` 新增日志限流运行时控制能力。
+
+  此前，日志限流的全局限流阈值、时间窗口和级别只能在配置文件中设置。新增的 `log-throttling` 命令组支持以下操作：
+
+  - 使用 `log-throttling print` 查看本节点当前配置，或使用 `log-throttling print-cluster` 查看所有节点的当前配置。
+  - 使用 `log-throttling limit set <Limit>`、`log-throttling window set <Duration>` 或 `log-throttling level set <Level>` 修改全局限流阈值、时间窗口或级别。使用对应的 `set-cluster` 变体可将变更应用到所有节点。
+  - 使用 `log-throttling line-limit set '<Mod:Ln,...>' <Limit>` 为指定日志行设置独立限流阈值。例如，`'emqx_channel:1551,emqx_username_quota:245' 0` 将这两行的限制设置为 `0`（完全静默），其他行仍沿用全局阈值。使用 `log-throttling line-limit set-cluster '<Mod:Ln,...>' <Limit>` 可将变更应用到所有节点。
+  - 使用 `log-throttling line-limit del '<Mod:Ln,...>'` 删除每行限流阈值覆盖配置。使用 `log-throttling line-limit del-cluster '<Mod:Ln,...>'` 可在集群范围内删除。
+
+  由于行号会随版本演进而变化，每行限流阈值仅在运行时生效，不会持久化到配置文件中。可在发现某条日志打印过频或过少时，使用该功能进行临时调整。
+
+- 将日志限流的默认值由 `50,60s` 调整为 `5,60s`。每个限流器在默认情况下每 60 秒最多允许 5 条重复日志，超出部分将被丢弃并汇总记录，以减少高频日志的刷屏。
+
+- 用户名配额限制模块现在使用新的跨节点同步机制，以提升集群性能和稳定性。
+
+  本版本使用基于每节点 ETS 表和专用 RPC 通道的流式设计替代 Mnesia 复制。新机制可降低内存占用以及集群节点变动时的资源消耗，并为数据同步与处理路径增加过载保护。已废弃的 `refresh_username_tab_interval` 配置项已被移除。
+
+- 将节点的默认 `net_ticktime` 由 120 秒调整为 60 秒。
+
+  在高负载下，指向缓慢或停滞节点的 RPC 通道可能发生拥塞和阻塞。积压在通道上的消息可能持续增加内存占用，直至节点内存耗尽（OOM）。
+
+  将 `net_ticktime` 缩短为 60 秒（通过 `vm.args` 中的 `-kernel net_ticktime` 配置）后，集群能够更快发现并移除故障节点。这会缩短 RPC 请求可能阻塞在该节点上的时间窗口。
+
+- 增强全局垃圾回收（Global GC）机制：支持内存压力触发的全局 GC。
+
+  当系统内存使用率超过高水位（`os_mon.sysmem_high_watermark`）且周期性 GC 已禁用时，触发一次平滑的全局 GC 以降低内存占用。触发信号由 `emqx_os_mon` 在内存告警时发出。该行为由两个配置项控制：
+
+  - `node.global_gc_mem_pressure`（默认 `on`）：是否启用内存压力触发的全局 GC；
+  - `node.global_gc_mem_pressure_min_interval`（默认 `5m`）：两次内存压力触发的全局 GC 之间的最小间隔，用于节流。
+
+- 新增集群节点间网络健康探测插件 `emqx_erpc_probe`，用于通过 Prometheus 指标上报集群节点间链路的健康状态。
+
+  每个节点都会为集群中的其他每个节点运行一个独立的探测进程。探测进程会按照 `erpc_probe.probe_interval` 配置的间隔（默认：`1s`），定期发送 `erpc:call(Peer, erlang, node, [], Timeout)` 作为探测请求，超时时间由 `erpc_probe.probe_timeout` 配置（默认：`5s`）。
+
+  该插件暴露以下 Prometheus 指标：
+
+  - `emqx_erpc_probe_result_total`（计数器）：按 `result` 标签统计探测结果。可取值包括 `ok`、`timeout`、`noconnection` 和 `system_limit`。
+  - `emqx_erpc_probe_duration_seconds`（直方图）：统计成功探测的往返时间，可用于通过 p99 延迟发现已经变慢但尚未超时的节点间链路。
+
+  新安装的集群默认会通过 `data/loaded_plugins` 启用该插件。插件配置文件位于 `etc/plugins/emqx_erpc_probe.conf`；修改配置后需要重启插件。
+
+  从旧版本升级的集群会保留原有的 `data/loaded_plugins` 文件，因此升级后不会自动启用该插件。要启用该插件，可执行 `./bin/emqx ctl plugins load emqx_erpc_probe`，或在 `data/loaded_plugins` 中添加 `{emqx_erpc_probe, true}.` 后重启节点。
+
+### 修复
+
+- 修复导入备份时 Dashboard 用户的显式 `scopes` 与 `admin_override` 丢失的问题。
+
+  导入备份时会原样保留 Dashboard 用户 `tags` 中的扩展字段。设置了显式 `scopes`（或逐用户 `admin_override`）的用户在恢复后不再回退到角色默认值。
+
+- 修复备份接口（`/api/v4/data*`）允许 API Key 凭据访问的问题。
+
+  备份导出/导入现在会拒绝 API Key 凭据访问；Dashboard 登录会话不受影响。
+
+- API Key 更新接口现在严格校验输入并拒绝非法值。
+
+  当请求包含未知的权限字段、非布尔的权限值、`permissions` 字段传入 JSON 数组（应为对象）或非布尔的 `fallback` 时，接口会返回 HTTP 400。部分更新时省略的字段会保持原值，不再被写成字符串 `undefined`。
+
+- 将 SAML SSO 使用的 `esaml` 依赖升级到 v1.1.5，在解析 SAML 响应和元数据时禁用 XML 实体展开，避免特制 SAML XML 展开外部或自定义实体。
+
+- 修复 SAML SSO 回调收到格式错误的 DEFLATE 编码响应时返回 HTTP 500 的问题。此类请求现在会返回 HTTP 400，且不会终止 Cowboy 请求进程。
+
+- 修复 RabbitMQ exchange 重新创建时破坏所有队列绑定关系的问题。
+
+  修复前，如果 `exchange.declare` 请求中的 `durable` 设置与已有 exchange 不匹配，桥接会删除并重新声明该 exchange，同时也会删除所有已有队列绑定关系。修复后，durable 或类型不匹配会产生明确的错误提示（`PRECONDITION_FAILED`），已有 exchange 及其所有绑定关系都会保留。
+
+- 新增对网关连接中对端证书 CN/DN 字段的校验。
+
+  修复前，网关协议连接通过 TLS 证书或 PROXY 协议 v2 获取到的 CN/DN 字段未经过校验。这些字段中的控制字符可能带来日志注入风险。修复后，包含非法控制字符的字段会被拒绝，并断开连接。
+
+- 加强备份文件名校验，确保备份保留在备份目录内。
+
+  修复前，备份文件名仅校验扩展名，因此构造包含路径分隔符或非法字符的文件名可能使备份逃逸出备份目录（路径穿越）。修复后，备份文件名必须为合法基础文件名，且解析后的路径必须保留在备份目录内。
+
+- 修复节点加入集群时可能将评估 License 选为集群 License 的问题。
+
+  修复前，当评估 License 与正式 License 并存时，集群加入时的 License 协商可能选择评估 License。修复后，License 协商会始终优先选择非评估 License。
+
+- 修复节点加入集群后已停用模块的钩子未清除，导致模块可能在新节点上保持激活的问题。
+
+  修复前，集群中已停用的模块（如 Retainer）在新加入节点上仍可能保持激活状态。当该节点处理订阅请求时，可能报告如下错误：
+
+  ```
+  2026-08-04T03:49:03.217491+00:00 [error] c1@10.12.1.10:52079 [Hooks] Failed to execute {fun emqx_retainer:on_session_subscribed/3,[]}: {error,badarg,[{gproc,get_value,[...,{emqx_hooks,safe_execute,2,[{file,"emqx_hooks.erl"},{line,235}]},...,{emqx_session,subscribe,4,[{file,"emqx_session.erl"},{line,281}]},...]}]}
+  ```
+
+  修复后，节点加入集群时会正确停止已停用的模块并清除其钩子。
+
+- 修复通配符订阅意外收到 `$SYS` 主题保留消息的问题。
+
+  修复前，客户端使用通配符过滤器（如 `#`）订阅时，会收到 `$SYS` 主题下的保留消息，不符合 MQTT 规范（以 `#` 或 `+` 开头的过滤器不得匹配以 `$` 开头的主题）。修复后，`$SYS` 主题的保留消息只投递给订阅其具体主题（如 `$SYS/#`）的客户端。
+
+- 修复消息重发布（republish）动作丢失原始 MQTT 属性的问题。
+
+  修复前，通过 republish 动作转发消息时，原始消息中的用户属性等 MQTT 属性会丢失。修复后，重发布消息会保留这些属性。
+
+- 修复 MQTT 桥接连接相关配置缺少校验的问题。
+
+  修复前，创建 MQTT 桥接时，非法值（如非正数的连接池大小或格式错误的重连间隔）可能静默生效或产生不明确的错误。修复后，这些连接参数会进行校验，非法配置会给出明确的错误提示。
+
+- 修复通过 REST API 创建带有非法配置的资源时，`emqx_rule_engine_api` 崩溃并导致规则引擎应用退出的问题。
+
+  修复前，创建 `bridge_mqtt` 等资源时，如果缺少必填字段（例如 `clientid`），配置校验过程中可能抛出异常。该异常会传播到 `emqx_rule_engine_api` 进程并导致其崩溃。在并发请求下，规则引擎应用可能因达到重启强度上限而退出，后续请求会返回 HTTP 500。修复后，非法配置会返回明确的 HTTP 400 客户端错误，不再影响 `emqx_rule_engine_api`。
+
+- 修复审计日志中 HTTP API 路径参数未解码的问题。
+
+  修复前，审计日志中记录的 HTTP API 调用路径参数（bindings）保留 URL 编码形式，且列表形式的值可能无法被正确记录。修复后，审计日志会记录解码并规范化后的路径参数。
+
+- 修复热配置导入接受非法配置的问题。
+
+  修复前，通过 API 导入不合法的热配置时，配置可能直接生效。修复后，导入前会先对配置进行校验，不合法的配置会返回错误而不生效。
+
+- 修复导入备份后已加载模块记录未同步更新的问题。
+
+  修复前，导入包含模块配置的备份后，`data/loaded_modules` 文件不会随之更新，重启后模块加载状态可能与导入内容不一致。修复后，导入备份会刷新已加载模块的记录。
+
+- 修复 Prometheus 上报的 CPU 使用率指标不准确的问题。
+
+  修复前，由于 `cpu_sup:util` 在进程首次调用时返回的利用率数据不可靠，Prometheus 抓取的 `cpu_use`、`cpu_idle` 指标可能不准确。修复后，CPU 指标统一经由长驻的 `emqx_os_mon` 进程采集，以保证上报值准确。
+
+- 修复集群节点之间转发 MQTT 消息时可能乱序送达的问题。
+
+  修复前，当发布者与订阅者分别连接到集群中的不同节点时，同一客户端按序发布到同一主题的连续消息，到达订阅者时可能发生乱序（违反 MQTT-4.6.0-5/6）。原因是跨节点转发使用 `gen_rpc:cast`，其接收端会把每条 cast 随机交给并发工作池中的某个 worker 执行，因此即便 cast 在同一连接上按序到达，执行时也可能乱序。修复后，跨节点转发改用 `gen_rpc:ordered_cast`（见 `emqx_rpc:cast/4,5`），同一连接上的 cast 会按到达顺序执行，从而恢复按客户端维度的消息顺序。
+
+- 修复 `emqx_ctl listeners restart http:dashboard`（以及 `https:dashboard`）因 Dashboard 监听器的 `start_listener/1` 与 `stop_listener/1` 函数未导出而报 `undef` 错误的问题。
+
+  修复前，重启命令会通过 `emqx_mgmt_cli:restart_http_listener/2` 调用 `emqx_dashboard:stop_listener/1`，但该函数未导出，因此命令报 `undef` 错误，Dashboard 监听器也不会被重启。停止监听器后，Dashboard 端口（如 `18083`）会一直不可用。现已导出这两个函数，因此 `listeners restart http:dashboard` 可以按预期停止并启动 Dashboard 监听器。
+
+- 修复 `os_mon.memsup_system_only` 配置未真正生效、导致系统内存使用率获取在大量连接下仍然缓慢的问题。
+
+  此前（e4.4.34）尝试通过开启 `os_mon.memsup_system_only = true` 来避免 `memsup` 遍历所有 Erlang 进程查找内存占用最高的进程，从而加快内存使用率获取。但该值被写入了 `emqx.os_mon` 配置（即 `emqx` 应用环境），而不是 `memsup` 启动时实际读取的 `os_mon` 应用环境，因此 `memsup` 仍会遍历所有进程，`/nodes` 与 `/emqx_prometheus` 接口响应缓慢的问题依旧存在。
+
+  本版本将 `os_mon.memsup_system_only` 直接映射到 `os_mon` 应用环境（默认 `true`），使 `memsup` 以 system-only 模式启动，仅获取系统内存使用率。
+
+## e4.4.37
+
+*发布日期: 2026-07-31*
+
+### 修复
+
+- 修复了数据备份未导出 Dashboard MFA 配置、API Key 权限和 SCRAM 凭据的问题。
+
 ## e4.4.36
 
 *发布日期: 2026-05-22*
