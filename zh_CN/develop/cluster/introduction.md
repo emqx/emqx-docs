@@ -69,7 +69,7 @@ EMQX 集群适用于对可靠性、可扩展性与高性能有严格要求的大
 
 :::
 
-为了支持这一架构，EMQX 基于 Erlang/OTP 平台，并借助一套内部数据结构来完成消息路由与投递。接下来的[支撑 EMQX 集群的 Erlang/OTP 架构](#支撑-emqx-集群的-erlang/otp-架构)和[集群数据结构](#cluster-data-structures)小节将详细介绍这些运行机制。
+为了支持这一架构，EMQX 基于 Erlang/OTP 平台，并借助一套内部数据结构来完成消息路由与投递。接下来的[支撑 EMQX 集群的 Erlang/OTP 架构](#支撑-emqx-集群的-erlang-otp-架构)和[集群数据结构](#cluster-data-structures)小节将详细介绍这些运行机制。
 
 ### 支撑 EMQX 集群的 Erlang/OTP 架构
 

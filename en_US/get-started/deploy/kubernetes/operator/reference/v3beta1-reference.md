@@ -1,7 +1,7 @@
 # API Reference (v3beta1)
 
 ## Packages
-- [apps.emqx.io/v3beta1](#appsemqxiov3beta1)
+- [apps.emqx.io/v3beta1](#apps-emqx-io-v3beta1)
 
 
 ## apps.emqx.io/v3beta1

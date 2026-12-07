@@ -4458,7 +4458,7 @@ Dashboard 上也增加了持久消息的数量。
 
 - [#11326](https://github.com/emqx/emqx/pull/11326) 修复了在 Oracle 桥接中返回错误检查的问题。
 
-### [已知问题](./known-issues-5.1.md#e511)
+### [已知问题](./known-issues-5.1.md#e5-1-1)
 
 ## 5.1.0
 
@@ -4589,7 +4589,7 @@ Dashboard 上也增加了持久消息的数量。
     相关的 mria pull request: [https://github.com/emqx/mria/pull/143](https://github.com/emqx/mria/pull/143)
 -   [#11092](https://github.com/emqx/emqx/pull/11092) 修复复制节点因超时无法连接到核心节点的问题。
 
-### [已知问题](./known-issues-5.1.md#e510)
+### [已知问题](./known-issues-5.1.md#e5-1-0)
 
 ## 5.0.4
 

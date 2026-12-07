@@ -81,7 +81,7 @@ While there is no strict upper limit, it is advisable to limit the cluster size 
 
 :::
 
-To support this architecture, EMQX relies on Erlang/OTP and a set of internal data structures for routing and delivery. The sections [Erlang/OTP Foundation](#erlang/otp-foundation) and [Cluster Data Structures](#cluster-data-structures) explain the runtime foundation and how these structures operate in the cluster.
+To support this architecture, EMQX relies on Erlang/OTP and a set of internal data structures for routing and delivery. The sections [Erlang/OTP Foundation](#erlang-otp-foundation) and [Cluster Data Structures](#cluster-data-structures) explain the runtime foundation and how these structures operate in the cluster.
 
 ### Erlang/OTP Foundation
 

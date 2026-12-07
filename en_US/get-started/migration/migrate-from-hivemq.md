@@ -314,7 +314,7 @@ HiveMQ manages security through the Enterprise Security Extension (ESE), which d
 **Destination:** EMQX Built-in Database
 
 1. **Export:** Extract users from the HiveMQ File Realm (`credentials.xml`). This file typically contains hashed passwords and salts. You will need to parse this XML to generate a JSON or CSV import file for EMQX.
-2. **Import:** Use the EMQX REST API to create users. EMQX supports bulk import of users with password hashes (e.g., bcrypt, pbkdf2). See [Importing Users](../../guides/access-control/authn/user_management.md#importing-users) for file format details.
+2. **Import:** Use the EMQX REST API to create users. EMQX supports bulk import of users with password hashes (e.g., bcrypt, pbkdf2). See [Importing Users](../../guides/access-control/authn/user_management.md#import-users) for file format details.
 
 ```bash
 # Example: Import a user with a plain password

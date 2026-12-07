@@ -91,7 +91,7 @@ authentication {
 
 如果将 `verify` 设置为 `verify_peer` 并省略 `cacertfile`，EMQX 将使用 `node.trusted_certs` 选择的 CA 证书包。如果外部服务器使用默认 CA 证书包中未包含的私有 CA，请配置 `cacertfile`。
 
-对于外部资源，配置文件中同样可以引用托管证书，其证书管理模型与监听器使用的方式一致。有关配置选项的更多信息，请参阅[启用单向认证的 SSl/TLS 连接](./emqx-mqtt-tls.md#启用单向认证的-ssltls-连接)。
+对于外部资源，配置文件中同样可以引用托管证书，其证书管理模型与监听器使用的方式一致。有关配置选项的更多信息，请参阅[启用单向认证的 SSl/TLS 连接](./emqx-mqtt-tls.md#启用单向认证的-ssl-tls-连接)。
 
 ## 启用 TLS 加密节点通信
 

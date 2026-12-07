@@ -14,7 +14,7 @@
 
 ## 设置 OpenTelemetry Collector
 
-请参考[设置 OpenTelemetry Collector](./traces.md#设置-OpenTelemetry-Collector)。
+请参考[设置 OpenTelemetry Collector](./traces.md#设置-opentelemetry-collector)。
 
 ## 在 EMQX 中启用端到端追踪
 

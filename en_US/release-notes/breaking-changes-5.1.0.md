@@ -25,7 +25,7 @@ In conclusion, there are several points that need to be noted:
 
 ## HTTP APIs
 
-Previously, **Applications** in Dashboard was used to manage API access credentials. Now, **[API Key](../guides/dashboard/system.md#api-key)** should be used to create credentials. The credentials consist of API Key and Secret Key that can be respectively used as username and password in HTTP basic authentication. Secret Key is only displayed once when credentials are created, but cannot be obtained again later.
+Previously, **Applications** in Dashboard was used to manage API access credentials. Now, **[API Key](../guides/dashboard/system.md#api-keys)** should be used to create credentials. The credentials consist of API Key and Secret Key that can be respectively used as username and password in HTTP basic authentication. Secret Key is only displayed once when credentials are created, but cannot be obtained again later.
 
 - Port 8081 has been closed, and all API requests now use port 18083.
 - Username/password can not be used to access HTTP API, API Key **must** be used instead.

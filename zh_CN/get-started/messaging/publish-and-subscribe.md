@@ -140,7 +140,7 @@ MQTTX 客户端是一款跨平台的 MQTT 桌面客户端工具。它提供用�
 
 ### MQTTX Web
 
-[MQTTX Web](https://mqttx.app/zh/web) 是一款基于浏览器的 MQTT 5.0 WebSocket 客户端工具。您可以使用它通过 MQTT over WebSocket 来完成开发和调试，无需下载或安装任何工具。使用 MQTTX Web 进行测试操作基本上与使用 [MQTTX 客户端](#mqttx-客户端)相同。
+[MQTTX Web](https://mqttx.app/zh/web) 是一款基于浏览器的 MQTT 5.0 WebSocket 客户端工具。您可以使用它通过 MQTT over WebSocket 来完成开发和调试，无需下载或安装任何工具。使用 MQTTX Web 进行测试操作基本上与使用 [MQTTX 客户端](#mqttx)相同。
 
 <img src="./assets/mqttx-web.png" alt="mqttx-web" style="zoom:30%;" />
 

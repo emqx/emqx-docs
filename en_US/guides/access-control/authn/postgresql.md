@@ -108,7 +108,7 @@ You can use EMQX Dashboard to configure how to use PostgreSQL for password authe
      - **Query Timeout** (optional): Specify the waiting period before EMQX assumes the query has timed out. Units supported include milliseconds, second, minute, and hour. Default: `5` seconds.
      - **Connect Timeout** (optional): Specify the waiting period before EMQX assumes the connection attempt has timed out. Units supported include milliseconds, second, minute, and hour. Default: `15` seconds.
      - **Disable Prepared Statements** (optional): Disable the use of prepared statements for database queries. Enable this option if your PostgreSQL proxy or middleware (for example, PGBouncer or Supabase in Transaction mode) does not support session-level features such as prepared statements. Default: disabled.
-   - **SQL**: Fill in the query statement according to the data schema. For more information, see [SQL data schema and query statement](#sql-table-structure-and-query-statement). 
+   - **SQL**: Fill in the query statement according to the data schema. For more information, see [SQL data schema and query statement](#data-schema-and-query-statement).
 
 After you finish the settings, click **Create**.
 

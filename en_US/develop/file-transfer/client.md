@@ -67,7 +67,7 @@ The `init` command is used to initialize a file transfer session.
 | `size`         | Size of the file.                                            |
 | `checksum`     | SHA256 checksum of the file (optional). If provided, EMQX will verify the file's checksum. |
 | `expire_at`    | Timestamp for when the file may be deleted from storage (seconds since the epoch). |
-| `segments_ttl` | Validity period of file segments (in seconds). This value is limited to the range set by `minimum_segments_ttl` and `maximum_segments_ttl`. See [Segment Storage](./broker.md#segment-storage). |
+| `segments_ttl` | Validity period of file segments (in seconds). This value is limited to the range set by `minimum_segments_ttl` and `maximum_segments_ttl`. See [Segment Storage](./broker.md#configure-segment-storage). |
 | `user_data`    | Arbitrary JSON object for storing additional information and metadata about the file. |
 
 In the message body, the only required field is `name`.
@@ -152,7 +152,7 @@ Example:
 | `vsn`                | Version of the response message format                       |
 | `topic`              | The command topic being responded to, e.g., `$file-async/somefileid/init` |
 | `packet_id`          | MQTT message ID of the command being responded to            |
-| `reason_code`        | Execution result code for the command. For details, see [Reason Codes](#PUBACK-Reason-Codes) |
+| `reason_code`        | Execution result code for the command. For details, see [Reason Codes](#puback-reason-codes) |
 | `reason_description` | Description of the execution result                          |
 
 Clients can obtain the actual operation results of commands via the `$file-response/{clientId}` topic, regardless of whether the operation is synchronous or asynchronous.

@@ -136,7 +136,7 @@ Follow the instructions below to connect, publish/subscribe, and view messages u
 
 ### MQTTX Web
 
-[MQTTX Web](https://mqttx.app/web) is a browser-based MQTT 5.0 WebSocket client tool. You can use it to complete the development and debugging via MQTT over WebSocket, with no need to download or install any tools. The testing operations using the MQTTX Web is basically the same as using the [MQTTX Client](#mqtt-x-client).
+[MQTTX Web](https://mqttx.app/web) is a browser-based MQTT 5.0 WebSocket client tool. You can use it to complete the development and debugging via MQTT over WebSocket, with no need to download or install any tools. The testing operations using the MQTTX Web is basically the same as using the [MQTTX Client](#mqttx).
 
 <img src="./assets/mqtt-x-web.png" alt="mqtt-x-web" style="zoom:35%;" />
 
