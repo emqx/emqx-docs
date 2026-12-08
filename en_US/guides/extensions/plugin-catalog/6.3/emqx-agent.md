@@ -1,13 +1,10 @@
 # MQTT Agent
 
-MQTT Agent turns EMQX from MQTT infrastructure into an MQTT-native AI orchestration platform.
+MQTT Agent is an EMQX plugin for MQTT-native AI orchestration. It uses EMQX connectivity to run event-driven AI workflows in response to client events.
 
-MQTT Agent enables EMQX to run event-driven AI automation that reacts to client events using EMQX connectivity capabilities.
+The plugin focuses on unattended automation across many devices and concurrent workflows. It restricts access to external systems and supports auditable tool calls.
 
-Unlike popular human facing agents, it is not primarily a chat interface.
-It is built for human-less AI automation: many devices, many concurrent workflows, restricted access to external systems, and auditable tool use.
-
-Instead of wiring together a broker, API gateway, serverless runtime, AI service, workflow engine, and integration platform, MQTT Agent brings those primitives into one MQTT-native runtime.
+A single MQTT-native runtime combines capabilities typically provided by a message broker, API gateway, serverless runtime, AI service, workflow engine, and integration platform.
 
 The plugin is organized around three composable primitives available via MQTT topics:
 
@@ -36,7 +33,16 @@ Tools are addressed by type and id: `type@id`. Type identifies the tool implemen
 
 ### Tool Topics
 
-Tool calls are MQTT request/response exchanges. The caller publishes a JSON request to the tool instance request topic (`$cap/<type>/<tool_id>/request/<req_id>`) and waits for a JSON response on the matching response topic (`$cap/<type>/<tool_id>/response/<req_id>`):
+Tool calls are MQTT request/response exchanges. The caller publishes a JSON request to the tool instance request topic (`$cap/<type>/<tool_id>/request/<req_id>`) and waits for a JSON response on the matching response topic (`$cap/<type>/<tool_id>/response/<req_id>`).
+
+Starting with EMQX 6.3.4 (MQTT Agent 1.0.4), percent-encode `type`, `tool_id`, and `req_id` separately in both topics. Leave ASCII letters, digits, and `-._~` unchanged. Encode every other UTF-8 byte as `%` followed by two uppercase hexadecimal digits. For example, `/` becomes `%2F`, `:` becomes `%3A`, `%` becomes `%25`, and a space becomes `%20`. Values in the JSON payload keep their original form.
+
+Suppose you configure a `message__publish` tool with the ID `a/b` and call it with request ID `req-42`.
+
+- Request topic: `$cap/message__publish/a%2Fb/request/req-42`
+- Response topic: `$cap/message__publish/a%2Fb/response/req-42`
+
+The plugin ignores request topics with noncanonical encoding or extra topic levels and sends no response. Before upgrading, update the topics that external callers publish to, their response subscriptions, and any exact ACL rules that match the affected topics. The `message__publish@alerts` example below still works because all three values use only unencoded characters.
 
 The tool decodes the request payload, validates the `args` field against the tool input schema, executes the action, and publishes the result to the response topic with the same `req_id`.
 
@@ -113,6 +119,23 @@ The same pattern applies to other tool types: a `message__publish` instance fixe
 | `kv__read_all` | Read all key-value entries from a last-value EMQX stream. |
 | `kv__del` | Delete one key-value entry from a last-value EMQX stream. |
 | `kv__clear` | Clear all key-value entries from a last-value EMQX stream. |
+
+### Authorize `message__request` Responders
+
+The `message__request` tool sends an MQTT 5 request to a device or service. The responder must publish its reply to the topic specified by the MQTT 5 `Response Topic` property in the request. This reply is separate from the tool result that MQTT Agent publishes to the caller's [tool response topic](#tool-topics).
+
+Starting with EMQX 6.3.4, MQTT Agent generates a 128-bit random `<nonce>` for each reply topic. To group reply topics for authorization, set **Response topic scope (optional)** in the plugin UI or set `response_topic_scope` in the tool configuration.
+
+Grant the responder permission to subscribe to its request topic and publish to its reply topics. The reply topic and required publish permission depend on the scope.
+
+- **Empty scope (default):** The reply topic is `$cap/mqtt_response/<nonce>`. Grant publish access to `$cap/mqtt_response/+`, which matches only unscoped reply topics.
+- **Specified scope:** With `foo/bar` as the scope, the reply topic is `$cap/mqtt_response/foo/bar/<nonce>`. Grant publish access to `$cap/mqtt_response/foo/bar/+`. Tools that share a scope also share the corresponding publish grant.
+
+Each scope level must be nonempty and must be free of MQTT wildcards (`+` and `#`), NUL characters, and leading or trailing whitespace. The resulting topic must be a valid MQTT topic name.
+
+::: warning Important Notice
+Before upgrading to EMQX 6.3.4, grant responders publish access to the appropriate `$cap/mqtt_response/` topics. Keep the previous `$cap/tmp/response/+` grant until all nodes have upgraded and outstanding requests have completed. Responders that already publish to the exact MQTT 5 Response Topic need no code changes.
+:::
 
 ### Image Machinery
 
@@ -267,10 +290,12 @@ Sessions are addressable LLM state machines routed over MQTT topics. A session o
 
 Session traffic uses two topic schemas:
 
-- `$sess/in/<sid>` -- inbound frames to the session.
-- `$sess/out/<sid>` -- outbound frames from the session.
+- `$sess/in/<sid>` carries inbound frames to the session.
+- `$sess/out/<sid>` carries outbound frames from the session.
 
 Each session is identified by a `sid` (session ID). Persistent session IDs are derived from the step's key expression. Nonpersistent session IDs are derived from the pipeline instance and step.
+
+Starting with EMQX 6.3.4, nonpersistent session IDs use the `pipe-run-` prefix, which is reserved for these sessions. Treat session IDs as opaque values when processing session topics and frames.
 
 Inbound frames on `$sess/in/<sid>`:
 
@@ -310,11 +335,19 @@ Pipeline lifecycle events are published as JSON to:
 $pipe/<pipeline_id>/inst/<iid>/events
 ```
 
+Starting with EMQX 6.3.4, MQTT Agent generates pipeline instance IDs (`iid`) and pipeline-generated tool request IDs (`req_id`) from 128-bit random values. They use the prefixes `inst-` and `preq-`, respectively, each followed by 32 lowercase hexadecimal characters. Treat these IDs as opaque values when correlating events and tool calls.
+
 Supported step types:
 
 - `call_tool`: invoke a tool such as MQTT publish, HTTP, PostgreSQL, KV, or stream storage and write its result into context.
 - `llm_loop`: send work to a session, expose selected tools as LLM tools, and store the final or structured result when the session replies.
 - `break`: stop the pipeline early based on a context value.
+
+### LLM Tool Names
+
+Starting with EMQX 6.3.4, distinct tool references in the same `llm_loop` step must produce distinct LLM tool names. MQTT Agent replaces each byte outside ASCII letters, digits, `_`, and `-` in the `type@id` reference with `_`, then keeps the last 64 characters if the result is longer.
+
+A previously saved pipeline can still load with conflicting names, but it fails when it reaches the affected `llm_loop` step. Before upgrading, check existing steps for conflicts and choose tool IDs that remain distinct after conversion.
 
 ### Pipeline Context
 
@@ -362,6 +395,10 @@ The same management surface is available through plugin API paths under `/api/v5
 | `/providers` | List configured AI providers. |
 | `/pipelines` | List and create pipeline definitions. |
 | `/pipelines/:id` | Get, update, or delete a pipeline. |
+
+Starting with EMQX 6.3.4, plugin API writes and whole-configuration updates reject duplicate tool references (`type@id`), duplicate connection IDs, and duplicate pipeline IDs. They also reject [LLM tool name conflicts](#llm-tool-names) within a step.
+
+If a previously stored configuration contains duplicate tool references, connection IDs, or pipeline IDs, MQTT Agent loads the configuration and uses the first entry for each duplicated key. An API lookup by that key also returns the first entry. Remove duplicate entries before saving configuration changes.
 
 ## Demo Pages
 
