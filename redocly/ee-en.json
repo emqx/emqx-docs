@@ -2540,7 +2540,19 @@
               },
               {
                 "enum": [
+                  "dynamo"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "azure_blob_storage"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3tables"
                 ],
                 "type": "string"
               },
@@ -2558,12 +2570,6 @@
               },
               {
                 "enum": [
-                  "gcp_pubsub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "tdengine"
                 ],
                 "type": "string"
@@ -2576,19 +2582,7 @@
               },
               {
                 "enum": [
-                  "dynamo"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "oracle"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "cassandra"
+                  "rabbitmq"
                 ],
                 "type": "string"
               },
@@ -2606,25 +2600,25 @@
               },
               {
                 "enum": [
-                  "rabbitmq"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "iotdb"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "s3tables"
+                  "gcp_pubsub_producer"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
                   "tablestore"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "timescale"
                 ],
                 "type": "string"
               },
@@ -2642,13 +2636,25 @@
               },
               {
                 "enum": [
-                  "matrix"
+                  "kafka_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
                   "rocketmq"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "matrix"
                 ],
                 "type": "string"
               },
@@ -2661,12 +2667,6 @@
               {
                 "enum": [
                   "confluent_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "s3"
                 ],
                 "type": "string"
               },
@@ -2690,7 +2690,7 @@
               },
               {
                 "enum": [
-                  "azure_event_hub_producer"
+                  "sqlserver"
                 ],
                 "type": "string"
               },
@@ -2714,7 +2714,13 @@
               },
               {
                 "enum": [
-                  "sqlserver"
+                  "oracle"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cassandra"
                 ],
                 "type": "string"
               },
@@ -2738,13 +2744,7 @@
               },
               {
                 "enum": [
-                  "timescale"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "kafka_producer"
+                  "azure_event_hub_producer"
                 ],
                 "type": "string"
               },
@@ -38396,8 +38396,8 @@
             "description": "Backend type.",
             "enum": [
               "ldap",
-              "saml",
-              "oidc"
+              "oidc",
+              "saml"
             ],
             "type": "string"
           },
@@ -46091,7 +46091,7 @@
         "properties": {
           "site": {
             "description": "Site ID",
-            "example": "8238929E469F38C2",
+            "example": "882C6A6C063A7484",
             "type": "string"
           },
           "status": {
@@ -63330,7 +63330,7 @@
   },
   "info": {
     "title": "EMQX Enterprise API",
-    "version": "5.10.6-rc.5"
+    "version": "5.10.6"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -63347,35 +63347,35 @@
                     "summary": "Action Types",
                     "value": [
                       "http",
+                      "cassandra",
                       "rocketmq",
                       "rabbitmq",
-                      "cassandra",
-                      "kafka_producer",
-                      "sqlserver",
+                      "azure_event_hub_producer",
                       "hstreamdb",
                       "mongodb",
-                      "azure_event_hub_producer",
+                      "sqlserver",
                       "influxdb",
                       "confluent_producer",
+                      "kafka_producer",
                       "syskeeper_forwarder",
+                      "gcp_pubsub_producer",
                       "iotdb",
                       "greptimedb",
-                      "gcp_pubsub_producer",
                       "pulsar",
                       "doris",
                       "redis",
                       "s3",
-                      "s3tables",
                       "kinesis",
                       "opents",
                       "datalayers",
+                      "s3tables",
                       "mqtt",
-                      "timescale",
+                      "oracle",
                       "couchbase",
                       "snowflake",
                       "clickhouse",
+                      "timescale",
                       "tablestore",
-                      "oracle",
                       "tdengine",
                       "azure_blob_storage",
                       "disk_log",
@@ -63391,35 +63391,35 @@
                   "items": {
                     "enum": [
                       "http",
+                      "cassandra",
                       "rocketmq",
                       "rabbitmq",
-                      "cassandra",
-                      "kafka_producer",
-                      "sqlserver",
+                      "azure_event_hub_producer",
                       "hstreamdb",
                       "mongodb",
-                      "azure_event_hub_producer",
+                      "sqlserver",
                       "influxdb",
                       "confluent_producer",
+                      "kafka_producer",
                       "syskeeper_forwarder",
+                      "gcp_pubsub_producer",
                       "iotdb",
                       "greptimedb",
-                      "gcp_pubsub_producer",
                       "pulsar",
                       "doris",
                       "redis",
                       "s3",
-                      "s3tables",
                       "kinesis",
                       "opents",
                       "datalayers",
+                      "s3tables",
                       "mqtt",
-                      "timescale",
+                      "oracle",
                       "couchbase",
                       "snowflake",
                       "clickhouse",
+                      "timescale",
                       "tablestore",
-                      "oracle",
                       "tdengine",
                       "azure_blob_storage",
                       "disk_log",
@@ -100445,7 +100445,7 @@
         "parameters": [
           {
             "description": "Site ID",
-            "example": "8238929E469F38C2",
+            "example": "882C6A6C063A7484",
             "in": "path",
             "name": "site",
             "required": true,
@@ -100839,7 +100839,7 @@
           },
           {
             "description": "Site ID",
-            "example": "8238929E469F38C2",
+            "example": "882C6A6C063A7484",
             "in": "path",
             "name": "site",
             "required": true,
@@ -100924,7 +100924,7 @@
           },
           {
             "description": "Site ID",
-            "example": "8238929E469F38C2",
+            "example": "882C6A6C063A7484",
             "in": "path",
             "name": "site",
             "required": true,
@@ -112570,8 +112570,8 @@
               "enum": [
                 "local",
                 "ldap",
-                "saml",
-                "oidc"
+                "oidc",
+                "saml"
               ],
               "type": "string"
             }
@@ -123286,8 +123286,8 @@
             "schema": {
               "enum": [
                 "ldap",
-                "saml",
-                "oidc"
+                "oidc",
+                "saml"
               ],
               "type": "string"
             }
@@ -123299,10 +123299,10 @@
               "schema": {
                 "oneOf": [
                   {
-                    "$ref": "#/components/schemas/sso.login"
+                    "$ref": "#/components/schemas/dashboard.login"
                   },
                   {
-                    "$ref": "#/components/schemas/dashboard.login"
+                    "$ref": "#/components/schemas/sso.login"
                   },
                   {
                     "$ref": "#/components/schemas/sso.login"
@@ -123737,8 +123737,8 @@
                   "items": {
                     "enum": [
                       "ldap",
-                      "saml",
-                      "oidc"
+                      "oidc",
+                      "saml"
                     ],
                     "type": "string"
                   },
@@ -123989,8 +123989,8 @@
             "schema": {
               "enum": [
                 "ldap",
-                "saml",
-                "oidc"
+                "oidc",
+                "saml"
               ],
               "type": "string"
             }
@@ -124047,8 +124047,8 @@
             "schema": {
               "enum": [
                 "ldap",
-                "saml",
-                "oidc"
+                "oidc",
+                "saml"
               ],
               "type": "string"
             }
@@ -124061,10 +124061,10 @@
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/sso.oidc"
+                      "$ref": "#/components/schemas/dashboard.saml"
                     },
                     {
-                      "$ref": "#/components/schemas/dashboard.saml"
+                      "$ref": "#/components/schemas/sso.oidc"
                     },
                     {
                       "$ref": "#/components/schemas/sso.ldap"
@@ -124122,8 +124122,8 @@
             "schema": {
               "enum": [
                 "ldap",
-                "saml",
-                "oidc"
+                "oidc",
+                "saml"
               ],
               "type": "string"
             }
@@ -124135,10 +124135,10 @@
               "schema": {
                 "oneOf": [
                   {
-                    "$ref": "#/components/schemas/sso.oidc"
+                    "$ref": "#/components/schemas/dashboard.saml"
                   },
                   {
-                    "$ref": "#/components/schemas/dashboard.saml"
+                    "$ref": "#/components/schemas/sso.oidc"
                   },
                   {
                     "$ref": "#/components/schemas/sso.ldap"
@@ -124155,10 +124155,10 @@
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/sso.oidc"
+                      "$ref": "#/components/schemas/dashboard.saml"
                     },
                     {
-                      "$ref": "#/components/schemas/dashboard.saml"
+                      "$ref": "#/components/schemas/sso.oidc"
                     },
                     {
                       "$ref": "#/components/schemas/sso.ldap"
@@ -125493,8 +125493,8 @@
               "enum": [
                 "local",
                 "ldap",
-                "saml",
-                "oidc"
+                "oidc",
+                "saml"
               ],
               "type": "string"
             }
@@ -125585,8 +125585,8 @@
               "enum": [
                 "local",
                 "ldap",
-                "saml",
-                "oidc"
+                "oidc",
+                "saml"
               ],
               "type": "string"
             }
@@ -125881,8 +125881,8 @@
               "enum": [
                 "local",
                 "ldap",
-                "saml",
-                "oidc"
+                "oidc",
+                "saml"
               ],
               "type": "string"
             }
@@ -125950,8 +125950,8 @@
               "enum": [
                 "local",
                 "ldap",
-                "saml",
-                "oidc"
+                "oidc",
+                "saml"
               ],
               "type": "string"
             }

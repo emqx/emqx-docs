@@ -2540,19 +2540,19 @@
               },
               {
                 "enum": [
-                  "matrix"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "syskeeper_forwarder"
+                  "sqlserver"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
                   "azure_blob_storage"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "timescale"
                 ],
                 "type": "string"
               },
@@ -2570,13 +2570,7 @@
               },
               {
                 "enum": [
-                  "oracle"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "s3"
+                  "gcp_pubsub_producer"
                 ],
                 "type": "string"
               },
@@ -2600,13 +2594,7 @@
               },
               {
                 "enum": [
-                  "opents"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "dynamo"
+                  "cassandra"
                 ],
                 "type": "string"
               },
@@ -2618,13 +2606,25 @@
               },
               {
                 "enum": [
+                  "rabbitmq"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "iotdb"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "rabbitmq"
+                  "s3"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3tables"
                 ],
                 "type": "string"
               },
@@ -2636,31 +2636,19 @@
               },
               {
                 "enum": [
+                  "matrix"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "clickhouse"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "gcp_pubsub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "azure_event_hub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "rocketmq"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "s3tables"
                 ],
                 "type": "string"
               },
@@ -2708,25 +2696,31 @@
               },
               {
                 "enum": [
+                  "syskeeper_forwarder"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "hstreamdb"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "timescale"
+                  "azure_event_hub_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "opents"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
                   "mysql"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "cassandra"
                 ],
                 "type": "string"
               },
@@ -2744,6 +2738,12 @@
               },
               {
                 "enum": [
+                  "dynamo"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "mqtt"
                 ],
                 "type": "string"
@@ -2756,7 +2756,7 @@
               },
               {
                 "enum": [
-                  "sqlserver"
+                  "oracle"
                 ],
                 "type": "string"
               }
@@ -38396,8 +38396,8 @@
             "description": "后端类型。",
             "enum": [
               "ldap",
-              "oidc",
-              "saml"
+              "saml",
+              "oidc"
             ],
             "type": "string"
           },
@@ -40256,7 +40256,7 @@
           },
           "response_information": {
             "default": "",
-            "description": "UTF-8 字符串，用于指定返回给客户端的响应主题，如 <code>reqrsp/</code>，此时请求和应答客户端都需要使用 <code>reqrsp/</code> 前缀的主题来完成通讯。<br/>如希望禁用此功能，请在下方的文字框中输入<code>\"\"</code>；仅适用于 MQTT 5.0 客户端。",
+            "description": "MQTT v5 响应信息（可选）。<br/>指定在 `CONNACK` 报文中返回给客户端的字符串（如果请求）。<br/>服务器按原样传递此值，并不会自动将其添加到访问控制（ACL）规则中。<br/>此功能仅用于帮助发布者和订阅者建立自己的主题约定（例如，主题前缀）。留空以禁用。",
             "type": "string"
           },
           "retain_available": {
@@ -46091,7 +46091,7 @@
         "properties": {
           "site": {
             "description": "Site ID",
-            "example": "A7B05E31108F2C51",
+            "example": "32A491E1EE7749E6",
             "type": "string"
           },
           "status": {
@@ -55638,7 +55638,7 @@
           },
           "follow_traceparent": {
             "default": true,
-            "description": "启用/禁用，是否通过 User-Property 跟随客户端传递的 traceparent。",
+            "description": "是否使用传入 MQTT 报文中的 `traceparent` 用户属性，将 EMQX 的端到端追踪关联到已有的追踪链路。",
             "type": "boolean"
           },
           "msg_trace_level": {
@@ -63330,7 +63330,7 @@
   },
   "info": {
     "title": "EMQX Enterprise API",
-    "version": "5.10.6-rc.5"
+    "version": "5.10.6"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -63347,36 +63347,36 @@
                     "summary": "Action Types",
                     "value": [
                       "http",
-                      "cassandra",
                       "rocketmq",
                       "rabbitmq",
-                      "sqlserver",
+                      "cassandra",
+                      "azure_event_hub_producer",
                       "hstreamdb",
+                      "syskeeper_forwarder",
                       "mongodb",
                       "influxdb",
                       "confluent_producer",
-                      "azure_event_hub_producer",
-                      "gcp_pubsub_producer",
                       "iotdb",
                       "greptimedb",
                       "kafka_producer",
-                      "syskeeper_forwarder",
+                      "gcp_pubsub_producer",
+                      "sqlserver",
                       "pulsar",
                       "doris",
+                      "opents",
                       "redis",
                       "s3tables",
-                      "kinesis",
-                      "opents",
                       "s3",
+                      "kinesis",
                       "datalayers",
                       "mqtt",
-                      "timescale",
+                      "oracle",
                       "couchbase",
                       "snowflake",
                       "clickhouse",
                       "tablestore",
                       "tdengine",
-                      "oracle",
+                      "timescale",
                       "azure_blob_storage",
                       "disk_log",
                       "elasticsearch",
@@ -63391,36 +63391,36 @@
                   "items": {
                     "enum": [
                       "http",
-                      "cassandra",
                       "rocketmq",
                       "rabbitmq",
-                      "sqlserver",
+                      "cassandra",
+                      "azure_event_hub_producer",
                       "hstreamdb",
+                      "syskeeper_forwarder",
                       "mongodb",
                       "influxdb",
                       "confluent_producer",
-                      "azure_event_hub_producer",
-                      "gcp_pubsub_producer",
                       "iotdb",
                       "greptimedb",
                       "kafka_producer",
-                      "syskeeper_forwarder",
+                      "gcp_pubsub_producer",
+                      "sqlserver",
                       "pulsar",
                       "doris",
+                      "opents",
                       "redis",
                       "s3tables",
-                      "kinesis",
-                      "opents",
                       "s3",
+                      "kinesis",
                       "datalayers",
                       "mqtt",
-                      "timescale",
+                      "oracle",
                       "couchbase",
                       "snowflake",
                       "clickhouse",
                       "tablestore",
                       "tdengine",
-                      "oracle",
+                      "timescale",
                       "azure_blob_storage",
                       "disk_log",
                       "elasticsearch",
@@ -100445,7 +100445,7 @@
         "parameters": [
           {
             "description": "Site ID",
-            "example": "A7B05E31108F2C51",
+            "example": "32A491E1EE7749E6",
             "in": "path",
             "name": "site",
             "required": true,
@@ -100839,7 +100839,7 @@
           },
           {
             "description": "Site ID",
-            "example": "A7B05E31108F2C51",
+            "example": "32A491E1EE7749E6",
             "in": "path",
             "name": "site",
             "required": true,
@@ -100924,7 +100924,7 @@
           },
           {
             "description": "Site ID",
-            "example": "A7B05E31108F2C51",
+            "example": "32A491E1EE7749E6",
             "in": "path",
             "name": "site",
             "required": true,
@@ -106754,6 +106754,73 @@
                   },
                   {
                     "acceptors": 16,
+                    "bind": "22214",
+                    "dtls_options": {
+                      "cacertfile": "${EMQX_ETC_DIR}/certs/cacert.pem",
+                      "certfile": "${EMQX_ETC_DIR}/certs/cert.pem",
+                      "ciphers": "RSA-PSK-AES256-GCM-SHA384,RSA-PSK-AES256-CBC-SHA384,RSA-PSK-AES128-GCM-SHA256,RSA-PSK-AES128-CBC-SHA256,RSA-PSK-AES256-CBC-SHA,RSA-PSK-AES128-CBC-SHA",
+                      "fail_if_no_peer_cert": false,
+                      "keyfile": "${EMQX_ETC_DIR}/certs/key.pem",
+                      "user_lookup_fun": "emqx_tls_psk:lookup",
+                      "verify": "verify_none",
+                      "versions": [
+                        "dtlsv1.2",
+                        "dtlsv1"
+                      ]
+                    },
+                    "max_conn_rate": 1000,
+                    "max_connections": 1024000,
+                    "name": "dtls-psk",
+                    "node_status": [
+                      {
+                        "node": "emqx@127.0.0.1",
+                        "status": {
+                          "current_connections": 10,
+                          "max_connections": 1024000,
+                          "running": true
+                        }
+                      }
+                    ],
+                    "status": {
+                      "current_connections": 10,
+                      "max_connections": 1024000,
+                      "running": true
+                    },
+                    "type": "dtls"
+                  },
+                  {
+                    "acceptors": 16,
+                    "authentication": {
+                      "backend": "built_in_database",
+                      "mechanism": "password_based",
+                      "password_hash_algorithm": {
+                        "name": "sha256"
+                      },
+                      "user_id_type": "username"
+                    },
+                    "bind": "22215",
+                    "max_conn_rate": 1000,
+                    "max_connections": 1024000,
+                    "name": "tcp-with-authn",
+                    "node_status": [
+                      {
+                        "node": "emqx@127.0.0.1",
+                        "status": {
+                          "current_connections": 10,
+                          "max_connections": 1024000,
+                          "running": true
+                        }
+                      }
+                    ],
+                    "status": {
+                      "current_connections": 10,
+                      "max_connections": 1024000,
+                      "running": true
+                    },
+                    "type": "tcp"
+                  },
+                  {
+                    "acceptors": 16,
                     "bind": "33043",
                     "max_conn_rate": 1000,
                     "max_connections": 1024000,
@@ -106854,73 +106921,6 @@
                       "piggyback": "single",
                       "supported_subprotocols": "ocpp1.6"
                     }
-                  },
-                  {
-                    "acceptors": 16,
-                    "bind": "22214",
-                    "dtls_options": {
-                      "cacertfile": "${EMQX_ETC_DIR}/certs/cacert.pem",
-                      "certfile": "${EMQX_ETC_DIR}/certs/cert.pem",
-                      "ciphers": "RSA-PSK-AES256-GCM-SHA384,RSA-PSK-AES256-CBC-SHA384,RSA-PSK-AES128-GCM-SHA256,RSA-PSK-AES128-CBC-SHA256,RSA-PSK-AES256-CBC-SHA,RSA-PSK-AES128-CBC-SHA",
-                      "fail_if_no_peer_cert": false,
-                      "keyfile": "${EMQX_ETC_DIR}/certs/key.pem",
-                      "user_lookup_fun": "emqx_tls_psk:lookup",
-                      "verify": "verify_none",
-                      "versions": [
-                        "dtlsv1.2",
-                        "dtlsv1"
-                      ]
-                    },
-                    "max_conn_rate": 1000,
-                    "max_connections": 1024000,
-                    "name": "dtls-psk",
-                    "node_status": [
-                      {
-                        "node": "emqx@127.0.0.1",
-                        "status": {
-                          "current_connections": 10,
-                          "max_connections": 1024000,
-                          "running": true
-                        }
-                      }
-                    ],
-                    "status": {
-                      "current_connections": 10,
-                      "max_connections": 1024000,
-                      "running": true
-                    },
-                    "type": "dtls"
-                  },
-                  {
-                    "acceptors": 16,
-                    "authentication": {
-                      "backend": "built_in_database",
-                      "mechanism": "password_based",
-                      "password_hash_algorithm": {
-                        "name": "sha256"
-                      },
-                      "user_id_type": "username"
-                    },
-                    "bind": "22215",
-                    "max_conn_rate": 1000,
-                    "max_connections": 1024000,
-                    "name": "tcp-with-authn",
-                    "node_status": [
-                      {
-                        "node": "emqx@127.0.0.1",
-                        "status": {
-                          "current_connections": 10,
-                          "max_connections": 1024000,
-                          "running": true
-                        }
-                      }
-                    ],
-                    "status": {
-                      "current_connections": 10,
-                      "max_connections": 1024000,
-                      "running": true
-                    },
-                    "type": "tcp"
                   }
                 ],
                 "schema": {
@@ -112570,8 +112570,8 @@
               "enum": [
                 "local",
                 "ldap",
-                "oidc",
-                "saml"
+                "saml",
+                "oidc"
               ],
               "type": "string"
             }
@@ -123286,8 +123286,8 @@
             "schema": {
               "enum": [
                 "ldap",
-                "oidc",
-                "saml"
+                "saml",
+                "oidc"
               ],
               "type": "string"
             }
@@ -123299,10 +123299,10 @@
               "schema": {
                 "oneOf": [
                   {
-                    "$ref": "#/components/schemas/dashboard.login"
+                    "$ref": "#/components/schemas/sso.login"
                   },
                   {
-                    "$ref": "#/components/schemas/sso.login"
+                    "$ref": "#/components/schemas/dashboard.login"
                   },
                   {
                     "$ref": "#/components/schemas/sso.login"
@@ -123737,8 +123737,8 @@
                   "items": {
                     "enum": [
                       "ldap",
-                      "oidc",
-                      "saml"
+                      "saml",
+                      "oidc"
                     ],
                     "type": "string"
                   },
@@ -123989,8 +123989,8 @@
             "schema": {
               "enum": [
                 "ldap",
-                "oidc",
-                "saml"
+                "saml",
+                "oidc"
               ],
               "type": "string"
             }
@@ -124047,8 +124047,8 @@
             "schema": {
               "enum": [
                 "ldap",
-                "oidc",
-                "saml"
+                "saml",
+                "oidc"
               ],
               "type": "string"
             }
@@ -124061,10 +124061,10 @@
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/dashboard.saml"
+                      "$ref": "#/components/schemas/sso.oidc"
                     },
                     {
-                      "$ref": "#/components/schemas/sso.oidc"
+                      "$ref": "#/components/schemas/dashboard.saml"
                     },
                     {
                       "$ref": "#/components/schemas/sso.ldap"
@@ -124122,8 +124122,8 @@
             "schema": {
               "enum": [
                 "ldap",
-                "oidc",
-                "saml"
+                "saml",
+                "oidc"
               ],
               "type": "string"
             }
@@ -124135,10 +124135,10 @@
               "schema": {
                 "oneOf": [
                   {
-                    "$ref": "#/components/schemas/dashboard.saml"
+                    "$ref": "#/components/schemas/sso.oidc"
                   },
                   {
-                    "$ref": "#/components/schemas/sso.oidc"
+                    "$ref": "#/components/schemas/dashboard.saml"
                   },
                   {
                     "$ref": "#/components/schemas/sso.ldap"
@@ -124155,10 +124155,10 @@
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/dashboard.saml"
+                      "$ref": "#/components/schemas/sso.oidc"
                     },
                     {
-                      "$ref": "#/components/schemas/sso.oidc"
+                      "$ref": "#/components/schemas/dashboard.saml"
                     },
                     {
                       "$ref": "#/components/schemas/sso.ldap"
@@ -125493,8 +125493,8 @@
               "enum": [
                 "local",
                 "ldap",
-                "oidc",
-                "saml"
+                "saml",
+                "oidc"
               ],
               "type": "string"
             }
@@ -125585,8 +125585,8 @@
               "enum": [
                 "local",
                 "ldap",
-                "oidc",
-                "saml"
+                "saml",
+                "oidc"
               ],
               "type": "string"
             }
@@ -125881,8 +125881,8 @@
               "enum": [
                 "local",
                 "ldap",
-                "oidc",
-                "saml"
+                "saml",
+                "oidc"
               ],
               "type": "string"
             }
@@ -125950,8 +125950,8 @@
               "enum": [
                 "local",
                 "ldap",
-                "oidc",
-                "saml"
+                "saml",
+                "oidc"
               ],
               "type": "string"
             }

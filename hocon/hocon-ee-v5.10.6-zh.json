@@ -1840,7 +1840,7 @@
             },
             {
               "default": "\"\"",
-              "doc": "UTF-8 字符串，用于指定返回给客户端的响应主题，如 <code>reqrsp/</code>，此时请求和应答客户端都需要使用 <code>reqrsp/</code> 前缀的主题来完成通讯。\n如希望禁用此功能，请在下方的文字框中输入<code>\"\"</code>；仅适用于 MQTT 5.0 客户端。",
+              "doc": "MQTT v5 响应信息（可选）。\n指定在 `CONNACK` 报文中返回给客户端的字符串（如果请求）。\n服务器按原样传递此值，并不会自动将其添加到访问控制（ACL）规则中。\n此功能仅用于帮助发布者和订阅者建立自己的主题约定（例如，主题前缀）。留空以禁用。",
               "hash": "V-mqtt-S-mqtt-response_information",
               "text": "response_information",
               "type": "String"
@@ -9820,7 +9820,7 @@
             },
             {
               "default": "\"15m\"",
-              "doc": "全局垃圾回收的周期性执行间隔。设置为 <code>disabled</code> 可禁用此功能。<br/>仅当 EMQX 的内存使用持续增长且明显超过正常水平，并且手动触发垃圾回收确实能释放大量内存时，才建议使用此功能作为临时解决方案。",
+              "doc": "周期性垃圾回收的间隔。设置为 <code>disabled</code> 可禁用此功能。<br/>\n每轮回收遍历所有进程，并对处于等待状态的进程执行垃圾回收。回收工作分散在每个间隔的前半段，以减少节点的 CPU 使用峰值。",
               "hash": "V-node-S-node-global_gc_interval",
               "text": "global_gc_interval",
               "type": "OneOf(String(\"disabled\"),Duration)"
@@ -10963,7 +10963,7 @@
             },
             {
               "default": "false",
-              "doc": "兼容旧的无鉴权模式",
+              "doc": "允许集群节点在质询响应握手失败时，使用会将 Erlang cookie 发送给对端的旧握手来认证集群内部（RPC）连接。\n\n仅当需要与早于 5.3.0 的 EMQX 版本组建集群时，才将此项设置为 <code>true</code>，因为这些版本不支持质询响应握手。所有节点均运行 5.3.0 或更高版本的集群无需启用此选项。",
               "hash": "V-rpc-S-rpc-insecure_fallback",
               "text": "insecure_fallback",
               "type": "Boolean"
@@ -45819,7 +45819,7 @@
                                     },
                                     {
                                       "default": "true",
-                                      "doc": "启用/禁用，是否通过 User-Property 跟随客户端传递的 traceparent。",
+                                      "doc": "是否使用传入 MQTT 报文中的 `traceparent` 用户属性，将 EMQX 的端到端追踪关联到已有的追踪链路。",
                                       "hash": "V-opentelemetry-S-opentelemetry-traces-S-otel_traces-filter-S-trace_filter-e2e_tracing_options-S-e2e_tracing_options-follow_traceparent",
                                       "text": "follow_traceparent",
                                       "type": "Boolean"
