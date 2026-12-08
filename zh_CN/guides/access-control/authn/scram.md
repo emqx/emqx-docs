@@ -8,6 +8,12 @@ SCRAM 认证是一种比密码认证更复杂的机制，它依赖于 MQTT 5.0 �
 SCRAM 认证仅支持使用 MQTT v5.0 的连接。
 :::
 
+::: warning CONNECT 用户名要求
+从 EMQX 6.0.6 开始，客户端必须在 MQTT `CONNECT` 报文中发送非空的 `Username`，且其值必须与 SCRAM 交换中解码后的用户名完全一致。请在升级前配置客户端以满足此要求。重新认证时，认证身份仍须与最初的 `CONNECT` 报文中的 `Username` 一致。
+
+如果 `CONNECT` 报文中的 `Username` 缺失、为空或与认证身份不一致，EMQX 会在初次连接时通过 `CONNACK` 报文返回 `Not authorized`（`0x87`），或在重新认证时通过 `DISCONNECT` 报文返回该原因码。排查时，可在 `authentication_failure` 日志中查看 `enhanced_auth_username_mismatch` 原因及对应的认证方法。
+:::
+
 ## 通过 Dashboard 配置
 
 1. 在 [EMQX Dashboard](http://127.0.0.1:18083/#/authentication) 页面，点击左侧导航栏的**访问控制** -> **认证**。
@@ -42,3 +48,17 @@ SCRAM 认证仅支持使用 MQTT v5.0 的连接。
 
 - `algorithm`：对应 Dashboard 的密码加密方式；可选值：**sha256** 或 **sha512**
 - `iteration_count`（可选）：输入一个整数以指定迭代次数，默认值： **4096**
+
+## 认证流程
+
+下图展示了 SCRAM-SHA-256 认证成功时的 MQTT 报文交换过程。
+
+```mermaid
+sequenceDiagram
+    participant C as 客户端
+    participant S as EMQX
+    C->>S: CONNECT (Username=SCRAM 用户名, 认证方法=SCRAM-SHA-256, 认证数据=client-first-data)
+    S-->>C: AUTH (原因码=0x18, 认证方法=SCRAM-SHA-256, 认证数据=server-first-data)
+    C->>S: AUTH (原因码=0x18, 认证方法=SCRAM-SHA-256, 认证数据=client-final-data)
+    S-->>C: CONNACK (原因码=0, 认证方法=SCRAM-SHA-256, 认证数据=server-final-data)
+```
