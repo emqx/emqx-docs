@@ -51,13 +51,15 @@ You can configure this using the `mqtt.shared_subscription_strategy` option.
 | --------------------------- | ------------------------------------------------------------ |
 | **`random`**                | Randomly selects one subscriber in the group for each message. This provides even distribution overall but may not be deterministic. |
 | **`round_robin`** (default) | Messages are delivered to subscribers in turn within each shared subscription group. EMQX maintains a separate round-robin position for each publishing client, so messages from different publishers may still be delivered to the same subscriber consecutively. |
-| **`round_robin_per_group`** | Similar to `round_robin`, but the round-robin progress is tracked independently on each node. This means messages published from different nodes in a cluster may be delivered to the same subscriber. Useful for clustered deployments where each node handles separate publisher loads. |
+| **`round_robin_per_group`** | Publishers on the same node share a round-robin position for each shared group and topic filter. Each node tracks its own position, so messages processed on different nodes can still reach the same subscriber consecutively. |
 | **`sticky`**                | Continuously dispatches messages to the same subscriber until the subscriber disconnects or its session ends. This strategy helps avoid unnecessary re-processing or cross-client state sharing by keeping message flows on a single subscriber whenever possible.<br />The initial subscriber is determined by the `mqtt.shared_subscription_initial_sticky_pick` setting. |
 | **`local`**                 | Prefers delivering messages to subscribers connected to the same node where the message is processed. If no local subscribers exist, EMQX randomly selects a subscriber from the cluster. This reduces inter-node traffic and latency. |
 | **`hash_clientid`**         | Uses a hash of the publisher’s Client ID to consistently route all messages from that publisher to the same subscriber. This strategy provides deterministic routing for per-client data streams. |
 | **`hash_topic`**            | Uses a hash of the publishing topic to route all messages with the same topic name to the same subscriber. Useful for topic-based message sharding and stateful processing. |
 
-> EMQX tracks dispatch state, such as round-robin positions or sticky subscriber assignments, per publisher connection. When a publishing client disconnects and reconnects, this state is reset and reinitialized.
+For example, consider two publishers connected to the same node and two subscribers using the same shared topic filter. With `round_robin`, each publisher advances its own rotation, so their first messages can go to the same subscriber. With `round_robin_per_group`, the two messages advance the same rotation and go to different subscribers while group membership stays the same.
+
+> A publisher reconnect resets its own `round_robin` position or `sticky` assignment. The shared `round_robin_per_group` position on the node continues across publisher reconnects.
 
 ### Initial Sticky Pick
 
