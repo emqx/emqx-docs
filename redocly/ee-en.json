@@ -4647,6 +4647,198 @@
             "oneOf": [
               {
                 "enum": [
+                  "mongodb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "pgsql"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "pulsar"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "confluent_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "azure_blob_storage"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "rabbitmq"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "timescale"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "azure_event_hub_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cassandra"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "mqtt"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "couchbase"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "snowflake_streaming"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kafka_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "tdengine"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "bigquery"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "datalayers"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "aws_timestream"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "http"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "mysql"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "tablestore"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "opents"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "snowflake"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "iotdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "syskeeper_forwarder"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "disk_log"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "redis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cockroachdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "alloydb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "gcp_pubsub_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kinesis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "influxdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "s3tables"
                 ],
                 "type": "string"
@@ -4659,19 +4851,7 @@
               },
               {
                 "enum": [
-                  "kafka_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "gcp_pubsub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "mysql"
+                  "dynamo"
                 ],
                 "type": "string"
               },
@@ -4683,25 +4863,7 @@
               },
               {
                 "enum": [
-                  "timescale"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "influxdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "kinesis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "oracle"
+                  "doris"
                 ],
                 "type": "string"
               },
@@ -4713,67 +4875,7 @@
               },
               {
                 "enum": [
-                  "couchbase"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "dynamo"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "mqtt"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "tablestore"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "s3"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "tdengine"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "mongodb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "http"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "azure_event_hub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "snowflake_streaming"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "confluent_producer"
+                  "matrix"
                 ],
                 "type": "string"
               },
@@ -4785,13 +4887,7 @@
               },
               {
                 "enum": [
-                  "disk_log"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "cassandra"
+                  "clickhouse"
                 ],
                 "type": "string"
               },
@@ -4803,109 +4899,13 @@
               },
               {
                 "enum": [
-                  "alloydb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "matrix"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "syskeeper_forwarder"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rabbitmq"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "iotdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "bigquery"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "sqlserver"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "snowflake"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "pgsql"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "azure_blob_storage"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "pulsar"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "doris"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "datalayers"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "clickhouse"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "opents"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "cockroachdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "aws_timestream"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "redis"
+                  "oracle"
                 ],
                 "type": "string"
               }
@@ -6059,6 +6059,11 @@
           "node": {
             "description": "The node name to which the log is created.",
             "type": "string"
+          },
+          "operation_details": {
+            "description": "Details produced by the operation, such as the generated backup filename.",
+            "example": {},
+            "type": "object"
           },
           "operation_id": {
             "description": "The operation id of the log.",
@@ -25569,6 +25574,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -25737,6 +25743,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -28569,6 +28576,9 @@
             "type": "string"
           }
         },
+        "required": [
+          "database"
+        ],
         "type": "object"
       },
       "connector_disk_log.get_connector": {
@@ -29668,6 +29678,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -29824,6 +29835,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -29961,6 +29973,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -32025,6 +32038,11 @@
             "description": "The expiration time for the password of users. The default value `0` means the password will never expire.",
             "example": "1h",
             "type": "string"
+          },
+          "show_preview_version": {
+            "default": true,
+            "description": "Report the release version with its Cloud suffix in the REST API.<br/>When set to `false`, the REST API removes the `-cloud.N` suffix from the version that it reports.<br/>For example, `6.3.3-cloud.1` is reported as `6.3.3`.<br/>The setting has no effect on a release version without the suffix.",
+            "type": "boolean"
           },
           "sso": {
             "$ref": "#/components/schemas/dashboard.sso"
@@ -36793,10 +36811,10 @@
             "items": {
               "oneOf": [
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.wss_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.nats_wss_listener"
                 },
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.ws_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.nats_ws_listener"
                 },
                 {
                   "$ref": "#/components/schemas/emqx_gateway_api.ssl_listener"
@@ -36832,6 +36850,200 @@
             "default": "emqx_nats_gateway",
             "description": "Server Name.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "emqx_gateway_api.nats_ws_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Size of the acceptor pool.",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "An access rule list consisting of string rules to restrict or allow access from some addresses.<br/>The rules that appear earlier in the list are matched first.<br/>The format is `allow | deny <address> | <CIDR> | all`.<br/><br/>For example:<br/><br/>`[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "The IP address and port that the listener will bind.",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "Enable the listener.",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "Set <code>true</code> (default) to enable client authentication on this listener.<br/>When set to <code>false</code> clients will be allowed to connect without authentication.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Listener ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "Maximum connections per second.",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "The maximum number of concurrent connections allowed by the listener.",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "When publishing or subscribing, prefix all topics with a mountpoint string.<br/>The prefixed string will be removed from the topic name when the message is delivered to the subscriber.<br/>The mountpoint is a way that users can use to implement isolation of message routing between different listeners.<br/>For example if a client A subscribes to `t` with `listeners.tcp.\\<name>.mountpoint` set to `some_tenant`,<br/>then the client actually subscribes to the topic `some_tenant/t`.<br/>Similarly, if another client B (connected to the same listener as the client A) sends a message to topic `t`,<br/>the message is routed to all the clients subscribed `some_tenant/t`,<br/>so client A will receive the message, with topic name `t`. Set to `\"\"` to disable the feature.<br/>Supported placeholders in mountpoint string:<br/><br/>  - <code>${clientid}</code>: clientid<br/><br/>  - <code>${username}</code>: username<br/><br/>  - <code>${endpoint_name}</code>: endpoint name",
+            "type": "string"
+          },
+          "name": {
+            "description": "Listener Name",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "If a reverse proxy is deployed for EMQX, and the PROXY protocol is enabled at the proxy to pass the client's real IP,<br/>this option needs to be turned on so that EMQX can extract the client's real IP from the PROXY protocol header.<br/>EMQX will automatically detect the version of the PROXY protocol and support V1 and V2.<br/><br/>For a detailed description of the PROXY protocol, please refer to: https://www.haproxy.com/blog/haproxy/proxy-protocol/",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "Timeout for proxy protocol.<br/>EMQX will close the TCP connection if proxy protocol packet is not received within the timeout.",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "Listener Running status",
+            "type": "boolean"
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "Setting the TCP socket options."
+          },
+          "type": {
+            "description": "Listener Type",
+            "enum": [
+              "ws"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway.nats_websocket"
+          }
+        },
+        "type": "object"
+      },
+      "emqx_gateway_api.nats_wss_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Size of the acceptor pool.",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "An access rule list consisting of string rules to restrict or allow access from some addresses.<br/>The rules that appear earlier in the list are matched first.<br/>The format is `allow | deny <address> | <CIDR> | all`.<br/><br/>For example:<br/><br/>`[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "The IP address and port that the listener will bind.",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "Enable the listener.",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "Set <code>true</code> (default) to enable client authentication on this listener.<br/>When set to <code>false</code> clients will be allowed to connect without authentication.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Listener ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "Maximum connections per second.",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "The maximum number of concurrent connections allowed by the listener.",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "When publishing or subscribing, prefix all topics with a mountpoint string.<br/>The prefixed string will be removed from the topic name when the message is delivered to the subscriber.<br/>The mountpoint is a way that users can use to implement isolation of message routing between different listeners.<br/>For example if a client A subscribes to `t` with `listeners.tcp.\\<name>.mountpoint` set to `some_tenant`,<br/>then the client actually subscribes to the topic `some_tenant/t`.<br/>Similarly, if another client B (connected to the same listener as the client A) sends a message to topic `t`,<br/>the message is routed to all the clients subscribed `some_tenant/t`,<br/>so client A will receive the message, with topic name `t`. Set to `\"\"` to disable the feature.<br/>Supported placeholders in mountpoint string:<br/><br/>  - <code>${clientid}</code>: clientid<br/><br/>  - <code>${username}</code>: username<br/><br/>  - <code>${endpoint_name}</code>: endpoint name",
+            "type": "string"
+          },
+          "name": {
+            "description": "Listener Name",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "If a reverse proxy is deployed for EMQX, and the PROXY protocol is enabled at the proxy to pass the client's real IP,<br/>this option needs to be turned on so that EMQX can extract the client's real IP from the PROXY protocol header.<br/>EMQX will automatically detect the version of the PROXY protocol and support V1 and V2.<br/><br/>For a detailed description of the PROXY protocol, please refer to: https://www.haproxy.com/blog/haproxy/proxy-protocol/",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "Timeout for proxy protocol.<br/>EMQX will close the TCP connection if proxy protocol packet is not received within the timeout.",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "Listener Running status",
+            "type": "boolean"
+          },
+          "ssl_options": {
+            "$ref": "#/components/schemas/emqx.listener_wss_opts",
+            "description": "SSL Socket options."
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "Setting the TCP socket options."
+          },
+          "type": {
+            "description": "Listener Type",
+            "enum": [
+              "wss"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway.nats_websocket"
           }
         },
         "type": "object"
@@ -36886,10 +37098,10 @@
             "items": {
               "oneOf": [
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.wss_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.ocpp_wss_listener"
                 },
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.ws_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.ocpp_ws_listener"
                 }
               ]
             },
@@ -36944,6 +37156,200 @@
         "required": [
           "default_heartbeat_interval"
         ],
+        "type": "object"
+      },
+      "emqx_gateway_api.ocpp_ws_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Size of the acceptor pool.",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "An access rule list consisting of string rules to restrict or allow access from some addresses.<br/>The rules that appear earlier in the list are matched first.<br/>The format is `allow | deny <address> | <CIDR> | all`.<br/><br/>For example:<br/><br/>`[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "The IP address and port that the listener will bind.",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "Enable the listener.",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "Set <code>true</code> (default) to enable client authentication on this listener.<br/>When set to <code>false</code> clients will be allowed to connect without authentication.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Listener ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "Maximum connections per second.",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "The maximum number of concurrent connections allowed by the listener.",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "When publishing or subscribing, prefix all topics with a mountpoint string.<br/>The prefixed string will be removed from the topic name when the message is delivered to the subscriber.<br/>The mountpoint is a way that users can use to implement isolation of message routing between different listeners.<br/>For example if a client A subscribes to `t` with `listeners.tcp.\\<name>.mountpoint` set to `some_tenant`,<br/>then the client actually subscribes to the topic `some_tenant/t`.<br/>Similarly, if another client B (connected to the same listener as the client A) sends a message to topic `t`,<br/>the message is routed to all the clients subscribed `some_tenant/t`,<br/>so client A will receive the message, with topic name `t`. Set to `\"\"` to disable the feature.<br/>Supported placeholders in mountpoint string:<br/><br/>  - <code>${clientid}</code>: clientid<br/><br/>  - <code>${username}</code>: username<br/><br/>  - <code>${endpoint_name}</code>: endpoint name",
+            "type": "string"
+          },
+          "name": {
+            "description": "Listener Name",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "If a reverse proxy is deployed for EMQX, and the PROXY protocol is enabled at the proxy to pass the client's real IP,<br/>this option needs to be turned on so that EMQX can extract the client's real IP from the PROXY protocol header.<br/>EMQX will automatically detect the version of the PROXY protocol and support V1 and V2.<br/><br/>For a detailed description of the PROXY protocol, please refer to: https://www.haproxy.com/blog/haproxy/proxy-protocol/",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "Timeout for proxy protocol.<br/>EMQX will close the TCP connection if proxy protocol packet is not received within the timeout.",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "Listener Running status",
+            "type": "boolean"
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "Setting the TCP socket options."
+          },
+          "type": {
+            "description": "Listener Type",
+            "enum": [
+              "ws"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway_ocpp.websocket"
+          }
+        },
+        "type": "object"
+      },
+      "emqx_gateway_api.ocpp_wss_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Size of the acceptor pool.",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "An access rule list consisting of string rules to restrict or allow access from some addresses.<br/>The rules that appear earlier in the list are matched first.<br/>The format is `allow | deny <address> | <CIDR> | all`.<br/><br/>For example:<br/><br/>`[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "The IP address and port that the listener will bind.",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "Enable the listener.",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "Set <code>true</code> (default) to enable client authentication on this listener.<br/>When set to <code>false</code> clients will be allowed to connect without authentication.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Listener ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "Maximum connections per second.",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "The maximum number of concurrent connections allowed by the listener.",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "When publishing or subscribing, prefix all topics with a mountpoint string.<br/>The prefixed string will be removed from the topic name when the message is delivered to the subscriber.<br/>The mountpoint is a way that users can use to implement isolation of message routing between different listeners.<br/>For example if a client A subscribes to `t` with `listeners.tcp.\\<name>.mountpoint` set to `some_tenant`,<br/>then the client actually subscribes to the topic `some_tenant/t`.<br/>Similarly, if another client B (connected to the same listener as the client A) sends a message to topic `t`,<br/>the message is routed to all the clients subscribed `some_tenant/t`,<br/>so client A will receive the message, with topic name `t`. Set to `\"\"` to disable the feature.<br/>Supported placeholders in mountpoint string:<br/><br/>  - <code>${clientid}</code>: clientid<br/><br/>  - <code>${username}</code>: username<br/><br/>  - <code>${endpoint_name}</code>: endpoint name",
+            "type": "string"
+          },
+          "name": {
+            "description": "Listener Name",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "If a reverse proxy is deployed for EMQX, and the PROXY protocol is enabled at the proxy to pass the client's real IP,<br/>this option needs to be turned on so that EMQX can extract the client's real IP from the PROXY protocol header.<br/>EMQX will automatically detect the version of the PROXY protocol and support V1 and V2.<br/><br/>For a detailed description of the PROXY protocol, please refer to: https://www.haproxy.com/blog/haproxy/proxy-protocol/",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "Timeout for proxy protocol.<br/>EMQX will close the TCP connection if proxy protocol packet is not received within the timeout.",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "Listener Running status",
+            "type": "boolean"
+          },
+          "ssl_options": {
+            "$ref": "#/components/schemas/emqx.listener_wss_opts",
+            "description": "SSL Socket options."
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "Setting the TCP socket options."
+          },
+          "type": {
+            "description": "Listener Type",
+            "enum": [
+              "wss"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway_ocpp.websocket"
+          }
+        },
         "type": "object"
       },
       "emqx_gateway_api.ssl_listener": {
@@ -39829,7 +40235,7 @@
         "properties": {
           "site": {
             "description": "The identifier of the site.",
-            "example": "01F367C5647CC97A",
+            "example": "D5A8A058579749C2",
             "type": "string"
           },
           "status": {
@@ -42574,7 +42980,7 @@
           },
           "exchange_lifetime": {
             "default": "247s",
-            "description": "How long temporary block-wise state is kept.<br/>Too short can break slow transfers; too long consumes memory longer.",
+            "description": "How long temporary block-wise state is kept. Must be greater than zero.<br/>Too short can break slow transfers; too long consumes memory longer.",
             "example": "32s",
             "type": "string"
           },
@@ -42588,7 +42994,7 @@
           },
           "max_body_size": {
             "default": "4MB",
-            "description": "Maximum final payload size after reassembly.<br/>If exceeded, the message is rejected to protect memory.",
+            "description": "Maximum final payload size after reassembly. Must be greater than zero.<br/>If exceeded, the message is rejected to protect memory.",
             "example": "32MB",
             "type": "string"
           }
@@ -42890,7 +43296,7 @@
           },
           "exchange_lifetime": {
             "default": "247s",
-            "description": "How long temporary block-wise state is kept.<br/>Too short can break slow transfers; too long consumes memory longer.",
+            "description": "How long temporary block-wise state is kept. Must be greater than zero.<br/>Too short can break slow transfers; too long consumes memory longer.",
             "example": "32s",
             "type": "string"
           },
@@ -42904,7 +43310,7 @@
           },
           "max_body_size": {
             "default": "4MB",
-            "description": "Maximum final payload size after reassembly.<br/>If exceeded, the message is rejected to protect memory.",
+            "description": "Maximum final payload size after reassembly. Must be greater than zero.<br/>If exceeded, the message is rejected to protect memory.",
             "example": "32MB",
             "type": "string"
           }
@@ -42960,6 +43366,91 @@
           "id",
           "topic"
         ],
+        "type": "object"
+      },
+      "gateway.nats_websocket": {
+        "properties": {
+          "allow_origin_absence": {
+            "default": true,
+            "description": "If <code>false</code> and <code>check_origin_enable</code> is<br/> <code>true</code>, the server will reject requests that don't have <code>origin</code><br/> HTTP header.",
+            "type": "boolean"
+          },
+          "check_origin_enable": {
+            "default": false,
+            "description": "If <code>true</code>, <code>origin</code> HTTP header will be<br/> validated against the list of allowed origins configured in <code>check_origins</code><br/> parameter.",
+            "type": "boolean"
+          },
+          "check_origins": {
+            "default": "http://localhost:18083, http://127.0.0.1:18083",
+            "description": "List of allowed origins.<br/>See <code>check_origin_enable</code>.",
+            "example": "item1,item2",
+            "type": "string"
+          },
+          "compress": {
+            "default": false,
+            "description": "If <code>true</code>, compress WebSocket messages using <code>zlib</code>.<br/><br/>The configuration items under <code>deflate_opts</code> belong to the compression-related parameter configuration.",
+            "type": "boolean"
+          },
+          "deflate_opts": {
+            "$ref": "#/components/schemas/emqx.deflate_opts"
+          },
+          "fail_if_no_subprotocol": {
+            "default": false,
+            "description": "If <code>true</code>, the server will return an error when<br/> the client does not carry the <code>Sec-WebSocket-Protocol</code> field.<br/> <br/>Note: WeChat applet needs to disable this verification.",
+            "type": "boolean"
+          },
+          "idle_timeout": {
+            "default": "7200s",
+            "description": "The timeout for waiting for the WebSocket upgrade request. After the timeout, the connection will be closed.",
+            "example": "12m",
+            "type": "string"
+          },
+          "max_frame_size": {
+            "default": "infinity",
+            "description": "The maximum length of a single MQTT packet.",
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "path": {
+            "default": "",
+            "description": "WebSocket's MQTT protocol path. So the address of EMQX Broker's WebSocket is:<br/><code>ws://{ip}:{port}/mqtt</code>",
+            "type": "string"
+          },
+          "piggyback": {
+            "default": "single",
+            "description": "Whether a WebSocket message is allowed to contain multiple MQTT packets.",
+            "enum": [
+              "single",
+              "multiple"
+            ],
+            "type": "string"
+          },
+          "proxy_address_header": {
+            "default": "x-forwarded-for",
+            "description": "HTTP header used to pass information about the client IP address.<br/>Relevant when the EMQX cluster is deployed behind a load-balancer.<br/><br/>Set to an empty string (<code>\"\"</code>) to disable it, so the source IP address of the WebSocket connection is always used.",
+            "type": "string"
+          },
+          "proxy_port_header": {
+            "default": "x-forwarded-port",
+            "description": "HTTP header used to pass information about the client port. Relevant when the EMQX cluster is deployed behind a load-balancer.<br/><br/>Set to an empty string (<code>\"\"</code>) to disable it, so the source port of the WebSocket connection is always used.",
+            "type": "string"
+          },
+          "supported_subprotocols": {
+            "default": "NATS/1.0, NATS",
+            "description": "Comma-separated list of supported subprotocols.",
+            "example": "item1,item2",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "gateway.protocol": {
@@ -43391,6 +43882,91 @@
           "reply_topic",
           "topic"
         ],
+        "type": "object"
+      },
+      "gateway_ocpp.websocket": {
+        "properties": {
+          "allow_origin_absence": {
+            "default": true,
+            "description": "If <code>false</code> and <code>check_origin_enable</code> is<br/> <code>true</code>, the server will reject requests that don't have <code>origin</code><br/> HTTP header.",
+            "type": "boolean"
+          },
+          "check_origin_enable": {
+            "default": false,
+            "description": "If <code>true</code>, <code>origin</code> HTTP header will be<br/> validated against the list of allowed origins configured in <code>check_origins</code><br/> parameter.",
+            "type": "boolean"
+          },
+          "check_origins": {
+            "default": "http://localhost:18083, http://127.0.0.1:18083",
+            "description": "List of allowed origins.<br/>See <code>check_origin_enable</code>.",
+            "example": "item1,item2",
+            "type": "string"
+          },
+          "compress": {
+            "default": false,
+            "description": "If <code>true</code>, compress WebSocket messages using <code>zlib</code>.<br/><br/>The configuration items under <code>deflate_opts</code> belong to the compression-related parameter configuration.",
+            "type": "boolean"
+          },
+          "deflate_opts": {
+            "$ref": "#/components/schemas/emqx.deflate_opts"
+          },
+          "fail_if_no_subprotocol": {
+            "default": false,
+            "description": "If <code>true</code>, the server will return an error when<br/> the client does not carry the <code>Sec-WebSocket-Protocol</code> field.<br/> <br/>Note: WeChat applet needs to disable this verification.",
+            "type": "boolean"
+          },
+          "idle_timeout": {
+            "default": "7200s",
+            "description": "The timeout for waiting for the WebSocket upgrade request. After the timeout, the connection will be closed.",
+            "example": "12m",
+            "type": "string"
+          },
+          "max_frame_size": {
+            "default": "infinity",
+            "description": "The maximum length of a single MQTT packet.",
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "path": {
+            "default": "/ocpp",
+            "description": "WebSocket's MQTT protocol path. So the address of EMQX Broker's WebSocket is:<br/><code>ws://{ip}:{port}/mqtt</code>",
+            "type": "string"
+          },
+          "piggyback": {
+            "default": "single",
+            "description": "Whether a WebSocket message is allowed to contain multiple MQTT packets.",
+            "enum": [
+              "single",
+              "multiple"
+            ],
+            "type": "string"
+          },
+          "proxy_address_header": {
+            "default": "x-forwarded-for",
+            "description": "HTTP header used to pass information about the client IP address.<br/>Relevant when the EMQX cluster is deployed behind a load-balancer.<br/><br/>Set to an empty string (<code>\"\"</code>) to disable it, so the source IP address of the WebSocket connection is always used.",
+            "type": "string"
+          },
+          "proxy_port_header": {
+            "default": "x-forwarded-port",
+            "description": "HTTP header used to pass information about the client port. Relevant when the EMQX cluster is deployed behind a load-balancer.<br/><br/>Set to an empty string (<code>\"\"</code>) to disable it, so the source port of the WebSocket connection is always used.",
+            "type": "string"
+          },
+          "supported_subprotocols": {
+            "default": "ocpp1.6, ocpp2.0",
+            "description": "Comma-separated list of supported subprotocols.",
+            "example": "item1,item2",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "gcp_pubsub_consumer.connector_resource_opts": {
@@ -52416,7 +52992,7 @@
           "heartbeat": {
             "default": "30s",
             "description": "The interval for sending heartbeat messages to the RabbitMQ server.",
-            "example": "32s",
+            "example": "1h",
             "type": "string"
           },
           "node_status": {
@@ -52521,7 +53097,7 @@
           "heartbeat": {
             "default": "30s",
             "description": "The interval for sending heartbeat messages to the RabbitMQ server.",
-            "example": "32s",
+            "example": "1h",
             "type": "string"
           },
           "name": {
@@ -52617,7 +53193,7 @@
           "heartbeat": {
             "default": "30s",
             "description": "The interval for sending heartbeat messages to the RabbitMQ server.",
-            "example": "32s",
+            "example": "1h",
             "type": "string"
           },
           "password": {
@@ -58845,8 +59421,9 @@
     }
   },
   "info": {
+    "description": "A request accepts at most 100 query parameters in total, including repeated and pagination parameters.",
     "title": "EMQX Enterprise API",
-    "version": "6.1.6-rc.1"
+    "version": "6.1.6-rc.2"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -58862,100 +59439,100 @@
                   "types": {
                     "summary": "Action Types",
                     "value": [
-                      "redis",
-                      "aws_timestream",
-                      "cockroachdb",
-                      "opents",
-                      "clickhouse",
-                      "datalayers",
-                      "doris",
-                      "pulsar",
-                      "azure_blob_storage",
-                      "pgsql",
-                      "snowflake",
-                      "sqlserver",
-                      "bigquery",
-                      "iotdb",
-                      "rabbitmq",
-                      "syskeeper_forwarder",
-                      "matrix",
-                      "alloydb",
-                      "emqx_tables",
-                      "cassandra",
-                      "disk_log",
-                      "redshift",
-                      "confluent_producer",
-                      "snowflake_streaming",
-                      "azure_event_hub_producer",
-                      "http",
-                      "mongodb",
-                      "tdengine",
-                      "s3",
-                      "tablestore",
-                      "mqtt",
-                      "dynamo",
-                      "couchbase",
-                      "greptimedb",
                       "oracle",
-                      "kinesis",
-                      "influxdb",
-                      "timescale",
+                      "sqlserver",
+                      "emqx_tables",
+                      "clickhouse",
+                      "redshift",
+                      "matrix",
+                      "greptimedb",
+                      "doris",
                       "elasticsearch",
-                      "mysql",
-                      "gcp_pubsub_producer",
-                      "kafka_producer",
+                      "dynamo",
                       "rocketmq",
-                      "s3tables"
+                      "s3tables",
+                      "influxdb",
+                      "kinesis",
+                      "gcp_pubsub_producer",
+                      "alloydb",
+                      "cockroachdb",
+                      "redis",
+                      "disk_log",
+                      "syskeeper_forwarder",
+                      "iotdb",
+                      "snowflake",
+                      "opents",
+                      "tablestore",
+                      "mysql",
+                      "http",
+                      "aws_timestream",
+                      "datalayers",
+                      "bigquery",
+                      "tdengine",
+                      "kafka_producer",
+                      "snowflake_streaming",
+                      "s3",
+                      "couchbase",
+                      "mqtt",
+                      "cassandra",
+                      "azure_event_hub_producer",
+                      "timescale",
+                      "rabbitmq",
+                      "azure_blob_storage",
+                      "confluent_producer",
+                      "pulsar",
+                      "pgsql",
+                      "mongodb"
                     ]
                   }
                 },
                 "schema": {
                   "items": {
                     "enum": [
-                      "redis",
-                      "aws_timestream",
-                      "cockroachdb",
-                      "opents",
-                      "clickhouse",
-                      "datalayers",
-                      "doris",
-                      "pulsar",
-                      "azure_blob_storage",
-                      "pgsql",
-                      "snowflake",
-                      "sqlserver",
-                      "bigquery",
-                      "iotdb",
-                      "rabbitmq",
-                      "syskeeper_forwarder",
-                      "matrix",
-                      "alloydb",
-                      "emqx_tables",
-                      "cassandra",
-                      "disk_log",
-                      "redshift",
-                      "confluent_producer",
-                      "snowflake_streaming",
-                      "azure_event_hub_producer",
-                      "http",
-                      "mongodb",
-                      "tdengine",
-                      "s3",
-                      "tablestore",
-                      "mqtt",
-                      "dynamo",
-                      "couchbase",
-                      "greptimedb",
                       "oracle",
-                      "kinesis",
-                      "influxdb",
-                      "timescale",
+                      "sqlserver",
+                      "emqx_tables",
+                      "clickhouse",
+                      "redshift",
+                      "matrix",
+                      "greptimedb",
+                      "doris",
                       "elasticsearch",
-                      "mysql",
-                      "gcp_pubsub_producer",
-                      "kafka_producer",
+                      "dynamo",
                       "rocketmq",
-                      "s3tables"
+                      "s3tables",
+                      "influxdb",
+                      "kinesis",
+                      "gcp_pubsub_producer",
+                      "alloydb",
+                      "cockroachdb",
+                      "redis",
+                      "disk_log",
+                      "syskeeper_forwarder",
+                      "iotdb",
+                      "snowflake",
+                      "opents",
+                      "tablestore",
+                      "mysql",
+                      "http",
+                      "aws_timestream",
+                      "datalayers",
+                      "bigquery",
+                      "tdengine",
+                      "kafka_producer",
+                      "snowflake_streaming",
+                      "s3",
+                      "couchbase",
+                      "mqtt",
+                      "cassandra",
+                      "azure_event_hub_producer",
+                      "timescale",
+                      "rabbitmq",
+                      "azure_blob_storage",
+                      "confluent_producer",
+                      "pulsar",
+                      "pgsql",
+                      "mongodb"
                     ],
                     "type": "string"
                   },
@@ -78088,7 +78665,7 @@
             "$ref": "#/components/parameters/public.limit"
           },
           {
-            "description": "User name of client when connecting",
+            "description": "Username. This parameter can be repeated.",
             "in": "query",
             "name": "username",
             "required": false,
@@ -78240,7 +78817,7 @@
             }
           },
           {
-            "description": "Client ID",
+            "description": "Client ID. This parameter can be repeated.",
             "in": "query",
             "name": "clientid",
             "required": false,
@@ -79896,6 +80473,7 @@
                   "retry_interval": {
                     "default": "15s",
                     "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+                    "example": "1h",
                     "type": "string"
                   },
                   "server": {
@@ -92997,7 +93575,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "01F367C5647CC97A",
+            "example": "D5A8A058579749C2",
             "in": "path",
             "name": "site",
             "required": true,
@@ -93060,7 +93638,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "01F367C5647CC97A",
+            "example": "D5A8A058579749C2",
             "in": "path",
             "name": "site",
             "required": true,
@@ -93474,7 +94052,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "01F367C5647CC97A",
+            "example": "D5A8A058579749C2",
             "in": "path",
             "name": "site",
             "required": true,
@@ -93560,7 +94138,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "01F367C5647CC97A",
+            "example": "D5A8A058579749C2",
             "in": "path",
             "name": "site",
             "required": true,
@@ -112109,7 +112687,7 @@
     },
     "/publish": {
       "post": {
-        "description": "Possible HTTP status response codes are:<br/><br/><code>200</code>: The message is delivered to at least one subscriber;<br/><br/><code>202</code>: No matched subscribers;<br/><br/><code>400</code>: Message is invalid. for example bad topic name, or QoS is out of range;<br/><br/><code>503</code>: Failed to deliver the message to subscriber(s)",
+        "description": "Possible HTTP status response codes are:<br/><br/><code>200</code>: The broker delivered the message or queued it for delayed delivery;<br/><br/><code>202</code>: No matched subscribers;<br/><br/><code>400</code>: Message is invalid. for example bad topic name, or QoS is out of range;<br/><br/><code>406</code>: The broker rejected the delayed publish;<br/><br/><code>503</code>: Failed to deliver the message to subscriber(s)",
         "log_meta": {
           "importance": "low"
         },
@@ -112154,6 +112732,16 @@
             },
             "description": ""
           },
+          "406": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_error"
+                }
+              }
+            },
+            "description": ""
+          },
           "503": {
             "content": {
               "application/json": {
@@ -112181,7 +112769,7 @@
     },
     "/publish/bulk": {
       "post": {
-        "description": "Possible HTTP response status code are:<br/><br/>200: All messages are delivered to at least one subscriber;<br/><br/>202: At least one message was not delivered to any subscriber;<br/><br/>400: At least one message is invalid. For example bad topic name, or QoS is out of range;<br/><br/>503: Failed to deliver at least one of the messages;<br/><br/><br/>In case there is at lest one invalid message in the batch, the HTTP response body<br/>is the same as for <code>/publish</code> API.<br/><br/>Otherwise the HTTP response body is an array of JSON objects indicating the publish<br/>result of each individual message in the batch.",
+        "description": "Possible HTTP response status code are:<br/><br/>200: Each message was delivered or queued for delayed delivery;<br/><br/>202: At least one message was not delivered to any subscriber;<br/><br/>400: At least one message is invalid. For example bad topic name, or QoS is out of range;<br/><br/>406: The broker rejected at least one delayed publish;<br/><br/>503: Failed to deliver at least one of the messages;<br/><br/><br/>In case there is at lest one invalid message in the batch, the HTTP response body<br/>is the same as for <code>/publish</code> API.<br/><br/>Otherwise the HTTP response body is an array of JSON objects indicating the publish<br/>result of each individual message in the batch.",
         "log_meta": {
           "importance": "low"
         },
@@ -112217,7 +112805,14 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_error"
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_error"
+                      },
+                      {
+                        "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_ok"
+                      }
+                    ]
                   },
                   "type": "array"
                 }
@@ -112245,12 +112840,39 @@
             },
             "description": ""
           },
+          "406": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_error"
+                      },
+                      {
+                        "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_ok"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
           "503": {
             "content": {
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_error"
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_error"
+                      },
+                      {
+                        "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_ok"
+                      }
+                    ]
                   },
                   "type": "array"
                 }
