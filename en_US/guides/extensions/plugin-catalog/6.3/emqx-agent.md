@@ -1,29 +1,137 @@
 # MQTT Agent
 
-MQTT Agent is an EMQX plugin for MQTT-native AI orchestration. It uses EMQX connectivity to run event-driven AI workflows in response to client events.
+MQTT Agent is a plugin that runs inside the EMQX broker. It starts a workflow when a message published to a `$evt/` topic matches the workflow's trigger filter. For example, when a production line reports that an item is ready for inspection, a workflow can fetch inspection data, ask a large language model (LLM) to assess it, and publish or store the result.
 
-The plugin focuses on unattended automation across many devices and concurrent workflows. It restricts access to external systems and supports auditable tool calls.
-
-A single MQTT-native runtime combines capabilities typically provided by a message broker, API gateway, serverless runtime, AI service, workflow engine, and integration platform.
-
-The plugin is organized around three composable primitives available via MQTT topics:
-
-- **Tools**: reusable, schema-validated capabilities for MQTT publishing, MQTT request/reply, HTTP calls, database queries, etc.
-- **Sessions**: addressable LLM conversations routed over MQTT topics. A session is the context keeper: it owns conversation history, pending events, queued requests, tool-call state, and usage counters.
-- **Pipelines**: event-triggered workflow instances that orchestrate tool and session invocations to handle MQTT events.
-
-This makes EMQX a place where connected-device events can directly trigger safe AI workflows: LLMs only see approved tools, tools can enforce topic and resource boundaries, sessions can track usage, and pipelines can run at EMQX scale with OTP fault isolation.
+- A **pipeline** defines the trigger and the order of the steps. Each matching event starts one pipeline instance.
+- A **tool** performs an action, such as publishing an MQTT message, requesting a reply from a device, calling an HTTP endpoint, or querying a database. Each tool has a schema for its inputs, and its configuration can limit which topics or resources it can access.
+- A **session** manages the history and state of model interactions. Use an `llm_loop` step when the workflow needs the model to make a decision. Use `call_tool` for a predefined action. A workflow that only uses `call_tool` needs no model provider.
 
 ## What It Enables
 
-- **Bring AI to MQTT operations**: connected-device events can directly trigger model-assisted decisions, enrichment, inspection, classification, and follow-up actions.
-- **Keep automation close to the broker**: workflows run where MQTT connectivity, routing, authorization boundaries, and operational telemetry already exist.
-- **Constrain what AI can do**: LLMs receive only approved tools, and each tool can be scoped to specific topics, endpoints, databases, or streams.
-- **Handle machine-scale event flow**: automation is built for many devices and many concurrent workflows, not for a single human chat session.
+Use workflows for unattended tasks such as inspecting images, classifying events, enriching messages, or sending alerts. They run within EMQX, where MQTT connectivity, routing, authorization, and telemetry are already available. Each pipeline instance uses OTP fault isolation, and sessions track model usage.
+
+## Quick Start
+
+Create a pipeline that publishes `processed` to `demo/agent/result/done` when a device sends a completion event. This example uses a fixed response so you can verify the entire workflow without an LLM or a database.
+
+### Install and Start the Plugin
+
+Use a test EMQX Enterprise 6.3 instance with the [plugin framework enabled](../../plugins.md). Download the package for your EMQX version from [Download](#download), then [install and start it](../../plugin-management.md). The plugin management UI is at `/api/v5/plugin_api/emqx_agent/ui` on the EMQX Dashboard host and port.
+
+The following steps use the plugin API and [MQTTX CLI](https://mqttx.app/cli). Use an [EMQX API key](../../../api.md#create-api-keys) authorized to manage the plugin's tools and pipelines. Replace the example host, ports, and credentials with your own. Use an MQTT client allowed to publish to the test trigger topic and subscribe to the result topic.
+
+### Create a Tool and a Pipeline
+
+The tool combines its configured prefix `demo/agent/result/` with the topic suffix passed by the pipeline. Its payload schema accepts a string. Create the tool with the following request.
+
+```bash
+curl --fail-with-body -u '<api_key>:<api_secret>' \
+  -X POST 'http://127.0.0.1:18083/api/v5/plugin_api/emqx_agent/tools' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "type": "message__publish",
+  "id": "notify-done",
+  "desc": "Publish a completion notice",
+  "topic_prefix": "demo/agent/result/",
+  "payload_schema": "{\"type\":\"string\"}"
+}'
+```
+
+Create an active pipeline with the trigger filter `$evt/device/+/done`. Its only step calls `message__publish@notify-done` with the suffix `done` and the payload `processed`.
+
+```bash
+curl --fail-with-body -u '<api_key>:<api_secret>' \
+  -X POST 'http://127.0.0.1:18083/api/v5/plugin_api/emqx_agent/pipelines' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "pipeline_id": "device-done-demo",
+  "active": true,
+  "trigger": {
+    "topic": "$evt/device/+/done"
+  },
+  "steps": [
+    {
+      "id": "notify",
+      "type": "call_tool",
+      "tool": "message__publish@notify-done",
+      "args": {
+        "topic": "done",
+        "payload": "processed"
+      },
+      "result_path": "$.notify_result"
+    }
+  ]
+}'
+```
+
+### Send a Test Event and Verify the Result
+
+Subscribe to the result topic and keep the subscriber running.
+
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -t 'demo/agent/result/done' -v
+```
+
+In another terminal, publish a completion event for `device001`. If the listener requires authentication or TLS, supply the corresponding options in both MQTTX commands.
+
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -t '$evt/device/device001/done' \
+  -m '{"device_id":"device001"}'
+```
+
+The subscriber receives `processed` on `demo/agent/result/done`. To inspect whether the pipeline completed or failed, subscribe to `$pipe/device-done-demo/inst/+/events` before sending another test event. This filter matches lifecycle events for all instances of the demo pipeline.
+
+## Add a Model Step
+
+When the result depends on interpreting data, configure an AI provider and add an `llm_loop` step to a pipeline. Select the provider and model, describe the task in the step's instructions, and pass the data the model should use. Select only the tools the model needs. The pipeline can use the model's output as input to a subsequent step, such as a database write or MQTT publish. For a complete example with a model and PostgreSQL, see the Apple Box Conveyor in [Demo Pages](#demo-pages).
 
 ## MQTT Agent Interface
 
 MQTT Agent uses MQTT topics to provide features. Agent topics use `$` prefixes so they are MQTT system topics and are not matched by ordinary `#` subscriptions.
+
+## Pipelines
+
+A pipeline definition contains an ID, an MQTT trigger, and ordered steps. For each active pipeline, a message on a `$evt/` topic that matches its trigger filter starts a new instance. The plugin decodes the message payload as JSON and makes the result available as `$.event`. If JSON decoding fails, `$.event` is an empty object.
+
+For example, this trigger filter matches completion events from multiple devices:
+
+```text
+$evt/device/+/done
+```
+
+Pipeline lifecycle events are published as JSON to:
+
+```text
+$pipe/<pipeline_id>/inst/<iid>/events
+```
+
+Starting with EMQX 6.3.4, MQTT Agent generates pipeline instance IDs (`iid`) and pipeline-generated tool request IDs (`req_id`) from 128-bit random values. They use the prefixes `inst-` and `preq-`, respectively, each followed by 32 lowercase hexadecimal characters. Treat these IDs as opaque values when correlating events and tool calls.
+
+Supported step types:
+
+- `call_tool`: invoke a tool such as MQTT publish, HTTP, PostgreSQL, KV, or stream storage and write its result into context.
+- `llm_loop`: send work to a session, expose selected tools as LLM tools, and store the final or structured result when the session replies.
+- `break`: stop the pipeline early based on a context value.
+
+### LLM Tool Names
+
+Starting with EMQX 6.3.4, distinct tool references in the same `llm_loop` step must produce distinct LLM tool names. MQTT Agent replaces each byte outside ASCII letters, digits, `_`, and `-` in the `type@id` reference with `_`, then keeps the last 64 characters if the result is longer.
+
+A previously saved pipeline can still load with conflicting names, but it fails when it reaches the affected `llm_loop` step. Before upgrading, check existing steps for conflicts and choose tool IDs that remain distinct after conversion.
+
+### Pipeline Context
+
+The pipeline context is a binary-keyed map shared by all steps in one pipeline instance. It starts with `{event: event_payload}`. Step inputs can reference previous values with JSONPath-like strings such as `$.event.device_id` or `$.inspection.status`; step outputs are written with `result_path` set for the step, for example `$.inspection`.
+
+### Pipeline Logic
+
+When an instance finishes processing its event, it publishes a completion or failure event and exits. Use a persistent [session](#sessions) to retain model conversation history across events, or `kv__*` and `stream__*` tools to store workflow data across events.
+
+Draft pipelines are stored and run only after activation.
+
+### LLM Step Key Expression
+
+To emulate multi-turn dialogs, one may still use `llm_loop` step with a persistent LLM session. In this case, this step for each pipeline instance will use the session identifier by the step's _key expression_. Using different key expressions we may have a single session per `clientid`, topic, or other criteria.
 
 ## Tools
 
@@ -110,6 +218,7 @@ The same pattern applies to other tool types: a `message__publish` instance fixe
 | `message__publish` | Publish MQTT messages under a configured topic prefix. |
 | `message__request` | Send MQTT 5 request/reply messages and wait for a response. |
 | `http` | Call external HTTP endpoints with schema-defined input. |
+| `image__fetch` | Validate an image URL against a configured base URL and pass it to the model as an attachment. The plugin makes no HTTP request. |
 | `postgresql__query` | Execute parameterized PostgreSQL queries through a configured connection. |
 | `stream__write` | Write keyed data into an EMQX stream. |
 | `stream__read` | Read keyed data from an EMQX stream. |
@@ -137,7 +246,7 @@ Each scope level must be nonempty and must be free of MQTT wildcards (`+` and `#
 Before upgrading to EMQX 6.3.4, grant responders publish access to the appropriate `$cap/mqtt_response/` topics. Keep the previous `$cap/tmp/response/+` grant until all nodes have upgraded and outstanding requests have completed. Responders that already publish to the exact MQTT 5 Response Topic need no code changes.
 :::
 
-### Image Machinery
+### Image Extraction
 
 The `http` and `message__request` tools can extract images from tool responses so multimodal data can be passed to the LLM safely. OpenAI-compatible APIs do not accept images embedded directly in tool response messages, so Agent replaces extracted images in the payload with `Image <id>` placeholders and returns the image data as separate attachments.
 
@@ -160,7 +269,7 @@ Assume an HTTP tool returns JSON with an inline data URI:
 }
 ```
 
-With `autodiscover_images` enabled, the tool reply's `response` object contains the sanitized result plus extracted attachments:
+With `autodiscover_images` enabled, the tool reply's `response` object contains the result with images replaced by placeholders, along with the extracted attachments:
 
 ```json
 {
@@ -319,52 +428,6 @@ Every outbound frame includes `sid`, `iid`, `trace_id`, and accumulated `usage`.
 
 Enabled persistence means session does not stop after `final` is published. It continues to exist and may receive further requests, forming a multi-turn conversation.
 
-## Pipelines
-
-A pipeline definition contains an ID, an MQTT trigger, and ordered steps. When an incoming MQTT message matches the trigger topic filter, MQTT Agent starts one pipeline instance with the message available as `$.event` in the pipeline context.
-
-Pipeline trigger topics are ordinary MQTT topic filters matched against `$evt/...` event topics, for example:
-
-```text
-$evt/device/+/done
-```
-
-Pipeline lifecycle events are published as JSON to:
-
-```text
-$pipe/<pipeline_id>/inst/<iid>/events
-```
-
-Starting with EMQX 6.3.4, MQTT Agent generates pipeline instance IDs (`iid`) and pipeline-generated tool request IDs (`req_id`) from 128-bit random values. They use the prefixes `inst-` and `preq-`, respectively, each followed by 32 lowercase hexadecimal characters. Treat these IDs as opaque values when correlating events and tool calls.
-
-Supported step types:
-
-- `call_tool`: invoke a tool such as MQTT publish, HTTP, PostgreSQL, KV, or stream storage and write its result into context.
-- `llm_loop`: send work to a session, expose selected tools as LLM tools, and store the final or structured result when the session replies.
-- `break`: stop the pipeline early based on a context value.
-
-### LLM Tool Names
-
-Starting with EMQX 6.3.4, distinct tool references in the same `llm_loop` step must produce distinct LLM tool names. MQTT Agent replaces each byte outside ASCII letters, digits, `_`, and `-` in the `type@id` reference with `_`, then keeps the last 64 characters if the result is longer.
-
-A previously saved pipeline can still load with conflicting names, but it fails when it reaches the affected `llm_loop` step. Before upgrading, check existing steps for conflicts and choose tool IDs that remain distinct after conversion.
-
-### Pipeline Context
-
-The pipeline context is a binary-keyed map shared by all steps in one pipeline instance. It starts with `{event: event_payload}`. Step inputs can reference previous values with JSONPath-like strings such as `$.event.device_id` or `$.inspection.status`; step outputs are written with `result_path` set for the step, for example `$.inspection`.
-
-### Pipeline Logic
-
-A pipeline is a single-turn handler: one trigger event creates one pipeline instance, the instance coordinates ordered work for that event, publishes completion or failure, and terminates. It is not a long-running human-facing agent loop.
-
-This is intentional. A human-facing agent often relies on a human adding prompts back into the main session with feedback, making a turn-based dialog the natural outer model. MQTT Agent targets humanless interaction: events arrive from devices, broker hooks, subscriptions, rules, external systems, and other automated sources. There is no single human dialog to keep alive. Instead, pipelines handle individual events, sessions provide LLM continuity when needed, and `kv_*` or `stream_*` tools provide explicit workflow memory across events.
-
-Pipelines can be active or draft; draft pipelines are stored but do not run until activated.
-
-### LLM Step Key Expression
-
-To emulate multi-turn dialogs, one may still use `llm_loop` step with a persistent LLM session. In this case, this step for each pipeline instance will use the session identifier by the step's _key expression_. Using different key expressions we may have a single session per `clientid`, topic, or other criteria.
-
 ## Management Surface
 
 The main admin UI is served through the plugin API gateway:
@@ -407,7 +470,7 @@ The plugin includes two browser demos:
 - **Pipeline Builder** at `/builder/ui`: a chat-style interface for building event-driven AI workflows.
 - **Apple Box Conveyor** at `/apple-box/ui`: an MQTT/AI workflow demo that simulates inspecting apple boxes.
 
-Provision demo resources from the repository root after EMQX is running with the plugin enabled. Both demos require an OpenAI-compatible API key:
+Run the demos on a dedicated test instance with the plugin running. Both demos require a reachable PostgreSQL database and an API key for an OpenAI-compatible model provider. Run the setup scripts from the EMQX source repository root. Set the model provider's API key before running either script:
 
 ```bash
 export OPENAI_API_KEY='sk-...'
@@ -436,6 +499,12 @@ The script creates the `apple-inspector` AI provider, PostgreSQL connection, app
 /api/v5/plugin_api/emqx_agent/apple-box/ui
 ```
 
+::: warning Important Notice
+The Pipeline Builder setup script and the demo teardown script delete all configured Agent pipelines, tools, and connections, including resources unrelated to the demos. The Apple Box setup script recreates only its named demo resources.
+:::
+
+If the installed plugin exposes `enable_builder_tools`, set it to `true` in the plugin configuration before running Pipeline Builder. The demo uses these tools to manage Agent resources.
+
 Provision the Pipeline Builder demo:
 
 ```bash
@@ -448,7 +517,7 @@ The script creates the builder AI provider, PostgreSQL connection, builder meta-
 /api/v5/plugin_api/emqx_agent/builder/ui
 ```
 
-The Apple Box initializer recreates its named demo assets. The Pipeline Builder initializer and the teardown script delete all configured Agent pipelines, tools, and connections, including resources unrelated to the demos. To run the teardown script:
+To remove the demo resources from the test instance, run the teardown script:
 
 ```bash
 python3 plugins/emqx_agent/demo_teardown.py
