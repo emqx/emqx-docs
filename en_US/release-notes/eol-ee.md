@@ -116,7 +116,6 @@ The following tables list active release lines and release lines that have reach
 | **6.2** | 2026-03-31 | 18 | 2027-09-30 |  |
 | **6.1** | 2025-12-30 | 18 | 2027-06-30 |  |
 | **6.0** | 2025-09-30 | 18 | 2027-03-30 |  |
-| **5.10** | 2025-06-09 | 18 | 2026-12-08 |  |
 | **5.8 LTS** | **2024-08-28** | **36** | **2027-08-27** | **Current Active LTS Version** |
 | **4.4 LTS** | **2021-12-21** | **60** | **2026-12-21** | Extended support during the transition period. |
 
@@ -126,6 +125,7 @@ These release lines have reached EOL. The last patch release is listed for each 
 
 | Version | Release Date | Support Duration (Months) | EOL Date | Last Patch Release |
 | :--- | :--- | :--- | :--- | :--- |
+| **5.10** | 2025-06-09 | 18 | 2026-12-08 | 5.10.6 |
 | **5.9** | 2025-05-02 | 18 | 2026-11-01 | 5.9.4 |
 | **5.7** | 2024-05-27 | 18 | 2025-11-26 | 5.7.2 |
 | **5.6** | 2024-03-28 | 18 | 2025-09-27 | 5.6.1 |
