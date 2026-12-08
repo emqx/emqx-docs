@@ -137,40 +137,23 @@ $ ln -s /usr/local/lib64/libcrypto.so.1.1 /usr/lib64/libcrypto.so.1.1
 
 ::: tab macOS
 
-EMQXのインストールディレクトリに移動します。
+ZIPパッケージを展開したEMQXのディレクトリに移動します。
 
 ```bash
-  ## パッケージインストールの場合
-$ cd emqx
-
-  ## brewインストールの場合
-$ cd /usr/local/Cellar/emqx/<version>/
+cd /path/to/emqx
 ```
 
-`crypto`が依存する`.so`動的ライブラリの一覧を確認します。
+`crypto`モジュールが依存する動的ライブラリを確認します。
 
 ```bash
-$ otool -L lib/crypto-*/priv/lib/crypto.so
-
-lib/crypto-4.4.2.1/priv/lib/crypto.so:
-  /usr/local/opt/openssl@1.1/lib/libcrypto.1.1.dylib (compatibility version 1.1.0, current version 1.1.0)
-  /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1252.200.5)
+otool -L lib/crypto-*/priv/lib/crypto.so
 ```
 
-以下のコマンドで、OPENSSLが指定ディレクトリに正しくインストールされているか確認します。
+出力に表示された動的ライブラリがシステムにない場合は、そのパスが示すバージョンをインストールしてください。
 
-```bash
-$ ls /usr/local/opt/openssl@1.1/lib/libcrypto.1.1.dylib
-ls: /usr/local/opt/openssl@1.1/lib/libcrypto.1.1.dylib: No such file or directory
-```
+:::
 
-ファイルが存在しない場合は、`otool`で表示されたバージョンのOPENSSLをインストールしてください。ここでは`openssl@1.1`です。
-
-```bash
-$ brew install openssl@1.1
-```
-
-インストール完了後、EMQXを通常通り起動できます。
+::::
 
 ## EMQXが「libatomic.so.1: cannot open shared object file: No such file or directory」というログメッセージで起動に失敗する場合
 
@@ -194,10 +177,6 @@ libatomic is needed by emqx-5.7.0-el8-amd64.rpm
 この場合も、まずlibatomicを手動でインストールしてください。
 
 なお、最も推奨されるインストール方法はパッケージマネージャー（yum、aptなど）を使用することで、依存関係は自動的にインストールされます。
-
-:::
-
-::::
 
 ## DockerでEMQXを起動した際に「Permission denied」というログが出て起動に失敗する場合
 
