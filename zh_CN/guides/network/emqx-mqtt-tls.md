@@ -290,3 +290,5 @@ mqttx sub -t 't/1' -h localhost -p 8883 \
   --key certs/client-0001.key \
   --insecure
 ```
+
+如果您的 MQTT 数据需要长期保密，请参阅 [为 MQTT 连接启用后量子密码算法](./post-quantum-cryptography.md)，了解 TLS 1.3 混合密钥交换、ML-DSA 证书认证及握手验证。

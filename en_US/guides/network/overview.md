@@ -16,6 +16,8 @@ EMQX supports SSL/TLS encryption for MQTT client connections, enabling secure, e
 
 The [Enable SSL/TLS Connections](./emqx-mqtt-tls.md) section in this chapter provides a step-by-step guide to configuring TLS listeners for MQTT clients, including listener configuration via the Dashboard and configuration files.
 
+For hybrid TLS 1.3 key exchange and ML-DSA certificate authentication, see [Enable Post-Quantum Cryptography for MQTT](./post-quantum-cryptography.md).
+
 ### Certificate Management
 
 EMQX provides a unified certificate management model for SSL/TLS, covering how certificates are obtained, stored, managed, and reused across listeners and other TLS-enabled components. This includes traditional path-based certificates as well as managed certificates with centralized lifecycle management.
