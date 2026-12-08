@@ -81,7 +81,7 @@ The Namespace feature in EMQX provides logical isolation for different client gr
 
 EMQX connectors, bridges, and actions open outbound network connections to external services. Without controls, a misconfigured or malicious target could cause EMQX to make unintended requests to internal or sensitive destinations, a class of vulnerability known as Server-Side Request Forgery (SSRF).
 
-Starting from EMQX 6.0.3, the **Rule Engine Security** page lets you configure the built-in SSRF protection policy from the Dashboard. Starting from EMQX 6.0.4, the policy validates only the `url` field of HTTP connectors and the `server` field of MQTT connectors when their configurations are tested, created, or updated. A blocked target is rejected at that point.
+The **Rule Engine Security** page shows the built-in SSRF protection policy. Starting with EMQX 6.0.6, this policy is read-only in the Dashboard and REST API. To change the policy, follow the [SSRF policy configuration instructions](../cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules). Starting from EMQX 6.0.4, the policy validates only the `url` field of HTTP connectors and the `server` field of MQTT connectors when their configurations are tested, created, or updated. A blocked target is rejected at that point.
 
 ::: warning Important Notice
 The SSRF policy does not validate other connector types, connector enable or disable operations, connector deletion, or outbound connections at runtime. A stored HTTP or MQTT connector can be enabled even if its target becomes blocked after the connector was created. Use host-level egress controls such as `iptables` or `nftables` when you need protection for other connector types, policy changes that must apply to stored connector configurations, DNS rebinding, or other runtime address changes. See [Mitigate SSRF with Rule Engine Policy and Firewall Rules](../cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules) for the full guidance.
@@ -89,7 +89,7 @@ The SSRF policy does not validate other connector types, connector enable or dis
 
 ### Enable SSRF Protection
 
-Toggle **Enable SSRF Protection** to turn the policy on or off. When enabled, EMQX evaluates the `url` of each HTTP connector and the `server` of each MQTT connector when the connector configuration is tested, created, or updated. The evaluation order is:
+Set `rule_engine.ssrf.enable` to `true` to enable the policy. When enabled, EMQX evaluates the `url` of each HTTP connector and the `server` of each MQTT connector when the connector configuration is tested, created, or updated. The evaluation order is:
 
 1. Exact hostname match against **Denied Hostnames**: rejected immediately if matched.
 2. Resolved IPs checked against **Allowed CIDR Ranges**: allowed if matched.
@@ -131,8 +131,6 @@ If an HTTP or MQTT connector must reach an address in the default denied list, a
 ### Denied Hostnames
 
 A list of hostnames that EMQX rejects when an HTTP or MQTT connector configuration is tested, created, or updated, regardless of the resolved IP address. Hostname matching is exact and case-insensitive. This field is useful for blocking known cloud metadata endpoints by name.
-
-Click **Save Changes** to apply the changes.
 
 ## Listeners
 
