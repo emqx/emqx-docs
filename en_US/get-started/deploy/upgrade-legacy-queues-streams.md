@@ -2,14 +2,11 @@
 
 This page explains how to find and remove legacy message queues and MQTT streams on EMQX 6.1 before you upgrade to EMQX 7.0.
 
-A legacy queue or stream is one that was created before EMQX 6.1.1, when queues and streams had no name of their own. Clients access a legacy queue only through the `$q/<topic_filter>` prefix, and a legacy stream only through the `$s/<offset>/<topic_filter>` prefix. EMQX 7.0 removes both prefixes. Complete the steps on this page before you upgrade to EMQX 7.0, while your clients can still use these prefixes.
+A legacy queue or stream is one that was created before EMQX 6.1.1, when queues and streams had no name of their own. Clients can subscribe to a legacy queue only with `$q/<topic_filter>` and to a legacy stream only with `$s/<offset>/<topic_filter>`. EMQX 7.0 removes the `$q/` and `$s/` prefixes. Complete the steps on this page before you upgrade to EMQX 7.0, while your clients can still use these prefixes.
 
-## Who Is Affected
+## Which Clusters Are Affected
 
-You are affected when both of the following are true:
-
-- Your cluster created queues or streams on EMQX 6.1.0, and you then upgraded to EMQX 6.1.1 or later.
-- You did not delete those queues or streams afterwards.
+If your cluster still contains legacy queues or streams, delete those records before upgrading to EMQX 7.0. Legacy queues can originate in EMQX 6.0.x or 6.1.0, and legacy streams in EMQX 6.1.0. On EMQX 6.1.1 or later, check for names that begin with `/` as described in [Find Legacy Queues and Streams](#find-legacy-queues-and-streams).
 
 A cluster that started on EMQX 6.1.1 or later has no legacy queues or streams. EMQX 6.1.1 and later do not create new legacy records, even when a client subscribes with the `$q/` prefix.
 
@@ -18,12 +15,15 @@ A cluster that started on EMQX 6.1.1 or later has no legacy queues or streams. E
 When you upgrade to EMQX 7.0 with legacy queues or streams in place:
 
 - The legacy record and its stored messages remain, and they continue to use storage.
-- No client can subscribe to the record. EMQX 7.0 treats a `$q/...` or `$s/...` subscription as an ordinary MQTT topic filter.
+- Clients can no longer receive messages from legacy queues or streams through these subscriptions. EMQX 7.0 treats `$q/...` and `$s/...` as ordinary MQTT topic filters.
 - You cannot reach the record with the `$queue/<name>` or `$stream/<name>` forms, because a legacy name begins with `/`, and a valid name cannot begin with `/`.
 
 ## Prerequisites
 
 - Run EMQX 6.1.1 or later. The commands on this page use the REST API introduced in EMQX 6.1.1. If you run EMQX 6.1.0, upgrade to EMQX 6.1.1 or a later 6.1 patch release first. The upgrade keeps your existing queues and streams.
+
+The REST API commands in this guide, including the final verification, require the following.
+
 - Create an API key with the administrator role. See [Create API Keys](../../guides/api.md#create-api-keys). The examples on this page use `key:secret` as the API key and secret key, and `localhost:18083` as the Dashboard listener address. Replace them with your own values.
 - Install [jq](https://jqlang.org/). The examples use it to filter the API responses and to URL-encode names.
 
@@ -51,7 +51,7 @@ printf '%s\n' "$streams_response" \
 printf '%s\n' "$streams_response" | jq '.meta'
 ```
 
-Each output line shows the name, the topic filter, and whether the record uses last-value semantics. For example:
+Each matching legacy record appears on one line with its name, topic filter, and whether last-value semantics are enabled. For example:
 
 ```
 /sensor/+/temp	sensor/+/temp	false
@@ -67,15 +67,35 @@ The response field `meta.hasnext` is `true` when another page of records is avai
 
 You can also see legacy records in the Dashboard. Open **Queues** or **Streams** in the left menu. A legacy record shows a name that begins with `/`.
 
-## Choose How to Handle Each Record
+## Decide How to Handle Stored Messages
 
-For each legacy record, decide whether you need its stored messages.
+For each legacy record, decide whether to [preserve](#preserve-stored-messages) or [discard](#discard-stored-messages) its stored messages.
 
 ### Preserve Stored Messages
 
-A new queue or stream receives only messages published after you create it. EMQX does not copy stored messages from the legacy record. To preserve the stored messages, let your clients consume the remaining messages from the legacy record before you delete it:
+A new queue or stream receives only messages published after you create it. EMQX does not copy stored messages from the legacy record.
 
-1. Create a named queue or stream with the same topic filter and settings as the legacy record. The following commands retrieve the complete configuration of the legacy record, change only its name, and use the result to create the named record.
+1. When you [switch client subscriptions](#switch-client-subscriptions), keep at least one consumer on the legacy `$q/` or `$s/` subscription to process the stored messages you still need.
+2. Confirm that the legacy consumers have processed the messages you need. For a stream, make sure they have processed the required messages published before the cutover. EMQX removes messages that exceed the data retention period, which defaults to 7 days.
+3. [Delete the legacy record](#delete-legacy-queues-and-streams).
+
+### Discard Stored Messages
+
+If you can discard the stored messages, check whether any clients still use the legacy subscription and need to keep receiving messages. [Switch those clients](#switch-client-subscriptions) before deleting the record. If no clients need to switch, skip that step.
+
+Delete the legacy record [from the Dashboard](#delete-from-the-dashboard) or [through the REST API](#delete-one-record). Deletion permanently removes all messages stored in the record.
+
+If a client still uses the legacy subscription after deletion, the subscription succeeds without an error, but the client stops receiving messages on it. EMQX does not recreate the legacy record.
+
+If a `$q/` subscription triggers automatic queue creation and the legacy name fails validation, EMQX logs `mq_auto_create_error` with `reason: invalid_name`. Use this log entry to help identify clients that still use the `$q/` prefix.
+
+## Switch Client Subscriptions
+
+If clients still rely on a legacy subscription, switch them to a named queue or stream before deleting the legacy record.
+
+1. If the named queue or stream does not already exist, create it with the same topic filter and settings as the legacy record.
+
+   To copy the complete configuration of the legacy record, use these REST API commands. They retrieve the configuration, change only the name, and create the named record.
 
    For the legacy queue `/sensor/+/temp`, create the named queue `sensor_temp`:
 
@@ -103,23 +123,36 @@ A new queue or stream receives only messages published after you create it. EMQX
 
    These commands preserve settings such as the data retention period, limits, key expression, and queue dispatch strategy.
 
-   From this point, each new matching message goes to both the legacy record and the named one.
+   You can also create the replacement manually in the Dashboard. See the [Message Queue User Guide](../../develop/message-queue/message-queue-task.md) or [MQTT Streams User Guide](../../develop/mqtt-stream/mqtt-stream-task.md) for the creation steps.
 
-2. Switch your consumers to the new subscription form, for example `$queue/sensor_temp` instead of `$q/sensor/+/temp`, or `$stream/factory` instead of `$s/<offset>/factory/#`. Update your authorization rules to allow the new topic filters. See [Message Queue](../../develop/message-queue/message-queue-concept.md) and [MQTT Streams](../../develop/mqtt-stream/mqtt-stream-concept.md) for the subscription formats.
+   After you create the named queue or stream, each new matching message goes to both the legacy record and the named one.
 
-3. Keep at least one consumer on the legacy `$q/` or `$s/` subscription until it has processed the stored messages it needs. Messages older than the data retention period are removed by EMQX in any case. The default retention period is 7 days.
+2. If needed, update your authorization rules to allow the new subscription topic filters.
 
-4. Delete the legacy record as described in [Delete Legacy Queues and Streams](#delete-legacy-queues-and-streams).
+3. For a stream, choose where consumption will switch from the legacy stream to the named stream. The MQTT 5 subscription user property `stream-offset` controls where the named stream starts replaying messages.
 
-### Discard Stored Messages
+   - **Unix timestamp in microseconds**: Replay from the specified time. Use the timestamp that corresponds to the cutover.
+   - **`earliest`**: Replay all messages still retained in the named stream.
+   - **Omit the property**: The subscription defaults to `latest` and skips messages already stored in the named stream. Use this default only if consumers on the legacy stream will process all required messages published before the new subscription starts.
 
-When you do not need the stored messages, delete the legacy record directly. Deleting a queue or stream also deletes all messages stored in it. You cannot undo this.
+   If consumers on both streams process messages from the same time range, they may process some messages twice.
 
-Before you delete a legacy record, move the clients that still subscribe with `$q/` or `$s/` to a named queue or stream. After the deletion, such a client stops receiving messages on that subscription. EMQX does not create the legacy record again. The subscription still succeeds, so the client receives no error. For a `$q/` subscription, EMQX logs an `mq_auto_create_error` entry with `reason: invalid_name`. Use this log entry to find clients that still use the `$q/` prefix.
+4. Change the subscription topic filter in the MQTT client. For example, replace `$q/sensor/+/temp` with `$queue/sensor_temp`, or replace `$s/<offset>/factory/#` with `$stream/factory` and use the replay start position chosen in step 3. See [Message Queue](../../develop/message-queue/message-queue-concept.md) and [MQTT Streams](../../develop/mqtt-stream/mqtt-stream-concept.md) for the subscription formats.
+5. Confirm that the clients receive messages on the new subscriptions.
 
 ## Delete Legacy Queues and Streams
 
-### URL-Encode the Name
+Use the Dashboard to find and delete a few legacy records individually. Use the REST API to delete larger batches.
+
+### Delete from the Dashboard
+
+1. Open **Queues** or **Streams** in the left menu.
+2. Find the record whose name begins with `/`.
+3. Click **Delete** in the **Actions** column, then click **Confirm**.
+
+### Delete Through the REST API
+
+#### URL-Encode the Name
 
 A legacy name contains `/` and can contain `+` and `#`. URL-encode the name before you put it in the request path. Without encoding, EMQX returns `404 Not Found`. In addition, an unencoded `#` starts a URL fragment, which is not sent to the server.
 
@@ -131,7 +164,7 @@ jq -rn --arg name '/sensor/+/temp' '$name | @uri'
 
 The command prints `%2Fsensor%2F%2B%2Ftemp`. For the stream name `/factory/#`, it prints `%2Ffactory%2F%23`.
 
-### Delete One Record
+#### Delete One Record
 
 Delete the legacy queue `/sensor/+/temp`:
 
@@ -149,9 +182,17 @@ curl -fsS -u key:secret -X DELETE \
 
 A successful request returns HTTP status `204` with no body. When the record does not exist, EMQX returns `404` with the code `NOT_FOUND`.
 
-### Delete All Legacy Records
+#### Delete All Legacy Records
 
-To delete every legacy queue, run:
+::: warning Important Notice
+
+Before running a bulk deletion command, check every record it will delete. Run the command only if you have processed all messages you need or confirmed that you can discard the remaining messages. If any records still have messages you need to process, delete only the records that are ready, one at a time.
+
+:::
+
+Each run deletes only the legacy records returned on the current page.
+
+Delete legacy queues on the current page:
 
 ```bash
 queues_response=$(curl -fsS -u key:secret "http://localhost:18083/api/v5/queues?limit=1000")
@@ -162,7 +203,7 @@ for name in $(printf '%s\n' "$queues_response" \
 done
 ```
 
-To delete every legacy stream, run:
+Delete legacy streams on the current page:
 
 ```bash
 streams_response=$(curl -fsS -u key:secret "http://localhost:18083/api/v5/streams?limit=1000")
@@ -173,14 +214,8 @@ for name in $(printf '%s\n' "$streams_response" \
 done
 ```
 
-Each block deletes the legacy records returned on one API page and prints that page's `meta` object. If `meta.hasnext` is `true`, save its `cursor` value, repeat the block with `&cursor=<cursor>` added to the request URL, and continue until `meta.hasnext` is `false`. Each deletion output line shows an encoded name and the HTTP status. Check that every status is `204`.
-
-### Delete from the Dashboard
-
-1. Open **Queues** or **Streams** in the left menu.
-2. Find the record whose name begins with `/`.
-3. Click **Delete** in the **Actions** column, then click **Confirm**.
+Each block prints the current page's `meta` object. If `meta.hasnext` is `true`, save its `cursor` value, repeat the block with `&cursor=<cursor>` added to the request URL, and continue until `meta.hasnext` is `false`. Each deletion output line shows an encoded name and the HTTP status. Check that every status is `204`.
 
 ### Verify
 
-Run the commands in [Find Legacy Queues and Streams](#find-legacy-queues-and-streams) again and check every page. Only when no page prints a legacy record and the final queue and stream responses both have `meta.hasnext` set to `false` does the cluster have no legacy records left. You can then continue with the upgrade to EMQX 7.0.
+After using either deletion method, run the REST API commands in [Find Legacy Queues and Streams](#find-legacy-queues-and-streams) again and check every page. Confirm that no page returns a legacy record and that `meta.hasnext` is `false` on the last page of both the queue and stream listings. Once both conditions are met, you can continue with the upgrade to EMQX 7.0.
