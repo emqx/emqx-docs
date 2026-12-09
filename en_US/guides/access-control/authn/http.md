@@ -59,6 +59,16 @@ Due to the lack of expressiveness, it has been redesigned to make use of HTTP bo
 
 :::
 
+### URL Path Validation
+
+Starting in version 6.0.5, EMQX validates the entire URL path after substituting placeholders when it builds an HTTP request. If the path contains a segment consisting of `.` or `..`, including percent-encoded forms, EMQX logs an error and does not send the request.
+
+In EMQX 6.0.5, `/` separates path segments. Starting in version 6.0.6, EMQX also treats `\` and the percent-encoded forms of `/` and `\` (`%2F` and `%5C`, case-insensitive) as segment separators.
+
+If validation fails, EMQX proceeds to the next authenticator in the chain. If there is no next authenticator, authentication fails.
+
+After an upgrade, EMQX can still load existing configurations with dot segments in the URL path. Remove those segments from the configured URL. When using `POST`, send client-supplied values in the request body where possible.
+
 ## Configure with Dashboard
 
 You can use EMQX Dashboard to finish the relevant configuration.
@@ -80,7 +90,7 @@ You can use EMQX Dashboard to finish the relevant configuration.
      The `POST` method is recommended. When using the `GET` method, some sensitive information (such as plain text passwords) may be exposed via HTTP server logs. Also, for untrusted environments, please use HTTPS.
       :::
 
-   - **URL**: Enter the URL address of the HTTP service.
+   - **URL**: Enter the URL of the HTTP service. See [URL Path Validation](#url-path-validation) for restrictions on the URL path.
    - **Precondition**: A [Variform expression](../../configuration/configuration.md#variform-expressions) used to control whether this HTTP Server authenticator should be applied to a client connection. The expression is evaluated against attributes from the client (such as `username`, `clientid`, `listener`, etc.). The authenticator will only be invoked if the expression evaluates to the string `"true"`. Otherwise, it will be skipped. For more information about the precondition, see [Authenticator Preconditions](./authn.md#authenticator-preconditions).
    - **Headers** (optional): HTTP request header. You can add several headers. Keys and values support using [placeholders](./authn.md#authentication-placeholders).
    - **OAuth2 Client Credentials**: Turn on the toggle switch to let EMQX obtain an access token and add it to requests sent to the external HTTP authentication service. For details, see [Configure OAuth2 Client Credentials](#configure-oauth2-client-credentials).
