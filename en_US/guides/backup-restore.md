@@ -104,7 +104,7 @@ Global administrators can manage backup files in **Global** or a specific [Names
 
 5. Manage a backup file by clicking one of the following buttons in the **Actions** column:
 
-   - **Download**: Download the backup file to your local device.
+   - **Download**: Download the backup file to your local device. Starting from EMQX 6.0.5, only administrators can download backup files within the scope they administer. Viewers can still view the backup file list.
    - **Delete**: Delete the backup file from the selected scope.
    - **Restore**: Import the backup file into the selected scope. If you selected a specific Namespace, verify the target Namespace in the confirmation dialog before you confirm the restore. After the restore succeeds, verify that the success message identifies the target Namespace.
 

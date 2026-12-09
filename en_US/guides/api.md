@@ -357,8 +357,12 @@ A global Dashboard administrator can continue to manage API keys across all name
 The REST API implements role-based access control. When creating an API key, you can assign one of the following three predefined roles:
 
 - **Administrator**: This role can access all resources and is the default value if no role is specified. The corresponding role identifier is `administrator`.
-- **Viewer**: This role can only view resources and data, corresponding to all GET requests in the REST API. The corresponding role identifier is `viewer`.
+- **Viewer**: This role has read-only access to resources and data through permitted `GET` requests. The corresponding role identifier is `viewer`.
 - **Publisher**: Designed specifically for MQTT message publishing, this role is limited to accessing APIs related to message publishing. The corresponding role identifier is `publisher`.
+
+Starting from EMQX 6.0.5, only global administrators can export the HOCON configuration as `text/plain` from `GET /api/v5/configs` because this output is not fully redacted. The endpoint selects `text/plain` by default when the request omits the `Accept` header or sends `Accept: */*`. Viewers and namespaced administrators receive HTTP `403` (`UNAUTHORIZED_ROLE`) when the endpoint selects `text/plain`. To retrieve the redacted JSON configuration, send `Accept: application/json`. The existing access rules for JSON still apply.
+
+Starting from EMQX 6.0.5, global and namespaced viewers can still list backup files with `GET /api/v5/data/files`, but their requests to download files with `GET /api/v5/data/files/{filename}` return HTTP `403` (`UNAUTHORIZED_ROLE`). Global administrators can download backups from the global scope or a namespace. Namespaced administrators can download backups only from their assigned namespace. See [Manage Backup Files Through REST API](./backup-restore.md#manage-backup-files-through-rest-api).
 
 ::: tip Note
 `publisher` keys only accept the `publish` scope. When assigning scopes, any scope other than `publish` returns HTTP 400. If you change a key's role to `publisher`, include `"scopes": ["publish"]` or an empty list in the same request; otherwise the request is rejected if the key's existing scopes contain anything other than `publish`.

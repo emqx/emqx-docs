@@ -25,7 +25,9 @@ Currently, either of the following two predefined roles can be set for a user. Y
 
 + **Viewer**
 
-    Viewers can access all EMQX data and configurations, corresponding to all `GET` requests in the REST API. However, they do not have the right to create, modify, or delete any data.
+    Viewers have read-only access to permitted EMQX data and configurations. They cannot create, modify, or delete data. Starting from EMQX 6.0.5, only global administrators can [export the plain-text HOCON configuration](../api.md#roles-and-permissions).
+
+    Viewers can [view the backup file list](../backup-restore.md#manage-backup-files-in-dashboard). Starting from EMQX 6.0.5, only administrators can download backup files within the scope they administer.
 
 ### Login User Scopes
 
