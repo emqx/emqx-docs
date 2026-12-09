@@ -1,5 +1,5 @@
 # macOSへのEMQXインストール
-このページでは、zipファイルを使ってmacOSにEMQXをインストールし、起動する方法を案内します。
+このページでは、macOSにzipファイルを使ってEMQXをインストールし、起動する方法を案内します。
 
 対応バージョン：
 
@@ -12,23 +12,23 @@
 ## EMQX Enterpriseのインストール
 
 1. ダウンロードサイトにアクセスし、[**macOS**タブ](https://www.emqx.com/en/downloads-and-install/enterprise?os=macOS)を選択します。
-2. 最新バージョン `@EE_VERSION@` を選択します。**Package Type**のドロップダウンから、macOSのバージョンとCPUアーキテクチャに応じて`zip`パッケージを選択してください。
+2. インストールしたいEMQXのバージョンを選択します。**Package Type**のドロップダウンから、ご使用のmacOSバージョンとCPUアーキテクチャに合った`zip`パッケージを選択してください。
 3. 下のリンクをクリックしてダウンロードします。ページ内のコマンド指示に従うことも可能です。
 
 ## EMQXの起動と停止
 
-EMQXはデーモンモード、フォアグラウンドモード、インタラクティブモードで起動できます。デフォルト設定では、同時に実行できるEMQXインスタンスは1つだけです。
+EMQXはデーモンモード、フォアグラウンドモード、インタラクティブモードで起動できます。デフォルト設定では、同時に起動できるEMQXのインスタンスは1つだけです。
 
-```bash
-# デーモンとして起動
-./bin/emqx start
+   ```bash
+   # デーモンとして起動
+   ./bin/emqx start
 
-# フォアグラウンドで起動
-./bin/emqx foreground
+   # フォアグラウンドで起動
+   ./bin/emqx foreground
 
-# インタラクティブモードで起動（Erlangシェル付き）
-./bin/emqx console
-```
+   # インタラクティブモードで起動（Erlangシェル付き）
+   ./bin/emqx console
+   ```
 
 起動に成功すると、フォアグラウンドまたはインタラクティブモードで起動した場合に以下のメッセージが表示されます：
 
@@ -36,7 +36,7 @@ EMQXはデーモンモード、フォアグラウンドモード、インタラ�
 EMQX Enterprise @EE_VERSION@ is running now!
 ```
 
-また、本番環境の運用者向けの警告メッセージが表示されることがありますが、テストや実験、クライアント開発のためにローカル環境で使用する場合は無視して問題ありません：
+また、以下のような警告メッセージが表示されることがあります。これらは本番環境の運用者向けのものであり、ローカル環境でのテスト、実験、クライアント開発で使用している場合は無視して問題ありません：
 
 ```bash
 ERROR: DB Backend is RLOG, but an incompatible OTP version has been detected. Falling back to using Mnesia DB backend.
@@ -52,12 +52,12 @@ EMQXの状態は以下のコマンドで確認できます：
 ./bin/emqx ctl status
 ```
 
-ウェブブラウザを起動し、アドレスバーに`http://localhost:18083/`（`localhost`はIPアドレスに置き換え可能）を入力すると、[EMQXダッシュボード](../../guides/dashboard/introduction.md)にアクセスできます。ここからクライアントへの接続や稼働状況の確認が可能です。
+ウェブブラウザを起動し、アドレスバーに `http://localhost:18083/` （`localhost`はIPアドレスに置き換え可能）を入力すると、[EMQXダッシュボード](../../guides/dashboard/introduction.md)にアクセスできます。ここからクライアントへの接続や稼働状況の確認が可能です。
 
-デフォルトのユーザー名とパスワードは`admin`と`public`です。ログイン後にパスワードの変更を求められます。
+初期のユーザー名とパスワードはそれぞれ `admin` と `public` です。ログイン後にパスワードの変更が求められます。
 
 EMQXを停止するには：
 
-* デーモンモードで起動している場合は、`emqx stop`または`bin/emqx stop`を使用します。
-* フォアグラウンドモードの場合はCtrl+Cを押します。
-* インタラクティブモードの場合はCtrl+Cを2回押します。
+* デーモンモードで起動している場合は、`emqx stop` または `bin/emqx stop` を使用します。
+* フォアグラウンドモードの場合は、Ctrl+Cを押します。
+* インタラクティブモードの場合は、Ctrl+Cを2回押します。
