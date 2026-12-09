@@ -16,6 +16,8 @@ While SCRAM is inherently a lightweight and simple authentication mechanism, thi
 
 The authentication process is similar to an HTTP API call. EMQX acts as the client, constructing and sending an HTTP request to an external HTTP service. The service responds with the required authentication data corresponding to the `username`.
 
+Starting with EMQX 6.1.6, HTTP SCRAM applies the same [URL path validation rules](./http.md#url-path-validation) as HTTP password authentication. If validation fails, EMQX does not send the HTTP request and proceeds to the next authenticator in the chain. If there is no next authenticator, authentication fails.
+
 ### Response Format Requirements
 
 To ensure successful authentication, the HTTP response must adhere to the following criteria:
