@@ -13,3 +13,8 @@
 - Write for technical readers by default. Use plain language for beginners and include deeper technical details when experienced readers need them to make a decision or complete a task.
 - Read the full target page and representative pages of the same type. Preserve the document structure unless the task calls for a change. Follow the target locale's terminology and heading conventions.
 - Keep changes within scope. Authorization to edit does not by itself authorize a commit, push, PR, review reply, or thread resolution.
+
+## Public Disclosure
+
+- Before pushing changes to this public repository or posting to a public PR, check the diff, examples, screenshots, PR description, and comments for credentials, personal or customer data, internal links, private logs, and details of undisclosed vulnerabilities.
+- Use public sources or approved, sanitized summaries in public content.
