@@ -35,7 +35,7 @@ Delayed publish does not work for clients connected through a listener with a [m
 
 <img src="./assets/configure-delayed-publish-dashboard.png" alt="configure-delayed-publish-dashboard" style="zoom:45%;" />
 
-## Try Delayed Publish with MQTTX Desktop
+## Publish Delayed Messages with MQTTX Desktop
 
 :::tip Prerequisite
 
@@ -75,7 +75,7 @@ Basic publishing and subscribing operations using [MQTTX Desktop](./publish-and-
 
    <img src="./assets/receive-delayed-message.png" alt="receive-delayed-message" style="zoom:35%;" />
 
-## Try Delayed Publish with MQTTX CLI
+## Publish Delayed Messages with MQTTX CLI
 
 ::: tip Prerequisite
 
@@ -94,3 +94,42 @@ Basic publishing and subscribing operations using [MQTTX CLI](./publish-and-subs
    ```bash
    mqttx pub -t "\$delayed/5/t/1" -m "Hello Delayed msg"
    ```
+
+## Publish Delayed Messages via HTTP API
+
+When delayed publish is enabled, HTTP publish requests can use the same `$delayed/{DelayInterval}/{TopicName}` topic format.
+
+- **Single message**. To repeat the MQTTX CLI example, set `topic` to `$delayed/5/t/1` and `payload` to `Hello Delayed msg` in the body of `POST /api/v5/publish`. This requests publication to `t/1` after 5 seconds.
+- **Batch of messages**. In `POST /api/v5/publish/bulk`, use this format in the `topic` field of each message you want to delay.
+
+For the full request schema, see [REST API](../../guides/api.md).
+
+The following example publishes one message to a local EMQX instance. Keep the MQTTX CLI subscriber to `t/1` running. Replace `<api-key>` and `<api-secret>` with credentials that allow message publishing.
+
+```bash
+curl -i -X POST 'http://localhost:18083/api/v5/publish' \
+  -u '<api-key>:<api-secret>' \
+  -H 'Content-Type: application/json' \
+  -d '{"topic":"$delayed/5/t/1","payload":"Hello Delayed msg"}'
+```
+
+Starting from EMQX 6.1.6, for a delayed publish request that passes API validation, `POST /api/v5/publish` reports whether EMQX queued the message.
+
+- HTTP `200`. EMQX queued the message for later delivery. The JSON response body contains the message `id`. In the example above, the subscriber receives `Hello Delayed msg` on `t/1` after 5 seconds.
+- HTTP `406`. EMQX rejected the message before it entered the queue, for example because the queue was full. The response contains `reason_code` set to `131` and `message` set to `delayed_publish_rejected`.
+
+If request parameters are invalid, the API can return HTTP `400`.
+
+The same responses apply when the message topic is rewritten to a delayed topic during publish processing, for example by a message transformation.
+
+When delayed publish is disabled, EMQX treats `$delayed/...` as an ordinary topic. In the normal publish flow, the API returns HTTP `202` if no subscription matches and EMQX does not persist the message.
+
+To check the result for each message in a valid `POST /api/v5/publish/bulk` request, read the response body. It contains an array with one result per message in request order. Each result is an object with either a message `id` or the error fields `reason_code` and `message`.
+
+The overall HTTP status is the highest per-message status code. A batch with one queued message and one rejected delayed message returns HTTP `406` with both results. If another message in the batch fails with `503`, the overall status is `503`.
+
+## Retained Message Clears and Rejection Logs
+
+Starting from EMQX 6.1.6, when `retainer.stop_publish_clear_msg = true`, EMQX rejects new delayed requests to clear retained messages (messages with the Retain flag set and an empty payload). The retained message on the target topic stays in place. Clear requests queued before the upgrade to EMQX 6.1.6 remain scheduled and can still remove the retained message from the target topic.
+
+If EMQX detects before queueing that a delayed message was already blocked, it does not add the message to the queue. To investigate a publish hook rejection detected at this stage, check the `info` log for the message topic and publisher.

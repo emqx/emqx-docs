@@ -201,6 +201,13 @@ Dashboard 中的指标按以下类别进行分组：
 | messages.received                     | 接收到的消息总数，等于 `messages.qos0.received`、`messages.qos1.received` 和 `messages.qos2.received` 之和 |
 | messages.sent                         | 发送给客户端的消息总数，等于 `messages.qos0.sent`、`messages.qos1.sent` 和 `messages.qos2.sent` 之和 |
 
+从 EMQX 6.1.6 开始，消息重发布动作使用[延迟发布](../../get-started/messaging/mqtt-delayed-publish.md)时，消息一旦入队，动作即计为成功，无需等待消息实际投递。
+
+- **成功入队**。入队时，EMQX 增加 `messages.received` 和对应 QoS 级别的接收计数器。
+- **入队失败**。如果延迟队列已满，或消息在发布过程中被阻止，EMQX 将该动作计为失败，这条消息不会计入上述接收指标。
+
+成功入队的重发布消息计入 Dashboard 和许可证的 TPS，因此可能影响 TPS 告警。
+
 #### 消息分发
 
 | 指标                        | 说明                                      |
