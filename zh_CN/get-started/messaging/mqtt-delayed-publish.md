@@ -35,7 +35,7 @@ $delayed/{DelayInterval}/{TopicName}
 
 <img src="./assets/delay-publish-dashboard.png" alt="delay-publish-dashboard" style="zoom:45%;" />
 
-## 使用 MQTTX Desktop 尝试延迟发布
+## 使用 MQTTX Desktop 延迟发布
 
 ::: tip 前置准备
 
@@ -75,7 +75,7 @@ $delayed/{DelayInterval}/{TopicName}
 
    <img src="./assets/receive-delayed-message.png" alt="receive-delayed-message" style="zoom:38%;" />
 
-## 使用 MQTTX CLI 尝试延迟发布
+## 使用 MQTTX CLI 延迟发布
 
 ::: tip 前置准备
 
@@ -94,3 +94,42 @@ $delayed/{DelayInterval}/{TopicName}
    ```bash
    mqttx pub -t "\$delayed/5/t/1" -m "Hello Delayed msg"
    ```
+
+## 使用 HTTP API 延迟发布
+
+启用延迟发布后，HTTP 发布请求也可以使用 `$delayed/{DelayInterval}/{TopicName}` 主题格式。
+
+- **单条发布**。沿用上面的 MQTTX CLI 示例，在 `POST /api/v5/publish` 的请求体中，将 `topic` 设为 `$delayed/5/t/1`，将 `payload` 设为 `Hello Delayed msg`，即可请求在 5 秒后将消息发布到 `t/1`。
+- **批量发布**。使用 `POST /api/v5/publish/bulk` 时，在每条需要延迟发布的消息的 `topic` 字段中使用上述格式。
+
+完整请求参数请参见 [REST API](../../guides/api.md)。
+
+以下示例向本地 EMQX 实例发布一条消息。请保持前面订阅 `t/1` 的 MQTTX CLI 客户端运行，并将 `<api-key>` 和 `<api-secret>` 替换为具有消息发布权限的 API 密钥凭据。
+
+```bash
+curl -i -X POST 'http://localhost:18083/api/v5/publish' \
+  -u '<api-key>:<api-secret>' \
+  -H 'Content-Type: application/json' \
+  -d '{"topic":"$delayed/5/t/1","payload":"Hello Delayed msg"}'
+```
+
+从 EMQX 6.0.6 开始，对于通过 API 校验的延迟发布请求，`POST /api/v5/publish` 会返回消息的入队结果。
+
+- HTTP `200`。EMQX 已将消息加入队列，等待后续投递。JSON 响应体包含消息 `id`。在上述示例中，订阅者会在 5 秒后通过 `t/1` 收到 `Hello Delayed msg`。
+- HTTP `406`。EMQX 拒绝将消息加入队列，例如延迟队列已满。响应中的 `reason_code` 为 `131`，`message` 为 `delayed_publish_rejected`。
+
+如果请求参数无效，接口可能返回 HTTP `400`。
+
+如果消息主题在发布过程中被改写为延迟主题（例如通过消息转换），接口也按相同规则返回结果。
+
+禁用延迟发布时，EMQX 将 `$delayed/...` 作为普通主题处理。在普通发布流程中，如果没有匹配的订阅且 EMQX 未持久化该消息，发布接口返回 HTTP `202`。
+
+要确认有效的 `POST /api/v5/publish/bulk` 请求中每条消息的结果，请查看响应体。响应体是一个数组，按请求顺序列出每条消息的结果。每个结果都是一个对象，包含消息 `id` 或错误字段 `reason_code` 和 `message`。
+
+整个请求的 HTTP 状态码取逐条状态码中的最大值。如果批次中一条消息成功入队，另一条延迟消息被拒绝，接口返回 HTTP `406`，响应体包含两条消息的结果。如果同一批次中另有消息发布失败且对应状态码为 `503`，整个请求返回 `503`。
+
+## 保留消息清除与拒绝日志
+
+从 EMQX 6.0.6 开始，当 `retainer.stop_publish_clear_msg = true` 时，EMQX 会拒绝新提交的延迟保留消息清除请求（设置了 Retain 标志且 Payload 为空的消息）。目标主题上的保留消息会保留。升级到 EMQX 6.0.6 前已入队的清除请求会按原计划执行，仍可能删除目标主题上的保留消息。
+
+EMQX 在入队前发现延迟消息已被阻止时，不会将其加入队列。排查这类未入队的消息时，如果阻止消息的是发布 Hook，可以在 `info` 级别的日志中查看消息主题和发布者。

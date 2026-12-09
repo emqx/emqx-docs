@@ -188,14 +188,21 @@ Scroll down the **Metrics** page to view message-related metrics, including [byt
 | messages.dropped.receive_maximum | The number of messages dropped due to Receive Maximum being reached |
 | messages.forward                | The number of messages forwarded to other nodes       |
 | messages.publish                | The number of messages published in addition to system messages |
-| messages.qos0.received          | The number of QoS 0 messages received from clients    |
-| messages.qos1.received          | The number of QoS 2 messages received from clients    |
-| messages.qos2.received          | The number of QoS 1 messages received from clients    |
+| messages.qos0.received          | The number of received QoS 0 messages                |
+| messages.qos1.received          | The number of received QoS 1 messages                |
+| messages.qos2.received          | The number of received QoS 2 messages                |
 | messages.qos0.sent              | The number of QoS 0 messages sent to clients          |
 | messages.qos1.sent              | The number of QoS 1 messages sent to clients          |
 | messages.qos2.sent              | The number of QoS 2 messages sent to clients          |
-| messages.received               | The number of messages received from the client, which is equal to the sum of `messages.qos0.received`, ` messages.qos1.received`, and `messages.qos2.received` |
+| messages.received               | The total number of received messages, equal to the sum of `messages.qos0.received`, `messages.qos1.received`, and `messages.qos2.received` |
 | messages.sent                   | The number of messages sent to the client, which is equal to the sum of `messages.qos0.sent`, ` messages.qos1.sent`, and `messages.qos2.sent` |
+
+Starting from EMQX 6.0.6, a Republish action that uses [delayed publishing](../../get-started/messaging/mqtt-delayed-publish.md) counts as successful as soon as EMQX queues the message, before delivery.
+
+- **Queued**. At queue time, EMQX increments `messages.received` and the corresponding QoS received counter.
+- **Rejected**. EMQX counts the action as failed and does not increment either counter for the message if the delayed queue is full or the message is blocked during publish processing.
+
+Messages queued by Republish actions contribute to Dashboard and license TPS metrics and can affect TPS alarms.
 
 #### Delivery
 
