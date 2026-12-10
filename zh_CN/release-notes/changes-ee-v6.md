@@ -46,7 +46,7 @@ EMQX 企业版 6.1.6 可并行处理短时间内发起的大量 TLS 连接，降
 
 - [#19947](https://github.com/emqx/emqx/pull/19947) [#19420](https://github.com/emqx/emqx/pull/19420) [#19256](https://github.com/emqx/emqx/pull/19256) 客户端集中重连时，TLS 监听器现在可以并行建立连接。握手时不再重复查找 CA 证书文件路径。空闲的 TLS 1.3 连接会释放加密状态，TLS 连接的共享套接字选项占用的内存也更少。
 
-- [#19247](https://github.com/emqx/emqx/pull/19247) [#19860](https://github.com/emqx/emqx/pull/19860) [#19278](https://github.com/emqx/emqx/pull/19278) 使用 `gen_tcp` 后端的 MQTT 连接空闲达到 `mqtt.idle_timeout` 的一半后进入休眠，等待时间最短为 3 秒，最长为 15 秒。连接按需分配限速状态，并共享通用配置。启用限速时，每个连接可节省约 0.5 KB 内存。外部订阅的每连接内存占用也有所降低。
+- [#19247](https://github.com/emqx/emqx/pull/19247) [#19860](https://github.com/emqx/emqx/pull/19860) [#19278](https://github.com/emqx/emqx/pull/19278) 使用 `gen_tcp` 后端的 MQTT 连接空闲达到 `mqtt.idle_timeout` 的一半后进入休眠，等待时间最短为 3 秒，最长为 15 秒。连接按需分配限速状态，并共享通用配置。启用限速时，每个连接可节省约 0.5 KB 内存。外部订阅在每条连接上占用的内存也有所减少。
 
 - [#19751](https://github.com/emqx/emqx/pull/19751) [#19901](https://github.com/emqx/emqx/pull/19901) [#20223](https://github.com/emqx/emqx/pull/20223) 全局垃圾回收默认每 15 分钟执行一次。每轮回收分批遍历进程表，将回收开销分散到不同时间。服务停止时，回收也会停止。如需关闭，请设置 `node.global_gc_interval = disabled`，然后重启节点。
 
@@ -56,7 +56,7 @@ EMQX 企业版 6.1.6 可并行处理短时间内发起的大量 TLS 连接，降
 
 - [#19624](https://github.com/emqx/emqx/pull/19624) [#19997](https://github.com/emqx/emqx/pull/19997) [#20171](https://github.com/emqx/emqx/pull/20171) 持久存储会限制单个事务中的操作数。写入队列超过配置的上限时，可以丢弃较早入队的事务。持久会话跟踪事务冲突时占用的内存更少，处理 QoS 2 发布消息时也会跳过冗余的存储操作。
 
-- [#19623](https://github.com/emqx/emqx/pull/19623) 消息队列消费者启动或恢复重放时，会跳过超出保留期限的记录，并保留已保存的确认状态。
+- [#19623](https://github.com/emqx/emqx/pull/19623) 消息队列消费者开始或恢复消息重放时，会跳过超出保留期限的记录，并保留已保存的确认状态。
 
 - [#19217](https://github.com/emqx/emqx/pull/19217) 消息队列和消息流现在支持为普通消息设置超过 49.71 天的保留期限。
 
@@ -86,7 +86,7 @@ EMQX 企业版 6.1.6 可并行处理短时间内发起的大量 TLS 连接，降
 
 - [#18438](https://github.com/emqx/emqx/pull/18438) [#19174](https://github.com/emqx/emqx/pull/19174) [#20103](https://github.com/emqx/emqx/pull/20103) [#20170](https://github.com/emqx/emqx/pull/20170) [#20210](https://github.com/emqx/emqx/pull/20210) MQTT 报文大小校验现在会计入固定报头。待发送报文的大小恰好等于客户端允许的最大值时，EMQX 会正常发送。设置 `parse_unit = frame` 后，TCP 和 TLS 监听器会在缓存 CONNECT 报文体前检查 `mqtt.max_connect_packet_size`。在已建立的连接上收到超过 `mqtt.max_packet_size` 的 MQTT 报文时，EMQX 会报告 `frame_too_large` 错误。流式解析器会拒绝剩余长度（Remaining Length）字段超过 4 字节的报文。
 
-- [#19812](https://github.com/emqx/emqx/pull/19812) [#20229](https://github.com/emqx/emqx/pull/20229) 丢弃超过订阅者所允许最大报文大小的消息后，后续 QoS 1 和 QoS 2 消息仍可正常投递。已有持久会话的 MQTT 3.1 或 3.1.1 客户端发送超限报文时，EMQX 会关闭连接，同时保留会话及其订阅和待投递消息。
+- [#19812](https://github.com/emqx/emqx/pull/19812) [#20229](https://github.com/emqx/emqx/pull/20229) 丢弃超出订阅者报文大小上限的消息后，后续 QoS 1 和 QoS 2 消息仍可正常投递。已有持久会话的 MQTT 3.1 或 3.1.1 客户端发送超限报文时，EMQX 会关闭连接，同时保留会话及其订阅和待投递消息。
 
 - [#19511](https://github.com/emqx/emqx/pull/19511) [#20283](https://github.com/emqx/emqx/pull/20283) 同一连接上，即使正常的 DISCONNECT 报文后还有其他报文或无法解析的字节，EMQX 也会正常完成断开流程，并忽略后续数据。
 
@@ -104,7 +104,7 @@ EMQX 企业版 6.1.6 可并行处理短时间内发起的大量 TLS 连接，降
 
 #### 持久会话、消息队列和消息流
 
-- [#19668](https://github.com/emqx/emqx/pull/19668) 修复了消费消息流或保留消息的客户端偶尔停止接收消息，或因连接进程崩溃而断开的问题。这些情况可能发生在会话接管后、会话因 `No Local` 或消息过期而丢弃消息时，或者达到投递速率限制时。达到限速阈值时，消息队列和消息流中的消息会留在来源端等待投递。因限流而丢弃 QoS 0 消息时，EMQX 会递增 `delivery.dropped` 指标并触发相应事件。
+- [#19668](https://github.com/emqx/emqx/pull/19668) 修复了订阅消息流或接收保留消息的客户端偶尔停止接收消息，或因连接进程崩溃而断开的问题。这些情况可能发生在会话接管后、会话因 `No Local` 或消息过期而丢弃消息时，或者达到投递速率限制时。达到限速阈值时，消息会留在原队列或消息流中，等待后续投递。因限流而丢弃 QoS 0 消息时，EMQX 会递增 `delivery.dropped` 指标并触发相应事件。
 
 - [#19216](https://github.com/emqx/emqx/pull/19216) [#19551](https://github.com/emqx/emqx/pull/19551) 最后值流和设有条数或字节数上限的常规流现在会清理过期记录。Raft Leader 切换期间，持久存储分片也能处理延迟到达的事务通知。
 
@@ -132,9 +132,9 @@ EMQX 企业版 6.1.6 可并行处理短时间内发起的大量 TLS 连接，降
 
 - [#20317](https://github.com/emqx/emqx/pull/20317) CoAP 客户端使用客户端 ID 和令牌通过新的 DTLS 会话恢复原有会话后，仍会显示在网关客户端列表中，并计入连接数。`GET /gateways/coap/clients/{clientid}` 现在会返回该客户端。
 
-- [#19676](https://github.com/emqx/emqx/pull/19676) [#20366](https://github.com/emqx/emqx/pull/20366) CoAP Observe 客户端可为每个 Block2 请求使用新的令牌。重新注册观察时会更新令牌和订阅选项。DTLS 会话恢复后，客户端仍能收到所观察主题的通知。通过 REST API 添加的订阅也会应用网关挂载点。
+- [#19676](https://github.com/emqx/emqx/pull/19676) [#20366](https://github.com/emqx/emqx/pull/20366) CoAP Observe 客户端可为每个 Block2 请求使用新的令牌。重新注册 Observe时会更新令牌和订阅选项。DTLS 会话恢复后，客户端仍能收到所观察主题的通知。通过 REST API 添加的订阅也会应用网关挂载点。
 
-- [#20410](https://github.com/emqx/emqx/pull/20410) 修复了 CoAP 连接模式在 UDP 上的重传判定。网关根据来源地址和消息 ID 识别重传的连接请求。对于携带有效客户端 ID 和令牌的请求，即使客户端更换了来源地址，网关仍能根据相同的消息 ID 识别重传请求。
+- [#20410](https://github.com/emqx/emqx/pull/20410) 修复了 CoAP 在 UDP 连接模式下识别重传请求的问题。网关根据来源地址和消息 ID 识别重传的连接请求。对于携带有效客户端 ID 和令牌的请求，即使客户端更换了来源地址，网关仍能根据相同的消息 ID 识别重传请求。
 
 - [#19393](https://github.com/emqx/emqx/pull/19393) 启用消息队列或消息流时，恢复后的网关会话现在可以接收 QoS 1 和 QoS 2 消息，并且不再记录 Hook 错误。
 
@@ -204,7 +204,7 @@ EMQX 企业版 6.1.6 可并行处理短时间内发起的大量 TLS 连接，降
 
 - [#19435](https://github.com/emqx/emqx/pull/19435) [#19565](https://github.com/emqx/emqx/pull/19565) [#20160](https://github.com/emqx/emqx/pull/20160) [#20303](https://github.com/emqx/emqx/pull/20303) 认证失败或启用 CORS 时，Dashboard 和 REST API 会返回有效的 HTTP/2 响应。`Authorization` 请求头格式错误时返回 HTTP 401。内部错误响应和日志中的请求值会脱敏。对现有 API 路径使用不支持的 HTTP 方法时，返回 HTTP 405，并附带 `Allow` 响应头。
 
-- [#20326](https://github.com/emqx/emqx/pull/20326) MQTT 连接和疏散代理持有的会话在生成崩溃报告时，会按类型和大小概述数据。进程崩溃报告最多概述 16 条邮箱消息和 16 个进程字典条目，并注明省略的条目数。
+- [#20326](https://github.com/emqx/emqx/pull/20326) MQTT 连接和疏散代理持有的会话在生成崩溃报告时，会按类型和大小概述数据。进程崩溃报告最多概述 进程邮箱中的 16 条消息和 16 个进程字典条目，并注明省略的条目数。
 
 - [#19560](https://github.com/emqx/emqx/pull/19560) [#19877](https://github.com/emqx/emqx/pull/19877) [#20296](https://github.com/emqx/emqx/pull/20296) 修复了 `payload_encode = hidden` 时的日志格式。追踪载荷大小不限时，恢复输出完整载荷。在 API 响应和日志中，仍可区分未填写的机密字段与已配置的凭证。
 
