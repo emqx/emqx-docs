@@ -176,7 +176,11 @@ Before adding a Confluent Sink action, you need to create a Confluent producer c
 2. Click **Create** in the top right corner of the page, select **Confluent Producer** on the connector selection page, and click **Next**.
 3. Enter a name and description, such as `my-confluent`. The name is used to associate the Confluent Sink with the connector and must be unique within the cluster.
 4. Configure the parameters required to connect to Confluent Cloud:
-   - **Bootstrap Hosts**: Corresponds to the Endpoints information on the Confluent cluster settings page.
+   - **Bootstrap Hosts**: Enter the endpoint from the Confluent cluster settings page. Starting from EMQX 6.0.4, you can specify an IPv6 address in brackets, for example, `[::1]:9092`.
+   - **IP Family**: Starting from EMQX 6.0.4, select the IP address family that EMQX uses to connect to Confluent brokers:
+     - **Auto** (`auto`): Default. For an IP address, EMQX uses its address family. For a hostname, EMQX tries IPv4 first, then IPv6 if the IPv4 connection fails.
+     - **IPv4** (`ipv4`): Connect over IPv4 only.
+     - **IPv6** (`ipv6`): Connect over IPv6 only.
    - **Username** and **Password**: Enter the API key and Secret you created earlier with the Confluent Cloud CLI.
    - **Request Timeout**: Specify how long EMQX waits for a reply from Confluent for a pending request. The default is `30` seconds. When the timeout is exceeded, EMQX considers the connection stale and re-establishes it. If this value is too small, Confluent may accept a produce request but delay its acknowledgment. EMQX may then resend the accepted batch after reconnecting, resulting in duplicate messages and excessive downstream data volume.
    - Leave other options as default or configure them according to your business needs.

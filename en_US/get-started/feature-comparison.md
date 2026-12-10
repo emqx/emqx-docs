@@ -69,7 +69,7 @@ This page lists features supported across different deployment types in detail.
 | **MQTT over QUIC**         | ✅                        | ❌                              | ✅                                  | EMQX is now the only MQTT broker in the world that supports QUIC transport. |
 | **LB (Proxy Protocol)**    | ✅                        | ❌                              | ✅                                  | Proxy protocol v1, v2                                        |
 | **LB (Custom)**            | ✅                        | ❌                              | ✅                                  | GmSSL<br>Smooth connection migration                         |
-| **IPv6 Support**           | ✅                        | ❌                              | ✅                                  |                                                              |
+| **IPv6 Support**           | ✅                        | ❌                              | ❌                                  |                                                              |
 | **Multi-protocol Gateway** | ✅                        | ❌                              | ✅                                  |                                                              |
 | **MQTT-SN**                | ✅                        | ❌                              | ✅                                  |                                                              |
 | **STOMP**                  | ✅                        | ❌                              | ❌                                  |                                                              |
