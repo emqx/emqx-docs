@@ -10,6 +10,12 @@ MQTT Agent is a plugin that runs inside the EMQX broker. It starts a workflow wh
 
 Use workflows for unattended tasks such as inspecting images, classifying events, enriching messages, or sending alerts. They run within EMQX, where MQTT connectivity, routing, authorization, and telemetry are already available. Each pipeline instance uses OTP fault isolation, and sessions track model usage.
 
+## MQTT Access Control
+
+Before enabling MQTT Agent, configure MQTT authentication and authorization. Set your authorization rules to deny publish and subscribe access by default for topics matching `$evt/#`, `$cap/#`, `$sess/#`, or `$pipe/#`. The `$` prefix affects wildcard matching and provides no access control.
+
+Grant authenticated clients only the permissions they need. For example, allow a device to publish only to its pipeline trigger topic. Keep tool responses, session output, and pipeline events read-only for MQTT clients. See the [plugin README](https://github.com/emqx/emqx/blob/dev-63/plugins/emqx_agent/README.md#mqtt-access-control-acl) for sample ACL rules.
+
 ## Quick Start
 
 Create a pipeline that publishes `processed` to `demo/agent/result/done` when a device sends a completion event. This example uses a fixed response so you can verify the entire workflow without an LLM or a database.
@@ -18,7 +24,9 @@ Create a pipeline that publishes `processed` to `demo/agent/result/done` when a 
 
 Use a test EMQX Enterprise 6.3 instance with the [plugin framework enabled](../../plugins.md). Download the package for your EMQX version from [Download](#download), then [install and start it](../../plugin-management.md). The plugin management UI is at `/api/v5/plugin_api/emqx_agent/ui` on the EMQX Dashboard host and port.
 
-The following steps use the plugin API and [MQTTX CLI](https://mqttx.app/cli). Use an [EMQX API key](../../../api.md#create-api-keys) authorized to manage the plugin's tools and pipelines. Replace the example host, ports, and credentials with your own. Use an MQTT client allowed to publish to the test trigger topic and subscribe to the result topic.
+The following steps use the plugin API and [MQTTX CLI](https://mqttx.app/cli). Use an [EMQX API key](../../../api.md#create-api-keys) authorized to manage the plugin's tools and pipelines. Replace the example host, ports, and credentials with your own.
+
+After configuring [MQTT access control](#mqtt-access-control), allow the test client to publish to `$evt/device/device001/done` and subscribe to `demo/agent/result/done`. To monitor pipeline lifecycle events, also allow the client to subscribe to `$pipe/device-done-demo/inst/+/events`.
 
 ### Create a Tool and a Pipeline
 
@@ -377,7 +385,7 @@ The root payload is represented as `Image .` and the PNG bytes are attached sepa
 
 ### Meta-Tools
 
-Meta-tools let build pipelines that modify Agent configuration. They are ordinary tools, but are usually exposed only to trusted builder workflows.
+Meta-tools let trusted workflows manage Agent resources such as tools and pipelines. Starting with EMQX 6.3.4, meta-tools are disabled by default. To use them, set `enable_builder_tools` to `true` in the plugin configuration.
 
 - `agent__create_tool`
 - `agent__update_tool`
@@ -436,13 +444,6 @@ The main admin UI is served through the plugin API gateway:
 /api/v5/plugin_api/emqx_agent/ui
 ```
 
-Additional pages:
-
-```text
-/api/v5/plugin_api/emqx_agent/builder/ui
-/api/v5/plugin_api/emqx_agent/apple-box/ui
-```
-
 The same management surface is available through plugin API paths under `/api/v5/plugin_api/emqx_agent`:
 
 | Path | Purpose |
@@ -465,12 +466,15 @@ If a previously stored configuration contains duplicate tool references, connect
 
 ## Demo Pages
 
-The plugin includes two browser demos:
+Apple Box Conveyor simulates an AI workflow that inspects apple boxes. Starting with EMQX 6.3.4, the demo is available as a standalone HTML file in the EMQX source repository.
 
-- **Pipeline Builder** at `/builder/ui`: a chat-style interface for building event-driven AI workflows.
-- **Apple Box Conveyor** at `/apple-box/ui`: an MQTT/AI workflow demo that simulates inspecting apple boxes.
+Use a dedicated test instance with the plugin running, a reachable PostgreSQL database, and an MQTT WebSocket listener. From the EMQX source repository root, serve the demo files locally.
 
-Run the demos on a dedicated test instance with the plugin running. Both demos require a reachable PostgreSQL database and an API key for an OpenAI-compatible model provider. Run the setup scripts from the EMQX source repository root. Set the model provider's API key before running either script:
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1 --directory plugins/emqx_agent/examples
+```
+
+Keep the server running. In another terminal at the repository root, set the API key for your OpenAI-compatible model provider.
 
 ```bash
 export OPENAI_API_KEY='sk-...'
@@ -487,41 +491,17 @@ Optional environment variables:
 | `OPENAI_MODEL` | script-specific default | Model used by the demo pipeline. |
 | `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD` | `pgsql`, `5432`, `mqtt`, `root`, `public` | PostgreSQL connection used by demo tools. |
 
-Provision the Apple Box Conveyor demo:
+Run the demo setup script.
 
 ```bash
 python3 plugins/emqx_agent/demo_apple_box_init.py
 ```
 
-The script creates the `apple-inspector` AI provider, PostgreSQL connection, apple-box tools, database table, and active `apple-box-inspection` pipeline. Open the UI at:
+The script recreates the named demo resources, including the `apple-inspector` AI provider, PostgreSQL connection, tools, database table, and active `apple-box-inspection` pipeline.
 
-```text
-/api/v5/plugin_api/emqx_agent/apple-box/ui
-```
+Open the [Apple Box Conveyor page](http://127.0.0.1:8000/apple-box.html). Set **Broker WS** to your EMQX MQTT WebSocket URL and select **Connect**. The default URL is `ws://localhost:8083/mqtt`.
 
-::: warning Important Notice
-The Pipeline Builder setup script and the demo teardown script delete all configured Agent pipelines, tools, and connections, including resources unrelated to the demos. The Apple Box setup script recreates only its named demo resources.
-:::
-
-If the installed plugin exposes `enable_builder_tools`, set it to `true` in the plugin configuration before running Pipeline Builder. The demo uses these tools to manage Agent resources.
-
-Provision the Pipeline Builder demo:
-
-```bash
-python3 plugins/emqx_agent/demo_builder_init.py
-```
-
-The script creates the builder AI provider, PostgreSQL connection, builder meta-tools, reply tool, database table, and active `pipeline-builder` pipeline. Open the UI at:
-
-```text
-/api/v5/plugin_api/emqx_agent/builder/ui
-```
-
-To remove the demo resources from the test instance, run the teardown script:
-
-```bash
-python3 plugins/emqx_agent/demo_teardown.py
-```
+For Pipeline Builder setup and demo cleanup instructions, see the [plugin README](https://github.com/emqx/emqx/blob/dev-63/plugins/emqx_agent/README.md#demo-pages).
 
 ## Build And Test
 

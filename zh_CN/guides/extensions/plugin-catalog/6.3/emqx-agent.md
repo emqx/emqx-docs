@@ -10,6 +10,12 @@ MQTT Agent 是运行在 EMQX Broker 内的插件。发布到 `$evt/` 主题下�
 
 流水线适合执行图像检测、事件分类、消息补全或告警发布等无人值守任务。工作流在 EMQX 内运行，可利用已有的 MQTT 连接、路由、授权和遥测能力。流水线实例使用 OTP 进行故障隔离，会话可以跟踪模型用量。
 
+## MQTT 访问控制
+
+启用 MQTT Agent 前，请配置 MQTT 认证和授权。请在授权规则中默认拒绝客户端向匹配 `$evt/#`、`$cap/#`、`$sess/#` 或 `$pipe/#` 的主题发布消息，也拒绝客户端订阅这些主题。`$` 前缀影响通配符匹配，本身不限制访问。
+
+仅向已认证的客户端授予所需权限。例如，只允许设备向对应的流水线触发主题发布消息。工具响应、会话输出和流水线事件主题应对 MQTT 客户端保持只读。有关 ACL 规则示例，请参阅[插件 README](https://github.com/emqx/emqx/blob/dev-63/plugins/emqx_agent/README.md#mqtt-access-control-acl)。
+
 ## 快速开始
 
 创建一条流水线，在收到设备完成事件后，将 `processed` 发布到 `demo/agent/result/done`。本示例使用固定的结果消息，无需 LLM 或数据库即可验证完整流程。
@@ -18,7 +24,9 @@ MQTT Agent 是运行在 EMQX Broker 内的插件。发布到 `$evt/` 主题下�
 
 准备一个已启用[插件框架](../../plugins.md)的 EMQX 企业版 6.3 测试环境。从[下载](#下载)获取与 EMQX 版本对应的插件包，并[安装和启动插件](../../plugin-management.md)。插件管理界面与 EMQX Dashboard 使用相同的主机和端口，路径为 `/api/v5/plugin_api/emqx_agent/ui`。
 
-以下步骤使用插件 API 和 [MQTTX CLI](https://mqttx.app/cli)。请使用有权管理工具和流水线的 [EMQX API 密钥](../../../api.md#创建-api-密钥)，并将示例中的主机、端口和凭据替换为实际值。MQTT 客户端须有权向测试触发主题发布消息并订阅结果主题。
+以下步骤使用插件 API 和 [MQTTX CLI](https://mqttx.app/cli)。请使用有权管理工具和流水线的 [EMQX API 密钥](../../../api.md#创建-api-密钥)，并将示例中的主机、端口和凭据替换为实际值。
+
+配置 [MQTT 访问控制](#mqtt-访问控制)后，允许测试客户端向 `$evt/device/device001/done` 发布消息，并订阅 `demo/agent/result/done`。如需查看流水线生命周期事件，再允许客户端订阅 `$pipe/device-done-demo/inst/+/events`。
 
 ### 创建工具和流水线
 
@@ -377,7 +385,7 @@ Content-Type: image/png
 
 ### 元工具（Meta-Tools）
 
-元工具允许构建用于修改 Agent 配置本身的流水线。它们本质上也是普通工具，但通常只暴露给受信任的构建类工作流。
+受信任的工作流可以使用元工具管理工具和流水线等 Agent 资源。从 EMQX 6.3.4 起，元工具默认禁用。要使用元工具，请在插件配置中将 `enable_builder_tools` 设为 `true`。
 
 - `agent__create_tool`
 - `agent__update_tool`
@@ -436,13 +444,6 @@ Content-Type: image/png
 /api/v5/plugin_api/emqx_agent/ui
 ```
 
-其他页面：
-
-```text
-/api/v5/plugin_api/emqx_agent/builder/ui
-/api/v5/plugin_api/emqx_agent/apple-box/ui
-```
-
 同一管理入口也可以通过 `/api/v5/plugin_api/emqx_agent` 下的插件 API 路径访问：
 
 | 路径 | 用途 |
@@ -465,12 +466,15 @@ Content-Type: image/png
 
 ## 演示页面
 
-该插件包含两个浏览器端演示：
+Apple Box Conveyor 演示如何使用 AI 工作流检查苹果箱。从 EMQX 6.3.4 起，演示以独立 HTML 文件的形式提供，位于 EMQX 源码仓库中。
 
-- **Pipeline Builder**（位于 `/builder/ui`）：一个聊天式界面，用于构建事件驱动的 AI 工作流。
-- **Apple Box Conveyor**（位于 `/apple-box/ui`）：一个模拟苹果箱质检流程的 MQTT/AI 工作流演示。
+请使用独立的测试实例，并确保插件已启动、PostgreSQL 数据库可访问且 MQTT WebSocket 监听器已启用。在 EMQX 源码仓库根目录启动本地服务器，提供演示页面。
 
-请在已启动插件的独立测试实例中运行演示。两个演示都需要可访问的 PostgreSQL 数据库，以及兼容 OpenAI 的模型提供方 API 密钥。请从 EMQX 源码仓库根目录运行初始化脚本。运行任一脚本前，先设置模型提供方的 API 密钥：
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1 --directory plugins/emqx_agent/examples
+```
+
+保持服务器运行。在另一个终端中进入源码仓库根目录，并设置兼容 OpenAI 的模型提供方的 API 密钥。
 
 ```bash
 export OPENAI_API_KEY='sk-...'
@@ -487,41 +491,17 @@ export OPENAI_API_KEY='sk-...'
 | `OPENAI_MODEL` | 脚本各自的默认值 | 演示流水线使用的模型。 |
 | `PGHOST`、`PGPORT`、`PGDATABASE`、`PGUSER`、`PGPASSWORD` | `pgsql`、`5432`、`mqtt`、`root`、`public` | 演示工具使用的 PostgreSQL 连接信息。 |
 
-预置 Apple Box Conveyor 演示：
+运行演示初始化脚本。
 
 ```bash
 python3 plugins/emqx_agent/demo_apple_box_init.py
 ```
 
-该脚本会创建 `apple-inspector` AI provider、PostgreSQL 连接、apple-box 相关工具、数据库表，以及处于激活状态的 `apple-box-inspection` 流水线。在以下地址打开界面：
+脚本会重新创建指定的演示资源，包括 `apple-inspector` AI 提供方、PostgreSQL 连接、工具、数据库表，以及已激活的 `apple-box-inspection` 流水线。
 
-```text
-/api/v5/plugin_api/emqx_agent/apple-box/ui
-```
+打开 [Apple Box Conveyor 页面](http://127.0.0.1:8000/apple-box.html)。将 **Broker WS** 设为 EMQX 的 MQTT WebSocket URL，然后点击 **Connect**。默认 URL 为 `ws://localhost:8083/mqtt`。
 
-::: warning 重要提示
-Pipeline Builder 初始化脚本和演示清理脚本会删除所有已配置的 Agent 流水线、工具和连接，包括与演示无关的资源。Apple Box 初始化脚本只重新创建其具名演示资源。
-:::
-
-如果已安装的插件版本提供 `enable_builder_tools` 配置项，请先将其设置为 `true`，再运行 Pipeline Builder。该演示使用这些工具管理 Agent 资源。
-
-预置 Pipeline Builder 演示：
-
-```bash
-python3 plugins/emqx_agent/demo_builder_init.py
-```
-
-该脚本会创建 builder AI provider、PostgreSQL 连接、builder 相关元工具、回复工具、数据库表，以及处于激活状态的 `pipeline-builder` 流水线。在以下地址打开界面：
-
-```text
-/api/v5/plugin_api/emqx_agent/builder/ui
-```
-
-要从测试实例移除演示资源，请运行清理脚本：
-
-```bash
-python3 plugins/emqx_agent/demo_teardown.py
-```
+Pipeline Builder 的配置和演示清理步骤见[插件 README](https://github.com/emqx/emqx/blob/dev-63/plugins/emqx_agent/README.md#demo-pages)。
 
 ## 构建与测试
 
