@@ -61,6 +61,35 @@ ssl_ecdh_curve X25519MLKEM768;
 
 运行 `nginx -t` 验证配置，通过后重新加载 NGINX。仅支持传统密钥交换组的客户端将无法与该端点完成 TLS 握手。TLS 在 NGINX 上终结，因此上述设置保护的是客户端到 NGINX 的连接。如果 NGINX 到 EMQX 的链路也需要保护，请单独配置并验证该链路的 TLS 连接。
 
+## 检查监听器的证书链
+
+使用 OpenSSL 3.5 或更高版本检查 MQTT 客户端收到的证书链。如果 TLS 在负载均衡器上终结，客户端收到的是负载均衡器的证书链。
+
+1. 将以下命令中的 `mqtt.example.com` 和 `8883` 替换为客户端实际连接的主机名和端口。如果使用私有 CA，请添加 `-CAfile root-ca.pem`，指定客户端信任的 CA 证书。如果使用双向 TLS，还需添加 `-cert client.pem -key client.key`。
+
+   ```bash
+   broker_host=mqtt.example.com
+   openssl s_client -connect "${broker_host}:8883" -servername "$broker_host" \
+     -verify_hostname "$broker_host" -verify_return_error </dev/null
+   ```
+
+   如需同时查看监听器发送的每张证书的 PEM 内容，请添加 `-showcerts`。
+
+2. 在输出的 `Certificate chain` 部分，检查编号为 `0` 的服务器证书（叶证书）和每张中间 CA 证书。`PKEY` 表示证书主体的公钥算法，`sigalg` 表示签发者为该证书签名时使用的算法。以下示例中的叶证书使用 ML-DSA-65 公钥，但仍依赖签发者的 ECDSA 签名。
+
+   ```text
+   a:PKEY: ML-DSA-65, 15616 (bit); sigalg: ecdsa-with-SHA256
+   ```
+
+3. 检查根 CA 的公钥。监听器通常省略根证书，因此请使用客户端信任库中对应的根证书。如需离线检查 EMQX 监听器配置的证书链，可将以下命令中的 `root-ca.pem` 替换为该监听器的 `ssl_options.certfile` 指定的 PEM 文件。
+
+   ```bash
+   openssl storeutl -certs -noout -text root-ca.pem |
+     grep -E 'Issuer:|Subject:|Public Key Algorithm:|Signature Algorithm:'
+   ```
+
+如果整条认证路径都使用 ML-DSA，从叶证书到受信任的根 CA，各级公钥都应使用 ML-DSA，叶证书和每张中间 CA 证书的签发者签名也应使用 ML-DSA。证书链仍使用 RSA 或 ECDSA 的监听器也可以协商混合组 `X25519MLKEM768`。请单独[验证 TLS 握手](#验证-tls-握手)，确认实际协商的组。
+
 ## 使用 ML-DSA 证书进行身份认证
 
 如果监听器仅提供 ML-DSA-65 服务器证书，客户端必须支持 TLS 1.3 并能验证 ML-DSA-65 签名才能连接。如果部分设备尚不支持 ML-DSA-65，可以保留使用 RSA 或 ECDSA 证书的现有监听器，并在单独的监听器上部署 ML-DSA 证书。只要客户端和现有监听器都支持 `X25519MLKEM768`，就可以协商使用该组。

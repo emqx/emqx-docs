@@ -61,6 +61,35 @@ ssl_ecdh_curve X25519MLKEM768;
 
 Reload NGINX after validating its configuration with `nginx -t`. Clients that offer only classical key exchange groups cannot complete the TLS handshake with this endpoint. TLS terminates at NGINX, so this setting protects the client-to-NGINX connection. Configure and verify TLS separately on the NGINX-to-EMQX connection if that link also requires protection.
 
+## Inspect a Listener's Certificate Chain
+
+Use OpenSSL 3.5 or later to inspect the chain your MQTT clients receive. If a load balancer terminates TLS, clients see the load balancer's chain.
+
+1. Connect to the hostname and port your clients use. Replace `mqtt.example.com` and `8883` below. For a private CA, add `-CAfile root-ca.pem` with the CA certificate your clients trust. For mutual TLS, also add `-cert client.pem -key client.key`.
+
+   ```bash
+   broker_host=mqtt.example.com
+   openssl s_client -connect "${broker_host}:8883" -servername "$broker_host" \
+     -verify_hostname "$broker_host" -verify_return_error </dev/null
+   ```
+
+   To include a PEM copy of every certificate the listener sends, add `-showcerts`.
+
+2. Under `Certificate chain`, inspect entry `0` (the server's leaf certificate) and each intermediate CA certificate. `PKEY` identifies the subject's public key algorithm. `sigalg` identifies the algorithm the issuer used to sign that certificate. This example shows a leaf with an ML-DSA-65 key that still relies on an ECDSA issuer.
+
+   ```text
+   a:PKEY: ML-DSA-65, 15616 (bit); sigalg: ecdsa-with-SHA256
+   ```
+
+3. Check the root CA's public key. Listeners usually omit the root, so use the root certificate from your client's trust store. To inspect the configured chain offline, run the same command with the PEM file named in the EMQX listener's `ssl_options.certfile`.
+
+   ```bash
+   openssl storeutl -certs -noout -text root-ca.pem |
+     grep -E 'Issuer:|Subject:|Public Key Algorithm:|Signature Algorithm:'
+   ```
+
+For an all-ML-DSA authentication path, look for ML-DSA public keys from the leaf through the trusted root and ML-DSA issuer signatures on the leaf and every intermediate. A listener with an RSA or ECDSA certificate can still negotiate `X25519MLKEM768`. Check the negotiated group separately in [Verify the TLS Handshake](#verify-the-tls-handshake).
+
 ## Authenticate Peers with ML-DSA Certificates
 
 Every client connecting to a listener that presents only an ML-DSA-65 server certificate must support TLS 1.3 and be able to verify ML-DSA-65 signatures. For a mixed fleet, keep the existing RSA or ECDSA listener and deploy the ML-DSA certificate on a separate listener. Clients can negotiate `X25519MLKEM768` on the existing listener if both sides support the group.
