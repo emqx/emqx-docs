@@ -37,6 +37,7 @@ This checklist helps you review an EMQX deployment before exposing it to product
 
 ## Phase 4: MQTT Access Control and Resource Protection
 
+- Review [Republish actions](../../develop/integrations/rules/create.md#add-republish-action). EMQX does not perform authorization checks on messages sent by these actions. Use a fixed target topic, or use a fixed prefix and restrict the suffix.
 - Configure at least one authenticator before exposing public listeners. By default, EMQX allows all clients to connect if authentication is not enabled. See [Authentication](./authn/authn.md).
 - Prefer per-device or per-application credentials instead of shared usernames, passwords, or certificates.
 - Bind the MQTT client ID to the authenticated identity whenever the authentication mechanism allows it. For example, verify a JWT `clientid` claim, map a certificate field with [`peer_cert_as_clientid`](./authn/x509.md#certificate-information-mapping), have the HTTP authenticator reject mismatches, or pair the authenticator with a [Client-Info](./authn/cinfo.md) rule. Without this binding:

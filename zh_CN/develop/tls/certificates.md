@@ -91,7 +91,19 @@ openssl verify -CAfile rootCA.crt -purpose sslclient client.crt
 | `key.pem` | `key` | 私钥。 |
 | `chain.pem` | `chain` | 终端实体证书及中间证书链。 |
 | `ca.pem` | `ca` | 可选，用于验证对端的 CA 证书包。 |
-| `key-password.pem` | `key_password` | 可选，加密私钥的口令。 |
+| `key-password` | `key_password` | 可选，加密私钥的口令。 |
+
+### 私密文件权限
+
+从 EMQX 6.3.4 起，通过 REST API 上传或替换托管证书包中的 `key.pem` 或 `key-password` 时，EMQX 会先将文件权限设为 `0600`，再写入内容。只有文件所有者可以读写。如果无法设置权限，该文件上传失败。`chain.pem` 和 `ca.pem` 仍按默认方式设置权限。
+
+EMQX 不会自动修正旧版本写入的文件或节点入群时复制的文件。请在每个需要修正权限的节点上，在节点完成升级或证书包复制后运行以下命令。节点必须运行 EMQX 6.3.4 或更高版本。
+
+```bash
+emqx eval 'emqx_managed_certs:ensure_private_file_modes().'
+```
+
+该命令检查本节点全局和各命名空间中的托管证书包，仅修正私密文件的权限。它会跳过非普通文件和无法读取文件状态的路径。返回 `ok` 表示尝试修改的权限均已成功设置，仍可能有文件被跳过。返回 `{error, ...}` 时会列出无法修改的文件及原因。
 
 ### 通过 Dashboard 创建托管证书包
 

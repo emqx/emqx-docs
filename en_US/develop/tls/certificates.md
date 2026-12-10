@@ -91,7 +91,19 @@ A bundle has a name and an optional tenant namespace. It can be reused by MQTT S
 | `key.pem` | `key` | Private key. |
 | `chain.pem` | `chain` | Leaf and intermediate certificate chain. |
 | `ca.pem` | `ca` | Optional CA trust bundle for peer verification. |
-| `key-password.pem` | `key_password` | Optional passphrase for an encrypted private key. |
+| `key-password` | `key_password` | Optional passphrase for an encrypted private key. |
+
+### Private File Permissions
+
+Starting in EMQX 6.3.4, when you upload or replace `key.pem` or `key-password` in a managed certificate bundle through the REST API, EMQX sets the file mode to `0600` before writing the contents. Only the file owner can read or write the file. If EMQX cannot set the mode, the upload of that file fails. The default permission handling for `chain.pem` and `ca.pem` remains in effect.
+
+EMQX does not automatically correct permissions on files written by earlier releases or copied to a node when it joins a cluster. Run the following command on each affected node after it finishes upgrading or copying managed certificate bundles. The node must be running EMQX 6.3.4 or later.
+
+```bash
+emqx eval 'emqx_managed_certs:ensure_private_file_modes().'
+```
+
+The command checks global and namespaced managed certificate bundles on the local node and corrects permissions on private files only. It skips non-regular files and paths whose metadata it cannot read. A result of `ok` means no attempted permission changes failed. Some files may have been skipped. A result of `{error, ...}` lists the files whose permissions could not be changed and the reason for each failure.
 
 ### Create a Bundle in the Dashboard
 

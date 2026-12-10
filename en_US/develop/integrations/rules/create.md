@@ -63,6 +63,10 @@ The SQL result omits `unit` because the query selects only `id`, `device_id`, an
 
 ## Add a Republish Action
 
+::: warning Important Notice
+EMQX does not perform an authorization check on messages published by the Republish action. The action can publish to topics outside the original client’s publish permissions. Use a fixed target topic, or use a fixed prefix and restrict the suffix that template variables can produce. Avoid letting client-supplied payloads determine the target topic.
+:::
+
 Click **Add Action**, set **Type of Action** to **Republish**, and enter:
 
 | Field | Value |
