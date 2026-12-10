@@ -61,7 +61,11 @@ Azure Event Hubs データ統合を作成するには、Azure Event Hubs Sink �
 3. **Create Connector** ページで、コネクタータイプに **Azure Event Hubs** を選択し、**Next** をクリックします。
 4. コネクターの名前と説明を入力します。名前は大文字・小文字の英数字の組み合わせとし、例として `my-azure-event-hubs` などを指定します。
 5. 接続情報を設定します。
-   - **Bootstrap Host**：Namespace のホスト名を入力します。デフォルトのポートは `9093` です。その他の項目は実際の環境に合わせて設定してください。
+   - **Bootstrap Host**：Namespace のホスト名を入力します。デフォルトポートは `9093` です。EMQX 6.1.5 以降は、IPv6 アドレスを角括弧で囲んで指定可能です（例：`[::1]:9093`）。
+   - **IP Family**：EMQX 6.1.5 以降で、Azure Event Hubs への接続に使用する IP アドレスファミリーを選択します。
+     - **Auto** (`auto`)：デフォルト。IP アドレスの場合はそのアドレスファミリーを使用。ホスト名の場合は IPv4 を優先し、失敗時に IPv6 を試行します。
+     - **IPv4** (`ipv4`)：IPv4 のみで接続。
+     - **IPv6** (`ipv6`)：IPv6 のみで接続。
    - **Connection String**：Namespace の Shared access policies の「Connection string - primary key」から取得した接続文字列を入力します。詳細は[Event Hubs の接続文字列を取得する](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-get-connection-string)を参照してください。
    - **Enable TLS**：Azure Event Hub への接続時は TLS がデフォルトで有効です。TLS 接続オプションの詳細は[外部リソースアクセスの TLS 有効化](../../guides/network/overview.md#enable-tls-encryption-for-accessing-external-resources)を参照してください。
    - **Request Timeout**：EMQX が Azure Event Hubs からの応答を待つ最大時間を秒単位で指定します。デフォルトは `30` 秒です。タイムアウトを超えると EMQX は接続を古いものと判断して再接続します。この値が小さすぎると、Azure Event Hubs はパブリッシュ要求を受け入れても応答を遅延させる場合があり、EMQX は再接続後に同じバッチを再送するため、重複メッセージや下流の過剰なデータ量が発生する恐れがあります。
