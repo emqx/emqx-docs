@@ -1,6 +1,6 @@
 # UbuntuへのEMQXインストール
 
-このページでは、UbuntuシステムにEMQXをインストールし起動する方法を案内します。
+このページでは、UbuntuシステムにEMQXをインストールし起動する方法をご案内します。
 
 対応バージョン：
 
@@ -8,11 +8,11 @@
 - Ubuntu 24.04
 - Ubuntu 22.04
 
-## Aptパッケージマネージャーでのインストール
+## Aptパッケージマネージャーによるインストール
 
-EMQXのAptリポジトリでは、Ubuntu 26.04向けのパッケージを提供していません。Ubuntu 26.04でインストールするには、[EMQX Enterpriseダウンロードサイト](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu)からパッケージをダウンロードし、[手動パッケージインストール](#手動パッケージインストール)の手順に従ってください。
+EMQXのAptリポジトリはUbuntu 26.04向けのパッケージを提供していません。Ubuntu 26.04の場合は、[EMQX Enterpriseダウンロードサイト](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu)からパッケージをダウンロードし、[手動パッケージインストール](#manual-package-installation)の手順に従ってください。
 
-EMQXは、Aptパッケージマネージャーによるインストールをサポートしており、ユーザーの皆様に便利で信頼性の高いEMQXのインストールおよびアップデート管理手段を提供します。以下はaptを使ったEMQXのインストール手順です。
+EMQXはAptパッケージマネージャーでのインストールをサポートしており、ユーザーの皆様に便利で信頼性の高いEMQXのインストールおよびアップデート管理手段を提供します。以下はaptを使ったEMQXのインストール方法です：
 
 1. EMQXのaptリポジトリをインストールします：
 
@@ -34,13 +34,13 @@ EMQXは、Aptパッケージマネージャーによるインストールをサ�
 
 ## 手動パッケージインストール
 
-EMQXはdebパッケージまたはtar.gzパッケージによるインストールもサポートしています。その他の対応システムへのインストールや別バージョンの試用については、[EMQX Enterpriseダウンロードサイト](https://www.emqx.com/en/downloads-and-install/enterprise)をご参照ください。
+EMQXはdebパッケージまたはtar.gzパッケージによるインストールをサポートしています。その他の対応システムへのインストールや別バージョンを試す場合は、[EMQX Enterpriseダウンロードサイト](https://www.emqx.com/en/downloads-and-install/enterprise)をご参照ください。
 
 ### debパッケージでのインストール
 
-1. 公式ダウンロードページの[**Ubuntuタブ**](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu)にアクセスします。
-2. インストールするEMQXのバージョンを選択します。**Package Type**のドロップダウンから、UbuntuのバージョンとCPUアーキテクチャに合った`deb`パッケージを選択します。
-3. 下記リンクをクリックしてダウンロードしてください。コマンドラインでのダウンロードおよびインストール手順もご利用いただけます。
+1. 公式ダウンロードページにアクセスし、[**Ubuntu**タブ](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu)を選択します。
+2. インストールしたいEMQXのバージョンを選択します。**Package Type**のドロップダウンから、UbuntuのバージョンとCPUアーキテクチャに合った`deb`パッケージを選択してください。
+3. 下記リンクをクリックしてダウンロードします。コマンドラインでのダウンロードおよびインストール手順もご利用いただけます。
 
 #### EMQXの起動
 
@@ -60,9 +60,9 @@ sudo apt remove --purge emqx
 
 ### tar.gzパッケージでのインストール
 
-1. 公式ダウンロードページの[**Ubuntuタブ**](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu)にアクセスします。
-2. インストールするEMQXのバージョンを選択します。**Package Type**のドロップダウンから、UbuntuのバージョンとCPUアーキテクチャに合った`tar.gz`パッケージを選択します。
-3. 下記リンクをクリックしてダウンロードしてください。コマンドラインでのダウンロードおよびインストール手順もご利用いただけます。
+1. 公式ダウンロードページにアクセスし、[**Ubuntu**タブ](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu)を選択します。
+2. インストールしたいEMQXのバージョンを選択します。**Package Type**のドロップダウンから、UbuntuのバージョンとCPUアーキテクチャに合った`tar.gz`パッケージを選択してください。
+3. 下記リンクをクリックしてダウンロードします。コマンドラインでのダウンロードおよびインストール手順もご利用いただけます。
 
 #### EMQXの起動
 
