@@ -142,7 +142,7 @@ EMQX 企业版 6.1.6 可并行处理短时间内发起的大量 TLS 连接，降
 
 - [#19582](https://github.com/emqx/emqx/pull/19582) [#20030](https://github.com/emqx/emqx/pull/20030) MQTT-SN 网关会对 QoS -1 的发布消息执行认证和发布授权检查。Hook 和日志会报告正确的连接拒绝原因。
 
-- [#19742](https://github.com/emqx/emqx/pull/19742) [#19758](https://github.com/emqx/emqx/pull/19758) [#19856](https://github.com/emqx/emqx/pull/19856) [#20284](https://github.com/emqx/emqx/pull/20284) 网关的 WebSocket 保活机制按协议报文计数。WebSocket 网关允许省略可选的子协议，并且只返回客户端请求的子协议。如果未指定必需的子协议，OCPP 默认使用 1.6。网关会明确报告因许可证限制而拒绝的连接，并在连接数恢复至允许范围后接受重连。收到非预期的 MQTT 文本帧或 OCPP 二进制帧时，只记为调试日志。
+- [#19742](https://github.com/emqx/emqx/pull/19742) [#19758](https://github.com/emqx/emqx/pull/19758) [#19856](https://github.com/emqx/emqx/pull/19856) [#20284](https://github.com/emqx/emqx/pull/20284) 网关的 WebSocket 保活机制按协议报文计数。WebSocket 网关允许省略可选的子协议，并且只返回客户端请求的子协议。客户端未指定可选的 WebSocket 子协议时，OCPP 默认使用 1.6。网关会明确报告因许可证限制而拒绝的连接，并在连接数恢复至允许范围后接受重连。收到非预期的 MQTT 文本帧或 OCPP 二进制帧时，只记为调试日志。
 
 - [#19139](https://github.com/emqx/emqx/pull/19139) [#19885](https://github.com/emqx/emqx/pull/19885) [#19931](https://github.com/emqx/emqx/pull/19931) [#20250](https://github.com/emqx/emqx/pull/20250) [#20339](https://github.com/emqx/emqx/pull/20339) 集群连接使用 MQTT PING 探测远端 Broker，按配置的间隔执行 QoS 重传，并校验复制操作的类型。转发消息时会保留 MQTT 属性和发布者身份属性。插件设置的本地消息头仅保留在源集群。接收集群会在解码前检查收到的载荷大小，超过上限（约 512 MiB）时拒绝该载荷。对于压缩载荷，声明的解压后大小超过同一上限时也会拒绝。
 
@@ -154,7 +154,7 @@ EMQX 企业版 6.1.6 可并行处理短时间内发起的大量 TLS 连接，降
 
 - [#19222](https://github.com/emqx/emqx/pull/19222) [#19249](https://github.com/emqx/emqx/pull/19249) [#19363](https://github.com/emqx/emqx/pull/19363) [#19386](https://github.com/emqx/emqx/pull/19386) Pulsar、MongoDB、Redis、PostgreSQL 和 Couchbase 集成会按 `resource_opts.health_check_timeout` 设置的超时时间执行健康检查。
 
-- [#19619](https://github.com/emqx/emqx/pull/19619) [#19261](https://github.com/emqx/emqx/pull/19261) [#20060](https://github.com/emqx/emqx/pull/20060) 异步查询收到可恢复的 HTTP 响应后，HTTP 动作不再立即重试，而是交由动作缓冲区根据 `resume_interval` 和 `request_ttl` 处理。基于 HTTP 的连接器、认证器和授权器启用了 TCP 保活。高负载下，HTTP 动作和 GCP Pub/Sub 生产者遇到暂时性套接字错误时会重试。
+- [#19619](https://github.com/emqx/emqx/pull/19619) [#19261](https://github.com/emqx/emqx/pull/19261) [#20060](https://github.com/emqx/emqx/pull/20060) 异步查询收到可恢复的 HTTP 响应后，HTTP 动作不再立即重试，而是交由动作缓冲区根据 `resume_interval` 和 `request_ttl` 处理。基于 HTTP 的连接器、认证器和授权器启用了 TCP 保活。高负载下，HTTP 动作和 GCP Pub/Sub 生产者现在会将连接关闭时偶发的 `einval` 套接字错误视为可恢复错误。
 
 - [#18878](https://github.com/emqx/emqx/pull/18878) [#19976](https://github.com/emqx/emqx/pull/19976) 请求超时或套接字进程退出后，Datalayers Arrow Flight 连接器会清理尚未完成的请求。即使 Datalayers 客户端进程崩溃，也可以删除相应的动作。选择数据库失败时，错误信息会指出数据库名。
 
