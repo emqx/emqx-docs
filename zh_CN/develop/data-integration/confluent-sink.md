@@ -176,7 +176,11 @@ confluent kafka topic consume -b testtopic-in
 2. 点击页面右上角的**创建**，在连接器选择页面，选择 **Confluent 生产者**，点击下一步。
 3. 输入名称与描述，例如 `my-confluent`，名称用于 Confluent Sink 关联选择连接器，要求在集群中唯一。
 4. 配置连接到 Confluent Cloud 所需的参数：
-   - **主机列表**：填写 Confluent Cloud 集群设置页面中 **Endpoints** 部分提供的连接地址。
+   - **主机列表**：填写 Confluent Cloud 集群设置页面中 **Endpoints** 部分提供的连接地址。从 EMQX 6.1.5 开始，可以使用方括号指定 IPv6 地址，例如 `[::1]:9092`。
+   - **IP 地址族**：从 EMQX 6.1.5 开始，选择 EMQX 连接 Confluent broker 时使用的 IP 地址族：
+     - **自动**（`auto`）：默认值。对于 IP 地址，EMQX 使用该地址对应的地址族；对于主机名，EMQX 先尝试 IPv4，如果 IPv4 连接失败，再尝试 IPv6。
+     - **IPv4**（`ipv4`）：仅使用 IPv4 连接。
+     - **IPv6**（`ipv6`）：仅使用 IPv6 连接。
    - **认证**：选择 Confluent Cloud 集群所需的认证方式：
      - **基础认证**： 填写**用户名**和**密码**，分别对应之前用 Confluent Cloud CLI 创建的 API 密钥和 Secret。
      - **OAuth**：根据 Confluent Cloud 的 OAuth / OIDC 配置填写 OAuth 相关参数，包括 Token 端点、客户端 ID 和客户端密钥。OAuth 的配置方式与 Kafka 连接器相同，有关各参数的详细说明，请参见[认证方式](./data-bridge-kafka.md#认证方式)。

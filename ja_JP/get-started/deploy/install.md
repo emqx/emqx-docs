@@ -8,7 +8,7 @@
 
 | オペレーティングシステム           | サポートされているバージョン                     | x86_64/amd64 | arm64 |
 | :--------------------------------- | :---------------------------------------------- | :----------- | :---- |
-| [Ubuntu](./install-ubuntu.md)      | Ubuntu 22.04<br />Ubuntu 24.04                   | 対応         | 対応   |
+| [Ubuntu](./install-ubuntu.md)      | Ubuntu 22.04<br />Ubuntu 24.04<br />Ubuntu 26.04（EMQX 6.1.6以降） | 対応         | 対応   |
 | [Debian](./install-debian.md)      | Debian 11<br />Debian 12<br />Debian 13          | 対応         | 対応   |
 | [CentOS/RHEL](./install-rhel.md)   | Rocky Linux 8<br />Rocky Linux 9<br />Rocky Linux 10 | 対応         | 対応   |
 | [Amazon Linux](./install-rhel.md)  | Amazon Linux 2023                                | 対応         | 対応   |

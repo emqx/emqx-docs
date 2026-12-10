@@ -8,7 +8,7 @@ The table below lists the operating systems and versions that EMQX supports.
 
 | Operating system                  | Versions supported                      | x86_64/amd64 | arm64 |
 | :---------------------------------| :----------------------------------------------- | :-- | :-- |
-| [Ubuntu](./install-ubuntu.md)     | Ubuntu 22.04<br />Ubuntu 24.04 | Yes | Yes |
+| [Ubuntu](./install-ubuntu.md)     | Ubuntu 22.04<br />Ubuntu 24.04<br />Ubuntu 26.04 (EMQX 6.1.6+) | Yes | Yes |
 | [Debian](./install-debian.md)     | Debian 11<br />Debian 12<br />Debian 13 | Yes | Yes |
 | [CentOS/RHEL](./install-rhel.md)  | Rocky Linux 8<br />Rocky Linux 9<br />Rocky Linux 10 | Yes | Yes |
 | [Amazon Linux](./install-rhel.md) | Amazon Linux 2023              | Yes | Yes |

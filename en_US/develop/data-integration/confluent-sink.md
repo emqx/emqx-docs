@@ -179,7 +179,11 @@ Before adding a Confluent Sink action, you need to create a Confluent producer c
 3. Enter a name and description, such as `my-confluent`. The name is used to associate the Confluent Sink with the connector and must be unique within the cluster.
 
 4. Configure the parameters required to connect to Confluent Cloud:
-   - **Bootstrap Hosts**: Enter the endpoint information from the **Endpoints** section on the Confluent Cloud cluster settings page.
+   - **Bootstrap Hosts**: Enter the endpoint information from the **Endpoints** section on the Confluent Cloud cluster settings page. Starting from EMQX 6.1.5, you can specify an IPv6 address in brackets, for example, `[::1]:9092`.
+   - **IP Family**: Starting from EMQX 6.1.5, select the IP address family that EMQX uses to connect to Confluent brokers:
+     - **Auto** (`auto`): Default. For an IP address, EMQX uses its address family. For a hostname, EMQX tries IPv4 first, then IPv6 if the IPv4 connection fails.
+     - **IPv4** (`ipv4`): Connect over IPv4 only.
+     - **IPv6** (`ipv6`): Connect over IPv6 only.
    
    - **Authentication**: Select the authentication method required by your Confluent Cloud cluster:
      - **Basic auth**: Enter the **Username** and **Password**, which correspond to the API Key and API Secret created in Confluent Cloud.

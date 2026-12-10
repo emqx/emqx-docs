@@ -12,7 +12,7 @@
 ## EMQX Enterpriseのインストール
 
 1. ダウンロードサイトにアクセスし、[**macOS**タブ](https://www.emqx.com/en/downloads-and-install/enterprise?os=macOS)を選択します。
-2. 最新バージョン`@EE_VERSION@`を選択します。**Package Type**のドロップダウンから、macOSのバージョンとCPUアーキテクチャに応じた`zip`パッケージを選択してください。
+2. インストールするEMQXのバージョンを選択します。**Package Type**のドロップダウンから、macOSのバージョンとCPUアーキテクチャに合った`zip`パッケージを選択します。
 3. 下のリンクをクリックしてダウンロードします。ページに記載されているコマンドを使ってもダウンロード可能です。
 
 ## EMQXの起動と停止

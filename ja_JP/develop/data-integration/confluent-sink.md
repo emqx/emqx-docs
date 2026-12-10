@@ -179,7 +179,11 @@ Confluent Sinkアクションを追加する前に、EMQXとConfluent Cloud間�
 3. `my-confluent`のような名前と説明を入力します。この名前はConfluent Sinkとコネクターを関連付けるために使用され、クラスター内で一意である必要があります。
 
 4. Confluent Cloudへの接続に必要なパラメーターを設定します：
-   - **Bootstrap Hosts**：Confluent Cloudクラスター設定ページの**Endpoints**セクションからエンドポイント情報を入力します。
+   - **Bootstrap Hosts**：Confluent Cloudクラスター設定ページの**Endpoints**セクションからエンドポイント情報を入力します。EMQX 6.1.5以降はIPv6アドレスを角括弧で囲んで指定できます（例：`[::1]:9092`）。
+   - **IP Family**：EMQXがConfluentブローカーに接続する際のIPアドレスファミリーを選択します（EMQX 6.1.5以降）。
+     - **Auto** (`auto`)：デフォルト。IPアドレスの場合はそのファミリーを使用。ホスト名の場合はIPv4を優先し、失敗したらIPv6を試行。
+     - **IPv4** (`ipv4`)：IPv4のみで接続。
+     - **IPv6** (`ipv6`)：IPv6のみで接続。
    
    - **Authentication**：Confluent Cloudクラスターで必要な認証方式を選択します：
      - **Basic auth**：Confluent Cloudで作成したAPI KeyとAPI Secretに対応する**Username**と**Password**を入力します。
