@@ -73,13 +73,13 @@ If you have some customization needs, want to add more listeners, or add authent
 
 The CoAP gateway only supports UDP and DTLS type listeners, for a complete list of configurable parameters, refer to: [Gateway Configuration - Listeners](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/).
 
-## Address Changes and Session Resumption in Connection Mode
+## Address Changes and Session Resumption in Connection Mode <Badge type="tip" text="6.1.6+" />
 
-The following rules apply in connection mode starting in EMQX 6.0.5. [Create Connection](#create-connection) returns the session token. In subsequent requests, send the session token and client ID in the `token` and `clientid` query parameters, respectively.
+[Create Connection](#create-connection) returns the session token. In subsequent requests, send the session token and client ID in the `token` and `clientid` query parameters, respectively.
 
 - **UDP address changes**: When a client's source address changes, the gateway keeps sending messages to the old address. It sends to the new address only after a request from that address passes both the client ID and session token checks. The gateway accepts ACKs, Reset messages, and responses only from the current downlink address.
 - **Client ID binding**: Once a connection is bound to a client ID, the gateway rejects requests for a different ID, even if they carry a valid session token for that ID. To change client IDs, close the connection and reconnect with the new ID.
-- **Resuming a CoAP session over DTLS**: A client can use its client ID and session token to resume a CoAP session over a new DTLS session. If the original DTLS session used a client certificate, the client must present the same certificate on the new session. On resumption, the gateway keeps the original authentication result, including any ACL rules and client attributes, and takes connection details such as the peer address from the new DTLS session.
+- **Resuming a CoAP session over DTLS**: To resume a CoAP session over a new DTLS session, use the same client ID and session token. If the original DTLS session used a client certificate, present the same certificate on the new session. The gateway retains the original authentication result, including ACL rules and client attributes, and uses the new DTLS session’s connection details, such as the peer address. The client continues to receive notifications for existing Observe subscriptions with their original Observe tokens, without resending Observe requests.
 
 ## Work with CoAP Clients
 
