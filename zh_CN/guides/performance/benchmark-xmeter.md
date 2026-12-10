@@ -226,7 +226,7 @@ Grafana 的默认用户名和密码均为 `admin`，首次登录时 Grafana 会�
 
 ### 6. 在 XMeter Cloud 中创建测试
 
-注册并登录 [XMeter Cloud](https://www.emqx.com/en/products/xmeter)，在进入首页后，你将看到 **标准版** 和 **专业版** 两个版本可供选择，两个版本的具体区别可以查看 XMeter Cloud 文档中的 [产品版本](https://docs.emqx.com/zh/xmeter-cloud/latest/price/plan.html) 章节。
+注册并登录 [XMeter Cloud](https://www.emqx.com/en/products/xmeter)，在进入首页后，你将看到 **标准版** 和 **专业版** 两个版本可供选择。
 
 这里我们以 **专业版** 为例，在切换至 **专业版** 后，你将看到 **MQTT 标准场景测试** 和 **自定义场景测试** 两个测试选项。
 
