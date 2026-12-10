@@ -83,6 +83,12 @@ When creating a Kafka connector in EMQX, you can choose from several authenticat
 
   The Kerberos keytab file must be located at the same path on all EMQX nodes, and the EMQX service user must have read permissions for the file.
 
+## Configure the Kafka Producer Client ID <Badge type="tip" text="6.3.4+" />
+
+Set `kafka_client_id` on a Kafka Producer connector to specify the client ID EMQX uses when sending requests to Kafka. In HOCON, use `connectors.kafka_producer.<name>.kafka_client_id`, where `<name>` is the connector name.
+
+The client ID can be up to 32,767 bytes in UTF-8. If the field is omitted or empty, EMQX uses the connector's resource ID. Connectors can share a client ID while keeping separate connections.
+
 ## Configure Kafka Dynamic Topics
 
 Starting from EMQX v5.7.2, you can dynamically configure the Kafka topics in the Kafka Producer Sink configuration using the environment variables or variable templates. This section introduces these two use cases in dynamic topic configuration.

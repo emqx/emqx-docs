@@ -64,6 +64,8 @@ Confirm the topic has one partition and a leader. If the first command cannot re
 
 2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm the Connector is connected before continuing. For another Kafka deployment, see [authentication methods](reference.md#authentication-method).
 
+If you use EMQX 6.3.4 or later and your Kafka deployment requires a specific client ID, see [Configure the Kafka Producer Client ID](reference.md#configure-the-kafka-producer-client-id).
+
 <a id="3-create-the-rule-and-sink"></a>
 
 ## Create the Rule and Sink
