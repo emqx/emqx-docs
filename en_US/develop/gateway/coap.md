@@ -79,7 +79,7 @@ The following rules apply in connection mode starting in EMQX 6.1.6. [Create Con
 
 - **UDP address changes**: When a client's source address changes, the gateway keeps sending messages to the old address. It sends to the new address only after a request from that address passes both the client ID and session token checks. The gateway accepts ACKs, Reset messages, and responses only from the current downlink address.
 - **Client ID binding**: Once a connection is bound to a client ID, the gateway rejects requests for a different ID, even if they carry a valid session token for that ID. To change client IDs, close the connection and reconnect with the new ID.
-- **Resuming a CoAP session over DTLS**: A client can use its client ID and session token to resume a CoAP session over a new DTLS session. If the original DTLS session used a client certificate, the client must present the same certificate on the new session. On resumption, the gateway keeps the original authentication result, including any ACL rules and client attributes, and takes connection details such as the peer address from the new DTLS session.
+- **Resuming a CoAP session over DTLS**: To resume a CoAP session over a new DTLS session, use the same client ID and session token. If the original DTLS session used a client certificate, present the same certificate on the new session. The gateway retains the original authentication result, including ACL rules and client attributes, and uses the new DTLS session’s connection details, such as the peer address. The client continues to receive notifications for existing Observe subscriptions with their original Observe tokens, without resending Observe requests.
 
 ## Work with CoAP Clients
 
