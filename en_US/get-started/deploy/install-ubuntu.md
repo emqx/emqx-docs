@@ -4,7 +4,7 @@ This page guides you on installing and starting EMQX on the Ubuntu system.
 
 Supported versions:
 
-- Ubuntu 26.04 (EMQX 6.0.5 and later)
+- Ubuntu 26.04 (EMQX 6.1.6 and later)
 - Ubuntu 24.04
 - Ubuntu 22.04
 

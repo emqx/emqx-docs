@@ -20,7 +20,7 @@ EMQX 可以跨平台的在多种操作系统和硬件平台上运行，以下是
 
 | 操作系统                          | 支持版本                 | x86_64/amd64 | arm64 |
 | :-------------------------------- | :----------------------- | :----------- | :---- |
-| [Ubuntu](./install-ubuntu.md)     | Ubuntu 22.04<br />Ubuntu 24.04<br />Ubuntu 26.04（EMQX 6.0.5 及以上） | 是 | 是 |
+| [Ubuntu](./install-ubuntu.md)     | Ubuntu 22.04<br />Ubuntu 24.04<br />Ubuntu 26.04（EMQX 6.1.6 及以上） | 是 | 是 |
 | [Debian](./install-debian.md)     | Debian 11<br />Debian 12<br />Debian 13          | 是 | 是 |
 | [CentOS/RHEL](./install-rhel.md)  | Rocky Linux 8<br />Rocky Linux 9<br />Rocky Linux 10 | 是 | 是 |
 | [Amazon Linux](./install-rhel.md) | Amazon Linux 2023        | 是 | 是 |
