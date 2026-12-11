@@ -8,6 +8,12 @@ SCRAM is a more complicated mechanism than password verification. It requires ex
 SCRAM authenticator only supports MQTT 5.0 connection.
 :::
 
+::: warning CONNECT Username Requirement
+Starting with EMQX 6.1.6, the client must send a non-empty `Username` in the MQTT `CONNECT` packet that exactly matches the decoded username in the SCRAM exchange. Configure your clients to meet this requirement before upgrading. During re-authentication, the authenticated identity must still match the `Username` in the original `CONNECT` packet.
+
+If the `Username` is missing, empty, or different from the authenticated identity, EMQX returns `Not authorized` (`0x87`) in a `CONNACK` packet during initial connection or in a `DISCONNECT` packet during re-authentication. To diagnose the failure, check the `authentication_failure` log for `enhanced_auth_username_mismatch` and the authentication method.
+:::
+
 ## Configure with Dashboard
 
 1. On the [EMQX Dashboard](http://127.0.0.1:18083/#/authentication), click **Access Control** -> **Authentication** on the left navigation menu.
@@ -38,5 +44,14 @@ where,
 
 ## Authentication Flow
 
-![scram_workflow](./assets/scram_workflow.png)
+The following diagram shows the MQTT packet exchange for successful SCRAM-SHA-256 authentication.
 
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as EMQX
+    C->>S: CONNECT (Username=SCRAM username, Authentication Method=SCRAM-SHA-256, Authentication Data=client-first-data)
+    S-->>C: AUTH (rc=0x18, Authentication Method=SCRAM-SHA-256, Authentication Data=server-first-data)
+    C->>S: AUTH (rc=0x18, Authentication Method=SCRAM-SHA-256, Authentication Data=client-final-data)
+    S-->>C: CONNACK (rc=0, Authentication Method=SCRAM-SHA-256, Authentication Data=server-final-data)
+```

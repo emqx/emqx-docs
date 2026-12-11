@@ -1,6 +1,6 @@
 # REST API-Based MQTT 5.0 SCRAM Authentication
 
-EMQX supports MQTT 5.0 enhanced authentication using REST API, implementing the [Salted Challenge Response Authentication Mechanism (SCRAM)](https://en.wikipedia.org/wiki/Salted_Challenge_Response_Authentication_Mechanism). The SCRAM authenticator utilizes an external web resource to retrieve the necessary authentication data in this implementation. When enabled, and a client initiates a connection request with SCRAM, EMQX uses the provided username to construct an HTTP request to the external service, obtaining the authentication data required for the authentication process.
+EMQX supports MQTT 5.0 enhanced authentication using REST API, implementing the [Salted Challenge Response Authentication Mechanism (SCRAM)](https://en.wikipedia.org/wiki/Salted_Challenge_Response_Authentication_Mechanism). The authenticator retrieves client authentication data from an external HTTP service.
 
 While SCRAM is inherently a lightweight and simple authentication mechanism, this implementation enhances its functionality by integrating with an external REST API. This allows EMQX to securely and efficiently retrieve authentication data from various external systems, supporting more complex authentication scenarios.
 
@@ -12,9 +12,15 @@ While SCRAM is inherently a lightweight and simple authentication mechanism, thi
 
 :::
 
+::: warning CONNECT Username Requirement
+Starting with EMQX 6.1.6, the client must send a non-empty `Username` in the MQTT `CONNECT` packet that exactly matches the decoded username in the SCRAM exchange. Configure your clients to meet this requirement before upgrading. During re-authentication, the authenticated identity must still match the `Username` in the original `CONNECT` packet.
+
+If the `Username` is missing, empty, or different from the authenticated identity, EMQX returns `Not authorized` (`0x87`) in a `CONNACK` packet during initial connection or in a `DISCONNECT` packet during re-authentication. To diagnose the failure, check the `authentication_failure` log for `enhanced_auth_username_mismatch` and the authentication method.
+:::
+
 ## HTTP Request and Response
 
-The authentication process is similar to an HTTP API call. EMQX acts as the client, constructing and sending an HTTP request to an external HTTP service. The service responds with the required authentication data corresponding to the `username`.
+EMQX sends an HTTP request to the external service. If the request template uses `${username}`, EMQX substitutes the decoded SCRAM username. The service returns the authentication data for that user.
 
 ### Response Format Requirements
 
