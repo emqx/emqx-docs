@@ -106,11 +106,19 @@ EMQX Enterprise 6.2.4 handles bursts of TLS connections in parallel, reduces idl
 
 - [#18470](https://github.com/emqx/emqx/pull/18470) [#18585](https://github.com/emqx/emqx/pull/18585) QoS 2 publishes retransmitted after reconnect are delivered when the broker missed the original packet. After the broker’s PUBREL wait expires, a retransmission starts a new exchange and can deliver a duplicate. Taking over a client ID now ends a session with zero expiry or Clean Session enabled, so the new connection does not inherit its subscriptions or queue.
 
-- [#18523](https://github.com/emqx/emqx/pull/18523) [#18527](https://github.com/emqx/emqx/pull/18527) [#18959](https://github.com/emqx/emqx/pull/18959) During shutdown, MQTT listeners stop accepting traffic before applications stop. Topic index tables survive an owner restart, reducing repeated errors during rule, transformation and schema validation lookups. Listeners close connections immediately if the first packet is not CONNECT.
+- [#18523](https://github.com/emqx/emqx/pull/18523) During shutdown, MQTT listeners stop accepting traffic before applications stop.
+
+- [#18527](https://github.com/emqx/emqx/pull/18527) Topic index tables survive an owner restart, reducing repeated errors during rule, transformation and schema validation lookups.
+
+- [#18959](https://github.com/emqx/emqx/pull/18959) MQTT listeners close connections immediately if the first packet is not CONNECT.
 
 - [#19144](https://github.com/emqx/emqx/pull/19144) [#18862](https://github.com/emqx/emqx/pull/18862) Client registry cleanup continues if a client disconnects during the scan. The route scan and reconciliation tools reject unknown options and invalid throttling values.
 
-- [#18438](https://github.com/emqx/emqx/pull/18438) [#19174](https://github.com/emqx/emqx/pull/19174) [#20103](https://github.com/emqx/emqx/pull/20103) [#20170](https://github.com/emqx/emqx/pull/20170) [#20210](https://github.com/emqx/emqx/pull/20210) MQTT packet size checks now include the fixed header and deliver outgoing packets whose size equals the client’s maximum. With `parse_unit = frame`, TCP and TLS listeners enforce `mqtt.max_connect_packet_size` before buffering the CONNECT body. On an established connection, EMQX reports an incoming MQTT packet that exceeds `mqtt.max_packet_size` as a `frame_too_large` error. The streaming parser rejects Remaining Length fields longer than four bytes.
+- [#18438](https://github.com/emqx/emqx/pull/18438) EMQX now delivers outgoing MQTT packets whose size equals the client’s maximum.
+
+- [#19174](https://github.com/emqx/emqx/pull/19174) [#20210](https://github.com/emqx/emqx/pull/20210) [#20103](https://github.com/emqx/emqx/pull/20103) MQTT packet size checks for incoming packets now include the fixed header. With `parse_unit = frame`, TCP and TLS listeners enforce `mqtt.max_connect_packet_size` before buffering the CONNECT body. On an established connection, EMQX reports an incoming MQTT packet that exceeds `mqtt.max_packet_size` as a `frame_too_large` error.
+
+- [#20170](https://github.com/emqx/emqx/pull/20170) The streaming parser rejects Remaining Length fields longer than four bytes.
 
 - [#19812](https://github.com/emqx/emqx/pull/19812) [#20229](https://github.com/emqx/emqx/pull/20229) Discarding a message above a subscriber’s Maximum Packet Size now allows later QoS 1 and QoS 2 deliveries to proceed. If an MQTT 3.1 or 3.1.1 client with a persistent session sends an oversized packet, EMQX closes the connection and preserves the session, including subscriptions and pending messages.
 
@@ -170,7 +178,13 @@ EMQX Enterprise 6.2.4 handles bursts of TLS connections in parallel, reduces idl
 
 - [#19999](https://github.com/emqx/emqx/pull/19999) [#20126](https://github.com/emqx/emqx/pull/20126) [#20093](https://github.com/emqx/emqx/pull/20093) TLS listeners release post-handshake memory on OTP 28 when `ssl_options.gc_after_handshake` is enabled. Closing a TLS connection with a busy sender now completes promptly. Closing a connection that a listener has already refused no longer logs a spurious acceptor warning.
 
-- [#19632](https://github.com/emqx/emqx/pull/19632) [#19674](https://github.com/emqx/emqx/pull/19674) [#19679](https://github.com/emqx/emqx/pull/19679) [#19641](https://github.com/emqx/emqx/pull/19641) WSS listeners now honor `ssl_options.handshake_timeout`. The CLI reports updated WS and WSS connection limits after a runtime change. MQTT over WebSocket preserves packet order when a WebSocket message ends with a partial MQTT packet.
+- [#19632](https://github.com/emqx/emqx/pull/19632) Updated Ranch to 2.2.0-emqx-4 to improve WSS connection handling before the TLS handshake completes.
+
+- [#19674](https://github.com/emqx/emqx/pull/19674) WSS listeners now honor `ssl_options.handshake_timeout`.
+
+- [#19679](https://github.com/emqx/emqx/pull/19679) The CLI reports updated WS and WSS connection limits after a runtime change.
+
+- [#19641](https://github.com/emqx/emqx/pull/19641) MQTT over WebSocket preserves packet order when a WebSocket message ends with a partial MQTT packet.
 
 - [#20259](https://github.com/emqx/emqx/pull/20259) CoAP retains the current UDP downlink address until it validates the client ID and token for the new address. A DTLS session that resumes a client retains its authorization attributes and must present the same client certificate if one was used initially. MQTT-SN sleeping clients now retain their ACL when waking from a new address.
 
@@ -216,7 +230,9 @@ EMQX Enterprise 6.2.4 handles bursts of TLS connections in parallel, reduces idl
 
 - [#19287](https://github.com/emqx/emqx/pull/19287) [#19490](https://github.com/emqx/emqx/pull/19490) [#19707](https://github.com/emqx/emqx/pull/19707) GreptimeDB writes valid points in a batch even if another point fails validation. Corrected string interpolation and integer suffix handling in write templates. For a typed tag, specify the literal `i` or `u` suffix after a single placeholder. If an existing tag column has the wrong type, write to a new measurement so GreptimeDB creates it with the intended type.
 
-- [#19690](https://github.com/emqx/emqx/pull/19690) [#18892](https://github.com/emqx/emqx/pull/18892) EMQX Tables now adds missing columns to an existing table and stores their values. An unresponsive Tables backend no longer stalls file and log operations on the node.
+- [#18892](https://github.com/emqx/emqx/pull/18892) [#19690](https://github.com/emqx/emqx/pull/19690) EMQX Tables now adds missing columns to an existing table and stores their values.
+
+- [#19690](https://github.com/emqx/emqx/pull/19690) An unresponsive EMQX Tables backend no longer stalls file and log operations on the node.
 
 - [#19364](https://github.com/emqx/emqx/pull/19364) [#19870](https://github.com/emqx/emqx/pull/19870) [#18449](https://github.com/emqx/emqx/pull/18449) Fixed PostgreSQL actions leaving a transaction open after a table health check and losing buffered messages during an outage when prepared statements are disabled. The action also retries writes that fail because a socket closes.
 
@@ -228,7 +244,11 @@ EMQX Enterprise 6.2.4 handles bursts of TLS connections in parallel, reduces idl
 
 - [#19910](https://github.com/emqx/emqx/pull/19910) [#19995](https://github.com/emqx/emqx/pull/19995) RabbitMQ uses the configured heartbeat interval and resubscribes a source after the server cancels its subscription.
 
-- [#19647](https://github.com/emqx/emqx/pull/19647) [#19664](https://github.com/emqx/emqx/pull/19664) [#19777](https://github.com/emqx/emqx/pull/19777) [#19670](https://github.com/emqx/emqx/pull/19670) S3 Direct Upload sends configured custom HTTP headers. Removing and recreating a RocketMQ action clears its previous producer options. Tablestore actions sharing a connector can each continue writing when another action is added.
+- [#19647](https://github.com/emqx/emqx/pull/19647) S3 Direct Upload sends configured custom HTTP headers.
+
+- [#19664](https://github.com/emqx/emqx/pull/19664) [#19777](https://github.com/emqx/emqx/pull/19777) Removing a RocketMQ action clears its producer options and cached producer state, so a recreated action does not reuse them.
+
+- [#19670](https://github.com/emqx/emqx/pull/19670) Tablestore actions sharing a connector can each continue writing when another action is added.
 
 - [#19888](https://github.com/emqx/emqx/pull/19888) [#20003](https://github.com/emqx/emqx/pull/20003) [#20096](https://github.com/emqx/emqx/pull/20096) Connector channels stop retrying registration after they succeed. Restarting data integrations cleans up sources, actions and connector connections. Kafka and Pulsar producer actions now invoke fallback actions in asynchronous query mode.
 

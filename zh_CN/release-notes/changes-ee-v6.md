@@ -106,11 +106,19 @@ EMQX 企业版 6.2.4 支持并行处理短时间内集中到达的 TLS 连接，
 
 - [#18470](https://github.com/emqx/emqx/pull/18470) [#18585](https://github.com/emqx/emqx/pull/18585) 如果 Broker 未收到原始 QoS 2 PUBLISH 报文，客户端重连后重传该报文，消息可以正常投递。如果 Broker 等待 PUBREL 超时，重传将开启一轮新的交互，消息可能重复投递。接管客户端 ID 时，原会话的过期间隔为零或已启用 Clean Session 的，EMQX 会结束原会话，新连接不会继承该会话的订阅或队列。
 
-- [#18523](https://github.com/emqx/emqx/pull/18523) [#18527](https://github.com/emqx/emqx/pull/18527) [#18959](https://github.com/emqx/emqx/pull/18959) EMQX 关闭时，MQTT 监听器会在应用停止前停止接收流量。主题索引表会在所属进程重启后保留，减少规则、消息转换和 Schema 验证查找时反复出现的错误。如果收到的第一个报文不是 CONNECT，监听器会立即关闭连接。
+- [#18523](https://github.com/emqx/emqx/pull/18523) EMQX 关闭时，MQTT 监听器会在应用停止前停止接收流量。
+
+- [#18527](https://github.com/emqx/emqx/pull/18527) 主题索引表在所属进程重启后仍会保留，减少规则、消息转换和 Schema 验证查找时反复出现的错误。
+
+- [#18959](https://github.com/emqx/emqx/pull/18959) 如果收到的第一个报文不是 CONNECT，MQTT 监听器会立即关闭连接。
 
 - [#19144](https://github.com/emqx/emqx/pull/19144) [#18862](https://github.com/emqx/emqx/pull/18862) 扫描客户端注册表时，即使有客户端断开连接，清理也能继续。路由扫描和对账工具现在会拒绝未知选项和无效的限流值。
 
-- [#18438](https://github.com/emqx/emqx/pull/18438) [#19174](https://github.com/emqx/emqx/pull/19174) [#20103](https://github.com/emqx/emqx/pull/20103) [#20170](https://github.com/emqx/emqx/pull/20170) [#20210](https://github.com/emqx/emqx/pull/20210) MQTT 报文大小校验现在包含固定报头，出站报文大小恰好等于客户端上限时也可正常投递。设置 `parse_unit = frame` 后，TCP 和 TLS 监听器会在缓存 CONNECT 报文体之前检查 `mqtt.max_connect_packet_size`。在已建立的连接上，如果收到的 MQTT 报文超过 `mqtt.max_packet_size`，EMQX 会报告 `frame_too_large` 错误。流式解析器会拒绝长度超过 4 字节的 Remaining Length 字段。
+- [#18438](https://github.com/emqx/emqx/pull/18438) 出站 MQTT 报文大小恰好等于客户端上限时，现在也可正常投递。
+
+- [#19174](https://github.com/emqx/emqx/pull/19174) [#20210](https://github.com/emqx/emqx/pull/20210) [#20103](https://github.com/emqx/emqx/pull/20103) 入站 MQTT 报文大小校验现在包含固定报头。设置 `parse_unit = frame` 后，TCP 和 TLS 监听器会在缓存 CONNECT 报文体之前检查 `mqtt.max_connect_packet_size`。在已建立的连接上，如果收到的 MQTT 报文超过 `mqtt.max_packet_size`，EMQX 会报告 `frame_too_large` 错误。
+
+- [#20170](https://github.com/emqx/emqx/pull/20170) 流式解析器会拒绝长度超过 4 字节的 Remaining Length 字段。
 
 - [#19812](https://github.com/emqx/emqx/pull/19812) [#20229](https://github.com/emqx/emqx/pull/20229) 丢弃超出订阅者报文大小上限的消息后，后续 QoS 1 和 QoS 2 消息可以继续投递。如果使用持久会话的 MQTT 3.1 或 3.1.1 客户端发送了超限报文，EMQX 会关闭连接，并保留会话及其中的订阅和待投递消息。
 
@@ -170,7 +178,13 @@ EMQX 企业版 6.2.4 支持并行处理短时间内集中到达的 TLS 连接，
 
 - [#19999](https://github.com/emqx/emqx/pull/19999) [#20126](https://github.com/emqx/emqx/pull/20126) [#20093](https://github.com/emqx/emqx/pull/20093) 在 OTP 28 上启用 `ssl_options.gc_after_handshake` 后，TLS 监听器会释放握手占用的内存。即使发送进程正忙，TLS 连接也能及时关闭。关闭监听器已拒绝的连接时，不再产生多余的连接接收进程告警。
 
-- [#19632](https://github.com/emqx/emqx/pull/19632) [#19674](https://github.com/emqx/emqx/pull/19674) [#19679](https://github.com/emqx/emqx/pull/19679) [#19641](https://github.com/emqx/emqx/pull/19641) WSS 监听器现在遵循 `ssl_options.handshake_timeout` 设置。运行时修改 WS 或 WSS 连接限制后，CLI 会显示更新后的值。通过 WebSocket 传输 MQTT 时，即使一条 WebSocket 消息末尾只包含部分 MQTT 报文，也能保持 MQTT 报文顺序。
+- [#19632](https://github.com/emqx/emqx/pull/19632) 将 Ranch 更新至 2.2.0-emqx-4，改进 WSS 在 TLS 握手完成前的连接处理。
+
+- [#19674](https://github.com/emqx/emqx/pull/19674) WSS 监听器现在遵循 `ssl_options.handshake_timeout` 设置。
+
+- [#19679](https://github.com/emqx/emqx/pull/19679) 运行时修改 WS 或 WSS 连接限制后，CLI 会显示更新后的值。
+
+- [#19641](https://github.com/emqx/emqx/pull/19641) 通过 WebSocket 传输 MQTT 时，即使一条 WebSocket 消息末尾只包含部分 MQTT 报文，也能保持 MQTT 报文顺序。
 
 - [#20259](https://github.com/emqx/emqx/pull/20259) CoAP 会保留当前的 UDP 下行地址，直到验证新地址对应的客户端 ID 和令牌。通过新的 DTLS 会话恢复客户端时，会保留原授权属性。如果初次连接使用了客户端证书，恢复时必须出示同一证书。MQTT-SN 休眠客户端从新地址唤醒时也会保留其 ACL。
 
@@ -216,7 +230,9 @@ EMQX 企业版 6.2.4 支持并行处理短时间内集中到达的 TLS 连接，
 
 - [#19287](https://github.com/emqx/emqx/pull/19287) [#19490](https://github.com/emqx/emqx/pull/19490) [#19707](https://github.com/emqx/emqx/pull/19707) GreptimeDB 批量写入时，即使有数据点未通过校验，仍会写入同批次中有效的数据点。修复了写入模板中的字符串插值和整数后缀处理。为标签指定类型时，请在单个占位符后直接加上 `i` 或 `u` 后缀。如果现有标签列的类型有误，请写入新的测量表，让 GreptimeDB 按预期类型建列。
 
-- [#19690](https://github.com/emqx/emqx/pull/19690) [#18892](https://github.com/emqx/emqx/pull/18892) EMQX Tables 现在会在已有表中补建缺失的列并写入对应值。Tables 后端无响应时，也不会再阻塞节点上的文件和日志操作。
+- [#18892](https://github.com/emqx/emqx/pull/18892) [#19690](https://github.com/emqx/emqx/pull/19690) EMQX Tables 现在会在已有表中补建缺失的列并写入对应值。
+
+- [#19690](https://github.com/emqx/emqx/pull/19690) EMQX Tables 后端无响应时，不再阻塞节点上的文件和日志操作。
 
 - [#19364](https://github.com/emqx/emqx/pull/19364) [#19870](https://github.com/emqx/emqx/pull/19870) [#18449](https://github.com/emqx/emqx/pull/18449) 修复了 PostgreSQL 动作在表健康检查后未关闭事务的问题，以及禁用预处理语句时在服务中断期间丢失缓冲消息的问题。如果写入因套接字关闭而失败，动作也会重试。
 
@@ -228,7 +244,11 @@ EMQX 企业版 6.2.4 支持并行处理短时间内集中到达的 TLS 连接，
 
 - [#19910](https://github.com/emqx/emqx/pull/19910) [#19995](https://github.com/emqx/emqx/pull/19995) RabbitMQ 现在使用配置的心跳间隔。服务端取消订阅后，数据源会重新订阅。
 
-- [#19647](https://github.com/emqx/emqx/pull/19647) [#19664](https://github.com/emqx/emqx/pull/19664) [#19777](https://github.com/emqx/emqx/pull/19777) [#19670](https://github.com/emqx/emqx/pull/19670) S3 直接上传会发送配置的自定义 HTTP 请求头。删除并重建 RocketMQ 动作后，原有生产者选项会被清除。多个 Tablestore 动作共用连接器时，新增动作不会中断其他动作的写入。
+- [#19647](https://github.com/emqx/emqx/pull/19647) S3 直接上传会发送配置的自定义 HTTP 请求头。
+
+- [#19664](https://github.com/emqx/emqx/pull/19664) [#19777](https://github.com/emqx/emqx/pull/19777) 删除 RocketMQ 动作时会清除生产者选项和缓存的生产者状态，重建动作后不会沿用旧值。
+
+- [#19670](https://github.com/emqx/emqx/pull/19670) 多个 Tablestore 动作共用连接器时，新增动作不会中断其他动作的写入。
 
 - [#19888](https://github.com/emqx/emqx/pull/19888) [#20003](https://github.com/emqx/emqx/pull/20003) [#20096](https://github.com/emqx/emqx/pull/20096) 连接器通道注册成功后会停止重试。重启数据集成时，会清理数据源、动作和连接器连接。Kafka 和 Pulsar 生产者动作现在可在异步查询模式下调用备选动作。
 
