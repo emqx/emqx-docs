@@ -2092,14 +2092,14 @@
             },
             {
               "default": "\"1MB\"",
-              "doc": "Maximum size of a CONNECT packet. Maximum: 256 MB.\nEMQX closes the connection when a CONNECT packet is larger than this.\nThis limit applies in addition to `max_packet_size`, and the smaller of the two applies to CONNECT.<br/>表示字节数量的字符串，例如：<code>10B</code>、<code>640kb</code>、<code>4MB</code>、<code>1GB</code>。单位采用二进制标准，即 1MB 等于 1024KB。单位不区分大小写，例如 1kb 等于 1KB。",
+              "doc": "CONNECT 报文的最大长度。最大值：256 MB。\n当 CONNECT 报文超过此长度时，EMQX 会关闭连接。\n此限制在 `max_packet_size` 之外额外生效，两者中较小的值适用于 CONNECT 报文。<br/>表示字节数量的字符串，例如：<code>10B</code>、<code>640kb</code>、<code>4MB</code>、<code>1GB</code>。单位采用二进制标准，即 1MB 等于 1024KB。单位不区分大小写，例如 1kb 等于 1KB。",
               "hash": "V-mqtt-S-mqtt-max_connect_packet_size",
               "text": "max_connect_packet_size",
               "type": "Bytesize"
             },
             {
               "default": "100",
-              "doc": "Maximum number of 'User-Property' pairs accepted in a CONNECT packet.\nThe limit applies separately to the CONNECT properties and to the will properties.\nEMQX closes the connection when a CONNECT carries more pairs than this.\nSet to `infinity` to accept any number.",
+              "doc": "CONNECT 报文中允许的用户属性键值对的最大数量。\n该限制分别作用于 CONNECT 属性和遗嘱属性。\n当 CONNECT 报文携带的键值对数量超过此值时，EMQX 会关闭连接。\n设置为 `infinity` 表示不限制数量。",
               "hash": "V-mqtt-S-mqtt-max_connect_user_properties",
               "text": "max_connect_user_properties",
               "type": "OneOf(String(\"infinity\"),Integer(0..+inf))"
@@ -2232,7 +2232,7 @@
             },
             {
               "default": "disabled",
-              "doc": "使用对端证书中的 CN、DN 字段或整个证书内容来作为用户名；仅适用于 TLS 连接。\n目前支持：\n- <code>cn</code>: 取证书的 CN 字段\n- <code>dn</code>: 取证书的 DN 字段\n- <code>crt</code>: 取 <code>DER</code> 或 <code>PEM</code> 的证书内容\n- <code>pem</code>: 将 <code>DER</code> 证书转换为 <code>PEM</code> 格式作为用户名\n- <code>md5</code>: 取 <code>DER</code> 或 <code>PEM</code> 证书内容的 MD5 值",
+              "doc": "使用对端证书中的 CN、DN 字段或整个证书内容来作为用户名；仅适用于 TLS 连接。\n如果用户名来自此设置，客户端在认证和重新认证时使用的 SCRAM 用户名或 Kerberos 规范用户名必须与其一致。\n例如，若设置为 <code>cn</code>，且证书的 CN 为 <code>alice</code>，则须以 <code>alice</code> 的身份认证。MQTT CONNECT 报文中的用户名可以省略，也可以使用其他值。\n目前支持：\n- <code>cn</code>: 取证书的 CN 字段\n- <code>dn</code>: 取证书的 DN 字段\n- <code>crt</code>: 取 <code>DER</code> 或 <code>PEM</code> 的证书内容\n- <code>pem</code>: 将 <code>DER</code> 证书转换为 <code>PEM</code> 格式作为用户名\n- <code>md5</code>: 取 <code>DER</code> 或 <code>PEM</code> 证书内容的 MD5 值",
               "hash": "V-mqtt-S-mqtt-peer_cert_as_username",
               "text": "peer_cert_as_username",
               "type": "Enum(disabled,cn,dn,crt,pem,md5)"
@@ -2288,7 +2288,7 @@
             },
             {
               "default": "\"2h\"",
-              "doc": "指定会话将在连接断开后多久过期，仅适用于非 MQTT 5.0 的连接。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
+              "doc": "指定客户端断开连接后，EMQX 保留会话的时长。\n适用于以 `Clean Session = false` 连接的 MQTT 3.1 和 3.1.1 客户端。\nMQTT 5.0 客户端通过 CONNECT 报文的 `Session-Expiry-Interval` 属性自行设置该值。\n\n使用默认的内存会话存储时，断开的会话会在整个时长内驻留在内存中。请为此预留内存，或使用将会话状态存储到磁盘的持久会话。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
               "hash": "V-mqtt-S-mqtt-session_expiry_interval",
               "text": "session_expiry_interval",
               "type": "Duration"
@@ -12350,14 +12350,14 @@
             },
             {
               "default": "[]",
-              "doc": "Plugins that this node runs independently of the cluster plugin config.\nSet a comma-separated string, for example `\"my_plugin-1.0.0,other_plugin-2.1.0\"`, or an array of name-vsn strings.\nThe list order is the start order. Pinned plugins start before the plugins in `plugins.states`.\n\nA pinned plugin:\n- Runs from the directory `<plugins.install_dir>/<name-vsn>`, which must already hold the extracted package, for example in the container image. Nothing is extracted from a package file, and nothing is copied from or to other nodes.\n- Is always enabled, and needs no `plugins.states` entry and no `plugins allow` grant.\n- Takes its config from the default `config.hocon` in the package. When `etc/plugins/<name>.hocon` exists, its values override the default. A config saved through the API or the Dashboard is stored in `data/plugins/<name>/config.hocon`, and from then on that file is the whole config. The config is never copied from other nodes.\n- Ignores any `plugins.states` entry with the same plugin name, in any version.\n\nOnly the CLI can stop and start a pinned plugin, and only on its own node.\nA stop lasts until the node starts all its plugins again, at boot or after a cluster join.\nTo remove a plugin from this node, edit this setting and restart the node.\nWhen a pinned plugin directory is missing or the plugin fails to start, the node logs an error, raises an alarm, and keeps running.\n\nNodes of one cluster can run different versions of the same plugin this way.\nThe plugin must then be compatible across these versions, for example in shared database tables, in RPC between its instances, and in its config.",
+              "doc": "本节点独立于集群插件配置运行的插件。\n可设置为以逗号分隔的字符串，例如 `\"my_plugin-1.0.0,other_plugin-2.1.0\"`，也可设置为 name-vsn 字符串数组。\n列表顺序即启动顺序。固定插件先于 `plugins.states` 中的插件启动。\n\n固定插件：\n- 从目录 `<plugins.install_dir>/<name-vsn>` 运行，该目录必须已包含解压后的插件内容，例如包含在容器镜像中。EMQX 不会从插件包中解压任何内容，也不会在本节点与其他节点之间复制任何内容。\n- 始终处于启用状态，无需 `plugins.states` 条目，也无需 `plugins allow` 授权。\n- 使用插件包中默认的 `config.hocon` 作为配置。当 `etc/plugins/<name>.hocon` 存在时，其中的值会覆盖默认配置。通过 API 或 Dashboard 保存的配置存储在 `data/plugins/<name>/config.hocon`，此后该文件即为完整配置。配置不会从其他节点复制。\n- 忽略 `plugins.states` 中同名插件的任何条目，无论版本。\n\n只有 CLI 可以停止和启动固定插件，且仅能在其所在节点上操作。\n停止状态会持续到该节点再次启动其所有插件为止，即节点启动时或加入集群后。\n如需将某个插件从本节点的固定插件列表中移除，请修改此配置并重启节点。\n当固定插件的目录缺失或插件启动失败时，节点会记录错误日志、触发告警，并继续运行。\n\n通过这种方式，同一集群中的各节点可以运行同一插件的不同版本。\n各版本的插件必须彼此兼容，例如在共享数据库表、插件实例之间的 RPC 调用以及插件配置方面。",
               "hash": "V-node-S-node-pinned_plugins",
               "text": "pinned_plugins",
               "type": "Array(String)"
             },
             {
               "default": "\"15m\"",
-              "doc": "全局垃圾回收的周期性执行间隔。设置为 <code>disabled</code> 可禁用此功能。<br/>仅当 EMQX 的内存使用持续增长且明显超过正常水平，并且手动触发垃圾回收确实能释放大量内存时，才建议使用此功能作为临时解决方案。",
+              "doc": "全局垃圾回收的周期性执行间隔。设置为 <code>disabled</code> 可禁用此功能。<br/>\n每一轮会遍历所有进程，并对其中处于等待状态的进程强制执行一次垃圾回收。该轮操作被分散到间隔的前一半时间内执行，因此其开销只占节点 CPU 时间的一小部分，而不会形成尖峰。",
               "hash": "V-node-S-node-global_gc_interval",
               "text": "global_gc_interval",
               "type": "OneOf(String(\"disabled\"),Duration)"
@@ -13116,7 +13116,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-cluster-S-cluster-links-S-link-resource_opts-S-creation_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -13994,22 +13994,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_raft_messages-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_raft_messages-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_raft_messages-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -14170,22 +14170,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_local_messages-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_local_messages-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_local_messages-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -14376,22 +14376,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -14522,22 +14522,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_local-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -14698,22 +14698,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -14844,22 +14844,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_local-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -15020,22 +15020,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -15166,22 +15166,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_local-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -15342,22 +15342,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -15488,22 +15488,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_local-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -15664,22 +15664,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -15810,22 +15810,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_local-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -15986,22 +15986,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-streams_messages-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-streams_messages-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-streams_messages-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -16132,22 +16132,22 @@
                               "type": "Integer(1..+inf)"
                             },
                             {
-                              "doc": "Overload protection settings for the transaction manager.",
+                              "doc": "事务管理器的过载保护设置。",
                               "hash": "V-durable_storage-S-durable_storage-streams_messages-S-builtin_local-transaction-S-optimistic_transaction-overload_protection",
                               "refs": [
                                 {
-                                  "doc": "Overload protection settings for the transaction manager.",
+                                  "doc": "事务管理器的过载保护设置。",
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "Maximum message queue length of the optimistic transaction leader process used by built-in durable storage backends.\nWhen this limit is reached, the leader starts aborting the oldest pending transactions and returns a recoverable error, so clients can retry later.",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-streams_messages-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
                                     },
                                     {
                                       "default": "10000",
-                                      "doc": "Maximum number of operations allowed in a transaction.",
+                                      "doc": "单个事务中允许的最大操作数量。",
                                       "hash": "V-durable_storage-S-durable_storage-streams_messages-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_ops",
                                       "text": "max_ops",
                                       "type": "Integer(1..+inf)"
@@ -18082,7 +18082,7 @@
                             },
                             {
                               "default": "auto",
-                              "doc": "The IP address family used to connect to Kafka brokers.\n- <code>auto</code>: Connect to an IP address with its own family. For a hostname, try IPv4 first, then IPv6 if IPv4 fails.\n- <code>ipv4</code>: Connect over IPv4 only.\n- <code>ipv6</code>: Connect over IPv6 only. Use this when the brokers are reachable only over IPv6.",
+                              "doc": "连接 Kafka broker 时使用的 IP 地址族。\n- <code>auto</code>：按 IP 地址自身的地址族连接。对于主机名，先尝试 IPv4，IPv4 失败后再尝试 IPv6。\n- <code>ipv4</code>：仅通过 IPv4 连接。\n- <code>ipv6</code>：仅通过 IPv6 连接。当 broker 只能通过 IPv6 访问时使用此选项。",
                               "hash": "V-connectors-S-connectors-confluent_producer-S-config_connector-socket_opts-S-socket_opts-ip_family",
                               "text": "ip_family",
                               "type": "Enum(auto,ipv4,ipv6)"
@@ -20252,7 +20252,7 @@
                             },
                             {
                               "default": "auto",
-                              "doc": "The IP address family used to connect to Kafka brokers.\n- <code>auto</code>: Connect to an IP address with its own family. For a hostname, try IPv4 first, then IPv6 if IPv4 fails.\n- <code>ipv4</code>: Connect over IPv4 only.\n- <code>ipv6</code>: Connect over IPv6 only. Use this when the brokers are reachable only over IPv6.",
+                              "doc": "连接 Kafka broker 时使用的 IP 地址族。\n- <code>auto</code>：按 IP 地址自身的地址族连接。对于主机名，先尝试 IPv4，IPv4 失败后再尝试 IPv6。\n- <code>ipv4</code>：仅通过 IPv4 连接。\n- <code>ipv6</code>：仅通过 IPv6 连接。当 broker 只能通过 IPv6 访问时使用此选项。",
                               "hash": "V-connectors-S-connectors-kafka_consumer-S-config_connector-socket_opts-S-socket_opts-ip_family",
                               "text": "ip_family",
                               "type": "Enum(auto,ipv4,ipv6)"
@@ -22355,7 +22355,7 @@
                             },
                             {
                               "default": "auto",
-                              "doc": "The IP address family used to connect to Kafka brokers.\n- <code>auto</code>: Connect to an IP address with its own family. For a hostname, try IPv4 first, then IPv6 if IPv4 fails.\n- <code>ipv4</code>: Connect over IPv4 only.\n- <code>ipv6</code>: Connect over IPv6 only. Use this when the brokers are reachable only over IPv6.",
+                              "doc": "连接 Kafka broker 时使用的 IP 地址族。\n- <code>auto</code>：按 IP 地址自身的地址族连接。对于主机名，先尝试 IPv4，IPv4 失败后再尝试 IPv6。\n- <code>ipv4</code>：仅通过 IPv4 连接。\n- <code>ipv6</code>：仅通过 IPv6 连接。当 broker 只能通过 IPv6 访问时使用此选项。",
                               "hash": "V-connectors-S-connectors-kafka_producer-S-config_connector-socket_opts-S-socket_opts-ip_family",
                               "text": "ip_family",
                               "type": "Enum(auto,ipv4,ipv6)"
@@ -25515,7 +25515,7 @@
                       "aliases": [
                         "namespace"
                       ],
-                      "doc": "The namespace field MUST be set if you are using the RocketMQ service in\naliyun cloud and also the namespace is enabled,\nor if you have configured a namespace in your RocketMQ server.\nFor RocketMQ in aliyun cloud, the namespace is the instance ID.",
+                      "doc": "如果你正在使用阿里云的 RocketMQ 服务并且启用了命名空间，或者您在自己的 RocketMQ 服务器中配置了命名空间，则必须配置命名空间字段。对于阿里云中的 RocketMQ 服务，命名空间就是实例 ID。",
                       "hash": "V-connectors-S-connectors-rocketmq-S-config_connector-rocketmq_namespace",
                       "text": "rocketmq_namespace",
                       "type": "String"
@@ -25794,7 +25794,7 @@
                       "type": "Secret"
                     },
                     {
-                      "doc": "S3 端点的主机。",
+                      "doc": "S3 端点的主机。\n\n注意：即使使用虚拟主机（`vhost`）访问方式，也**不要**指定包含存储桶名称的端点。存储桶名称在每个动作中单独指定，并会自动添加到端点前面。",
                       "hash": "V-connectors-S-connectors-s3-S-config_connector-host",
                       "text": "host",
                       "type": "String"
@@ -25806,7 +25806,7 @@
                       "type": "Integer(1..+inf)"
                     },
                     {
-                      "doc": "The region used to sign requests to the S3 endpoint, for example `us-west-2`.\n\nWhen this field is set, its value takes precedence over the region inferred from the endpoint host.\nOtherwise, the region is inferred from the endpoint host, and `us-east-1` is used if no region can be inferred.\n\nSet this field when the endpoint host does not contain the region, for example a custom domain name.",
+                      "doc": "用于对 S3 端点请求进行签名的区域，例如 `us-west-2`。\n\n当设置了此字段时，其取值优先于根据端点主机推断出的区域。\n否则，区域将根据端点主机推断；如果无法推断出区域，则使用 `us-east-1`。\n\n当端点主机不包含区域信息时（例如使用自定义域名），请设置此字段。",
                       "hash": "V-connectors-S-connectors-s3-S-config_connector-region",
                       "text": "region",
                       "type": "String"
@@ -27526,7 +27526,7 @@
                             },
                             {
                               "default": "auto",
-                              "doc": "The IP address family used to connect to Kafka brokers.\n- <code>auto</code>: Connect to an IP address with its own family. For a hostname, try IPv4 first, then IPv6 if IPv4 fails.\n- <code>ipv4</code>: Connect over IPv4 only.\n- <code>ipv6</code>: Connect over IPv6 only. Use this when the brokers are reachable only over IPv6.",
+                              "doc": "连接 Kafka broker 时使用的 IP 地址族。\n- <code>auto</code>：按 IP 地址自身的地址族连接。对于主机名，先尝试 IPv4，IPv4 失败后再尝试 IPv6。\n- <code>ipv4</code>：仅通过 IPv4 连接。\n- <code>ipv6</code>：仅通过 IPv6 连接。当 broker 只能通过 IPv6 访问时使用此选项。",
                               "hash": "V-connectors-S-connectors-azure_event_hub_producer-S-config_connector-socket_opts-S-socket_opts-ip_family",
                               "text": "ip_family",
                               "type": "Enum(auto,ipv4,ipv6)"
@@ -30844,7 +30844,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-redis-S-redis_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -31338,7 +31338,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-azure_blob_storage-S-azure_blob_storage-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -31651,7 +31651,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-couchbase-S-couchbase-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -31944,7 +31944,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-oracle-S-oracle_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -32256,7 +32256,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-bigquery-S-bigquery-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -33016,7 +33016,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-greptimedb-S-greptimedb_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -33364,7 +33364,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-gcp_pubsub_producer-S-producer_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -33826,7 +33826,7 @@
                           "doc": "动作的参数集合。",
                           "fields": [
                             {
-                              "doc": "用于插入数据的 SQL。支持 `${clientid}` 等占位符变量。\n\n注意：QuasarDB ODBC 驱动不支持预处理语句。因此，任何已知解析为 `STRING` 或 `BLOB` 类型的值，必须在 SQL 查询中手动加引号（`'`）。<br/>用于`${.path.to.var}`样式值插值的字符串，其中开头的点是可选的。语法`${.}`表示取值整个对象（包含所有字段）。",
+                              "doc": "用于插入数据的 SQL。支持 `${clientid}` 等占位符变量。\n动作会在渲染占位符之前校验 `INSERT INTO ... VALUES (...)` 结构。\n动作会根据值所在的 SQL 上下文对值进行加引号和转义。\n对于数字、`NULL` 和时间戳值，请使用不加引号的占位符。\n文本值会自动加引号。使用单引号可强制占位符保持为文本。\n这种加引号的形式也可将占位符与静态字符串内容组合在一起。\n时间戳值必须使用 QuasarDB 文档中说明的时间戳格式。\nQuasarDB 查询 API 不支持包含 `NUL` 的值。<br/>用于`${.path.to.var}`样式值插值的字符串，其中开头的点是可选的。语法`${.}`表示取值整个对象（包含所有字段）。",
                               "hash": "V-actions-S-actions-quasardb-S-quasardb-parameters-S-action_parameters-sql",
                               "text": "sql",
                               "type": "String"
@@ -34068,7 +34068,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-quasardb-S-quasardb-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -34375,7 +34375,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-redshift-S-redshift-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -34702,7 +34702,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-datalayers-S-datalayers_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -35016,7 +35016,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-disk_log-S-disk_log-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -35429,7 +35429,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-s3tables-S-s3tables-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -35761,7 +35761,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-dynamo-S-dynamo_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -36074,7 +36074,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-influxdb-S-influxdb_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -36388,7 +36388,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-mysql-S-mysql_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -36707,7 +36707,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-kinesis-S-kinesis_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -36784,7 +36784,7 @@
                             },
                             {
                               "default": "\"insert into t_mqtt_msg(ts, msgid, mqtt_topic, qos, payload, arrived) values (${ts}, '${id}', '${topic}', ${qos}, '${payload}', ${timestamp})\"",
-                              "doc": "SQL 模板<br/>用于`${.path.to.var}`样式值插值的字符串，其中开头的点是可选的。语法`${.}`表示取值整个对象（包含所有字段）。",
+                              "doc": "受限的 TDengine INSERT 模板。支持多表 VALUES 插入和 USING 超级表 TAGS 子句。目标表名可以是裸名称或用反引号括起的名称，并可包含占位符，例如 `test_${clientid}`。EMQX 会将完整的目标表名渲染为一个带引号的标识符。不允许使用注释、FILE 输入和额外语句。<br/>用于`${.path.to.var}`样式值插值的字符串，其中开头的点是可选的。语法`${.}`表示取值整个对象（包含所有字段）。",
                               "hash": "V-actions-S-actions-tdengine-S-action_config-parameters-S-action_parameters-sql",
                               "text": "sql",
                               "type": "String"
@@ -37027,7 +37027,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-tdengine-S-action_config-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -37334,7 +37334,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-cassandra-S-cassandra_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -37674,7 +37674,7 @@
                                 "request_timeout"
                               ],
                               "default": "infinity",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-syskeeper_forwarder-S-config-resource_opts-S-creation_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -38579,7 +38579,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-elasticsearch-S-action_config-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -38891,7 +38891,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-azure_event_grid-S-action_config-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -38948,7 +38948,7 @@
                           "fields": [
                             {
                               "default": "\"insert into t_mqtt_msg(msgid, topic, qos, payload) values ( ${id}, ${topic}, ${qos}, ${payload} )\"",
-                              "doc": "SQL 模板<br/>用于`${.path.to.var}`样式值插值的字符串，其中开头的点是可选的。语法`${.}`表示取值整个对象（包含所有字段）。",
+                              "doc": "受限的 SQL Server INSERT INTO VALUES 模板。占位符只能出现在值的位置和字符串值中。不允许使用注释、额外语句或动态标识符，也不允许在模板中配置多个数据行。<br/>用于`${.path.to.var}`样式值插值的字符串，其中开头的点是可选的。语法`${.}`表示取值整个对象（包含所有字段）。",
                               "hash": "V-actions-S-actions-sqlserver-S-sqlserver_action-parameters-S-action_parameters-sql",
                               "text": "sql",
                               "type": "String"
@@ -39191,7 +39191,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-sqlserver-S-sqlserver_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -39498,7 +39498,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-matrix-S-pgsql_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -39945,7 +39945,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-iotdb-S-action_config-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -40252,7 +40252,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-cockroachdb-S-cockroachdb-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -40559,7 +40559,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-alloydb-S-alloydb-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -40895,7 +40895,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-http-S-http_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -41235,7 +41235,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-rocketmq-S-rocketmq_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -41768,7 +41768,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-s3-S-s3-resource_opts-S-s3_upload_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -42165,7 +42165,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-rabbitmq-S-publisher_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -42634,7 +42634,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-snowflake-S-snowflake-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -43018,7 +43018,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-tablestore-S-tablestore_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -43344,7 +43344,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-mqtt-S-mqtt_publisher_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -43841,7 +43841,7 @@
                           "fields": [
                             {
                               "default": "\"INSERT INTO messages(data, arrived) VALUES ('${payload}', ${timestamp})\"",
-                              "doc": "可以使用 ${field} 占位符来引用消息与客户端上下文中的变量，请确保对应字段存在且数据格式符合预期。此处不支持 [SQL 预处理](https://docs.emqx.com/zh/enterprise/v5.0/data-integration/data-bridges.html#sql-预处理)。<br/>用于`${.path.to.var}`样式值插值的字符串，其中开头的点是可选的。语法`${.}`表示取值整个对象（包含所有字段）。",
+                              "doc": "受限的 ClickHouse `INSERT` 模板。支持 `VALUES`、`FORMAT Values` 和 `JSONCompactEachRow` 格式。占位符只能出现在值的位置和字符串值中。不允许使用注释、额外语句和动态标识符。<br/>用于`${.path.to.var}`样式值插值的字符串，其中开头的点是可选的。语法`${.}`表示取值整个对象（包含所有字段）。",
                               "hash": "V-actions-S-actions-clickhouse-S-clickhouse_action-parameters-S-action_parameters-sql",
                               "text": "sql",
                               "type": "String"
@@ -43855,7 +43855,7 @@
                             },
                             {
                               "default": "\", \"",
-                              "doc": "默认为逗号 ','，适用于 VALUE 格式。您也可以使用其他分隔符， 请参考 [INSERT INTO 语句](https://clickhouse.com/docs/en/sql-reference/statements/insert-into)。",
+                              "doc": "此参数已被忽略，仅为兼容性而保留。动作会根据 SQL 格式确定批量分隔符。",
                               "hash": "V-actions-S-actions-clickhouse-S-clickhouse_action-parameters-S-action_parameters-batch_value_separator",
                               "text": "batch_value_separator",
                               "type": "String"
@@ -44091,7 +44091,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-clickhouse-S-clickhouse_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -44404,7 +44404,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-emqx_tables-S-emqx_tables-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -44744,7 +44744,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-opents-S-action_config-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -45097,7 +45097,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-snowflake_streaming-S-snowflake_streaming-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -45410,7 +45410,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-aws_timestream-S-aws_timestream-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -45724,7 +45724,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-doris-S-doris-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -46031,7 +46031,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-timescale-S-pgsql_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -46338,7 +46338,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-pgsql-S-pgsql_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -46651,7 +46651,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-actions-S-actions-mongodb-S-mongodb_action-resource_opts-S-action_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -47273,7 +47273,7 @@
                                 "request_timeout"
                               ],
                               "default": "\"45s\"",
-                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+                              "doc": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。\n\n注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
                               "hash": "V-sources-S-sources-gcp_pubsub_consumer-S-consumer_source-resource_opts-S-source_resource_opts-request_ttl",
                               "text": "request_ttl",
                               "type": "OneOf(Duration,String(\"infinity\"))"
@@ -47959,7 +47959,7 @@
             },
             {
               "default": "true",
-              "doc": "Report the release version with its Cloud suffix in the REST API.\nWhen set to `false`, the REST API removes the `-cloud.N` suffix from the version that it reports.\nFor example, `6.3.3-cloud.1` is reported as `6.3.3`.\nThe setting has no effect on a release version without the suffix.",
+              "doc": "在 REST API 返回的版本号中显示 Cloud 后缀。\n设为 `false` 时，REST API 会移除版本号中的 `-cloud.N` 后缀。\n例如，`6.3.3-cloud.1` 将显示为 `6.3.3`。\n此设置对没有该后缀的版本号无影响。",
               "hash": "V-dashboard-S-dashboard-show_preview_version",
               "text": "show_preview_version",
               "type": "Boolean"
@@ -48736,14 +48736,14 @@
                             },
                             {
                               "default": "\"4MB\"",
-                              "doc": "重组后的最终负载最大大小。\n超过此大小的消息将被拒绝以保护内存。<br/>表示字节数量的字符串，例如：<code>10B</code>、<code>640kb</code>、<code>4MB</code>、<code>1GB</code>。单位采用二进制标准，即 1MB 等于 1024KB。单位不区分大小写，例如 1kb 等于 1KB。",
+                              "doc": "重组后的最终负载最大大小。必须大于零。\n超过此大小的消息将被拒绝以保护内存。<br/>表示字节数量的字符串，例如：<code>10B</code>、<code>640kb</code>、<code>4MB</code>、<code>1GB</code>。单位采用二进制标准，即 1MB 等于 1024KB。单位不区分大小写，例如 1kb 等于 1KB。",
                               "hash": "V-gateway-S-gateway-coap-S-coap-blockwise-S-coap_blockwise-max_body_size",
                               "text": "max_body_size",
                               "type": "Bytesize"
                             },
                             {
                               "default": "\"247s\"",
-                              "doc": "临时分块状态的保留时长。\n过短可能导致慢速传输中断；过长会占用更多内存。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
+                              "doc": "临时分块状态的保留时长。必须大于零。\n保留时间过短可能中断较慢的传输，过长则会延长临时状态占用内存的时间。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
                               "hash": "V-gateway-S-gateway-coap-S-coap-blockwise-S-coap_blockwise-exchange_lifetime",
                               "text": "exchange_lifetime",
                               "type": "Duration"
@@ -51174,14 +51174,14 @@
                             },
                             {
                               "default": "\"4MB\"",
-                              "doc": "重组后的最终负载最大大小。\n超过此大小的消息将被拒绝以保护内存。<br/>表示字节数量的字符串，例如：<code>10B</code>、<code>640kb</code>、<code>4MB</code>、<code>1GB</code>。单位采用二进制标准，即 1MB 等于 1024KB。单位不区分大小写，例如 1kb 等于 1KB。",
+                              "doc": "重组后的最终负载最大大小。必须大于零。\n超过此大小的消息将被拒绝以保护内存。<br/>表示字节数量的字符串，例如：<code>10B</code>、<code>640kb</code>、<code>4MB</code>、<code>1GB</code>。单位采用二进制标准，即 1MB 等于 1024KB。单位不区分大小写，例如 1kb 等于 1KB。",
                               "hash": "V-gateway-S-gateway-lwm2m-S-lwm2m-blockwise-S-lwm2m_blockwise-max_body_size",
                               "text": "max_body_size",
                               "type": "Bytesize"
                             },
                             {
                               "default": "\"247s\"",
-                              "doc": "临时分块状态的保留时长。\n过短可能导致慢速传输中断；过长会占用更多内存。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
+                              "doc": "临时分块状态的保留时长。必须大于零。\n保留时间过短可能中断较慢的传输，过长则会延长临时状态占用内存的时间。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
                               "hash": "V-gateway-S-gateway-lwm2m-S-lwm2m-blockwise-S-lwm2m_blockwise-exchange_lifetime",
                               "text": "exchange_lifetime",
                               "type": "Duration"
@@ -53603,28 +53603,28 @@
                           "fields": [
                             {
                               "default": "100",
-                              "doc": "Maximum number of transactions that can be open at the same time on a connection",
+                              "doc": "一个连接上可同时打开的最大事务数量",
                               "hash": "V-gateway-S-gateway-stomp-S-stomp-transaction-S-stomp_transaction-max_transactions",
                               "text": "max_transactions",
                               "type": "Integer(0..+inf)"
                             },
                             {
                               "default": "1000",
-                              "doc": "Maximum number of frames that can be buffered in a single transaction",
+                              "doc": "单个事务中可缓存的最大帧数量",
                               "hash": "V-gateway-S-gateway-stomp-S-stomp-transaction-S-stomp_transaction-max_actions_per_transaction",
                               "text": "max_actions_per_transaction",
                               "type": "Integer(0..+inf)"
                             },
                             {
                               "default": "16777216",
-                              "doc": "Maximum number of bytes retained by all open transactions on a connection",
+                              "doc": "一个连接上所有未完成事务可保留的最大字节数",
                               "hash": "V-gateway-S-gateway-stomp-S-stomp-transaction-S-stomp_transaction-max_retained_bytes",
                               "text": "max_retained_bytes",
                               "type": "Integer(0..+inf)"
                             },
                             {
                               "default": "\"60s\"",
-                              "doc": "How long a transaction may stay open without being committed or aborted. Must be greater than zero.<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
+                              "doc": "事务在未提交或未中止的情况下可保持打开的时长。必须大于零。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
                               "hash": "V-gateway-S-gateway-stomp-S-stomp-transaction-S-stomp_transaction-timeout",
                               "text": "timeout",
                               "type": "Duration"
@@ -54377,14 +54377,14 @@
                           "fields": [
                             {
                               "default": "1048576",
-                              "doc": "每个 NATS PUB/HPUB 消息允许的最大 Payload 字节数。",
+                              "doc": "`PUB` 报文的负载，或 `HPUB` 报文的头部与负载之和，所允许的最大字节数。EMQX 通过 `INFO.max_payload` 向客户端通告此值。",
                               "hash": "V-gateway-S-gateway-nats-S-nats-protocol-S-protocol-max_payload_size",
                               "text": "max_payload_size",
                               "type": "Integer(0..+inf)"
                             },
                             {
                               "default": "4096",
-                              "doc": "Maximum length of a NATS protocol control line, excluding the CRLF delimiter. The default is 4096 bytes and the minimum is 1024 bytes.",
+                              "doc": "NATS 协议控制行的最大长度，不含 CRLF 分隔符。默认值为 4096 字节，最小值为 1024 字节。",
                               "hash": "V-gateway-S-gateway-nats-S-nats-protocol-S-protocol-max_control_line",
                               "text": "max_control_line",
                               "type": "Integer(0..+inf)"
@@ -57230,7 +57230,7 @@
                   "fields": [
                     {
                       "default": "\"http://localhost:4317\"",
-                      "doc": "导出器将要发送 Open Telemetry 信号数据的目标 URL。",
+                      "doc": "导出器将要发送 OpenTelemetry 信号数据的目标 URL。必须显式指定端口。",
                       "hash": "V-opentelemetry-S-opentelemetry-exporter-S-otel_exporter-endpoint",
                       "text": "endpoint",
                       "type": "String"
@@ -57244,7 +57244,7 @@
                     },
                     {
                       "default": "grpc",
-                      "doc": "Open Telemetry 导出器的传输协议",
+                      "doc": "OpenTelemetry 导出器的传输协议。\n仅支持 `grpc`。该导出器无法发送到 OTLP/HTTP 端点。",
                       "hash": "V-opentelemetry-S-opentelemetry-exporter-S-otel_exporter-protocol",
                       "text": "protocol",
                       "type": "Enum(grpc)"
@@ -58457,7 +58457,7 @@
                                               "type": "Secret"
                                             },
                                             {
-                                              "doc": "S3 端点的主机。",
+                                              "doc": "S3 端点的主机。\n\n注意：即使使用虚拟主机（`vhost`）访问方式，也**不要**指定包含存储桶名称的端点。存储桶名称在每个动作中单独指定，并会自动添加到端点前面。",
                                               "hash": "V-file_transfer-S-file_transfer-storage-S-storage_backend-local-S-local_storage-exporter-S-local_storage_exporter_backend-s3-S-s3_exporter-host",
                                               "text": "host",
                                               "type": "String"
@@ -58469,7 +58469,7 @@
                                               "type": "Integer(1..+inf)"
                                             },
                                             {
-                                              "doc": "The region used to sign requests to the S3 endpoint, for example `us-west-2`.\n\nWhen this field is set, its value takes precedence over the region inferred from the endpoint host.\nOtherwise, the region is inferred from the endpoint host, and `us-east-1` is used if no region can be inferred.\n\nSet this field when the endpoint host does not contain the region, for example a custom domain name.",
+                                              "doc": "用于对 S3 端点请求进行签名的区域，例如 `us-west-2`。\n\n当设置了此字段时，其取值优先于根据端点主机推断出的区域。\n否则，区域将根据端点主机推断；如果无法推断出区域，则使用 `us-east-1`。\n\n当端点主机不包含区域信息时（例如使用自定义域名），请设置此字段。",
                                               "hash": "V-file_transfer-S-file_transfer-storage-S-storage_backend-local-S-local_storage-exporter-S-local_storage_exporter_backend-s3-S-s3_exporter-region",
                                               "text": "region",
                                               "type": "String"
@@ -59230,7 +59230,7 @@
             },
             {
               "default": "\"7d\"",
-              "doc": "常规消息队列中消息的最大保留期。单个消息队列可以设置更短的保留期。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
+              "doc": "常规消息队列中消息的最大保留期。\n单个消息队列可以设置更短的保留期。\n保留期越长，占用的磁盘空间越多。\n已消费的消息会一直保留在磁盘上，直到其所在的代（Generation）在垃圾回收（GC）过程中被删除。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
               "hash": "V-mq-S-mq-regular_queue_retention_period",
               "text": "regular_queue_retention_period",
               "type": "Duration"

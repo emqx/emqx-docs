@@ -5421,13 +5421,13 @@
               },
               {
                 "enum": [
-                  "snowflake_streaming"
+                  "opents"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "opents"
+                  "kafka_producer"
                 ],
                 "type": "string"
               },
@@ -5446,12 +5446,6 @@
               {
                 "enum": [
                   "pulsar"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rabbitmq"
                 ],
                 "type": "string"
               },
@@ -5505,12 +5499,6 @@
               },
               {
                 "enum": [
-                  "gcp_pubsub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "clickhouse"
                 ],
                 "type": "string"
@@ -5535,7 +5523,7 @@
               },
               {
                 "enum": [
-                  "kinesis"
+                  "snowflake_streaming"
                 ],
                 "type": "string"
               },
@@ -5559,12 +5547,6 @@
               },
               {
                 "enum": [
-                  "kafka_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "alloydb"
                 ],
                 "type": "string"
@@ -5572,12 +5554,6 @@
               {
                 "enum": [
                   "emqx_tables"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "syskeeper_forwarder"
                 ],
                 "type": "string"
               },
@@ -5619,13 +5595,19 @@
               },
               {
                 "enum": [
+                  "gcp_pubsub_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "cassandra"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "s3tables"
+                  "kinesis"
                 ],
                 "type": "string"
               },
@@ -5649,7 +5631,25 @@
               },
               {
                 "enum": [
+                  "syskeeper_forwarder"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3tables"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "greptimedb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "rabbitmq"
                 ],
                 "type": "string"
               },
@@ -41957,7 +41957,7 @@
         "properties": {
           "site": {
             "description": "The identifier of the site.",
-            "example": "420D67CEEBCF55D6",
+            "example": "9B51D4DC2D401A7D",
             "type": "string"
           },
           "status": {
@@ -61463,7 +61463,7 @@
   "info": {
     "description": "A request accepts at most 100 query parameters in total, including repeated and pagination parameters.",
     "title": "EMQX Enterprise API",
-    "version": "6.2.4-rc.1"
+    "version": "6.2.4"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -62083,31 +62083,32 @@
                       "bigquery",
                       "couchbase",
                       "redshift",
+                      "rabbitmq",
                       "greptimedb",
+                      "s3tables",
+                      "syskeeper_forwarder",
                       "elasticsearch",
                       "timescale",
                       "sqlserver",
-                      "s3tables",
+                      "kinesis",
                       "cassandra",
+                      "gcp_pubsub_producer",
                       "confluent_producer",
                       "redis",
                       "cockroachdb",
                       "azure_event_grid",
                       "disk_log",
                       "mongodb",
-                      "syskeeper_forwarder",
                       "emqx_tables",
                       "alloydb",
-                      "kafka_producer",
                       "rocketmq",
                       "iotdb",
                       "doris",
-                      "kinesis",
+                      "snowflake_streaming",
                       "http",
                       "influxdb",
                       "azure_event_hub_producer",
                       "clickhouse",
-                      "gcp_pubsub_producer",
                       "aws_timestream",
                       "mysql",
                       "oracle",
@@ -62116,12 +62117,11 @@
                       "mqtt",
                       "pgsql",
                       "tdengine",
-                      "rabbitmq",
                       "pulsar",
                       "azure_blob_storage",
                       "matrix",
+                      "kafka_producer",
                       "opents",
-                      "snowflake_streaming",
                       "tablestore",
                       "s3",
                       "dynamo"
@@ -62135,31 +62135,32 @@
                       "bigquery",
                       "couchbase",
                       "redshift",
+                      "rabbitmq",
                       "greptimedb",
+                      "s3tables",
+                      "syskeeper_forwarder",
                       "elasticsearch",
                       "timescale",
                       "sqlserver",
-                      "s3tables",
+                      "kinesis",
                       "cassandra",
+                      "gcp_pubsub_producer",
                       "confluent_producer",
                       "redis",
                       "cockroachdb",
                       "azure_event_grid",
                       "disk_log",
                       "mongodb",
-                      "syskeeper_forwarder",
                       "emqx_tables",
                       "alloydb",
-                      "kafka_producer",
                       "rocketmq",
                       "iotdb",
                       "doris",
-                      "kinesis",
+                      "snowflake_streaming",
                       "http",
                       "influxdb",
                       "azure_event_hub_producer",
                       "clickhouse",
-                      "gcp_pubsub_producer",
                       "aws_timestream",
                       "mysql",
                       "oracle",
@@ -62168,12 +62169,11 @@
                       "mqtt",
                       "pgsql",
                       "tdengine",
-                      "rabbitmq",
                       "pulsar",
                       "azure_blob_storage",
                       "matrix",
+                      "kafka_producer",
                       "opents",
-                      "snowflake_streaming",
                       "tablestore",
                       "s3",
                       "dynamo"
@@ -88253,7 +88253,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Connector",
+                  "summary": "Snowflake Aggregated Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -89894,7 +89894,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Connector",
+                    "summary": "Snowflake Aggregated Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -91767,7 +91767,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Connector",
+                    "summary": "Snowflake Aggregated Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -93039,7 +93039,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Connector",
+                  "summary": "Snowflake Aggregated Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -94669,7 +94669,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Connector",
+                    "summary": "Snowflake Aggregated Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -96292,7 +96292,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Connector",
+                  "summary": "Snowflake Aggregated Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -97242,7 +97242,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "420D67CEEBCF55D6",
+            "example": "9B51D4DC2D401A7D",
             "in": "path",
             "name": "site",
             "required": true,
@@ -97305,7 +97305,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "420D67CEEBCF55D6",
+            "example": "9B51D4DC2D401A7D",
             "in": "path",
             "name": "site",
             "required": true,
@@ -97719,7 +97719,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "420D67CEEBCF55D6",
+            "example": "9B51D4DC2D401A7D",
             "in": "path",
             "name": "site",
             "required": true,
@@ -97805,7 +97805,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "420D67CEEBCF55D6",
+            "example": "9B51D4DC2D401A7D",
             "in": "path",
             "name": "site",
             "required": true,
@@ -103327,6 +103327,73 @@
                   },
                   {
                     "acceptors": 16,
+                    "bind": "22214",
+                    "dtls_options": {
+                      "cacertfile": "${EMQX_ETC_DIR}/certs/cacert.pem",
+                      "certfile": "${EMQX_ETC_DIR}/certs/cert.pem",
+                      "ciphers": "RSA-PSK-AES256-GCM-SHA384,RSA-PSK-AES256-CBC-SHA384,RSA-PSK-AES128-GCM-SHA256,RSA-PSK-AES128-CBC-SHA256,RSA-PSK-AES256-CBC-SHA,RSA-PSK-AES128-CBC-SHA",
+                      "fail_if_no_peer_cert": false,
+                      "keyfile": "${EMQX_ETC_DIR}/certs/key.pem",
+                      "user_lookup_fun": "emqx_tls_psk:lookup",
+                      "verify": "verify_none",
+                      "versions": [
+                        "dtlsv1.2",
+                        "dtlsv1"
+                      ]
+                    },
+                    "max_conn_rate": 1000,
+                    "max_connections": 1024000,
+                    "name": "dtls-psk",
+                    "node_status": [
+                      {
+                        "node": "emqx@127.0.0.1",
+                        "status": {
+                          "current_connections": 10,
+                          "max_connections": 1024000,
+                          "running": true
+                        }
+                      }
+                    ],
+                    "status": {
+                      "current_connections": 10,
+                      "max_connections": 1024000,
+                      "running": true
+                    },
+                    "type": "dtls"
+                  },
+                  {
+                    "acceptors": 16,
+                    "authentication": {
+                      "backend": "built_in_database",
+                      "mechanism": "password_based",
+                      "password_hash_algorithm": {
+                        "name": "sha256"
+                      },
+                      "user_id_type": "username"
+                    },
+                    "bind": "22215",
+                    "max_conn_rate": 1000,
+                    "max_connections": 1024000,
+                    "name": "tcp-with-authn",
+                    "node_status": [
+                      {
+                        "node": "emqx@127.0.0.1",
+                        "status": {
+                          "current_connections": 10,
+                          "max_connections": 1024000,
+                          "running": true
+                        }
+                      }
+                    ],
+                    "status": {
+                      "current_connections": 10,
+                      "max_connections": 1024000,
+                      "running": true
+                    },
+                    "type": "tcp"
+                  },
+                  {
+                    "acceptors": 16,
                     "bind": "33043",
                     "max_conn_rate": 1000,
                     "max_connections": 1024000,
@@ -103427,73 +103494,6 @@
                       "piggyback": "single",
                       "supported_subprotocols": "ocpp1.6"
                     }
-                  },
-                  {
-                    "acceptors": 16,
-                    "bind": "22214",
-                    "dtls_options": {
-                      "cacertfile": "${EMQX_ETC_DIR}/certs/cacert.pem",
-                      "certfile": "${EMQX_ETC_DIR}/certs/cert.pem",
-                      "ciphers": "RSA-PSK-AES256-GCM-SHA384,RSA-PSK-AES256-CBC-SHA384,RSA-PSK-AES128-GCM-SHA256,RSA-PSK-AES128-CBC-SHA256,RSA-PSK-AES256-CBC-SHA,RSA-PSK-AES128-CBC-SHA",
-                      "fail_if_no_peer_cert": false,
-                      "keyfile": "${EMQX_ETC_DIR}/certs/key.pem",
-                      "user_lookup_fun": "emqx_tls_psk:lookup",
-                      "verify": "verify_none",
-                      "versions": [
-                        "dtlsv1.2",
-                        "dtlsv1"
-                      ]
-                    },
-                    "max_conn_rate": 1000,
-                    "max_connections": 1024000,
-                    "name": "dtls-psk",
-                    "node_status": [
-                      {
-                        "node": "emqx@127.0.0.1",
-                        "status": {
-                          "current_connections": 10,
-                          "max_connections": 1024000,
-                          "running": true
-                        }
-                      }
-                    ],
-                    "status": {
-                      "current_connections": 10,
-                      "max_connections": 1024000,
-                      "running": true
-                    },
-                    "type": "dtls"
-                  },
-                  {
-                    "acceptors": 16,
-                    "authentication": {
-                      "backend": "built_in_database",
-                      "mechanism": "password_based",
-                      "password_hash_algorithm": {
-                        "name": "sha256"
-                      },
-                      "user_id_type": "username"
-                    },
-                    "bind": "22215",
-                    "max_conn_rate": 1000,
-                    "max_connections": 1024000,
-                    "name": "tcp-with-authn",
-                    "node_status": [
-                      {
-                        "node": "emqx@127.0.0.1",
-                        "status": {
-                          "current_connections": 10,
-                          "max_connections": 1024000,
-                          "running": true
-                        }
-                      }
-                    ],
-                    "status": {
-                      "current_connections": 10,
-                      "max_connections": 1024000,
-                      "running": true
-                    },
-                    "type": "tcp"
                   }
                 ],
                 "schema": {
