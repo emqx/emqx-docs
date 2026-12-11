@@ -285,7 +285,7 @@
         }
       },
       "public.position": {
-        "description": "An opaque token that can then be in subsequent requests to get the next chunk of results: `?position={prev_response.meta.position}`.<br/>It is used instead of `page` parameter to traverse highly volatile data. Can be omitted or set to `none` to get the first chunk of data.",
+        "description": "An opaque token returned in `meta.position` that can be used in a subsequent request to get the next chunk of results: `?position={prev_response.meta.position}`.<br/>It is used instead of the `page` parameter to traverse highly volatile data. It can be omitted or set to `none` to get the first chunk of data.<br/>If `meta.position` is `end_of_data`, there are no more results. Do not send `end_of_data` in a subsequent request.",
         "example": "none",
         "in": "query",
         "name": "position",
@@ -946,7 +946,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -1389,7 +1389,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -1906,7 +1906,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -2251,7 +2251,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -2575,7 +2575,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -2883,7 +2883,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -3124,7 +3124,7 @@
             "type": "string"
           },
           "sql": {
-            "description": "SQL for inserting data.  Supports placeholder variables like `${clientid}`.<br/><br/>Note: QuasarDB ODBC driver does not support prepared statements.  Therefore, any values that are known to resolve to `STRING` or `BLOB` types must be manually quoted (`'`) in your SQL query.",
+            "description": "SQL for inserting data. Supports placeholder variables such as `${clientid}`.<br/>The action validates the `INSERT INTO ... VALUES (...)` structure before it renders placeholders.<br/>It quotes and escapes values according to their SQL context.<br/>Use unquoted placeholders for numbers, `NULL`, and timestamp values.<br/>Text values are quoted automatically. Use single quotes to force a placeholder to remain text.<br/>This quoted form also combines a placeholder with static string content.<br/>Timestamp values must use a documented QuasarDB timestamp form.<br/>Values containing `NUL` are not supported by the QuasarDB query API.",
             "format": "sql",
             "type": "string"
           }
@@ -3208,7 +3208,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -3767,7 +3767,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -4153,7 +4153,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -4626,7 +4626,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -5361,7 +5361,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -5403,217 +5403,7 @@
             "oneOf": [
               {
                 "enum": [
-                  "gcp_pubsub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "quasardb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "s3tables"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "doris"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "aws_timestream"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "elasticsearch"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "tablestore"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "pulsar"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "greptimedb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "confluent_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "syskeeper_forwarder"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "mqtt"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "cassandra"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rabbitmq"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "emqx_tables"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "azure_blob_storage"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "http"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "kafka_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "datalayers"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "matrix"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "influxdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "disk_log"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "redshift"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "clickhouse"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "timescale"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "snowflake_streaming"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "couchbase"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "kinesis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "redis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "sqlserver"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "azure_event_hub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rocketmq"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "oracle"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "dynamo"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "tdengine"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "azure_event_grid"
                 ],
                 "type": "string"
               },
@@ -5625,7 +5415,13 @@
               },
               {
                 "enum": [
-                  "mysql"
+                  "tablestore"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "snowflake_streaming"
                 ],
                 "type": "string"
               },
@@ -5637,31 +5433,31 @@
               },
               {
                 "enum": [
-                  "snowflake"
+                  "matrix"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "mongodb"
+                  "azure_blob_storage"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "alloydb"
+                  "pulsar"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "bigquery"
+                  "rabbitmq"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "iotdb"
+                  "tdengine"
                 ],
                 "type": "string"
               },
@@ -5673,7 +5469,211 @@
               },
               {
                 "enum": [
+                  "mqtt"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "snowflake"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "quasardb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "oracle"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "mysql"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "aws_timestream"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "gcp_pubsub_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "clickhouse"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "azure_event_hub_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "influxdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "http"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kinesis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "doris"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "iotdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "rocketmq"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kafka_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "alloydb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "emqx_tables"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "syskeeper_forwarder"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "mongodb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "disk_log"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "azure_event_grid"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "cockroachdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "redis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "confluent_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cassandra"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3tables"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "sqlserver"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "timescale"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "elasticsearch"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "greptimedb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "redshift"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "couchbase"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "bigquery"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "datalayers"
                 ],
                 "type": "string"
               }
@@ -6707,7 +6707,6 @@
             "type": "string"
           },
           "role": {
-            "default": "administrator",
             "description": "Role for this API",
             "example": "administrator",
             "type": "string"
@@ -6829,6 +6828,11 @@
             "description": "The node name to which the log is created.",
             "type": "string"
           },
+          "operation_details": {
+            "description": "Details produced by the operation, such as the generated backup filename.",
+            "example": {},
+            "type": "object"
+          },
           "operation_id": {
             "description": "The operation id of the log.",
             "type": "string"
@@ -6892,6 +6896,13 @@
               "delete"
             ],
             "type": "string"
+          },
+          "namespace": {
+            "type": "string"
+          },
+          "query_string": {
+            "example": {},
+            "type": "object"
           }
         },
         "type": "object"
@@ -9431,6 +9442,17 @@
             ],
             "type": "string"
           },
+          "oauth2": {
+            "description": "OAuth2 Client Credentials authentication. When enabled, EMQX obtains an OAuth2<br/>access token from the configured token endpoint using the `client_credentials`<br/>grant and injects it as `Authorization: Bearer <token>` on every outgoing<br/>request. The token is cached and refreshed before it expires.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/connector_oauth2.client_credentials"
+              },
+              {
+                "$ref": "#/components/schemas/connector_oauth2.oauth2_disabled"
+              }
+            ]
+          },
           "pool_size": {
             "default": 8,
             "description": "The pool size.",
@@ -9559,6 +9581,17 @@
               "post"
             ],
             "type": "string"
+          },
+          "oauth2": {
+            "description": "OAuth2 Client Credentials authentication. When enabled, EMQX obtains an OAuth2<br/>access token from the configured token endpoint using the `client_credentials`<br/>grant and injects it as `Authorization: Bearer <token>` on every outgoing<br/>request. The token is cached and refreshed before it expires.",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/connector_oauth2.client_credentials"
+              },
+              {
+                "$ref": "#/components/schemas/connector_oauth2.oauth2_disabled"
+              }
+            ]
           },
           "pool_size": {
             "default": 8,
@@ -11905,7 +11938,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -12443,12 +12476,12 @@
         "properties": {
           "batch_value_separator": {
             "default": ", ",
-            "description": "The default value ',' works for the VALUES format. You can also use other separator if other format is specified. See [INSERT INTO Statement](https://clickhouse.com/docs/en/sql-reference/statements/insert-into).",
+            "description": "This argument is ignored and retained for compatibility. The action derives the batch separator from the SQL format.",
             "type": "string"
           },
           "sql": {
             "default": "INSERT INTO messages(data, arrived) VALUES ('${payload}', ${timestamp})",
-            "description": "The template string can contain ${field} placeholders for message metadata and payload field. Make sure that the inserted values are formatted and escaped correctly. [Prepared Statement](https://docs.emqx.com/en/enterprise/v5.0/data-integration/data-bridges.html#Prepared-Statement) is not supported.",
+            "description": "A restricted ClickHouse `INSERT` template. It supports `VALUES`, `FORMAT Values`, and `JSONCompactEachRow`. Placeholders are allowed only in value positions and string values. Comments, extra statements, and dynamic identifiers are not allowed.",
             "format": "sql",
             "type": "string"
           },
@@ -12534,7 +12567,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -13177,7 +13210,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -13816,7 +13849,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -14480,7 +14513,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -14911,7 +14944,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -15495,7 +15528,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -16283,7 +16316,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -17071,7 +17104,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -18298,6 +18331,16 @@
       },
       "bridge_kafka.socket_opts": {
         "properties": {
+          "ip_family": {
+            "default": "auto",
+            "description": "The IP address family used to connect to Kafka brokers.<br/>- <code>auto</code>: Connect to an IP address with its own family. For a hostname, try IPv4 first, then IPv6 if IPv4 fails.<br/>- <code>ipv4</code>: Connect over IPv4 only.<br/>- <code>ipv6</code>: Connect over IPv6 only. Use this when the brokers are reachable only over IPv6.",
+            "enum": [
+              "auto",
+              "ipv4",
+              "ipv6"
+            ],
+            "type": "string"
+          },
           "nodelay": {
             "default": true,
             "description": "When set to 'true', TCP buffer is sent as soon as possible. Otherwise, the OS kernel may buffer small TCP packets for a while (40 ms by default).",
@@ -18566,7 +18609,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -19604,7 +19647,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -20321,7 +20364,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -20873,7 +20916,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -21541,7 +21584,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -21860,7 +21903,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -22497,7 +22540,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -22893,7 +22936,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -23508,7 +23551,7 @@
             "type": "boolean"
           },
           "host": {
-            "description": "The host of the S3 endpoint.",
+            "description": "The host of the S3 endpoint.<br/><br/>Note: even when using the Virtual Host (`vhost`) access method, do **NOT** specify an endpoint containing the bucket name.  The bucket name is specified in each Action, and prepended to the endpoint automatically.",
             "type": "string"
           },
           "name": {
@@ -23526,6 +23569,10 @@
             "description": "The port of the S3 endpoint.",
             "minimum": 1,
             "type": "integer"
+          },
+          "region": {
+            "description": "The region used to sign requests to the S3 endpoint, for example `us-west-2`.<br/><br/>When this field is set, its value takes precedence over the region inferred from the endpoint host.<br/>Otherwise, the region is inferred from the endpoint host, and `us-east-1` is used if no region can be inferred.<br/><br/>Set this field when the endpoint host does not contain the region, for example a custom domain name.",
+            "type": "string"
           },
           "resource_opts": {
             "$ref": "#/components/schemas/bridge_s3.s3_connector_resource_opts",
@@ -23680,7 +23727,7 @@
             "type": "boolean"
           },
           "host": {
-            "description": "The host of the S3 endpoint.",
+            "description": "The host of the S3 endpoint.<br/><br/>Note: even when using the Virtual Host (`vhost`) access method, do **NOT** specify an endpoint containing the bucket name.  The bucket name is specified in each Action, and prepended to the endpoint automatically.",
             "type": "string"
           },
           "name": {
@@ -23691,6 +23738,10 @@
             "description": "The port of the S3 endpoint.",
             "minimum": 1,
             "type": "integer"
+          },
+          "region": {
+            "description": "The region used to sign requests to the S3 endpoint, for example `us-west-2`.<br/><br/>When this field is set, its value takes precedence over the region inferred from the endpoint host.<br/>Otherwise, the region is inferred from the endpoint host, and `us-east-1` is used if no region can be inferred.<br/><br/>Set this field when the endpoint host does not contain the region, for example a custom domain name.",
+            "type": "string"
           },
           "resource_opts": {
             "$ref": "#/components/schemas/bridge_s3.s3_connector_resource_opts",
@@ -23817,13 +23868,17 @@
             "type": "boolean"
           },
           "host": {
-            "description": "The host of the S3 endpoint.",
+            "description": "The host of the S3 endpoint.<br/><br/>Note: even when using the Virtual Host (`vhost`) access method, do **NOT** specify an endpoint containing the bucket name.  The bucket name is specified in each Action, and prepended to the endpoint automatically.",
             "type": "string"
           },
           "port": {
             "description": "The port of the S3 endpoint.",
             "minimum": 1,
             "type": "integer"
+          },
+          "region": {
+            "description": "The region used to sign requests to the S3 endpoint, for example `us-west-2`.<br/><br/>When this field is set, its value takes precedence over the region inferred from the endpoint host.<br/>Otherwise, the region is inferred from the endpoint host, and `us-east-1` is used if no region can be inferred.<br/><br/>Set this field when the endpoint host does not contain the region, for example a custom domain name.",
+            "type": "string"
           },
           "resource_opts": {
             "$ref": "#/components/schemas/bridge_s3.s3_connector_resource_opts",
@@ -24107,7 +24162,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -24135,7 +24190,7 @@
         "properties": {
           "sql": {
             "default": "insert into t_mqtt_msg(msgid, topic, qos, payload) values ( ${id}, ${topic}, ${qos}, ${payload} )",
-            "description": "SQL Template",
+            "description": "A restricted SQL Server INSERT INTO VALUES template. Placeholders are allowed only in value positions and string values. Comments, extra statements, multiple configured rows, and dynamic identifiers are not allowed.",
             "format": "sql",
             "type": "string"
           },
@@ -24221,7 +24276,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -24894,7 +24949,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -25516,7 +25571,7 @@
           },
           "sql": {
             "default": "insert into t_mqtt_msg(ts, msgid, mqtt_topic, qos, payload, arrived) values (${ts}, '${id}', '${topic}', ${qos}, '${payload}', ${timestamp})",
-            "description": "SQL Template",
+            "description": "A restricted TDengine INSERT template. It supports multi-table VALUES inserts and USING stable TAGS clauses. A bare or backtick-quoted target table may contain placeholders, for example, `test_${clientid}`. EMQX renders the complete target as one quoted identifier. Comments, FILE input, and extra statements are not allowed.",
             "format": "sql",
             "type": "string"
           },
@@ -25605,7 +25660,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -26394,7 +26449,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -26491,6 +26546,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -26659,6 +26715,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -28724,6 +28781,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -28880,6 +28938,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -29017,6 +29076,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -29948,6 +30008,9 @@
             "type": "string"
           }
         },
+        "required": [
+          "database"
+        ],
         "type": "object"
       },
       "connector_disk_log.get_connector": {
@@ -31047,6 +31110,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -31203,6 +31267,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -31340,6 +31405,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -33658,6 +33724,11 @@
             "example": "1h",
             "type": "string"
           },
+          "show_preview_version": {
+            "default": true,
+            "description": "Report the release version with its Cloud suffix in the REST API.<br/>When set to `false`, the REST API removes the `-cloud.N` suffix from the version that it reports.<br/>For example, `6.3.3-cloud.1` is reported as `6.3.3`.<br/>The setting has no effect on a release version without the suffix.",
+            "type": "boolean"
+          },
           "sso": {
             "$ref": "#/components/schemas/dashboard.sso"
           },
@@ -35872,6 +35943,28 @@
             "minimum": 23,
             "type": "integer"
           },
+          "max_connect_packet_size": {
+            "default": "1MB",
+            "description": "Maximum size of a CONNECT packet. Maximum: 256 MB.<br/>EMQX closes the connection when a CONNECT packet is larger than this.<br/>This limit applies in addition to `max_packet_size`, and the smaller of the two applies to CONNECT.",
+            "example": "32MB",
+            "type": "string"
+          },
+          "max_connect_user_properties": {
+            "default": 100,
+            "description": "Maximum number of 'User-Property' pairs accepted in a CONNECT packet.<br/>The limit applies separately to the CONNECT properties and to the will properties.<br/>EMQX closes the connection when a CONNECT carries more pairs than this.<br/>Set to `infinity` to accept any number.",
+            "oneOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              }
+            ]
+          },
           "max_inflight": {
             "default": 32,
             "description": "Maximum number of QoS 1 and QoS 2 messages that are allowed to be delivered simultaneously before completing the acknowledgment.",
@@ -36005,7 +36098,7 @@
           },
           "peer_cert_as_username": {
             "default": "disabled",
-            "description": "Use the CN, DN field in the peer certificate or the entire certificate content as Username. Only works for the TLS connection.<br/>Supported configurations are the following:<br/>- <code>cn</code>: CN field of the certificate<br/>- <code>dn</code>: DN field of the certificate<br/>- <code>crt</code>: Content of the <code>DER</code> or <code>PEM</code> certificate<br/>- <code>pem</code>: Convert <code>DER</code> certificate content to <code>PEM</code> format and use as Username<br/>- <code>md5</code>: MD5 value of the <code>DER</code> or <code>PEM</code> certificate",
+            "description": "Use the CN, DN field in the peer certificate or the entire certificate content as Username. Only works for the TLS connection.<br/>When this setting supplies a username, the client's SCRAM username or canonical Kerberos username must match it during authentication and re-authentication.<br/>For example, with <code>cn</code> and a certificate CN of <code>alice</code>, authenticate as <code>alice</code>. The MQTT CONNECT username can be omitted or different.<br/>Supported configurations are the following:<br/>- <code>cn</code>: CN field of the certificate<br/>- <code>dn</code>: DN field of the certificate<br/>- <code>crt</code>: Content of the <code>DER</code> or <code>PEM</code> certificate<br/>- <code>pem</code>: Convert <code>DER</code> certificate content to <code>PEM</code> format and use as Username<br/>- <code>md5</code>: MD5 value of the <code>DER</code> or <code>PEM</code> certificate",
             "enum": [
               "disabled",
               "cn",
@@ -36060,7 +36153,7 @@
           },
           "session_expiry_interval": {
             "default": "2h",
-            "description": "Specifies how long the session will expire after the connection is disconnected, only for non-MQTT 5.0 connections.",
+            "description": "Specifies how long EMQX keeps a session after the client disconnects.<br/>It applies to MQTT 3.1 and 3.1.1 clients connecting with `Clean Session = false`.<br/>MQTT 5.0 clients set their own value with the `Session-Expiry-Interval` CONNECT property.<br/><br/>With the default in-memory session store, a disconnected session stays in memory for the whole<br/>interval. Allocate memory for this, or use durable sessions, which store session state on disk.",
             "example": "12m",
             "type": "string"
           },
@@ -38440,10 +38533,10 @@
             "items": {
               "oneOf": [
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.wss_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.nats_wss_listener"
                 },
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.ws_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.nats_ws_listener"
                 },
                 {
                   "$ref": "#/components/schemas/emqx_gateway_api.ssl_listener"
@@ -38479,6 +38572,200 @@
             "default": "emqx_nats_gateway",
             "description": "Server Name.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "emqx_gateway_api.nats_ws_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Size of the acceptor pool.",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "An access rule list consisting of string rules to restrict or allow access from some addresses.<br/>The rules that appear earlier in the list are matched first.<br/>The format is `allow | deny <address> | <CIDR> | all`.<br/><br/>For example:<br/><br/>`[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "The IP address and port that the listener will bind.",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "Enable the listener.",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "Set <code>true</code> (default) to enable client authentication on this listener.<br/>When set to <code>false</code> clients will be allowed to connect without authentication.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Listener ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "Maximum connections per second.",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "The maximum number of concurrent connections allowed by the listener.",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "When publishing or subscribing, prefix all topics with a mountpoint string.<br/>The prefixed string will be removed from the topic name when the message is delivered to the subscriber.<br/>The mountpoint is a way that users can use to implement isolation of message routing between different listeners.<br/>For example if a client A subscribes to `t` with `listeners.tcp.\\<name>.mountpoint` set to `some_tenant`,<br/>then the client actually subscribes to the topic `some_tenant/t`.<br/>Similarly, if another client B (connected to the same listener as the client A) sends a message to topic `t`,<br/>the message is routed to all the clients subscribed `some_tenant/t`,<br/>so client A will receive the message, with topic name `t`. Set to `\"\"` to disable the feature.<br/>Supported placeholders in mountpoint string:<br/><br/>  - <code>${clientid}</code>: clientid<br/><br/>  - <code>${username}</code>: username<br/><br/>  - <code>${endpoint_name}</code>: endpoint name",
+            "type": "string"
+          },
+          "name": {
+            "description": "Listener Name",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "If a reverse proxy is deployed for EMQX, and the PROXY protocol is enabled at the proxy to pass the client's real IP,<br/>this option needs to be turned on so that EMQX can extract the client's real IP from the PROXY protocol header.<br/>EMQX will automatically detect the version of the PROXY protocol and support V1 and V2.<br/><br/>For a detailed description of the PROXY protocol, please refer to: https://www.haproxy.com/blog/haproxy/proxy-protocol/",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "Timeout for proxy protocol.<br/>EMQX will close the TCP connection if proxy protocol packet is not received within the timeout.",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "Listener Running status",
+            "type": "boolean"
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "Setting the TCP socket options."
+          },
+          "type": {
+            "description": "Listener Type",
+            "enum": [
+              "ws"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway.nats_websocket"
+          }
+        },
+        "type": "object"
+      },
+      "emqx_gateway_api.nats_wss_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Size of the acceptor pool.",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "An access rule list consisting of string rules to restrict or allow access from some addresses.<br/>The rules that appear earlier in the list are matched first.<br/>The format is `allow | deny <address> | <CIDR> | all`.<br/><br/>For example:<br/><br/>`[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "The IP address and port that the listener will bind.",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "Enable the listener.",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "Set <code>true</code> (default) to enable client authentication on this listener.<br/>When set to <code>false</code> clients will be allowed to connect without authentication.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Listener ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "Maximum connections per second.",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "The maximum number of concurrent connections allowed by the listener.",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "When publishing or subscribing, prefix all topics with a mountpoint string.<br/>The prefixed string will be removed from the topic name when the message is delivered to the subscriber.<br/>The mountpoint is a way that users can use to implement isolation of message routing between different listeners.<br/>For example if a client A subscribes to `t` with `listeners.tcp.\\<name>.mountpoint` set to `some_tenant`,<br/>then the client actually subscribes to the topic `some_tenant/t`.<br/>Similarly, if another client B (connected to the same listener as the client A) sends a message to topic `t`,<br/>the message is routed to all the clients subscribed `some_tenant/t`,<br/>so client A will receive the message, with topic name `t`. Set to `\"\"` to disable the feature.<br/>Supported placeholders in mountpoint string:<br/><br/>  - <code>${clientid}</code>: clientid<br/><br/>  - <code>${username}</code>: username<br/><br/>  - <code>${endpoint_name}</code>: endpoint name",
+            "type": "string"
+          },
+          "name": {
+            "description": "Listener Name",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "If a reverse proxy is deployed for EMQX, and the PROXY protocol is enabled at the proxy to pass the client's real IP,<br/>this option needs to be turned on so that EMQX can extract the client's real IP from the PROXY protocol header.<br/>EMQX will automatically detect the version of the PROXY protocol and support V1 and V2.<br/><br/>For a detailed description of the PROXY protocol, please refer to: https://www.haproxy.com/blog/haproxy/proxy-protocol/",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "Timeout for proxy protocol.<br/>EMQX will close the TCP connection if proxy protocol packet is not received within the timeout.",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "Listener Running status",
+            "type": "boolean"
+          },
+          "ssl_options": {
+            "$ref": "#/components/schemas/emqx.listener_wss_opts",
+            "description": "SSL Socket options."
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "Setting the TCP socket options."
+          },
+          "type": {
+            "description": "Listener Type",
+            "enum": [
+              "wss"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway.nats_websocket"
           }
         },
         "type": "object"
@@ -38533,10 +38820,10 @@
             "items": {
               "oneOf": [
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.wss_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.ocpp_wss_listener"
                 },
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.ws_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.ocpp_ws_listener"
                 }
               ]
             },
@@ -38591,6 +38878,200 @@
         "required": [
           "default_heartbeat_interval"
         ],
+        "type": "object"
+      },
+      "emqx_gateway_api.ocpp_ws_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Size of the acceptor pool.",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "An access rule list consisting of string rules to restrict or allow access from some addresses.<br/>The rules that appear earlier in the list are matched first.<br/>The format is `allow | deny <address> | <CIDR> | all`.<br/><br/>For example:<br/><br/>`[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "The IP address and port that the listener will bind.",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "Enable the listener.",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "Set <code>true</code> (default) to enable client authentication on this listener.<br/>When set to <code>false</code> clients will be allowed to connect without authentication.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Listener ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "Maximum connections per second.",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "The maximum number of concurrent connections allowed by the listener.",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "When publishing or subscribing, prefix all topics with a mountpoint string.<br/>The prefixed string will be removed from the topic name when the message is delivered to the subscriber.<br/>The mountpoint is a way that users can use to implement isolation of message routing between different listeners.<br/>For example if a client A subscribes to `t` with `listeners.tcp.\\<name>.mountpoint` set to `some_tenant`,<br/>then the client actually subscribes to the topic `some_tenant/t`.<br/>Similarly, if another client B (connected to the same listener as the client A) sends a message to topic `t`,<br/>the message is routed to all the clients subscribed `some_tenant/t`,<br/>so client A will receive the message, with topic name `t`. Set to `\"\"` to disable the feature.<br/>Supported placeholders in mountpoint string:<br/><br/>  - <code>${clientid}</code>: clientid<br/><br/>  - <code>${username}</code>: username<br/><br/>  - <code>${endpoint_name}</code>: endpoint name",
+            "type": "string"
+          },
+          "name": {
+            "description": "Listener Name",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "If a reverse proxy is deployed for EMQX, and the PROXY protocol is enabled at the proxy to pass the client's real IP,<br/>this option needs to be turned on so that EMQX can extract the client's real IP from the PROXY protocol header.<br/>EMQX will automatically detect the version of the PROXY protocol and support V1 and V2.<br/><br/>For a detailed description of the PROXY protocol, please refer to: https://www.haproxy.com/blog/haproxy/proxy-protocol/",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "Timeout for proxy protocol.<br/>EMQX will close the TCP connection if proxy protocol packet is not received within the timeout.",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "Listener Running status",
+            "type": "boolean"
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "Setting the TCP socket options."
+          },
+          "type": {
+            "description": "Listener Type",
+            "enum": [
+              "ws"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway_ocpp.websocket"
+          }
+        },
+        "type": "object"
+      },
+      "emqx_gateway_api.ocpp_wss_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Size of the acceptor pool.",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "An access rule list consisting of string rules to restrict or allow access from some addresses.<br/>The rules that appear earlier in the list are matched first.<br/>The format is `allow | deny <address> | <CIDR> | all`.<br/><br/>For example:<br/><br/>`[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "The IP address and port that the listener will bind.",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "Enable the listener.",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "Set <code>true</code> (default) to enable client authentication on this listener.<br/>When set to <code>false</code> clients will be allowed to connect without authentication.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Listener ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "Maximum connections per second.",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "The maximum number of concurrent connections allowed by the listener.",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "When publishing or subscribing, prefix all topics with a mountpoint string.<br/>The prefixed string will be removed from the topic name when the message is delivered to the subscriber.<br/>The mountpoint is a way that users can use to implement isolation of message routing between different listeners.<br/>For example if a client A subscribes to `t` with `listeners.tcp.\\<name>.mountpoint` set to `some_tenant`,<br/>then the client actually subscribes to the topic `some_tenant/t`.<br/>Similarly, if another client B (connected to the same listener as the client A) sends a message to topic `t`,<br/>the message is routed to all the clients subscribed `some_tenant/t`,<br/>so client A will receive the message, with topic name `t`. Set to `\"\"` to disable the feature.<br/>Supported placeholders in mountpoint string:<br/><br/>  - <code>${clientid}</code>: clientid<br/><br/>  - <code>${username}</code>: username<br/><br/>  - <code>${endpoint_name}</code>: endpoint name",
+            "type": "string"
+          },
+          "name": {
+            "description": "Listener Name",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "If a reverse proxy is deployed for EMQX, and the PROXY protocol is enabled at the proxy to pass the client's real IP,<br/>this option needs to be turned on so that EMQX can extract the client's real IP from the PROXY protocol header.<br/>EMQX will automatically detect the version of the PROXY protocol and support V1 and V2.<br/><br/>For a detailed description of the PROXY protocol, please refer to: https://www.haproxy.com/blog/haproxy/proxy-protocol/",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "Timeout for proxy protocol.<br/>EMQX will close the TCP connection if proxy protocol packet is not received within the timeout.",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "Listener Running status",
+            "type": "boolean"
+          },
+          "ssl_options": {
+            "$ref": "#/components/schemas/emqx.listener_wss_opts",
+            "description": "SSL Socket options."
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "Setting the TCP socket options."
+          },
+          "type": {
+            "description": "Listener Type",
+            "enum": [
+              "wss"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway_ocpp.websocket"
+          }
+        },
         "type": "object"
       },
       "emqx_gateway_api.ssl_listener": {
@@ -38738,6 +39219,9 @@
               "stomp"
             ],
             "type": "string"
+          },
+          "transaction": {
+            "$ref": "#/components/schemas/gateway.stomp_transaction"
           }
         },
         "type": "object"
@@ -41473,7 +41957,7 @@
         "properties": {
           "site": {
             "description": "The identifier of the site.",
-            "example": "333B0924F529B8C6",
+            "example": "420D67CEEBCF55D6",
             "type": "string"
           },
           "status": {
@@ -43230,12 +43714,14 @@
       "emqx_telemetry_api.status": {
         "properties": {
           "enable": {
-            "default": true,
             "description": "Enable telemetry",
             "example": false,
             "type": "boolean"
           }
         },
+        "required": [
+          "enable"
+        ],
         "type": "object"
       },
       "emqx_telemetry_api.telemetry": {
@@ -44095,7 +44581,7 @@
             "type": "boolean"
           },
           "host": {
-            "description": "The host of the S3 endpoint.",
+            "description": "The host of the S3 endpoint.<br/><br/>Note: even when using the Virtual Host (`vhost`) access method, do **NOT** specify an endpoint containing the bucket name.  The bucket name is specified in each Action, and prepended to the endpoint automatically.",
             "type": "string"
           },
           "max_part_size": {
@@ -44114,6 +44600,10 @@
             "description": "The port of the S3 endpoint.",
             "minimum": 1,
             "type": "integer"
+          },
+          "region": {
+            "description": "The region used to sign requests to the S3 endpoint, for example `us-west-2`.<br/><br/>When this field is set, its value takes precedence over the region inferred from the endpoint host.<br/>Otherwise, the region is inferred from the endpoint host, and `us-east-1` is used if no region can be inferred.<br/><br/>Set this field when the endpoint host does not contain the region, for example a custom domain name.",
+            "type": "string"
           },
           "secret_access_key": {
             "description": "The secret access key of the S3 bucket.<br/><br/>To load the key from a file instead of embedding it inline, use the form <code>file://&lt;path-to-file&gt;</code>; the file's content (with any trailing whitespace stripped) is then used as the key. When clustered, the file must exist on all EMQX nodes.",
@@ -44212,6 +44702,7 @@
           },
           "password": {
             "description": "Template for overriding password.",
+            "example": "R4ND0M/S∃CЯ∃T",
             "format": "password",
             "type": "string"
           },
@@ -44231,7 +44722,7 @@
           },
           "exchange_lifetime": {
             "default": "247s",
-            "description": "How long temporary block-wise state is kept.<br/>Too short can break slow transfers; too long consumes memory longer.",
+            "description": "How long temporary block-wise state is kept. Must be greater than zero.<br/>Too short can break slow transfers; too long consumes memory longer.",
             "example": "32s",
             "type": "string"
           },
@@ -44245,7 +44736,7 @@
           },
           "max_body_size": {
             "default": "4MB",
-            "description": "Maximum final payload size after reassembly.<br/>If exceeded, the message is rejected to protect memory.",
+            "description": "Maximum final payload size after reassembly. Must be greater than zero.<br/>If exceeded, the message is rejected to protect memory.",
             "example": "32MB",
             "type": "string"
           }
@@ -44669,7 +45160,7 @@
           },
           "exchange_lifetime": {
             "default": "247s",
-            "description": "How long temporary block-wise state is kept.<br/>Too short can break slow transfers; too long consumes memory longer.",
+            "description": "How long temporary block-wise state is kept. Must be greater than zero.<br/>Too short can break slow transfers; too long consumes memory longer.",
             "example": "32s",
             "type": "string"
           },
@@ -44683,7 +45174,7 @@
           },
           "max_body_size": {
             "default": "4MB",
-            "description": "Maximum final payload size after reassembly.<br/>If exceeded, the message is rejected to protect memory.",
+            "description": "Maximum final payload size after reassembly. Must be greater than zero.<br/>If exceeded, the message is rejected to protect memory.",
             "example": "32MB",
             "type": "string"
           }
@@ -44741,11 +45232,102 @@
         ],
         "type": "object"
       },
+      "gateway.nats_websocket": {
+        "properties": {
+          "allow_origin_absence": {
+            "default": true,
+            "description": "If <code>false</code> and <code>check_origin_enable</code> is<br/> <code>true</code>, the server will reject requests that don't have <code>origin</code><br/> HTTP header.",
+            "type": "boolean"
+          },
+          "check_origin_enable": {
+            "default": false,
+            "description": "If <code>true</code>, <code>origin</code> HTTP header will be<br/> validated against the list of allowed origins configured in <code>check_origins</code><br/> parameter.",
+            "type": "boolean"
+          },
+          "check_origins": {
+            "default": "http://localhost:18083, http://127.0.0.1:18083",
+            "description": "List of allowed origins.<br/>See <code>check_origin_enable</code>.",
+            "example": "item1,item2",
+            "type": "string"
+          },
+          "compress": {
+            "default": false,
+            "description": "If <code>true</code>, compress WebSocket messages using <code>zlib</code>.<br/><br/>The configuration items under <code>deflate_opts</code> belong to the compression-related parameter configuration.",
+            "type": "boolean"
+          },
+          "deflate_opts": {
+            "$ref": "#/components/schemas/emqx.deflate_opts"
+          },
+          "fail_if_no_subprotocol": {
+            "default": false,
+            "description": "If <code>true</code>, the server will return an error when<br/> the client does not carry the <code>Sec-WebSocket-Protocol</code> field.<br/> <br/>Note: WeChat applet needs to disable this verification.",
+            "type": "boolean"
+          },
+          "idle_timeout": {
+            "default": "7200s",
+            "description": "The timeout for waiting for the WebSocket upgrade request. After the timeout, the connection will be closed.",
+            "example": "12m",
+            "type": "string"
+          },
+          "max_frame_size": {
+            "default": "infinity",
+            "description": "The maximum length of a single MQTT packet.",
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "path": {
+            "default": "",
+            "description": "WebSocket's MQTT protocol path. So the address of EMQX Broker's WebSocket is:<br/><code>ws://{ip}:{port}/mqtt</code>",
+            "type": "string"
+          },
+          "piggyback": {
+            "default": "single",
+            "description": "Whether a WebSocket message is allowed to contain multiple MQTT packets.",
+            "enum": [
+              "single",
+              "multiple"
+            ],
+            "type": "string"
+          },
+          "proxy_address_header": {
+            "default": "x-forwarded-for",
+            "description": "HTTP header used to pass information about the client IP address.<br/>Relevant when the EMQX cluster is deployed behind a load-balancer.<br/><br/>Set to an empty string (<code>\"\"</code>) to disable it, so the source IP address of the WebSocket connection is always used.",
+            "type": "string"
+          },
+          "proxy_port_header": {
+            "default": "x-forwarded-port",
+            "description": "HTTP header used to pass information about the client port. Relevant when the EMQX cluster is deployed behind a load-balancer.<br/><br/>Set to an empty string (<code>\"\"</code>) to disable it, so the source port of the WebSocket connection is always used.",
+            "type": "string"
+          },
+          "supported_subprotocols": {
+            "default": "NATS/1.0, NATS",
+            "description": "Comma-separated list of supported subprotocols.",
+            "example": "item1,item2",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "gateway.protocol": {
         "properties": {
+          "max_control_line": {
+            "default": 4096,
+            "description": "Maximum length of a NATS protocol control line, excluding the CRLF delimiter. The default is 4096 bytes and the minimum is 1024 bytes.",
+            "minimum": 0,
+            "type": "integer"
+          },
           "max_payload_size": {
             "default": 1048576,
-            "description": "The maximum number of bytes of Payload allowed per NATS PUB/HPUB message.",
+            "description": "Maximum number of bytes allowed in a NATS PUB payload or HPUB headers and payload. This value is advertised as INFO.max_payload.",
             "minimum": 0,
             "type": "integer"
           }
@@ -44932,6 +45514,35 @@
             "description": "The maximum string length of the Header Value",
             "minimum": 0,
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "gateway.stomp_transaction": {
+        "properties": {
+          "max_actions_per_transaction": {
+            "default": 1000,
+            "description": "Maximum number of frames that can be buffered in a single transaction",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_retained_bytes": {
+            "default": 16777216,
+            "description": "Maximum number of bytes retained by all open transactions on a connection",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_transactions": {
+            "default": 100,
+            "description": "Maximum number of transactions that can be open at the same time on a connection",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "timeout": {
+            "default": "60s",
+            "description": "How long a transaction may stay open without being committed or aborted. Must be greater than zero.",
+            "example": "32s",
+            "type": "string"
           }
         },
         "type": "object"
@@ -45135,6 +45746,91 @@
           "reply_topic",
           "topic"
         ],
+        "type": "object"
+      },
+      "gateway_ocpp.websocket": {
+        "properties": {
+          "allow_origin_absence": {
+            "default": true,
+            "description": "If <code>false</code> and <code>check_origin_enable</code> is<br/> <code>true</code>, the server will reject requests that don't have <code>origin</code><br/> HTTP header.",
+            "type": "boolean"
+          },
+          "check_origin_enable": {
+            "default": false,
+            "description": "If <code>true</code>, <code>origin</code> HTTP header will be<br/> validated against the list of allowed origins configured in <code>check_origins</code><br/> parameter.",
+            "type": "boolean"
+          },
+          "check_origins": {
+            "default": "http://localhost:18083, http://127.0.0.1:18083",
+            "description": "List of allowed origins.<br/>See <code>check_origin_enable</code>.",
+            "example": "item1,item2",
+            "type": "string"
+          },
+          "compress": {
+            "default": false,
+            "description": "If <code>true</code>, compress WebSocket messages using <code>zlib</code>.<br/><br/>The configuration items under <code>deflate_opts</code> belong to the compression-related parameter configuration.",
+            "type": "boolean"
+          },
+          "deflate_opts": {
+            "$ref": "#/components/schemas/emqx.deflate_opts"
+          },
+          "fail_if_no_subprotocol": {
+            "default": false,
+            "description": "If <code>true</code>, the server will return an error when<br/> the client does not carry the <code>Sec-WebSocket-Protocol</code> field.<br/> <br/>Note: WeChat applet needs to disable this verification.",
+            "type": "boolean"
+          },
+          "idle_timeout": {
+            "default": "7200s",
+            "description": "The timeout for waiting for the WebSocket upgrade request. After the timeout, the connection will be closed.",
+            "example": "12m",
+            "type": "string"
+          },
+          "max_frame_size": {
+            "default": "infinity",
+            "description": "The maximum length of a single MQTT packet.",
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "path": {
+            "default": "/ocpp",
+            "description": "WebSocket's MQTT protocol path. So the address of EMQX Broker's WebSocket is:<br/><code>ws://{ip}:{port}/mqtt</code>",
+            "type": "string"
+          },
+          "piggyback": {
+            "default": "single",
+            "description": "Whether a WebSocket message is allowed to contain multiple MQTT packets.",
+            "enum": [
+              "single",
+              "multiple"
+            ],
+            "type": "string"
+          },
+          "proxy_address_header": {
+            "default": "x-forwarded-for",
+            "description": "HTTP header used to pass information about the client IP address.<br/>Relevant when the EMQX cluster is deployed behind a load-balancer.<br/><br/>Set to an empty string (<code>\"\"</code>) to disable it, so the source IP address of the WebSocket connection is always used.",
+            "type": "string"
+          },
+          "proxy_port_header": {
+            "default": "x-forwarded-port",
+            "description": "HTTP header used to pass information about the client port. Relevant when the EMQX cluster is deployed behind a load-balancer.<br/><br/>Set to an empty string (<code>\"\"</code>) to disable it, so the source port of the WebSocket connection is always used.",
+            "type": "string"
+          },
+          "supported_subprotocols": {
+            "default": "ocpp1.6, ocpp2.0",
+            "description": "Comma-separated list of supported subprotocols.",
+            "example": "item1,item2",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "gcp_pubsub.auth_service_account_json": {
@@ -45820,7 +46516,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -45941,7 +46637,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -51561,6 +52257,7 @@
           "NOT_MATCH",
           "NO_DEFAULT_VALUE",
           "PARAM_ERROR",
+          "PLUGIN_PINNED",
           "REDIRECT",
           "RESET_FAILED",
           "RESOURCE_NOT_FOUND",
@@ -51834,7 +52531,7 @@
           },
           "regular_queue_retention_period": {
             "default": "7d",
-            "description": "The maximum retention period of messages in regular Message Queues.<br/>Individual Message Queues may set a shorter retention period.",
+            "description": "The maximum retention period of messages in regular Message Queues.<br/>Individual Message Queues may set a shorter retention period.<br/>Longer retention increases disk usage.<br/>Consumed messages remain on disk until generation garbage collection reclaims them.",
             "example": "32s",
             "type": "string"
           }
@@ -51894,7 +52591,7 @@
           },
           "regular_queue_retention_period": {
             "default": "7d",
-            "description": "The maximum retention period of messages in regular Message Queues.<br/>Individual Message Queues may set a shorter retention period.",
+            "description": "The maximum retention period of messages in regular Message Queues.<br/>Individual Message Queues may set a shorter retention period.<br/>Longer retention increases disk usage.<br/>Consumed messages remain on disk until generation garbage collection reclaims them.",
             "example": "32s",
             "type": "string"
           }
@@ -52696,8 +53393,7 @@
         "properties": {
           "endpoint": {
             "default": "http://localhost:4317",
-            "description": "The target URL to which the exporter is going to send Open Telemetry signal data.",
-            "example": "http://127.0.0.1",
+            "description": "The target URL to which the exporter is going to send Open Telemetry signal data.  Must explicitly define the port.",
             "type": "string"
           },
           "headers": {
@@ -52705,6 +53401,14 @@
             "description": "HTTP headers to be sent with the OpenTelemetry signal data.<br/>The headers are a map with header names as keys.",
             "example": {},
             "type": "object"
+          },
+          "protocol": {
+            "default": "grpc",
+            "description": "The transport protocol of the OpenTelemetry exporter.<br/>Only `grpc` is supported. The exporter cannot send to an OTLP/HTTP endpoint.",
+            "enum": [
+              "grpc"
+            ],
+            "type": "string"
           },
           "ssl_options": {
             "$ref": "#/components/schemas/emqx.ssl_client_opts",
@@ -53157,6 +53861,11 @@
             "example": "emqx_plugin_template-5.0-rc.1",
             "type": "string"
           },
+          "pinned": {
+            "description": "True when every node that reports the plugin lists it in node.pinned_plugins.<br/>Such a plugin is not managed through the cluster.",
+            "example": false,
+            "type": "boolean"
+          },
           "readme": {
             "description": "Only return when `GET /plugins/{name}`.",
             "example": "This is an demo plugin.",
@@ -53231,6 +53940,11 @@
             "description": "Node name.",
             "example": "emqx@127.0.0.1",
             "type": "string"
+          },
+          "pinned": {
+            "description": "True when this node lists the plugin in node.pinned_plugins.<br/>The node runs the plugin independently of the cluster plugin config.",
+            "example": false,
+            "type": "boolean"
           },
           "status": {
             "description": "Install plugin status at runtime.<br/>  - running: plugin is running.<br/>  - stopped: plugin is stopped.",
@@ -53510,7 +54224,7 @@
       "public.continuation_meta": {
         "properties": {
           "position": {
-            "description": "An opaque token that can then be in subsequent requests to get the next chunk of results: `?position={prev_response.meta.position}`.<br/>It is used instead of `page` parameter to traverse highly volatile data. Can be omitted or set to `none` to get the first chunk of data.",
+            "description": "An opaque token returned in `meta.position` that can be used in a subsequent request to get the next chunk of results: `?position={prev_response.meta.position}`.<br/>It is used instead of the `page` parameter to traverse highly volatile data. It can be omitted or set to `none` to get the first chunk of data.<br/>If `meta.position` is `end_of_data`, there are no more results. Do not send `end_of_data` in a subsequent request.",
             "example": "none",
             "oneOf": [
               {
@@ -53720,7 +54434,7 @@
           "request_ttl": {
             "default": "45s",
             "deprecated": true,
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -53746,7 +54460,7 @@
             "type": "string"
           },
           "health_check_timeout": {
-            "default": "60s",
+            "default": "10s",
             "description": "Health check timeout.  If a health check call takes more than this time to return a result, the resource is deemed disconnected.",
             "oneOf": [
               {
@@ -54283,7 +54997,7 @@
           "heartbeat": {
             "default": "30s",
             "description": "The interval for sending heartbeat messages to the RabbitMQ server.",
-            "example": "32s",
+            "example": "1h",
             "type": "string"
           },
           "node_status": {
@@ -54388,7 +55102,7 @@
           "heartbeat": {
             "default": "30s",
             "description": "The interval for sending heartbeat messages to the RabbitMQ server.",
-            "example": "32s",
+            "example": "1h",
             "type": "string"
           },
           "name": {
@@ -54484,7 +55198,7 @@
           "heartbeat": {
             "default": "30s",
             "description": "The interval for sending heartbeat messages to the RabbitMQ server.",
-            "example": "32s",
+            "example": "1h",
             "type": "string"
           },
           "password": {
@@ -54626,7 +55340,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -55594,7 +56308,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -55776,10 +56490,6 @@
             "description": "The name of the connector.",
             "type": "string"
           },
-          "namespace": {
-            "description": "The namespace field MUST be set if you are using the RocketMQ service in<br/>aliyun cloud and also the namespace is enabled,<br/>or if you have configured a namespace in your RocketMQ server.<br/>For RocketMQ in aliyun cloud, the namespace is the instance ID.",
-            "type": "string"
-          },
           "node_status": {
             "description": "Node status.",
             "items": {
@@ -55797,6 +56507,10 @@
             "$ref": "#/components/schemas/rocketmq.connector_resource_opts",
             "default": {},
             "description": "Resource options."
+          },
+          "rocketmq_namespace": {
+            "description": "The namespace field MUST be set if you are using the RocketMQ service in<br/>aliyun cloud and also the namespace is enabled,<br/>or if you have configured a namespace in your RocketMQ server.<br/>For RocketMQ in aliyun cloud, the namespace is the instance ID.",
+            "type": "string"
           },
           "secret_key": {
             "default": "",
@@ -55948,10 +56662,6 @@
             "description": "The name of the connector.",
             "type": "string"
           },
-          "namespace": {
-            "description": "The namespace field MUST be set if you are using the RocketMQ service in<br/>aliyun cloud and also the namespace is enabled,<br/>or if you have configured a namespace in your RocketMQ server.<br/>For RocketMQ in aliyun cloud, the namespace is the instance ID.",
-            "type": "string"
-          },
           "pool_size": {
             "default": 8,
             "description": "Size of the connection pool towards the bridge target service.",
@@ -55962,6 +56672,10 @@
             "$ref": "#/components/schemas/rocketmq.connector_resource_opts",
             "default": {},
             "description": "Resource options."
+          },
+          "rocketmq_namespace": {
+            "description": "The namespace field MUST be set if you are using the RocketMQ service in<br/>aliyun cloud and also the namespace is enabled,<br/>or if you have configured a namespace in your RocketMQ server.<br/>For RocketMQ in aliyun cloud, the namespace is the instance ID.",
+            "type": "string"
           },
           "secret_key": {
             "default": "",
@@ -56081,10 +56795,6 @@
             "description": "Enable (true) or disable (false) this connector.",
             "type": "boolean"
           },
-          "namespace": {
-            "description": "The namespace field MUST be set if you are using the RocketMQ service in<br/>aliyun cloud and also the namespace is enabled,<br/>or if you have configured a namespace in your RocketMQ server.<br/>For RocketMQ in aliyun cloud, the namespace is the instance ID.",
-            "type": "string"
-          },
           "pool_size": {
             "default": 8,
             "description": "Size of the connection pool towards the bridge target service.",
@@ -56095,6 +56805,10 @@
             "$ref": "#/components/schemas/rocketmq.connector_resource_opts",
             "default": {},
             "description": "Resource options."
+          },
+          "rocketmq_namespace": {
+            "description": "The namespace field MUST be set if you are using the RocketMQ service in<br/>aliyun cloud and also the namespace is enabled,<br/>or if you have configured a namespace in your RocketMQ server.<br/>For RocketMQ in aliyun cloud, the namespace is the instance ID.",
+            "type": "string"
           },
           "secret_key": {
             "default": "",
@@ -59677,7 +60391,7 @@
           },
           "request_ttl": {
             "default": "infinity",
-            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.",
+            "description": "Starting from the moment when the request enters the buffer, if the request remains in the buffer for the specified time or is sent but does not receive a response or acknowledgement in time, the request is considered expired.<br/><br/>Note that this parameter is shorter than `health_check_timeout` plus the time for the connection to be reestablished, then messages queued as the connector becomes disconnected will be dropped as expired, since the messages are not attempted to be sent when disconnected.  It's recommended to set this parameter so that it is larger than the health check timeout plus a margin for connection establishment.",
             "oneOf": [
               {
                 "enum": [
@@ -60747,8 +61461,9 @@
     }
   },
   "info": {
+    "description": "A request accepts at most 100 query parameters in total, including repeated and pagination parameters.",
     "title": "EMQX Enterprise API",
-    "version": "6.2.3"
+    "version": "6.2.4-rc.1"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -61364,104 +62079,104 @@
                   "types": {
                     "summary": "Action Types",
                     "value": [
-                      "cockroachdb",
-                      "pgsql",
-                      "iotdb",
-                      "bigquery",
-                      "alloydb",
-                      "mongodb",
-                      "snowflake",
-                      "opents",
-                      "mysql",
-                      "s3",
-                      "azure_event_grid",
-                      "tdengine",
-                      "dynamo",
-                      "oracle",
-                      "rocketmq",
-                      "azure_event_hub_producer",
-                      "sqlserver",
-                      "redis",
-                      "kinesis",
-                      "couchbase",
-                      "snowflake_streaming",
-                      "timescale",
-                      "clickhouse",
-                      "redshift",
-                      "disk_log",
-                      "influxdb",
-                      "matrix",
                       "datalayers",
-                      "kafka_producer",
-                      "http",
-                      "azure_blob_storage",
-                      "emqx_tables",
-                      "rabbitmq",
-                      "cassandra",
-                      "mqtt",
-                      "syskeeper_forwarder",
-                      "confluent_producer",
+                      "bigquery",
+                      "couchbase",
+                      "redshift",
                       "greptimedb",
-                      "pulsar",
-                      "tablestore",
                       "elasticsearch",
-                      "aws_timestream",
-                      "doris",
+                      "timescale",
+                      "sqlserver",
                       "s3tables",
+                      "cassandra",
+                      "confluent_producer",
+                      "redis",
+                      "cockroachdb",
+                      "azure_event_grid",
+                      "disk_log",
+                      "mongodb",
+                      "syskeeper_forwarder",
+                      "emqx_tables",
+                      "alloydb",
+                      "kafka_producer",
+                      "rocketmq",
+                      "iotdb",
+                      "doris",
+                      "kinesis",
+                      "http",
+                      "influxdb",
+                      "azure_event_hub_producer",
+                      "clickhouse",
+                      "gcp_pubsub_producer",
+                      "aws_timestream",
+                      "mysql",
+                      "oracle",
                       "quasardb",
-                      "gcp_pubsub_producer"
+                      "snowflake",
+                      "mqtt",
+                      "pgsql",
+                      "tdengine",
+                      "rabbitmq",
+                      "pulsar",
+                      "azure_blob_storage",
+                      "matrix",
+                      "opents",
+                      "snowflake_streaming",
+                      "tablestore",
+                      "s3",
+                      "dynamo"
                     ]
                   }
                 },
                 "schema": {
                   "items": {
                     "enum": [
-                      "cockroachdb",
-                      "pgsql",
-                      "iotdb",
-                      "bigquery",
-                      "alloydb",
-                      "mongodb",
-                      "snowflake",
-                      "opents",
-                      "mysql",
-                      "s3",
-                      "azure_event_grid",
-                      "tdengine",
-                      "dynamo",
-                      "oracle",
-                      "rocketmq",
-                      "azure_event_hub_producer",
-                      "sqlserver",
-                      "redis",
-                      "kinesis",
-                      "couchbase",
-                      "snowflake_streaming",
-                      "timescale",
-                      "clickhouse",
-                      "redshift",
-                      "disk_log",
-                      "influxdb",
-                      "matrix",
                       "datalayers",
-                      "kafka_producer",
-                      "http",
-                      "azure_blob_storage",
-                      "emqx_tables",
-                      "rabbitmq",
-                      "cassandra",
-                      "mqtt",
-                      "syskeeper_forwarder",
-                      "confluent_producer",
+                      "bigquery",
+                      "couchbase",
+                      "redshift",
                       "greptimedb",
-                      "pulsar",
-                      "tablestore",
                       "elasticsearch",
-                      "aws_timestream",
-                      "doris",
+                      "timescale",
+                      "sqlserver",
                       "s3tables",
+                      "cassandra",
+                      "confluent_producer",
+                      "redis",
+                      "cockroachdb",
+                      "azure_event_grid",
+                      "disk_log",
+                      "mongodb",
+                      "syskeeper_forwarder",
+                      "emqx_tables",
+                      "alloydb",
+                      "kafka_producer",
+                      "rocketmq",
+                      "iotdb",
+                      "doris",
+                      "kinesis",
+                      "http",
+                      "influxdb",
+                      "azure_event_hub_producer",
+                      "clickhouse",
+                      "gcp_pubsub_producer",
+                      "aws_timestream",
+                      "mysql",
+                      "oracle",
                       "quasardb",
-                      "gcp_pubsub_producer"
+                      "snowflake",
+                      "mqtt",
+                      "pgsql",
+                      "tdengine",
+                      "rabbitmq",
+                      "pulsar",
+                      "azure_blob_storage",
+                      "matrix",
+                      "opents",
+                      "snowflake_streaming",
+                      "tablestore",
+                      "s3",
+                      "dynamo"
                     ],
                     "type": "string"
                   },
@@ -73593,7 +74308,6 @@
                       "type": "string"
                     },
                     "role": {
-                      "default": "administrator",
                       "description": "Role for this API",
                       "example": "administrator",
                       "type": "string"
@@ -73926,7 +74640,6 @@
                       "type": "string"
                     },
                     "role": {
-                      "default": "administrator",
                       "description": "Role for this API",
                       "example": "administrator",
                       "type": "string"
@@ -74020,7 +74733,6 @@
                     "type": "boolean"
                   },
                   "expired_at": {
-                    "default": "infinity",
                     "description": "Expiration time. Either an ISO 8601 timestamp / epoch second, or `infinity` for keys that never expire.",
                     "example": "2021-12-05T02:01:34.186Z",
                     "oneOf": [
@@ -74052,7 +74764,6 @@
                     "type": "string"
                   },
                   "role": {
-                    "default": "administrator",
                     "description": "Role for this API",
                     "example": "administrator",
                     "type": "string"
@@ -74161,7 +74872,6 @@
                       "type": "string"
                     },
                     "role": {
-                      "default": "administrator",
                       "description": "Role for this API",
                       "example": "administrator",
                       "type": "string"
@@ -81135,7 +81845,7 @@
             "$ref": "#/components/parameters/public.limit"
           },
           {
-            "description": "User name of client when connecting",
+            "description": "Username. This parameter can be repeated.",
             "in": "query",
             "name": "username",
             "required": false,
@@ -81287,7 +81997,7 @@
             }
           },
           {
-            "description": "Client ID",
+            "description": "Client ID. This parameter can be repeated.",
             "in": "query",
             "name": "clientid",
             "required": false,
@@ -81763,7 +82473,7 @@
             }
           },
           {
-            "description": "Client's inflight/mqueue messages payload limit. The total payload size of all messages in the response will not exceed this value. Messages beyond the limit will be silently omitted in the response. The only exception to this rule is when the first message payload is already larger than the limit, in this case, the first message will be returned in the response.",
+            "description": "Client's inflight/mqueue messages payload limit. The total payload size of all messages in the response will not exceed this value. When the limit is reached, the response may contain fewer messages than `limit`; `meta.position` points to the last returned message, so the omitted messages can be fetched by requesting the next page from that position. The only exception to this rule is when the first message payload is already larger than the limit, in this case, only the first message will be returned in the response.",
             "in": "query",
             "name": "max_payload_bytes",
             "schema": {
@@ -81796,8 +82506,8 @@
                     }
                   ],
                   "meta": {
-                    "count": 100,
-                    "last": "1710785444656449826"
+                    "position": "end_of_data",
+                    "start": "1710785444656449826"
                   }
                 },
                 "schema": {
@@ -81916,7 +82626,7 @@
             }
           },
           {
-            "description": "Client's inflight/mqueue messages payload limit. The total payload size of all messages in the response will not exceed this value. Messages beyond the limit will be silently omitted in the response. The only exception to this rule is when the first message payload is already larger than the limit, in this case, the first message will be returned in the response.",
+            "description": "Client's inflight/mqueue messages payload limit. The total payload size of all messages in the response will not exceed this value. When the limit is reached, the response may contain fewer messages than `limit`; `meta.position` points to the last returned message, so the omitted messages can be fetched by requesting the next page from that position. The only exception to this rule is when the first message payload is already larger than the limit, in this case, only the first message will be returned in the response.",
             "in": "query",
             "name": "max_payload_bytes",
             "schema": {
@@ -81950,8 +82660,8 @@
                     }
                   ],
                   "meta": {
-                    "count": 100,
-                    "last": "1710785444656449826_10"
+                    "position": "end_of_data",
+                    "start": "1710785444656449826_10"
                   }
                 },
                 "schema": {
@@ -82943,6 +83653,7 @@
                   "retry_interval": {
                     "default": "15s",
                     "description": "Delay for the MQTT bridge to retry sending the QoS1/QoS2 messages in case of ACK not received.",
+                    "example": "1h",
                     "type": "string"
                   },
                   "server": {
@@ -96531,7 +97242,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "333B0924F529B8C6",
+            "example": "420D67CEEBCF55D6",
             "in": "path",
             "name": "site",
             "required": true,
@@ -96594,7 +97305,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "333B0924F529B8C6",
+            "example": "420D67CEEBCF55D6",
             "in": "path",
             "name": "site",
             "required": true,
@@ -97008,7 +97719,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "333B0924F529B8C6",
+            "example": "420D67CEEBCF55D6",
             "in": "path",
             "name": "site",
             "required": true,
@@ -97094,7 +97805,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "333B0924F529B8C6",
+            "example": "420D67CEEBCF55D6",
             "in": "path",
             "name": "site",
             "required": true,
@@ -102616,73 +103327,6 @@
                   },
                   {
                     "acceptors": 16,
-                    "bind": "22214",
-                    "dtls_options": {
-                      "cacertfile": "${EMQX_ETC_DIR}/certs/cacert.pem",
-                      "certfile": "${EMQX_ETC_DIR}/certs/cert.pem",
-                      "ciphers": "RSA-PSK-AES256-GCM-SHA384,RSA-PSK-AES256-CBC-SHA384,RSA-PSK-AES128-GCM-SHA256,RSA-PSK-AES128-CBC-SHA256,RSA-PSK-AES256-CBC-SHA,RSA-PSK-AES128-CBC-SHA",
-                      "fail_if_no_peer_cert": false,
-                      "keyfile": "${EMQX_ETC_DIR}/certs/key.pem",
-                      "user_lookup_fun": "emqx_tls_psk:lookup",
-                      "verify": "verify_none",
-                      "versions": [
-                        "dtlsv1.2",
-                        "dtlsv1"
-                      ]
-                    },
-                    "max_conn_rate": 1000,
-                    "max_connections": 1024000,
-                    "name": "dtls-psk",
-                    "node_status": [
-                      {
-                        "node": "emqx@127.0.0.1",
-                        "status": {
-                          "current_connections": 10,
-                          "max_connections": 1024000,
-                          "running": true
-                        }
-                      }
-                    ],
-                    "status": {
-                      "current_connections": 10,
-                      "max_connections": 1024000,
-                      "running": true
-                    },
-                    "type": "dtls"
-                  },
-                  {
-                    "acceptors": 16,
-                    "authentication": {
-                      "backend": "built_in_database",
-                      "mechanism": "password_based",
-                      "password_hash_algorithm": {
-                        "name": "sha256"
-                      },
-                      "user_id_type": "username"
-                    },
-                    "bind": "22215",
-                    "max_conn_rate": 1000,
-                    "max_connections": 1024000,
-                    "name": "tcp-with-authn",
-                    "node_status": [
-                      {
-                        "node": "emqx@127.0.0.1",
-                        "status": {
-                          "current_connections": 10,
-                          "max_connections": 1024000,
-                          "running": true
-                        }
-                      }
-                    ],
-                    "status": {
-                      "current_connections": 10,
-                      "max_connections": 1024000,
-                      "running": true
-                    },
-                    "type": "tcp"
-                  },
-                  {
-                    "acceptors": 16,
                     "bind": "33043",
                     "max_conn_rate": 1000,
                     "max_connections": 1024000,
@@ -102783,6 +103427,73 @@
                       "piggyback": "single",
                       "supported_subprotocols": "ocpp1.6"
                     }
+                  },
+                  {
+                    "acceptors": 16,
+                    "bind": "22214",
+                    "dtls_options": {
+                      "cacertfile": "${EMQX_ETC_DIR}/certs/cacert.pem",
+                      "certfile": "${EMQX_ETC_DIR}/certs/cert.pem",
+                      "ciphers": "RSA-PSK-AES256-GCM-SHA384,RSA-PSK-AES256-CBC-SHA384,RSA-PSK-AES128-GCM-SHA256,RSA-PSK-AES128-CBC-SHA256,RSA-PSK-AES256-CBC-SHA,RSA-PSK-AES128-CBC-SHA",
+                      "fail_if_no_peer_cert": false,
+                      "keyfile": "${EMQX_ETC_DIR}/certs/key.pem",
+                      "user_lookup_fun": "emqx_tls_psk:lookup",
+                      "verify": "verify_none",
+                      "versions": [
+                        "dtlsv1.2",
+                        "dtlsv1"
+                      ]
+                    },
+                    "max_conn_rate": 1000,
+                    "max_connections": 1024000,
+                    "name": "dtls-psk",
+                    "node_status": [
+                      {
+                        "node": "emqx@127.0.0.1",
+                        "status": {
+                          "current_connections": 10,
+                          "max_connections": 1024000,
+                          "running": true
+                        }
+                      }
+                    ],
+                    "status": {
+                      "current_connections": 10,
+                      "max_connections": 1024000,
+                      "running": true
+                    },
+                    "type": "dtls"
+                  },
+                  {
+                    "acceptors": 16,
+                    "authentication": {
+                      "backend": "built_in_database",
+                      "mechanism": "password_based",
+                      "password_hash_algorithm": {
+                        "name": "sha256"
+                      },
+                      "user_id_type": "username"
+                    },
+                    "bind": "22215",
+                    "max_conn_rate": 1000,
+                    "max_connections": 1024000,
+                    "name": "tcp-with-authn",
+                    "node_status": [
+                      {
+                        "node": "emqx@127.0.0.1",
+                        "status": {
+                          "current_connections": 10,
+                          "max_connections": 1024000,
+                          "running": true
+                        }
+                      }
+                    ],
+                    "status": {
+                      "current_connections": 10,
+                      "max_connections": 1024000,
+                      "running": true
+                    },
+                    "type": "tcp"
                   }
                 ],
                 "schema": {
@@ -109548,11 +110259,12 @@
         "description": "EMQX metrics",
         "parameters": [
           {
-            "description": "Whether to aggregate all nodes Metrics. Default value is 'true'.",
+            "description": "Whether to aggregate all nodes Metrics. Default value is 'false'.",
             "in": "query",
             "name": "aggregate",
             "required": false,
             "schema": {
+              "default": false,
               "type": "boolean"
             }
           },
@@ -114308,6 +115020,28 @@
               }
             },
             "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "PLUGIN_PINNED"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "security": [
@@ -114369,6 +115103,28 @@
                     },
                     "message": {
                       "description": "Possible error reason codes for invalid requests.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "PLUGIN_PINNED"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
                       "type": "string"
                     }
                   },
@@ -114440,6 +115196,28 @@
                     },
                     "message": {
                       "description": "Plugin Not Found.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "PLUGIN_PINNED"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
                       "type": "string"
                     }
                   },
@@ -114837,6 +115615,7 @@
                     "code": {
                       "enum": [
                         "BAD_CONFIG",
+                        "BAD_FORM_DATA",
                         "UNEXPECTED_ERROR"
                       ],
                       "type": "string"
@@ -114997,6 +115776,28 @@
               }
             },
             "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "PLUGIN_PINNED"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "security": [
@@ -115131,6 +115932,28 @@
                     },
                     "message": {
                       "description": "Plugin Not Found.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "PLUGIN_PINNED"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
                       "type": "string"
                     }
                   },
@@ -115531,7 +116354,7 @@
     },
     "/publish": {
       "post": {
-        "description": "Possible HTTP status response codes are:<br/><br/><code>200</code>: The message is delivered to at least one subscriber;<br/><br/><code>202</code>: No matched subscribers;<br/><br/><code>400</code>: Message is invalid. for example bad topic name, or QoS is out of range;<br/><br/><code>503</code>: Failed to deliver the message to subscriber(s)",
+        "description": "Possible HTTP status response codes are:<br/><br/><code>200</code>: The broker delivered the message or queued it for delayed delivery;<br/><br/><code>202</code>: No matched subscribers;<br/><br/><code>400</code>: Message is invalid. for example bad topic name, or QoS is out of range;<br/><br/><code>406</code>: The broker rejected the delayed publish;<br/><br/><code>503</code>: Failed to deliver the message to subscriber(s)",
         "log_meta": {
           "importance": "low"
         },
@@ -115576,6 +116399,16 @@
             },
             "description": ""
           },
+          "406": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_error"
+                }
+              }
+            },
+            "description": ""
+          },
           "503": {
             "content": {
               "application/json": {
@@ -115603,7 +116436,7 @@
     },
     "/publish/bulk": {
       "post": {
-        "description": "Possible HTTP response status code are:<br/><br/>200: All messages are delivered to at least one subscriber;<br/><br/>202: At least one message was not delivered to any subscriber;<br/><br/>400: At least one message is invalid. For example bad topic name, or QoS is out of range;<br/><br/>503: Failed to deliver at least one of the messages;<br/><br/><br/>In case there is at lest one invalid message in the batch, the HTTP response body<br/>is the same as for <code>/publish</code> API.<br/><br/>Otherwise the HTTP response body is an array of JSON objects indicating the publish<br/>result of each individual message in the batch.",
+        "description": "Possible HTTP response status code are:<br/><br/>200: Each message was delivered or queued for delayed delivery;<br/><br/>202: At least one message was not delivered to any subscriber;<br/><br/>400: At least one message is invalid. For example bad topic name, or QoS is out of range;<br/><br/>406: The broker rejected at least one delayed publish;<br/><br/>503: Failed to deliver at least one of the messages;<br/><br/><br/>In case there is at lest one invalid message in the batch, the HTTP response body<br/>is the same as for <code>/publish</code> API.<br/><br/>Otherwise the HTTP response body is an array of JSON objects indicating the publish<br/>result of each individual message in the batch.",
         "log_meta": {
           "importance": "low"
         },
@@ -115639,7 +116472,14 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_error"
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_error"
+                      },
+                      {
+                        "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_ok"
+                      }
+                    ]
                   },
                   "type": "array"
                 }
@@ -115667,12 +116507,39 @@
             },
             "description": ""
           },
+          "406": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_error"
+                      },
+                      {
+                        "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_ok"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
           "503": {
             "content": {
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_error"
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_error"
+                      },
+                      {
+                        "$ref": "#/components/schemas/emqx_mgmt_api_publish.publish_ok"
+                      }
+                    ]
                   },
                   "type": "array"
                 }
@@ -117411,12 +118278,13 @@
                   "properties": {
                     "code": {
                       "enum": [
-                        "ALREADY_EXISTS"
+                        "ALREADY_EXISTS",
+                        "BAD_REQUEST"
                       ],
                       "type": "string"
                     },
                     "message": {
-                      "description": "Schema already exists.",
+                      "description": "Possible error reason codes for invalid requests.",
                       "type": "string"
                     }
                   },
@@ -117459,6 +118327,28 @@
         "responses": {
           "204": {
             "description": "Schema deleted."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_REQUEST"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "Invalid request.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
           },
           "404": {
             "content": {
@@ -117662,6 +118552,28 @@
             },
             "description": ""
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_REQUEST"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "Invalid request.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -117826,12 +118738,13 @@
                   "properties": {
                     "code": {
                       "enum": [
-                        "ALREADY_EXISTS"
+                        "ALREADY_EXISTS",
+                        "BAD_REQUEST"
                       ],
                       "type": "string"
                     },
                     "message": {
-                      "description": "Schema already exists.",
+                      "description": "Possible error reason codes for invalid requests.",
                       "type": "string"
                     }
                   },
@@ -117874,6 +118787,28 @@
         "responses": {
           "204": {
             "description": "Deleted."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_REQUEST"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "Invalid request.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "security": [
@@ -118038,6 +118973,28 @@
             },
             "description": ""
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_REQUEST"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "Invalid request.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -118147,7 +119104,8 @@
                     "code": {
                       "enum": [
                         "ALREADY_EXISTS",
-                        "BAD_FORM_DATA"
+                        "BAD_FORM_DATA",
+                        "BAD_REQUEST"
                       ],
                       "type": "string"
                     },
@@ -118245,7 +119203,8 @@
                   "properties": {
                     "code": {
                       "enum": [
-                        "BAD_FORM_DATA"
+                        "BAD_FORM_DATA",
+                        "BAD_REQUEST"
                       ],
                       "type": "string"
                     },
