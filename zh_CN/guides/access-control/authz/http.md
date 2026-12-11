@@ -99,6 +99,8 @@ EMQX 使用 `POST` 方法向 Token Endpoint 发送 `application/x-www-form-urlen
 `${peerhost}` 和 `${peerport}` 占位符已弃用。为兼容现有模板，EMQX 仍支持这些占位符。对于新模板，请在支持的场景中改用 `${peername}`。
 :::
 
+从 EMQX 6.1.6 开始，HTTP 授权器采用与 HTTP 密码认证相同的 [URL 路径校验规则](../authn/http.md#url-路径校验)。校验失败时，EMQX 不发送 HTTP 请求，并拒绝本次发布或订阅操作。此行为不受 `authorization.no_match` 的设置影响。
+
 ### 响应格式
 
 授权服务完成检查后，返回符合以下要求的响应：

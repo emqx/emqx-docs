@@ -22,6 +22,8 @@ If the `Username` is missing, empty, or different from the authenticated identit
 
 EMQX sends an HTTP request to the external service. If the request template uses `${username}`, EMQX substitutes the decoded SCRAM username. The service returns the authentication data for that user.
 
+Starting with EMQX 6.1.6, HTTP SCRAM applies the same [URL path validation rules](./http.md#url-path-validation) as HTTP password authentication. If validation fails, EMQX does not send the HTTP request and proceeds to the next authenticator in the chain. If there is no next authenticator, authentication fails.
+
 ### Response Format Requirements
 
 To ensure successful authentication, the HTTP response must adhere to the following criteria:
