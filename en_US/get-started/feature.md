@@ -6,19 +6,19 @@ Theoretically, there is no limit. However, to improve the performance of message
 
 ## Can EMQX store messages to database?
 
-The EMQX Enterprise supports data persistence. Please refer to [Data Integration](../develop/data-integration/data-bridges.md).
+The EMQX Enterprise supports data persistence. Please refer to [Data Integration](../develop/integrations/index.md).
 
 ## Does EMQX support saving MQTT messages to a database?
 
-Yes. You can use the [Data Integration](../develop/data-integration/data-bridges.md) of **EMQX Enterprise** to achieve message persistence. EMQX supports a variety of SQL, NoSQL, and time-series databases, and you can choose as needed.
+Yes. You can use the [Data Integration](../develop/integrations/index.md) of **EMQX Enterprise** to achieve message persistence. EMQX supports a variety of SQL, NoSQL, and time-series databases, and you can choose as needed.
 
 ## Does EMQX support forwarding MQTT messages to message queues such as Kafka?
 
-Yes. You can forward messages to message queues such as Kafka and RabbitMQ through the [Data Integration](../develop/data-integration/data-bridges.md) of **EMQX Enterprise**.
+Yes. You can forward messages to message queues such as Kafka and RabbitMQ through the [Data Integration](../develop/integrations/index.md) of **EMQX Enterprise**.
 
 ## Does EMQX support forwarding MQTT messages to other MQTT services?
 
-Yes. You can use EMQX's [MQTT bridge](../develop/data-integration/data-bridge-mqtt.md) to forward messages to other MQTT services, including IoT Hub deployed on public clouds such as AWS and Azure, as well as standard MQTT brokers such as EMQX and Mosquitto.
+Yes. You can use EMQX's [MQTT bridge](../develop/integrations/mqtt/send.md) to forward messages to other MQTT services, including IoT Hub deployed on public clouds such as AWS and Azure, as well as standard MQTT brokers such as EMQX and Mosquitto.
 
 ## What is shared subscription?
 
@@ -72,9 +72,9 @@ For detailed instructions on the REST API, see [EMQX Enterprise API](https://doc
 
 EMQX provides three ways to monitor the online and offline events of the device:
 
-- Use the [WebHook](../develop/data-integration/data-bridge-webhook.md) to forward the online and offline event messages to the external HTTP service.
+- Use the [WebHook](../develop/integrations/http/send.md) to forward the online and offline event messages to the external HTTP service.
 - Use the MQTT client to subscribe to the [System Topic](../guides/observability/mqtt-system-topics.md) to obtain the online and offline event notifications.
-- Use the [Rule Engine](../develop/data-integration/rules.md) to monitor the `client.connected` and `client.disconnected` events, and cooperate with the [Data Integration](../develop/data-integration/data-bridges.md) to write the event messages to the specified database. (EMQX Enterprise only)
+- Use the [Rule Engine](../develop/integrations/rule-engine.md) to monitor the `client.connected` and `client.disconnected` events, and cooperate with the [Data Integration](../develop/integrations/index.md) to write the event messages to the specified database. (EMQX Enterprise only)
 
 ## How can data throughput and reliability be improved when integrating server with EMQX using MQTT?
 

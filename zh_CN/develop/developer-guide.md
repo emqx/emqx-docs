@@ -16,13 +16,13 @@ prev:
 
 - [实用教程](./tutorial/tutorial.md) 提供 MQTT 编程和常见 EMQX 开发场景的实践指南。
 
-- [规则引擎](./data-integration/rules.md) 介绍了 EMQX 内置的数据处理引擎，可实时对物联网数据进行提取、过滤、丰富和转换，并与数据集成功能配合使用。
+- [规则引擎](integrations/rule-engine.md) 介绍了 EMQX 内置的数据处理引擎，可实时对物联网数据进行提取、过滤、丰富和转换，并与数据集成功能配合使用。
 
-- [数据智能中心](./data-integration/smart-data-hub.md) 提供一站式 MQTT 数据处理能力，用于管理 Schema、验证数据并实时转换消息。
+- [数据智能中心](integrations/data-quality/index.md) 提供一站式 MQTT 数据处理能力，用于管理 Schema、验证数据并实时转换消息。
 
-- [数据集成](./data-integration/data-bridges.md) 介绍了如何通过 Sink 和 Source 组件将 EMQX 与数据库、消息队列、云服务等外部数据系统进行连接。
+- [数据集成](integrations/index.md) 介绍了如何通过 Sink 和 Source 组件将 EMQX 与数据库、消息队列、云服务等外部数据系统进行连接。
 
-- [Flow 设计器](./flow-designer/introduction.md)（企业版功能）是一款可视化无代码工具，通过图形化界面将规则、动作和集成连接起来，快速构建数据处理流水线。
+- [Flow 设计器](integrations/flow-designer/create.md)（企业版功能）是一款可视化无代码工具，通过图形化界面将规则、动作和集成连接起来，快速构建数据处理流水线。
 
 - [高级功能](./advanced-features.md) 介绍消息队列、MQTT over WebSocket、MQTT over QUIC、集群连接、基于 MQTT 的文件传输、多协议网关和客户端属性等高级能力。
 

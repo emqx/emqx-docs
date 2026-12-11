@@ -6,6 +6,16 @@ directory_file = sys.argv[1]
 docs_path = sys.argv[2]
 scan_subdir = sys.argv[3] if len(sys.argv) > 3 else None
 
+# Keep legacy entry points reachable without adding duplicate sidebar entries.
+LEGACY_ENTRY_POINTS = (
+    'en_US/develop/data-integration/introduction.md',
+    'en_US/guides/access-control/overview.md',
+    'en_US/get-started/getting-started.md',
+    'zh_CN/develop/data-integration/introduction.md',
+    'zh_CN/guides/access-control/overview.md',
+    'zh_CN/get-started/getting-started.md',
+)
+
 
 def get_markdown_file(dir_config, base_path):
     current_files = []
@@ -32,6 +42,7 @@ if __name__ == '__main__':
     markdown_files = get_markdown_file(flatten_config(directory_config['cn']), f'{docs_path}/zh_CN')
     markdown_files += get_markdown_file(flatten_config(directory_config['en']), f'{docs_path}/en_US')
     markdown_files += get_markdown_file(flatten_config(directory_config['ja']), f'{docs_path}/ja_JP')
+    markdown_files.extend(os.path.join(docs_path, path) for path in LEGACY_ENTRY_POINTS)
 
     walk_root = f'{docs_path}/{scan_subdir}' if scan_subdir else docs_path
 

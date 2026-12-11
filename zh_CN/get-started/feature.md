@@ -10,15 +10,15 @@
 
 ## EMQX 支持将 MQTT 消息保存到数据库吗？
 
-支持。你可以通过 EMQX 的 [数据集成](../develop/data-integration/data-bridges.md) 功能实现消息的持久化，EMQX 支持多种关系型、非关系型以及时序数据库，你可以按需选择。
+支持。你可以通过 EMQX 的 [数据集成](../develop/integrations/index.md) 功能实现消息的持久化，EMQX 支持多种关系型、非关系型以及时序数据库，你可以按需选择。
 
 ## EMQX 支持将 MQTT 消息转发到 Kafka 等消息队列吗？
 
-支持。你可以通过 EMQX 的 [数据集成](../develop/data-integration/data-bridges.md) 功能将消息转发给 Kafka、RabbitMQ 等消息队列。
+支持。你可以通过 EMQX 的 [数据集成](../develop/integrations/index.md) 功能将消息转发给 Kafka、RabbitMQ 等消息队列。
 
 ## EMQX 支持将 MQTT 消息转发到其他 MQTT 服务吗？
 
-支持。你可以通过 EMQX 的 [MQTT 桥接](../develop/data-integration/data-bridge-mqtt.md) 功能将消息转发给其他 MQTT 服务，包括部署在 AWS 和 Azure 等公有云上的 IoT Hub，以及 EMQX、Mosquitto 这类标准的 MQTT Broker。
+支持。你可以通过 EMQX 的 [MQTT 桥接](../develop/integrations/mqtt/send.md) 功能将消息转发给其他 MQTT 服务，包括部署在 AWS 和 Azure 等公有云上的 IoT Hub，以及 EMQX、Mosquitto 这类标准的 MQTT Broker。
 
 ## 什么是共享订阅？
 
@@ -70,9 +70,9 @@ EMQX 或 MQTT 协议并没有直接对每个客户端的消息接收速率进行
 
 EMQX 提供了三种监听设备上下线事件的方式：
 
-- 使用 [WebHook](../develop/data-integration/data-bridge-webhook.md) 功能将上下线事件消息转发给外部 HTTP 服务。
+- 使用 [WebHook](../develop/integrations/http/send.md) 功能将上下线事件消息转发给外部 HTTP 服务。
 - 使用 MQTT 客户端订阅 [系统主题](../guides/observability/mqtt-system-topics.md) 获取上下线事件通知。
-- 使用 [规则引擎](../develop/data-integration/rules.md) 监听 `client.connected` 和 `client.disconnected` 事件，配合 [数据集成](../develop/data-integration/data-bridges.md) 功能将事件消息写入到指定数据库。（仅限企业版）
+- 使用 [规则引擎](../develop/integrations/rule-engine.md) 监听 `client.connected` 和 `client.disconnected` 事件，配合 [数据集成](../develop/integrations/index.md) 功能将事件消息写入到指定数据库。（仅限企业版）
 
 ## 服务端使用 MQTT 与 EMQX 集成时，如何提高数据吞吐性能和可靠性？
 

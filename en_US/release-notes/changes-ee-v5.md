@@ -3169,7 +3169,7 @@ Please read [Known Issues of 5.8](./known-issues-5.8.md) before upgrade.
 
 - [#13452](https://github.com/emqx/emqx/pull/13518) Kafka producer action's `topic` configuration now supports templates.
 
-  Ensure that topics are pre-existing in Kafka. If a message is directed to a non-existent topic (given Kafka's disabled topic auto-creation), the message will fail with an unrecoverable error. Additionally, if a message lacks sufficient information to match the configured template, it will also fail with an unrecoverable error. For example, the template is `t-${t}` but the message context lacks a `t` definition. For detailed information, see [Configure Kafka Dynamic Topics](../develop/data-integration/data-bridge-kafka.md#configure-kafka-dynamic-topics).
+  Ensure that topics are pre-existing in Kafka. If a message is directed to a non-existent topic (given Kafka's disabled topic auto-creation), the message will fail with an unrecoverable error. Additionally, if a message lacks sufficient information to match the configured template, it will also fail with an unrecoverable error. For example, the template is `t-${t}` but the message context lacks a `t` definition. For detailed information, see [Configure Kafka Dynamic Topics](../develop/integrations/kafka/reference.md#configure-kafka-dynamic-topics).
 
   This feature is also supported for Azure Event Hubs and Confluent Platform producer integrations.
 
@@ -3394,7 +3394,7 @@ For more information about the Durable Sessions feature, see [MQTT Durable Sessi
 
 #### Data Processing and Integration
 
-- [#12711](https://github.com/emqx/emqx/pull/12711) Added the Schema Validation feature. With this feature, once validations are configured for certain topic filters, the configured checks are run against published messages. If the checking results are not accepted by validation, the message is dropped and the client may be disconnected, depending on the configuration. For more information about the Schema Validation feature, see [Schema Validation](../develop/data-integration/schema-validation.md).
+- [#12711](https://github.com/emqx/emqx/pull/12711) Added the Schema Validation feature. With this feature, once validations are configured for certain topic filters, the configured checks are run against published messages. If the checking results are not accepted by validation, the message is dropped and the client may be disconnected, depending on the configuration. For more information about the Schema Validation feature, see [Schema Validation](../develop/integrations/data-quality/validate.md).
 
 - [#12899](https://github.com/emqx/emqx/pull/12899) For RocketMQ data integration, added support for namespace and key dispatch strategy.
 
@@ -3770,7 +3770,7 @@ For more information about the Durable Sessions feature, see [MQTT Durable Sessi
 
 - [#12381](https://github.com/emqx/emqx/pull/12381) Added new SQL functions: `map_keys()`, `map_values()`, `map_to_entries()`, `join_to_string()`, `join_to_string()`, `join_to_sql_values_string()`, `is_null_var()`, `is_not_null_var()`.
 
-  For more information on the functions and their usage, refer to [Built-in SQL Functions](../develop/data-integration/rule-sql-builtin-functions.md) the documentation.
+  For more information on the functions and their usage, refer to [Built-in SQL Functions](../develop/integrations/rule-sql/functions.md) the documentation.
 
 - [#12427](https://github.com/emqx/emqx/pull/12427) Introduced the capability to specify a limit on the number of Kafka partitions that can be used for Kafka data integration.
 

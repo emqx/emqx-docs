@@ -15,13 +15,13 @@
 | **消息队列**           | ✅                                 | ❌                   | ✅               | 数据传输和分析的统一架构                                     |
 | **流处理**             | ✅                                 | ❌                   | ✅               | 更高的可靠性和灾难恢复能力<br>（即将发布）                   |
 | **数据持久化**         | ✅ 内置 RocksDB 数据库或外部数据库 | N/A                 | N/A             | [提高稳定性和可靠性](../guides/durability/durability_introduction.md) |
-| **Schema Registry**    | ✅                                 | ❌                   | ✅               | [编解码](../develop/data-integration/schema-registry.md)保证数据一致性和可兼容性 |
+| **Schema Registry**    | ✅                                 | ❌                   | ✅               | [编解码](../develop/integrations/data-quality/schema-registry.md)保证数据一致性和可兼容性 |
 | **消息编解码**         | ✅                                 | ❌                   | ✅               | 灵活的消息格式转换：JSON / Avro / Protobuf / HTTP / gRPC     |
 | **消息验证**           | ✅                                 | ❌                   | ✅               | 确保消息的完整性和合法性                                     |
-| **规则引擎**           | ✅                                 | ✅                   | ✅               | [基于 SQL 的内置规则引擎](../develop/data-integration/rules.md)      |
-| **Flow 设计器**        | ✅                                 | ❌                   | ✅               | [更简便的数据集成编排](../develop/flow-designer/introduction.md)     |
+| **规则引擎**           | ✅                                 | ✅                   | ✅               | [基于 SQL 的内置规则引擎](../develop/integrations/rule-engine.md)      |
+| **Flow 设计器**        | ✅                                 | ❌                   | ✅               | [更简便的数据集成编排](../develop/integrations/flow-designer/create.md)     |
 | **文件传输**           | ✅                                 | ❌                   | ✅ 已规划        | 统一平台数据传输                                             |
-| **Kafka 集成**         | ✅                                 | ✅                   | ✅               | [将 MQTT 数据传输到 Apache Kafka](../develop/data-integration/data-bridge-kafka.md) |
+| **Kafka 集成**         | ✅                                 | ✅                   | ✅               | [将 MQTT 数据传输到 Apache Kafka](../develop/integrations/kafka/send.md) |
 | **企业级数据集成**     | ✅ 40+                             | ✅                   | ✅ 40+           | [提升业务开发和发布速度](https://www.emqx.com/zh/integrations) |
 | **故障排查**           | ✅                                 | ❌                   | ✅               | [日志追踪 (Trace)](../guides/observability/tracer.md)<br>[慢订阅统计](../guides/observability/slow-subscribers-statistics.md) |
 | **Cloud-Native & K8s** | ✅                                 | N/A                 | N/A             | [降低系统部署和管理成本](./deploy/kubernetes/kubernetes.md) |
@@ -156,9 +156,9 @@
 | **JSON Schema 验证**  | ✅               | ❌                   | ✅               |                                                              |
 | **Avro 消息验证**     | ✅               | ❌                   | ✅               |                                                              |
 | **ProtoBuf 消息验证** | ✅               | ❌                   | ✅               |                                                              |
-| **内置 SQL 函数**     | ✅               | ❌                   | ✅               | [丰富的内置 SQL 函数，支持自定义扩展](../develop/data-integration/rule-sql-builtin-functions.md) |
+| **内置 SQL 函数**     | ✅               | ❌                   | ✅               | [丰富的内置 SQL 函数，支持自定义扩展](../develop/integrations/rule-sql/functions.md) |
 | **jq 函数**           | ✅               | ❌                   | ✅               | 高效的 JSON 数据处理                                         |
-| **客户端事件处理**    | ✅               | ❌                   | ✅               | [客户端事件](../develop/data-integration/rule-sql-events-and-fields.md#客户端事件)，事件驱动的业务开发 |
+| **客户端事件处理**    | ✅               | ❌                   | ✅               | [客户端事件](../develop/integrations/rule-sql/events-and-fields.md#客户端事件)，事件驱动的业务开发 |
 | **Schema 验证**       | ✅               | ❌                   | ✅               |                                                              |
 | **消息转换**          | ✅               | ❌                   | ✅               |                                                              |
 

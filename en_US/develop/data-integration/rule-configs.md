@@ -49,9 +49,9 @@ The `republish` action needs to specify parameters such as message subject and m
 In the action, you can use the form of `${some_key}` to reference variables in the SQL result.
 Because the SQL statement uses `SELECT *` to output all the available fields, we can use `${payload}` to obtain the message content in the original message, or `${clientid}` to obtain the client ID of the message, etc.
 
-For the event types supported by the rule and the available fields, see: [events and fields](./rule-sql-events-and-fields.md)
+For the event types supported by the rule and the available fields, see: [events and fields](../integrations/rule-sql/events-and-fields.md)
 
-For details of the built-in actions, see: [actions](./rules.md)
+For details of the built-in actions, see: [actions](../integrations/rule-engine.md)
 
 ### Reference Data Bridges as Actions
 
@@ -96,7 +96,7 @@ This ID is referenced as an action by the previous rule.
 
 We use the `connector` field to configure the MQTT connection related information, such as the server address, port, username and password, etc.
 
-For details of data bridges, see [Data Integration](./data-bridges.md)
+For details of data bridges, see [Data Integration](../integrations/index.md)
 
 ## Configure Rules to Handle Messages
 
@@ -151,7 +151,7 @@ This rule selects the "ClientID" and "connected_at" fields from the event contex
 
 In addition to client-side online and offline events, rules also support subscription and unsubscribe, message delivery and other events.
 
-For the event types supported by the rule and the available fields, see: [events and fields](./rule-sql-events-and-fields.md)
+For the event types supported by the rule and the available fields, see: [events and fields](../integrations/rule-sql/events-and-fields.md)
 
 ## Configure Rules With Data Bridges as Data Sources
 
@@ -195,7 +195,7 @@ its ID is `mqtt:my_mqtt_source`.
 
 The `connector` field configures MQTT connection related configurations, such as the server address, username and password.
 
-For details of data bridges, see [Data Integration](./data-bridges.md)
+For details of data bridges, see [Data Integration](../integrations/index.md)
 
 
 The rule calls the `console` action at the end. This is a debugging action, which will print all the fields filtered out by the SQL statement to the EMQX console.

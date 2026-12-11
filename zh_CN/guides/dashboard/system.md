@@ -220,6 +220,6 @@ ns:<NAMESPACE>::<ROLE>
 - **语言**：选择您偏好的显示语言。
 - **主题**：可在浅色和深色主题之间切换，或启用与操作系统主题的自动同步。当启用同步后，Dashboard 的主题将跟随操作系统设置，无法手动选择。
 
-此外，设置菜单中还包含一个开关，用于启用或禁用**规则**页面中的 [SQL 生成器](../../develop/data-integration/rule-get-started.md#sql-generator)功能。
+此外，设置菜单中还包含一个开关，用于启用或禁用**规则**页面中的 [SQL 生成器](../../develop/integrations/rules/create.md#根据描述生成-sql)功能。
 
 <img src="./assets/settings_ee.png" alt="settings_ee" style="zoom:67%;" />

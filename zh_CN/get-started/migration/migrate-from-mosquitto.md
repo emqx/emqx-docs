@@ -220,7 +220,7 @@ pattern write devices/%u/data
 
 ### 配置数据集成（替换 Bridges 与脚本）
 
-Mosquitto 使用桥接功能实现消息转发，并使用外部脚本（Python/Node.js）进行数据处理。在 EMQX 中，这些功能可由内置的[规则引擎](../../develop/data-integration/rules.md)和[数据集成](../../develop/data-integration/data-bridges.md)替代。
+Mosquitto 使用桥接功能实现消息转发，并使用外部脚本（Python/Node.js）进行数据处理。在 EMQX 中，这些功能可由内置的[规则引擎](../../develop/integrations/rule-engine.md)和[数据集成](../../develop/integrations/index.md)替代。
 
 > EMQX 规则引擎允许您在消息转发至外部系统之前，对消息进行筛选、过滤与转换，并通过连接器将结果输出到目标系统。
 

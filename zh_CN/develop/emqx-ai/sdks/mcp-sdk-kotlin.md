@@ -19,7 +19,7 @@ sdk install gradle 9.2.1
 
 ### 安装和运行 EMQX
 
-请参考 [快速开始](../../../get-started/getting-started.md) 文档，安装并运行 EMQX 服务器。
+请参考 [快速开始](../../../get-started/quick-start.md) 文档，安装并运行 EMQX 服务器。
 
 ## 下载并运行 MCP Server 示例源码
 

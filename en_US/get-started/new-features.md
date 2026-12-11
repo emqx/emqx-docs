@@ -157,20 +157,20 @@ EMQX 6.x continues to strengthen its data integration capabilities, connecting M
 
 The following integrations have been added in the EMQX 6.x series:
 
-- **[Google Bigtable](../develop/data-integration/bigtable.md) (6.3.0)**: Append MQTT data to Bigtable for scalable, low-latency storage and retrieval of operational IoT data.
-- **[Google BigQuery](../develop/data-integration/bigquery.md) (6.0.0)**: Integrate MQTT data with BigQuery for large-scale data warehousing and advanced querying, enabling insights from massive IoT datasets.
-- **[AWS AlloyDB](../develop/data-integration/alloydb.md) (6.0.0)**, **[CockroachDB](../develop/data-integration/cockroachdb.md) (6.0.0)**, and **[AWS Redshift](../develop/data-integration/redshift.md) (6.0.0)**: Stream MQTT data to these high-performance databases for real-time analytics and scalable storage. Perfect for enterprise-grade IoT analytics.
+- **[Google Bigtable](../develop/integrations/bigtable/send.md) (6.3.0)**: Append MQTT data to Bigtable for scalable, low-latency storage and retrieval of operational IoT data.
+- **[Google BigQuery](../develop/integrations/bigquery/send.md) (6.0.0)**: Integrate MQTT data with BigQuery for large-scale data warehousing and advanced querying, enabling insights from massive IoT datasets.
+- **[AWS AlloyDB](../develop/integrations/alloydb/send.md) (6.0.0)**, **[CockroachDB](../develop/integrations/cockroachdb/send.md) (6.0.0)**, and **[AWS Redshift](../develop/integrations/redshift/send.md) (6.0.0)**: Stream MQTT data to these high-performance databases for real-time analytics and scalable storage. Perfect for enterprise-grade IoT analytics.
 
 #### Enhanced Integrations
 
 In addition to new integrations, EMQX 6.x enhances existing integrations with improved authentication, data management, performance, and usability:
 
-- **Cloud-Native Authentication (6.3.0)**: [GCP Pub/Sub](../develop/data-integration/data-bridge-gcp-pubsub.md#attached-service-account-prerequisites) Producer and Consumer connectors and the [BigQuery](../develop/data-integration/bigquery.md#attached-service-account-prerequisites) connector can obtain access tokens through an attached service account. When connecting to Amazon MSK, [Kafka](../develop/data-integration/data-bridge-kafka.md#authentication-method) Producer and Consumer connectors support AWS IAM Roles Anywhere for obtaining temporary AWS credentials through a credential helper.
-- **[Disk Log Connector](../develop/data-integration/disk-log.md#log-rotation) (6.3.0)**: Supports hourly or daily file rotation, with configurable retention periods and rotation time zones.
-- **[Snowflake Snowpipe Streaming](../develop/data-integration/snowflake.md#create-a-snowflake-streaming-connector) (6.0.0)**: Supports low-latency data ingestion into Snowflake tables via Snowpipe Streaming (preview feature of Snowflake), available for AWS-hosted accounts.
+- **Cloud-Native Authentication (6.3.0)**: [GCP Pub/Sub](../develop/integrations/gcp-pubsub/reference.md#authentication) Producer and Consumer connectors and the [BigQuery](../develop/integrations/bigquery/send.md#attached-service-account-prerequisites) connector can obtain access tokens through an attached service account. When connecting to Amazon MSK, [Kafka](../develop/integrations/kafka/reference.md#authentication-method) Producer and Consumer connectors support AWS IAM Roles Anywhere for obtaining temporary AWS credentials through a credential helper.
+- **[Disk Log Connector](../develop/integrations/disk-log/send.md#rotation-and-retention) (6.3.0)**: Supports hourly or daily file rotation, with configurable retention periods and rotation time zones.
+- **[Snowflake Snowpipe Streaming](../develop/integrations/snowflake/send.md#create-a-snowflake-streaming-connector) (6.0.0)**: Supports low-latency data ingestion into Snowflake tables via Snowpipe Streaming (preview feature of Snowflake), available for AWS-hosted accounts.
 - **RocketMQ Action (6.0.0)**: Adds support for `key` and `tag` templates, plus a `key_dispatch` strategy for flexible message routing and metadata enrichment.
-- **[AWS S3](../develop/data-integration/s3.md#prepare-an-s3-bucket) and [AWS S3 Tables](../develop/data-integration/s3-tables.md#deployment-prerequisites-and-credential-sources) Connectors (6.0.0)**: `access_key_id` and `secret_access_key` are optional, with automatic retrieval from EC2 Instance Metadata Service v2 APIs in AWS-hosted environments.
-- **[RabbitMQ Sink](../develop/data-integration/data-bridge-rabbitmq.md#set-headers-and-properties-templates) (6.0.0)**: Allows customization of Headers and Properties Templates to enhance message routing and compatibility within RabbitMQ.
+- **[AWS S3](../develop/integrations/s3/send.md#prepare-an-s3-bucket) and [AWS S3 Tables](../develop/integrations/s3-tables/send.md#deployment-prerequisites-and-credential-sources) Connectors (6.0.0)**: `access_key_id` and `secret_access_key` are optional, with automatic retrieval from EC2 Instance Metadata Service v2 APIs in AWS-hosted environments.
+- **[RabbitMQ Sink](../develop/integrations/rabbitmq/reference.md#headers-and-properties) (6.0.0)**: Allows customization of Headers and Properties Templates to enhance message routing and compatibility within RabbitMQ.
 
 ### Other Enhancements
 

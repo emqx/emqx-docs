@@ -13,7 +13,7 @@ EMQX 中的消息队列是一个命名的、持久化的服务器端缓冲区，
 消息队列使用 EMQX 内嵌持久存储。启用消息队列前，请确保 EMQX 数据目录使用本地文件系统。[内嵌持久存储后端](../design/durable-storage.md#内嵌后端)不支持 NFS、SMB/CIFS 等网络文件系统。
 
 ::: warning 与监听器挂载点不兼容
-对于通过带有[挂载点](../../guides/configuration/listener.md#挂载点mountpoint)的监听器连接的客户端，消息队列不生效。EMQX 会先应用挂载点，再匹配 `$queue/` 前缀，因此该订阅会被当作对挂载后字面主题的普通订阅处理。此过程不会向客户端报告任何错误。
+对于通过带有[挂载点](../../guides/configuration/listener.md#挂载点-mountpoint)的监听器连接的客户端，消息队列不生效。EMQX 会先应用挂载点，再匹配 `$queue/` 前缀，因此该订阅会被当作对挂载后字面主题的普通订阅处理。此过程不会向客户端报告任何错误。
 :::
 
 <img src="./assets/message_queue_routing_overview.png" alt="message_queque_routing_overview" style="zoom:50%;" />
@@ -196,7 +196,7 @@ EMQX 的消息队列功能提供了一套关键能力，用于实现可靠、解
 - [共享订阅](../../get-started/messaging/mqtt-shared-subscription.md)：将消息分发给多个订阅者，但在没有客户端在线时不会保留消息。
 - [保留消息](../../get-started/messaging/mqtt-retained-message.md)：保存某个主题的最新消息，但仅在新客户端订阅该主题时发送一次。
 - [MQTT 持久会话](../../guides/durability/durability_introduction.md)：在客户端断线重连后，保留其会话状态（订阅信息及 QoS 1/2 消息）。
-- [规则引擎](../data-integration/rules.md)：通过类 SQL 规则对队列中的消息进行过滤、处理，并可实现转发等操作。
+- [规则引擎](../integrations/rule-engine.md)：通过类 SQL 规则对队列中的消息进行过滤、处理，并可实现转发等操作。
 
 ## 安全注意事项
 

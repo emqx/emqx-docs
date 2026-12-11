@@ -314,7 +314,7 @@ HiveMQ manages security through the Enterprise Security Extension (ESE), which d
 **Destination:** EMQX Built-in Database
 
 1. **Export:** Extract users from the HiveMQ File Realm (`credentials.xml`). This file typically contains hashed passwords and salts. You will need to parse this XML to generate a JSON or CSV import file for EMQX.
-2. **Import:** Use the EMQX REST API to create users. EMQX supports bulk import of users with password hashes (e.g., bcrypt, pbkdf2). See [Importing Users](../../guides/access-control/authn/user_management.md#importing-users) for file format details.
+2. **Import:** Use the EMQX REST API to create users. EMQX supports bulk import of users with password hashes (e.g., bcrypt, pbkdf2). See [Importing Users](../../guides/access-control/authn/user_management.md#import-users) for file format details.
 
 ```bash
 # Example: Import a user with a plain password
@@ -403,9 +403,9 @@ For more information, refer to the [**Authorization**](../../guides/access-contr
 HiveMQ relies on individual extensions (e.g., Kafka Extension) for data integration. In EMQX, all data integrations are built in and enabled out of the box.
 
 Before configuring specific integrations, familiarize yourself with these core concepts:
-- [**Data Integration Overview**](../../develop/data-integration/data-bridges.md)
-- [**Rule Engine**](../../develop/data-integration/rules.md)
-- [**Flow Designer**](../../develop/flow-designer/introduction.md)
+- [**Data Integration Overview**](../../develop/integrations/index.md)
+- [**Rule Engine**](../../develop/integrations/rule-engine.md)
+- [**Flow Designer**](../../develop/integrations/flow-designer/create.md)
 
 #### Example: Migrate Kafka Extension
 

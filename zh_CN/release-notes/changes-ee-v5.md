@@ -3032,7 +3032,7 @@
 
 - [#13518](https://github.com/emqx/emqx/pull/13518) 支持在 Kafka 生产者动作的 `topic` 配置中使用模板。
 
-  需确保在 Kafka 中预先存在这些主题。如果消息发送到一个不存在的主题（如果 Kafka 禁用了主题自动创建），则该消息将失败，并显示不可恢复的错误。此外，如果消息缺少足够的信息来匹配配置的模板，也会导致不可恢复的错误。例如，模板为 `t-${t}`，但消息上下文中缺少 `t` 的定义。详细信息，参考 [配置 Kafka 动态主题](../develop/data-integration/data-bridge-kafka.md#配置-kafka-动态主题)。
+  需确保在 Kafka 中预先存在这些主题。如果消息发送到一个不存在的主题（如果 Kafka 禁用了主题自动创建），则该消息将失败，并显示不可恢复的错误。此外，如果消息缺少足够的信息来匹配配置的模板，也会导致不可恢复的错误。例如，模板为 `t-${t}`，但消息上下文中缺少 `t` 的定义。详细信息，参考 [配置 Kafka 动态主题](../develop/integrations/kafka/reference.md#配置-kafka-动态主题)。
 
   此功能也适用于 Azure Event Hubs 和 Confluent 平台的生产者集成。
 
@@ -3223,7 +3223,7 @@ Dashboard 上也增加了持久消息的数量。
 
 #### 数据处理和集成
 
-- [#12711](https://github.com/emqx/emqx/pull/12711) 实现了 Schema 验证功能。通过此功能，一旦为某些主题过滤器配置了验证，发布的消息将进行配置的检查。如果未通过验证，消息将被丢弃，根据配置客户端可能会被断开连接。更多关于该功能的详细信息，参见 [Schema 验证](../develop/data-integration/schema-validation.md)。
+- [#12711](https://github.com/emqx/emqx/pull/12711) 实现了 Schema 验证功能。通过此功能，一旦为某些主题过滤器配置了验证，发布的消息将进行配置的检查。如果未通过验证，消息将被丢弃，根据配置客户端可能会被断开连接。更多关于该功能的详细信息，参见 [Schema 验证](../develop/integrations/data-quality/validate.md)。
 - [#12899](https://github.com/emqx/emqx/pull/12899) RocketMQ 数据集成添加了命名空间和键调度策略的支持。
 - [#12671](https://github.com/emqx/emqx/pull/12671) 在规则引擎 SQL 语言中添加了一个 `unescape` 函数，用于处理字符串中转义序列的展开。之所以添加这个功能，是因为 SQL 语言中的字符串字面量不支持任何转义码（例如 `\n` 和 `\t`）。这一增强功能使得在 SQL 表达式中对字符串进行更灵活的处理成为可能。
 - [#12898](https://github.com/emqx/emqx/pull/12898) IoTDB 数据集成支持 1.3.0 版本和批量插入（batch_size/batch_time）选项。
@@ -3587,7 +3587,7 @@ Dashboard 上也增加了持久消息的数量。
 
 - [#12381](https://github.com/emqx/emqx/pull/12381) 新增 SQL 函数：`map_keys()`、`map_values()`、`map_to_entries()`、`join_to_string()`、`join_to_sql_values_string()`、`is_null_var()`、`is_not_null_var()`。
 
-  有关函数及其使用的更多信息，请参阅文档：[内置 SQL 函数](../develop/data-integration/rule-sql-builtin-functions.md)。
+  有关函数及其使用的更多信息，请参阅文档：[内置 SQL 函数](../develop/integrations/rule-sql/functions.md)。
 
 - [#12427](https://github.com/emqx/emqx/pull/12427) 实现了限制 Kafka 分区数量的功能以用于 Kafka 数据集成。
 
@@ -4458,7 +4458,7 @@ Dashboard 上也增加了持久消息的数量。
 
 - [#11326](https://github.com/emqx/emqx/pull/11326) 修复了在 Oracle 桥接中返回错误检查的问题。
 
-### [已知问题](./known-issues-5.1.md#e511)
+### [已知问题](./known-issues-5.1.md#e5-1-1)
 
 ## 5.1.0
 
@@ -4589,7 +4589,7 @@ Dashboard 上也增加了持久消息的数量。
     相关的 mria pull request: [https://github.com/emqx/mria/pull/143](https://github.com/emqx/mria/pull/143)
 -   [#11092](https://github.com/emqx/emqx/pull/11092) 修复复制节点因超时无法连接到核心节点的问题。
 
-### [已知问题](./known-issues-5.1.md#e510)
+### [已知问题](./known-issues-5.1.md#e5-1-0)
 
 ## 5.0.4
 

@@ -37,6 +37,7 @@
 
 ## 阶段 4：MQTT 访问控制与资源保护
 
+- 检查规则的[重新发布动作](../../develop/integrations/rules/create.md#add-republish-action)。EMQX 不会对该动作发出的消息执行授权检查。请使用固定的目标主题，或使用固定的主题前缀并限制可生成的后缀。
 - 在将公共监听器暴露到生产环境之前，至少配置一种认证方式。默认情况下，如果未启用认证，EMQX 将允许所有客户端连接。详见[认证](./authn/authn.md)。
 - 优先使用每设备或每应用独立凭据，避免多个客户端共享用户名、密码或证书。
 - 在认证机制支持时，将 MQTT 客户端 ID 与认证身份绑定。例如，校验 JWT 的 `clientid` 声明、使用 [`peer_cert_as_clientid`](./authn/x509.md#证书信息映射) 映射证书字段、让 HTTP 认证器拒绝不匹配的请求，或将认证器与 [Client-Info](./authn/cinfo.md) 规则配合使用。缺少此类绑定时：

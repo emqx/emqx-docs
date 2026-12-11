@@ -301,7 +301,7 @@ gateway.nats {
 }
 ```
 
-For other authentication types, refer to the documentation on [EMQX Authenticators](../../guides/access-control/authn/authn.md#emqx-authenticators).
+For other authentication types, refer to the documentation on [EMQX Authenticators](../../guides/access-control/authn/authn.md#emqx-authenticator).
 
 #### Configure Internal Authentication (`internal_authn`)
 

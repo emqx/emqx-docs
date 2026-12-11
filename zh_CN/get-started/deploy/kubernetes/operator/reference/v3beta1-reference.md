@@ -1,7 +1,7 @@
 # API 参考（v3beta1）
 
 ## 包
-- [apps.emqx.io/v3beta1](#appsemqxiov3beta1)
+- [apps.emqx.io/v3beta1](#apps-emqx-io-v3beta1)
 
 
 ## apps.emqx.io/v3beta1

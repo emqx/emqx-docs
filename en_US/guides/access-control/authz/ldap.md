@@ -169,7 +169,7 @@ You can use EMQX Dashboard to configure how to use LDAP for user authorization.
      :::
 
    - **Filter**: The `filter` that defines the conditions that must be fulfilled in order for the `Search` to match a given entry.
-     The syntax of the filter follows [RFC 4515](#https://www.rfc-editor.org/rfc/rfc4515) and also supports placeholders.
+     The syntax of the filter follows [RFC 4515](https://www.rfc-editor.org/rfc/rfc4515) and also supports placeholders.
 
 4. Click **Create** to finish the settings.
 

@@ -136,7 +136,7 @@ EMQX 支持多种安装方式，比如[容器化部署](./deploy/install-docker.
 
 ## 下一步
 
-至此，我们已经完成基本的 EMQX 安装、启动和接入测试，您还可以继续进行[访问控制](../guides/access-control/authn/authn.md)、[规则引擎数据处理](../develop/data-integration/rules.md)等操作。
+至此，我们已经完成基本的 EMQX 安装、启动和接入测试，您还可以继续进行[访问控制](../guides/access-control/authn/authn.md)、[规则引擎数据处理](../develop/integrations/rule-engine.md)等操作。
 
 ## 常见问题解答
 

@@ -55,8 +55,8 @@ The sub-sections below describe how to install and connect to HStreamDB on Linux
 
 ### Prerequisites
 
-- Knowledge about EMQX data integration [rules](./rules.md)
-- Knowledge about [data integration](./data-bridges.md)
+- Knowledge about EMQX data integration [rules](../integrations/rule-engine.md)
+- Knowledge about [data integration](../integrations/index.md)
 
 ### Start HStreamDB Service and Create Streams
 
@@ -527,7 +527,7 @@ The following steps assume that you run both EMQX and HStreamDB on the local mac
      - Upload `ca/hstream.crt` to **TLS Cert**.
      - Upload `ca/hstream.key` to **TLS Key**.
      - Upload `ca/certs/root_ca.crt` to **CA Cert**.
-5. Advanced settings (optional):  For details, see [Features of Sink](./data-bridges.md#features-of-sink).
+5. Advanced settings (optional):  For details, see [Features of Sink](../integrations/delivery.md).
 6. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the HStreamDB server.
 7. Click the **Create** button at the bottom to complete the creation of the connector. In the pop-up dialog, you can click **Back to Connector List** or click **Create Rule** to continue creating rules with Sinks to specify the data to be forwarded to the HStreamDB and to record client events. For detailed steps, see [Create a Rule with HStreamDB Sink for Message Storage](#create-a-rule-with-hstreamdb-sink-for-message-storage) and [Create a Rule with HStreamDB Sink for Events Recording](#create-a-rule-with-hstreamdb-sink-for-events-recording).
 
@@ -570,9 +570,9 @@ This section demonstrates how to create a rule in the Dashboard for processing m
    {"id": ${id}, "topic": "${topic}", "qos": ${qos}, "payload": "${payload}"}
    ```
 
-9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](./data-bridges.md#fallback-actions) for more details.
+9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](../integrations/delivery.md#fallback-actions) for more details.
 
-10. **Advanced settings (optional)**:  Choose whether to use **sync** or **async** query mode as needed. For details, see [Features of Sink](./data-bridges.md#features-of-sink).
+10. **Advanced settings (optional)**:  Choose whether to use **sync** or **async** query mode as needed. For details, see [Features of Sink](../integrations/delivery.md).
 
 11. Before clicking **Create**, you can click **Test Connectivity** to test that the Sink can be connected to the HStreamDB server.
 

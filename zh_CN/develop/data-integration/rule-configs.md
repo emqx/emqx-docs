@@ -48,9 +48,9 @@ rule_engine {
 在动作里，可以使用 `${some_key}` 的形式来引用 SQL 结果中的变量。因为这里 SQL 语句使用 `SELECT *`
 输出了所有可用的字段，所以我们可以使用 `${payload}` 来获取原来消息里的消息内容，
 或者使用 `${clientid}` 来获取发送消息的客户端 ID 等等。
-规则支持的事件类型以及可用字段请参见：[事件主题和可用字段](./rule-sql-events-and-fields.md)
+规则支持的事件类型以及可用字段请参见：[事件主题和可用字段](../integrations/rule-sql/events-and-fields.md)
 
-关于内置动作的细节，详见 [内置动作](./rules.md)
+关于内置动作的细节，详见 [内置动作](../integrations/rule-engine.md)
 
 ### 引用 Sink 作为动作
 
@@ -95,7 +95,7 @@ bridges.mqtt.my_egress_mqtt_bridge {
 
 我们使用 `connector` 字段配置了 MQTT 连接相关的信息，比如服务地址和端口，以及用户名密码等。
 
-关于 Sink 的细节，详见[数据集成](./data-bridges.md)
+关于 Sink 的细节，详见[数据集成](../integrations/index.md)
 
 ## 配置处理消息的规则
 
@@ -147,7 +147,7 @@ rule_engine {
 这个规则从事件上下文中选取出 "clientid" 和 "connected_at" 两个字段，然后调用 `console` 动作把 SQL 的输出打印到 emqx 控制台。
 
 除了客户端上下线事件以外，规则还支持订阅和取消订阅、消息投递等事件。
-规则支持的事件类型以及可用字段请参见：[事件主题和可用字段](./rule-sql-events-and-fields.md)
+规则支持的事件类型以及可用字段请参见：[事件主题和可用字段](../integrations/rule-sql/events-and-fields.md)
 
 ## 配置使用 Sink 作为数据源的规则
 
@@ -189,7 +189,7 @@ bridges.mqtt.my_mqtt_source {
 其 ID 为 `<type>:<name>`，即 `mqtt:my_mqtt_source`。
 
 其中 `connector` 字段配置了 mqtt 连接相关的配置，比如服务地址和用户名密码等。
-关于 Sink 的细节，详见[数据集成](./data-bridges.md)。
+关于 Sink 的细节，详见[数据集成](../integrations/index.md)。
 
 该规则在最后调用了 `console` 动作，这是一个调试动作，会把 SQL 语句筛选出的所有字段打印到 emqx 控制台里。
 因为这里 SQL 语句使用 `SELECT *` 输出了所有可用的字段，所以他会打印从远程 MQTT Broker 收到的消息相关的
