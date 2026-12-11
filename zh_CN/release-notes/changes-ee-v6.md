@@ -106,6 +106,8 @@ EMQX 企业版 6.1.6 可并行处理短时间内发起的大量 TLS 连接，降
 
 #### 持久会话、消息队列和消息流
 
+- [#20427](https://github.com/emqx/emqx/pull/20427) 如果消息主题匹配持久存储学习到的通配符，EMQX 新增存储代后，已连接的持久会话客户端仍可继续接收消息。此前，这些客户端必须重连才能恢复投递。
+
 - [#19668](https://github.com/emqx/emqx/pull/19668) 修复了订阅消息流或接收保留消息的客户端偶尔停止接收消息，或因连接进程崩溃而断开的问题。这些情况可能发生在会话接管后、会话因 `No Local` 或消息过期而丢弃消息时，或者达到投递速率限制时。达到限速阈值时，消息会留在原队列或消息流中，等待后续投递。因限流而丢弃 QoS 0 消息时，EMQX 会递增 `delivery.dropped` 指标并触发相应事件。
 
 - [#19216](https://github.com/emqx/emqx/pull/19216) [#19551](https://github.com/emqx/emqx/pull/19551) 最后值流和设有条数或字节数上限的常规流现在会清理过期记录。Raft Leader 切换期间，持久存储分片也能处理延迟到达的事务通知。
@@ -148,7 +150,7 @@ EMQX 企业版 6.1.6 可并行处理短时间内发起的大量 TLS 连接，降
 
 - [#19139](https://github.com/emqx/emqx/pull/19139) [#19885](https://github.com/emqx/emqx/pull/19885) [#19931](https://github.com/emqx/emqx/pull/19931) [#20250](https://github.com/emqx/emqx/pull/20250) [#20339](https://github.com/emqx/emqx/pull/20339) 集群连接使用 MQTT PING 探测远端 Broker，按配置的间隔执行 QoS 重传，并校验复制操作的类型。转发消息时会保留 MQTT 属性和发布者身份属性。插件设置的本地消息头仅保留在源集群。接收集群会在解码前检查收到的载荷大小，超过上限（约 512 MiB）时拒绝该载荷。对于压缩载荷，声明的解压后大小超过同一上限时也会拒绝。
 
-- [#19990](https://github.com/emqx/emqx/pull/19990) [#20150](https://github.com/emqx/emqx/pull/20150) [#20205](https://github.com/emqx/emqx/pull/20205) 将 `gen_rpc` 升级至 4.0.4，改进了集群 RPC 认证。
+- [#19990](https://github.com/emqx/emqx/pull/19990) [#20150](https://github.com/emqx/emqx/pull/20150) [#20205](https://github.com/emqx/emqx/pull/20205) [#20438](https://github.com/emqx/emqx/pull/20438) 将 `gen_rpc` 升级至 4.0.5，改进了集群 RPC 认证。集群 RPC 的入站连接现在可以独立完成 TLS 握手。
 
 #### 数据集成
 

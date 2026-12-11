@@ -106,6 +106,8 @@ EMQX Enterprise 6.1.6 handles bursts of TLS connections in parallel, reduces idl
 
 #### Durable Sessions, Message Queues and Streams
 
+- [#20427](https://github.com/emqx/emqx/pull/20427) Connected clients with durable sessions now keep receiving messages on topics that match a wildcard learned by durable storage. Previously, adding a storage generation interrupted delivery to these clients until they reconnected.
+
 - [#19668](https://github.com/emqx/emqx/pull/19668) Fixed rare cases where clients consuming Message Streams or retained messages stopped receiving messages or disconnected because their connection process crashed. This could happen after session takeover, when the session dropped messages because of `No Local` or message expiry, or when the delivery rate limit was reached. When the delivery rate limit is reached, Message Queues and Message Streams keep messages at the source. Rate-limited QoS 0 drops increment the `delivery.dropped` metric and emit the corresponding event.
 
 - [#19216](https://github.com/emqx/emqx/pull/19216) [#19551](https://github.com/emqx/emqx/pull/19551) Expired records are now removed from last-value streams and regular streams with count or byte limits. Durable storage shards also tolerate delayed transaction notifications during Raft leadership changes.
@@ -148,7 +150,7 @@ EMQX Enterprise 6.1.6 handles bursts of TLS connections in parallel, reduces idl
 
 - [#19139](https://github.com/emqx/emqx/pull/19139) [#19885](https://github.com/emqx/emqx/pull/19885) [#19931](https://github.com/emqx/emqx/pull/19931) [#20250](https://github.com/emqx/emqx/pull/20250) [#20339](https://github.com/emqx/emqx/pull/20339) Cluster links probe the remote broker with MQTT PING, respect the configured QoS retransmission interval, and validate replication operation types. A link forwards MQTT properties and publisher identity attributes. Plugin-local headers stay on the originating cluster. Before decoding, the receiving cluster rejects forwarded payloads whose received size exceeds the limit of approximately 512 MiB. For compressed payloads, it also rejects payloads whose declared uncompressed size exceeds the same limit.
 
-- [#19990](https://github.com/emqx/emqx/pull/19990) [#20150](https://github.com/emqx/emqx/pull/20150) [#20205](https://github.com/emqx/emqx/pull/20205) Updated `gen_rpc` to 4.0.4 with cluster RPC authentication improvements.
+- [#19990](https://github.com/emqx/emqx/pull/19990) [#20150](https://github.com/emqx/emqx/pull/20150) [#20205](https://github.com/emqx/emqx/pull/20205) [#20438](https://github.com/emqx/emqx/pull/20438) Updated `gen_rpc` to 4.0.5 with cluster RPC authentication improvements. Incoming cluster RPC connections now complete their TLS handshakes independently.
 
 #### Data Integration
 
