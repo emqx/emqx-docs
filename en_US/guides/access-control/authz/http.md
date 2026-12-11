@@ -38,6 +38,8 @@ The request can use JSON format, with the following placeholders in the URL and 
 The `${peerhost}` and `${peerport}` placeholders are deprecated. They remain supported for backward compatibility. For new templates, use `${peername}` where supported.
 :::
 
+Starting with EMQX 6.0.5, the HTTP authorizer applies the same [URL path validation rules](../authn/http.md#url-path-validation) as HTTP password authentication. If validation fails, EMQX does not send the HTTP request and denies the publish or subscribe operation regardless of `authorization.no_match`.
+
 ### Response
 
 After checking, the authorization service needs to return a response in the following format:
