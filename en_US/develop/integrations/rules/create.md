@@ -83,6 +83,12 @@ Set **Direct Dispatch** to `true` to deliver the republished message without tri
 
 Republishing leaves the original MQTT publication intact. A subscriber to `emqx/integration/temperature` still receives the original message. To reject an invalid original publication, use [Schema Validation](../data-quality/validate.md).
 
+### Republish Chains and Loop Protection <Badge type="tip" text="6.3.4+" />
+
+A Republish chain forms when a rule republishes a message and, during that publish, another rule is triggered to republish the resulting message. If a rule has already run a Republish action in the same chain, EMQX skips any further Republish action from that rule. Each chain allows up to five Republish actions. EMQX skips the sixth. A Sink's fallback Republish action does not count toward this limit.
+
+EMQX counts actions skipped by these checks in the rule's `actions.discarded` metric. The rule's other actions still run. If a republished message does not reach a downstream topic, [check the rule's action metrics](../manage-rules.md#inspect-execution).
+
 <a id="mqtt-50-properties"></a>
 
 ### MQTT 5.0 Properties
