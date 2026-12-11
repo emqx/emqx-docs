@@ -211,8 +211,8 @@ A managed certificate bundle may contain the following files:
 | File name          | Required | Description                                       |
 | ------------------ | -------- | ------------------------------------------------- |
 | `key.pem`          | Yes      | Private key                                       |
-| `chain.pem`        | Yes      | Certificate chain (excluding the root CA)         |
-| `ca.pem`           | Optional | Root CA bundle used for validating peers          |
+| `chain.pem`        | Yes      | Certificate chain. The root CA is optional.        |
+| `ca.pem`           | Optional | CA certificate bundle used to verify peer certificates. |
 | `key-password`     | Optional | Passphrase for the private key, if it is encrypted. |
 
 ##### Private Key File Permissions
@@ -340,26 +340,45 @@ In addition to the Dashboard, EMQX provides an REST API for managing TLS certifi
 
 #### Upload Certificate Files
 
-Upload certificate files to create or update a managed certificate bundle.
+To create or update a managed certificate bundle, send a POST request to the endpoint for its namespace.
 
-Supported file types:
+- Global namespace: `POST /api/v5/certs/global/name/:name`
+- A specific managed namespace: `POST /api/v5/certs/ns/:namespace/name/:name`
 
-- `key`: private key
-- `chain`: certificate chain (excluding root CA)
-- `ca`: CA certificate bundle
-- `key-password`: Passphrase for the private key
+Include at least one of the following fields in a JSON or `multipart/form-data` request body.
 
-Upload a certificate file under a specified namespace:
+| Request Field | Contents |
+| --- | --- |
+| `chain` | One or more PEM-encoded X.509 certificates forming the certificate chain. The root CA is optional. |
+| `ca` | One or more PEM-encoded X.509 CA certificates used to verify the peer certificate. |
+| `key` | Exactly one PEM private key. |
+| `key_password` | The passphrase used to decrypt an encrypted private key. Provide it as plain text. |
 
+Omit `acc_key` unless the bundle is intended for the ACME plugin.
+
+Starting in EMQX 6.1.6, if you upload an encrypted private key with a non-empty `key_password` in the same request, EMQX attempts to decrypt the key. If you omit the field or send an empty string, EMQX skips decryption. You can upload the encrypted key first and send its passphrase separately. When you send the passphrase separately, EMQX does not check it against the stored key.
+
+Before uploading, verify that the private key matches the leaf certificate in the chain. The upload API does not check whether they match. A mismatch can cause TLS handshake failures.
+
+Use OpenSSL to compare the SHA-256 hashes of the two public keys. In this example, `cert.pem` contains the leaf certificate and `key.pem` contains the private key. Both commands must succeed and produce the same hash.
+
+```bash
+openssl x509 -in cert.pem -noout -pubkey | openssl sha256
+openssl pkey -in key.pem -pubout | openssl sha256
 ```
-POST /certs/ns/:namespace/name/:name?file=key|chain|ca|key-password
+
+The following example uploads a certificate chain and its unencrypted private key to the global namespace. Run the command from the directory containing `chain.pem` and `key.pem`. Set `EMQX_API_KEY` to an API key with permission to manage the bundle and `EMQX_API_SECRET` to the corresponding secret. Replace the host and port if needed.
+
+```bash
+curl --request POST --user "$EMQX_API_KEY:$EMQX_API_SECRET" \
+  --form 'chain=@chain.pem' \
+  --form 'key=@key.pem' \
+  'http://localhost:18083/api/v5/certs/global/name/my-bundle'
 ```
 
-Upload a certificate file in the global namespace:
+A successful upload returns HTTP `204 No Content`.
 
-```
-POST /certs/global/name/:name?file=key|chain|ca|key-password
-```
+Starting in EMQX 6.1.6, EMQX validates the submitted certificate and private key files before writing any files from the request. For `chain` and `ca`, each PEM entry must decode as an X.509 certificate. If a file fails validation, the API returns HTTP `400 Bad Request` and leaves the bundle unchanged. The error message reports the file type and the reason, without including the uploaded contents.
 
 #### List Certificate Bundles
 
