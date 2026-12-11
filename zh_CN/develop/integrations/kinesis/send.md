@@ -50,6 +50,18 @@ description: "将 MQTT 消息写入 Amazon Kinesis 数据流，并在 AWS 或 Lo
 
 如果使用静态凭据，请同时填写 **AWS Access Key ID** 和 **AWS Secret Access Key**。LocalStack 测试时，两项均需填写非空值。
 
+<a id="write-to-a-stream-in-another-aws-account"></a>
+
+### 写入其他 AWS 账号的数据流 <Badge type="tip" text="6.3.4+" />
+
+要写入另一个 AWS 账号的 Kinesis 数据流，请填写目标数据流的 Amazon 资源名称（ARN），例如 `arn:aws:kinesis:us-east-1:123456789012:stream/my_stream`。仅填写数据流名称无法指定另一个账号中的数据流。
+
+1. 在目标数据流所属的 AWS 账号中，为该数据流配置资源策略，允许 EMQX 连接器使用的 IAM 用户或角色访问该数据流。授予单条写入所需的 `kinesis:PutRecord`、批量写入所需的 `kinesis:PutRecords`，以及 Sink 健康检查所需的 `kinesis:DescribeStreamSummary` 权限。
+2. 在连接器所用 IAM 用户或角色所属的 AWS 账号中，通过基于身份的策略授予对目标数据流 ARN 的相同权限。还需向该 IAM 用户或角色授予其所属账号下的 `kinesis:ListStreams` 权限，用于连接器健康检查。数据流的资源策略无法授予此权限。
+3. 将 **Amazon Kinesis 端点**设为目标数据流所在区域的端点。在 Sink 的 **Amazon Kinesis 数据流**字段（`stream_name`）中填写数据流 ARN。
+
+有关这两类策略的配置方法，请参见 [AWS Kinesis 数据流跨账号访问文档](https://docs.aws.amazon.com/streams/latest/dev/controlling-access.html#sharing-data-streams)。
+
 ## 创建连接器
 
 1. 在 Dashboard 中进入**数据集成** -> **连接器**，点击**创建**。
@@ -75,7 +87,7 @@ description: "将 MQTT 消息写入 Amazon Kinesis 数据流，并在 AWS 或 Lo
 3. 点击**添加动作**，将**动作类型**设为 **Amazon Kinesis**。可以选择已有 Sink，本例保留**创建动作**。
 4. 输入名称和描述。名称可包含大小写字母和数字。选择已创建的连接器 `my_kinesis`。
 5. 配置以下字段：
-   - **Amazon Kinesis 数据流**：填写目标数据流名称。
+   - **Amazon Kinesis 数据流**：填写已准备的数据流名称，例如 `my_stream`。从 EMQX 6.3.4 起，此字段也接受数据流 ARN。跨账号场景请参见[写入其他 AWS 账号的数据流](#write-to-a-stream-in-another-aws-account)。
    - **分区键**：填写 `${clientid}`，使用发布客户端 ID。支持 `${variable_name}` 形式的占位符。
    - **消息内容模板**：本例使用 `${payload}`。留空时，将客户端 ID、主题和正文等可见输入编码为 JSON。使用模板时，占位符由消息上下文中的值替换，例如消息主题为 `my/topic` 时，`${topic}` 将替换为该值。
 6. 按需配置[备选动作](../delivery.md#备选动作)，在主 Sink 处理失败时触发。需要调整批量或缓冲时，请参见[高级设置](#高级设置)。
@@ -95,7 +107,7 @@ description: "将 MQTT 消息写入 Amazon Kinesis 数据流，并在 AWS 或 Lo
    mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/my_topic' -m '{"test_id":"kinesis-001","temperature":25.6}'
    ```
 
-3. 在 AWS 中，可用 Kinesis Data Viewer 从 `my_stream` 读取消息。在 LocalStack 中，使用第一步返回的迭代器执行：
+3. 在 AWS 中，可用 Kinesis Data Viewer 从 Sink 配置的目标数据流读取消息。在 LocalStack 中，使用第一步返回的迭代器执行：
 
    ```bash
    awslocal kinesis get-records --shard-iterator '<returned-ShardIterator>'
@@ -122,7 +134,7 @@ description: "将 MQTT 消息写入 Amazon Kinesis 数据流，并在 AWS 或 Lo
 
 ## 未收到记录时如何排查
 
-先检查规则的匹配与失败计数，再检查动作状态和错误详情。没有匹配时，核对 MQTT 主题和 SQL 过滤器。有匹配却未收到时，检查目标名称、凭据、网络和消息正文或 Schema 错误。处理后使用新的测试 ID 发布，并在 Kinesis 端确认。
+先检查规则的匹配与失败计数，再检查动作状态和错误详情。没有匹配时，核对 MQTT 主题和 SQL 过滤器。有匹配却未收到时，检查数据流名称或 ARN、凭据、网络和消息正文或 Schema 错误。处理后使用新的测试 ID 发布，并在 Kinesis 端确认。
 
 ## 清理
 

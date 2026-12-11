@@ -55,6 +55,16 @@ Starting in EMQX 6.3.3, the Connector can obtain and refresh temporary AWS crede
 
 To use static credentials, enter both the **AWS Access Key ID** and **AWS Secret Access Key**. For LocalStack, enter a non-empty value in each field. The two fields must both be filled in or both be blank.
 
+### Write to a Stream in Another AWS Account <Badge type="tip" text="6.3.4+" />
+
+To write to a Kinesis stream in another AWS account, specify the target stream's Amazon Resource Name (ARN), such as `arn:aws:kinesis:us-east-1:123456789012:stream/my_stream`. A stream name alone cannot identify a stream in another account.
+
+1. In the AWS account that owns the target stream, configure a resource policy on that stream to grant access to the IAM user or role the EMQX connector uses. Allow `kinesis:PutRecord` for single-record writes, `kinesis:PutRecords` for batch writes, and `kinesis:DescribeStreamSummary` for the Sink health check.
+2. In the AWS account of the IAM user or role the connector uses, grant the same permissions on the target stream ARN through an identity-based policy. Also grant that IAM user or role `kinesis:ListStreams` in its own account for the connector health check. The stream's resource-based policy cannot grant this permission.
+3. Set **Amazon Kinesis Endpoint** to the endpoint for the target stream's region. In the Sink, enter the stream ARN in **Amazon Kinesis Stream** (`stream_name`).
+
+For details on setting up both policies, see [AWS documentation on cross-account access to Kinesis data streams](https://docs.aws.amazon.com/streams/latest/dev/controlling-access.html#sharing-data-streams).
+
 ## Create a Connector
 
 1. Enter the EMQX Dashboard and click **Integration** -> **Connectors**.
@@ -98,7 +108,7 @@ To use static credentials, enter both the **AWS Access Key ID** and **AWS Secret
 
 9. Enter the following information:
 
-   - **Amazon Kinesis Stream**: Enter the stream name you created in [Create Stream in Amazon Kinesis Data Streams](#create-stream-in-amazon-kinesis-data-streams).
+   - **Amazon Kinesis Stream**: Enter the name of the stream you prepared, such as `my_stream`. Starting in EMQX 6.3.4, this field also accepts a stream ARN. For a stream in another AWS account, see [Write to a Stream in Another AWS Account](#write-to-a-stream-in-another-aws-account).
    - **Partition Key**: Enter `${clientid}` to use the publishing client ID. Placeholders of the form `${variable_name}` are allowed (see next step for example on placeholders).
 
 10. In **Payload Template**, enter `${payload}` for this example.
@@ -130,7 +140,7 @@ To use static credentials, enter both the **AWS Access Key ID** and **AWS Secret
    mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/my_topic' -m '{"test_id":"kinesis-001","temperature":25.6}'
    ```
 
-3. In AWS, use the Kinesis Data Viewer to read the message from `my_stream`. In LocalStack, run the following command with the iterator from step 1:
+3. In AWS, use the Kinesis Data Viewer to read the message from the stream configured in the Sink. In LocalStack, run the following command with the iterator from step 1:
 
    ```bash
    awslocal kinesis get-records --shard-iterator '<returned-ShardIterator>'
@@ -157,7 +167,7 @@ In EMQX 6.3.3, the Sink accepts a **Batch Size** from `1` to `500` records and d
 
 ## If the Record Does Not Arrive
 
-Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at kinesis. A Connected status alone does not prove delivery.
+Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the stream name or ARN, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at kinesis. A Connected status alone does not prove delivery.
 
 ## Clean Up
 
