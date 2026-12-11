@@ -211,8 +211,8 @@ A managed certificate bundle may contain the following files:
 | File name          | Required | Description                                       |
 | ------------------ | -------- | ------------------------------------------------- |
 | `key.pem`          | Yes      | Private key                                       |
-| `chain.pem`        | Yes      | Certificate chain (excluding the root CA)         |
-| `ca.pem`           | Optional | Root CA bundle used for validating peers          |
+| `chain.pem`        | Yes      | Certificate chain. The root CA is optional.        |
+| `ca.pem`           | Optional | CA certificate bundle used to verify peer certificates. |
 | `key-password`     | Optional | Passphrase for the private key, if it is encrypted. |
 
 ##### Private Key File Permissions
@@ -349,17 +349,23 @@ Include at least one of the following fields in a JSON or `multipart/form-data` 
 
 | Request Field | Contents |
 | --- | --- |
-| `chain` | One or more PEM-encoded X.509 certificates forming the certificate chain. Omit the root CA when preparing the chain. |
-| `ca` | One or more PEM-encoded X.509 certificates forming the CA bundle. |
+| `chain` | One or more PEM-encoded X.509 certificates forming the certificate chain. The root CA is optional. |
+| `ca` | One or more PEM-encoded X.509 CA certificates used to verify the peer certificate. |
 | `key` | Exactly one PEM private key. |
 | `key_password` | The passphrase used to decrypt an encrypted private key. Provide it as plain text. |
-| `acc_key` | Exactly one unencrypted PEM private key for the ACME account. |
+
+Omit `acc_key` unless the bundle is intended for the ACME plugin.
 
 Starting in EMQX 6.1.6, if you upload an encrypted private key with a non-empty `key_password` in the same request, EMQX attempts to decrypt the key. If you omit the field or send an empty string, EMQX skips decryption. You can upload the encrypted key first and send its passphrase separately. When you send the passphrase separately, EMQX does not check it against the stored key.
 
-Before uploading, verify that the private key matches the leaf certificate in the chain. The upload API does not check whether they match.
+Before uploading, verify that the private key matches the leaf certificate in the chain. The upload API does not check whether they match. A mismatch can cause TLS handshake failures.
 
-If the bundle already contains an ACME account private key (`acc_key`), the API rejects uploads of `chain` or `key` with HTTP `400 Bad Request`. The ACME client manages those files.
+Use OpenSSL to compare the SHA-256 hashes of the two public keys. In this example, `cert.pem` contains the leaf certificate and `key.pem` contains the private key. Both commands must succeed and produce the same hash.
+
+```bash
+openssl x509 -in cert.pem -noout -pubkey | openssl sha256
+openssl pkey -in key.pem -pubout | openssl sha256
+```
 
 The following example uploads a certificate chain and its unencrypted private key to the global namespace. Run the command from the directory containing `chain.pem` and `key.pem`. Set `EMQX_API_KEY` to an API key with permission to manage the bundle and `EMQX_API_SECRET` to the corresponding secret. Replace the host and port if needed.
 
