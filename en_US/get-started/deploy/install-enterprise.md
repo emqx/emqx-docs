@@ -36,3 +36,15 @@ Use the EMQX Operator to deploy the EMQX Enterprise.
 **[Work with License](./license.md)**
 
 Apply for a license for EMQX Enterprise, and update and configure the license.
+
+## Install EMQX Enterprise with an AI Assistant
+
+Use the `emqx-enterprise-installer` skill in ChatGPT or Codex for step-by-step guidance on deploying self-managed EMQX Enterprise. The assistant tailors its guidance to your target EMQX version, operating system, CPU architecture, and installation method. For Docker or Linux package (DEB or RPM) deployments, it uses the official documentation for your target release to help you choose a package or image, configure EMQX before the first start, check the license, and verify the installation.
+
+1. Download or clone the [EMQX documentation repository](https://github.com/emqx/emqx-docs) and locate the `agent-skills/chatgpt/emqx-enterprise-installer` folder.
+2. Add the skill to your AI assistant.
+   - In ChatGPT, if your workspace allows skill uploads, go to **Plugins** -> **Skills** -> **Add** -> **Upload from your computer** and upload `emqx-enterprise-installer`. If you use a ZIP archive, put `SKILL.md` at the root of the archive. See [Skills in ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt).
+   - For Codex, copy the entire `emqx-enterprise-installer` folder into `~/.agents/skills/`. See [where Codex loads local skills](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills).
+3. In a chat, select `emqx-enterprise-installer` from the skill picker, then paste the following prompt. Adjust the EMQX version, operating system, CPU architecture, and installation method for your deployment.
+
+   > Give me the commands to run a single node of EMQX Enterprise 6.3.3 in Docker on Ubuntu 24.04 (ARM64) and verify that it started successfully.
