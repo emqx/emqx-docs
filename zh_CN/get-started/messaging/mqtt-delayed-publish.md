@@ -35,7 +35,7 @@ $delayed/{DelayInterval}/{TopicName}
 
 <img src="./assets/delay-publish-dashboard.png" alt="delay-publish-dashboard" style="zoom:45%;" />
 
-## 使用 MQTTX Desktop 尝试延迟发布
+## 使用 MQTTX Desktop 延迟发布
 
 ::: tip 前置准备
 
@@ -75,7 +75,7 @@ $delayed/{DelayInterval}/{TopicName}
 
    <img src="./assets/receive-delayed-message.png" alt="receive-delayed-message" style="zoom:38%;" />
 
-## 使用 MQTTX CLI 尝试延迟发布
+## 使用 MQTTX CLI 延迟发布
 
 ::: tip 前置准备
 
@@ -94,3 +94,9 @@ $delayed/{DelayInterval}/{TopicName}
    ```bash
    mqttx pub -t "\$delayed/5/t/1" -m "Hello Delayed msg"
    ```
+
+## 保留消息清除与拒绝日志
+
+从 EMQX 6.1.6 开始，当 `retainer.stop_publish_clear_msg = true` 时，EMQX 会拒绝新提交的延迟保留消息清除请求（设置了 Retain 标志且 Payload 为空的消息）。目标主题上的保留消息会保留。升级到 EMQX 6.1.6 前已入队的清除请求会按原计划执行，仍可能删除目标主题上的保留消息。
+
+EMQX 在入队前发现延迟消息已被阻止时，不会将其加入队列。排查这类未入队的消息时，如果阻止消息的是发布 Hook，可以在 `info` 级别的日志中查看消息主题和发布者。

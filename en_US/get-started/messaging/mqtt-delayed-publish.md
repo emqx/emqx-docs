@@ -35,7 +35,7 @@ Delayed publish does not work for clients connected through a listener with a [m
 
 <img src="./assets/configure-delayed-publish-dashboard.png" alt="configure-delayed-publish-dashboard" style="zoom:45%;" />
 
-## Try Delayed Publish with MQTTX Desktop
+## Publish Delayed Messages with MQTTX Desktop
 
 :::tip Prerequisite
 
@@ -75,7 +75,7 @@ Basic publishing and subscribing operations using [MQTTX Desktop](./publish-and-
 
    <img src="./assets/receive-delayed-message.png" alt="receive-delayed-message" style="zoom:35%;" />
 
-## Try Delayed Publish with MQTTX CLI
+## Publish Delayed Messages with MQTTX CLI
 
 ::: tip Prerequisite
 
@@ -94,3 +94,9 @@ Basic publishing and subscribing operations using [MQTTX CLI](./publish-and-subs
    ```bash
    mqttx pub -t "\$delayed/5/t/1" -m "Hello Delayed msg"
    ```
+
+## Retained Message Clears and Rejection Logs
+
+Starting from EMQX 6.1.6, when `retainer.stop_publish_clear_msg = true`, EMQX rejects new delayed requests to clear retained messages (messages with the Retain flag set and an empty payload). The retained message on the target topic stays in place. Clear requests queued before the upgrade to EMQX 6.1.6 remain scheduled and can still remove the retained message from the target topic.
+
+If EMQX detects before queueing that a delayed message was already blocked, it does not add the message to the queue. To investigate a publish hook rejection detected at this stage, check the `info` log for the message topic and publisher.
