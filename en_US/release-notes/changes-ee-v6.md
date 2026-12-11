@@ -1,5 +1,225 @@
 # EMQX Enterprise Version 6
 
+## 6.1.6
+
+*Release Date: 2026-12-11*
+
+### Summary
+
+EMQX Enterprise 6.1.6 handles bursts of TLS connections in parallel, reduces idle connection memory, and improves delivery from durable sessions, Message Queues, and Message Streams. Two plugin APIs let operators broadcast to devices and manage mapping tables over HTTP. Ubuntu 26.04 packages are now available.
+
+### Upgrade Notes
+
+- [#20307](https://github.com/emqx/emqx/pull/20307) **Managed certificates.** Newly uploaded private keys and key password files use mode `0600`. To apply the same permissions to existing files, including those copied when a node joined the cluster, run `emqx eval 'emqx_managed_certs:ensure_private_file_modes().'` on each node. A successful run returns `ok`.
+
+- [#20406](https://github.com/emqx/emqx/pull/20406) Check the `bundle_name` in existing `ssl.managed_certs` references before upgrading. EMQX now applies the certificate REST API naming rules. The name must be 1 to 254 bytes long, start with an ASCII letter or digit, and contain only ASCII letters, digits, underscores, and hyphens. EMQX rejects configurations with invalid bundle names.
+
+- [#20388](https://github.com/emqx/emqx/pull/20388) **Rule engine configuration.** Manage `rule_engine.ssrf` through the configuration file and `emqx ctl conf reload` on each node, or use `emqx ctl conf load` for the cluster. The setting is read-only in the Dashboard and REST API. To restore it from a backup, use `emqx ctl data import`. Importing a backup through the Dashboard or REST API leaves `rule_engine.ssrf` unchanged. Namespace administrators can manage their own rules under `rule_engine.rules`. All other rule engine settings apply cluster-wide.
+
+- [#19746](https://github.com/emqx/emqx/pull/19746) **CoAP and LwM2M.** Set blockwise `max_body_size` and `exchange_lifetime` to positive values before upgrading. The gateways reject zero and negative values.
+
+- [#19968](https://github.com/emqx/emqx/pull/19968) **Broadcast plugin.** If you already run `emqx_bcast`, use one plugin version across the cluster. To change versions, uninstall the old version cluster-wide and install the new one. During a rolling broker upgrade, stop the plugin on all nodes first and enable it after the last node upgrades.
+
+- [#20322](https://github.com/emqx/emqx/pull/20322) Check listener and gateway mountpoints, including values substituted for placeholders such as `${username}`. EMQX now refuses connections when the resulting mountpoint is an invalid MQTT topic name. For example, a username such as `user+tag@example.com` makes `${username}/` invalid because it contains `+`. The same restriction applies to `#`. Check the `connection_refused_due_to_invalid_mountpoint` warning to identify affected clients.
+
+- [#20287](https://github.com/emqx/emqx/pull/20287) Replace `file://` references in namespaced secret fields with the secret value before updating or importing that namespace. An existing reference can prevent updates to its connectors, actions or sources. A rejected request returns HTTP 400 and names the field.
+
+- [#20225](https://github.com/emqx/emqx/pull/20225) Restart client listings and trace log reads after upgrading. The `cursor` from `GET /clients_v2` and the `position` from `GET /trace/{name}/log` use a new format. Using a value from before the upgrade results in an HTTP 400 response. Retry the request without the `cursor` or `position` parameter. With Username Quota 1.2.3, also restart any paginated listing from `GET /quota/usernames` without its old cursor.
+
+- [#20048](https://github.com/emqx/emqx/pull/20048) **GreptimeDB.** Native actions now retry transient write failures, including timeouts when the write outcome is unknown. A retry can recover a failed write or duplicate or overwrite points if the original write succeeded.
+
+- [#18878](https://github.com/emqx/emqx/pull/18878) [#20058](https://github.com/emqx/emqx/pull/20058) Specify a non-empty database name for Datalayers connectors. For Arrow Flight over TLS, supply a PEM CA file and use `verify_peer`. The driver rejects `verify_none` and does not support client certificates, managed certificates, or disabled SNI. The default `influxdb_v1` driver retains its TLS behavior.
+
+- [#19254](https://github.com/emqx/emqx/pull/19254) [#19294](https://github.com/emqx/emqx/pull/19294) Use a global administrator account for plain-text configuration exports from `GET /api/v5/configs`. The redacted JSON export is unchanged. Viewers can list backup files, but downloading one now requires an administrator.
+
+- [#19882](https://github.com/emqx/emqx/pull/19882) In rule SQL, the `jq` function now returns an empty object for `env` and `$ENV`. Update rules that read process environment variables.
+
+- [#19694](https://github.com/emqx/emqx/pull/19694) [#20146](https://github.com/emqx/emqx/pull/20146) Check integrations with older HTTP or WebSocket services. The HTTP client now enforces response header and frame limits. The REST API accepts at most 100 query parameters. For inbound requests, the HTTP server resets an HTTP/2 stream when decoded headers exceed 32 KB, returns 431 for more than 100 HTTP/1.1 header lines, and rejects incomplete multipart headers when more than 2,048 bytes have accumulated for one part. Complete multipart headers can be larger.
+
+- [#20191](https://github.com/emqx/emqx/pull/20191) Changing `plugins.install_dir` now requires a node restart. Set the directory in the configuration file or with `EMQX_PLUGINS__INSTALL_DIR`.
+
+- [#19885](https://github.com/emqx/emqx/pull/19885) [#19910](https://github.com/emqx/emqx/pull/19910) Review `retry_interval` for MQTT connectors and cluster links, and `heartbeat` for RabbitMQ connectors. EMQX now passes the configured durations to the clients in seconds. Duration syntax such as `15s` and `30s` remains valid. Recheck any values chosen to work around the previous behavior.
+
+- [#20395](https://github.com/emqx/emqx/pull/20395) **SCRAM and Kerberos authentication.** Clients using built-in SCRAM, HTTP SCRAM, or Kerberos must authenticate with an identity that matches their nonempty MQTT session username, both at CONNECT and during re-authentication. By default, send the matching username in CONNECT. If `peer_cert_as_username` supplies the session username, authenticate with the certificate-derived name. In that case, the CONNECT username can be omitted or different.
+
+### Enhancements
+
+#### Connections, Storage and Throughput
+
+- [#19947](https://github.com/emqx/emqx/pull/19947) [#19420](https://github.com/emqx/emqx/pull/19420) [#19256](https://github.com/emqx/emqx/pull/19256) TLS listeners now start connections in parallel when clients reconnect in a burst. Handshakes also avoid repeated file lookups for the CA certificate path. Idle TLS 1.3 connections release cipher state, and TLS connections use less memory for shared socket options.
+
+- [#19247](https://github.com/emqx/emqx/pull/19247) [#19860](https://github.com/emqx/emqx/pull/19860) [#19278](https://github.com/emqx/emqx/pull/19278) Idle MQTT connections on the `gen_tcp` backend hibernate after half of `mqtt.idle_timeout`, bounded between 3 and 15 seconds. Connections allocate rate-limiter state on demand and share common settings, saving about 0.5 KB per connection when rate limits are configured. External subscriptions also use less per-connection memory.
+
+- [#19751](https://github.com/emqx/emqx/pull/19751) [#19901](https://github.com/emqx/emqx/pull/19901) [#20223](https://github.com/emqx/emqx/pull/20223) Periodic global garbage collection now runs every 15 minutes by default. Each sweep walks the process table incrementally, spreads the work over time, and stops when the service stops. To turn it off, set `node.global_gc_interval = disabled` and restart the node.
+
+- [#19763](https://github.com/emqx/emqx/pull/19763) [#19787](https://github.com/emqx/emqx/pull/19787) Reduced memory use at startup by about 1.5 MB and reduced memory retained by oversized socket buffers after smaller reads. The default Erlang distribution and cluster RPC socket buffers are now 1088 KiB.
+
+- [#19556](https://github.com/emqx/emqx/pull/19556) [#20106](https://github.com/emqx/emqx/pull/20106) Reduced SUBSCRIBE latency under high subscription churn. Replicant nodes now remove disconnected clients from the registry in batches, allowing clients to reconnect sooner when the round trip to a core node is slow.
+
+- [#19624](https://github.com/emqx/emqx/pull/19624) [#19997](https://github.com/emqx/emqx/pull/19997) [#20171](https://github.com/emqx/emqx/pull/20171) Durable storage limits operations per transaction and can drop old transactions when the write queue exceeds its configured limit. Durable sessions use less memory for tracking transaction conflicts and skip redundant storage operations when processing QoS 2 publishes.
+
+- [#19623](https://github.com/emqx/emqx/pull/19623) Message Queue consumers skip records outside the retention period when starting or resuming replay and preserve saved acknowledgements.
+
+- [#19217](https://github.com/emqx/emqx/pull/19217) Message Queues and Message Streams now accept regular-message retention periods longer than 49.71 days.
+
+#### Plugins and Deployment
+
+- [#17917](https://github.com/emqx/emqx/pull/17917) [#19608](https://github.com/emqx/emqx/pull/19608) [#19968](https://github.com/emqx/emqx/pull/19968) The new `emqx_bcast` plugin supports broadcasts to a product’s online devices, batch delivery to selected devices, and message pre-registration with deduplication and expiry. Use `POST /api/v5/plugin_api/emqx_bcast/pub` to publish and `GET /api/v5/plugin_api/emqx_bcast/metrics` for Prometheus metrics. Version 0.4.5 preserves per-device QoS 1 acknowledgement progress across reconnects and ownership changes.
+
+- [#19948](https://github.com/emqx/emqx/pull/19948) Mapping Tables 0.2.0 adds REST endpoints under `/api/v5/plugin_api/emqx_maptabs/` to upload, replace, read, list, delete, and reload tables. Use an API key with the `plugin_api` scope. If a node fails to confirm an upload or deletion, the API returns HTTP 503 and names the node. Repeat the request to finish applying the stored change.
+
+- [#19801](https://github.com/emqx/emqx/pull/19801) Plugin authors can use tagged process monitors in external subscription handlers. Each handler receives the notifications for its own monitors.
+
+- [#19359](https://github.com/emqx/emqx/pull/19359) Set `node.pinned_plugins` to run a preinstalled plugin version on a particular node. Its extracted package must already be in `plugins.install_dir`. The node starts it at boot independently of cluster-wide plugin state. The API reports it as `pinned`, and the local CLI controls its lifecycle. Different versions running in one cluster must be compatible.
+
+- [#18843](https://github.com/emqx/emqx/pull/18843) The new `plugin_api` scope grants API keys and Dashboard users access to endpoints exposed by plugins. Plugin installation, configuration and lifecycle operations still require the `system` scope.
+
+- [#19931](https://github.com/emqx/emqx/pull/19931) Added `emqx_message:mark_persisted/1` for plugins to report that a publish hook stored a message.
+
+- [#19974](https://github.com/emqx/emqx/pull/19974) [#20025](https://github.com/emqx/emqx/pull/20025) Added Ubuntu 26.04 packages. Debian packages now declare their dependencies on `procps`, `adduser` and `awk`.
+
+#### Data Integration
+
+- [#19544](https://github.com/emqx/emqx/pull/19544) S3 connectors and the file transfer S3 exporter accept an explicit signing `region`. If omitted, EMQX infers the region from the endpoint, including AWS PrivateLink hostnames. The same region applies to presigned URLs.
+
+### Bug Fixes
+
+#### MQTT, Sessions and Routing
+
+- [#18438](https://github.com/emqx/emqx/pull/18438) [#19174](https://github.com/emqx/emqx/pull/19174) [#20103](https://github.com/emqx/emqx/pull/20103) [#20170](https://github.com/emqx/emqx/pull/20170) [#20210](https://github.com/emqx/emqx/pull/20210) MQTT packet size checks now include the fixed header and deliver outgoing packets whose size equals the client’s maximum. With `parse_unit = frame`, TCP and TLS listeners enforce `mqtt.max_connect_packet_size` before buffering the CONNECT body. On an established connection, EMQX reports an incoming MQTT packet that exceeds `mqtt.max_packet_size` as a `frame_too_large` error. The streaming parser rejects Remaining Length fields longer than four bytes.
+
+- [#19812](https://github.com/emqx/emqx/pull/19812) [#20229](https://github.com/emqx/emqx/pull/20229) Discarding a message above a subscriber’s Maximum Packet Size now allows later QoS 1 and QoS 2 deliveries to proceed. If an MQTT 3.1 or 3.1.1 client with a persistent session sends an oversized packet, EMQX closes the connection and preserves the session, including subscriptions and pending messages.
+
+- [#19511](https://github.com/emqx/emqx/pull/19511) [#20283](https://github.com/emqx/emqx/pull/20283) EMQX completes a normal DISCONNECT even if more packets or unparsable bytes follow it on the same connection. It ignores the trailing data.
+
+- [#19737](https://github.com/emqx/emqx/pull/19737) Fixed an issue where subscribers could stop receiving messages after other subscribers to the same topic filter unsubscribed or disconnected.
+
+- [#20056](https://github.com/emqx/emqx/pull/20056) With routing schema v3, shared subscriptions skip members whose nodes have left the cluster or remain down. Periodic cleanup removes these stale members.
+
+- [#20143](https://github.com/emqx/emqx/pull/20143) [#19612](https://github.com/emqx/emqx/pull/19612) Restored reliable session takeover for clients connecting shortly after a node restart. MQTT 5.0 also applies the Will Delay rules when an in-memory session is taken over during reauthentication.
+
+- [#19826](https://github.com/emqx/emqx/pull/19826) [#19899](https://github.com/emqx/emqx/pull/19899) Runtime changes to the retainer’s delivery and publish rate limits now take effect immediately. Slow subscription statistics exclude the time a delayed publish was deliberately held.
+
+- [#19412](https://github.com/emqx/emqx/pull/19412) [#19703](https://github.com/emqx/emqx/pull/19703) [#20085](https://github.com/emqx/emqx/pull/20085) Corrected Sparkplug B metric aliases with topic mountpoints and when node data arrives before a device birth message. Large birth messages no longer require decoding the entire payload to track aliases.
+
+- [#19925](https://github.com/emqx/emqx/pull/19925) Republish counts a delayed message as a successful action when it enters the queue. It increments `messages.received` and the corresponding QoS counter, which can affect TPS alarms. A rejected or full queue counts as a failure. The HTTP publish API returns 406 for a rejected delayed publish. With `retainer.stop_publish_clear_msg = true`, new delayed retained clears are rejected and previously queued clears remain scheduled.
+
+#### Durable Sessions, Message Queues and Streams
+
+- [#19668](https://github.com/emqx/emqx/pull/19668) Fixed rare cases where clients consuming Message Streams or retained messages stopped receiving messages or disconnected because their connection process crashed. This could happen after session takeover, when the session dropped messages because of `No Local` or message expiry, or when the delivery rate limit was reached. When the delivery rate limit is reached, Message Queues and Message Streams keep messages at the source. Rate-limited QoS 0 drops increment the `delivery.dropped` metric and emit the corresponding event.
+
+- [#19216](https://github.com/emqx/emqx/pull/19216) [#19551](https://github.com/emqx/emqx/pull/19551) Expired records are now removed from last-value streams and regular streams with count or byte limits. Durable storage shards also tolerate delayed transaction notifications during Raft leadership changes.
+
+- [#19304](https://github.com/emqx/emqx/pull/19304) Fixed durable session takeover, teardown and expiry during network partitions. Expiry timers retry and respect session ownership. Disconnected sessions report the correct `awaiting_rel_cnt`. Durable storage now releases disk space after dropping slabs without requiring a restart.
+
+- [#19572](https://github.com/emqx/emqx/pull/19572) [#19621](https://github.com/emqx/emqx/pull/19621) [#19652](https://github.com/emqx/emqx/pull/19652) Durable sessions recover from commit timeouts and failed asynchronous checkpoints. Checkpoint timers spread the load across sessions.
+
+- [#19211](https://github.com/emqx/emqx/pull/19211) [#19259](https://github.com/emqx/emqx/pull/19259) [#19264](https://github.com/emqx/emqx/pull/19264) Fixed garbage collection of expired records in last-value queues and queues with count or size limits. Consumers resume delivery after a restart and accept acknowledgements that arrive while a storage subscription is being restored.
+
+- [#19753](https://github.com/emqx/emqx/pull/19753) [#19943](https://github.com/emqx/emqx/pull/19943) Fixed an issue that prevented offline durable sessions from being kicked through the REST API. Also reduced excessive logging when a durable storage transaction leader stops.
+
+#### Listeners, Gateways and Cluster Links
+
+- [#19581](https://github.com/emqx/emqx/pull/19581) [#20285](https://github.com/emqx/emqx/pull/20285) Restored node evacuation during rolling upgrades from older nodes, including 6.1.0–6.1.4. Kicking or replacing a session held by the eviction agent after evacuation no longer produces a crash report.
+
+- [#19556](https://github.com/emqx/emqx/pull/19556) Fixed etcd cluster discovery after a temporary outage. Nodes reconnect with backoff and register themselves again.
+
+- [#19190](https://github.com/emqx/emqx/pull/19190) [#19600](https://github.com/emqx/emqx/pull/19600) TCP listeners using the socket backend now apply receive and send buffer sizes and `nodelay` on the listening socket. Listener shutdown counters distinguish early closes from access-rule rejections. Fixed IPv6-only and socket tuning options and PROXY protocol header handling. A listener behind a TLS-terminating proxy now uses forwarded client certificate details when the PROXY v2 header supplies them.
+
+- [#19999](https://github.com/emqx/emqx/pull/19999) [#20126](https://github.com/emqx/emqx/pull/20126) [#20093](https://github.com/emqx/emqx/pull/20093) TLS listeners release post-handshake memory on OTP 28 when `ssl_options.gc_after_handshake` is enabled. Closing a TLS connection with a busy sender now completes promptly. Closing a connection that a listener has already refused no longer logs a spurious acceptor warning.
+
+- [#19632](https://github.com/emqx/emqx/pull/19632) [#19674](https://github.com/emqx/emqx/pull/19674) [#19679](https://github.com/emqx/emqx/pull/19679) [#19641](https://github.com/emqx/emqx/pull/19641) WSS listeners now honor `ssl_options.handshake_timeout`. The CLI reports updated WS and WSS connection limits after a runtime change. MQTT over WebSocket preserves packet order when a WebSocket message ends with a partial MQTT packet.
+
+- [#20259](https://github.com/emqx/emqx/pull/20259) CoAP retains the current UDP downlink address until it validates the client ID and token for the new address. A DTLS session that resumes a client retains its authorization attributes and must present the same client certificate if one was used initially. MQTT-SN sleeping clients now retain their ACL when waking from a new address.
+
+- [#20317](https://github.com/emqx/emqx/pull/20317) When a CoAP client resumes on a new DTLS session with its client ID and token, it stays in the gateway client list and connection count. Looking it up with `GET /gateways/coap/clients/{clientid}` now returns the client.
+
+- [#19676](https://github.com/emqx/emqx/pull/19676) [#20366](https://github.com/emqx/emqx/pull/20366) CoAP Observe clients can use a fresh token for each Block2 request. Re-registering an observation updates the token and subscription options. Observed topics continue delivering notifications after DTLS session resumption, and subscriptions added through the REST API honor gateway mountpoints.
+
+- [#20410](https://github.com/emqx/emqx/pull/20410) Fixed retransmission detection in CoAP connection mode over UDP. The gateway identifies a retransmitted connection request by its source address and message ID. For a request with a valid client ID and token, the gateway can recognize a retransmission with the same message ID even after the client changes its source address.
+
+- [#19393](https://github.com/emqx/emqx/pull/19393) A resumed gateway session now receives QoS 1 and QoS 2 messages without logging a hook error when queues or streams are enabled.
+
+- [#19059](https://github.com/emqx/emqx/pull/19059) [#19855](https://github.com/emqx/emqx/pull/19855) [#19741](https://github.com/emqx/emqx/pull/19741) Fixed frame limits and fragmented frame handling across the STOMP, NATS, JT/T 808 and GB/T 32960 gateways. STOMP handles a heartbeat followed by a frame, bounds transaction usage, and returns a requested receipt on commit. NATS applies separate limits to control lines and payloads. LwM2M checks the client identity on re-registration.
+
+- [#19582](https://github.com/emqx/emqx/pull/19582) [#20030](https://github.com/emqx/emqx/pull/20030) MQTT-SN applies authentication and publish authorization to QoS -1 publishes. Hooks and logs report the correct connection rejection reason.
+
+- [#19742](https://github.com/emqx/emqx/pull/19742) [#19758](https://github.com/emqx/emqx/pull/19758) [#19856](https://github.com/emqx/emqx/pull/19856) [#20284](https://github.com/emqx/emqx/pull/20284) Gateway WebSocket keepalive counts protocol packets. WebSocket gateways accept omitted optional subprotocols and only return a requested subprotocol. When a client omits the optional WebSocket subprotocol, OCPP uses version 1.6. Gateways report license rejections cleanly and allow reconnects when limits recover. Unexpected MQTT text frames and OCPP binary frames are logged at debug level.
+
+- [#19139](https://github.com/emqx/emqx/pull/19139) [#19885](https://github.com/emqx/emqx/pull/19885) [#19931](https://github.com/emqx/emqx/pull/19931) [#20250](https://github.com/emqx/emqx/pull/20250) [#20339](https://github.com/emqx/emqx/pull/20339) Cluster links probe the remote broker with MQTT PING, respect the configured QoS retransmission interval, and validate replication operation types. A link forwards MQTT properties and publisher identity attributes. Plugin-local headers stay on the originating cluster. Before decoding, the receiving cluster rejects forwarded payloads whose received size exceeds the limit of approximately 512 MiB. For compressed payloads, it also rejects payloads whose declared uncompressed size exceeds the same limit.
+
+- [#19990](https://github.com/emqx/emqx/pull/19990) [#20150](https://github.com/emqx/emqx/pull/20150) [#20205](https://github.com/emqx/emqx/pull/20205) Updated `gen_rpc` to 4.0.4 with cluster RPC authentication improvements.
+
+#### Data Integration
+
+- [#20406](https://github.com/emqx/emqx/pull/20406) MQTT connectors and cluster links now use the TLS files in the managed certificate bundle referenced by `ssl.managed_certs`. This also fixes connection failures when `ssl.versions` is set to TLS 1.2 only.
+
+- [#19117](https://github.com/emqx/emqx/pull/19117) [#19122](https://github.com/emqx/emqx/pull/19122) [#19885](https://github.com/emqx/emqx/pull/19885) MQTT actions buffer messages across connection failures. Connector health checks wait for the remote broker’s PINGRESP, and QoS retransmissions use the configured `retry_interval`.
+
+- [#19222](https://github.com/emqx/emqx/pull/19222) [#19249](https://github.com/emqx/emqx/pull/19249) [#19363](https://github.com/emqx/emqx/pull/19363) [#19386](https://github.com/emqx/emqx/pull/19386) Pulsar, MongoDB, Redis, PostgreSQL and Couchbase integrations now honor `resource_opts.health_check_timeout` for health checks.
+
+- [#19619](https://github.com/emqx/emqx/pull/19619) [#19261](https://github.com/emqx/emqx/pull/19261) [#20060](https://github.com/emqx/emqx/pull/20060) HTTP actions no longer immediately retry recoverable HTTP responses within an asynchronous query. The action buffer handles retries according to `resume_interval` and `request_ttl`. HTTP-based connectors, authenticators and authorizers enable TCP keepalive. Under heavy load, HTTP actions and GCP Pub/Sub producers now treat occasional `einval` socket errors during connection closure as recoverable.
+
+- [#18878](https://github.com/emqx/emqx/pull/18878) [#19976](https://github.com/emqx/emqx/pull/19976) The Datalayers Arrow Flight connector now releases in-flight requests after timeouts or socket exits. An action can now be removed even if its Datalayers client process crashes. Database selection errors now identify the database.
+
+- [#19287](https://github.com/emqx/emqx/pull/19287) [#19490](https://github.com/emqx/emqx/pull/19490) [#19707](https://github.com/emqx/emqx/pull/19707) GreptimeDB writes valid points in a batch even if another point fails validation. Corrected string interpolation and integer suffix handling in write templates. For a typed tag, specify the literal `i` or `u` suffix after a single placeholder. If an existing tag column has the wrong type, write to a new measurement so GreptimeDB creates it with the intended type.
+
+- [#19690](https://github.com/emqx/emqx/pull/19690) [#18892](https://github.com/emqx/emqx/pull/18892) EMQX Tables now adds missing columns to an existing table and stores their values. An unresponsive Tables backend no longer stalls file and log operations on the node.
+
+- [#19364](https://github.com/emqx/emqx/pull/19364) [#19870](https://github.com/emqx/emqx/pull/19870) Fixed PostgreSQL actions leaving a transaction open after a table health check and losing buffered messages during an outage when prepared statements are disabled.
+
+- [#19650](https://github.com/emqx/emqx/pull/19650) Oracle, PostgreSQL-family, Cassandra and Datalayers Arrow Flight actions clean up reconnect callbacks. Oracle workers reconnect and validate the current SQL template without replaying SQL from a deleted action.
+
+- [#19663](https://github.com/emqx/emqx/pull/19663) [#19845](https://github.com/emqx/emqx/pull/19845) MongoDB authentication, authorization and data integrations now honor `overflow_ttl` and `overflow_check_period` when reusing connections. Adding MongoDB actions no longer multiplies redundant health checks.
+
+- [#20037](https://github.com/emqx/emqx/pull/20037) Redis actions retry transient connection, redirection and server errors. Redis authentication timeouts now allow buffering while the connector recovers.
+
+- [#19910](https://github.com/emqx/emqx/pull/19910) [#19995](https://github.com/emqx/emqx/pull/19995) RabbitMQ uses the configured heartbeat interval and resubscribes a source after the server cancels its subscription.
+
+- [#19647](https://github.com/emqx/emqx/pull/19647) [#19664](https://github.com/emqx/emqx/pull/19664) [#19777](https://github.com/emqx/emqx/pull/19777) [#19670](https://github.com/emqx/emqx/pull/19670) S3 Direct Upload sends configured custom HTTP headers. Removing and recreating a RocketMQ action clears its previous producer options. Tablestore actions sharing a connector can each continue writing when another action is added.
+
+- [#19888](https://github.com/emqx/emqx/pull/19888) [#20003](https://github.com/emqx/emqx/pull/20003) [#20096](https://github.com/emqx/emqx/pull/20096) Connector channels stop retrying registration after they succeed. Restarting data integrations cleans up sources, actions and connector connections. Kafka and Pulsar producer actions now invoke fallback actions in asynchronous query mode.
+
+- [#19803](https://github.com/emqx/emqx/pull/19803) [#19934](https://github.com/emqx/emqx/pull/19934) GCP Pub/Sub producers redact request bodies from logs and traces. Buffer workers throttle repeated log entries for replies that arrive after a request has expired.
+
+#### Access Control, Configuration and Plugins
+
+- [#20379](https://github.com/emqx/emqx/pull/20379) Managed certificate uploads validate the PEM certificates, private keys, and supplied key password before applying the bundle. Invalid uploads return HTTP 400 and preserve the existing files.
+
+- [#20378](https://github.com/emqx/emqx/pull/20378) [#20375](https://github.com/emqx/emqx/pull/20375) Dashboard OIDC single sign-on preserves a file-backed client secret across configuration updates and restarts. The ACME plugin updates its certificate client to 2.0.6 in plugin version 0.2.1.
+
+- [#20190](https://github.com/emqx/emqx/pull/20190) [#19520](https://github.com/emqx/emqx/pull/19520) Dashboard LDAP single sign-on and the LDAP bind authenticator reject an empty password as incorrect without sending a bind request to the LDAP server. The authenticator no longer logs a bind error for it. Repeated deletion of an LDAP SSO backend returns HTTP 404, and the backend can be recreated.
+
+- [#20246](https://github.com/emqx/emqx/pull/20246) [#20394](https://github.com/emqx/emqx/pull/20394) HTTP authentication and authorization reject URL paths containing dot segments after placeholder substitution. Validation also recognizes encoded path separators. Remove dot segments from configured URLs. Authentication continues to the next authenticator, while authorization denies the action.
+
+- [#19660](https://github.com/emqx/emqx/pull/19660) [#19689](https://github.com/emqx/emqx/pull/19689) Fixed partial configuration merges for Message Queues, logging, the Dashboard, connector addresses and message transformations. Omitting TLS ciphers preserves the configured list, and merging listener settings preserves deleted default listeners.
+
+- [#19823](https://github.com/emqx/emqx/pull/19823) Configuration validation identifies missing operation keys and values and missing `write_syntax` fields in InfluxDB, GreptimeDB and Datalayers actions.
+
+- [#19034](https://github.com/emqx/emqx/pull/19034) [#19339](https://github.com/emqx/emqx/pull/19339) [#19358](https://github.com/emqx/emqx/pull/19358) [#19373](https://github.com/emqx/emqx/pull/19373) Improved plugin installation and loading, including packages that bundle an application EMQX already provides. Cluster sync keeps the requested plugin version running. Node startup preserves cluster-wide plugin state even if the node has local overrides.
+
+- [#19391](https://github.com/emqx/emqx/pull/19391) [#19700](https://github.com/emqx/emqx/pull/19700) A refused plugin upload now names the conflicting loaded version. After a partial cluster upload, the error lists the nodes that accepted the package. A cluster-wide delete can remove it.
+
+- [#19433](https://github.com/emqx/emqx/pull/19433) [#19448](https://github.com/emqx/emqx/pull/19448) Plugin and protobuf bundle upload APIs return HTTP 400 with `BAD_FORM_DATA` and identify the expected form fields.
+
+- [#19702](https://github.com/emqx/emqx/pull/19702) [#20341](https://github.com/emqx/emqx/pull/20341) Updated the bundled Mozilla CA trust store used by outbound HTTP connectors without an explicit `cacertfile`. For a service that requires a specific trust anchor, set an explicit CA file. Outbound HTTP integrations and etcd and Kubernetes cluster discovery also use updated libraries for internationalized domain names and certificate verification.
+
+#### Management, Diagnostics and Runtime
+
+- [#19435](https://github.com/emqx/emqx/pull/19435) [#19565](https://github.com/emqx/emqx/pull/19565) [#20160](https://github.com/emqx/emqx/pull/20160) [#20303](https://github.com/emqx/emqx/pull/20303) The Dashboard and REST API return valid HTTP/2 responses for authentication failures and when CORS is enabled. Malformed Authorization headers return HTTP 401. Internal-error responses and logs redact request values. Unsupported methods on existing API paths return HTTP 405 with the `Allow` header.
+
+- [#20326](https://github.com/emqx/emqx/pull/20326) Crash reports for MQTT connections and sessions held by the eviction agent summarize data by type and size. Process crash reports summarize up to 16 mailbox entries and 16 process dictionary entries and give the number omitted.
+
+- [#19560](https://github.com/emqx/emqx/pull/19560) [#19877](https://github.com/emqx/emqx/pull/19877) [#20296](https://github.com/emqx/emqx/pull/20296) Fixed log formatting with `payload_encode = hidden` and restored complete payloads when the trace payload limit is unlimited. Empty secrets remain distinguishable from configured credentials in API responses and logs.
+
+- [#19269](https://github.com/emqx/emqx/pull/19269) [#19441](https://github.com/emqx/emqx/pull/19441) [#19897](https://github.com/emqx/emqx/pull/19897) Fixed CLI output for configuration reloads, namespace loads, listener lookups, topic routes and non-ASCII names in license information. Listing clients and exclusive subscriptions now tolerates concurrent changes.
+
+- [#19616](https://github.com/emqx/emqx/pull/19616) [#19618](https://github.com/emqx/emqx/pull/19618) [#19895](https://github.com/emqx/emqx/pull/19895) License monitoring recovers when a license becomes available again. Backup exports avoid a spurious file-read warning and record the generated filename in the audit log.
+
+- [#19967](https://github.com/emqx/emqx/pull/19967) [#20126](https://github.com/emqx/emqx/pull/20126) [#20232](https://github.com/emqx/emqx/pull/20232) [#20234](https://github.com/emqx/emqx/pull/20234) Updated QUIC to quicer 0.4.13 and Erlang/OTP to 28.4.1-13. The runtime fixes memory growth in the HTTP client, including repeated JWKS refreshes, and improves external term validation.
+
+- [#20036](https://github.com/emqx/emqx/pull/20036) [#20295](https://github.com/emqx/emqx/pull/20295) `emqx start` now detects an already running node. `emqx ertspath` prints the Erlang runtime directory without requiring `ERTS_DIR` in the caller’s environment.
+
 ## 6.1.5
 
 *Release Date: 2026-09-30*
