@@ -50,6 +50,8 @@ EMQX 支持导入和导出的数据包括：
 
 ### 导入
 
+建议在核心节点上运行 `emqx ctl data import <备份文件>` 恢复集群备份。从 EMQX 6.1.6 开始，只有通过 CLI 导入才能恢复备份中的[规则引擎 SSRF 策略](./cluster/security.md#结合规则引擎策略与防火墙规则防御-ssrf)（`rule_engine.ssrf`）。通过 Dashboard 或 REST API 导入时，EMQX 会保留当前策略。
+
 要导入数据，EMQX 节点必须处于运行状态，并且需要满足一些条件才能成功进行导入操作：
 
 - 通过 Dashboard 或 `POST /api/v5/data/import` 导入数据时，集群中所有运行节点的主版本号和次版本号必须相同，补丁版本号可以不同。如果节点版本不满足此要求，或无法获取某个节点的版本，EMQX 会在导入开始前拒绝请求，并返回 HTTP `400` 响应，错误码为 `BAD_REQUEST`。错误消息会列出每个节点及其 `major.minor` 版本；无法获取版本时显示为 `unknown`。重试前，请确保 EMQX 能够获取所有运行节点的版本，并且这些节点的主版本号和次版本号相同。

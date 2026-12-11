@@ -120,7 +120,7 @@ EMQX 连接器、数据桥接和动作会向外部服务建立出站网络连接
 
 ### 为 HTTP 和 MQTT 连接器启用 `rule_engine.ssrf`
 
-从 EMQX `6.0.3` 开始，EMQX 为规则引擎相关的出站目标提供集群级 SSRF 策略。从 EMQX `6.0.4` 开始，该策略仅适用于 HTTP 连接器的 `url` 字段和 MQTT 连接器的 `server` 字段：
+从 EMQX `6.1.2` 开始，EMQX 为规则引擎相关的出站目标提供集群级 SSRF 策略。从 EMQX `6.1.4` 开始，该策略仅适用于 HTTP 连接器的 `url` 字段和 MQTT 连接器的 `server` 字段：
 
 ```hocon
 rule_engine {
@@ -151,7 +151,7 @@ rule_engine {
 }
 ```
 
-如需在 Dashboard 中配置该策略，参见[规则引擎安全](../dashboard/cluster_settings.md#规则引擎安全)。
+从 EMQX 6.1.6 开始，请在每个节点的 `etc/emqx.conf` 中设置 `rule_engine.ssrf`，并在相应节点上运行 `emqx ctl conf reload`。如需将配置文件应用到整个集群，请运行 `emqx ctl conf load <文件>`。REST API 和 Dashboard 的[规则引擎安全](../dashboard/cluster_settings.md#规则引擎安全)页面仅供查看当前策略。
 
 启用后，EMQX 会在测试、创建或更新 HTTP、MQTT 连接器配置时校验对应的目标地址。`deny_hosts` 中的主机会被直接拒绝；解析得到的 IP 会先匹配 `allow_cidrs`，如果没有命中，再继续匹配 `deny_cidrs`。
 
