@@ -12,7 +12,7 @@ EMQX Enterprise 6.1.6 handles bursts of TLS connections in parallel, reduces idl
 
 - [#20307](https://github.com/emqx/emqx/pull/20307) **Managed certificates.** Newly uploaded private keys and key password files use mode `0600`. To apply the same permissions to existing files, including those copied when a node joined the cluster, run `emqx eval 'emqx_managed_certs:ensure_private_file_modes().'` on each node. A successful run returns `ok`.
 
-- [#20406](https://github.com/emqx/emqx/pull/20406) Check the `bundle_name` in existing `ssl.managed_certs` references before upgrading. EMQX now applies the certificate REST API naming rules. The name must be 1 to 254 bytes long, start with an ASCII letter or digit, and contain only ASCII letters, digits, underscores, and hyphens.
+- [#20406](https://github.com/emqx/emqx/pull/20406) Check the `bundle_name` in existing `ssl.managed_certs` references before upgrading. EMQX now applies the certificate REST API naming rules. The name must be 1 to 254 bytes long, start with an ASCII letter or digit, and contain only ASCII letters, digits, underscores, and hyphens. EMQX rejects configurations with invalid bundle names.
 
 - [#20388](https://github.com/emqx/emqx/pull/20388) **Rule engine configuration.** Manage `rule_engine.ssrf` through the configuration file and `emqx ctl conf reload` on each node, or use `emqx ctl conf load` for the cluster. The setting is read-only in the Dashboard and REST API. To restore it from a backup, use `emqx ctl data import`. Importing a backup through the Dashboard or REST API leaves `rule_engine.ssrf` unchanged. Namespace administrators can manage their own rules under `rule_engine.rules`. All other rule engine settings apply cluster-wide.
 
@@ -152,7 +152,7 @@ EMQX Enterprise 6.1.6 handles bursts of TLS connections in parallel, reduces idl
 
 #### Data Integration
 
-- [#20406](https://github.com/emqx/emqx/pull/20406) MQTT connectors and cluster links now load the CA certificate, client certificate, and private key from the bundle referenced by `ssl.managed_certs`. Both can now connect when configured to use only TLS 1.2.
+- [#20406](https://github.com/emqx/emqx/pull/20406) MQTT connectors and cluster links now use the TLS files in the managed certificate bundle referenced by `ssl.managed_certs`. This also fixes connection failures when `ssl.versions` is set to TLS 1.2 only.
 
 - [#19117](https://github.com/emqx/emqx/pull/19117) [#19122](https://github.com/emqx/emqx/pull/19122) [#19885](https://github.com/emqx/emqx/pull/19885) MQTT actions buffer messages across connection failures. Connector health checks wait for the remote broker’s PINGRESP, and QoS retransmissions use the configured `retry_interval`.
 

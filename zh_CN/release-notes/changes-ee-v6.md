@@ -12,7 +12,7 @@ EMQX 企业版 6.1.6 可并行处理短时间内发起的大量 TLS 连接，降
 
 - [#20307](https://github.com/emqx/emqx/pull/20307) **托管证书。** 新上传的私钥和私钥密码文件权限为 `0600`。要将现有文件（包括节点加入集群时复制的文件）设为相同权限，请在每个节点上运行 `emqx eval 'emqx_managed_certs:ensure_private_file_modes().'`。命令执行成功时返回 `ok`。
 
-- [#20406](https://github.com/emqx/emqx/pull/20406) 升级前，请检查现有 `ssl.managed_certs` 引用中的 `bundle_name`。EMQX 现在按证书 REST API 的命名规则校验该字段。名称长度须为 1 至 254 字节，以英文字母或数字开头，且只能包含英文字母、数字、下划线和连字符。
+- [#20406](https://github.com/emqx/emqx/pull/20406) 升级前，请检查现有 `ssl.managed_certs` 引用中的 `bundle_name`。EMQX 现在按证书 REST API 的命名规则校验该字段。名称长度须为 1 至 254 字节，以英文字母或数字开头，且只能包含英文字母、数字、下划线和连字符。如果引用的证书包名称不符合这些规则，EMQX 会拒绝该配置。
 
 - [#20388](https://github.com/emqx/emqx/pull/20388) **规则引擎配置。** 可在配置文件中设置 `rule_engine.ssrf`，然后在每个节点上运行 `emqx ctl conf reload`，也可使用 `emqx ctl conf load` 更新整个集群。此设置在 Dashboard 和 REST API 中为只读。如需从备份恢复，请使用 `emqx ctl data import`。通过 Dashboard 或 REST API 导入备份时，`rule_engine.ssrf` 保持不变。命名空间管理员可在 `rule_engine.rules` 下管理自己的规则。其余规则引擎设置均在集群范围内生效。
 
@@ -152,7 +152,7 @@ EMQX 企业版 6.1.6 可并行处理短时间内发起的大量 TLS 连接，降
 
 #### 数据集成
 
-- [#20406](https://github.com/emqx/emqx/pull/20406) MQTT 连接器和集群连接现在会从 `ssl.managed_certs` 引用的托管证书包中加载 CA 证书、客户端证书和私钥。两者配置为仅使用 TLS 1.2 时也可以正常建立连接。
+- [#20406](https://github.com/emqx/emqx/pull/20406) MQTT 连接器和集群连接现在会使用 `ssl.managed_certs` 所引用的托管证书包中的 TLS 文件。此次修复也解决了 `ssl.versions` 仅配置 TLS 1.2 时的连接失败问题。
 
 - [#19117](https://github.com/emqx/emqx/pull/19117) [#19122](https://github.com/emqx/emqx/pull/19122) [#19885](https://github.com/emqx/emqx/pull/19885) 连接中断期间，MQTT 动作会继续缓冲消息。连接器在健康检查时等待远端 Broker 返回 PINGRESP，QoS 重传按配置的 `retry_interval` 执行。
 
