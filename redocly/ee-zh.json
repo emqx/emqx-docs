@@ -285,7 +285,7 @@
         }
       },
       "public.position": {
-        "description": "一个不透明的 token，可用于后续请求以获取下一批结果：`?position={prev_response.meta.position}`。<br/>用于替代 `page` 参数以遍历高度动态的数据。可以省略或设置为 `none` 以获取第一批数据。",
+        "description": "在 `meta.position` 中返回的不透明 token，可用于后续请求以获取下一批结果：`?position={prev_response.meta.position}`。<br/>用于替代 `page` 参数以遍历高度动态的数据。可以省略或设置为 `none` 以获取第一批数据。<br/>如果 `meta.position` 为 `end_of_data`，表示没有更多结果。不要在后续请求中发送 `end_of_data`。",
         "example": "none",
         "in": "query",
         "name": "position",
@@ -946,7 +946,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -1389,7 +1389,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -1906,7 +1906,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -2251,7 +2251,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -2575,7 +2575,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -2883,7 +2883,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -3124,7 +3124,7 @@
             "type": "string"
           },
           "sql": {
-            "description": "用于插入数据的 SQL。支持 `${clientid}` 等占位符变量。<br/><br/>注意：QuasarDB ODBC 驱动不支持预处理语句。因此，任何已知解析为 `STRING` 或 `BLOB` 类型的值，必须在 SQL 查询中手动加引号（`'`）。",
+            "description": "用于插入数据的 SQL。支持 `${clientid}` 等占位符变量。<br/>动作会在渲染占位符之前校验 `INSERT INTO ... VALUES (...)` 结构。<br/>动作会根据值所在的 SQL 上下文对值进行加引号和转义。<br/>对于数字、`NULL` 和时间戳值，请使用不加引号的占位符。<br/>文本值会自动加引号。使用单引号可强制占位符保持为文本。<br/>这种加引号的形式也可将占位符与静态字符串内容组合在一起。<br/>时间戳值必须使用 QuasarDB 文档中说明的时间戳格式。<br/>QuasarDB 查询 API 不支持包含 `NUL` 的值。",
             "format": "sql",
             "type": "string"
           }
@@ -3208,7 +3208,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -3767,7 +3767,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -4153,7 +4153,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -4626,7 +4626,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -5361,7 +5361,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -5409,13 +5409,13 @@
               },
               {
                 "enum": [
-                  "s3"
+                  "tablestore"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "tablestore"
+                  "snowflake_streaming"
                 ],
                 "type": "string"
               },
@@ -5457,19 +5457,7 @@
               },
               {
                 "enum": [
-                  "gcp_pubsub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "mqtt"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "kafka_producer"
                 ],
                 "type": "string"
               },
@@ -5529,12 +5517,6 @@
               },
               {
                 "enum": [
-                  "kinesis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "rabbitmq"
                 ],
                 "type": "string"
@@ -5559,6 +5541,12 @@
               },
               {
                 "enum": [
+                  "kinesis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "alloydb"
                 ],
                 "type": "string"
@@ -5566,12 +5554,6 @@
               {
                 "enum": [
                   "emqx_tables"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "sqlserver"
                 ],
                 "type": "string"
               },
@@ -5625,13 +5607,25 @@
               },
               {
                 "enum": [
-                  "snowflake_streaming"
+                  "gcp_pubsub_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "sqlserver"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
                   "timescale"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "bigquery"
                 ],
                 "type": "string"
               },
@@ -5667,13 +5661,19 @@
               },
               {
                 "enum": [
-                  "bigquery"
+                  "datalayers"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "datalayers"
+                  "s3"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kafka_producer"
                 ],
                 "type": "string"
               }
@@ -6829,7 +6829,7 @@
             "type": "string"
           },
           "operation_details": {
-            "description": "Details produced by the operation, such as the generated backup filename.",
+            "description": "操作产生的详细信息，例如生成的备份文件名。",
             "example": {},
             "type": "object"
           },
@@ -11938,7 +11938,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -12476,12 +12476,12 @@
         "properties": {
           "batch_value_separator": {
             "default": ", ",
-            "description": "默认为逗号 ','，适用于 VALUE 格式。您也可以使用其他分隔符， 请参考 [INSERT INTO 语句](https://clickhouse.com/docs/en/sql-reference/statements/insert-into)。",
+            "description": "此参数已被忽略，仅为兼容性而保留。动作会根据 SQL 格式确定批量分隔符。",
             "type": "string"
           },
           "sql": {
             "default": "INSERT INTO messages(data, arrived) VALUES ('${payload}', ${timestamp})",
-            "description": "可以使用 ${field} 占位符来引用消息与客户端上下文中的变量，请确保对应字段存在且数据格式符合预期。此处不支持 [SQL 预处理](https://docs.emqx.com/zh/enterprise/v5.0/data-integration/data-bridges.html#sql-预处理)。",
+            "description": "受限的 ClickHouse `INSERT` 模板。支持 `VALUES`、`FORMAT Values` 和 `JSONCompactEachRow` 格式。占位符只能出现在值的位置和字符串值中。不允许使用注释、额外语句和动态标识符。",
             "format": "sql",
             "type": "string"
           },
@@ -12567,7 +12567,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -13210,7 +13210,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -13849,7 +13849,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -14513,7 +14513,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -14944,7 +14944,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -15528,7 +15528,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -16316,7 +16316,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -17104,7 +17104,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -18333,7 +18333,7 @@
         "properties": {
           "ip_family": {
             "default": "auto",
-            "description": "The IP address family used to connect to Kafka brokers.<br/>- <code>auto</code>: Connect to an IP address with its own family. For a hostname, try IPv4 first, then IPv6 if IPv4 fails.<br/>- <code>ipv4</code>: Connect over IPv4 only.<br/>- <code>ipv6</code>: Connect over IPv6 only. Use this when the brokers are reachable only over IPv6.",
+            "description": "连接 Kafka broker 时使用的 IP 地址族。<br/>- <code>auto</code>：按 IP 地址自身的地址族连接。对于主机名，先尝试 IPv4，IPv4 失败后再尝试 IPv6。<br/>- <code>ipv4</code>：仅通过 IPv4 连接。<br/>- <code>ipv6</code>：仅通过 IPv6 连接。当 broker 只能通过 IPv6 访问时使用此选项。",
             "enum": [
               "auto",
               "ipv4",
@@ -18609,7 +18609,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -19647,7 +19647,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -20364,7 +20364,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -20916,7 +20916,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -21584,7 +21584,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -21903,7 +21903,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -22540,7 +22540,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -22936,7 +22936,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -23551,7 +23551,7 @@
             "type": "boolean"
           },
           "host": {
-            "description": "S3 端点的主机。",
+            "description": "S3 端点的主机。<br/><br/>注意：即使使用虚拟主机（`vhost`）访问方式，也**不要**指定包含存储桶名称的端点。存储桶名称在每个动作中单独指定，并会自动添加到端点前面。",
             "type": "string"
           },
           "name": {
@@ -23571,7 +23571,7 @@
             "type": "integer"
           },
           "region": {
-            "description": "The region used to sign requests to the S3 endpoint, for example `us-west-2`.<br/><br/>When this field is set, its value takes precedence over the region inferred from the endpoint host.<br/>Otherwise, the region is inferred from the endpoint host, and `us-east-1` is used if no region can be inferred.<br/><br/>Set this field when the endpoint host does not contain the region, for example a custom domain name.",
+            "description": "用于对 S3 端点请求进行签名的区域，例如 `us-west-2`。<br/><br/>当设置了此字段时，其取值优先于根据端点主机推断出的区域。<br/>否则，区域将根据端点主机推断；如果无法推断出区域，则使用 `us-east-1`。<br/><br/>当端点主机不包含区域信息时（例如使用自定义域名），请设置此字段。",
             "type": "string"
           },
           "resource_opts": {
@@ -23727,7 +23727,7 @@
             "type": "boolean"
           },
           "host": {
-            "description": "S3 端点的主机。",
+            "description": "S3 端点的主机。<br/><br/>注意：即使使用虚拟主机（`vhost`）访问方式，也**不要**指定包含存储桶名称的端点。存储桶名称在每个动作中单独指定，并会自动添加到端点前面。",
             "type": "string"
           },
           "name": {
@@ -23740,7 +23740,7 @@
             "type": "integer"
           },
           "region": {
-            "description": "The region used to sign requests to the S3 endpoint, for example `us-west-2`.<br/><br/>When this field is set, its value takes precedence over the region inferred from the endpoint host.<br/>Otherwise, the region is inferred from the endpoint host, and `us-east-1` is used if no region can be inferred.<br/><br/>Set this field when the endpoint host does not contain the region, for example a custom domain name.",
+            "description": "用于对 S3 端点请求进行签名的区域，例如 `us-west-2`。<br/><br/>当设置了此字段时，其取值优先于根据端点主机推断出的区域。<br/>否则，区域将根据端点主机推断；如果无法推断出区域，则使用 `us-east-1`。<br/><br/>当端点主机不包含区域信息时（例如使用自定义域名），请设置此字段。",
             "type": "string"
           },
           "resource_opts": {
@@ -23868,7 +23868,7 @@
             "type": "boolean"
           },
           "host": {
-            "description": "S3 端点的主机。",
+            "description": "S3 端点的主机。<br/><br/>注意：即使使用虚拟主机（`vhost`）访问方式，也**不要**指定包含存储桶名称的端点。存储桶名称在每个动作中单独指定，并会自动添加到端点前面。",
             "type": "string"
           },
           "port": {
@@ -23877,7 +23877,7 @@
             "type": "integer"
           },
           "region": {
-            "description": "The region used to sign requests to the S3 endpoint, for example `us-west-2`.<br/><br/>When this field is set, its value takes precedence over the region inferred from the endpoint host.<br/>Otherwise, the region is inferred from the endpoint host, and `us-east-1` is used if no region can be inferred.<br/><br/>Set this field when the endpoint host does not contain the region, for example a custom domain name.",
+            "description": "用于对 S3 端点请求进行签名的区域，例如 `us-west-2`。<br/><br/>当设置了此字段时，其取值优先于根据端点主机推断出的区域。<br/>否则，区域将根据端点主机推断；如果无法推断出区域，则使用 `us-east-1`。<br/><br/>当端点主机不包含区域信息时（例如使用自定义域名），请设置此字段。",
             "type": "string"
           },
           "resource_opts": {
@@ -24162,7 +24162,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -24190,7 +24190,7 @@
         "properties": {
           "sql": {
             "default": "insert into t_mqtt_msg(msgid, topic, qos, payload) values ( ${id}, ${topic}, ${qos}, ${payload} )",
-            "description": "SQL 模板",
+            "description": "受限的 SQL Server INSERT INTO VALUES 模板。占位符只能出现在值的位置和字符串值中。不允许使用注释、额外语句或动态标识符，也不允许在模板中配置多个数据行。",
             "format": "sql",
             "type": "string"
           },
@@ -24276,7 +24276,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -24949,7 +24949,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -25571,7 +25571,7 @@
           },
           "sql": {
             "default": "insert into t_mqtt_msg(ts, msgid, mqtt_topic, qos, payload, arrived) values (${ts}, '${id}', '${topic}', ${qos}, '${payload}', ${timestamp})",
-            "description": "SQL 模板",
+            "description": "受限的 TDengine INSERT 模板。支持多表 VALUES 插入和 USING 超级表 TAGS 子句。目标表名可以是裸名称或用反引号括起的名称，并可包含占位符，例如 `test_${clientid}`。EMQX 会将完整的目标表名渲染为一个带引号的标识符。不允许使用注释、FILE 输入和额外语句。",
             "format": "sql",
             "type": "string"
           },
@@ -25660,7 +25660,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -26449,7 +26449,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -33726,7 +33726,7 @@
           },
           "show_preview_version": {
             "default": true,
-            "description": "Report the release version with its Cloud suffix in the REST API.<br/>When set to `false`, the REST API removes the `-cloud.N` suffix from the version that it reports.<br/>For example, `6.3.3-cloud.1` is reported as `6.3.3`.<br/>The setting has no effect on a release version without the suffix.",
+            "description": "在 REST API 返回的版本号中显示 Cloud 后缀。<br/>设为 `false` 时，REST API 会移除版本号中的 `-cloud.N` 后缀。<br/>例如，`6.3.3-cloud.1` 将显示为 `6.3.3`。<br/>此设置对没有该后缀的版本号无影响。",
             "type": "boolean"
           },
           "sso": {
@@ -35945,13 +35945,13 @@
           },
           "max_connect_packet_size": {
             "default": "1MB",
-            "description": "Maximum size of a CONNECT packet. Maximum: 256 MB.<br/>EMQX closes the connection when a CONNECT packet is larger than this.<br/>This limit applies in addition to `max_packet_size`, and the smaller of the two applies to CONNECT.",
+            "description": "CONNECT 报文的最大长度。最大值：256 MB。<br/>当 CONNECT 报文超过此长度时，EMQX 会关闭连接。<br/>此限制在 `max_packet_size` 之外额外生效，两者中较小的值适用于 CONNECT 报文。",
             "example": "32MB",
             "type": "string"
           },
           "max_connect_user_properties": {
             "default": 100,
-            "description": "Maximum number of 'User-Property' pairs accepted in a CONNECT packet.<br/>The limit applies separately to the CONNECT properties and to the will properties.<br/>EMQX closes the connection when a CONNECT carries more pairs than this.<br/>Set to `infinity` to accept any number.",
+            "description": "CONNECT 报文中允许的用户属性键值对的最大数量。<br/>该限制分别作用于 CONNECT 属性和遗嘱属性。<br/>当 CONNECT 报文携带的键值对数量超过此值时，EMQX 会关闭连接。<br/>设置为 `infinity` 表示不限制数量。",
             "oneOf": [
               {
                 "minimum": 0,
@@ -36098,7 +36098,7 @@
           },
           "peer_cert_as_username": {
             "default": "disabled",
-            "description": "使用对端证书中的 CN、DN 字段或整个证书内容来作为用户名；仅适用于 TLS 连接。<br/>目前支持：<br/>- <code>cn</code>: 取证书的 CN 字段<br/>- <code>dn</code>: 取证书的 DN 字段<br/>- <code>crt</code>: 取 <code>DER</code> 或 <code>PEM</code> 的证书内容<br/>- <code>pem</code>: 将 <code>DER</code> 证书转换为 <code>PEM</code> 格式作为用户名<br/>- <code>md5</code>: 取 <code>DER</code> 或 <code>PEM</code> 证书内容的 MD5 值",
+            "description": "使用对端证书中的 CN、DN 字段或整个证书内容来作为用户名；仅适用于 TLS 连接。<br/>如果用户名来自此设置，客户端在认证和重新认证时使用的 SCRAM 用户名或 Kerberos 规范用户名必须与其一致。<br/>例如，若设置为 <code>cn</code>，且证书的 CN 为 <code>alice</code>，则须以 <code>alice</code> 的身份认证。MQTT CONNECT 报文中的用户名可以省略，也可以使用其他值。<br/>目前支持：<br/>- <code>cn</code>: 取证书的 CN 字段<br/>- <code>dn</code>: 取证书的 DN 字段<br/>- <code>crt</code>: 取 <code>DER</code> 或 <code>PEM</code> 的证书内容<br/>- <code>pem</code>: 将 <code>DER</code> 证书转换为 <code>PEM</code> 格式作为用户名<br/>- <code>md5</code>: 取 <code>DER</code> 或 <code>PEM</code> 证书内容的 MD5 值",
             "enum": [
               "disabled",
               "cn",
@@ -36153,7 +36153,7 @@
           },
           "session_expiry_interval": {
             "default": "2h",
-            "description": "指定会话将在连接断开后多久过期，仅适用于非 MQTT 5.0 的连接。",
+            "description": "指定客户端断开连接后，EMQX 保留会话的时长。<br/>适用于以 `Clean Session = false` 连接的 MQTT 3.1 和 3.1.1 客户端。<br/>MQTT 5.0 客户端通过 CONNECT 报文的 `Session-Expiry-Interval` 属性自行设置该值。<br/><br/>使用默认的内存会话存储时，断开的会话会在整个时长内驻留在内存中。请为此预留内存，或使用将会话状态存储到磁盘的持久会话。",
             "example": "12m",
             "type": "string"
           },
@@ -41957,7 +41957,7 @@
         "properties": {
           "site": {
             "description": "站点的标识符。",
-            "example": "DD4E149C84BE32C7",
+            "example": "54D43B38A57C0218",
             "type": "string"
           },
           "status": {
@@ -44581,7 +44581,7 @@
             "type": "boolean"
           },
           "host": {
-            "description": "S3 端点的主机。",
+            "description": "S3 端点的主机。<br/><br/>注意：即使使用虚拟主机（`vhost`）访问方式，也**不要**指定包含存储桶名称的端点。存储桶名称在每个动作中单独指定，并会自动添加到端点前面。",
             "type": "string"
           },
           "max_part_size": {
@@ -44602,7 +44602,7 @@
             "type": "integer"
           },
           "region": {
-            "description": "The region used to sign requests to the S3 endpoint, for example `us-west-2`.<br/><br/>When this field is set, its value takes precedence over the region inferred from the endpoint host.<br/>Otherwise, the region is inferred from the endpoint host, and `us-east-1` is used if no region can be inferred.<br/><br/>Set this field when the endpoint host does not contain the region, for example a custom domain name.",
+            "description": "用于对 S3 端点请求进行签名的区域，例如 `us-west-2`。<br/><br/>当设置了此字段时，其取值优先于根据端点主机推断出的区域。<br/>否则，区域将根据端点主机推断；如果无法推断出区域，则使用 `us-east-1`。<br/><br/>当端点主机不包含区域信息时（例如使用自定义域名），请设置此字段。",
             "type": "string"
           },
           "secret_access_key": {
@@ -44722,7 +44722,7 @@
           },
           "exchange_lifetime": {
             "default": "247s",
-            "description": "临时分块状态的保留时长。<br/>过短可能导致慢速传输中断；过长会占用更多内存。",
+            "description": "临时分块状态的保留时长。必须大于零。<br/>保留时间过短可能中断较慢的传输，过长则会延长临时状态占用内存的时间。",
             "example": "32s",
             "type": "string"
           },
@@ -44736,7 +44736,7 @@
           },
           "max_body_size": {
             "default": "4MB",
-            "description": "重组后的最终负载最大大小。<br/>超过此大小的消息将被拒绝以保护内存。",
+            "description": "重组后的最终负载最大大小。必须大于零。<br/>超过此大小的消息将被拒绝以保护内存。",
             "example": "32MB",
             "type": "string"
           }
@@ -45160,7 +45160,7 @@
           },
           "exchange_lifetime": {
             "default": "247s",
-            "description": "临时分块状态的保留时长。<br/>过短可能导致慢速传输中断；过长会占用更多内存。",
+            "description": "临时分块状态的保留时长。必须大于零。<br/>保留时间过短可能中断较慢的传输，过长则会延长临时状态占用内存的时间。",
             "example": "32s",
             "type": "string"
           },
@@ -45174,7 +45174,7 @@
           },
           "max_body_size": {
             "default": "4MB",
-            "description": "重组后的最终负载最大大小。<br/>超过此大小的消息将被拒绝以保护内存。",
+            "description": "重组后的最终负载最大大小。必须大于零。<br/>超过此大小的消息将被拒绝以保护内存。",
             "example": "32MB",
             "type": "string"
           }
@@ -45321,13 +45321,13 @@
         "properties": {
           "max_control_line": {
             "default": 4096,
-            "description": "Maximum length of a NATS protocol control line, excluding the CRLF delimiter. The default is 4096 bytes and the minimum is 1024 bytes.",
+            "description": "NATS 协议控制行的最大长度，不含 CRLF 分隔符。默认值为 4096 字节，最小值为 1024 字节。",
             "minimum": 0,
             "type": "integer"
           },
           "max_payload_size": {
             "default": 1048576,
-            "description": "每个 NATS PUB/HPUB 消息允许的最大 Payload 字节数。",
+            "description": "`PUB` 报文的负载，或 `HPUB` 报文的头部与负载之和，所允许的最大字节数。EMQX 通过 `INFO.max_payload` 向客户端通告此值。",
             "minimum": 0,
             "type": "integer"
           }
@@ -45522,25 +45522,25 @@
         "properties": {
           "max_actions_per_transaction": {
             "default": 1000,
-            "description": "Maximum number of frames that can be buffered in a single transaction",
+            "description": "单个事务中可缓存的最大帧数量",
             "minimum": 0,
             "type": "integer"
           },
           "max_retained_bytes": {
             "default": 16777216,
-            "description": "Maximum number of bytes retained by all open transactions on a connection",
+            "description": "一个连接上所有未完成事务可保留的最大字节数",
             "minimum": 0,
             "type": "integer"
           },
           "max_transactions": {
             "default": 100,
-            "description": "Maximum number of transactions that can be open at the same time on a connection",
+            "description": "一个连接上可同时打开的最大事务数量",
             "minimum": 0,
             "type": "integer"
           },
           "timeout": {
             "default": "60s",
-            "description": "How long a transaction may stay open without being committed or aborted. Must be greater than zero.",
+            "description": "事务在未提交或未中止的情况下可保持打开的时长。必须大于零。",
             "example": "32s",
             "type": "string"
           }
@@ -46516,7 +46516,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -46637,7 +46637,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -52531,7 +52531,7 @@
           },
           "regular_queue_retention_period": {
             "default": "7d",
-            "description": "常规消息队列中消息的最大保留期。单个消息队列可以设置更短的保留期。",
+            "description": "常规消息队列中消息的最大保留期。<br/>单个消息队列可以设置更短的保留期。<br/>保留期越长，占用的磁盘空间越多。<br/>已消费的消息会一直保留在磁盘上，直到其所在的代（Generation）在垃圾回收（GC）过程中被删除。",
             "example": "32s",
             "type": "string"
           }
@@ -52591,7 +52591,7 @@
           },
           "regular_queue_retention_period": {
             "default": "7d",
-            "description": "常规消息队列中消息的最大保留期。单个消息队列可以设置更短的保留期。",
+            "description": "常规消息队列中消息的最大保留期。<br/>单个消息队列可以设置更短的保留期。<br/>保留期越长，占用的磁盘空间越多。<br/>已消费的消息会一直保留在磁盘上，直到其所在的代（Generation）在垃圾回收（GC）过程中被删除。",
             "example": "32s",
             "type": "string"
           }
@@ -53393,7 +53393,7 @@
         "properties": {
           "endpoint": {
             "default": "http://localhost:4317",
-            "description": "导出器将要发送 Open Telemetry 信号数据的目标 URL。",
+            "description": "导出器将要发送 OpenTelemetry 信号数据的目标 URL。必须显式指定端口。",
             "type": "string"
           },
           "headers": {
@@ -53404,7 +53404,7 @@
           },
           "protocol": {
             "default": "grpc",
-            "description": "Open Telemetry 导出器的传输协议",
+            "description": "OpenTelemetry 导出器的传输协议。<br/>仅支持 `grpc`。该导出器无法发送到 OTLP/HTTP 端点。",
             "enum": [
               "grpc"
             ],
@@ -53862,7 +53862,7 @@
             "type": "string"
           },
           "pinned": {
-            "description": "True when every node that reports the plugin lists it in node.pinned_plugins.<br/>Such a plugin is not managed through the cluster.",
+            "description": "当所有上报该插件信息的节点都在 `node.pinned_plugins` 中列出该插件时为 `true`。<br/>此类插件不通过集群管理。",
             "example": false,
             "type": "boolean"
           },
@@ -53942,7 +53942,7 @@
             "type": "string"
           },
           "pinned": {
-            "description": "True when this node lists the plugin in node.pinned_plugins.<br/>The node runs the plugin independently of the cluster plugin config.",
+            "description": "当本节点在 node.pinned_plugins 中列出该插件时为 true。<br/>该节点独立于集群插件配置运行此插件。",
             "example": false,
             "type": "boolean"
           },
@@ -54224,7 +54224,7 @@
       "public.continuation_meta": {
         "properties": {
           "position": {
-            "description": "一个不透明的 token，可用于后续请求以获取下一批结果：`?position={prev_response.meta.position}`。<br/>用于替代 `page` 参数以遍历高度动态的数据。可以省略或设置为 `none` 以获取第一批数据。",
+            "description": "在 `meta.position` 中返回的不透明 token，可用于后续请求以获取下一批结果：`?position={prev_response.meta.position}`。<br/>用于替代 `page` 参数以遍历高度动态的数据。可以省略或设置为 `none` 以获取第一批数据。<br/>如果 `meta.position` 为 `end_of_data`，表示没有更多结果。不要在后续请求中发送 `end_of_data`。",
             "example": "none",
             "oneOf": [
               {
@@ -54434,7 +54434,7 @@
           "request_ttl": {
             "default": "45s",
             "deprecated": true,
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -55340,7 +55340,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -56308,7 +56308,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -56509,7 +56509,7 @@
             "description": "资源相关的选项。"
           },
           "rocketmq_namespace": {
-            "description": "The namespace field MUST be set if you are using the RocketMQ service in<br/>aliyun cloud and also the namespace is enabled,<br/>or if you have configured a namespace in your RocketMQ server.<br/>For RocketMQ in aliyun cloud, the namespace is the instance ID.",
+            "description": "如果你正在使用阿里云的 RocketMQ 服务并且启用了命名空间，或者您在自己的 RocketMQ 服务器中配置了命名空间，则必须配置命名空间字段。对于阿里云中的 RocketMQ 服务，命名空间就是实例 ID。",
             "type": "string"
           },
           "secret_key": {
@@ -56674,7 +56674,7 @@
             "description": "资源相关的选项。"
           },
           "rocketmq_namespace": {
-            "description": "The namespace field MUST be set if you are using the RocketMQ service in<br/>aliyun cloud and also the namespace is enabled,<br/>or if you have configured a namespace in your RocketMQ server.<br/>For RocketMQ in aliyun cloud, the namespace is the instance ID.",
+            "description": "如果你正在使用阿里云的 RocketMQ 服务并且启用了命名空间，或者您在自己的 RocketMQ 服务器中配置了命名空间，则必须配置命名空间字段。对于阿里云中的 RocketMQ 服务，命名空间就是实例 ID。",
             "type": "string"
           },
           "secret_key": {
@@ -56807,7 +56807,7 @@
             "description": "资源相关的选项。"
           },
           "rocketmq_namespace": {
-            "description": "The namespace field MUST be set if you are using the RocketMQ service in<br/>aliyun cloud and also the namespace is enabled,<br/>or if you have configured a namespace in your RocketMQ server.<br/>For RocketMQ in aliyun cloud, the namespace is the instance ID.",
+            "description": "如果你正在使用阿里云的 RocketMQ 服务并且启用了命名空间，或者您在自己的 RocketMQ 服务器中配置了命名空间，则必须配置命名空间字段。对于阿里云中的 RocketMQ 服务，命名空间就是实例 ID。",
             "type": "string"
           },
           "secret_key": {
@@ -60391,7 +60391,7 @@
           },
           "request_ttl": {
             "default": "infinity",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -61463,7 +61463,7 @@
   "info": {
     "description": "A request accepts at most 100 query parameters in total, including repeated and pagination parameters.",
     "title": "EMQX Enterprise API",
-    "version": "6.2.4-rc.1"
+    "version": "6.2.4"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -62079,15 +62079,18 @@
                   "types": {
                     "summary": "Action Types",
                     "value": [
+                      "kafka_producer",
+                      "s3",
                       "datalayers",
-                      "bigquery",
                       "couchbase",
                       "redshift",
                       "greptimedb",
                       "s3tables",
                       "elasticsearch",
+                      "bigquery",
                       "timescale",
-                      "snowflake_streaming",
+                      "sqlserver",
+                      "gcp_pubsub_producer",
                       "cassandra",
                       "confluent_producer",
                       "redis",
@@ -62096,14 +62099,13 @@
                       "disk_log",
                       "mongodb",
                       "syskeeper_forwarder",
-                      "sqlserver",
                       "emqx_tables",
                       "alloydb",
+                      "kinesis",
                       "rocketmq",
                       "iotdb",
                       "doris",
                       "rabbitmq",
-                      "kinesis",
                       "http",
                       "influxdb",
                       "azure_event_hub_producer",
@@ -62113,17 +62115,15 @@
                       "oracle",
                       "quasardb",
                       "snowflake",
-                      "kafka_producer",
                       "mqtt",
-                      "gcp_pubsub_producer",
                       "pgsql",
                       "tdengine",
                       "pulsar",
                       "azure_blob_storage",
                       "matrix",
                       "opents",
+                      "snowflake_streaming",
                       "tablestore",
-                      "s3",
                       "dynamo"
                     ]
                   }
@@ -62131,15 +62131,18 @@
                 "schema": {
                   "items": {
                     "enum": [
+                      "kafka_producer",
+                      "s3",
                       "datalayers",
-                      "bigquery",
                       "couchbase",
                       "redshift",
                       "greptimedb",
                       "s3tables",
                       "elasticsearch",
+                      "bigquery",
                       "timescale",
-                      "snowflake_streaming",
+                      "sqlserver",
+                      "gcp_pubsub_producer",
                       "cassandra",
                       "confluent_producer",
                       "redis",
@@ -62148,14 +62151,13 @@
                       "disk_log",
                       "mongodb",
                       "syskeeper_forwarder",
-                      "sqlserver",
                       "emqx_tables",
                       "alloydb",
+                      "kinesis",
                       "rocketmq",
                       "iotdb",
                       "doris",
                       "rabbitmq",
-                      "kinesis",
                       "http",
                       "influxdb",
                       "azure_event_hub_producer",
@@ -62165,17 +62167,15 @@
                       "oracle",
                       "quasardb",
                       "snowflake",
-                      "kafka_producer",
                       "mqtt",
-                      "gcp_pubsub_producer",
                       "pgsql",
                       "tdengine",
                       "pulsar",
                       "azure_blob_storage",
                       "matrix",
                       "opents",
+                      "snowflake_streaming",
                       "tablestore",
-                      "s3",
                       "dynamo"
                     ],
                     "type": "string"
@@ -81845,7 +81845,7 @@
             "$ref": "#/components/parameters/public.limit"
           },
           {
-            "description": "Username. This parameter can be repeated.",
+            "description": "用户名。此参数可以重复指定。",
             "in": "query",
             "name": "username",
             "required": false,
@@ -81997,7 +81997,7 @@
             }
           },
           {
-            "description": "Client ID. This parameter can be repeated.",
+            "description": "客户端 ID。此参数可以重复指定。",
             "in": "query",
             "name": "clientid",
             "required": false,
@@ -82473,7 +82473,7 @@
             }
           },
           {
-            "description": "客户端的未确认消息（inflight）/ 消息队列（mqueue）消息 payload 限制。<br/>返回的所有消息总负载大小不会超过此值。<br/>超出限制的消息将在响应中被静默省略。<br/>唯一的例外是当第一条消息的负载已超过限制时，在这种情况下，该消息仍会被返回。",
+            "description": "客户端的未确认消息（inflight）/ 消息队列（mqueue）消息 payload 限制。<br/>返回的所有消息总负载大小不会超过此值。<br/>达到该限制时，响应中包含的消息数量可能少于 `limit`；`meta.position` 指向最后一条返回的消息，因此可以从该位置请求下一页来获取被省略的消息。<br/>唯一的例外是当第一条消息的负载已超过限制时，在这种情况下，响应中仅返回该第一条消息。",
             "in": "query",
             "name": "max_payload_bytes",
             "schema": {
@@ -82626,7 +82626,7 @@
             }
           },
           {
-            "description": "客户端的未确认消息（inflight）/ 消息队列（mqueue）消息 payload 限制。<br/>返回的所有消息总负载大小不会超过此值。<br/>超出限制的消息将在响应中被静默省略。<br/>唯一的例外是当第一条消息的负载已超过限制时，在这种情况下，该消息仍会被返回。",
+            "description": "客户端的未确认消息（inflight）/ 消息队列（mqueue）消息 payload 限制。<br/>返回的所有消息总负载大小不会超过此值。<br/>达到该限制时，响应中包含的消息数量可能少于 `limit`；`meta.position` 指向最后一条返回的消息，因此可以从该位置请求下一页来获取被省略的消息。<br/>唯一的例外是当第一条消息的负载已超过限制时，在这种情况下，响应中仅返回该第一条消息。",
             "in": "query",
             "name": "max_payload_bytes",
             "schema": {
@@ -88253,7 +88253,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Aggregated Connector",
+                  "summary": "Snowflake Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -89894,7 +89894,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Aggregated Connector",
+                    "summary": "Snowflake Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -91767,7 +91767,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Aggregated Connector",
+                    "summary": "Snowflake Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -93039,7 +93039,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Aggregated Connector",
+                  "summary": "Snowflake Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -94669,7 +94669,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Aggregated Connector",
+                    "summary": "Snowflake Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -96292,7 +96292,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Aggregated Connector",
+                  "summary": "Snowflake Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -97242,7 +97242,7 @@
         "parameters": [
           {
             "description": "站点的标识符。",
-            "example": "DD4E149C84BE32C7",
+            "example": "54D43B38A57C0218",
             "in": "path",
             "name": "site",
             "required": true,
@@ -97305,7 +97305,7 @@
         "parameters": [
           {
             "description": "站点的标识符。",
-            "example": "DD4E149C84BE32C7",
+            "example": "54D43B38A57C0218",
             "in": "path",
             "name": "site",
             "required": true,
@@ -97719,7 +97719,7 @@
           },
           {
             "description": "站点的标识符。",
-            "example": "DD4E149C84BE32C7",
+            "example": "54D43B38A57C0218",
             "in": "path",
             "name": "site",
             "required": true,
@@ -97805,7 +97805,7 @@
           },
           {
             "description": "站点的标识符。",
-            "example": "DD4E149C84BE32C7",
+            "example": "54D43B38A57C0218",
             "in": "path",
             "name": "site",
             "required": true,
@@ -110259,7 +110259,7 @@
         "description": "EMQX 监控指标信息",
         "parameters": [
           {
-            "description": "是否聚合所有节点的指标。默认值为 'true'。",
+            "description": "是否聚合所有节点的指标。默认值为 'false'。",
             "in": "query",
             "name": "aggregate",
             "required": false,
@@ -115033,7 +115033,7 @@
                       "type": "string"
                     },
                     "message": {
-                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
                       "type": "string"
                     }
                   },
@@ -115124,7 +115124,7 @@
                       "type": "string"
                     },
                     "message": {
-                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
                       "type": "string"
                     }
                   },
@@ -115217,7 +115217,7 @@
                       "type": "string"
                     },
                     "message": {
-                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
                       "type": "string"
                     }
                   },
@@ -115789,7 +115789,7 @@
                       "type": "string"
                     },
                     "message": {
-                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
                       "type": "string"
                     }
                   },
@@ -115953,7 +115953,7 @@
                       "type": "string"
                     },
                     "message": {
-                      "description": "The plugin is listed in node.pinned_plugins, so the operation is not allowed.",
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
                       "type": "string"
                     }
                   },
@@ -116354,7 +116354,7 @@
     },
     "/publish": {
       "post": {
-        "description": "发布单条信息。<br/><br/>可能的 HTTP 状态码如下：<br/><br/>200: 消息被成功发送到至少一个订阅。<br/><br/>202: 没有匹配到任何订阅。<br/><br/>400: 消息编码错误，如非法主题，或 QoS 超出范围等。<br/><br/>503: 服务重启等过程中导致转发失败。",
+        "description": "可能的 HTTP 响应状态码如下：<br/><br/><code>200</code>：消息已投递给订阅者、被持久化机制接收，或已加入延迟投递队列。<br/><br/><code>202</code>：没有匹配的订阅者。<br/><br/><code>400</code>：消息无效，例如主题名称无效或 QoS 超出范围。<br/><br/><code>406</code>：Broker 拒绝了此次延迟发布。<br/><br/><code>503</code>：消息未能投递给订阅者。",
         "log_meta": {
           "importance": "low"
         },
@@ -116436,7 +116436,7 @@
     },
     "/publish/bulk": {
       "post": {
-        "description": "批量发布多条消息。<br/><br/>可能的 HTTP 状态码如下：<br/><br/>200: 所有的消息都被成功发送到至少一个订阅。<br/><br/>202: 至少有一个消息没有匹配到任何订阅。<br/><br/>400: 至少有一个消息编码错误，如非法主题，或 QoS 超出范围等。<br/><br/>503: 至少有一个小因为服务重启的原因导致转发失败。<br/><br/><br/>请求的 Body 或者 Body 中包含的某个消息无法通过 API 规范的类型检查时，HTTP 响应的消息与发布单个消息的 API<br/> <code>/publish</code> 是一样的。<br/>如果所有的消息都是合法的，那么 HTTP 返回的内容是一个 JSON 数组，每个元素代表了该消息转发的状态。",
+        "description": "可能的 HTTP 响应状态码如下：<br/><br/>200：批次中的每条消息均已成功发布。成功包括投递给订阅者、被持久化机制接收或加入延迟投递队列。<br/><br/>202：至少一条消息返回“没有匹配的订阅者”原因码，且没有任何消息返回更高的 HTTP 状态码。<br/><br/>400：至少一条消息无效，例如主题名称无效或 QoS 超出范围。<br/><br/>406：Broker 拒绝了至少一条延迟发布的消息。<br/><br/>503：至少一条消息投递失败。<br/><br/><br/>如果批次中至少有一条无效消息，HTTP 响应体与 <code>/publish</code> API 的响应体相同。<br/><br/>否则，HTTP 响应体为 JSON 对象数组，每个对象包含批次中一条消息的发布结果。",
         "log_meta": {
           "importance": "low"
         },
