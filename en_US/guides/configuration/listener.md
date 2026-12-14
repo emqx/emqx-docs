@@ -106,6 +106,35 @@ where:
   - `verify`:  Set 'verify_peer' to verify the authenticity of the clients' certificates, otherwise 'verify_none'.
   - `fail_if_no_peer_cert`: If set to `true`, the server fails if the client does not have a certificate to send, that is, sends an empty certificate. If set to false, it fails only if the client sends an invalid certificate (an empty certificate is considered valid).
 
+## Delay Closing Rate-Limited Connections
+
+Starting with EMQX 6.3.4, MQTT TCP and SSL/TLS listeners can delay closing connections rejected by the connection rate limit. This can reduce the load from repeated connection attempts during a reconnect storm. By default, EMQX closes these connections immediately.
+
+To enable the delay, set a positive `tarpit.delay` in `base.hocon` and make sure the effective `tarpit.size` is greater than `0`. The following example sets a 5-second delay and a limit of 100 connections per second on the default TCP listener. For an SSL/TLS listener, use `listeners.ssl.<name>`.
+
+```hocon
+listeners.tcp.default {
+  max_conn_rate = "100/s"
+  tarpit {
+    delay = "5s"
+    size = auto
+  }
+}
+```
+
+| Setting | Description | Default |
+| --- | --- | --- |
+| `tarpit.delay` | How long EMQX holds a rejected connection open. | `0s` (disabled) |
+| `tarpit.size` | Maximum number of connections the listener can hold open at once on each node. A value of `0` disables the delay. | `auto` |
+
+With `size = auto`, EMQX estimates how many connections the listener can accept during the delay using the listener's own `max_conn_rate`. The automatic size is capped at 10% of the node's file descriptor limit. If only a zone-level connection rate limit is configured, `auto` gives a size of `0`. Set a positive integer size in that case.
+
+Each held connection uses one file descriptor. When the listener reaches its configured capacity for held connections, it closes additional rejected connections immediately.
+
+EMQX holds the TCP connection without reading from it or sending an MQTT `CONNACK`, then resets it when the delay ends. For SSL/TLS listeners, this happens before the TLS handshake. Keep the delay shorter than the clients' connection timeout to reduce retries before EMQX closes the connection.
+
+To identify which source IP addresses are hitting the limit, use [`emqx ctl listeners monitor`](../cli.md#listeners-monitor).
+
 ## Configure WebSocket Listener
 
 A WebSocket listener is a network service that receives and processes messages over WebSocket. WebSocket support in EMQX allows clients to use the WebSocket protocol to connect to EMQX and exchange data in real-time.

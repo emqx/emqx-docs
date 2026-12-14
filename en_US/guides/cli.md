@@ -1133,6 +1133,38 @@ $ emqx ctl listeners enable tcp:default false
 Disabled tcp:default listener successfully.
 ```
 
+### listeners monitor
+
+Starting with EMQX 6.3.4, use this command to investigate repeated connection attempts by source IP address. It counts accepted and refused connections by source IP and outcome for a running MQTT TCP or SSL/TLS listener on the local node.
+
+```bash
+emqx ctl listeners monitor <Identifier> <Duration> --out <Path> [--top <N>]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `<Identifier>` | Listener identifier in `<type>:<name>` format, such as `tcp:default` or `ssl:default`. |
+| `<Duration>` | Monitoring duration from `1s` to `1h`, inclusive. |
+| `--out <Path>` | Required. Path to a new JSON file on the local node. The file must not already exist, and EMQX must be able to create it. |
+| `--top <N>` | Maximum number of source groups to include in the ranked results. Must be a positive integer. Defaults to `20`. |
+
+::: warning Monitoring Can Close Held Connections Early
+When monitoring starts or ends, EMQX restarts the listener's acceptors and resets any rate-limited connections still being held open.
+:::
+
+The following example monitors the default TCP listener for 30 seconds and reports up to 10 ranked results.
+
+```bash
+emqx ctl listeners monitor tcp:default 30s --out /tmp/listener-monitor.json --top 10
+```
+
+When monitoring completes, EMQX writes the JSON report and prints its path. The report includes the `listener`, `node`, and requested `duration`.
+
+Each source IP forms one group. Events with an unknown source IP share a single group with `ip` set to `null`. For connections through a proxy, the report uses the proxy's IP address.
+
+- `totals`: Event counts by outcome across all groups. Outcomes include `accepted`, `closed_rate_limited` (closed immediately due to rate limiting), and `closed_rate_limited_tarpit` (held open due to rate limiting before closing).
+- `peer_count`: Number of groups, including those outside the ranked results.
+- `top`: Groups ranked by total connection events. Each entry includes `ip`, `total`, and counts by outcome.
 
 ## authz cache-clean
 
