@@ -82,6 +82,20 @@ listeners.tcp.legacy {
 
 通过其他监听器连接的客户端仍使用严格校验。有关 Zone 的更多信息，请参见 [Zone 覆盖](./configuration.md#zone-覆盖)。
 
+### 客户端统计刷新间隔 <Badge type="tip" text="6.3.4+" />
+
+`mqtt.stats_emit_interval` 控制活跃 MQTT 连接中部分统计指标的刷新间隔，默认值为 `60s`。此前，EMQX 使用 `mqtt.idle_timeout` 控制该间隔，默认值为 `15s`。从 EMQX 6.3.4 开始，`mqtt.idle_timeout` 仅控制 EMQX 在新连接上等待 `CONNECT` 报文的最长时间。
+
+EMQX 按此间隔刷新 Dashboard 和 REST API 提供的会话指标，例如消息队列长度（`mqueue_len`）和飞行窗口中的消息数（`inflight_cnt`）。
+
+对于 TCP/TLS 连接，EMQX 也按此间隔刷新收发字节数（`recv_oct` 和 `send_oct`）。对于 WebSocket 连接，EMQX 在收发数据时更新字节计数。报文和消息计数仍随 EMQX 收发报文而更新。
+
+如需沿用原来的默认间隔，请在相应节点的 `etc/base.hocon` 中添加以下配置。缩短间隔后，EMQX 会更频繁地查询活跃 TCP/TLS 连接的套接字统计信息。
+
+```hocon
+mqtt.stats_emit_interval = 15s
+```
+
 ## 订阅设置
 
 在 EMQX 中，订阅指的是客户端在 EMQX 上订阅主题的过程。当客户端订阅一个主题时，它表示希望接收发布到该主题的消息。
