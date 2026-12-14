@@ -84,7 +84,7 @@ SHA256_URL_TEMPLATE = (
 # This release published the digest with the archive extension in its filename.
 SHA256_URL_OVERRIDES = {
     ("6.1.1", "emqx_username_quota", "1.0.0"): (
-        "https://packages.emqx.io/emqx-plugins/6.1.1/emqx_username_quota-1.0.0.tar.gz.sha256"
+        "https://www.emqx.com/downloads/emqx-plugins/6.1.1/emqx_username_quota-1.0.0.tar.gz.sha256"
     ),
 }
 
