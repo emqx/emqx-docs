@@ -5182,7 +5182,7 @@ LDAP認可はJSON形式の拡張ACLルールをサポートし、LDAP認証はLD
 #### LLMベースのMQTTデータ処理
 
 - [#15467](https://github.com/emqx/emqx/pull/15467) AI Completion Providers向けのトランスポート設定オプションを公開しました。ユーザーはAI Completion Providersへの接続タイムアウトや最大接続数を設定できるようになりました。これにより、メッセージのスループットが高くプロバイダーに負荷がかかっている場合でも、`checkout_timeout` エラーの発生を防止できます。
-- Flowデザイナーは[Google Geminiモデル](https://docs.mqttce.com/en/emqx/v6.0/flow-designer/gemini-node-quick-start.html)との統合をサポートしています。
+- Flowデザイナーは[Google Geminiモデル](../develop/flow-designer/gemini-node-quick-start.md)との統合をサポートしています。
 
 - [#15631](https://github.com/emqx/emqx/pull/15631) AIプロバイダーで利用可能なすべてのモデルを一覧表示する新しいAPIエンドポイントを追加しました。
 - [#15467](https://github.com/emqx/emqx/pull/15467) AI Completion Providers向けのトランスポートオプションを公開しました。これらのオプションにより、AI Completion Providerへの接続タイムアウトや最大接続数を設定できます。

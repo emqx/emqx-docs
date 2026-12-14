@@ -84,7 +84,7 @@ Enable the UTF-8 locale in two ways:
 
 ::: tab Ubuntu
 
-Enable the UTF-8 locale with [`update-locale`](https://manpages.ubuntu.com/manpages/jammy/man8/update-locale.8.html):
+Enable the UTF-8 locale with `update-locale`:
 
 ```bash
 sudo update-locale LANG=C.UTF-8

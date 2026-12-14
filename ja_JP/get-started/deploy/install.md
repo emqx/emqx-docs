@@ -84,7 +84,7 @@ UTF-8ロケールを有効にする方法は2通りあります。
 
 ::: tab Ubuntu
 
-[`update-locale`](https://manpages.ubuntu.com/manpages/jammy/man8/update-locale.8.html) を使ってUTF-8ロケールを有効にします。
+`update-locale` を使ってUTF-8ロケールを有効にします。
 
 ```bash
 sudo update-locale LANG=C.UTF-8

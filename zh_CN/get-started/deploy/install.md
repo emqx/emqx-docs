@@ -95,7 +95,7 @@ UTF-8 区域设置可以通过两种方式启用。
 
 ::: tab Ubuntu
 
-可以使用 [`update-locale`](https://manpages.ubuntu.com/manpages/jammy/man8/update-locale.8.html) 命令启用：
+可以使用 `update-locale` 命令启用：
 
 ```bash
 sudo update-locale LANG=C.UTF-8
