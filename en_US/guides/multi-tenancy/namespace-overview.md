@@ -4,8 +4,8 @@ Starting from EMQX 5.9.0, the Namespace feature allows users to logically group 
 
 The Namespace feature in EMQX consists of two parts:
 
-- **MQTT client namespace** — logical grouping of MQTT clients (by username, SNI, or other connection metadata) with per-namespace quotas, rate limits, and isolation knobs for client IDs and topics.
-- **Admin user namespace** — Dashboard, CLI, and API users scoped to a specific namespace via [namespaced roles](../dashboard/system.md#namespaced-roles), so delegated administrators only see and operate on resources within their assigned namespace. Available since EMQX 6.0.
+- An **MQTT client namespace** groups MQTT clients by username, SNI, or other connection metadata. Each namespace can have its own quotas, rate limits, and settings for client ID and topic isolation.
+- An **admin user namespace**, available since EMQX 6.0, uses [namespaced roles](../dashboard/system.md#namespaced-roles) to scope Dashboard, CLI, and API users to a specific namespace for managing namespace-aware resources. Cluster-wide metadata, such as MQTT subscription information, can remain visible across namespaces.
 
 ::: warning Trusted Deployments Only
 
@@ -56,19 +56,23 @@ A namespace becomes effective once it is created, regardless of whether it is cr
   Starting from EMQX 6.0, namespaces are extended to Dashboard, CLI, and API users through [namespaced roles](../dashboard/system.md#namespaced-roles). See the [Trusted Deployments Only](#namespace) notice at the top of this page for the trust model and required safeguards.
 
   - Admin users can be created with roles restricted to a specific namespace, e.g., `ns:team_a::administrator`.
-  - Namespaced users only see and operate on resources within their assigned namespace.
+  - Namespaced users can view and manage namespace-aware resources, such as rules, connectors, actions, and sources, only within their assigned namespace and according to their role and scopes.
+  - Cluster-wide metadata, such as MQTT subscription information, can be viewed across namespaces, subject to the user's role, scopes, and endpoint restrictions.
   - Cluster-level configurations not yet namespace-aware are visible but read-only for namespaced users, and only modifiable by global administrators.
   - Starting from EMQX 6.0.4, namespaced administrators can [manage API keys within their own namespace](../api.md#manage-api-keys-as-a-namespaced-administrator). Global keys and keys in other namespaces remain inaccessible.
-  - This ensures secure, tenant-specific administrative access alongside data isolation.
 - **Multi-Tenant Management**
 
-  System administrators can manage multiple namespaces within the same cluster, while each tenant operates in a self-contained environment with isolated resources and user permissions.
+  System administrators can manage multiple namespaces within the same cluster and delegate management of namespace-aware resources to each namespace's users.
 
 ## Operational Security for Admin Namespaces
 
-Delegated namespace administrators can configure outbound targets such as connectors, bridges, and actions. Without additional controls, this could allow unintended access to internal or sensitive network destinations.
+Delegated namespace administrators can configure outbound targets for connectors, bridges, and actions. Without access controls, EMQX could send unintended requests to internal or sensitive destinations.
 
-Enable `rule_engine.ssrf` where available to validate HTTP and MQTT connector targets when a connector configuration is tested, created, or updated. Starting from EMQX 6.0.4, the policy does not cover other connector types or runtime connections. Add egress controls on the EMQX hosts to enforce an outbound network boundary across connector types:
+EMQX's server-side request forgery (SSRF) policy applies across namespaces. When enabled, it checks connector targets during configuration testing, creation, and updates. Starting with EMQX 6.2.3, these checks apply only to HTTP and MQTT connectors and do not cover runtime connections.
+
+Starting with EMQX 6.2.4, global administrators can view the SSRF policy settings (`rule_engine.ssrf`) in the Dashboard or through the REST API, but cannot modify them through either interface. Namespace-scoped settings omit the policy. To enable it, set `rule_engine.ssrf.enable = true` in each node's `etc/emqx.conf` and run `emqx ctl conf reload` on that node.
+
+To enforce an outbound network boundary for all connector types, add egress controls on the EMQX hosts:
 
 - Allow outbound access only to approved destinations, such as identity providers (IdPs), webhooks, or connector backends.
 - Deny access to instance metadata services, loopback addresses, link-local addresses, and internal management networks unless explicitly required. Typical metadata endpoints to block include `100.100.100.200`, `169.254.169.253`, `169.254.169.254`, and `fd00:ec2::254`.
@@ -126,9 +130,19 @@ authorization.include_mountpoint = true
 
 This allows authorization backends to receive topics with the mountpoint prefix.
 
+When `mqtt.namespace_as_mountpoint` is enabled, EMQX generates the `{namespace}/` prefix at connection time if the listener has no `mountpoint` configured and EMQX can identify the client's namespace. Starting in EMQX 6.2.4, EMQX also validates the prefix. If the prefix is not a valid MQTT topic name, for example, because it contains `+` or `#`, EMQX refuses the connection. The `/` topic level separator is still allowed.
+
+::: warning Topic Isolation in Earlier 6.2 Releases
+
+In earlier 6.2 releases, EMQX used the namespace as a prefix without this check. If the namespace was derived from a client-supplied value such as the username or client ID, a wildcard in the prefix could cause subscriptions to match topics in other namespaces.
+
+To control which namespace values clients can use, either set `multi_tenancy.allow_only_managed_namespaces = true` or use authentication to enforce a strict format for the value used to derive the namespace. With `multi_tenancy.allow_only_managed_namespaces` enabled, EMQX accepts only clients whose namespace an administrator has created. For setup steps, see [Explicit Namespace Creation](./create-namespace.md#explicit-namespace-creation).
+
+:::
+
 ### Rule Namespace Isolation
 
-When `rule_engine.limit_selects_in_namespace` is enabled (the default), this setting prevents messages and client-related events from another namespace from triggering a namespaced rule. EMQX identifies the client namespace by the `client_attrs.tns` client attribute. Starting from EMQX 6.1.5, the setting also confines the output topic of the rule's Republish action to the rule's namespace.
+When `rule_engine.limit_selects_in_namespace` is enabled (the default), this setting prevents messages and client-related events from another namespace from triggering a namespaced rule. EMQX identifies the client namespace by the `client_attrs.tns` client attribute. Starting from EMQX 6.2.3, the setting also confines the output topic of the rule's Republish action to the rule's namespace.
 
 After rendering the topic template, EMQX prepends `<namespace>/` if the rendered topic does not already start with `<namespace>/`. A topic that already starts with `<namespace>/` remains unchanged. Global rules and deployments with `rule_engine.limit_selects_in_namespace = false` continue to publish to the rendered topic without adding the rule namespace.
 

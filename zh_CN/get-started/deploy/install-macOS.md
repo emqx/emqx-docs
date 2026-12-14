@@ -1,6 +1,6 @@
 # 在 macOS 上安装 EMQX
 
-本页将指导您如何通过 zip 包在 macOS 系统中下载安装并启动最新版 EMQX。
+本页将指导您如何通过 zip 包在 macOS 系统中下载安装并启动 EMQX。
 
 支持的操作系统：
 
@@ -13,7 +13,7 @@
 ## 安装 EMQX
 
 1. 前往官方下载页面，选择 [macOS 页签](https://www.emqx.com/zh/downloads-and-install/enterprise?os=macOS)。
-2. 选择最新版本 `@EE_VERSION@`，在**安装包类型**中根据需要的版本和 CPU 架构选择 `zip` 安装包。
+2. 选择要安装的 EMQX 版本，然后在**安装包类型**下拉列表中选择与 macOS 版本和 CPU 架构匹配的 `zip` 安装包。
 3. 点击下方的下载链接。您也可以参照命令行指导步骤进行下载与安装。
 
 ## 启动和停止 EMQX

@@ -1,32 +1,40 @@
 # REST APIベースの MQTT 5.0 SCRAM 認証
 
-EMQX は REST API を用いた MQTT 5.0 の拡張認証をサポートしており、[Salted Challenge Response Authentication Mechanism (SCRAM)](https://en.wikipedia.org/wiki/Salted_Challenge_Response_Authentication_Mechanism) を実装しています。この SCRAM 認証機構は、認証に必要なデータを取得するために外部のウェブリソースを利用します。有効化されている場合、クライアントが SCRAM で接続要求を開始すると、EMQX は提供されたユーザー名を用いて外部サービスに HTTP リクエストを構築し、認証プロセスに必要な認証データを取得します。
+EMQXはREST APIを用いたMQTT 5.0の拡張認証をサポートしており、[Salted Challenge Response Authentication Mechanism (SCRAM)](https://en.wikipedia.org/wiki/Salted_Challenge_Response_Authentication_Mechanism)を実装しています。この認証機構は外部のHTTPサービスからクライアント認証データを取得します。
 
-SCRAM はもともと軽量でシンプルな認証機構ですが、本実装では外部 REST API と連携することで機能を拡張しています。これにより、EMQX は様々な外部システムから安全かつ効率的に認証データを取得でき、より複雑な認証シナリオに対応可能です。
+SCRAMはもともと軽量でシンプルな認証方式ですが、本実装では外部REST APIとの連携により機能を強化しています。これにより、EMQXは様々な外部システムから安全かつ効率的に認証データを取得でき、より複雑な認証シナリオに対応可能です。
 
 ::: tip 前提条件
 
-- [EMQX の基本的な認証概念](./authn.md)に関する理解があること。
-- SCRAM 認証機構は MQTT 5.0 接続のみサポートしています。
-- 本認証機構は RFC 7804: [Salted Challenge Response HTTP Authentication Mechanism](https://datatracker.ietf.org/doc/html/rfc7804) の実装ではありません。
+- [EMQXの基本的な認証概念](./authn.md)に関する理解があること。
+- SCRAM認証はMQTT 5.0接続でのみサポートされています。
+- 本認証機構はRFC 7804の[Salted Challenge Response HTTP Authentication Mechanism](https://datatracker.ietf.org/doc/html/rfc7804)の実装ではありません。
 
 :::
 
-## HTTP リクエストとレスポンス
+::: warning CONNECTのUsername要件
+EMQX 6.2.4以降、クライアントはMQTTの`CONNECT`パケットにおいて、SCRAM交換でデコードされたユーザー名と完全に一致する空でない`Username`を送信する必要があります。アップグレード前にクライアントをこの要件に合わせて設定してください。再認証時も認証されたIDは元の`CONNECT`パケットの`Username`と一致している必要があります。
 
-認証プロセスは HTTP API コールに類似しています。EMQX はクライアントとして振る舞い、外部 HTTP サービスへ HTTP リクエストを構築・送信します。サービスは `username` に対応する認証データを含むレスポンスを返します。
+`Username`が存在しない、空、または認証IDと異なる場合、EMQXは初回接続時に`CONNACK`パケットで`Not authorized`（`0x87`）を返し、再認証時には`DISCONNECT`パケットを返します。失敗の診断には`authentication_failure`ログの`enhanced_auth_username_mismatch`および認証方式を確認してください。
+:::
 
-### レスポンス形式の要件
+## HTTPリクエストとレスポンス
 
-認証を成功させるため、HTTP レスポンスは以下の条件を満たす必要があります。
+EMQXは外部サービスにHTTPリクエストを送信します。リクエストテンプレートに`${username}`が含まれる場合、EMQXはSCRAMでデコードされたユーザー名に置き換えます。サービスは該当ユーザーの認証データを返します。
 
-- **Content-Type**: レスポンスは `application/json` でエンコードされていること。
-- **認証データ**: `stored_key`、`server_key`、`salt` を含み、すべて16進数でエンコードされていること。
-- **スーパーユーザー指標**: `is_superuser` フィールドを使用し、値は `true` または `false`。
-- **クライアント属性**: 任意で、`client_attrs` フィールドを使い[クライアント属性](../../../develop/client-attributes/client-attributes.md)を指定可能。キーと値は文字列である必要があります。
-- **アクセス制御リスト (ACL)**: 任意で `acl` フィールドを含め、クライアントの権限を定義可能です。詳細は[アクセス制御リスト](./jwt.md#access-control-list-optional)を参照してください。
-- **有効期限**: 任意で `expire_at` フィールドを設定し、クライアント認証の有効期限を指定可能です。有効期限を過ぎるとクライアントは切断され、再認証が必要となります。値は秒単位の Unix タイムスタンプで指定します。
-- **HTTP ステータスコード**: HTTP レスポンスは `200 OK` を返す必要があります。`4xx` または `5xx` のステータスコードは `ignore` と解釈され、この認証機構をスキップして認証チェーンが継続されます。
+EMQX 6.2.4以降、HTTP SCRAMはHTTPパスワード認証と同様の[URLパス検証ルール](./http.md#urlパスの検証)を適用します。検証に失敗した場合、EMQXはHTTPリクエストを送信せず、認証チェーンの次の認証機構へ進みます。次の認証機構がない場合は認証失敗となります。
+
+### レスポンスフォーマット要件
+
+認証成功のため、HTTPレスポンスは以下の条件を満たす必要があります。
+
+- **Content-Type**: レスポンスは`application/json`でエンコードされていること。
+- **認証データ**: `stored_key`、`server_key`、`salt`をすべて16進数で含むこと。
+- **スーパーユーザー指標**: `is_superuser`フィールドを使用し、値は`true`または`false`とすること。
+- **クライアント属性**: 任意で`client_attrs`フィールドに[クライアント属性](../../../develop/client-attributes/client-attributes.md)を指定可能。キーと値は文字列である必要があります。
+- **アクセス制御リスト（ACL）**: 任意で`acl`フィールドにクライアントの権限を定義可能です。詳細は[アクセス制御リスト](./jwt.md#access-control-list-optional)を参照してください。
+- **有効期限**: 任意で`expire_at`フィールドにクライアント認証の有効期限（Unixタイムスタンプ秒単位）を設定可能。期限切れ後はクライアントは切断され再認証が必要です。
+- **HTTPステータスコード**: HTTPレスポンスは`200 OK`を返す必要があります。`4xx`または`5xx`のステータスコードは`ignore`として扱われ、この認証機構をスキップして認証チェーンが続行されます。
 
 ### HTTP レスポンスの例
 
@@ -78,7 +86,7 @@ EMQX ダッシュボードから SCRAM 認証機構を設定できます。
 
    ![authn-scram-http](./assets/authn-scram-restapi.png)
 
-5. バックエンドの設定を以下のように行います。
+5. バックエンドの設定を行います。
 
    - **Method**: HTTP リクエストメソッドを選択します（`GET` または `POST`）。
 

@@ -18,10 +18,11 @@ EMQX は 100% MQTT 5.0 および 3.x に準拠しています。本セクショ�
 
 **設定例:**
 
-```bash
+```hocon
 mqtt {
   max_packet_size = 1MB
   max_connect_packet_size = 1MB
+  max_connect_user_properties = 100
   max_clientid_len = 65535
   max_topic_levels = 128
   max_qos_allowed = 2
@@ -30,17 +31,16 @@ mqtt {
 }  
 ```
 
-各項目の説明は以下の通りです。
-
-| **設定項目**                  | ダッシュボードUI名          | **説明**                                                    | **デフォルト値** | **指定可能値**          |
-| ---------------------------- | --------------------------- | ----------------------------------------------------------- | ---------------- | ----------------------- |
-| `max_packet_size`            | Max Packet Size             | MQTT クライアントと EMQX 間でメッセージ送信に使われる MQTT パケットの最大サイズを設定します。 | `1MB`            |                         |
-| `max_connect_packet_size`    | Max CONNECT Packet Size     | CONNECT パケットの最大サイズを設定します。CONNECT パケットは `max_connect_packet_size` と `max_packet_size` の両方の制限内である必要があります。どちらかを超えると EMQX は接続を切断します。 | `1MB`            |                         |
-| `max_clientid_len`           | Max Client ID Length        | MQTT クライアントIDの最大長を設定します。長すぎるクライアントIDの使用を防止できます。 | `65535`          | `23` - `65535`          |
-| `max_topic_levels`           | Max Topic Levels            | MQTT トピックの階層レベル数の最大値を設定します。             | `128`            | `1` - `35`              |
-| `max_qos_allowed`            | Max QoS                    | MQTT メッセージに許可される最大 QoS（サービス品質）レベルを設定します。 |                  |                         |
-| `max_topic_alias`            | Max Topic Alias             | トピックエイリアスは、フルトピック名の代わりに短いエイリアスを使うことで MQTT パケットサイズを削減する仕組みです。MQTT セッションで使用可能なトピックエイリアスの最大数を設定します。 | `65535`          | `1` - `65535`           |
-| `retain_available`           | Retain Available            | 保持メッセージ機能を有効にするかどうかを設定します。保持メッセージは、トピックに最後にパブリッシュされたメッセージを保存し、新規サブスクライバーが最新メッセージを受け取れるようにします。 | `true`           | `true`, `false`         |
+| **設定項目**                     | ダッシュボードUI名          | **説明**                                                    | **デフォルト値**   | **設定可能値**               |
+| ------------------------------- | --------------------------- | ----------------------------------------------------------- | ------------------ | ---------------------------- |
+| `max_packet_size`                | Max Packet Size             | MQTT パケットは MQTT クライアントと EMQX 間でメッセージを送受信するために使われます。<br /><br />許可される最大 MQTT パケットサイズを設定します。 | `1MB`              |                              |
+| `max_connect_packet_size`        | Max CONNECT Packet Size     | CONNECT パケットの最大サイズを設定します。CONNECT パケットは `max_connect_packet_size` と `max_packet_size` の両方の制限内である必要があります。どちらかの制限を超えた場合、EMQX は接続を切断します。 | `1MB`              |                              |
+| `max_connect_user_properties` <Badge type="tip" text="6.2.4+" /> | Max CONNECT User Properties | MQTT 5.0 の CONNECT パケット内の CONNECT および Will プロパティセクションに含まれるユーザープロパティの最大ペア数を設定します。どちらかのセクションが制限を超えた場合、EMQX は CONNECT パケットを拒否し接続を切断します。カウント制限は CONNECT パケットにのみ適用されます。CONNECT パケットサイズは `max_connect_packet_size` と `max_packet_size` の両方の制限を受けます。<br /><br />このオプションを `infinity` に設定するとカウント制限を無効化できます。ランタイム変更は変更後に確立された接続にのみ適用される場合があります。 | `100`              | 非負整数、`infinity`          |
+| `max_clientid_len`               | Max Client ID Length        | MQTT クライアントIDの最大長を設定します。<br /><br />過度に長いクライアントIDの使用を防止するのに役立ちます。 | `65535`            | `23` - `65535`               |
+| `max_topic_levels`               | Max Topic Levels            | MQTT トピックはメッセージの整理・分類に使われます。<br /><br />MQTT トピックに許可される最大レベル数を設定します。 | `128`              | `1` - `35`                   |
+| `max_qos_allowed`                | Max QoS                    | メッセージの信頼性と配信保証レベルを決定する QoS（サービス品質）レベルの最大値を設定します。 |                    |                              |
+| `max_topic_alias`                | Max Topic Alias             | トピックエイリアスは、完全なトピック名の代わりに短いエイリアスを使うことで MQTT パケットのサイズを削減する方法です。<br /><br />MQTT セッションで使用可能なトピックエイリアスの最大数を設定します。 | `65535`            | `1` - `65535`                |
+| `retain_available`               | Retain Available            | 保持メッセージは、トピックに最後にパブリッシュされたメッセージを保存し、新規サブスクライバーが最新メッセージを受け取れるようにします。<br /><br />MQTT の保持メッセージ機能を有効にするかどうかを設定します。 | `true`             | `true`, `false`              |
 
 ## サブスクリプション設定
 

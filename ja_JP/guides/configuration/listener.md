@@ -179,16 +179,26 @@ listeners.tcp.demo {
 }
 ```
 
-マウントポイントは `${clientid}`、`${username}`、`${zone}`、`${client_attrs.NAME}` のプレースホルダーをサポートしています。  
-例えば、`mountpoint = "${username}/"` と設定すると、ユーザー名 `u1` のクライアントが `sensors/#` をサブスクライブした場合、内部的には `u1/sensors/#` としてサブスクライブされます。
+マウントポイントは `${clientid}`、`${username}`、`${zone}`、`${client_attrs.NAME}` のプレースホルダーをサポートしています。例えば、`mountpoint = "${username}/"` と設定した場合、ユーザー名 `u1` のクライアントが `sensors/#` をサブスクライブすると、内部的には `u1/sensors/#` としてサブスクライブが作成されます。
 
 ::: warning マウントポイント追加前に認可がチェックされます
+EMQXは認可ルールをリスナーのマウントポイントを付加する前のトピックに対して評価します。マウントポイントは認可チェック後に追加されます。これはパブリッシュ、サブスクライブ操作およびWillメッセージに適用されます。
 
-EMQXはリスナーのマウントポイントを追加する前のトピックに対して認可ルールを評価します。マウントポイントは認可チェック後に追加されます。  
-これはパブリッシュ、サブスクライブ操作およびWillメッセージに適用されます。
+マウントポイント付きリスナーでは、マウントされていないトピックに対して認可ルールを書いてください。例えば、`department-a/secret/#` に対する拒否ルールは、そのリスナー経由で `secret/#` にパブリッシュまたはサブスクライブするクライアントには適用されません。
+:::
 
-マウントポイント付きリスナーに対しては、マウントされていないトピックに対して認可ルールを書いてください。  
-例えば `department-a/secret/#` に対する拒否ルールは、そのリスナー経由で `secret/#` にパブリッシュまたはサブスクライブするクライアントにはマッチしません。  
+### マウントポイントの検証
+
+EMQX 6.2.4以降、クライアント接続時にプレースホルダーを置換した後のマウントポイントが検証されます。結果のマウントポイントが空でなく、かつ `+` や `#` を含むなど有効なMQTTトピック名でない場合、EMQXは接続を拒否し `connection_refused_due_to_invalid_mountpoint` をログに記録します。マウントポイントを省略または空にすることは可能です。
+
+`/` レベル区切り文字は許容されます。プレースホルダー値に `/` が含まれる場合はプレフィックスにトピックレベルが追加されます。
+
+6.1以前のリリースではこのチェックは行われず、マウントポイント内のワイルドカードが意図しないトピックマッチを引き起こす可能性がありました。
+
+プレースホルダーは、クライアントが値を自由に選べない場合や認証で厳格な形式が強制される場合にのみ使用してください。
+
+::: warning アップグレード前にマウントポイントを確認してください
+EMQX 6.2.4以降にアップグレードする前に、設定済みのマウントポイントとプレースホルダー置換後の値を確認し、無効な結果があれば修正してください。修正しないとアップグレード後に接続拒否が発生します。
 :::
 
 ### トピックプレフィックス拡張機能との非互換性
@@ -204,9 +214,9 @@ EMQXはこれらのプレフィックスとマッチする前にマウントポ�
 
 | 機能 | トピックプレフィックス |
 | --- | --- |
-| [Delayed Publish](../../get-started/messaging/mqtt-delayed-publish.md) | `$delayed/` |
-| [File Transfer](../../develop/file-transfer/introduction.md) | `$file/`, `$file-async/`, `$file-response/` |
-| [Message Queue](../../develop/message-queue/message-queue-concept.md) | `$queue/` |
+| [遅延パブリッシュ](../../get-started/messaging/mqtt-delayed-publish.md) | `$delayed/` |
+| [ファイル転送](../../develop/file-transfer/introduction.md) | `$file/`, `$file-async/`, `$file-response/` |
+| [メッセージキュー](../../develop/message-queue/message-queue-concept.md) | `$queue/` |
 | [MQTT Streams](../../develop/mqtt-stream/mqtt-stream-concept.md) | `$stream/` |
 | [Cluster Linking](../../develop/cluster-linking/introduction.md) | `$LINK/` |
 | [Dynamic Keep Alive Adjustment](./mqtt.md#dynamic-keep-alive-adjustment) | `$SETOPTS/` |
