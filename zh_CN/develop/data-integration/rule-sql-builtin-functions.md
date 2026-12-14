@@ -770,7 +770,7 @@ split('a;b;c;', ';', 'trailing_notrim') = ['a;b;c', '']
 
 控制序列的格式一般为：`~F.P.PadModC`。
 
-字符 C 确定要使用的控制序列的类型。这是唯一必填字段。 F、P、Pad 和 Mod 都是可选的。关于它们的详细介绍，请参阅 [Erlang `io:fwrite/1` 文档](https://www.erlang.org/docs/27/apps/stdlib/io.html#fwrite-1)。
+字符 C 确定要使用的控制序列的类型。这是唯一必填字段。 F、P、Pad 和 Mod 都是可选的。关于它们的详细介绍，请参阅 [Erlang `io:fwrite/1` 文档](https://www.erlang.org/docs/27/apps/stdlib/io.html#fwrite/1)。
 
 示例：
 
