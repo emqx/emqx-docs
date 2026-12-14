@@ -1,6 +1,6 @@
 # Load Secrets from a File
 
-Many EMQX configuration fields hold sensitive values: SSL listener key passphrases, bridge and connector passwords, OIDC client secrets, S3 secret access keys, API keys, and similar. To avoid embedding these values directly in `emqx.conf` or in API requests, EMQX supports a `file://` URL prefix for secret-typed fields. EMQX reads the secret from the referenced file at startup and at every configuration reload.
+Many EMQX configuration fields hold sensitive values: SSL listener key passphrases, bridge and connector passwords, OIDC client secrets, S3 secret access keys, API keys, and similar. To avoid embedding these values directly in `emqx.conf` or in API requests, EMQX supports a `file://` URL prefix for secret-typed fields. When a component uses the secret, EMQX reads its value from the referenced file.
 
 ## Syntax
 
@@ -10,9 +10,13 @@ For any field documented as a secret (or whose dashboard tooltip mentions the `f
 file://<path-to-file>
 ```
 
-The path can be absolute or relative to the EMQX working directory. The file's entire content is used as the secret value, with one transformation:
+The path can be absolute or relative to the EMQX working directory. Starting from EMQX 6.3.4, `file://` references in secret-typed fields must meet these requirements:
 
-- Trailing whitespace is stripped. Any trailing newline, carriage return, space, or tab characters are removed. The leading and inner content is taken verbatim.
+- The path must resolve to a regular file. EMQX follows symbolic links and checks the target file.
+- The file must contain valid UTF-8 text. The only allowed control characters are tabs, carriage returns, and line feeds.
+- The file size must be at or below `node.secret_file_max_size`, which defaults to `1MB` (1,048,576 bytes). EMQX checks the raw file size before trimming trailing whitespace. Changes to this setting take effect when the node restarts.
+
+EMQX uses the file contents as the secret value after removing trailing whitespace, such as newlines, carriage returns, spaces, and tabs. Leading and internal content is preserved.
 
 Examples:
 
@@ -30,7 +34,7 @@ When running EMQX in a cluster, every node that reads the configuration must be 
 
 - The file must exist on every EMQX node that loads the configuration. The same path resolves to a per-node file; EMQX does not copy the file between nodes.
 - The file's content should match across nodes; otherwise different nodes will use different secret values for the same configuration field.
-- For configuration set via the Dashboard or REST API, the change propagates as a `file://...` string to all nodes, and each node then opens its own copy of the file.
+- When you update the configuration through the Dashboard or REST API, EMQX propagates the `file://...` reference to all nodes. Each node reads its local file when a component uses the secret.
 
 A common pattern is to provision the secret file via your deployment tooling (Kubernetes Secrets, Ansible, configuration management) before EMQX starts, with the same path on every node.
 
@@ -74,6 +78,17 @@ EMQX passes the resolved cookie directly to the Erlang VM without writing it to 
 ## Logging and Redaction
 
 EMQX redacts the values of secret-typed fields in logs and HTTP API responses. For a `file://` value, EMQX logs the file path but not its contents. The resolved secret value is never logged.
+
+## Troubleshoot Secret File Loading
+
+If a file fails validation, EMQX rejects its contents. The `secret_file_rejected` error can appear in a connector's status reason. If the error includes a file path and a `reason`, use the path to locate the file and match the `reason` to the list below.
+
+- `not_regular_file`: Use a regular file. If the path uses a symbolic link, check the target.
+- `too_large`: Check the file size against `node.secret_file_max_size`. The limit includes trailing whitespace.
+- `invalid_utf8`: Save the file as valid UTF-8 text.
+- `control_character`: Remove all control characters except tabs, carriage returns, and line feeds.
+
+If you see `failed_to_read_secret_file`, check that the path resolves to an existing file and that EMQX can read it. In a cluster, check the local file on each node that uses the secret.
 
 ## When Not to Use `file://`
 
