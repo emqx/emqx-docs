@@ -109,8 +109,9 @@ Use Title Case for:
 - Table column headings
 - Procedure headings
 - Tab titles and grouped content titles
+- Custom warning titles
 
-Use sentence-style capitalization for normal paragraph text, list items, table cell content, notes, warnings, and descriptions unless the text contains a product name, UI label, API name, configuration name, or other proper noun.
+Use sentence-style capitalization for normal paragraph text, list items, table cell content, note and warning body text, and descriptions unless the text contains a product name, UI label, API name, configuration name, or other proper noun.
 
 Do not change existing heading capitalization as part of an unrelated edit. Keep headings consistent across the page.
 
@@ -485,12 +486,14 @@ Rules:
 
 Use VitePress custom containers for information that needs special attention.
 
+Give each warning a custom title. Use Title Case and prefer a short title that identifies the risk, limitation, or action, such as `Rolling Upgrade Limitation`. If a generic title is appropriate, use `Important Notice`. Use sentence-style capitalization in the warning body.
+
 ```markdown
 ::: tip
 Use tips for helpful information that is not required to complete the task.
 :::
 
-::: warning
+::: warning Important Notice
 Use warnings for risks, limitations, compatibility issues, or actions that can cause unexpected behavior.
 :::
 

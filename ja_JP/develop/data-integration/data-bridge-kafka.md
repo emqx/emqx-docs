@@ -24,7 +24,7 @@ Apache Kafka へのデータの流入または流出には、それぞれ Kafka 
 2. **ルールベースの処理**: マッチしたルールが、ペイロードのフィルタリング、変換、拡張などを行います。
 3. **Kafka へのデータ転送**: ルールエンジンで定義されたルールは、Kafka へのメッセージ転送アクションをトリガーします。Kafka Sink を使い、MQTT トピックを事前定義された Kafka トピックにマッピングし、処理済みのメッセージやデータを Kafka トピックに書き込みます。
 
-Kafka にデータが取り込まれた後は、以下のように複数の方法で消費・処理が可能です。
+Kafkaにデータが取り込まれた後は、以下のように複数の方法で消費・処理できます：
 
 - バックエンドサービスが Kafka トピックからリアルタイムデータストリームを直接消費。
 - Kafka Streams によるリアルタイム集約、相関分析、解析。
@@ -46,14 +46,14 @@ Apache Kafka とのデータ統合は以下の特長とメリットを提供し�
 
 ## はじめる前に
 
-このセクションでは、EMQX ダッシュボードで Kafka Sink と Source を作成する前に必要な準備について説明します。
+このセクションでは、EMQXダッシュボードでKafka SinkおよびSourceを作成する前に必要な準備を説明します。
 
 ### 前提条件
 
 - EMQX データ統合の [ルール](./rules.md) に関する知識
 - [データ統合](./data-bridges.md) に関する知識
 
-### Kafka サーバーのセットアップ
+### Kafkaサーバーのセットアップ
 
 ここでは macOS を例にインストールと起動手順を示します。以下のコマンドで Kafka をインストールし、起動します。
 
@@ -74,7 +74,7 @@ bin/kafka-server-start.sh config/kraft/server.properties
 
 詳細な操作手順は、[Kafka ドキュメントのクイックスタート](https://kafka.apache.org/41/getting-started/quickstart/)をご参照ください。
 
-### Kafka トピックの作成
+### Kafkaトピックの作成
 
 EMQX でデータ統合を作成する前に、関連する Kafka トピックを作成してください。以下のコマンドで、Sink 用の `testtopic-in` と Source 用の `testtopic-out` の2つのトピックを作成します。
 
@@ -84,26 +84,32 @@ bin/kafka-topics.sh --create --topic testtopic-in --bootstrap-server localhost:9
 bin/kafka-topics.sh --create --topic testtopic-out --bootstrap-server localhost:9092
 ```
 
-## Kafka プロデューサーコネクターの作成
+## Kafkaプロデューサーコネクターの作成
 
-Kafka Sink アクションを追加する前に、EMQX と Kafka 間の接続を確立する Kafka プロデューサーコネクターを作成する必要があります。
+Kafka Sinkアクションを追加する前に、EMQXとKafkaの接続を確立するためにKafkaプロデューサーコネクターを作成します。
 
-1. EMQX ダッシュボードで **Integration** -> **Connector** をクリックします。
+1. EMQXダッシュボードで **Integration** -> **Connector** をクリックします。
 
 2. ページ右上の **Create** をクリックし、コネクター選択画面で **Kafka Producer** を選択して **Next** をクリックします。
 
-3. 名前と説明を入力します。例として `my-kafka` とします。名前は Kafka Sink とコネクターを紐付けるために使用され、クラスター内で一意である必要があります。
+3. 名前と説明を入力します。例：`my-kafka`。名前はKafka Sinkとコネクターを紐づけるために使用し、クラスター内で一意である必要があります。
 
-4. Kafka への接続に必要なパラメータを設定します。
-   - **Bootstrap Hosts**: `127.0.0.1:9092` と入力します。なお、本デモは EMQX と Kafka をローカルマシンで動作させている前提です。リモート環境の場合は適宜設定を変更してください。
+4. Kafka接続に必要なパラメータを設定します：
+   - **Bootstrap Hosts**：`127.0.0.1:9092` を入力します。この例ではEMQXとKafkaが同一マシン上で動作している想定です。異なるマシンの場合は実際のKafkaブローカーアドレスを入力してください。EMQX 6.2.4以降はIPv6アドレスを角括弧で囲んで指定可能です（例：`[::1]:9092`）。
 
-   - **認証**: Kafka クラスターで要求される認証方式を選択します。以下の方式をサポートしています。
+   - **IP Family**：EMQX 6.2.4以降、Kafkaブローカーへの接続に使用するIPアドレスファミリーを選択できます：
 
-     - `None`: 認証不要。
-     - `AWS IAM for MSK`: Amazon EC2 上にデプロイされた EMQX から Amazon MSK クラスターに接続する場合に使用。
-     - `OAuth`: OAuth 2.0 ベースの認証で、OAuth または OIDC をサポートする Kafka クラスターに接続。
-     - `Basic Auth`: ユーザー名とパスワードによる認証。`plain`、`scram_sha_256`、`scram_sha_512` のいずれかのメカニズムを選択。
-     - `Kerberos`: Kerberos (GSSAPI) 認証。Kerberos プリンシパルとキータブファイルの指定が必要。
+     - **Auto** (`auto`)：デフォルト。IPアドレスの場合はそのファミリーを使用。ホスト名の場合はIPv4を優先し、失敗時にIPv6を試行。
+     - **IPv4** (`ipv4`)：IPv4のみで接続。
+     - **IPv6** (`ipv6`)：IPv6のみで接続。
+
+   - **Authentication**：Kafkaクラスターの認証方式を選択します。以下の方式をサポートしています：
+
+     - `None`：認証なし。
+     - `AWS IAM for MSK`：EMQXがAmazon EC2上にデプロイされている場合のAmazon MSKクラスター接続用。
+     - `OAuth`：OAuth 2.0ベースの認証で、OAuthまたはOIDC対応Kafkaクラスターに接続。
+     - `Basic Auth`：ユーザー名とパスワードによる認証。メカニズム（`plain`、`scram_sha_256`、`scram_sha_512`）の選択が必要。
+     - `Kerberos`：Kerberos（GSSAPI）認証。Kerberosプリンシパルとキータブファイルの指定が必要。
 
      各認証方式の詳細は [認証方式](#authentication-method) を参照してください。
 
@@ -120,11 +126,11 @@ Kafka Sink アクションを追加する前に、EMQX と Kafka 間の接続を
 
 ### 認証方式
 
-EMQX で Kafka コネクターを作成する際、Kafka クラスターのセキュリティ設定に応じて以下の認証方式を選択できます。
+EMQXでKafkaコネクターを作成する際、Kafkaクラスターのセキュリティ設定に応じて以下の認証方式を選択できます：
 
 - **None**: 認証不要。
 
-- **MSK IAM**: Amazon EC2 上の EMQX から Amazon MSK クラスターに接続する場合に使用。
+- **MSK IAM**：EMQXがAmazon EC2上にデプロイされている場合のAmazon MSKクラスター接続用。
 
   AWS EC2 インスタンスのメタデータサービスを利用して、インスタンスに紐づく IAM ポリシーに基づく認証トークンを生成します。
 
@@ -151,13 +157,13 @@ EMQX で Kafka コネクターを作成する際、Kafka クラスターのセ�
 
   Confluent Cloud における OAuth/OIDC 認証の詳細は [公式ドキュメント](https://docs.confluent.io/cloud/current/security/authenticate/workload-identities/identity-providers/oauth/overview.html) を参照してください。
 
-- **Basic Auth**: ユーザー名とパスワードによる認証。
+    拡張の種類と値はKafkaクラスターやOAuthプロバイダーの設定に依存します。Confluent CloudのOAuth/OIDC認証の詳細は[公式ドキュメント](https://docs.confluent.io/cloud/current/security/authenticate/workload-identities/identity-providers/oauth/overview.html)を参照してください。
 
   選択時は以下を指定します。
   - **Mechanism**: `plain`、`scram_sha_256`、`scram_sha_512` のいずれか。
   - **Username** と **Password**: Kafka クラスター認証用の資格情報。
 
-- **Kerberos**: Kerberos GSSAPI 認証。
+- **Kerberos**：Kerberos GSSAPI認証。
 
   以下を指定します。
   - **Kerberos Principal**: 認証に使用する Kerberos プリンシパル。
@@ -169,9 +175,9 @@ EMQX で Kafka コネクターを作成する際、Kafka クラスターのセ�
 
   :::
 
-## Kafka Sink を使ったルールの作成
+## Kafka Sinkを使ったルールの作成
 
-このセクションでは、MQTT トピック `t/#` のメッセージを処理し、Kafka Sink を使って Kafka の `testtopic-in` トピックに送信するルールの作成方法を示します。
+このセクションでは、MQTTトピック `t/#` からのメッセージを処理し、Kafka Sinkを使ってKafkaの `testtopic-in` トピックに送信するルールの作成方法を示します。
 
 1. EMQX ダッシュボードで **Integration** -> **Rules** をクリックします。
 
@@ -179,7 +185,7 @@ EMQX で Kafka コネクターを作成する際、Kafka クラスターのセ�
 
 3. ルールIDを入力します。例: `my_rule`
 
-4. **SQL Editor** に以下のステートメントを入力します。これはトピック `t/#` の MQTT メッセージを Kafka に転送する例です。
+4. **SQL Editor** に以下のステートメントを入力します。これはトピック `t/#` のMQTTメッセージをKafkaに転送する例です。
 
    注意: 独自の SQL 文を指定する場合は、Sink で必要なすべてのフィールドが `SELECT` 部分に含まれていることを確認してください。
 
@@ -208,13 +214,13 @@ EMQX で Kafka コネクターを作成する際、Kafka クラスターのセ�
 
    **Action** ドロップダウンはデフォルトの `Create Action` のままにします。
 
-   > 既存の Sink を選択することも可能ですが、本例では新規作成します。
+   > 既存のSinkを選択することも可能ですが、この例では新規作成します。
 
 7. **Name** と任意で **Description** を入力します。
 
 8. **Connector** ドロップダウンから、先ほど作成した `my-kafka` コネクターを選択します。必要に応じて新規作成も可能です。[Kafka プロデューサーコネクターの作成](#create-a-kafka-producer-connector) を参照してください。
 
-9. Sink のデータ送信方法を設定します。
+9. Sinkのデータ送信方法を設定します：
 
       - **Kafka Topic**: メッセージをパブリッシュする Kafka トピック。`testtopic-in` と入力します。EMQX v5.7.2 以降、このフィールドは動的トピック設定もサポートしています。[変数テンプレートの使用](#use-variable-templates) を参照してください。
       - **Kafka Headers**: Kafka メッセージに付加する任意のキー・バリュー形式のメタデータ。ヘッダー値はオブジェクトとして解決される必要があります。エンコード方式は **Kafka Header Value Encode Type** から選択でき、複数ヘッダーは **Add** で追加可能です。
@@ -239,7 +245,7 @@ EMQX で Kafka コネクターを作成する際、Kafka クラスターのセ�
 
 また、**Integration** -> **Flow Designer** でトポロジーを確認できます。トポロジー上で、トピック `t/#` のメッセージがルール `my_rule` によって解析され、Kafka に送信・保存されている様子を直感的に把握できます。
 
-### Kafka 動的トピックの設定
+### Kafka動的トピックの設定
 
 EMQX v5.7.2 以降、Kafka プロデューサー Sink の設定で環境変数や変数テンプレートを使って Kafka トピックを動的に設定できます。本節ではこれら2つのユースケースを紹介します。
 
@@ -255,7 +261,7 @@ EMQX v5.7.2 では、[環境変数](../../guides/configuration/configuration.md#
 
 1. Kafka を起動し、`testtopic-in` トピックを事前作成します。[はじめる前に](#before-you-start) を参照してください。
 
-2. EMQX を起動し、環境変数を設定します。zip インストールの場合は起動時に直接指定可能です。例として Kafka トピック `testtopic-in` を環境変数 `EMQXVAR_KAFKA_TOPIC` に設定します。
+2. EMQXを起動し環境変数を設定します。zipインストールの場合は起動時に直接環境変数を指定可能です。例としてKafkaトピック `testtopic-in` を環境変数 `EMQXVAR_KAFKA_TOPIC` に設定します：
 
    ```bash
    EMQXVAR_KAFKA_TOPIC=testtopic-in bin/emqx start
@@ -294,7 +300,7 @@ EMQX v5.7.2 では、[環境変数](../../guides/configuration/configuration.md#
    mqttx pub -h 127.0.0.1 -p 1883 -i pub -t t/Connection -q 1 -m 'payload string'
    ```
 
-   Kafka トピック `testtopic-in` でメッセージを受信できるはずです。
+   メッセージはKafkaトピック `testtopic-in` で受信されるはずです：
 
    ```bash
    bin/kafka-console-consumer.sh --bootstrap-server 127.0.0.1:9092 \
@@ -325,9 +331,9 @@ EMQX v5.7.2 では、[環境変数](../../guides/configuration/configuration.md#
 
 また、Kafka には事前に `device-1`、`device-2` など、解決されるすべてのトピックを作成しておく必要があります。存在しないトピック名に解決された場合も、回復不能なエラーでメッセージが破棄されます。
 
-## Kafka プロデューサールールのテスト
+## Kafkaプロデューサールールのテスト
 
-Kafka プロデューサールールが期待通りに動作するかをテストするため、[MQTTX](https://mqttx.app/en) を使って EMQX に MQTT メッセージをパブリッシュするクライアントをシミュレートできます。
+Kafka Producerルールが期待通り動作するかをテストするには、[MQTTX](https://mqttx.app/en)を使ってEMQXにMQTTメッセージをパブリッシュするクライアントをシミュレートできます。
 
 1. MQTTX を使い、トピック `t/1` にメッセージを送信します。
 
@@ -345,7 +351,7 @@ mqttx pub -i emqx_c -t t/1 -m '{ "msg": "Hello Kafka" }'
 
 <!--TODO 5.4 refactor-->
 
-## Kafka コンシューマーコネクターの作成
+## Kafkaコンシューマーコネクターの作成
 
 Kafka Source アクションを追加する前に、EMQX と Kafka 間の接続を確立する Kafka コンシューマーコネクターを作成する必要があります。
 
@@ -355,18 +361,24 @@ Kafka Source アクションを追加する前に、EMQX と Kafka 間の接続�
 
 3. **Create Connector** ページで **Kafka Consumer** を選択し、**Next** をクリックします。
 
-4. ソースの名前を入力します。英数字の組み合わせで、例として `my-kafka-source` とします。
+4. ソースの名前を入力します。英数字の組み合わせで、例：`my-kafka-source`。
 
 5. ソースの接続情報を入力します。
-   - **Bootstrap Hosts**: `127.0.0.1:9092` と入力します。ローカル環境でのデモを想定しています。リモート環境の場合は適宜変更してください。
+   - **Bootstrap Hosts**：`127.0.0.1:9092` を入力します。この例ではEMQXとKafkaが同一マシン上で動作している想定です。異なるマシンの場合は実際のKafkaブローカーアドレスを入力してください。EMQX 6.2.4以降はIPv6アドレスを角括弧で囲んで指定可能です（例：`[::1]:9092`）。
 
-   - **認証**: Kafka クラスターで要求される認証方式を選択します。以下をサポートしています。
+   - **IP Family**：EMQX 6.2.4以降、Kafkaブローカーへの接続に使用するIPアドレスファミリーを選択できます：
 
-     - `None`: 認証不要。
-     - `authentication_msk_iam`: AWS MSK クラスターに EC2 インスタンス上の EMQX から接続する場合。
-     - `OAuth`: [OAuth 2.0](https://oauth.net/2/) を使った認証。
-     - `Basic Auth`: **Mechanism**（`plain`、`scram_sha_256`、`scram_sha_512`）と **Username**、**Password** の指定が必要。
-     - `Kerberos`: **Kerberos Principal** と **Kerberos Keytab File** の指定が必要。
+     - **Auto** (`auto`)：デフォルト。IPアドレスの場合はそのファミリーを使用。ホスト名の場合はIPv4を優先し、失敗時にIPv6を試行。
+     - **IPv4** (`ipv4`)：IPv4のみで接続。
+     - **IPv6** (`ipv6`)：IPv6のみで接続。
+
+   - **Authentication**：Kafkaクラスターの認証方式を選択します。以下の方式をサポートしています：
+
+     - `None`：認証なし。
+     - `authentication_msk_iam`：EMQXがEC2上にデプロイされている場合のAWS MSKクラスター用。
+     - `OAuth`：[OAuth 2.0](https://oauth.net/2/)を使った認証。
+     - `Basic Auth`：**Mechanism**（`plain`、`scram_sha_256`、`scram_sha_512`）の選択と**Username**、**Password**の指定が必要。
+     - `Kerberos`：**Kerberos Principal** と **Kerberos Keytab File** の指定が必要。
 
      詳細は [認証方式](#authentication-method) を参照してください。
 
@@ -378,11 +390,11 @@ Kafka Source アクションを追加する前に、EMQX と Kafka 間の接続�
 
 11. **Create** をクリックします。関連するルール作成オプションが表示されます。[Kafka コンシューマー Source を使ったルールの作成](#create-a-rule-with-kafka-consumer-source) を参照してください。
 
-## Kafka コンシューマー Source を使ったルールの作成
+## Kafkaコンシューマーソースを使ったルールの作成
 
 このセクションでは、Kafka コンシューマー Source で転送されたメッセージを EMQX で処理し、MQTT トピックに再パブリッシュするルールの作成方法を示します。
 
-### ルール SQL の作成
+### ルールSQLの作成
 
 1. EMQX ダッシュボードで **Integration** -> **Rules** をクリックします。
 
@@ -409,11 +421,15 @@ Kafka Source アクションを追加する前に、EMQX と Kafka 間の接続�
 
 2. **Input Type** ドロップダウンから **Kafka Consumer** を選択します。**Source** はデフォルトの `Create Source` のままか、既存の Kafka コンシューマー Source を選択します。本デモでは新規作成してルールに追加します。
 
+1. ルール作成ページの右側にある **Data Inputs** タブを選択し、**Add Input** をクリックします。
+2. **Input Type** ドロップダウンから **Kafka Consumer** を選択します。**Source** ドロップダウンはデフォルトの `Create Source` のままにするか、既存のKafkaコンシューマーソースを選択します。この例では新規ソースを作成してルールに追加します。
 3. ソースの名前と説明を入力します。
+4. **Connector** ドロップダウンから先ほど作成した `my-kafka-consumer` コネクターを選択します。必要に応じて隣のボタンをクリックして新規コネクターをポップアップで作成可能です。[Kafkaコンシューマーコネクターの作成](#create-a-kafka-consumer-connector)を参照してください。
+5. 以下のフィールドを設定します：
 
 4. **Connector** ドロップダウンから、先ほど作成した `my-kafka-consumer` コネクターを選択します。必要に応じて隣のボタンから新規作成も可能です。[Kafka コンシューマーコネクターの作成](#create-a-kafka-consumer-connector) を参照してください。
 
-5. 以下のフィールドを設定します。
+7. **Offset Reset Policy**：コンシューマーがKafkaトピックパーティションのどのオフセットから読み始めるかのポリシーを選択します。
 
    - **Kafka Topic**: コンシューマーが購読する Kafka トピックを指定します。
    - **Group ID**: このソースのコンシューマーグループ識別子。未指定の場合はソース名に基づき自動生成されます。
@@ -445,17 +461,17 @@ Kafka Source アクションを追加する前に、EMQX と Kafka 間の接続�
 
 ![Kafka_consumer_rule](./assets/Kafka_consumer_rule.png)
 
-## Kafka Source ルールのテスト
+## Kafkaソースルールのテスト
 
 Kafka Source とルールが期待通りに動作するかをテストするため、[MQTTX](https://mqttx.app/) を使って EMQX にサブスクライブするクライアントをシミュレートし、Kafka プロデューサーで Kafka トピックにデータを生成します。その後、Kafka からのデータが EMQX によってクライアントがサブスクライブするトピックに再パブリッシュされるか確認します。
 
-1. MQTTX でトピック `t/1` をサブスクライブします。
+1. MQTTXでトピック `t/1` をサブスクライブします：
 
    ```bash
    mqttx sub -t t/1 -v
    ```
 
-2. 新しいコマンドラインウィンドウを開き、以下のコマンドで Kafka プロデューサーを起動します。
+2. 新しいコマンドラインウィンドウを開き、以下のコマンドでKafkaプロデューサーを起動します：
 
    ```bash
    bin/kafka-console-producer --bootstrap-server 127.0.0.1:9092 --topic testtopic-out
@@ -485,7 +501,7 @@ Kafka Source とルールが期待通りに動作するかをテストするた�
 
 このセクションでは、データ統合のパフォーマンス最適化や特定シナリオに応じたカスタマイズに役立つ詳細設定オプションを説明します。コネクター、Sink、Source 作成時に **Advanced Settings** を展開し、ビジネスニーズに応じて以下の設定を行えます。
 
-| 項目                                      | 説明                                                         | 推奨値             |
+| フィールド名                                | 説明                                                         | 推奨値             |
 | ----------------------------------------- | ------------------------------------------------------------ | ------------------ |
 | Allow Auto Topic Creation                 | （プロデューサーコネクターのみ）有効にすると、クライアントがメタデータフェッチ要求を送信した際に Kafka トピックが存在しなければ自動作成を許可します。 | `disabled`         |
 | Min Metadata Refresh Interval             | クライアントが Kafka ブローカーおよびトピックのメタデータを更新する最小間隔。短すぎると Kafka サーバーへの負荷が増加します。 | `3` 秒             |
@@ -515,18 +531,18 @@ Kafka Source とルールが期待通りに動作するかをテストするた�
 
 ## さらに詳しく
 
-EMQX は Apache Kafka とのデータ統合に関する豊富な学習リソースを提供しています。以下のリンクから詳細を学べます。
+EMQXはApache Kafkaとのデータ統合に関する豊富な学習リソースを提供しています。以下のリンクから詳細を学べます：
 
-**ブログ:**
+**ブログ：**
 
-- [MQTT と Kafka を使ったコネクテッドビークルのストリーミングデータパイプライン構築：3分ガイド](https://www.emqx.com/en/blog/building-connected-vehicle-streaming-data-pipelines-with-mqtt-and-kafka)
-- [MQTT と Kafka：IoT データ統合の強化](https://www.emqx.com/en/blog/mqtt-and-kafka)
-- [MQTT パフォーマンスベンチマークテスト：EMQX-Kafka 統合](https://www.emqx.com/en/resources/emqx-enterprise-performance-benchmark-testing-kafka-integration)
+- [MQTTとKafkaによるコネクテッドビークルのストリーミングデータパイプライン構築：3分ガイド](https://www.emqx.com/en/blog/building-connected-vehicle-streaming-data-pipelines-with-mqtt-and-kafka)
+- [MQTTとKafka：IoTデータ統合のスーパーチャージ](https://www.emqx.com/en/blog/mqtt-and-kafka)
+- [MQTTパフォーマンスベンチマークテスト：EMQX-Kafka統合](https://www.emqx.com/en/resources/emqx-enterprise-performance-benchmark-testing-kafka-integration)
 
-**ベンチマークレポート:**
+**ベンチマークレポート**：
 
-- [EMQX Enterprise パフォーマンスベンチマークテスト：Kafka 統合](https://www.emqx.com/en/resources/emqx-enterprise-performance-benchmark-testing-kafka-integration)
+- [EMQX Enterprise パフォーマンスベンチマークテスト：Kafka統合](https://www.emqx.com/en/resources/emqx-enterprise-performance-benchmark-testing-kafka-integration)
 
-**動画:**
+**動画：**
 
 - [EMQX Cloud ルールエンジンを使ったデバイスデータの Kafka へのブリッジ](https://www.emqx.com/en/resources/bridge-device-data-to-kafka-using-the-emqx-cloud-rule-engine)（Cloud ルールエンジンに関する動画で、今後より適切な動画に差し替え予定）

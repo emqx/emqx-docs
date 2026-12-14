@@ -1,4 +1,4 @@
-# Microsoft SQL ServerへのMQTTデータ取り込み
+# Microsoft SQL Server への MQTT データ取り込み
 
 [SQL Server](https://www.microsoft.com/en-us/sql-server/)は、企業や組織の規模や種類を問わず広く利用されている主要な商用リレーショナルデータベースソリューションの一つです。EMQXはSQL Serverとの統合をサポートしており、MQTTメッセージやクライアントイベントをSQL Serverに保存できます。これにより、複雑なデータパイプラインや分析処理の構築、データ管理や分析、デバイス接続管理、ERP、CRM、BIなど他の企業システムとの連携が容易になります。
 
@@ -6,7 +6,7 @@
 
 ::: tip
 
-Microsoft SQL Serverとのデータ統合は、EMQX Enterprise 5.0.3以降でサポートされています。
+Microsoft SQL Server とのデータ統合は EMQX Enterprise 5.0.3 以降でサポートされています。
 
 :::
 
@@ -14,7 +14,7 @@ Microsoft SQL Serverとのデータ統合は、EMQX Enterprise 5.0.3以降でサ
 
 Microsoft SQL Serverとのデータ統合は、EMQXに標準搭載された機能であり、EMQXのデバイス接続およびメッセージ送受信機能とMicrosoft SQL Serverの強力なデータ保存機能を組み合わせています。組み込みの[ルールエンジン](./rules.md)コンポーネントとSinkを利用して、MQTTメッセージやクライアントイベントをMicrosoft SQL Serverに保存できます。さらに、イベントに応じてMicrosoft SQL Server内のデータ更新や削除をトリガーでき、デバイスのオンライン状態や接続履歴などの情報を記録可能です。この統合により、EMQXからSQL Serverへのデータ取り込みが簡素化され、複雑なコーディングを必要としません。
 
-以下の図は、EMQXとSQL Server間の典型的なデータ統合アーキテクチャを示しています。
+以下の図は、EMQX と SQL Server 間の典型的なデータ統合アーキテクチャを示しています。
 
 ![EMQX Integration SQL Server](./assets/emqx-integration-sql_server.png)
 
@@ -40,10 +40,10 @@ Microsoft SQL Serverとのデータ統合は、効率的なデータ送信、保
 
 ### 前提条件
 
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
+- EMQX データ統合の[ルール](./rules.md)に関する知識
 - [データ統合](./data-bridges.md)に関する知識
 
-### ODBCドライバーのインストールと設定
+### ODBC ドライバーのインストールと設定
 
 Microsoft SQL ServerデータベースにアクセスするためにODBCドライバーの設定が必要です。ODBCドライバーとしては、FreeTDSまたはMicrosoftが提供するmsodbcsql18ドライバーのいずれかを利用できます。
 
@@ -61,14 +61,14 @@ DSN名は任意に設定可能ですが、英字のみの使用を推奨しま�
 
 msodbcsql18ドライバーをODBCドライバーとして使用する場合は、Microsoftの公式手順を参照してください：
 
-- [Microsoft ODBCドライバーのインストール（Linux）](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server?view=sql-server-ver16&tabs=alpine18-install%2Calpine17-install%2Cdebian8-install%2Credhat7-13-install%2Crhel7-offline)
-- [Microsoft ODBCドライバーのインストール（macOS）](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/install-microsoft-odbc-driver-sql-server-macos?view=sql-server-ver16)
+- [Microsoft ODBC ドライバーのインストール（Linux）](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server?view=sql-server-ver16&tabs=alpine18-install%2Calpine17-install%2Cdebian8-install%2Credhat7-13-install%2Crhel7-offline)
+- [Microsoft ODBC ドライバーのインストール（macOS）](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/install-microsoft-odbc-driver-sql-server-macos?view=sql-server-ver16)
 
 MicrosoftのEULA条件により、EMQXが提供するDockerイメージにはmsodbcsql18ドライバーは含まれていません。DockerやKubernetesで利用する場合は、[EMQX Enterprise](https://hub.docker.com/r/emqx/emqx-enterprise)のイメージをベースにODBCドライバーをインストールした新しいイメージを作成する必要があります。新しいイメージを使用することは、[Microsoft SQL ServerのEULA](https://go.microsoft.com/fwlink/?linkid=857698)に同意したことを意味します。
 
 以下の手順で新しいイメージをビルドしてください：
 
-1. 以下のDockerfileを使用して新しいイメージをビルドします。
+1. 以下の Dockerfile を使用して新しいイメージをビルドします。
 
    この例のベースイメージは`emqx/emqx-enterprise:5.8.1`です。必要なEMQX Enterpriseのバージョンに基づいてビルドするか、最新の`emqx/emqx-enterprise:latest`を使用してください。
 
@@ -90,7 +90,7 @@ RUN apt-get -qq update && apt-get install -yqq curl gpg && \
 USER emqx
 ```
 
-2. `docker build -t emqx/emqx-enterprise:5.8.1-msodbc`コマンドで新しいイメージをビルドします。
+2. `docker build -t emqx/emqx-enterprise:5.8.1-msodbc` コマンドで新しいイメージをビルドします。
 
 3. ビルド後、`docker image ls`でローカルイメージ一覧を確認できます。必要に応じてイメージのアップロードや保存も可能です。
 
@@ -145,7 +145,7 @@ Setup       = /usr/lib/x86_64-linux-gnu/odbc/libtdsS.so
 FileUsage   = 1
 ```
 
-### Microsoft SQL Serverのインストールと接続
+### Microsoft SQL Server のインストールと接続
 
 本節では、Dockerイメージを用いてLinux/MacOS上でMicrosoft SQL Server 2019を起動し、`sqlcmd`で接続する方法を説明します。その他のインストール方法については[Microsoft SQL Serverインストールガイド](https://learn.microsoft.com/en-us/sql/database-engine/install-windows/install-sql-server?view=sql-server-ver16)を参照してください。
 
@@ -179,11 +179,11 @@ FileUsage   = 1
 
    :::
 
-これでMicrosoft SQL Server 2022インスタンスのデプロイと接続が完了しました。
+これで Microsoft SQL Server 2022 インスタンスのデプロイが完了し、接続可能な状態になりました。
 
 ### データベースとデータテーブルの作成
 
-前節で作成した接続を用いて、以下のSQL文でデータテーブルを作成します。
+前節で作成した接続を使い、以下の SQL 文でデータテーブルを作成します。
 
 ::: tip
 
@@ -223,7 +223,13 @@ ODBCインターフェースの制限により、CJK文字やEmojiなどのUnico
 
 2. ページ右上の**Create**をクリックします。
 
-3. **Create Connector**ページで**Microsoft SQL Server**を選択し、**Next**をクリックします。
+3. **Create Connector** ページで **Microsoft SQL Server** を選択し、**Next** をクリックします。
+
+4. **Configuration** ステップで以下の情報を設定します：
+
+   - **Connector name**：コネクター名を入力します。英数字の組み合わせで、例：`my_sqlserver`。
+
+   - **Server Host**：`127.0.0.1:1433` または Microsoft SQL Server がリモートの場合はその URL を入力します。
 
 4. **Configuration**ステップで以下の情報を設定します：
    - **Connector name**：コネクター名を入力します。英数字の組み合わせで、例：`my_sqlserver`
@@ -252,17 +258,27 @@ ODBCインターフェースの制限により、CJK文字やEmojiなどのUnico
 
 7. ページ下部の**Create**ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログで**Back to Connector List**をクリックするか、**Create Rule**をクリックしてSinkを用いたルール作成を続行できます。ルール作成の詳細は[メッセージ保存用Microsoft SQL Server Sinkのルール作成](#create-a-rule-with-microsoft-sql-server-sink-for-message-storage)および[イベント記録用Microsoft SQL Server Sinkのルール作成](#create-a-rule-with-microsoft-sql-server-sink-for-events-recording)を参照してください。
 
-## メッセージ保存用Microsoft SQL Server Sinkのルール作成
+   - **Password**：事前設定したパスワード `mqtt_public1` または実際のパスワードを入力します。
 
 本節では、ダッシュボード上でMQTTトピック`t/#`からのメッセージを処理し、処理済みデータを設定済みSink経由でMicrosoft SQL Serverのテーブル`dbo.t_mqtt_msg`に保存するルールの作成方法を示します。
 
-1. EMQXダッシュボードで**Integration** -> **Rules**をクリックします。
+5. 詳細設定（任意）：詳細は[Sink の機能](./data-bridges.md#features-of-sink)を参照してください。
 
-2. ページ右上の**Create**をクリックします。
+6. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターが Microsoft SQL Server に接続できるかテストできます。
 
-3. ルールIDに`my_rule`を入力します。メッセージ保存用のルールを作成するため、**SQL Editor**に以下のステートメントを入力します。これはトピック`t/#`配下のMQTTメッセージをMicrosoft SQL Serverに保存することを意味します。
+7. 画面下部の **Create** ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログで **Back to Connector List** をクリックするか、**Create Rule** をクリックして Sink を使ったルール作成を続行できます。ルールで Microsoft SQL Server に転送するデータやクライアントイベントの記録を指定します。詳細は[メッセージ保存用 Microsoft SQL Server Sink のルール作成](#create-a-rule-with-microsoft-sql-server-sink-for-message-storage)および[イベント記録用 Microsoft SQL Server Sink のルール作成](#create-a-rule-with-microsoft-sql-server-sink-for-events-recording)を参照してください。
 
-   注意：独自のSQL構文を指定する場合は、Sinkで必要な全フィールドを`SELECT`句に含めていることを確認してください。
+## メッセージ保存用 Microsoft SQL Server Sink のルール作成
+
+本セクションでは、ダッシュボードで MQTT トピック `t/#` からのメッセージを処理し、処理済みデータを設定済み Sink 経由で Microsoft SQL Server のテーブル `dbo.t_mqtt_msg` に保存するルールの作成方法を示します。
+
+1. EMQX ダッシュボードで **Integration** -> **Rules** をクリックします。
+
+2. 画面右上の **Create** をクリックします。
+
+3. ルール ID に `my_rule` と入力します。メッセージ保存用ルールを作成するには、**SQL Editor** に以下のステートメントを入力します。これはトピック `t/#` 配下の MQTT メッセージを Microsoft SQL Server に保存することを意味します。
+
+   注意：独自の SQL 構文を指定する場合は、Sink が必要とするすべてのフィールドを `SELECT` 部分に含めてください。
 
    ```sql
    SELECT
@@ -293,7 +309,7 @@ ODBCインターフェースの制限により、CJK文字やEmojiなどのUnico
 
    :::
 
-4. + **Add Action**ボタンをクリックし、ルールでトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをMicrosoft SQL Serverに送信します。
+4. + **Add Action** ボタンをクリックし、ルールでトリガーされるアクションを定義します。このアクションにより、EMQX はルールで処理したデータを Microsoft SQL Server に送信します。
 
 5. **Type of Action**ドロップダウンから`Microsoft SQL Server`を選択します。**Action**ドロップダウンはデフォルトの`Create Action`のままにします。既に作成済みのMicrosoft SQL Server Sinkがあれば選択可能です。本デモでは新規Sinkを作成します。
 
@@ -301,9 +317,15 @@ ODBCインターフェースの制限により、CJK文字やEmojiなどのUnico
 
 7. **Connector**ドロップダウンから前に作成した`my_sqlserver`を選択します。新規コネクターはドロップダウン横のボタンから作成可能です。設定パラメーターは[コネクター作成](#create-a-connector)を参照してください。
 
-8. メッセージ保存用の**SQL Template**を以下のSQL文で設定します。
+8. メッセージ保存用の **SQL Template** を以下の SQL 文で設定します。
 
-   注意：これは前処理済みSQLのため、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
+   ::: warning 重要
+
+   EMQX 6.2.4 以降、Sink 作成時に SQL テンプレートを解析し、SQL コンテキストに基づきプレースホルダー値をエスケープし、サポートされない構文を拒否します。テンプレートは Microsoft SQL Server の単一の `INSERT INTO ... VALUES` 文で、1 行のみ設定可能です。値の位置や文字列リテラル内でのプレースホルダーはサポートされますが、SQL コメント、追加文、複数行設定、識別子内のプレースホルダーはサポートされません。
+
+   この検証により、以前のバージョンで許容されていたテンプレートが拒否される場合があります。アップグレード前に互換性のないテンプレートを修正してください。
+
+   :::
 
    ```sql
    insert into dbo.t_mqtt_msg(msgid, topic, qos, payload) values ( ${id}, ${topic}, ${qos}, ${payload} )
@@ -313,7 +335,7 @@ ODBCインターフェースの制限により、CJK文字やEmojiなどのUnico
 
    ODBCインターフェースの制限により、Unicode文字（CJK文字やEmojiなど）を書き込む場合は、挿入前にバイナリ形式に変換する関数を使用してください。
 
-   SQLテンプレート内で`CONVERT`関数を使い、Microsoft SQL Server側で対応するバイナリデータを文字列に変換可能です。
+   SQL テンプレート内で `CONVERT` 関数を使い、Microsoft SQL Server 側で対応するバイナリデータを文字列に変換できます。
 
    ```sql
    insert into dbo.t_mqtt_msg(msgid, topic, qos, payload) values ( ${id}, ${topic}, ${qos}, CONVERT(NVARCHAR(100), ${payload}) )
@@ -335,19 +357,19 @@ ODBCインターフェースの制限により、CJK文字やEmojiなどのUnico
 
 9. フォールバックアクション（任意）：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義可能です。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
 
-10. 詳細設定（任意）：詳細は[Sinkの機能](./data-bridges.md#features-of-sink)を参照してください。
+10. 詳細設定（任意）：詳細は[Sink の機能](./data-bridges.md#features-of-sink)を参照してください。
 
-11. **Create**をクリックする前に、**Test Connectivity**でSinkがMicrosoft SQL Serverに接続可能かテストできます。
+11. **Create** をクリックする前に、**Test Connectivity** をクリックして Sink が Microsoft SQL Server に接続できるかテストできます。
 
 12. **Create**ボタンをクリックしてSink設定を完了します。新しいSinkが**Action Outputs**に追加されます。
 
-13. **Create Rule**ページに戻り、設定内容を確認して**Create**をクリックしルールを生成します。
+13. **Create Rule** ページに戻り、設定内容を確認して **Create** ボタンをクリックしルールを生成します。
 
 これでMicrosoft SQL Server Sink用のルール作成が完了しました。**Integration** -> **Rules**ページで新規作成ルールを確認できます。**Actions(Sink)**タブで新しいMicrosoft SQL Server Sinkを確認可能です。
 
 また、**Integration** -> **Flow Designer**を開くとトポロジーが表示され、トピック`t/#`配下のメッセージがルール`my_rule`で解析されMicrosoft SQL Serverに送信・保存されていることが確認できます。
 
-## イベント記録用Microsoft SQL Server Sinkのルール作成
+## イベント記録用 Microsoft SQL Server Sink のルール作成
 
 本節では、クライアントのオンライン／オフライン状態を記録し、イベントデータを設定済みSink経由でMicrosoft SQL Serverのテーブル`dbo.t_mqtt_events`に保存するルール作成方法を示します。
 
@@ -364,7 +386,7 @@ FROM
   "$events/client_connected", "$events/client_disconnected"
 ```
 
-イベント記録用のSQLテンプレートは以下の通りです。
+イベント記録用の SQL テンプレートは以下の通りです。
 
 ```sql
 insert into dbo.t_mqtt_events(clientid, event_type, event_time) values ( ${clientid}, ${event}, DATEADD(MS, ${ms_shift}, DATEADD(S, ${s_shift}, '19700101 00:00:00:000') ) )

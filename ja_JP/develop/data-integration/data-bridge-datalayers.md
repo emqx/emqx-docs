@@ -1,4 +1,4 @@
-# MQTTデータをDatalayersに取り込む
+# DatalayersへのMQTTデータ取り込み
 
 Datalayersは、産業用IoT、IoV、エネルギーなどの分野向けに設計されたマルチモーダルかつハイパーコンバージドなデータベースです。高いデータスループットと安定したパフォーマンスを備えており、IoTアプリケーションに最適です。EMQXは現在、Sinkを介してメッセージやデータをDatalayersに保存することをサポートしており、データ分析や可視化を容易にします。
 
@@ -79,7 +79,7 @@ Datalayersデータ統合は以下の特長と利点を提供します。
 1. Dockerを使用してDatalayersをインストールし起動します。詳細は[Install Datalayers](https://docs.datalayers.cn/datalayers/latest/getting-started/docker.html)を参照してください。
 
    ```bash
-   # Datalayersコンテナを起動
+   # Datalayersコンテナの起動
    docker run -d --name datalayers -p 8360:8360 -p 8361:8361 datalayers/datalayers:latest
    ```
 
@@ -94,13 +94,13 @@ Datalayersデータ統合は以下の特長と利点を提供します。
      docker exec -it datalayers bash
      ```
 
-   - Datalayers CLIを起動：
+   - Datalayers CLIに入る：
 
      ```bash
      dlsql -u admin -p public
      ```
 
-   - データベースを作成（例：`mqtt`）：
+   - データベース作成（例：`mqtt`）：
 
      ```sql
      create database mqtt
@@ -136,7 +136,7 @@ Datalayersデータ統合は以下の特長と利点を提供します。
 
 以下の手順はEMQXとDatalayersがローカルで稼働していることを前提としています。別環境やリモート環境にデプロイしている場合は接続設定を適宜更新してください。
 
-1. EMQXダッシュボードで、**Integration** -> **Connectors**をクリックします。
+1. EMQXダッシュボードで、**Integration** -> **Connectors**に移動します。
 
 2. 画面右上の**Create**をクリックします。
 
@@ -151,7 +151,7 @@ Datalayersデータ統合は以下の特長と利点を提供します。
 
    - **Driver Type**：
 
-     - `InfluxDB Line Protocol`：InfluxDB互換のLine Protocolを用いたデータ取り込み。テーブルは自動作成されます。
+     - `InfluxDB Line Protocol`：InfluxDB互換のLine Protocolを使用してデータを取り込みます。テーブルは自動作成されます。
 
      - `Arrow Flight`：SQLテンプレートを用いた高性能な構造化データ書き込みを有効化。スキーマ管理や高い書き込みスループットが必要な場合に適しています。
 
@@ -172,9 +172,14 @@ Datalayersデータ統合は以下の特長と利点を提供します。
 
    - **Enable TLS**（任意）：暗号化接続を有効化できます。有効時は証明書パスや検証設定を行えます。詳細は[外部リソースアクセスのTLS有効化](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
 
-     ::: tip 注意
+     ::: warning Arrow Flight TLS要件
 
-     Arrow Flight SQLプロトコル使用時は証明書検証をスキップできません（`verify_none`非対応）。gRPCサーバー証明書のCommon Name（CN）がサーバーホストと一致している必要があります。
+     <Badge type="tip" text="6.2.4+" /> Arrow FlightドライバーでTLSを有効にする場合、以下の要件があります。
+
+     - **CA Cert**（`ssl.cacertfile`）には、EMQXが読み込めるPEM形式のCA証明書ファイルを明示的に指定してください。パスは環境変数展開に対応し、相対パスは絶対パスに解決されます。Arrow Flightは`system_default`をサポートしません。
+     - EMQXは常にDatalayersサーバー証明書を検証します。**TLS Verify**は有効のままにしてください。`ssl.verify`が省略または`null`の場合は`verify_peer`が使用されます。Arrow Flightは`verify_none`を拒否します。
+     - クライアント証明書（`ssl.certfile`）および秘密鍵（`ssl.keyfile`）は設定しないでください。Arrow Flightはクライアント証明書や管理証明書バンドル（`ssl.managed_certs`）をサポートしません。
+     - デフォルトではサーバー証明書はコネクターのホスト名と一致する必要があります。`ssl.server_name_indication`を設定した場合は指定したサーバー名と一致する必要があります。Arrow Flightはこの設定の`disable`を拒否します。
 
      :::
 
@@ -188,7 +193,7 @@ Datalayersデータ統合は以下の特長と利点を提供します。
 
 本節では、EMQXでソーストピック`t/#`からMQTTメッセージを処理し、処理結果を設定済みのDatalayers Sinkへ送信するルール作成方法を示します。
 
-### SQLを定義したルールの作成
+### SQLを定義してルールを作成する
 
 1. EMQXダッシュボードの左メニューから**Data Integration** -> **Rules**に移動します。
 
@@ -226,7 +231,7 @@ Datalayersデータ統合は以下の特長と利点を提供します。
 
 作成したルールは**Rules**一覧に表示されます。ルール詳細の**Actions (Sink)**タブで、このルールに紐づくDatalayers Sinkを確認できます。
 
-また、**Integrations** -> **Flow Designer**でトポロジーグラフを表示可能です。トピック`t/#`のメッセージが`my_rule`ルールで処理され、Datalayersに書き込まれる様子が可視化されます。
+また、**Integrations** -> **Flow Designer**でトポロジーグラフを表示すると、トピック`t/#`のメッセージが`my_rule`ルールで処理されDatalayersに書き込まれる様子が可視化されます。
 
 ### InfluxDB Line Protocol Sinkの追加
 
@@ -270,7 +275,7 @@ Datalayersデータ統合は以下の特長と利点を提供します。
 
 7. **Fallback Actions**（任意）：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義可能です。詳細は[Fallback Actions](./data-bridges.md#fallback-actions)を参照してください。
 
-8. **Advanced Settings**を展開し、必要に応じて詳細設定を行います（任意）。詳細は[Advanced Settings](#advanced-settings)を参照してください。
+8. **Advanced Settings**を展開し、必要に応じて詳細設定を行います。詳細は[Advanced Settings](#advanced-settings)を参照してください。
 
 9. **Create**をクリックする前に、**Test Connectivity**でSinkがDatalayersサーバーに接続できるか確認可能です。
 
@@ -296,7 +301,7 @@ JSONフォーマット設定時に、CSVファイルからフィールドのキ�
    | ------ | ------------------ | ---------------------------------------------------------- |
    | temp   | ${payload.temp}    |                                                            |
    | hum    | ${payload.hum}     |                                                            |
-   | precip | ${payload.precip}i | フィールド値の後に`i`を付けるとDatalayersは整数型として保存 |
+   | precip | ${payload.precip}i | 値の後に`i`を付けるとDatalayersは整数型として保存します。 |
 
    - **Field**：フィールドキー。定数または`${var}`形式のプレースホルダーをサポート。
    - **Value**：フィールド値。定数またはプレースホルダーをサポートし、Line Protocolに準じた型指定子を付加可能。
@@ -350,9 +355,9 @@ Arrow Flight SQLドライバーは現在実験的です。プロダクション�
 
 6. **Fallback Actions**（任意）：信頼性向上のため、Sinkがメッセージ処理に失敗した場合にトリガーされるフォールバックアクションを1つ以上設定可能です。詳細は[Fallback Actions](./data-bridges.md#fallback-actions)を参照してください。
 
-7. **Advanced Settings**を展開し、必要に応じて詳細設定を行います。詳細は[Advanced Settings](#advanced-settings)を参照してください。
+7. **Advanced Settings**を展開し、必要に応じて追加設定を行います。詳細は[Advanced Settings](#advanced-settings)を参照してください。
 
-8. **Create**をクリックする前に、**Test Connection**ボタンでSinkがDatalayersサーバーに接続できるか検証可能です。
+8. **Create**をクリックする前に、**Test Connection**ボタンでSinkからDatalayersサーバーへの接続確認が可能です。
 
 9. **Create**をクリックしてSink作成を完了します。**Create Rule**ページに戻ると、**Action Outputs**タブに新規Sinkが表示されます。
 

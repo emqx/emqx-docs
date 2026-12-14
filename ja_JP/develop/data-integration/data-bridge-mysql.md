@@ -17,7 +17,7 @@ EMQXはルールエンジンとSinkを介してデバイスイベントやデー
 - **ルールエンジンによるメッセージ処理**：組み込みのルールエンジンにより、特定のソースからのメッセージやイベントをトピックマッチングに基づいて処理します。ルールエンジンは対応するルールをマッチングし、データ形式の変換、特定情報のフィルタリング、メッセージへのコンテキスト情報付加などを行います。
 - **MySQLへの書き込み**：ルールがメッセージのMySQLへの書き込みをトリガーします。SQLテンプレートを用いて、ルール処理結果からデータを抽出しSQLを構築、MySQLに送信して実行します。これにより、メッセージの特定フィールドをデータベースの対応テーブルおよびカラムに書き込んだり更新したりできます。
 
-イベントおよびメッセージデータがMySQLに書き込まれた後は、MySQLに接続してデータを読み取り、以下のような柔軟なアプリケーション開発が可能です：
+イベントおよびメッセージデータがMySQLに書き込まれた後、MySQLに接続してデータを読み取り、以下のような柔軟なアプリケーション開発が可能です：
 
 - Grafanaなどの可視化ツールに接続し、データに基づくグラフを生成して変化を表示。
 - デバイス管理システムに接続してデバイス一覧や状態を確認し、異常なデバイス動作を検知して潜在的な問題を迅速に解消。
@@ -116,11 +116,11 @@ EMQXとMySQLをローカルマシンで実行していることを前提とし�
 
 1. EMQXダッシュボードで**Integration** -> **Rules**をクリックします。
 
-2. ページ右上の**Create**をクリックします。
+2. ページ右上の **Create** をクリックします。
 
 3. ルールIDに`my_rule`を入力し、**SQL Editor**に以下の文を設定します。これはトピック`t/#`配下のMQTTメッセージをMySQLに保存することを意味します。
 
-   注意：独自のSQL構文を指定する場合は、Sinkが必要とするすべてのフィールドを`SELECT`部分に含めてください。
+   注意：独自のSQL構文を指定する場合は、Sinkが必要とするすべてのフィールドを `SELECT` 部分に含めていることを確認してください。
 
    ```sql
    SELECT
@@ -131,7 +131,7 @@ EMQXとMySQLをローカルマシンで実行していることを前提とし�
 
    ::: tip
 
-   初心者の方は、**SQL Examples**をクリックし、**Enable Test**を有効にしてSQLルールを学習・テストしてください。
+   初心者の方は、**SQL Examples** と **Enable Test** をクリックしてSQLルールを学習・テストできます。
 
    :::
 
@@ -141,11 +141,21 @@ EMQXとMySQLをローカルマシンで実行していることを前提とし�
 
 6. Sinkの名前を入力します。英数字の組み合わせで指定してください。
 
-7. **Connector**ドロップダウンから先ほど作成した`my_mysql`を選択します。ドロップダウン横のボタンから新規コネクター作成も可能です。設定パラメータは[Create a Connector](#create-a-connector)を参照してください。
+7. **Connector** ドロップダウンから先ほど作成した `my_mysql` を選択します。ドロップダウン横のボタンから新規コネクターを作成することも可能です。設定パラメータは[コネクターの作成](#create-a-connector)を参照してください。
 
-8. 利用する機能に応じて**SQL Template**を設定します。
+8. 使用する機能に応じて **SQL Template** を設定します：
 
-   注意：これは事前処理済みのSQLであるため、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
+   バッチモードが無効の場合、MySQLはプリペアドステートメントを使用します。プレースホルダーを引用符で囲んだり、ステートメントの末尾にセミコロンを付けたりしないでください。
+
+   ::: warning 重要なお知らせ
+
+   EMQX 6.2.4以降、バッチモードが有効の場合、Sink作成時に制限付きSQLパーサーを使用し、安全にテンプレートをレンダリングし、サポートされていない構文を拒否します。
+
+   テンプレートは単一のMySQL `INSERT INTO ... VALUES` ステートメントで、1行の設定が必要です。定数、文字列リテラル内のプレースホルダー、算術式、関数、条件式、`ON DUPLICATE KEY UPDATE` をサポートします。`ON DUPLICATE KEY UPDATE` 内の代入式にプレースホルダーは使用できません。SQLコメント、追加ステートメント、識別子内のプレースホルダーはサポートされません。
+
+   EMQXは作成するすべての接続でMySQLの `ANSI_QUOTES` と `NO_BACKSLASH_ESCAPES` SQLモードを無効化します。アップグレード前に、サポートされていない構文やこれらSQLモードに依存するテンプレートを見直してください。
+
+   :::
 
    ```sql
    INSERT INTO emqx_messages(clientid, topic, payload, created_at) VALUES(
@@ -163,21 +173,21 @@ EMQXとMySQLをローカルマシンで実行していることを前提とし�
 
      ::: tip
 
-     可能な限りこのオプションは有効にしてください。無効化は後方互換性確保のためのみ推奨されます。
+     可能な限りこのオプションは常に有効にしてください。無効化は後方互換性確保のためのみ使用します。
 
      :::
 
 9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義可能です。プライマリSinkがメッセージ処理に失敗した場合にこれらがトリガーされます。詳細は[Fallback Actions](./data-bridges.md#fallback-actions)を参照してください。
 
-10. 詳細設定（任意）：[Advanced Configurations](#advanced-configurations)を参照してください。
+10. **高度な設定（任意）**：[Advanced Configurations](#advanced-configurations) を参照してください。
 
-11. **Create**ボタンをクリックしてSink設定を完了します。新しいSinkが**Action Outputs**に追加されます。
+11. **Create** ボタンをクリックしてSink設定を完了します。新しいSinkが **Action Outputs** に追加されます。
 
 12. **Create Rule**ページに戻り、設定内容を確認して**Create**ボタンをクリックしルールを生成します。
 
 これでルールの作成が完了しました。**Integration** -> **Rules**ページで新規作成したルールを確認できます。**Actions(Sink)**タブをクリックすると新しいMySQL Sinkが表示されます。
 
-また、**Integration** -> **Flow Designer**をクリックするとトポロジーが表示され、トピック`t/#`配下のメッセージがMySQLに送信・保存されていることが確認できます。
+また、**Integration** -> **Flow Designer** をクリックするとトポロジーが表示され、トピック `t/#` 配下のメッセージがMySQLに送信・保存されていることが確認できます。
 
 ## MySQL Sinkを使ったイベント記録ルールの作成
 
@@ -194,7 +204,7 @@ FROM
   "$events/client_connected", "$events/client_disconnected"
 ```
 
-クライアントイベントデータをテーブルに挿入するSQLテンプレートは以下の通りです：
+クライアントイベントデータをデータテーブルに挿入するには、以下のSQLテンプレートを使用します：
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
@@ -206,7 +216,7 @@ INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
 
 ## ルールのテスト
 
-MQTTXを使ってトピック`t/1`にメッセージを送信し、オンライン／オフラインイベントをトリガーします。
+MQTTXを使ってトピック `t/1` にメッセージを送信し、オンライン／オフラインイベントをトリガーします。
 
 ```bash
 mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello MySQL" }'
@@ -214,7 +224,7 @@ mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello MySQL" }'
 
 2つのSinkの稼働状況を確認すると、新規の受信メッセージ1件と送信メッセージ1件、イベントレコード2件があるはずです。
 
-`emqx_messages`テーブルにデータが書き込まれているか確認します。
+`emqx_messages` データテーブルにデータが書き込まれているか確認します。
 
 ```bash
 mysql> select * from emqx_messages;
@@ -226,7 +236,7 @@ mysql> select * from emqx_messages;
 1 row in set (0.01 sec)
 ```
 
-`emqx_client_events`テーブルにデータが書き込まれているか確認します。
+`emqx_client_events` テーブルにデータが書き込まれているか確認します。
 
 ```bash
 mysql> select * from emqx_client_events;
@@ -239,7 +249,7 @@ mysql> select * from emqx_client_events;
 2 rows in set (0.00 sec)
 ```
 
-## 詳細設定
+## 高度な設定
 
 本節では、MySQLコネクターおよびSinkの詳細な設定オプションについて説明します。ダッシュボードでコネクターやSinkを設定する際、**Advanced Settings**にて以下のパラメータをニーズに合わせて調整可能です。
 

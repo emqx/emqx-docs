@@ -69,7 +69,7 @@
 | **MQTT over QUIC**      | ✅               | ❌                   | ✅               | EMQX 是现在全球唯一支持 QUIC 协议的 MQTT 消息服务器。 |
 | **LB（代理协议）**      | ✅               | ❌                   | ✅               | Proxy protocol v1, v2                                 |
 | **LB (Custom)**         | ✅               | ❌                   | ✅               | GmSSL<br>平滑连接迁移                                 |
-| **IPv6 支持**           | ✅               | ❌                   | ✅               |                                                       |
+| **IPv6 支持**           | ✅               | ❌                   | ❌               |                                                       |
 | **多协议网关**          | ✅               | ❌                   | ✅               |                                                       |
 | **MQTT-SN**             | ✅               | ❌                   | ✅               |                                                       |
 | **STOMP**               | ✅               | ❌                   | ❌               |                                                       |

@@ -110,7 +110,7 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 | --------------- | ------------------------------------------------------------ |
 | rules.matched   | メッセージやイベントがルールエンジンを通過した際にルールが成功裏にマッチした回数 |
 
-#### アクション（シンク）
+#### Actions（シンク）
 
 | メトリクス          | 説明                                                         |
 | ------------------ | ------------------------------------------------------------ |
@@ -142,7 +142,7 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 | packets.connack.sent           | 送信したCONNACKパケット数                                   |
 | packets.publish.received       | 受信したPUBLISHパケット数                                   |
 | packets.publish.sent           | 送信したPUBLISHパケット数                                   |
-| packets.publish.inuse          | パケット識別子が使用中の受信PUBLISHパケット数               |
+| packets.publish.inuse          | パケット識別子が占有された受信PUBLISHパケット数             |
 | packets.publish.auth_error     | ACLチェックに失敗した受信PUBLISHパケット数                   |
 | packets.publish.error          | パブリッシュできなかった受信PUBLISHパケット数               |
 | packets.puback.received        | 受信したPUBACKパケット数                                    |
@@ -166,51 +166,58 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 | packets.suback.sent            | 送信したSUBACKパケット数                                    |
 | packets.unsubscribe.received   | 受信したUNSUBSCRIBEパケット数                               |
 | packets.unsubscribe.error      | 失敗したサブスクリプション解除を含む受信UNSUBSCRIBEパケット数 |
-| packets.unsuback.sent          | 送信したUNSUBACKパケット数                                  |
-| packets.pingreq.received       | 受信したPINGREQパケット数                                   |
-| packets.pingresp.sent          | 送信したPINGRESPパケット数                                  |
-| packets.disconnect.received    | 受信したDISCONNECTパケット数                                |
-| packets.disconnect.sent        | 送信したDISCONNECTパケット数                                |
-| packets.auth.received          | 受信したAUTHパケット数                                      |
-| packets.auth.sent              | 送信したAUTHパケット数                                      |
+| packets.unsuback.sent          | 送信したUNSUBACKパケット数                                 |
+| packets.pingreq.received       | 受信したPINGREQパケット数                                  |
+| packets.pingresp.sent          | 送信したPINGRESPパケット数                                 |
+| packets.disconnect.received    | 受信したDISCONNECTパケット数                               |
+| packets.disconnect.sent        | 送信したDISCONNECTパケット数                               |
+| packets.auth.received          | 受信したAUTHパケット数                                     |
+| packets.auth.sent              | 送信したAUTHパケット数                                     |
 
-#### メッセージ（PUBLISHパケット）
+#### Message (PUBLISHパケット)
 
-| メトリクス                       | 説明                                                         |
+| メトリクス                          | 説明                                                         |
+| --------------------------------- | ------------------------------------------------------------ |
+| messages.acked                    | アック（ACK）されたメッセージ数                              |
+| messages.delayed                  | EMQXにより遅延パブリッシュのために保存されたメッセージ数     |
+| messages.delivered                | EMQX内部でサブスクリプション処理に転送されたメッセージ数     |
+| messages.dropped                  | EMQXがサブスクリプション処理に転送する前に破棄したメッセージ数 |
+| messages.dropped.no_subscribers   | サブスクライバーがいないため破棄されたメッセージ数           |
+| messages.dropped.await_pubrel_timeout | PUBREL待機タイムアウトにより破棄されたメッセージ数           |
+| messages.dropped.quota_exceeded   | クォータ超過（通常は接続数）により破棄されたメッセージ数     |
+| messages.dropped.receive_maximum  | Receive Maximumに達したため破棄されたメッセージ数            |
+| messages.forward                  | 他のノードに転送されたメッセージ数                           |
+| messages.publish                  | システムメッセージを除くパブリッシュされたメッセージ数       |
+| messages.qos0.received            | 受信したQoS 0メッセージ数                                   |
+| messages.qos1.received            | 受信したQoS 1メッセージ数                                   |
+| messages.qos2.received            | 受信したQoS 2メッセージ数                                   |
+| messages.qos0.sent                | クライアントに送信したQoS 0メッセージ数                      |
+| messages.qos1.sent                | クライアントに送信したQoS 1メッセージ数                      |
+| messages.qos2.sent                | クライアントに送信したQoS 2メッセージ数                      |
+| messages.received                 | 受信したメッセージの合計数。`messages.qos0.received`、`messages.qos1.received`、`messages.qos2.received`の合計と等しい |
+| messages.sent                     | クライアントに送信したメッセージ数。`messages.qos0.sent`、`messages.qos1.sent`、`messages.qos2.sent`の合計と等しい |
+
+EMQX 6.2.4以降、[遅延パブリッシュ](../../get-started/messaging/mqtt-delayed-publish.md)を使用するRepublishアクションは、EMQXがメッセージをキューに入れた時点で成功とカウントされ、配信前にカウントされます。
+
+- **Queued（キューイング）**：キューイング時にEMQXは `messages.received` と対応するQoS受信カウンターをインクリメントします。
+- **Rejected（拒否）**：遅延キューが満杯、またはパブリッシュ処理中にメッセージがブロックされた場合、EMQXはアクションを失敗とカウントし、いずれのカウンターもインクリメントしません。
+
+Republishアクションによってキューイングされたメッセージは、ダッシュボードおよびライセンスのTPSメトリクスに寄与し、TPSアラームに影響を与える可能性があります。
+
+#### Delivery（配信）
+
+| メトリクス                      | 説明                                                         |
 | ------------------------------ | ------------------------------------------------------------ |
-| messages.acked                 | アック（ACK）されたメッセージ数                              |
-| messages.delayed               | EMQXにより遅延パブリッシュのため保存されているメッセージ数   |
-| messages.delivered             | EMQX内部でサブスクリプションプロセスに転送されたメッセージ数 |
-| messages.dropped               | サブスクリプションプロセスに転送される前にEMQXで破棄されたメッセージ数合計 |
-| messages.dropped.no_subscribers | サブスクライバーがいないため破棄されたメッセージ数           |
-| messages.dropped.await_pubrel_timeout | PUBREL待機タイムアウトにより破棄されたメッセージ数         |
-| messages.dropped.quota_exceeded | クォータ超過（通常はコネクション数）により破棄されたメッセージ数 |
-| messages.dropped.receive_maximum | Receive Maximumに達したため破棄されたメッセージ数           |
-| messages.forward               | 他ノードに転送されたメッセージ数                             |
-| messages.publish               | システムメッセージを除くパブリッシュされたメッセージ数       |
-| messages.qos0.received         | クライアントから受信したQoS 0メッセージ数                    |
-| messages.qos1.received         | クライアントから受信したQoS 1メッセージ数                    |
-| messages.qos2.received         | クライアントから受信したQoS 2メッセージ数                    |
-| messages.qos0.sent             | クライアントに送信したQoS 0メッセージ数                      |
-| messages.qos1.sent             | クライアントに送信したQoS 1メッセージ数                      |
-| messages.qos2.sent             | クライアントに送信したQoS 2メッセージ数                      |
-| messages.received              | クライアントから受信したメッセージ数。`messages.qos0.received`、`messages.qos1.received`、`messages.qos2.received`の合計 |
-| messages.sent                  | クライアントに送信したメッセージ数。`messages.qos0.sent`、`messages.qos1.sent`、`messages.qos2.sent`の合計 |
-
-#### 配信
-
-| メトリクス                     | 説明                                                         |
-| ----------------------------- | ------------------------------------------------------------ |
-| delivery.dropped              | 配信中に破棄されたメッセージの合計数                         |
-| delivery.dropped.expired      | メッセージの有効期限切れにより配信中に破棄されたメッセージ数 |
-| delivery.dropped.no_local     | `No Local`サブスクリプションオプションにより配信中に破棄されたメッセージ数 |
-| delivery.dropped.qos0_msg     | メッセージキューが満杯のため配信中に破棄されたQoS 0メッセージ数 |
-| delivery.dropped.queue_full   | メッセージキューが満杯のため配信中に破棄されたQoS 0以外のメッセージ数 |
-| delivery.dropped.too_large    | 長さ制限超過により配信中に破棄されたメッセージ数             |
+| delivery.dropped               | 配信中に破棄されたメッセージの合計数                         |
+| delivery.dropped.expired       | メッセージの有効期限切れにより配信中に破棄されたメッセージ数 |
+| delivery.dropped.no_local      | `No Local`サブスクリプションオプションにより配信中に破棄されたメッセージ数 |
+| delivery.dropped.qos0_msg      | メッセージキューが満杯のため配信中に破棄されたQoS 0メッセージ数 |
+| delivery.dropped.queue_full    | メッセージキューが満杯のため配信中に破棄された非ゼロQoSレベルのメッセージ数 |
+| delivery.dropped.too_large     | 長さ制限超過により配信中に破棄されたメッセージ数             |
 
 ## REST APIによる監視状態の取得
 
-APIを通じてメトリクスと統計を取得することも可能です。UIの左側ナビゲーションメニューで **Metrics** をクリックすると、このAPIリクエストが実行されます。EMQX APIの利用方法については[REST API](../api.md)をご参照ください。
+APIを通じてメトリクスおよび統計情報を取得することも可能です。UIの左ナビゲーションメニューで **Metrics** をクリックすると、このAPIリクエストを実行できます。EMQX APIの利用方法については[REST API](../api.md)をご参照ください。
 
 <img src="./assets/metrics-api-doc.png" alt="メトリクスAPIドキュメント" style="zoom:35%;" />
 
@@ -218,7 +225,7 @@ APIを通じてメトリクスと統計を取得することも可能です。UI
 
 EMQXは稼働状況、メッセージ統計、クライアントのオンライン・オフラインイベントに関するメッセージをシステムトピックを通じて定期的にパブリッシュします。クライアントはトピック名の前に `$SYS/` プレフィックスを付けてシステムトピックをサブスクライブできます。各種システムトピックの詳細は[システムトピック](./mqtt-system-topics.md)をご覧ください。
 
-システムトピックの設定はダッシュボードで行えます。左側ナビゲーションメニューから **Management** -> **MQTT Settings** をクリックし、**System Topic** タブを選択してください。
+システムトピックの設定はダッシュボードで行えます。左ナビゲーションメニューから **Management** -> **MQTT Settings** をクリックし、**System Topic** タブを選択してください。
 
 <img src="./assets/system-topic-setting.png" alt="システムトピック設定" style="zoom:40%;" />
 

@@ -34,11 +34,11 @@ $delayed/{DelayInterval}/{TopicName}
 
 <img src="./assets/configure-delayed-publish-dashboard.png" alt="遅延パブリッシュ設定ダッシュボード" style="zoom:45%;" />
 
-## MQTTX Desktopで遅延パブリッシュを試す
+## MQTTX Desktopで遅延メッセージをパブリッシュする
 
 :::tip 前提条件
 
-[MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop)を使った基本的なパブリッシュおよびサブスクライブ操作
+[MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop) を使った基本的なパブリッシュおよびサブスクライブ操作
 
 :::
 
@@ -61,7 +61,7 @@ $delayed/{DelayInterval}/{TopicName}
 3. **Connections** ペインで `Demo` 接続を選択します。トピックテキストボックスに `$delayed/10/x/y` と入力し、メッセージに `Delayed Message` と入力します。
 
    - `$delayed`：遅延メッセージであることを示します。
-   - `10`：遅延時間が10秒であることを示します。
+   - `10`：遅延間隔が10秒であることを示します。
    - `x/y`：メッセージのトピック名を示します。
 
 4. **Connections** ペインで `Subscriber` 接続を選択します。**New Subscription** ボタンをクリックしてサブスクリプションを作成します。**Topic** テキストボックスに `x/y` と入力してこのトピックをサブスクライブし、**Confirm** をクリックします。
@@ -74,11 +74,11 @@ $delayed/{DelayInterval}/{TopicName}
 
    <img src="./assets/receive-delayed-message.png" alt="遅延メッセージの受信" style="zoom:35%;" />
 
-## MQTTX CLIで遅延パブリッシュを試す
+## MQTTX CLIで遅延メッセージをパブリッシュする
 
 ::: tip 前提条件
 
-[MQTTX CLI](./publish-and-subscribe.md#mqttx-cli)を使った基本的なパブリッシュおよびサブスクライブ操作
+[MQTTX CLI](./publish-and-subscribe.md#mqttx-cli) を使った基本的なパブリッシュおよびサブスクライブ操作
 
 :::
 
@@ -93,3 +93,9 @@ $delayed/{DelayInterval}/{TopicName}
    ```bash
    mqttx pub -t "\$delayed/5/t/1" -m "Hello Delayed msg"
    ```
+
+## 保持メッセージのクリアと拒否ログ
+
+EMQX 6.2.4以降、`retainer.stop_publish_clear_msg = true` の場合、EMQXは保持メッセージ（Retainフラグが設定されペイロードが空のメッセージ）をクリアする新しい遅延リクエストを拒否します。対象トピックの保持メッセージはそのまま残ります。EMQX 6.2.4へのアップグレード前にキューに入っていたクリアリクエストはスケジュールされたままで、対象トピックの保持メッセージを削除可能です。
+
+EMQXはキューイング前に遅延メッセージが既にブロックされていることを検出した場合、そのメッセージをキューに追加しません。この段階で検出されたパブリッシュフックの拒否を調査するには、メッセージのトピックとパブリッシャーに関する `info` ログを確認してください。

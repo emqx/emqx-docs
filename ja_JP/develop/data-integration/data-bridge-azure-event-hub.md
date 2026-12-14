@@ -56,15 +56,19 @@ Azure Event Hubデータ統合を利用するには、AzureアカウントでNam
 
 Azure Event Hubsデータ統合を作成するには、Azure Event Hubs SinkをAzure Event Hubsに接続するコネクターを作成する必要があります。
 
-1. EMQXダッシュボードで **Integrations** -> **Connectors** をクリックします。
+1. EMQX ダッシュボードにアクセスし、**Integrations** -> **Connectors** をクリックします。
 2. ページ右上の **Create** をクリックします。
 3. **Create Connector** ページで、コネクタータイプとして **Azure Event Hubs** を選択し、**Next** をクリックします。
-4. コネクターの名前と説明を入力します。名前は英大文字・小文字と数字の組み合わせにしてください。例：`my-azure-event-hubs`
+4. コネクターの名前と説明を入力します。名前は大文字・小文字の英数字の組み合わせにしてください。例：`my-azure-event-hubs`。
 5. 接続情報を設定します。
-   - **Bootstrap Host**：Namespaceのホスト名を入力します。デフォルトポートは`9093`です。その他の項目は実際の環境に合わせて設定してください。
-   - **Connection String**：Namespaceの共有アクセス ポリシーの「Connection string - primary key」から取得した接続文字列を入力します。詳細は[イベントハブの接続文字列を取得する](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-get-connection-string)を参照してください。
-   - **Enable TLS**：Azure Event Hub接続時はTLSがデフォルトで有効です。TLS接続オプションの詳細は[外部リソースアクセスのTLS有効化](../../guides/network/overview.md#enable-tls-encryption-for-accessing-external-resources)を参照してください。
-   - **Request Timeout**：Azure Event Hubsからの応答を待つ最大時間を秒単位で指定します。デフォルトは`30`秒です。タイムアウトを超えるとEMQXは接続が切れたとみなし再接続します。値が小さすぎるとAzure Event Hubsはリクエストを受け入れても応答を遅延させる場合があり、EMQXは再接続後に同じバッチを再送し、重複メッセージや過剰な下流データ量が発生する可能性があります。
+   - **Bootstrap Host**：Namespace のホスト名を入力します。デフォルトポートは `9093` です。EMQX 6.2.4 以降は、IPv6 アドレスを角括弧で囲んで指定可能です（例：`[::1]:9093`）。
+   - **IP Family**：EMQX 6.2.4 以降で、Azure Event Hubs への接続に使用する IP アドレスファミリーを選択します。
+     - **Auto** (`auto`)：デフォルト。IP アドレスの場合はそのファミリーを使用し、ホスト名の場合は IPv4 を優先し、失敗時に IPv6 を試行します。
+     - **IPv4** (`ipv4`)：IPv4 のみで接続します。
+     - **IPv6** (`ipv6`)：IPv6 のみで接続します。
+   - **Connection String**：Namespace の共有アクセスポリシーの「Connection string - primary key」から取得した接続文字列を入力します。詳細は[イベントハブの接続文字列を取得する](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-get-connection-string)を参照してください。
+   - **Enable TLS**：Azure Event Hub への接続時は TLS がデフォルトで有効です。TLS 接続オプションの詳細は[外部リソースアクセスの TLS 有効化](../../guides/network/overview.md#enable-tls-encryption-for-accessing-external-resources)を参照してください。
+   - **Request Timeout**：Azure Event Hubs からの応答を待つ最大時間（秒）を指定します。デフォルトは `30` 秒です。タイムアウトを超えると EMQX は接続を古いものとみなし再接続します。この値が小さすぎると、Azure Event Hubs はリクエストを受け入れてもアック応答を遅延させる可能性があり、EMQX は再接続後にバッチを再送するため、重複メッセージや下流の過剰データ量が発生します。
 6. ページ下部の **Create** ボタンをクリックしてコネクター作成を完了します。
 
 これでAzure Event Hubsがコネクター一覧（**Integration** -> **Connector**）に表示され、**Connection Status** が **Connected** となっているはずです。次に、ルールとSinkを作成してAzure Event Hubsにストリームするデータを指定します。

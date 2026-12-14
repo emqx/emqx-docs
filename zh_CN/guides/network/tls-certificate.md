@@ -206,11 +206,29 @@ tenant1/certs1
 | 文件名             | 是否必需 | 说明                                 |
 | ------------------ | -------- | ------------------------------------ |
 | `key.pem`          | 是       | 私钥                                 |
-| `chain.pem`        | 是       | 证书链（不包含根 CA）                |
-| `ca.pem`           | 可选     | 用于校验对端证书的根 CA 证书集合     |
-| `key-password.pem` | 可选     | 用于解密私钥的密钥（当私钥被加密时） |
+| `chain.pem`        | 是       | 证书链，可包含根 CA 证书。           |
+| `ca.pem`           | 可选     | 用于验证对端证书的 CA 证书集合。     |
+| `key-password`     | 可选     | 用于解密已加密私钥的口令             |
 
 <!--并非所有场景都需要上述所有文件。例如，`acc-key.pem` 仅在证书通过 ACME 签发或管理时才会存在。-->
+
+##### 私钥文件权限
+
+从 EMQX 6.2.4 开始，上传或替换托管证书包中的 `key.pem` 或 `key-password` 文件时，EMQX 会先将文件权限设置为 `0600`，再写入内容。只有文件所有者可以读写该文件。如果无法设置权限，该文件上传失败。证书链（`chain.pem`）和 CA 证书集合（`ca.pem`）仍按原有方式处理文件权限。
+
+对于早期版本写入的文件，以及节点加入集群时复制到该节点的文件，EMQX 不会自动修正权限。请在每个需要修正权限的节点上执行以下命令。执行时，节点必须正在运行 EMQX 6.2.4 或更高版本。
+
+- 升级时，在每个节点完成升级后执行。
+- 节点加入集群时，在该节点完成托管证书包复制后执行。
+
+```bash
+emqx eval 'emqx_managed_certs:ensure_private_file_modes().'
+```
+
+该命令会将本节点全局命名空间和各租户命名空间中需要修正的托管证书包私密文件权限设置为 `0600`。命令保留证书链和 CA 证书集合的文件权限，并跳过无法读取文件状态的路径和非普通文件。
+
+- `ok` 表示没有权限修改失败，仍可能有文件被跳过。
+- `{error, ...}` 表示至少有一项权限修改失败，返回结果会列出每个失败的文件路径及原因。
 
 #### 使用 SNI 的多证书支持
 
@@ -315,24 +333,45 @@ listeners.ssl.default {
 
 #### 上传证书文件
 
-上传证书文件以创建或更新托管证书包。支持的文件类型包括：
+要创建或更新托管证书包，请向对应命名空间的端点发送 POST 请求。
 
-- `key`：私钥
-- `chain`：证书链（不包含根 CA）
-- `ca`：CA 证书包
-- `key-password`：用于解密私钥的密钥
+- 全局命名空间：`POST /api/v5/certs/global/name/:name`
+- 指定的托管命名空间：`POST /api/v5/certs/ns/:namespace/name/:name`
 
-上传到指定命名空间：
+请求体支持 JSON 和 `multipart/form-data`，须包含下表中的一个或多个字段。
 
+| 请求字段 | 内容 |
+| --- | --- |
+| `chain` | 由一个或多个 PEM 格式的 X.509 证书组成的证书链，可包含根 CA 证书。 |
+| `ca` | 用于验证对端证书的 CA 证书集合，包含一个或多个 PEM 格式的 X.509 CA 证书。 |
+| `key` | PEM 格式的私钥文件，文件中只能包含一个私钥。 |
+| `key_password` | 私钥口令，无需 PEM 编码。 |
+
+如果证书包不用于 ACME 插件，请省略 `acc_key` 字段。
+
+从 EMQX 6.2.4 开始，上传加密私钥时，如果同一请求中提供了非空的 `key_password`，EMQX 会尝试用该口令解密私钥。未提供口令或口令为空字符串时，EMQX 会跳过解密。你也可以先上传加密私钥，再单独上传口令，接口在接收单独上传的口令时不会验证它能否解密已保存的私钥。
+
+上传前，请确认私钥与证书链中的叶证书匹配。上传接口不会检查两者是否匹配，私钥与叶证书不匹配可能导致 TLS 握手失败。
+
+可以使用 OpenSSL 比较两个公钥的 SHA-256 哈希值。示例中的 `cert.pem` 是叶证书文件，`key.pem` 是私钥文件。两条命令都应成功执行，且输出的哈希值应一致。
+
+```bash
+openssl x509 -in cert.pem -noout -pubkey | openssl sha256
+openssl pkey -in key.pem -pubout | openssl sha256
 ```
-POST /certs/ns/:namespace/name/:name?file=key|chain|ca|key-password
+
+以下示例将证书链及其对应的未加密私钥上传到全局命名空间。请在包含 `chain.pem` 和 `key.pem` 的目录下运行命令。将 `EMQX_API_KEY` 和 `EMQX_API_SECRET` 设置为有权管理该证书包的 API 密钥凭据，并按需替换主机和端口。
+
+```bash
+curl --request POST --user "$EMQX_API_KEY:$EMQX_API_SECRET" \
+  --form 'chain=@chain.pem' \
+  --form 'key=@key.pem' \
+  'http://localhost:18083/api/v5/certs/global/name/my-bundle'
 ```
 
-上传到全局命名空间：
+上传成功时，接口返回 HTTP `204 No Content`。
 
-```
-POST /certs/global/name/:name?file=key|chain|ca|key-password
-```
+从 EMQX 6.2.4 开始，EMQX 会先校验请求中的证书和私钥文件，通过校验后才写入文件。对于 `chain` 和 `ca`，其中的每个 PEM 条目都必须能解码为 X.509 证书。只要有一个文件未通过校验，接口就会返回 HTTP `400 Bad Request`，证书包保持不变。错误消息会指出文件类型和失败原因，且不会包含上传的内容。
 
 #### 列出托管证书包
 

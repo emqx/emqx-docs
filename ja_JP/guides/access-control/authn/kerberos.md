@@ -13,6 +13,18 @@ MQTT の強化認証はプロトコルバージョン 5 以降でのみサポー
 
 :::
 
+::: warning CONNECT の Username 要件
+EMQX 6.2.4 以降では、クライアントは MQTT の `CONNECT` パケットで Cyrus SASL が返す正規の SASL ユーザー名と完全に一致する空でない `Username` を送信する必要があります。アップグレード前にクライアントの設定をこの要件に合わせてください。再認証時も認証された ID は元の `CONNECT` パケットの `Username` と一致している必要があります。
+
+以下の例は Cyrus SASL 2.1.28 と MIT Kerberos を使用しています。環境で Cyrus SASL が返す正確なユーザー名を使用してください。
+
+| Realm | クライアントプリンシパル | MQTT `CONNECT` の `Username` |
+| --- | --- | --- |
+| サーバーのデフォルト Realm (`EXAMPLE.COM`) | `client1@EXAMPLE.COM` | `client1` |
+| 信頼された外部 Realm (`PARTNER.EXAMPLE.NET`) | `client1@PARTNER.EXAMPLE.NET` | `client1@PARTNER.EXAMPLE.NET` |
+
+:::
+
 ## 設定の前提条件
 
 EMQX で Kerberos 認証を設定する前に、必須ライブラリのインストールや Kerberos システムの適切なセットアップなど、環境が要件を満たしていることを確認してください。
@@ -89,31 +101,40 @@ keytab ファイルは EMQX ノード上に配置されている必要があり�
 
 ## 認証フロー
 
-以下の図は認証プロセスの流れを示しています。
+以下の図は Kerberos 認証が成功した際の MQTT パケット交換を示しています。
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
 
-    Client->>Server: CONNECT (Authentication Method="GSSAPI-KERBEROS", Authentication Data=ClientInitialToken)
+    Client->>Server: CONNECT (Username=Canonical SASL username, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ClientInitialToken)
     Server-->>Client: AUTH (rc=0x18, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ServerInitialToken)
     loop SASL Challenge-Response
-        Client->>Server: AUTH (Authentication Method="GSSAPI-KERBEROS")
-        Server-->>Client: AUTH (Authentication Method="GSSAPI-KERBEROS")
+        Client->>Server: AUTH (rc=0x18, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ClientToken)
+        Server-->>Client: AUTH (rc=0x18, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ServerToken)
     end
+    Client->>Server: AUTH (rc=0x18, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ClientFinalToken)
     Server-->>Client: CONNACK (rc=0, Authentication Method="GSSAPI-KERBEROS")
 ```
 
 ## よくある問題とトラブルシューティング
 
-EMQX で Kerberos 認証を設定する際に遭遇しやすい問題の解決ガイドです。
+EMQX で Kerberos 認証を設定する際に遭遇しやすい問題とその解決方法を以下に示します。
+
+### `enhanced_auth_username_mismatch`
+
+EMQX は初回接続時の `CONNACK` パケットや再認証時の `DISCONNECT` パケットで `Not authorized` (`0x87`) を返します。`authentication_failure` ログには `enhanced_auth_username_mismatch` と認証メソッドが記録されます。
+
+**原因:** MQTT の `CONNECT` パケットの `Username` が存在しない、空、または認証された ID と異なっている。
+
+**対処:** クライアントを設定して Cyrus SASL が返す正規のユーザー名を `CONNECT` パケットで送信し、再認証時も同じ ID を使用してください。
 
 ### `Keytab contains no suitable keys for mqtt/cluster1.example.com@EXAMPLE.COM`
 
-**原因：** keytab ファイルに指定されたプリンシパル用の必要な鍵が含まれていません。
+**原因:** keytab ファイルにプリンシパルに対応する必要な鍵が含まれていない。
 
-**対処法：**
+**対処:**
 
 - デフォルトの keytab ファイルが正しく設定されていることを確認してください。
 
