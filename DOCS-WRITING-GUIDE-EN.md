@@ -502,7 +502,7 @@ Rules:
 
 Use VitePress custom containers for information that needs special attention.
 
-Always give a `warning` container an explicit title. Prefer a descriptive Title Case title that identifies the specific risk or limitation. If a descriptive title is not needed, use `Important Notice`.
+Give each warning a custom title. Use Title Case and prefer a short title that identifies the risk, limitation, or action, such as `Rolling Upgrade Limitation`. If a generic title is appropriate, use `Important Notice`. Use sentence-style capitalization in the warning body.
 
 ```markdown
 ::: tip

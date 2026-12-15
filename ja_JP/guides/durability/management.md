@@ -22,7 +22,7 @@ Dashboard で Durable Sessions のパラメータを設定できます。Dashboa
 | `durable_sessions.batch_size`               | Message Query Batch Size     | Durable Sessions がストレージから消費するメッセージバッチの最大サイズを制御します。 |
 | `durable_sessions.checkpoint_interval`      | Session Checkpoint Interval  | セッションメタデータを保存する間隔を指定します。              |
 
-以下のパラメータは [ゾーン](../configuration/configuration.md#zone-override)ごとに上書き可能です。
+以下のパラメータは [ゾーン](../configuration/configuration.md#ゾーンの上書き)ごとにオーバーライド可能です。
 
 - `durable_sessions.enable`
 - `durable_sessions.batch_size`
@@ -45,7 +45,7 @@ Dashboard で Durable Sessions のパラメータを設定できます。Dashboa
 
 #### データベースグループの設定
 
-EMQX 6.0.2 以降、Durable Storage はノードレベルのリソースガバナンスをサポートするために [データベースグループ](../../develop/design/durable-storage.md#durable-storage-database-groups)を導入しました。データベースグループにより、複数の耐久ストレージデータベースを論理データモデルを変更せずに共有リソース制限のもとでまとめて管理できます。
+EMQX 6.0.2 以降、Durable Storage はノードレベルのリソースガバナンスをサポートするために [データベースグループ](../../develop/design/durable-storage.md#durable-storage-データベースグループ)を導入しています。データベースグループにより、複数の耐久ストレージデータベースを論理データモデルを変更せずに共有リソース制限のもとでまとめて管理できます。
 
 デフォルトでは、各耐久ストレージデータベースは自身の名前を持つデータベースグループに属し、そのグループにはその単一のデータベースのみが含まれ、以前のリリースの動作を維持します。
 
@@ -69,7 +69,7 @@ EMQX は MQTT クライアントからのメッセージをスループット最
 | `flush_interval`      | バッファに少なくとも1件のメッセージがあれば、この時間間隔でフラッシュします。 |
 | `idle_flush_interval` | 新規メッセージがこの間隔内に到着しなければ早期にバッファをフラッシュします。 |
 
-#### ストレージレイアウトの設定
+#### 書き込み過負荷保護
 
 ストレージレイアウトは EMQX がディスク上にデータをどのように配置するかを決定します。  
 `durable_storage.<DS>.layout.type` パラメータを設定することで、新しい [世代](./durability_introduction.md#generation)で使用されるレイアウトを変更できます。この変更は既存の世代には影響しません。  
@@ -226,7 +226,7 @@ SHARDS:
 `-------------`------------------`--------------------`
 ```
 
-新たに追加された `REPLICA TRANSITIONS` セクションは保留中の操作を示します。すべての操作が完了すると、このリストは空になります。
+新たに追加された `REPLICA TRANSITIONS` セクションには保留中の操作が表示されます。すべての操作が完了すると、このリストは空になります。
 
 ### `emqx ctl ds join all <site>` / `emqx ctl ds leave all <site>`
 
@@ -278,7 +278,7 @@ Durable Sessions に関連する Prometheus メトリクスは以下の通りで
 
 ### `emqx_ds_egress_flush_time`
 
-耐久ストレージへのバッチ書き込みに要した時間（μ秒）のローリング平均です。レプリケーション速度の重要な指標です。
+耐久ストレージへのバッチ書き込みにかかった時間（μ秒）のローリング平均です。レプリケーション速度の重要な指標です。
 
 ### `emqx_ds_store_batch_time`
 
@@ -287,7 +287,7 @@ Durable Sessions に関連する Prometheus メトリクスは以下の通りで
 
 ### `emqx_ds_builtin_next_time`
 
-耐久ストレージからメッセージバッチを消費するのに要した時間（μ秒）のローリング平均です。
+耐久ストレージからメッセージバッチを消費するのにかかった時間（μ秒）のローリング平均です。
 
 ### `emqx_ds_storage_bitfield_lts_counter_seek` および `emqx_ds_storage_bitfield_lts_counter_next`
 
@@ -320,7 +320,7 @@ DS DB シャードのレプリカセット内のレプリカ数を追跡しま�
 
 ### `emqx_ds_raft_shard_transition_queue_len`
 
-DS DB シャードの保留中のレプリカセット遷移数を追跡します。
+DS DB シャードのレプリカセット遷移の保留数を追跡します。
 
 この数が長期間ゼロでない場合、レプリカ転送に問題があります。
 
@@ -344,7 +344,7 @@ DB シャードのレプリカセット遷移のオーケストレーション�
 
 スナップショット読み込み中に発生し、スナップショットレプリケーションが中断されたエラー数をカウントします。
 
-エラーは発生しないことが期待されます。原因はログで確認してください。
+エラーは想定されていません。原因はログで確認してください。
 
 ### `emqx_ds_raft_snapshot_read_chunks`
 
@@ -352,7 +352,7 @@ DB シャードのレプリカセット遷移のオーケストレーション�
 
 ### `emqx_ds_raft_snapshot_read_chunk_bytes`
 
-ソース DS DB シャードでチャンクとして読み込まれたバイト数をカウントします。
+ソースシャードでチャンクとして読み込まれたバイト数をカウントします。
 
 ### `emqx_ds_raft_snapshot_writes`
 
@@ -370,7 +370,7 @@ DB シャードのレプリカセット遷移のオーケストレーション�
 
 ### `emqx_ds_raft_snapshot_write_chunk_bytes`
 
-受信側 DS DB シャードでチャンクとして書き込まれたバイト数をカウントします。
+受信側シャードにチャンクとして書き込まれたバイト数をカウントします。
 
 ### `emqx_ds_raft_current_timestamp_us`
 

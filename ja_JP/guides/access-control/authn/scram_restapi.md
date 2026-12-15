@@ -12,6 +12,12 @@ SCRAM自体は軽量かつシンプルな認証方式ですが、本実装では
 
 :::
 
+::: warning CONNECTのUsername要件
+EMQX 6.3.4 以降、SCRAM 交換でデコードされたユーザー名は、再認証時も含め、空でない MQTT セッションユーザー名と一致する必要があります。デフォルトでは、一致するユーザー名を `CONNECT` パケットで送信してください。`peer_cert_as_username` で証明書からセッションユーザー名を取得する場合は、証明書由来のユーザー名で認証します。この場合、`CONNECT` のユーザー名は省略でき、異なる値も指定できます。
+
+`Username`が欠落、空、または認証済みIDと異なる場合、EMQXは初回接続時に`CONNACK`パケットで`Not authorized`（`0x87`）を返し、再認証時には`DISCONNECT`パケットで返します。失敗の診断には`authentication_failure`ログの`enhanced_auth_username_mismatch`および認証方式を確認してください。
+:::
+
 ## HTTPリクエストとレスポンス
 
 認証プロセスはHTTP APIコールに類似しています。EMQXはクライアントとして動作し、外部HTTPサービスへHTTPリクエストを構築・送信します。サービスは`username`に対応する認証データを含むレスポンスを返します。

@@ -1,4 +1,4 @@
-# MQTTデータをDatalayersに取り込む
+# DatalayersへのMQTTデータ取り込み
 
 Datalayersは、産業用IoT、IoV、エネルギーなどの分野向けに設計されたマルチモーダルかつハイパーコンバージドなデータベースです。高いデータスループットと安定したパフォーマンスを備えており、IoTアプリケーションに最適です。EMQXは現在、Sinkを介してDatalayersへのメッセージおよびデータの保存をサポートしており、データ分析や可視化を容易にしています。
 
@@ -22,7 +22,7 @@ Arrow FlightドライバーはRustで実装され、Native Implemented Function�
 
 :::
 
-具体的なワークフローは以下の通りです。
+具体的なワークフローは以下の通りです：
 
 1. **メッセージのパブリッシュと受信**：デバイスはMQTT経由でEMQXに接続し、電力、電流、電圧などのエネルギー関連メトリクスを定期的にパブリッシュします。EMQXはこれらのメッセージを受信し、ルールエンジンに渡します。
 
@@ -175,7 +175,7 @@ Datalayersデータ統合の主な特長と利点は以下の通りです。
 
 5. ドライバーに`Arrow Flight`を選択すると、**Enable Prepared Statements**オプションが表示されます。これはSinkがSQLテンプレートを使ってデータ挿入できるかを制御し、デフォルトで有効です。
 
-6. **Create**をクリックする前に、**Test Connectivity**でDatalayersサーバーへの接続確認が可能です。
+6. **Create**をクリックする前に、**Test Connectivity**でDatalayersサーバーへの接続テストが可能です。
 
 7. 画面下部の**Create**をクリックしてコネクター作成を完了します。ポップアップで**Back to Connector List**または**Create Rule**を選択できます。ルールとSinkの作成手順は[Create a Datalayers Rule](#create-a-datalayers-rule)を参照してください。
 
@@ -231,7 +231,7 @@ Datalayersデータ統合の主な特長と利点は以下の通りです。
 
 2. **Type of Action**ドロップダウンで`Datalayers`を選択し、**Action**はデフォルトの`Create Action`のままにします。既存のDatalayers Sinkを選択することも可能ですが、本例では新規作成を想定しています。
 
-3. Sinkの名前を入力します（例：`dl_sink_influx`）。名前は英数字の組み合わせで指定してください。
+3. Sinkの名前を入力します（例：`dl_sink_influx`）。名前は英数字の組み合わせにしてください。
 
 4. **Connector**ドロップダウンで、`InfluxDB Line Protocol`ドライバーで設定済みのコネクターを選択します。コネクターがない場合は隣のボタンから作成可能です。[Create a Datalayers Connector](#create-a-datalayers-connector)を参照してください。
 
@@ -321,7 +321,7 @@ Arrow Flight SQLドライバーは現在実験的機能です。商用環境で�
 
 4. **Connector**ドロップダウンで、`Arrow Flight`ドライバーで設定済みのコネクターを選択します。存在しない場合は隣のボタンから作成可能です。[Create a Datalayers Connector](#create-a-datalayers-connector)を参照してください。
 
-5. データ挿入方法を定義する**SQL**テンプレートを設定します。
+5. データを対象テーブルに挿入する方法を定義する**SQL**テンプレートを設定します。
 
    ::: tip
 

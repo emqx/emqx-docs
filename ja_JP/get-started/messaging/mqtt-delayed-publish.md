@@ -23,22 +23,22 @@ $delayed/{DelayInterval}/{TopicName}
 遅延パブリッシュは、[マウントポイント](../../guides/configuration/listener.md#mountpoint)が設定されたリスナー経由で接続されたクライアントには対応していません。EMQXはマウントポイントを `$delayed/` プレフィックスのマッチング前に適用するため、メッセージは即座に通常のメッセージとしてマウントされたリテラルトピック（例：`mp/$delayed/10/t`）にルーティングされます。クライアントにはエラーは報告されません。
 :::
 
-## ダッシュボードで遅延パブリッシュを設定する
+## ダッシュボードでの遅延パブリッシュ設定
 
 1. EMQXダッシュボードを開きます。左側のナビゲーションメニューで **Management** -> **Delayed Publish** をクリックします。
 
-2. **Delayed Publish** ページで以下の設定が可能です：
+2. **遅延パブリッシュ** ページで以下の設定が可能です：
 
    - **Enable**：遅延パブリッシュを有効または無効にします。デフォルトでは有効です。
    - **Max Delayed Messages**：遅延メッセージの最大数を指定できます。
 
 <img src="./assets/configure-delayed-publish-dashboard.png" alt="遅延パブリッシュのダッシュボード設定" style="zoom:45%;" />
 
-## MQTTX Desktopで遅延パブリッシュを試す
+## MQTTX Desktopで遅延メッセージをパブリッシュする
 
 :::tip 前提条件
 
-[MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop)を使った基本的なパブリッシュおよびサブスクライブ操作
+[MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop)を使った基本的なパブリッシュとサブスクライブ操作
 
 :::
 
@@ -74,11 +74,11 @@ $delayed/{DelayInterval}/{TopicName}
 
    <img src="./assets/receive-delayed-message.png" alt="遅延メッセージの受信" style="zoom:35%;" />
 
-## MQTTX CLIで遅延パブリッシュを試す
+## MQTTX CLIで遅延メッセージをパブリッシュする
 
 ::: tip 前提条件
 
-[MQTTX CLI](./publish-and-subscribe.md#mqttx-cli)を使った基本的なパブリッシュおよびサブスクライブ操作
+[MQTTX CLI](./publish-and-subscribe.md#mqttx-cli)を使った基本的なパブリッシュとサブスクライブ操作
 
 :::
 
@@ -93,3 +93,7 @@ $delayed/{DelayInterval}/{TopicName}
    ```bash
    mqttx pub -t "\$delayed/5/t/1" -m "Hello Delayed msg"
    ```
+
+## 遅延リパブリッシュで保持メッセージをクリアする
+
+`retainer.stop_publish_clear_msg` が `true` でも、リパブリッシュアクションは、Retain フラグが設定され、ペイロードが空の遅延メッセージをキューに追加できます。遅延時間が経過し、EMQX がクリアリクエストを処理するまでは、保持メッセージが残ります。EMQX 6.3.4以降、遅延メッセージがキューに追加された時点でアクションは成功としてカウントされます。

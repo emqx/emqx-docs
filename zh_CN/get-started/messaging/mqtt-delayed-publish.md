@@ -35,7 +35,7 @@ $delayed/{DelayInterval}/{TopicName}
 
 <img src="./assets/delay-publish-dashboard.png" alt="delay-publish-dashboard" style="zoom:45%;" />
 
-## 使用 MQTTX Desktop 尝试延迟发布
+## 使用 MQTTX Desktop 延迟发布
 
 ::: tip 前置准备
 
@@ -75,7 +75,7 @@ $delayed/{DelayInterval}/{TopicName}
 
    <img src="./assets/receive-delayed-message.png" alt="receive-delayed-message" style="zoom:38%;" />
 
-## 使用 MQTTX CLI 尝试延迟发布
+## 使用 MQTTX CLI 延迟发布
 
 ::: tip 前置准备
 
@@ -94,3 +94,7 @@ $delayed/{DelayInterval}/{TopicName}
    ```bash
    mqttx pub -t "\$delayed/5/t/1" -m "Hello Delayed msg"
    ```
+
+## 通过延迟重新发布清除保留消息
+
+即使将 `retainer.stop_publish_clear_msg` 设置为 `true`，重新发布动作仍可将设置了 Retain 标志且 Payload 为空的延迟消息加入队列。保留消息会一直保留，直到延迟到期且 EMQX 处理清除请求。从 EMQX 6.3.4 开始，EMQX 在消息入队时将此次动作计为成功。

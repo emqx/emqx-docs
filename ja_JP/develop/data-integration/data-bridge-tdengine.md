@@ -86,7 +86,7 @@ use mqtt;
 
 ::::
 
-### TDengineでのデータテーブル作成
+### TDengineにデータテーブルを作成
 
 メッセージ保存と状態記録のため、TDengineデータベースに2つのデータテーブルを作成します。
 
@@ -117,7 +117,7 @@ use mqtt;
 
 本節では、SinkをTDengineサーバーに接続するためのコネクター作成方法を示します。
 
-1. EMQXダッシュボードに入り、**Integration** -> **Connectors**をクリックします。
+1. EMQXダッシュボードに入り、**Integration** -> **Connectors** をクリックします。
 
 2. ページ右上の**Create**をクリックします。
 
@@ -148,7 +148,7 @@ use mqtt;
 
       ![url and token](./assets/tdengine_cloud_url_and_token.png)
 
-   3. 以下のコネクター設定情報を入力します：
+   3. 以下のコネクター設定情報を入力します。
 
       - **Connector name**：英数字の組み合わせでコネクター名を入力、例：`my_tdengine`
       - **Server Host**：TDengine Cloudが提供する`TDENGINE_CLOUD_URL`の値（例：`https://gw.***.cloud.tdengine.com`）
@@ -261,7 +261,7 @@ SQLテンプレート編集時に、バッチ設定機能を使ってCSVファ�
 
    | Field      | Value             | Char Value | 備考（任意）       |
    | ---------- | ----------------- | ---------- | ------------------ |
-   | ts         | now               | FALSE      | 例示備考           |
+   | ts         | now               | FALSE      | 例                 |
    | msgid      | ${id}             | TRUE       |                    |
    | mqtt_topic | ${topic}          | TRUE       |                    |
    | qos        | ${qos}            | FALSE      |                    |
@@ -286,7 +286,7 @@ SQLテンプレート編集時に、バッチ設定機能を使ってCSVファ�
 
 ルール作成手順は[メッセージ保存用のTDengine Sinkを使ったルール作成](#メッセージ保存用のtdengine-sinkを使ったルール作成)とほぼ同様で、SQLルール構文とSQLテンプレートのみ異なります。
 
-オンライン/オフライン状態記録用のSQLルール構文は以下の通りです：
+オンライン/オフライン状態記録用のSQLルール構文は以下の通りです。
 
 ```sql
 SELECT

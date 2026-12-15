@@ -4,6 +4,7 @@
 
 対応バージョン：
 
+- Ubuntu 26.04（EMQX 6.3.4以降）
 - Ubuntu 24.04
 - Ubuntu 22.04
 
@@ -24,7 +25,7 @@ EMQXはAptパッケージマネージャーによるインストールをサポ�
 2. EMQXをインストールします。
 
    ```bash
-   sudo apt-get install emqx
+   sudo apt-get install emqx-enterprise
    ```
 
 3. EMQXを起動します。
@@ -37,7 +38,7 @@ EMQXはAptパッケージマネージャーによるインストールをサポ�
 
 EMQXはdebパッケージまたはtar.gzパッケージによるインストールもサポートしています。他の対応システムでのインストールや別バージョンの試用については、[EMQX Enterpriseダウンロードサイト](https://www.emqx.com/en/downloads-and-install/enterprise)をご覧ください。
 
-### debパッケージによるインストール
+### debパッケージでのインストール
 
 1. 公式ダウンロードページの[**Ubuntu**タブ](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu)にアクセスします。
 2. 最新バージョン`@EE_VERSION@`を選択し、**パッケージタイプ**のドロップダウンから必要なバージョンとCPUアーキテクチャに応じて`deb`パッケージを選択します。
@@ -60,10 +61,10 @@ EMQX 6.3.0以降、`EMQX_SECURITY_PROFILE`などの起動時環境変数は`/etc
 EMQXをアンインストールするには、以下のコマンドを実行します。
 
 ```
-sudo apt remove --purge emqx
+sudo apt remove --purge emqx-enterprise
 ```
 
-### tar.gzパッケージによるインストール
+### tar.gzパッケージでのインストール
 
 1. 公式ダウンロードページの[**Ubuntu**タブ](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu)にアクセスします。
 2. 最新バージョン`@EE_VERSION@`を選択し、**パッケージタイプ**のドロップダウンから必要なバージョンとCPUアーキテクチャに応じて`tar.gz`パッケージを選択します。

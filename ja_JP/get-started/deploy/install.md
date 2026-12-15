@@ -8,7 +8,7 @@
 
 | オペレーティングシステム          | サポートされているバージョン              | x86_64/amd64 | arm64 |
 | :---------------------------------| :--------------------------------------- | :----------- | :---- |
-| [Ubuntu](./install-ubuntu.md)     | Ubuntu 22.04<br />Ubuntu 24.04            | 対応         | 対応   |
+| [Ubuntu](./install-ubuntu.md)     | Ubuntu 22.04<br />Ubuntu 24.04<br />Ubuntu 26.04（EMQX 6.3.4 以降）            | 対応         | 対応   |
 | [Debian](./install-debian.md)     | Debian 11<br />Debian 12<br />Debian 13  | 対応         | 対応   |
 | [CentOS/RHEL](./install-rhel.md)  | Rocky Linux 8<br />Rocky Linux 9<br />Rocky Linux 10 | 対応         | 対応   |
 | [Amazon Linux](./install-rhel.md) | Amazon Linux 2023                         | 対応         | 対応   |
@@ -29,7 +29,7 @@
 
 ::: tip
 
-本番環境では、[Server Estimate](https://www.emqx.com/en/server-estimate) 計算ツールを使用して、最大接続数やメッセージスループットに応じた推奨ハードウェア仕様を算出できます。
+本番環境では、[Server Estimate](https://www.emqx.com/en/server-estimate) 計算機を使用して、最大接続数およびメッセージスループットに基づく推奨ハードウェア仕様を計算できます。
 
 ::: -->
 
@@ -167,9 +167,9 @@ EMQX 6.3.0以降、RPMおよびDEBパッケージは`/opt/emqx`を作成し、�
 
 EMQXは設定情報を`data/configs`および`etc`ディレクトリに保存します。`etc`ディレクトリは読み取り専用の設定ファイルを格納し、ダッシュボードやREST APIからの設定更新は`data/configs`に保存され、ランタイムでのホットリロードをサポートします。
 
-- `etc/base.hocon`：ランタイム設定変更で上書き可能なベース設定。
-- `etc/emqx.conf`：上書き不可の静的設定。
-- `data/configs/cluster.hocon`：ランタイム設定の上書き。
+- `etc/base.hocon`: ランタイム設定変更で上書き可能なベース設定。
+- `etc/emqx.conf`: 上書き不可の静的設定。
+- `data/configs/cluster.hocon`: ランタイム設定の上書き。
 
 EMQXはこれらのファイルから設定項目を読み込み、Erlangネイティブの設定ファイル形式に変換してランタイムに適用します。
 

@@ -36,7 +36,7 @@ A common pattern is to provision the secret file via your deployment tooling (Ku
 
 ## Where It Applies
 
-The `file://` convention works wherever the configuration schema uses the secret type. Notable examples:
+In global configuration, secret-typed fields support `file://` references. Examples include:
 
 - **SSL/TLS listeners**: `listeners.<type>.<name>.ssl_options.password` (the key passphrase). See [Enable SSL/TLS](../network/emqx-mqtt-tls.md).
 - **Bridges and connectors**: passwords, API keys, secret access keys, JWT tokens, and service account JSON credentials such as `service_account_json`.
@@ -46,6 +46,20 @@ The `file://` convention works wherever the configuration schema uses the secret
 - **AI completion**: `ai.completion_profile.api_key`.
 
 The Dashboard tooltips for these fields indicate that they support the `file://` format.
+
+### Namespace Configurations <Badge type="tip" text="6.3.4+" />
+
+EMQX rejects `file://` references in secret-typed fields in namespace configurations, including connectors, actions, and sources. If a namespace user submits such a reference in a REST API request to create, update, or test a configuration, EMQX returns `400 BAD_REQUEST` and identifies the field.
+
+EMQX validates the entire configuration section being updated. For example, a file reference in a secret-typed field of one connector can block an update to another connector in the same namespace.
+
+- **Before upgrading to 6.3.4**, replace each file reference in a namespace secret field with the file contents after removing trailing whitespace.
+- **After upgrading**, existing connectors, actions, and sources can continue using their file references. EMQX checks for these references when you update the configuration.
+  - If the remaining references in a configuration section are all in one resource, edit that resource and replace every reference with the actual secret value in the same update.
+  - If the references are spread across multiple resources in the same section, such as `connectors`, `actions`, or `sources`, updating one resource at a time fails because other references remain in the section. Prepare a HOCON file with the affected resources and their secret values set directly. Load it with `emqx ctl conf load --namespace <namespace> --merge <file>`. You can also import a backup that replaces all the remaining references in that section. Once the update succeeds, retry the original change.
+- **Before importing a backup**, replace file references in secret fields in the backup and check for references in the target namespace that would remain after the merge.
+
+  EMQX rejects any merged section that still contains a `file://` secret, even if a global administrator runs the import. The import API returns `400 BAD_REQUEST`. Other configuration sections may still take effect.
 
 ## Load the Node Cookie from a File
 

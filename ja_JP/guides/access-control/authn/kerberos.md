@@ -13,6 +13,18 @@ MQTTの強化認証はプロトコルバージョン5以降でのみサポート
 
 :::
 
+::: warning CONNECTのUsername要件
+EMQX 6.3.4 以降、Cyrus SASL が返す正規のユーザー名は、再認証時も含め、空でない MQTT セッションユーザー名と一致する必要があります。デフォルトでは、一致するユーザー名を `CONNECT` パケットで送信してください。`peer_cert_as_username` で証明書からセッションユーザー名を取得する場合は、証明書由来のユーザー名で認証します。この場合、`CONNECT` のユーザー名は省略でき、異なる値も指定できます。
+
+以下の例はCyrus SASL 2.1.28とMIT Kerberosを使用しています。環境でCyrus SASLが返す正確なユーザー名を使用してください。
+
+| リーム | クライアントプリンシパル | MQTT `CONNECT` の `Username` |
+| --- | --- | --- |
+| サーバーのデフォルトリーム (`EXAMPLE.COM`) | `client1@EXAMPLE.COM` | `client1` |
+| 信頼された外部リーム (`PARTNER.EXAMPLE.NET`) | `client1@PARTNER.EXAMPLE.NET` | `client1@PARTNER.EXAMPLE.NET` |
+
+:::
+
 ## 設定の前提条件
 
 EMQXでKerberos認証を設定する前に、必須ライブラリのインストールやKerberosシステムの適切なセットアップなど、環境が要件を満たしていることを確認してください。
@@ -29,7 +41,7 @@ Kerberos認証機能を設定する前に、EMQXノードにMIT Kerberosライ�
 
 Kerberosライブラリの設定ファイルは `/etc/krb5.conf` です。このファイルにはKerberosライブラリの設定情報が含まれており、レルムやKey Distribution Center（KDC）に関する情報が記述されています。Kerberosライブラリはこのファイルを参照してKDCやレルムを特定します。
 
-以下は `krb5.conf` ファイルの例です。
+以下は`krb5.conf`ファイルの例です。
 
 ```ini
 [libdefaults]
@@ -87,19 +99,20 @@ keytabファイルはEMQXノード上に配置し、EMQXサービスを実行す
 
 ## 認証フロー
 
-以下の図は認証プロセスの流れを示しています。
+以下の図はKerberos認証が成功した際のMQTTパケット交換の流れを示しています。
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
 
-    Client->>Server: CONNECT (Authentication Method="GSSAPI-KERBEROS", Authentication Data=ClientInitialToken)
+    Client->>Server: CONNECT (Username=Canonical SASL username, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ClientInitialToken)
     Server-->>Client: AUTH (rc=0x18, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ServerInitialToken)
     loop SASL Challenge-Response
-        Client->>Server: AUTH (Authentication Method="GSSAPI-KERBEROS")
-        Server-->>Client: AUTH (Authentication Method="GSSAPI-KERBEROS")
+        Client->>Server: AUTH (rc=0x18, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ClientToken)
+        Server-->>Client: AUTH (rc=0x18, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ServerToken)
     end
+    Client->>Server: AUTH (rc=0x18, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ClientFinalToken)
     Server-->>Client: CONNACK (rc=0, Authentication Method="GSSAPI-KERBEROS")
 ```
 

@@ -11,11 +11,11 @@ EMQXはユーザーに対して統計とメトリクスを確認する複数の�
 
 ## ダッシュボードで統計を確認する
 
-EMQXダッシュボードの左側ナビゲーションメニューから **Monitoring** -> **Cluster Overview** をクリックします。**Cluster Overview** ページで **Nodes** タブをクリックし、ノード名をクリックすると右側に統計の詳細が表示されます。
+EMQXダッシュボードの左ナビゲーションメニューから **Monitoring** -> **Cluster Overview** をクリックします。**Cluster Overview** ページで **Nodes** タブをクリックし、ノード名をクリックすると右側に統計の詳細が表示されます。
 
 <img src="./assets/node-statistics-ee.png" alt="ノード統計詳細" style="zoom:45%;" />
 
-統計には現在値と過去の最大値の2つの値が含まれます。例えば、現在のサブスクリプション数と過去の最大サブスクリプション数です。以下はEMQXの統計一覧です：
+統計には現在値と過去の最大値の2つが含まれます。例えば、現在のサブスクリプション数と過去の最大サブスクリプション数です。以下はEMQXの統計一覧です。
 
 | 統計名                      | 説明                                                         |
 | --------------------------- | ------------------------------------------------------------ |
@@ -117,13 +117,13 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 
 ![dashboard-integration-metrics](./assets/rule-action-metrics.png)
 
-#### ルール
+#### ルール（Rules）
 
 | メトリクス         | 説明                                                         |
 | ------------------ | ------------------------------------------------------------ |
 | rules.matched      | メッセージやイベントがルールエンジンを通過した際にルールが正常にマッチした回数 |
 
-#### アクション（シンク）
+#### アクション（シンク）（Actions (Sink)）
 
 | メトリクス           | 説明                                                         |
 | -------------------- | ------------------------------------------------------------ |
@@ -136,7 +136,7 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 
 <img src="./assets/dashboard-messaging-metrics-ee.png" alt="ダッシュボードメッセージングメトリクス" style="zoom:50%;" />
 
-#### バイト数
+#### バイト数（Bytes）
 
 | メトリクス          | 説明                      |
 | ------------------- | ------------------------- |
@@ -201,14 +201,21 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 | messages.dropped.receive_maximum | Receive Maximum到達により破棄されたメッセージ数              |
 | messages.forward                 | 他ノードに転送されたメッセージ数                             |
 | messages.publish                 | システムメッセージを除くパブリッシュされたメッセージ数       |
-| messages.qos0.received           | クライアントから受信したQoS 0メッセージ数                    |
-| messages.qos1.received           | クライアントから受信したQoS 1メッセージ数                    |
-| messages.qos2.received           | クライアントから受信したQoS 2メッセージ数                    |
+| messages.qos0.received           | 受信した QoS 0 メッセージ数                    |
+| messages.qos1.received           | 受信した QoS 1 メッセージ数                    |
+| messages.qos2.received           | 受信した QoS 2 メッセージ数                    |
 | messages.qos0.sent               | クライアントに送信したQoS 0メッセージ数                      |
 | messages.qos1.sent               | クライアントに送信したQoS 1メッセージ数                      |
 | messages.qos2.sent               | クライアントに送信したQoS 2メッセージ数                      |
-| messages.received                | クライアントから受信したメッセージ数。`messages.qos0.received`、`messages.qos1.received`、`messages.qos2.received` の合計と等しい |
+| messages.received                | 受信したメッセージの総数。`messages.qos0.received`、`messages.qos1.received`、`messages.qos2.received` の合計と等しい |
 | messages.sent                    | クライアントに送信したメッセージ数。`messages.qos0.sent`、`messages.qos1.sent`、`messages.qos2.sent` の合計と等しい |
+
+EMQX 6.3.4以降、[遅延パブリッシュ](../../get-started/messaging/mqtt-delayed-publish.md)を使用するリパブリッシュアクションは、メッセージが配信される前でも、キューに追加された時点で成功としてカウントされます。
+
+- **キューへの追加に成功した場合**：EMQX は `messages.received` と対応する QoS の受信カウンターを増加させます。
+- **キューへの追加が拒否された場合**：遅延キューが満杯か、パブリッシュ処理中にメッセージがブロックされると、EMQX はアクションを失敗としてカウントし、そのメッセージについてはどちらの受信カウンターも増加させません。
+
+リパブリッシュアクションによってキューに追加されたメッセージは、ダッシュボードとライセンスの TPS メトリクスに計上されるため、TPS アラームに影響する場合があります。
 
 #### 配信
 
@@ -231,7 +238,7 @@ APIを通じてメトリクスや統計情報を取得することも可能で�
 
 EMQXは稼働状況、メッセージ統計、クライアントのオンライン・オフラインイベントに関するメッセージをシステムトピックを通じて定期的にパブリッシュします。クライアントはトピック名の前に `$SYS/` プレフィックスを付けてシステムトピックをサブスクライブできます。各種システムトピックの詳細は[システムトピック](./mqtt-system-topics.md)をご参照ください。
 
-システムトピックの設定はダッシュボードで行えます。左側ナビゲーションメニューから **Management** -> **MQTT Settings** をクリックし、**System Topic** タブを選択してください。
+システムトピックの設定はダッシュボードで行えます。左ナビゲーションメニューから **Management** -> **MQTT Settings** をクリックし、**System Topic** タブを選択してください。
 
 <img src="./assets/system-topic-setting.png" alt="システムトピック設定" style="zoom:40%;" />
 

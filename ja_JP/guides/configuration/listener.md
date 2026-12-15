@@ -17,7 +17,7 @@ EMQXでは、リスナーはMQTTクライアントからのリクエストを受
 
 ::: tip
 
-EMQXはカスタマイズニーズに応じたより多くの設定項目を提供しています。詳細は[EMQX Enterprise Configuration Manual](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)をご参照ください。
+EMQXはカスタマイズニーズに応じたより多くの設定項目を提供しています。詳細は[EMQX Enterprise Configuration Manual](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)を参照してください。
 
 :::
 
@@ -106,7 +106,7 @@ listeners.ssl.default {
 
 ## WebSocketリスナーの設定
 
-WebSocketリスナーはWebSocket経由でメッセージを受信・処理するネットワークサービスです。EMQXのWebSocketサポートにより、クライアントはWebSocketプロトコルを使ってEMQXに接続し、リアルタイムでデータを交換できます。
+WebSocketリスナーはWebSocket上でメッセージを受信・処理するネットワークサービスです。EMQXのWebSocketサポートにより、クライアントはWebSocketプロトコルを使ってEMQXに接続し、リアルタイムでデータを交換できます。
 
 MQTT over WebSocketの仕組みや典型的な利用シーンの概要は[MQTT over WebSocket](../../develop/connect-emqx/mqtt-over-websocket.md)をご覧ください。
 
@@ -222,7 +222,7 @@ EMQX 6.3.0以降、両オプションのデフォルトは空文字列（`""`）
 
 設定されたヘッダーがWebSocketアップグレードリクエストに存在する場合、EMQXはヘッダー値の最初（左端）のエントリをクライアントの送信元IPアドレス（またはポート）として使用します。これにより、IPベースの認可ルール、禁止クライアント、フラッピング検出、監査・トレースログがクライアントの送信元IPとして認識するアドレスが決まります。設定されたヘッダー名は大文字小文字を区別せずにマッチします。
 
-::: warning 信頼できるプロキシの背後でのみ転送元アドレスヘッダーを信頼してください
+::: warning 信頼できるプロキシの背後でのみ転送アドレスヘッダーを信頼してください
 
 ヘッダー値はEMQXが使用するクライアント送信元IPを決定するため、信頼できるプロキシが設定した場合のみ尊重してください。
 
@@ -241,7 +241,7 @@ EMQX 6.3.0以降、両オプションのデフォルトは空文字列（`""`）
 
 EMQXの各リスナーはゾーンに関連付けられており、デフォルトでは`default`という論理ゾーンに設定されています。
 
-リスナーが特定のゾーンにリンクされると、そのリスナーに接続するMQTTクライアントはそのゾーンの設定を継承します。
+リスナーを特定のゾーンにリンクすると、そのリスナーに接続するMQTTクライアントはそのゾーンの設定を継承します。
 
 詳細は設定ドキュメントの[Zone Override](./configuration.md#zone-override)セクションを参照してください。
 
@@ -264,6 +264,20 @@ EMQXは認可ルールをリスナーのマウントポイントを付加しな�
 マウントポイント付きリスナーの場合、認可ルールはマウントされていないトピックに対して記述してください。例えば`department-a/secret/#`に対する拒否ルールは、そのリスナー経由で`secret/#`にパブリッシュやサブスクライブするクライアントにはマッチしません。
 :::
 
+### マウントポイントの検証
+
+EMQX 6.3.4以降、EMQXはクライアント接続時にプレースホルダーを置換した後のマウントポイントを検証します。結果のマウントポイントが空でなく、かつ`+`や`#`などの無効なMQTTトピック名の場合、EMQXは接続を拒否し`connection_refused_due_to_invalid_mountpoint`をログに記録します。マウントポイントを省略または空にすることは可能です。
+
+`/`レベルセパレータは許可されており、プレースホルダー値に`/`が含まれる場合はプレフィックスにトピックレベルが追加されます。
+
+6.3 系列では、6.3.4 より前のバージョンでこの検証は行われず、マウントポイントのワイルドカードにより意図しないトピックにマッチする可能性がありました。
+
+プレースホルダーは、クライアントが自由に値を選べない場合や認証が値の厳格な形式を強制する場合にのみ使用してください。
+
+::: warning アップグレード前にマウントポイントを確認してください
+EMQX 6.3.4以降にアップグレードする前に、設定済みのマウントポイントとプレースホルダー置換後の値を確認し、無効な結果があれば修正してください。アップグレード後に接続拒否が発生するのを防げます。
+:::
+
 ### トピックプレフィックス拡張機能との非互換性
 
 EMQXのいくつかの機能は、特別な`$`プレフィックスで始まるトピックのパブリッシュやサブスクライブでトリガーされます。EMQXはこれらのプレフィックスとマッチする前にマウントポイントプレフィックスを追加します。例えば、マウントポイント`mp/`のリスナー経由でクライアントが`$delayed/10/t`にパブリッシュすると、ブローカーは`mp/$delayed/10/t`として受信し、もはや`$delayed/`で始まらないため、機能はサイレントにバイパスされます。EMQXはメッセージを通常のメッセージとしてマウントされたリテラルトピックにルーティングし、クライアントにはエラーを報告しません。
@@ -273,13 +287,13 @@ EMQXのいくつかの機能は、特別な`$`プレフィックスで始まる�
 
 | 機能 | トピックプレフィックス |
 | --- | --- |
-| [Delayed Publish](../../get-started/messaging/mqtt-delayed-publish.md) | `$delayed/` |
-| [File Transfer](../../develop/file-transfer/introduction.md) | `$file/`, `$file-async/`, `$file-response/` |
-| [Message Queue](../../develop/message-queue/message-queue-concept.md) | `$queue/` |
-| [MQTT Streams](../../develop/mqtt-stream/mqtt-stream-concept.md) | `$stream/` |
-| [Cluster Linking](../../develop/cluster-linking/introduction.md) | `$LINK/` |
-| [Dynamic Keep Alive Adjustment](./mqtt.md#dynamic-keep-alive-adjustment) | `$SETOPTS/` |
-| [A2A over MQTT](../../develop/emqx-ai/a2a-over-mqtt/overview.md) | `$a2a/` |
+| [遅延パブリッシュ](../../get-started/messaging/mqtt-delayed-publish.md) | `$delayed/` |
+| [ファイル転送](../../develop/file-transfer/introduction.md) | `$file/`, `$file-async/`, `$file-response/` |
+| [メッセージキュー](../../develop/message-queue/message-queue-concept.md) | `$queue/` |
+| [MQTTストリーム](../../develop/mqtt-stream/mqtt-stream-concept.md) | `$stream/` |
+| [クラスターリンク](../../develop/cluster-linking/introduction.md) | `$LINK/` |
+| [動的キープアライブ調整](./mqtt.md#動的キープアライブ調整) | `$SETOPTS/` |
+| [MQTT経由のA2A](../../develop/emqx-ai/a2a-over-mqtt/overview.md) | `$a2a/` |
 
 Cluster Linkingの場合、リンクされたクラスターからの接続を受け入れるリスナーにはマウントポイントを設定してはいけません。A2A over MQTTの場合、ちょうど1トピックレベル（例: `acme/`）のマウントポイントは動作します。EMQXは`$a2a`トピックに対して名前空間プレフィックスとして解析します。
 :::

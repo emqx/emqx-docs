@@ -2,9 +2,9 @@
 
 [Snowflake](https://www.snowflake.com/en/) は、クラウドベースのデータプラットフォームであり、高いスケーラビリティと柔軟性を備えたデータウェアハウジング、分析、セキュアなデータ共有のソリューションを提供します。構造化データおよび半構造化データの処理に優れ、大量のデータを格納しつつ高速なクエリ性能とさまざまなツールやサービスとのシームレスな統合を実現するよう設計されています。
 
-本ページでは、EMQXとSnowflake間のデータ統合について詳細に紹介し、ルールとSinkの作成方法について実践的なガイダンスを提供します。
+本ページでは、EMQXとSnowflake間のデータ統合について詳細に解説し、ルールおよびSinkの作成方法について実践的なガイダンスを提供します。
 
-## 動作の仕組み
+## 動作概要
 
 EMQXにおけるSnowflakeデータ統合はすぐに利用可能な機能で、複雑なIoTビジネスワークフローを簡単にサポートできるよう設定可能です。典型的なIoTアプリケーションでは、EMQXがデバイス接続とメッセージ送信を担うIoTプラットフォームとして機能し、Snowflakeはメッセージデータの取り込み、格納、分析を行うデータストレージおよび処理プラットフォームとして役割を果たします。
 
@@ -191,7 +191,7 @@ macOSでSnowflake ODBCドライバーをインストール・設定するには�
 | ステージ（集約モード） | `emqx`                                             | データ取り込み前にファイルを保持するSnowflakeステージ。       |
 | パイプ（集約モード）   | `emqx`                                             | ステージからテーブルへデータをロードするパイプ。             |
 | パイプ（ストリーミング）| `emqxstreaming`                                    | Snowpipe Streaming API用に`DATA_SOURCE(TYPE => 'STREAMING')`で作成したパイプ。 |
-| プライベートキー       | `file://<path to snowflake_rsa_key.private.pem>`  | API認証のJWT署名に使用するRSAプライベートキー。              |
+| プライベートキー       | PEM形式の秘密鍵の内容全体、または `file://<path to snowflake_rsa_key.private.pem>` | API認証のJWT署名に使用するRSAプライベートキー。EMQX 6.3.4以降、ネームスペース内でストリーミングコネクターまたは集約モードのSinkを設定する場合は、PEM形式の秘密鍵の内容全体を入力してください。 |
 
 #### RSAキーペアの生成（集約モードは任意）
 
@@ -280,7 +280,7 @@ RSAキーペア生成後、`aggregated`または`streaming`の取り込み用に
        publish_received_at TIMESTAMP_LTZ
    );
 
-   -- ファイルアップロード用Snowflakeステージ作成（集約モードのみ）
+   -- ファイルアップロード用Snowflakeステージ作成（集約モード用）
    CREATE STAGE IF NOT EXISTS testdatabase.public.emqx
    FILE_FORMAT = (TYPE = CSV PARSE_HEADER = TRUE FIELD_OPTIONALLY_ENCLOSED_BY = '"')
    COPY_OPTIONS = (ON_ERROR = CONTINUE PURGE = TRUE);
@@ -436,7 +436,7 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
    - **Pipe User**：ターゲットPipeを操作できる権限を持つSnowflakeユーザー名（例：`snowpipeuser`）。少なくとも`OPERATE`および`MONITOR`権限が必要です。
 
-   - **Private Key Path**：EMQXがJWT署名に使うRSAプライベートキー。PEM形式の秘密鍵全文を文字列として貼り付けるか、`file://`で始まるファイルパスを指定します。例：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`
+   - **Private Key Path**：EMQXがSnowflake API認証用のJWTに署名するためのRSAプライベートキー。EMQX 6.3.4以降、ネームスペース内でコネクターを設定する場合は、PEM形式の秘密鍵の内容全体を貼り付けてください。グローバル設定では、`file:///etc/emqx/certs/snowflake_rsa_key.private.pem` のような `file://` 参照も使用できます。
 
    - **Private Key Password**：プライベートキーが暗号化されている場合の復号パスワード。OpenSSLの`-nocrypt`オプションで生成した場合は空欄にします。
 
@@ -456,7 +456,7 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
 これでコネクター作成が完了し、ルールとSinkを作成してSnowflakeへの書き込み方法を指定できます。
 
-## Snowflake Sinkを使ったルールの作成
+## Snowflake Sinkを用いたルールの作成
 
 このセクションでは、EMQXでルールを作成し、メッセージ（例：ソースMQTTトピック`t/#`）を処理して、処理結果を設定済みのSnowflake Sinkを通じてSnowflakeに書き込む方法を示します。
 
@@ -526,11 +526,11 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
    - **Pipe User**：`snowpipeuser`を入力。パイプ管理権限を持つSnowflakeユーザーです。
 
-   - **Private Key**：パイプユーザーがSnowflakeパイプに安全にアクセスするためのRSAプライベートキー。以下いずれかの形式で指定可能です。
+   - **Private Key**：パイプユーザーがSnowflakeパイプに安全にアクセスするためのRSAプライベートキー。
 
-     - **プレーンテキスト**：PEM形式の秘密鍵全文を文字列として直接貼り付け。
+     - **プレーンテキスト**：PEM形式の秘密鍵の内容全体を文字列として直接貼り付けます。EMQX 6.3.4以降、ネームスペース内でSinkを設定する場合は、この形式を使用してください。
 
-     - **ファイルパス**：`file://`で始まる秘密鍵ファイルのパスを指定。クラスタ内全ノードで同一パスかつEMQXアプリケーションユーザーがアクセス可能である必要があります。例：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`
+     - **ファイルパス**：グローバル設定でSinkを設定する場合は、`file:///etc/emqx/certs/snowflake_rsa_key.private.pem` のように、`file://` を付けた秘密鍵ファイルのパスを指定します。クラスター内の全ノードで同じパスを使用し、EMQXアプリケーションユーザーに読み取り権限を付与してください。詳細は[ファイルからシークレットを読み込む](../../guides/configuration/secret-from-file.md)を参照してください。
 
    - **Private Key Password**：秘密鍵が暗号化されている場合の復号パスワード。OpenSSLの`-nocrypt`オプションで生成した場合は空欄にします。
 
@@ -594,7 +594,7 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
 ## ルールのテスト
 
-このセクションでは、設定したルールのテスト方法を示します。
+設定したルールの動作確認方法を示します。
 
 ### テストメッセージのパブリッシュ
 

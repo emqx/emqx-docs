@@ -1,8 +1,8 @@
-# Apache Doris に MQTT データを取り込む
+# Apache Doris への MQTT データ取り込み
 
 [Apache Doris](https://doris.apache.org/) は、高い同時接続数、高性能、使いやすさで知られる最新のMassively Parallel Processing（MPP）分析データベースシステムです。リアルタイム分析やデータウェアハウジングのシナリオに特に適しています。EMQX 5.10.0 では、MQTT データを Apache Doris と統合でき、効率的なストレージ、リアルタイム分析、強力なデータ可視化を実現します。
 
-本ガイドでは、EMQX と Apache Doris 間のデータ統合の設定および検証方法について実践的な手順を提供します。
+本ガイドでは、EMQX と Apache Doris 間のデータ統合の設定および検証方法について実践的に説明します。
 
 ::: tip 注意
 

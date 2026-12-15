@@ -1,4 +1,4 @@
-# クラスターセキュリティ
+# クラスターのセキュリティ
 
 EMQXは、データの機密性、完全性、および可用性を確保するために、ノードレベルでの[認証](../access-control/authn/authn.md)および[認可](../access-control/authz/authz.md)機構、クラスター内ノード間の安全な通信を保証するための[シークレットクッキー](#set-node-cookie)、およびノード間トラフィックのエンドツーエンド暗号化を提供する[TLS/SSL暗号化](#configure-tls-ssl-to-secure-cluster-connections)など、複数のセキュリティ機構を備えています。
 
@@ -91,7 +91,7 @@ EMQXのコネクター、ブリッジ、およびアクションは外部サー�
 
 ### HTTPおよびMQTTコネクターに対する`rule_engine.ssrf`の使用
 
-EMQX `6.0.3`以降、アウトバウンドのルールエンジンターゲットに対するクラスター単位のSSRFポリシーを提供しています。EMQX `6.0.4`以降、このポリシーはHTTPコネクターの`url`フィールドとMQTTコネクターの`server`フィールドにのみ適用されます。
+EMQX 6.3.0以降、ルールエンジンのアウトバウンドターゲットに対するクラスター単位の SSRF ポリシーを利用できます。このポリシーは HTTP コネクターの `url` フィールドと MQTT コネクターの `server` フィールドにのみ適用されます。
 
 ```hocon
 rule_engine {
@@ -122,7 +122,9 @@ rule_engine {
 }
 ```
 
-ダッシュボードでのポリシー設定方法は[ルールエンジンセキュリティ](../dashboard/cluster_settings.md#rule-engine-security)をご覧ください。
+EMQX 6.3.4以降、ダッシュボードの[ルールエンジンセキュリティ](../dashboard/cluster_settings.md#ルールエンジンセキュリティ)ページと REST API では、SSRF ポリシーは読み取り専用です。
+
+ポリシーを変更するには、各ノードの `etc/emqx.conf` に `rule_engine.ssrf` を設定し、各ノードで `emqx ctl conf reload` を実行します。設定ファイルをクラスター全体に適用するには、`emqx ctl conf load <file>` を実行します。
 
 有効化すると、EMQXはコネクター設定のテスト、作成、更新時にこれらのHTTPおよびMQTTコネクターターゲットを検証します。`deny_hosts`に完全一致する場合は即座に拒否されます。解決されたIPはまず`allow_cidrs`と照合され、一致しない場合は`deny_cidrs`と照合されます。
 
