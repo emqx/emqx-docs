@@ -201,14 +201,21 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 | messages.dropped.receive_maximum | Receive Maximum到達により破棄されたメッセージ数              |
 | messages.forward                 | 他ノードに転送されたメッセージ数                             |
 | messages.publish                 | システムメッセージを除くパブリッシュされたメッセージ数       |
-| messages.qos0.received           | クライアントから受信したQoS 0メッセージ数                    |
-| messages.qos1.received           | クライアントから受信したQoS 1メッセージ数                    |
-| messages.qos2.received           | クライアントから受信したQoS 2メッセージ数                    |
+| messages.qos0.received           | 受信した QoS 0 メッセージ数                    |
+| messages.qos1.received           | 受信した QoS 1 メッセージ数                    |
+| messages.qos2.received           | 受信した QoS 2 メッセージ数                    |
 | messages.qos0.sent               | クライアントに送信したQoS 0メッセージ数                      |
 | messages.qos1.sent               | クライアントに送信したQoS 1メッセージ数                      |
 | messages.qos2.sent               | クライアントに送信したQoS 2メッセージ数                      |
-| messages.received                | クライアントから受信したメッセージ数。`messages.qos0.received`、`messages.qos1.received`、`messages.qos2.received` の合計と等しい |
+| messages.received                | 受信したメッセージの総数。`messages.qos0.received`、`messages.qos1.received`、`messages.qos2.received` の合計と等しい |
 | messages.sent                    | クライアントに送信したメッセージ数。`messages.qos0.sent`、`messages.qos1.sent`、`messages.qos2.sent` の合計と等しい |
+
+EMQX 6.3.4以降、[遅延パブリッシュ](../../get-started/messaging/mqtt-delayed-publish.md)を使用するリパブリッシュアクションは、メッセージが配信される前でも、キューに追加された時点で成功としてカウントされます。
+
+- **キューへの追加に成功した場合**：EMQX は `messages.received` と対応する QoS の受信カウンターを増加させます。
+- **キューへの追加が拒否された場合**：遅延キューが満杯か、パブリッシュ処理中にメッセージがブロックされると、EMQX はアクションを失敗としてカウントし、そのメッセージについてはどちらの受信カウンターも増加させません。
+
+リパブリッシュアクションによってキューに追加されたメッセージは、ダッシュボードとライセンスの TPS メトリクスに計上されるため、TPS アラームに影響する場合があります。
 
 #### 配信
 

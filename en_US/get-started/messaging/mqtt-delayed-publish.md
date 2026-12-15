@@ -97,4 +97,4 @@ Basic publishing and subscribing operations using [MQTTX CLI](./publish-and-subs
 
 ## Clear Retained Messages with Delayed Republish
 
-A Republish action can queue a delayed message with the Retain flag set and an empty payload, even when `retainer.stop_publish_clear_msg` is `true`. The retained message stays available until the delayed message is delivered and clears it. EMQX counts the action as successful when the message enters the queue.
+A Republish action can queue a delayed message with the Retain flag set and an empty payload, even when `retainer.stop_publish_clear_msg` is `true`. The retained message stays available until the delay expires and EMQX processes the clear request. Starting with EMQX 6.3.4, EMQX counts the action as successful when the message enters the queue.
