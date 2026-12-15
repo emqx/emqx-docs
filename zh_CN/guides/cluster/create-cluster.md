@@ -356,7 +356,7 @@ cluster {
 
 **配置 ectd**
 
-您需要指定 etcd 服务器的地址，如果存在多个 etcd 服务器的时候，您可以使用 `,` 分隔多个服务器。同时还需要用于指定 EMQX 节点的目录前缀以及 TTL。
+指定 etcd 服务器地址和用于 EMQX 节点发现的键前缀。如果有多个 etcd 服务器，请用逗号分隔地址。
 
 示例代码：
 
@@ -366,7 +366,6 @@ cluster {
     etcd {
         server = "http://127.0.0.1:2379"
         prefix = emqxcl
-        node_ttl = 1m
     }
 }
 ```
@@ -375,20 +374,24 @@ cluster {
 
 - `discovery_strategy` 是节点发现策略，设置为 `etcd`。
 - `cluster.etcd.server` 是服务器地址，多个节点可以用 `,` 分隔。
-- `cluster.etcd.prefix` 是用于 EMQX 服务发现的 etcd 键前缀 。<!--不确定解释是否足够-->
-- `cluster.etcd.node_ttl` 是持续时间，表示与节点相关联的 etcd 键的过期时间，默认值：`1m`。
+- `cluster.etcd.prefix` 是 EMQX 用于节点发现的 etcd 键前缀。同一集群中的所有节点应使用相同的前缀。如果多个 EMQX 集群共用一套 etcd 服务，请为每个集群配置不同的前缀。从 EMQX 6.0.6 开始，使用 etcd v3 的集群只会发现注册在自身配置的前缀下的节点。
 
-在完成配置以后，您可以逐一启动 EMQX 节点，并用 etcdctl 工具观察 etcd 服务器上的变化：
+配置完成后，逐一启动 EMQX 节点。使用 `etcdctl` 列出 `emqxcl/ekkacl/nodes/` 下的 etcd v3 键，其中 `emqxcl` 是本示例中 `cluster.etcd.prefix` 的值。
 
 ```bash
-$ etcdctl ls /emqxcl/emqxcl --recursive
-
-/emqxcl/emqxcl/nodes
-/emqxcl/emqxcl/nodes/emqx@node1.emqx.com
-/emqxcl/emqxcl/nodes/emqx@node2.emqx.com
+etcdctl --endpoints=http://127.0.0.1:2379 get emqxcl/ekkacl/nodes/ --prefix
 ```
 
-以上结果表明所有节点都正常启动并自动加入集群。
+输出中每个键的下一行是对应的值，即 EMQX 节点名称。
+
+```text
+emqxcl/ekkacl/nodes/emqx@node1.emqx.com
+emqx@node1.emqx.com
+emqxcl/ekkacl/nodes/emqx@node2.emqx.com
+emqx@node2.emqx.com
+```
+
+以上结果表明两个节点均已在 etcd 中注册。要确认节点是否已加入 EMQX 集群，请[查询集群状态](#查询集群状态)。
 
 ### 基于 kubernetes 自动集群
 
