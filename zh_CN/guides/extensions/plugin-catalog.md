@@ -34,6 +34,10 @@
 
 该插件为 Rule SQL 提供命名 mapping table，使规则可以用表查找替代较长的 `CASE WHEN` 表达式。
 
+[规则 SQL 自定义函数（UDF）](./plugin-catalog/6.3/emqx-rule-udf.md)
+
+该插件让规则 SQL 可以调用在外部函数服务器上运行的自定义函数。
+
 ## 消息持久化
 
 [离线消息](./plugin-catalog/6.3/emqx-offline-messages.md)

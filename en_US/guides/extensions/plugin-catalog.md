@@ -34,6 +34,10 @@ This plugin forwards local MQTT messages to another MQTT broker, buffering them 
 
 This plugin provides named mapping tables for Rule SQL, allowing rules to replace long `CASE WHEN` expressions with table lookups.
 
+[Rule SQL User-Defined Functions (UDF)](./plugin-catalog/6.3/emqx-rule-udf.md)
+
+This plugin lets Rule SQL call user-defined functions that run on an external function server.
+
 ## Message Persistence
 
 [Offline Messages](./plugin-catalog/6.3/emqx-offline-messages.md)
