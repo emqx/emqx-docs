@@ -28,8 +28,9 @@ If you are running EMQX in a cluster, the settings you made through the Dashboar
 
 :::
 
-The EMQX CoAP Gateway supports the connectionless and connection work mode. In the connectionless mode, messages are sent as a one-off transmission and it is useful for short-lived interactions such as reading sensor data or sending simple commands. In the connection mode, the client will establish a connection with the broker before the data transfer begins:
+The EMQX CoAP Gateway supports the connectionless and connection work mode. In the connectionless mode, messages are sent as a one-off transmission and it is useful for short-lived interactions such as reading sensor data or sending simple commands. In the connection mode, the client will establish a connection with the broker before the data transfer begins.
 
+[Create Connection](#create-connection) returns the session token. In subsequent requests, send the session token and client ID in the `token` and `clientid` query parameters, respectively.
 
 You can choose whether to enable the connection or connectionless mode by selecting **false** or **true** under **Connection Requested**, which is **false** by default.
 
@@ -74,8 +75,6 @@ If you have some customization needs, want to add more listeners, or add authent
 The CoAP gateway only supports UDP and DTLS type listeners, for a complete list of configurable parameters, refer to: [Gateway Configuration - Listeners](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/).
 
 ## Address Changes and Session Resumption in Connection Mode <Badge type="tip" text="6.3.4+" />
-
-[Create Connection](#create-connection) returns the session token. In subsequent requests, send the session token and client ID in the `token` and `clientid` query parameters, respectively.
 
 - **UDP address changes**: When a client's source address changes, the gateway keeps sending messages to the old address. It sends to the new address only after a request from that address passes both the client ID and session token checks. The gateway accepts ACKs, Reset messages, and responses only from the current downlink address.
 - **Client ID binding**: Once a connection is bound to a client ID, the gateway rejects requests for a different ID, even if they carry a valid session token for that ID. To change client IDs, close the connection and reconnect with the new ID.
