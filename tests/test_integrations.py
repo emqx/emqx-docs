@@ -352,6 +352,14 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                 value = {'sidebar': {k: v for k, v in config[lang].items() if v}, 'nav': config['nav'][lang]}
                 for section in ('/develop/authentication/', '/develop/authorization/'):
                     self.assertEqual(value['sidebar'].pop(section), value['sidebar']['/guides/'])
+                security_group = next(item for item in value['sidebar']['/guides/']
+                                      if item.get('path') == 'guides/security-guide')
+                network = next(item for item in security_group['children']
+                               if item.get('path') == 'guides/network/overview')
+                pq = next(item for item in network['children']
+                          if item.get('path') == 'guides/network/post-quantum-cryptography')
+                # The release branch added this entry after the migration snapshot.
+                network['children'].remove(pq)
                 if lang == 'cn':
                     security = next(item for item in value['sidebar']['/guides/']
                                     if item.get('path') == 'guides/security-guide')

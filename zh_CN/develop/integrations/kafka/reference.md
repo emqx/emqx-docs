@@ -12,7 +12,11 @@ Kafka Producer 连接器与 Sink 将规则结果写入 Kafka。Kafka Consumer �
 
 ## 网络要求
 
-从 EMQX 6.3.3 起，`bootstrap_hosts` 支持方括号括起的 IPv6 地址，例如 `[::1]:9092`，也支持在逗号分隔的 Broker 列表中使用此格式。连接器还支持仅解析到 IPv6 的 DNS 名称和 Broker 通告的 IPv6 地址。
+从 EMQX 6.3.3 起，Kafka 连接器支持连接 IPv6 Broker，并允许指定连接使用的 IP 地址族。
+
+`bootstrap_hosts` 支持方括号括起的 IPv6 地址，例如 `[::1]:9092`，也支持在逗号分隔的 Broker 列表中使用此格式。连接器还支持仅解析到 IPv6 的 DNS 名称和 Broker 通告的 IPv6 地址。
+
+通过连接器的 **IP 地址族**（`socket_opts.ip_family`）字段指定地址族。默认值为**自动**（`auto`）。直接填写 IP 地址时，EMQX 使用该地址的地址族。填写主机名时，EMQX 先尝试 IPv4，连接失败后再尝试 IPv6。选择 **IPv4**（`ipv4`）或 **IPv6**（`ipv6`）可限定连接使用的地址族。
 
 EMQX 必须能访问引导主机和 Kafka 元数据通告的每个 Broker 地址。请根据 EMQX 所在网络配置 Kafka 的 `advertised.listeners`。引导主机 TCP 连接成功后，仍需确认各分区领导者的地址可达。TLS 和 SASL 认证分别配置。
 

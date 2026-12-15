@@ -32,7 +32,11 @@ To create the Azure Event Hubs data integration, you need to create a Connector 
 3. On the **Create Connector** page, select **Azure Event Hubs** as the Connector type then click **Next**.
 4. Enter the name and description of the Connector. The name should be a combination of uppercase and lowercase letters and numbers, for example, `my-azure-event-hubs`.
 5. Configure the connection details.
-   - **Bootstrap Host**: Enter the hostname of your namespace. The default port is `9093`. Set other fields as per your actual setup.
+   - **Bootstrap Host**: Enter the hostname of your namespace. The default port is `9093`. Starting in EMQX 6.3.3, the Connector supports IPv6-only broker hostnames and brokers that advertise IPv6 addresses. If you supply an IPv6 literal in `bootstrap_hosts`, enclose it in brackets, for example `[2001:db8::5]:9093`.
+   - **IP Family** (`socket_opts.ip_family`): Available starting in EMQX 6.3.3.
+     - **Auto** (`auto`, default): For an IP address, use its address family. For a hostname, try IPv4 first and fall back to IPv6 if the IPv4 connection fails.
+     - **IPv4** (`ipv4`): Connect over IPv4 only.
+     - **IPv6** (`ipv6`): Connect over IPv6 only.
    - **Connection String**: Enter the connection string for your namespace, which can be found in the "Connection string - primary key" of the namespace's Shared access policies. For more details, see [Get an Event Hubs connection string](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-get-connection-string).
    - **Enable TLS**: TLS is enabled by default when connecting to Azure Event Hub. For detailed TLS connection options, see [TLS for External Resource Access](../../../guides/network/overview.md#tls-for-external-resource-access).
    - **Request Timeout**: Specify how long EMQX waits for a reply from Azure Event Hubs for a pending request. The default is `30` seconds. When the timeout is exceeded, EMQX considers the connection stale and re-establishes it. If this value is too small, Azure Event Hubs may accept a produce request but delay its acknowledgment. EMQX may then resend the accepted batch after reconnecting, resulting in duplicate messages and excessive downstream data volume.
@@ -108,8 +112,6 @@ Now, Azure Event Hubs should be listed in the connector list (**Integration** ->
 ## Advanced Configuration
 
 ### Connector Configuration
-
-Starting in EMQX 6.3.3, the Connector supports IPv6-only broker hostnames and brokers that advertise IPv6 addresses. If you supply an IPv6 literal in `bootstrap_hosts`, enclose it in brackets, for example `[2001:db8::5]:9092`.
 
 | Fields                            | Descriptions                                                 | Recommended Values |
 | --------------------------------- | ------------------------------------------------------------ | ------------------ |

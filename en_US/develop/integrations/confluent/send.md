@@ -34,8 +34,6 @@ Replace angle-bracketed values with your cluster details. The key-store command 
 
 ## Create a Connector
 
-Starting in EMQX 6.3.3, the Connector supports IPv6-only broker hostnames and brokers that advertise IPv6 addresses. If you supply an IPv6 literal in `bootstrap_hosts`, enclose it in brackets, for example `[2001:db8::5]:9092`.
-
 1. Go to the EMQX Dashboard and click **Integration** -> **Connectors**.
 
 2. Click **Create** in the top right corner of the page, select **Confluent Producer** on the connector selection page, and click **Next**.
@@ -43,7 +41,11 @@ Starting in EMQX 6.3.3, the Connector supports IPv6-only broker hostnames and br
 3. Enter a name and description, such as `my-confluent`. The name is used to associate the Confluent Sink with the connector and must be unique within the cluster.
 
 4. Configure the parameters required to connect to Confluent Cloud:
-   - **Bootstrap Hosts**: Enter the endpoint information from the **Endpoints** section on the Confluent Cloud cluster settings page.
+   - **Bootstrap Hosts**: Enter the endpoint information from the **Endpoints** section on the Confluent Cloud cluster settings page. Starting in EMQX 6.3.3, the Connector supports IPv6-only broker hostnames and brokers that advertise IPv6 addresses. If you supply an IPv6 literal in `bootstrap_hosts`, enclose it in brackets, for example `[2001:db8::5]:9092`.
+   - **IP Family** (`socket_opts.ip_family`): Available starting in EMQX 6.3.3.
+     - **Auto** (`auto`, default): For an IP address, use its address family. For a hostname, try IPv4 first and fall back to IPv6 if the IPv4 connection fails.
+     - **IPv4** (`ipv4`): Connect over IPv4 only.
+     - **IPv6** (`ipv6`): Connect over IPv6 only.
 
    - **Authentication**: Select the authentication method required by your Confluent Cloud cluster:
      - **Basic auth**: Enter the **Username** and **Password**, which correspond to the API Key and API Secret created in Confluent Cloud.

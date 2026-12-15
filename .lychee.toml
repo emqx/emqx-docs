@@ -90,14 +90,8 @@ include_fragments = false
 # User agent to use for requests (some sites block default/bot user agents)
 user_agent = "Mozilla/5.0 (compatible; lychee-link-checker; +https://github.com/lycheeverse/lychee)"
 
-# Cache results to speed up subsequent runs
-cache = true
-
-# Recheck transient server errors instead of retaining them in the cache
-cache_exclude_status = "500.."
-
-# Maximum cache age
-max_cache_age = "7d"
+# Check links on every run without reusing cached results.
+cache = false
 
 # Don't require HTTPS (some legitimate sites still use HTTP)
 require_https = false

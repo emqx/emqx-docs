@@ -14,7 +14,11 @@ Use [Send MQTT messages to Kafka](send.md) or [Receive Kafka messages in MQTT](r
 
 ## Network Requirements
 
-Starting in EMQX 6.3.3, `bootstrap_hosts` accepts bracketed IPv6 addresses such as `[::1]:9092`, including in comma-separated broker lists. IPv6-only DNS names and IPv6 addresses advertised by brokers are also supported.
+Starting in EMQX 6.3.3, Kafka connectors support IPv6 broker connections and let you select an IP address family.
+
+`bootstrap_hosts` accepts bracketed IPv6 addresses such as `[::1]:9092`, including in comma-separated broker lists. IPv6-only DNS names and IPv6 addresses advertised by brokers are also supported.
+
+Use the connector’s **IP Family** (`socket_opts.ip_family`) setting to select the address family. The default is **Auto** (`auto`). For an IP address, EMQX uses that address family. For a hostname, EMQX tries IPv4 first and falls back to IPv6 if the IPv4 connection fails. Select **IPv4** (`ipv4`) or **IPv6** (`ipv6`) to restrict connections to that address family.
 
 EMQX must reach bootstrap hosts and every broker address advertised in Kafka metadata. Configure Kafka `advertised.listeners` for the network where EMQX runs. A successful bootstrap TCP connection does not validate every partition leader's address. Configure TLS independently from SASL authentication.
 

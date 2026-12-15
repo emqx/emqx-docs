@@ -34,14 +34,16 @@ confluent kafka topic create testtopic-in
 
 ## 创建连接器
 
-从 EMQX 6.3.3 起，连接器支持仅能解析为 IPv6 地址的 Broker 主机名，以及通告 IPv6 地址的 Broker。若直接在 `bootstrap_hosts` 中填写 IPv6 地址，请使用方括号，例如 `[2001:db8::5]:9092`。
-
 1. 在 Dashboard 中进入**集成** → **连接器**，点击**创建**。
 2. 选择 **Confluent 生产者**，点击**下一步**。
 3. 输入连接器名称（例如 `my-confluent`）和描述。名称用于关联 Sink，且在 EMQX 集群内须唯一。
 4. 配置连接参数。
 
-   - **主机列表**：填写 Confluent Cloud 集群设置页 **Endpoints** 中的端点。
+   - **主机列表**：填写 Confluent Cloud 集群设置页 **Endpoints** 中的端点。从 EMQX 6.3.3 起，连接器支持仅能解析为 IPv6 地址的 Broker 主机名，以及通告 IPv6 地址的 Broker。若直接在 `bootstrap_hosts` 中填写 IPv6 地址，请使用方括号，例如 `[2001:db8::5]:9092`。
+   - **IP 地址族**（`socket_opts.ip_family`）：从 EMQX 6.3.3 起可选。
+     - **自动**（`auto`，默认）：直接填写 IP 地址时使用该地址的地址族。填写主机名时先尝试 IPv4，连接失败后再尝试 IPv6。
+     - **IPv4**（`ipv4`）：仅使用 IPv4。
+     - **IPv6**（`ipv6`）：仅使用 IPv6。
    - **认证**：使用 **基础认证** 时，将 Confluent Cloud 的 API Key 和 API Secret 分别填入**用户名**和**密码**。使用 **OAuth** 时，根据集群的 OAuth 或 OIDC 配置填写 Token 端点、客户端 ID 和客户端密钥等参数。参阅 Kafka 的[认证方式](../kafka/reference.md#认证方式)。
    - **请求超时**：EMQX 等待 Confluent 返回待处理请求响应的最长时间，默认为 `30` 秒。超时后，EMQX 会重新建立连接。如果 Confluent 已接收批次但尚未返回确认，重新连接后可能重发批次，导致重复消息并增加下游数据量。
    - 连接 Confluent Cloud 时，保持 TLS 和服务器证书验证开启。

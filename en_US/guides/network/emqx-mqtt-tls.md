@@ -286,3 +286,5 @@ mqttx sub -t 't/1' -h localhost -p 8883 \
   --key certs/client-0001.key \
   --insecure
 ```
+
+If your MQTT data requires long-term confidentiality, see [Enable Post-Quantum Cryptography for MQTT](./post-quantum-cryptography.md) for hybrid TLS 1.3 key exchange, ML-DSA certificate authentication, and handshake verification.

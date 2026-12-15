@@ -162,6 +162,7 @@
     - guides/network/emqx-mqtt-tls
     - guides/network/mqtt-client-tls
     - guides/network/tls-certificate
+    - guides/network/post-quantum-cryptography
     - guides/network/crl
     - guides/network/ocsp
     - title_en: GMSSL

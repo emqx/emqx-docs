@@ -333,6 +333,6 @@ Tarballs for each EMQX release:
 
 | EMQX Version | Plugin Version | Package |
 |---|---|---|
-| 6.1.6 | 0.4.3 | [emqx_bcast-0.4.3.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.1.6/emqx_bcast-0.4.3.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.1.6/emqx_bcast-0.4.3.sha256)) |
+| 6.1.6 | 0.4.5 | [emqx_bcast-0.4.5.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.1.6/emqx_bcast-0.4.5.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.1.6/emqx_bcast-0.4.5.sha256)) |
 
 <!-- PLUGIN-DOWNLOADS:END -->

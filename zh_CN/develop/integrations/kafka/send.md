@@ -58,7 +58,7 @@ docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafk
 
    | 字段 | 测试值 |
    | --- | --- |
-   | **主机列表** | `kafka:9092` |
+   | **主机列表** | `kafka:9092`。[网络要求](reference.md#网络要求)介绍了 IPv6 地址格式及 IP 地址族设置。 |
    | **认证** | **无** |
    | **启用 TLS** | 关闭 |
 

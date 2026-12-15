@@ -23,16 +23,24 @@ For an existing Kafka cluster, use its reachable bootstrap and advertised broker
 
 ## Prepare the Kafka Topic and Connector
 
-Run on your computer:
+1. Create and inspect the Kafka topic on your computer.
 
-```bash
-docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic testtopic-out --partitions 1 --replication-factor 1
-docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic testtopic-out
-```
+   ```bash
+   docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic testtopic-out --partitions 1 --replication-factor 1
+   docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic testtopic-out
+   ```
 
-Confirm the topic has one partition and a leader.
+   Confirm the topic has one partition and a leader.
 
-Open **Integration -> Connectors -> Create**, select **Kafka Consumer**, and select **Next**. If the Connector list is empty, select the **Kafka Consumer** card directly. Set **Connector Name** to `my-kafka-consumer`, **Bootstrap Hosts** to `kafka:9092`, **Authentication** to `None`, and **Enable TLS** to off for this lab. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List** and confirm the Connector is connected.
+2. Open **Integration -> Connectors -> Create**, select **Kafka Consumer**, and select **Next**. If the Connector list is empty, select the **Kafka Consumer** card directly.
+3. Configure the Connector.
+
+   - **Connector Name**: `my-kafka-consumer`
+   - **Bootstrap Hosts**: `kafka:9092`. See [Network Requirements](reference.md#network-requirements) for IPv6 address formatting and the **IP Family** setting.
+   - **Authentication**: Select **None**.
+   - **Enable TLS**: Turn it off for this lab.
+
+4. Select **Test Connectivity**. If the test succeeds, select **Create**. In the **Created Successfully** dialog, select **Back to Connector List** and confirm the Connector is connected.
 
 The Consumer and Producer are separate Connector types. For another deployment, use the appropriate [authentication parameters](reference.md#authentication-method).
 

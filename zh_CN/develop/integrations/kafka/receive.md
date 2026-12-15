@@ -21,16 +21,24 @@ description: "通过 Kafka Source 消费记录，将消息值重新发布给 MQT
 
 ## 准备 Kafka 主题和连接器
 
-在本机创建并检查接收主题。
+1. 在本机创建并检查 Kafka 主题。
 
-```bash
-docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic testtopic-out --partitions 1 --replication-factor 1
-docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic testtopic-out
-```
+   ```bash
+   docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic testtopic-out --partitions 1 --replication-factor 1
+   docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic testtopic-out
+   ```
 
-确认主题包含一个分区，并已选出分区领导者。
+   确认主题包含一个分区，并已选出分区领导者。
 
-进入**集成** → **连接器** → **创建**，选择 **Kafka Consumer** 并点击**下一步**。列表为空时，直接选择 **Kafka Consumer** 卡片。将**连接器名称**设为 `my-kafka-consumer`，**主机列表**设为 `kafka:9092`，**认证**设为 **无**，关闭**启用 TLS**。点击**测试连接**。通过后点击**创建**，返回连接器列表并确认连接器已连接。
+2. 进入**集成** → **连接器** → **创建**，选择 **Kafka Consumer** 并点击**下一步**。列表为空时，直接选择 **Kafka Consumer** 卡片。
+3. 配置连接器。
+
+   - **连接器名称**：`my-kafka-consumer`
+   - **主机列表**：`kafka:9092`。有关 IPv6 地址格式和 IP 地址族设置，请参见[网络要求](reference.md#网络要求)。
+   - **认证**：选择**无**。
+   - **启用 TLS**：本示例中关闭。
+
+4. 点击**测试连接**。测试通过后点击**创建**，返回连接器列表并确认连接器已连接。
 
 Kafka Consumer 和 Kafka Producer 使用不同类型的连接器。其他部署的配置见[认证方式](reference.md#authentication-method)。
 

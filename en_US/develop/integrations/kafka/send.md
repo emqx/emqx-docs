@@ -58,7 +58,7 @@ Confirm the topic has one partition and a leader. If the first command cannot re
 
    | Field | Value for this lab |
    | --- | --- |
-   | Bootstrap Hosts | `kafka:9092` |
+   | Bootstrap Hosts | `kafka:9092`. See [Network Requirements](reference.md#network-requirements) for IPv6 address formatting and the **IP Family** setting. |
    | Authentication | `None` |
    | Enable TLS | Off |
 
