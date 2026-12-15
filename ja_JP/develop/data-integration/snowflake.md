@@ -191,7 +191,7 @@ macOSでSnowflake ODBCドライバーをインストール・設定するには�
 | ステージ（集約モード） | `emqx`                                             | データ取り込み前にファイルを保持するSnowflakeステージ。       |
 | パイプ（集約モード）   | `emqx`                                             | ステージからテーブルへデータをロードするパイプ。             |
 | パイプ（ストリーミング）| `emqxstreaming`                                    | Snowpipe Streaming API用に`DATA_SOURCE(TYPE => 'STREAMING')`で作成したパイプ。 |
-| プライベートキー       | `file://<path to snowflake_rsa_key.private.pem>`  | API認証のJWT署名に使用するRSAプライベートキー。              |
+| プライベートキー       | PEM形式の秘密鍵の内容全体、または `file://<path to snowflake_rsa_key.private.pem>` | API認証のJWT署名に使用するRSAプライベートキー。EMQX 6.3.4以降、ネームスペース内でストリーミングコネクターまたは集約モードのSinkを設定する場合は、PEM形式の秘密鍵の内容全体を入力してください。 |
 
 #### RSAキーペアの生成（集約モードは任意）
 
@@ -436,7 +436,7 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
    - **Pipe User**：ターゲットPipeを操作できる権限を持つSnowflakeユーザー名（例：`snowpipeuser`）。少なくとも`OPERATE`および`MONITOR`権限が必要です。
 
-   - **Private Key Path**：EMQXがJWT署名に使うRSAプライベートキー。PEM形式の秘密鍵全文を文字列として貼り付けるか、`file://`で始まるファイルパスを指定します。例：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`
+   - **Private Key Path**：EMQXがSnowflake API認証用のJWTに署名するためのRSAプライベートキー。EMQX 6.3.4以降、ネームスペース内でコネクターを設定する場合は、PEM形式の秘密鍵の内容全体を貼り付けてください。グローバル設定では、`file:///etc/emqx/certs/snowflake_rsa_key.private.pem` のような `file://` 参照も使用できます。
 
    - **Private Key Password**：プライベートキーが暗号化されている場合の復号パスワード。OpenSSLの`-nocrypt`オプションで生成した場合は空欄にします。
 
@@ -526,11 +526,11 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
    - **Pipe User**：`snowpipeuser`を入力。パイプ管理権限を持つSnowflakeユーザーです。
 
-   - **Private Key**：パイプユーザーがSnowflakeパイプに安全にアクセスするためのRSAプライベートキー。以下いずれかの形式で指定可能です。
+   - **Private Key**：パイプユーザーがSnowflakeパイプに安全にアクセスするためのRSAプライベートキー。
 
-     - **プレーンテキスト**：PEM形式の秘密鍵全文を文字列として直接貼り付け。
+     - **プレーンテキスト**：PEM形式の秘密鍵の内容全体を文字列として直接貼り付けます。EMQX 6.3.4以降、ネームスペース内でSinkを設定する場合は、この形式を使用してください。
 
-     - **ファイルパス**：`file://`で始まる秘密鍵ファイルのパスを指定。クラスタ内全ノードで同一パスかつEMQXアプリケーションユーザーがアクセス可能である必要があります。例：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`
+     - **ファイルパス**：グローバル設定でSinkを設定する場合は、`file:///etc/emqx/certs/snowflake_rsa_key.private.pem` のように、`file://` を付けた秘密鍵ファイルのパスを指定します。クラスター内の全ノードで同じパスを使用し、EMQXアプリケーションユーザーに読み取り権限を付与してください。詳細は[ファイルからシークレットを読み込む](../../guides/configuration/secret-from-file.md)を参照してください。
 
    - **Private Key Password**：秘密鍵が暗号化されている場合の復号パスワード。OpenSSLの`-nocrypt`オプションで生成した場合は空欄にします。
 
