@@ -66,7 +66,7 @@
 
 - 本番利用前にデフォルトのダッシュボードパスワードを変更し、管理者アクセス権を確認してください。[System](../dashboard/system.md)を参照してください。
 - ダッシュボードは信頼できるネットワーク内に限定し、管理者アクセスにはHTTPSを推奨します。可能な場合はダッシュボードリスナーをlocalhost、プライベートインターフェース、または保護された管理ネットワークにバインドしてください。[Dashboard Configuration](../configuration/dashboard.md)を参照してください。
-- **Management** -> **Cluster Settings** -> **Rule Engine Security**でSSRF保護を有効にし、コネクター設定のテスト、作成、更新時にHTTPおよびMQTTコネクターのターゲットを検証してください。EMQX 6.0.4以降、このポリシーは他のコネクタータイプやランタイム接続には適用されません。委任管理者がルールエンジンリソースを作成・変更できる場合や完全なアウトバウンドネットワーク境界が必要な場合はホストレベルのイグレス制御を追加してください。[Rule Engine Security](../dashboard/cluster_settings.md#rule-engine-security)および[Mitigate SSRF with Rule Engine Policy and Firewall Rules](../cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules)を参照してください。
+- [SSRFポリシーの設定手順](../cluster/security.md#ルールエンジンポリシーとファイアウォールルールによるssrfの緩和)に従って SSRF 保護を有効にし、コネクター設定のテスト、作成、更新時にHTTPおよびMQTTコネクターのターゲットを検証してください。EMQX 6.3.0以降、このポリシーは他のコネクタータイプやランタイム接続には適用されません。委任管理者がルールエンジンリソースを作成・変更できる場合や完全なアウトバウンドネットワーク境界が必要な場合はホストレベルのイグレス制御を追加してください。現在のポリシーは[ルールエンジンセキュリティ](../dashboard/cluster_settings.md#ルールエンジンセキュリティ)ページで確認できます。
 - 管理APIを公開する場合は、ダッシュボード資格情報の代わりにAPIキーを使用し、必要最小限のロールを付与し、有効期限を設定してください。[REST API](../api.md)および[System](../dashboard/system.md#api-key)を参照してください。
 - `POST /api/v5/publish`および`POST /api/v5/publish/bulk`へのアクセスは信頼できるサービスのみに制限してください。これらのAPIは管理APIのロールとスコープを使用し、MQTTクライアントの認可ルールは評価しません。認可されたREST呼び出し元はブローカー内の任意のトピックにパブリッシュ可能であり、`publish`スコープはトピック名を制限しません。トピックレベルの制限が必要な場合は認可ルールを適用するMQTTクライアントを使用してください。[REST API](../api.md)を参照してください。
 - EMQX Enterpriseを使用している場合、管理ユーザー向けに[シングルサインオン（SSO）](../dashboard/sso.md)を検討し、可能な場合はIDプロバイダーでMFAを強制してください。

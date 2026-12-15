@@ -123,9 +123,9 @@ authorization.include_mountpoint = true
 
 启用 `mqtt.namespace_as_mountpoint` 后，如果监听器未配置 `mountpoint`，且 EMQX 能识别客户端的命名空间，EMQX 会在客户端连接时生成 `{namespace}/` 前缀。从 6.3.4 开始，EMQX 还会校验该前缀。如果前缀不是有效的 MQTT 主题名，例如包含 `+` 或 `#`，EMQX 会拒绝连接。主题层级分隔符 `/` 仍可使用。
 
-::: warning 6.2 早期版本的主题隔离风险
+::: warning 6.3 系列中 6.3.4 之前版本的主题隔离风险
 
-在 6.2 系列的早期版本中，EMQX 直接使用命名空间作为前缀，不执行此项校验。如果命名空间取自客户端提供的值（如用户名或客户端 ID），前缀中的通配符可能导致订阅匹配其他命名空间下的主题。
+在 6.3 系列中，6.3.4 之前的版本直接使用命名空间作为前缀，不执行此项校验。如果命名空间取自客户端提供的值（如用户名或客户端 ID），前缀中的通配符可能导致订阅匹配其他命名空间下的主题。
 
 如需限制客户端可使用的命名空间，请设置 `multi_tenancy.allow_only_managed_namespaces = true`，或在认证时对用于确定命名空间的字段值强制执行严格的格式校验。启用 `multi_tenancy.allow_only_managed_namespaces` 后，只有当客户端所属的命名空间已由管理员创建时，EMQX 才接受连接。配置步骤参见[显式创建命名空间](./create-namespace.md#显式创建命名空间)。
 
