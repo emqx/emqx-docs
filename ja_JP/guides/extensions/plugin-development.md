@@ -11,7 +11,7 @@ EMQX公式プラグインは通常、EMQXモノレポ内で開発されます。
 - EMQXの[フック](./hooks.md)の知識
 - `make`を含む動作するビルド環境（例：`build_essential`）
 - [rebar3](https://www.rebar3.org/)
-- 対象とするEMQXリリースと同じメジャーバージョンのErlang/OTP。詳細はDockerの`org.opencontainers.image.otp.version`属性や`.tool-versions`ファイル（例：<https://github.com/emqx/emqx/blob/e5.9.0-beta.4/.tool-versions>）を参照してください。Erlang/OTPのバージョン管理には[ASDF](https://asdf-vm.com/)の利用を推奨します。あるいは、[こちらのコマンド](https://github.com/emqx/emqx-builder/blob/main/show-latest-images.sh)でemqx-builderイメージを取得できます。
+- 対象とするEMQXリリースと同じメジャーバージョンのErlang/OTP。詳細はDockerの`org.opencontainers.image.otp.version`属性や、使用バージョンの`.tool-versions`ファイル（例：[`.tool-versions`](https://github.com/emqx/emqx/blob/e5.9.0-beta.4/.tool-versions)）を参照してください。Erlang/OTPのバージョン管理には[ASDF](https://asdf-vm.com/)の利用を推奨します。あるいは、[こちらのコマンド](https://github.com/emqx/emqx-builder/blob/main/show-latest-images.sh)でemqx-builderイメージを取得できます。
 
 ## スタンドアロンプラグイン開発
 
@@ -434,7 +434,7 @@ tarballにはコンパイル済みアプリケーション（`rebar.config`の`r
 
 ### 混在プラグインバージョン対応の設計
 
-EMQX 6.2.4以降、`node.pinned_plugins`を使ってノードのデプロイ前にプラグインを事前配置・設定できます。各ノードはピン留めプラグインを独立管理するため、同じプラグインの異なるバージョンをノードごとに実行してもバージョン不一致警告は発生しません。
+EMQX 6.3.3以降、`node.pinned_plugins`を使ってノードのデプロイ前にプラグインを事前配置・設定できます。各ノードはピン留めプラグインを独立管理するため、同じプラグインの異なるバージョンをノードごとに実行してもバージョン不一致警告は発生しません。
 
 混在バージョンをサポートする場合、以下の点で互換性を保つ必要があります。
 

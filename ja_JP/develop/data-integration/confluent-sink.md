@@ -6,7 +6,7 @@
 
 本ページでは主にConfluent統合の機能と利点を紹介し、Confluent Cloudの設定方法およびEMQXでのConfluent Producer Sinkの作成方法を案内します。
 
-## 動作概要
+## 動作の仕組み
 
 Confluentデータ統合はEMQXの即利用可能な機能であり、MQTTベースのIoTデータとConfluentの強力なデータ処理機能を橋渡しします。組み込みの[ルールエンジン](./rules.md)コンポーネントを利用することで、両プラットフォーム間のデータフローと処理を簡素化し、複雑なコーディングを不要にします。
 
@@ -20,7 +20,7 @@ Confluentへのデータの入出力は、Confluent Sink（Confluentへメッセ
 2. **メッセージデータの処理**：これらのMQTTメッセージは、組み込みのルールエンジンとメッセージサーバーの連携により、トピックマッチングルールに基づいて処理されます。メッセージが到着しルールエンジンを通過すると、事前定義された処理ルールが評価されます。ペイロード変換を指定するルールがあれば、データ形式変換、特定情報のフィルタリング、追加コンテキストによるペイロードの拡充などの変換が適用されます。
 3. **Confluentへのブリッジング**：ルールエンジンで定義されたルールがトリガーとなり、メッセージをConfluentに転送するアクションが実行されます。Confluent Sink機能を使い、MQTTトピックはConfluentの事前定義されたKafkaトピックにマッピングされ、処理済みのメッセージとデータがこれらのトピックに書き込まれます。
 
-車両データがConfluentに入力されると、以下のように柔軟にデータを活用できます。
+車両データがConfluentに入力されると、以下のように柔軟にアクセス・活用できます。
 
 - サービスはConfluentと直接統合し、特定トピックからリアルタイムデータストリームを消費してカスタマイズされたビジネス処理を行えます。
 - Kafka Streamsを利用したストリーム処理や、車両状態のメモリ内集約・相関によるリアルタイム監視が可能です。
@@ -28,7 +28,7 @@ Confluentへのデータの入出力は、Confluent Sink（Confluentへメッセ
 
 ## 機能と利点
 
-Confluentとのデータ統合は以下の機能と利点をビジネスにもたらします。
+Confluentとのデータ統合は、以下の機能と利点をビジネスにもたらします。
 
 - **大規模メッセージ伝送の信頼性**：EMQXとConfluent Cloudは共に高信頼なクラスター機構を採用し、安定かつ信頼性の高いメッセージ伝送チャネルを構築します。大規模IoTデバイスからのメッセージのロスをゼロにし、ノード追加による水平スケールや動的リソース調整で急増する大量メッセージにも対応し、メッセージ伝送の可用性を確保します。
 - **強力なデータ処理能力**：EMQXのローカルルールエンジンとConfluent Cloudは、それぞれデバイスからアプリケーションまでの異なる段階で信頼性の高いストリーミングデータ処理機能を提供します。リアルタイムのデータフィルタリング、形式変換、集約分析などシナリオに応じた処理が可能で、より複雑なIoTメッセージ処理ワークフローを実現し、データ分析アプリケーションのニーズに応えます。
@@ -79,7 +79,7 @@ Confluent Cloud CLIを使ってクラスターを管理できます。以下は�
 curl -sL --http1.1 https://cnfl.io/cli | sh -s -- -b /usr/local/bin
 ```
 
-既にインストール済みの場合は、以下のコマンドでアップデート可能です。
+すでにインストール済みの場合は、以下のコマンドで更新できます。
 
 ```bash
 confluent update
@@ -119,7 +119,7 @@ Key: <API_KEY>
 Secret: <API_SECRET>
 ```
 
-APIキーとシークレットを持っていない場合は、以下のコマンドで作成できます。
+APIキーとシークレットがない場合は、以下のコマンドで作成できます。
 
 ```bash
 $ confluent api-key create --resource <kafka_cluster_id>
@@ -152,7 +152,7 @@ confluent kafka topic create testtopic-in
 confluent kafka topic list
 ```
 
-##### トピックへのメッセージ送信（Producer）
+##### トピックへのメッセージ送信（プロデュース）
 
 以下のコマンドでプロデューサーを作成できます。起動後、メッセージを入力してEnterを押すと、該当トピックにメッセージが送信されます。
 
@@ -160,7 +160,7 @@ confluent kafka topic list
 confluent kafka topic produce testtopic-in
 ```
 
-##### トピックからのメッセージ受信（Consumer）
+##### トピックからのメッセージ受信（コンシューム）
 
 以下のコマンドでコンシューマーを作成できます。該当トピック内のすべてのメッセージが出力されます。
 
@@ -172,14 +172,19 @@ confluent kafka topic consume -b testtopic-in
 
 Confluent Sinkアクションを追加する前に、EMQXとConfluent Cloud間の接続を確立するためにConfluentプロデューサーコネクターを作成する必要があります。
 
-1. EMQXダッシュボードで**Integration** -> **Connectors**をクリックします。
+1. EMQXダッシュボードで **Integration** -> **Connectors** をクリックします。
 
-2. ページ右上の**Create**をクリックし、コネクター選択ページで**Confluent Producer**を選択して**Next**をクリックします。
+2. ページ右上の **Create** をクリックし、コネクター選択ページで **Confluent Producer** を選択して **Next** をクリックします。
 
 3. `my-confluent`などの名前と説明を入力します。名前はConfluent Sinkとコネクターを関連付けるために使用され、クラスター内で一意である必要があります。
 
 4. Confluent Cloudへの接続に必要なパラメータを設定します。
-   - **Bootstrap Hosts**：Confluent Cloudクラスター設定ページの**Endpoints**セクションにあるエンドポイント情報を入力します。
+   - **Bootstrap Hosts**：Confluent Cloudクラスター設定ページの**Endpoints**セクションからエンドポイント情報を入力します。EMQX 6.3.3以降は、IPv6アドレスを括弧で囲んで指定可能です（例：`[::1]:9092`）。
+   - **IP Family**：EMQXがConfluentブローカーに接続する際のIPアドレスファミリーを選択します（EMQX 6.3.3以降）。
+     - **Auto** (`auto`)：デフォルト。IPアドレスの場合はそのファミリーを使用し、ホスト名の場合はIPv4を優先し、失敗時にIPv6を試行します。
+     - **IPv4** (`ipv4`)：IPv4のみで接続。
+     - **IPv6** (`ipv6`)：IPv6のみで接続。
+
    
    - **Authentication**：Confluent Cloudクラスターで必要な認証方式を選択します。
      - **Basic auth**：Confluent Cloudで作成したAPI KeyとAPI Secretに対応する**Username**と**Password**を入力します。
@@ -190,8 +195,6 @@ Confluent Sinkアクションを追加する前に、EMQXとConfluent Cloud間�
 
    - **Request Timeout**：EMQXがConfluentからの応答を待つ最大時間（秒）を指定します。デフォルトは`30`秒です。タイムアウトを超えるとEMQXは接続が切れたとみなし再接続を試みます。この値が小さすぎると、Confluentはプロデュース要求を受け付けても応答を遅延させる場合があり、EMQXは再接続後に同じバッチを再送するため、重複メッセージや下流の過剰なデータ量を招く恐れがあります。
    - その他のオプションはデフォルトのままか、ビジネスニーズに応じて設定してください。
-   
-5. **Create**ボタンをクリックしてコネクターの作成を完了します。
 
 作成後、コネクターは自動的にConfluent Cloudに接続します。次に、このコネクターを基にルールを作成し、コネクターで設定したConfluentクラスターへデータを転送します。
 
@@ -199,9 +202,9 @@ Confluent Sinkアクションを追加する前に、EMQXとConfluent Cloud間�
 
 このセクションでは、MQTTトピック`t/#`のメッセージを処理し、処理結果を設定済みのConfluent Sinkを使ってConfluentの`testtopic-in`トピックに送信するルールの作成方法を示します。
 
-1. EMQXダッシュボードに入り、**Integration** -> **Rules**をクリックします。
+1. EMQXダッシュボードに入り、**Integration** -> **Rules** をクリックします。
 
-2. 右上の**Create**をクリックします。
+2. 右上の **Create** をクリックします。
 
 3. ルールIDとして`my_rule`などを入力します。
 
@@ -239,7 +242,7 @@ Confluent Sinkアクションを追加する前に、EMQXとConfluent Cloud間�
 
 11. **Create**ボタンをクリックしてSinkの作成を完了します。作成後、ページは**Create Rule**に戻り、新規Sinkがルールアクションに追加されます。
 
-12. **Create**ボタンをクリックしてルール全体の作成を完了します。
+12. **Create** ボタンをクリックしてルール作成を完了します。
 
 これでルールが正常に作成され、**Integration** -> **Rules**ページで新規ルールを確認でき、**Actions(Sink)**タブで新規Confluent Producer Sinkも確認できます。
 
@@ -257,7 +260,7 @@ Confluent Producerルールが期待通りに動作するかテストするた�
 
 2. **Actions(Sink)**ページでSinkの名前をクリックし統計情報を表示します。Sinkの稼働状況を確認し、新規の受信メッセージ数と送信メッセージ数が1件ずつ増えていることを確認します。
 
-3. 以下のConfluentコマンドで`testtopic-in`トピックにメッセージが書き込まれているか確認します。
+3. 以下のConfluentコマンドで、メッセージが`testtopic-in`トピックに書き込まれているか確認します。
 
    ```bash
    confluent kafka topic consume -b testtopic-in

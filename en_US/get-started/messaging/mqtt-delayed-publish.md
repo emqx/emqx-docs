@@ -35,7 +35,7 @@ Delayed publish does not work for clients connected through a listener with a [m
 
 <img src="./assets/configure-delayed-publish-dashboard.png" alt="configure-delayed-publish-dashboard" style="zoom:45%;" />
 
-## Try Delayed Publish with MQTTX Desktop
+## Publish Delayed Messages with MQTTX Desktop
 
 :::tip Prerequisite
 
@@ -75,7 +75,7 @@ Basic publishing and subscribing operations using [MQTTX Desktop](./publish-and-
 
    <img src="./assets/receive-delayed-message.png" alt="receive-delayed-message" style="zoom:35%;" />
 
-## Try Delayed Publish with MQTTX CLI
+## Publish Delayed Messages with MQTTX CLI
 
 ::: tip Prerequisite
 
@@ -94,3 +94,7 @@ Basic publishing and subscribing operations using [MQTTX CLI](./publish-and-subs
    ```bash
    mqttx pub -t "\$delayed/5/t/1" -m "Hello Delayed msg"
    ```
+
+## Clear Retained Messages with Delayed Republish
+
+A Republish action can queue a delayed message with the Retain flag set and an empty payload, even when `retainer.stop_publish_clear_msg` is `true`. The retained message stays available until the delayed message is delivered and clears it. EMQX counts the action as successful when the message enters the queue.

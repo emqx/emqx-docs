@@ -95,7 +95,12 @@ Kafka Sinkアクションを追加する前に、EMQXとKafka間の接続を確�
 3. 名前と説明を入力します。例：`my-kafka`。名前はKafka Sinkとコネクターを関連付けるために使用され、クラスター内で一意である必要があります。
 
 4. Kafka接続に必要なパラメータを設定します。
-   - **Bootstrap Hosts**: `127.0.0.1:9092`を入力します。デモではEMQXとKafkaをローカルで実行している前提です。リモート環境の場合は適宜設定を調整してください。
+   - **Bootstrap Hosts**：`127.0.0.1:9092`を入力します。この例ではEMQXとKafkaが同一マシン上で動作していることを想定しています。異なるマシンの場合は実際のKafkaブローカーアドレスを入力してください。EMQX 6.3.3以降はIPv6アドレスを角括弧で囲んで指定可能です（例：`[::1]:9092`）。
+   - **IP Family**：EMQX 6.3.3以降、Kafkaブローカーへの接続に使用するIPアドレスファミリーを選択します。
+     - **Auto** (`auto`)：デフォルト。IPアドレスの場合はそのファミリーを使用。ホスト名の場合はIPv4を優先し、失敗時にIPv6を試行。
+     - **IPv4** (`ipv4`)：IPv4のみで接続。
+     - **IPv6** (`ipv6`)：IPv6のみで接続。
+
 
    - **Authentication**: Kafkaクラスターの認証方式を選択します。以下の方式をサポートしています。
 
@@ -161,7 +166,7 @@ EMQXでKafkaコネクターを作成する際、Kafkaクラスターのセキュ
 
   詳細はConfluent Cloudの[公式ドキュメント](https://docs.confluent.io/cloud/current/security/authenticate/workload-identities/identity-providers/oauth/overview.html)を参照してください。
 
-- **Basic Auth**: ユーザー名とパスワードによる認証。
+- **Basic Auth**：ユーザー名とパスワードによる認証。
 
   必須項目:
 
@@ -370,7 +375,12 @@ Kafka Sourceアクションを追加する前に、EMQXとKafka間の接続を�
 4. ソースの名前を入力します。英数字の組み合わせで、例：`my-kafka-source`。
 
 5. ソースの接続情報を入力します。
-   - **Bootstrap Hosts**: `127.0.0.1:9092`を入力します。EMQXとKafkaをローカルで実行している前提です。リモート環境の場合は適宜調整してください。
+   - **Bootstrap Hosts**：`127.0.0.1:9092`を入力します。EMQXとKafkaが同一マシン上で動作していることを想定しています。異なるマシンの場合は実際のKafkaブローカーアドレスを入力してください。EMQX 6.3.3以降はIPv6アドレスを角括弧で囲んで指定可能です（例：`[::1]:9092`）。
+   - **IP Family**：EMQX 6.3.3以降、Kafkaブローカーへの接続に使用するIPアドレスファミリーを選択します。
+     - **Auto** (`auto`)：デフォルト。IPアドレスの場合はそのファミリーを使用。ホスト名の場合はIPv4を優先し、失敗時にIPv6を試行。
+     - **IPv4** (`ipv4`)：IPv4のみで接続。
+     - **IPv6** (`ipv6`)：IPv6のみで接続。
+
 
    - **Authentication**: Kafkaクラスターの認証方式を選択します。以下をサポートしています。
 
@@ -426,7 +436,7 @@ Kafka Sourceアクションを追加する前に、EMQXとKafka間の接続を�
 
 4. **Connector**ドロップダウンから先ほど作成した`my-kafka-consumer`コネクターを選択します。隣のボタンから新規コネクター作成も可能です。[Kafkaコンシューマーコネクターの作成](#create-a-kafka-consumer-connector)を参照してください。
 
-5. 以下のフィールドを設定します。
+5. 以下の項目を設定します。
 
    - **Kafka Topic**: コンシューマーソースが購読するKafkaトピック。
    - **Group ID**: このソースのコンシューマーグループ識別子。未指定の場合はソース名に基づき自動生成されます。
@@ -443,7 +453,7 @@ Kafka Sourceアクションを追加する前に、EMQXとKafka間の接続を�
 
 10. **Create**をクリックしてソース作成を完了します。ルール作成ページの**Data Inputs**タブに新規ソースが表示されます。
 
-### 再パブリッシュアクションの追加
+### 再パブリッシュアクションを追加
 
 1. **Action Outputs**タブを選択し、+ **Add Action**をクリックしてルールがトリガーするアクションを定義します。
 
@@ -531,16 +541,16 @@ Kafkaソースとルールが期待通りに動作するか、[MQTTX](https://mq
 
 EMQXはApache Kafkaとのデータ統合に関する豊富な学習リソースを提供しています。以下のリンクから詳細を学べます。
 
-**ブログ:**
+**ブログ：**
 
 - [MQTTとKafkaでつなぐコネクテッドビークルのストリーミングデータパイプライン：3分ガイド](https://www.emqx.com/en/blog/building-connected-vehicle-streaming-data-pipelines-with-mqtt-and-kafka)
 - [MQTTとKafka：IoTデータ統合のパワーアップ](https://www.emqx.com/en/blog/mqtt-and-kafka)
 - [MQTTパフォーマンスベンチマークテスト：EMQX-Kafka統合](https://www.emqx.com/en/resources/emqx-enterprise-performance-benchmark-testing-kafka-integration)
 
-**ベンチマークレポート:**
+**ベンチマークレポート：**
 
 - [EMQX Enterpriseパフォーマンスベンチマークテスト：Kafka統合](https://www.emqx.com/en/resources/emqx-enterprise-performance-benchmark-testing-kafka-integration)
 
-**動画:**
+**動画：**
 
 - [EMQX Cloudルールエンジンを使ったデバイスデータのKafkaブリッジ](https://www.emqx.com/en/resources/bridge-device-data-to-kafka-using-the-emqx-cloud-rule-engine)（Cloudルールエンジンに関する動画で、将来的により適切な動画に差し替え予定）

@@ -1,4 +1,4 @@
-# クラスターセキュリティ
+# クラスターのセキュリティ
 
 EMQXは、データの機密性、完全性、および可用性を確保するために、ノードレベルでの[認証](../access-control/authn/authn.md)および[認可](../access-control/authz/authz.md)機構、クラスター内ノード間の安全な通信を保証するための[シークレットクッキー](#set-node-cookie)、およびノード間トラフィックのエンドツーエンド暗号化を提供する[TLS/SSL暗号化](#configure-tls-ssl-to-secure-cluster-connections)など、複数のセキュリティ機構を備えています。
 

@@ -161,7 +161,7 @@ EMQX 6.xシリーズで追加された統合は以下の通りです：
 - **[Google BigQuery](../develop/data-integration/bigquery.md) (6.0.0)**: MQTTデータをBigQueryと連携し、大規模データウェアハウスと高度なクエリで膨大なIoTデータセットから洞察を抽出。
 - **[AWS AlloyDB](../develop/data-integration/alloydb.md) (6.0.0)**、**[CockroachDB](../develop/data-integration/cockroachdb.md) (6.0.0)**、**[AWS Redshift](../develop/data-integration/redshift.md) (6.0.0)**: これらの高性能データベースにMQTTデータをストリーム送信し、リアルタイム分析とスケーラブルな保存を実現。エンタープライズ向けIoT分析に最適。
 
-#### 強化された統合
+#### 既存統合の強化
 
 新規統合に加え、EMQX 6.xは既存統合の認証、データ管理、性能、使いやすさを向上させています：
 
@@ -182,7 +182,7 @@ EMQX 6.0.0では、OpenAIやAnthropic Claudeに加え、[Google Geminiモデル]
 
 LDAP認可はJSON形式の拡張ACLルールをサポートし、LDAP認証はLDAPから直接ACLルールを取得し、クライアント側でキャッシュ可能になりました。
 
-#### トレーシングの改善
+#### トレース機能の改善
 
 最大トレース数(`trace.max_traces`)とトレースファイルサイズ(`trace.max_file_size`)の設定が可能になりました。`max_file_size`に達するとトレースログは停止せず、新しいファイルにローテーションされます。
 

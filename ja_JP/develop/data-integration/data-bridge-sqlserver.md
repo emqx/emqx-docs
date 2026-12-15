@@ -25,7 +25,7 @@ Microsoft SQL ServerへのMQTTデータ取り込みの流れは以下の通り�
 3. **SQL Serverへのデータ取り込み**：ルールがメッセージのMicrosoft SQL Serverへの書き込みをトリガーします。SQLテンプレートを用いて、ルール処理結果からデータを抽出しSQLを構築し、SQL Serverで実行することで、メッセージの特定フィールドを対応するテーブルやカラムに書き込んだり更新したりします。
 4. **データの保存と活用**：Microsoft SQL Serverに保存されたデータを活用し、様々なビジネスユースケースにおけるクエリ処理が可能になります。
 
-## 特長と利点
+## 特長とメリット
 
 Microsoft SQL Serverとのデータ統合は、効率的なデータ送信、保存、活用を実現するための多様な特長と利点を備えています。
 
@@ -51,18 +51,18 @@ EMQXは`odbcinst.ini`設定で指定されたDSN名を用いてドライバー�
 
 ::: tip 注意
 
-DSN名は任意に設定可能ですが、英字のみの使用を推奨します。また、DSN名は大文字・小文字を区別します。
+DSN名は任意に設定可能ですが、英字のみの使用を推奨します。またDSN名は大文字・小文字を区別します。
 
 :::
 
 #### msodbcsql18ドライバーのODBCドライバーとしてのインストールと設定
 
-<!-- TODO: コマンドやDockerfileのタグバージョンを更新 -->
+<!-- TODO: コマンドおよびDockerfileのタグバージョンを更新 -->
 
 msodbcsql18ドライバーをODBCドライバーとして使用する場合は、Microsoftの手順を参照してください。
 
-- [Microsoft ODBCドライバーのインストール（Linux）](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server?view=sql-server-ver16&tabs=alpine18-install%2Calpine17-install%2Cdebian8-install%2Credhat7-13-install%2Crhel7-offline)
-- [Microsoft ODBCドライバーのインストール（macOS）](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/install-microsoft-odbc-driver-sql-server-macos?view=sql-server-ver16)
+- [Microsoft ODBC driver for SQL Server (Linux) のインストール](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server?view=sql-server-ver16&tabs=alpine18-install%2Calpine17-install%2Cdebian8-install%2Credhat7-13-install%2Crhel7-offline)
+- [Microsoft ODBC driver for SQL Server (macOS) のインストール](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/install-microsoft-odbc-driver-sql-server-macos?view=sql-server-ver16)
 
 MicrosoftのEULA条件により、EMQXが提供するDockerイメージにはmsodbcsql18ドライバーが含まれていません。DockerやKubernetesで使用する場合は、[EMQX Enterprise](https://hub.docker.com/r/emqx/emqx-enterprise)が提供するイメージをベースにODBCドライバーをインストールした新しいイメージを作成する必要があります。新しいイメージを使用することは、[Microsoft SQL Server EULA](https://go.microsoft.com/fwlink/?linkid=857698)に同意したことを意味します。
 
@@ -179,7 +179,7 @@ FileUsage   = 1
 
    Microsoft SQL Serverコンテナには`mssql-tools18`パッケージがインストールされていますが、実行ファイルは`$PATH`に含まれていません。そのため、`sqlcmd`を使用する際は実行ファイルのパスを指定する必要があります。ここでは`/opt`配下にあります。
 
-   `mssql-tools18`の使い方の詳細は[sqlcmdユーティリティ](https://learn.microsoft.com/en-us/sql/tools/sqlcmd/sqlcmd-utility?view=sql-server-ver16)を参照してください。
+   `mssql-tools18`の使用方法は[sqlcmdユーティリティ](https://learn.microsoft.com/en-us/sql/tools/sqlcmd/sqlcmd-utility?view=sql-server-ver16)を参照してください。
 
    :::
 
@@ -187,7 +187,7 @@ FileUsage   = 1
 
 ### データベースとデータテーブルの作成
 
-前節で作成した接続を用いて、以下のSQL文でデータテーブルを作成します。
+前節で作成した接続を使用し、以下のSQL文でデータテーブルを作成します。
 
 ::: tip
 
@@ -334,7 +334,7 @@ ODBCインターフェースの制限により、CJK文字や絵文字などのU
 
      ::: tip
 
-     可能な限りこのオプションは有効にしてください。無効化は後方互換性確保のためのみ推奨されます。
+     可能な限りこのオプションは常に有効にしてください。無効化は後方互換性確保のためのみ使用します。
 
      :::
 
@@ -344,9 +344,9 @@ ODBCインターフェースの制限により、CJK文字や絵文字などのU
 
 11. **Create**をクリックする前に、**Test Connectivity**をクリックしてSinkがMicrosoft SQL Serverに接続できるか確認できます。
 
-12. **Create**ボタンをクリックしてSink設定を完了します。新しいSinkが**Action Outputs**に追加されます。
+12. **Create**をクリックしてSinkの設定を完了します。新しいSinkが**Action Outputs**に追加されます。
 
-13. **Create Rule**ページに戻り、設定内容を確認して**Create**をクリックしルールを生成します。
+13. **Create Rule**ページに戻り、設定内容を確認します。**Create**をクリックしてルールを作成します。
 
 これでMicrosoft SQL Server Sink用のルールが作成されました。**Integration** -> **Rules**ページで新規ルールを確認できます。**Actions(Sink)**タブをクリックすると新しいMicrosoft SQL Server Sinkが表示されます。
 
@@ -385,7 +385,7 @@ MQTT Xを使ってトピック`t/1`にメッセージを送信し、オンライ
 mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello SQL Server" }'
 ```
 
-Microsoft SQL Server Sinkの実行統計を確認します。
+Microsoft SQL Server Sinkの稼働状況を確認します。
 
 - メッセージ保存用Sinkでは、新たに1件のマッチングと1件の送信済みメッセージがあるはずです。`dbo.t_mqtt_msg`テーブルにデータが書き込まれているか確認してください。
 

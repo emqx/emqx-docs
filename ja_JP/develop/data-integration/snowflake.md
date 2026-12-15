@@ -2,9 +2,9 @@
 
 [Snowflake](https://www.snowflake.com/en/) は、クラウドベースのデータプラットフォームであり、高いスケーラビリティと柔軟性を備えたデータウェアハウジング、分析、セキュアなデータ共有のソリューションを提供します。構造化データおよび半構造化データの処理に優れ、大量のデータを格納しつつ高速なクエリ性能とさまざまなツールやサービスとのシームレスな統合を実現するよう設計されています。
 
-本ページでは、EMQXとSnowflake間のデータ統合について詳細に紹介し、ルールとSinkの作成方法について実践的なガイダンスを提供します。
+本ページでは、EMQXとSnowflake間のデータ統合について詳細に解説し、ルールおよびSinkの作成方法について実践的なガイダンスを提供します。
 
-## 動作の仕組み
+## 動作概要
 
 EMQXにおけるSnowflakeデータ統合はすぐに利用可能な機能で、複雑なIoTビジネスワークフローを簡単にサポートできるよう設定可能です。典型的なIoTアプリケーションでは、EMQXがデバイス接続とメッセージ送信を担うIoTプラットフォームとして機能し、Snowflakeはメッセージデータの取り込み、格納、分析を行うデータストレージおよび処理プラットフォームとして役割を果たします。
 
@@ -280,7 +280,7 @@ RSAキーペア生成後、`aggregated`または`streaming`の取り込み用に
        publish_received_at TIMESTAMP_LTZ
    );
 
-   -- ファイルアップロード用Snowflakeステージ作成（集約モードのみ）
+   -- ファイルアップロード用Snowflakeステージ作成（集約モード用）
    CREATE STAGE IF NOT EXISTS testdatabase.public.emqx
    FILE_FORMAT = (TYPE = CSV PARSE_HEADER = TRUE FIELD_OPTIONALLY_ENCLOSED_BY = '"')
    COPY_OPTIONS = (ON_ERROR = CONTINUE PURGE = TRUE);
@@ -456,7 +456,7 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
 これでコネクター作成が完了し、ルールとSinkを作成してSnowflakeへの書き込み方法を指定できます。
 
-## Snowflake Sinkを使ったルールの作成
+## Snowflake Sinkを用いたルールの作成
 
 このセクションでは、EMQXでルールを作成し、メッセージ（例：ソースMQTTトピック`t/#`）を処理して、処理結果を設定済みのSnowflake Sinkを通じてSnowflakeに書き込む方法を示します。
 
@@ -594,7 +594,7 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
 ## ルールのテスト
 
-このセクションでは、設定したルールのテスト方法を示します。
+設定したルールの動作確認方法を示します。
 
 ### テストメッセージのパブリッシュ
 

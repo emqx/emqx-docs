@@ -36,7 +36,7 @@ bridges.mqtt.upstream.password = "file:///run/secrets/upstream-mqtt-password"
 
 ## 适用范围
 
-只要配置 schema 中字段类型为 secret，`file://` 写法即生效。典型示例：
+全局配置中的 secret 类型字段支持 `file://` 引用。典型示例：
 
 - **SSL/TLS 监听器**：`listeners.<type>.<name>.ssl_options.password`（密钥口令）。详见 [启用 SSL/TLS](../network/emqx-mqtt-tls.md)。
 - **桥接和连接器**：密码、API Key、Secret Access Key、JWT Token，以及 `service_account_json` 等服务账户 JSON 凭证。
@@ -46,6 +46,20 @@ bridges.mqtt.upstream.password = "file:///run/secrets/upstream-mqtt-password"
 - **AI 补全**：`ai.completion_profile.api_key`。
 
 这些字段的 Dashboard 提示会注明支持 `file://` 格式。
+
+### 命名空间配置 <Badge type="tip" text="6.3.4+" />
+
+EMQX 会拒绝命名空间配置中 secret 类型字段的 `file://` 引用，包括连接器、动作和 Source 中的此类字段。如果命名空间用户通过 REST API 创建、更新或测试配置时提交了此类引用，EMQX 会返回 `400 BAD_REQUEST` 并指出对应字段。
+
+EMQX 会校验本次更新涉及的整个配置段。例如，一个连接器的 secret 字段使用了文件引用，就可能导致同一命名空间内另一个连接器更新失败。
+
+- **升级到 6.3.4 前**，将命名空间 secret 字段中的每个文件引用替换为去除末尾空白字符后的文件内容。
+- **升级后**，已有的连接器、动作和 Source 可以继续使用原有的文件引用。EMQX 会在更新配置时检查这些引用。
+  - 如果一个配置段中剩余的引用都在同一个资源中，请编辑该资源，在一次更新中将所有引用替换为实际的 secret 值。
+  - 如果引用分布在同一配置段（如 `connectors`、`actions` 或 `sources`）的多个资源中，逐个更新会失败，因为配置段中仍有其他引用。准备一个包含这些资源配置的 HOCON 文件，在文件中直接填写 secret 值，然后执行 `emqx ctl conf load --namespace <namespace> --merge <file>` 加载该文件。也可以导入一份已替换该配置段中所有剩余引用的备份。更新成功后，再重试原操作。
+- **导入备份前**，替换备份中 secret 字段的文件引用，并检查目标命名空间中是否有合并后仍会保留的引用。
+
+  如果合并后的配置段仍包含 `file://` secret，EMQX 会拒绝应用该配置段，即使执行导入的是全局管理员。导入 API 会返回 `400 BAD_REQUEST`。其他配置段仍可能生效。
 
 ## 从文件加载节点 Cookie
 

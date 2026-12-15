@@ -7,7 +7,7 @@ Supported versions on Apple Silicon (arm64):
 - macOS 26
 - macOS 15
 
-EMQX 6.3.3 provides separate ZIP packages for macOS 15 and macOS 26. The macOS 15 package requires macOS 15.0 or later and cannot run on macOS 14 (Sonoma). For a container deployment, use the [Docker installation guide](./install-docker.md).
+EMQX provides separate arm64 ZIP packages for macOS 15 and macOS 26. The macOS 15 package requires macOS 15.0 or later and cannot run on macOS 14 (Sonoma). For a container deployment, use the [Docker installation guide](./install-docker.md).
 
 For installation on other systems or to install other versions, visit the [EMQX Enterprise download site](https://www.emqx.com/en/downloads-and-install/enterprise).
 

@@ -1,13 +1,13 @@
 # 在 macOS 上安装 EMQX
 
-本页将指导您如何通过 zip 包在 macOS 系统中下载安装并启动最新版 EMQX。
+本页将指导您如何通过 zip 包在 macOS 系统中下载安装并启动 EMQX。
 
 支持的操作系统（仅限 Apple Silicon / arm64）：
 
 - macOS 26
 - macOS 15
 
-EMQX 6.3.3 分别提供 macOS 15 和 macOS 26 的 ZIP 安装包。macOS 15 安装包要求系统版本为 macOS 15.0 或更高版本，不能在 macOS 14（Sonoma）上运行。如需使用容器部署，请参考 [Docker 安装指南](./install-docker.md)。
+EMQX 分别提供适用于 macOS 15 和 macOS 26 的 arm64 ZIP 安装包。macOS 15 安装包要求系统版本为 macOS 15.0 或更高版本，不能在 macOS 14（Sonoma）上运行。如需使用容器部署，请参考 [Docker 安装指南](./install-docker.md)。
 
 如果您希望安装其他版本或在其他操作系统中进行安装，请访问 [EMQX 企业版下载页面](https://www.emqx.com/zh/downloads-and-install/enterprise)。
 
