@@ -22,6 +22,8 @@ description: "查询 EMQX 规则 SQL 内置函数的参数、返回值、限制�
 - [系统函数](#系统函数)
 - [条件函数](#条件函数)
 
+如需在规则 SQL 中调用自定义函数，可使用[规则 SQL 自定义函数（UDF）插件](../../../guides/extensions/plugin-catalog/6.3/emqx-rule-udf.md)。
+
 函数签名采用以下格式。竖线表示接受多种类型。
 
 ```text

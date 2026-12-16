@@ -54,6 +54,17 @@ class MigrationRedirectTests(unittest.TestCase):
             self.assertIn("/integrations/manage-rules.html", rule_start)
         self.assertFalse((self.dist / "ja").exists())
 
+    def test_rule_udf_redirect_targets_the_plugin_catalog(self):
+        build_redirects(self.dist, "emqx", "v6.3")
+        for locale, old_anchor in (("en", "user-defined-function"), ("zh", "自定义函数")):
+            with self.subTest(locale=locale):
+                prefix = f"{locale}/emqx/v6.3"
+                old_page = self.dist / prefix / "develop/data-integration/rule-sql-user-defined-function.html"
+                redirect = old_page.read_text(encoding="utf-8")
+                target = f"/{prefix}/guides/extensions/plugin-catalog/6.3/emqx-rule-udf.html"
+                self.assertIn(f'<link rel="canonical" href="{target}">', redirect)
+                self.assertIn(f'const fragments = {json.dumps({old_anchor: ""}, ensure_ascii=False)};', redirect)
+
     def test_fail_if_target_anchor_is_missing(self):
         target = self.dist / "en/emqx/v6.3/develop/integrations/http/webhook.html"
         target.write_text("", encoding="utf-8")

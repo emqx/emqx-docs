@@ -1,5 +1,11 @@
 {
   "en": {
+    "data-integration/rule-sql-user-defined-function.html": {
+      "target": "../guides/extensions/plugin-catalog/6.3/emqx-rule-udf.html",
+      "fragments": {
+        "user-defined-function": ""
+      }
+    },
     "data-integration/schema-registry-example-avro.html": {
       "target": "integrations/data-quality/avro.html",
       "fragments": {
@@ -1490,6 +1496,12 @@
     }
   },
   "zh": {
+    "data-integration/rule-sql-user-defined-function.html": {
+      "target": "../guides/extensions/plugin-catalog/6.3/emqx-rule-udf.html",
+      "fragments": {
+        "自定义函数": ""
+      }
+    },
     "data-integration/schema-registry-example-avro.html": {
       "target": "integrations/data-quality/avro.html",
       "fragments": {

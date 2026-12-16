@@ -5,6 +5,7 @@ import html
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+from posixpath import normpath
 
 
 class FragmentIDs(HTMLParser):
@@ -58,7 +59,7 @@ def build_redirects(dist, product, version):
 
 
 def write_redirect(dist, prefix, old_path, route, locale):
-    target = f"/{prefix}/{route['target']}"
+    target = normpath(f"/{prefix}/{route['target']}")
     fragments = route["fragments"]
     source = dist / prefix / old_path
     if source.exists():
@@ -72,7 +73,7 @@ def write_redirect(dist, prefix, old_path, route, locale):
         page = fragment_pages.get(anchor, route["target"])
         if value and value not in ids_by_page[page]:
             raise ValueError(f"Missing redirect fragments in {page}: {value}")
-    paths = {anchor: f"/{prefix}/{page}" for anchor, page in fragment_pages.items()}
+    paths = {anchor: normpath(f"/{prefix}/{page}") for anchor, page in fragment_pages.items()}
 
     escaped_target = html.escape(target, quote=True)
     label = "前往新版文档" if locale == "zh" else "Go to the updated documentation"

@@ -22,6 +22,8 @@ Use these functions in rule SQL expressions to transform selected fields and fil
 - [System Function](#system-function)
 - [Conditional Functions](#conditional-functions)
 
+To call your own functions from Rule SQL, use the [Rule SQL User-Defined Functions (UDF) plugin](../../../guides/extensions/plugin-catalog/6.3/emqx-rule-udf.md).
+
 Read function signatures as `name(argument: type) -> return type`. A vertical bar means that more than one type is accepted:
 
 ```text

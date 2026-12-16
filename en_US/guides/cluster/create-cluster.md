@@ -374,7 +374,6 @@ cluster {
     etcd {
         server = "http://127.0.0.1:2379"
         prefix = emqxcl
-        node_ttl = 1m
     }
 }
 
@@ -384,20 +383,24 @@ Where:
 
 - `discovery_strategy` is the node discovery strategy, set it to `etcd`.
 - `cluster.etcd.server` is the server address, multiple nodes can be separated with `,`.
-- `cluster.etcd.prefix` is the etcd key prefix used for EMQX service discovery. <!--not sure if the explanations is enough-->
-- `cluster.etcd.node_ttl` is a duration, indicating the expiration time of the etcd key associated with the node, default: `1m`.
+- `cluster.etcd.prefix` is the etcd key prefix used for EMQX node discovery. Use the same prefix on all nodes in a cluster. If multiple EMQX clusters share an etcd deployment, assign a different prefix to each cluster. Starting with EMQX 6.3.4, when using etcd v3, each cluster discovers only nodes registered under its configured prefix.
 
-After completing the configuration, you can start the EMQX nodes one by one, and use the etcdctl tool to observe the changes on the etcd server:
+After completing the configuration, start the EMQX nodes one at a time. Use `etcdctl` to list the etcd v3 keys under `emqxcl/ekkacl/nodes/`, where `emqxcl` is the `cluster.etcd.prefix` value in this example.
 
 ```bash
-$ etcdctl ls /emqxcl/emqxcl --recursive
-
-/emqxcl/emqxcl/nodes
-/emqxcl/emqxcl/nodes/emqx@s1.emqx.io
-/emqxcl/emqxcl/nodes/emqx@s2.emqx.io
+etcdctl --endpoints=http://127.0.0.1:2379 get emqxcl/ekkacl/nodes/ --prefix
 ```
 
-The result shows that all nodes are started normally and joined the cluster automatically.
+The output shows each key followed by its value, the EMQX node name.
+
+```text
+emqxcl/ekkacl/nodes/emqx@s1.emqx.io
+emqx@s1.emqx.io
+emqxcl/ekkacl/nodes/emqx@s2.emqx.io
+emqx@s2.emqx.io
+```
+
+These keys confirm that both nodes registered in etcd. To confirm that they joined the EMQX cluster, [query the cluster status](#query-cluster-status).
 
 ### Autocluster on Kubernetes
 
