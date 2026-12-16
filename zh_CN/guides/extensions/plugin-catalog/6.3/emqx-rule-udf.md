@@ -10,7 +10,7 @@
 
 ### 安装并启动插件
 
-从 [GitHub Releases](https://github.com/emqx/emqx/releases) 获取与 EMQX 版本对应的 `emqx_rule_udf` 插件包。参照[安装和管理插件](../../plugin-management.md#安装和管理插件)，以集群管理方式安装并启动插件。如果使用自定义的 `EMQX_FEATURES` 列表，请在其中加入 `plugins`。
+从[下载](#下载)部分获取与 EMQX 版本对应的 `emqx_rule_udf` 插件包。参照[安装和管理插件](../../plugin-management.md#安装和管理插件)，以集群管理方式安装并启动插件。如果使用自定义的 `EMQX_FEATURES` 列表，请在其中加入 `plugins` 和 `data_integration`。
 
 ### 启动函数服务器
 
