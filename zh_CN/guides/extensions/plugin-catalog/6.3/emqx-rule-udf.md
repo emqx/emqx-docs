@@ -82,17 +82,17 @@ SELECT udf('temp-convert.py', json_decode(payload)) AS out FROM "sensors/#"
 
 通过 `GET /api/v5/plugin_api/emqx_rule_udf/server` 验证连通性。如果响应包含 `"reachable": true`，则表示插件可以访问函数服务器。响应中也会列出服务器支持的运行时。
 
-## 在集群中部署函数服务器
-
-可以为每个 EMQX 节点单独运行一个函数服务器，也可以在负载均衡器后部署多台函数服务器。请使用每个 EMQX 节点都能访问的 URL。负载均衡器后的函数服务器无需共享存储。
-
-EMQX 通过 HTTP 或 HTTPS 与函数服务器通信，双方使用 [emqx-rule-udf/1 协议](https://github.com/emqx/emqx/blob/d2dd12799b16a315cb24b4941923bf35eb947048/plugins/emqx_rule_udf/PROTOCOL.md)。参考服务器在 WebAssembly 沙箱中运行 Python 3，并限制程序的执行时间和内存用量。沙箱中的程序无法访问文件、网络、进程或环境变量。
-
 ### 在集群重启后检查插件配置
 
 如果集群全部停止，且第一个启动的节点错过了上一次配置更新，请在所有节点恢复后重新保存所需的配置。第一个启动的节点会保留旧配置，后续启动的节点可能复制这份旧配置。
 
 EMQX 会将配置更新分发给正在运行且报告该插件版本的节点。节点启动时，会尝试从正在运行的其他节点获取同一插件版本的配置。如果没有节点能提供配置，该节点会使用本地配置。如果本地没有配置，则使用插件包中的初始配置。
+
+## 在集群中部署函数服务器
+
+可以为每个 EMQX 节点单独运行一个函数服务器，也可以在负载均衡器后部署多台函数服务器。请使用每个 EMQX 节点都能访问的 URL。负载均衡器后的函数服务器无需共享存储。
+
+EMQX 通过 HTTP 或 HTTPS 与函数服务器通信，双方使用 [emqx-rule-udf/1 协议](https://github.com/emqx/emqx/blob/d2dd12799b16a315cb24b4941923bf35eb947048/plugins/emqx_rule_udf/PROTOCOL.md)。参考服务器在 WebAssembly 沙箱中运行 Python 3，并限制程序的执行时间和内存用量。沙箱中的程序无法访问文件、网络、进程或环境变量。
 
 ### 在函数服务器重启后运行函数
 

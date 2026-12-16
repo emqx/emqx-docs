@@ -82,17 +82,17 @@ To save the configuration through the API, use `PUT /api/v5/plugins/emqx_rule_ud
 
 To verify connectivity, send `GET /api/v5/plugin_api/emqx_rule_udf/server`. A response with `"reachable": true` confirms the plugin can reach the server. The response includes the runtimes the server supports.
 
-## Deploy the Function Server in a Cluster
-
-You can run a function server alongside each EMQX node or run multiple servers behind a load balancer. Use a URL that every EMQX node can reach. Function servers behind a load balancer can run without shared storage.
-
-EMQX communicates with the function server over HTTP or HTTPS using the [emqx-rule-udf/1 protocol](https://github.com/emqx/emqx/blob/d2dd12799b16a315cb24b4941923bf35eb947048/plugins/emqx_rule_udf/PROTOCOL.md). The reference server runs Python 3 in a WebAssembly sandbox with time and memory limits. Programs in this sandbox cannot access files, the network, processes, or environment variables.
-
 ### Check Plugin Configuration After a Cluster Restart
 
 If the whole cluster stops and the first node to restart missed the last configuration update, save the intended configuration again after all nodes are back online. The first node keeps its older configuration, which subsequent nodes can copy.
 
 EMQX sends configuration updates to running nodes that report the plugin version being updated. On startup, a node tries to get the configuration for that plugin version from its running peers. If none can provide it, the node uses its local configuration or, if no local configuration exists, the initial configuration from the plugin package.
+
+## Deploy the Function Server in a Cluster
+
+You can run a function server alongside each EMQX node or run multiple servers behind a load balancer. Use a URL that every EMQX node can reach. Function servers behind a load balancer can run without shared storage.
+
+EMQX communicates with the function server over HTTP or HTTPS using the [emqx-rule-udf/1 protocol](https://github.com/emqx/emqx/blob/d2dd12799b16a315cb24b4941923bf35eb947048/plugins/emqx_rule_udf/PROTOCOL.md). The reference server runs Python 3 in a WebAssembly sandbox with time and memory limits. Programs in this sandbox cannot access files, the network, processes, or environment variables.
 
 ### Run Functions After a Function Server Restart
 
