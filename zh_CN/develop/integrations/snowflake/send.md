@@ -424,7 +424,7 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
    - **管道用户**：输入 `snowpipeuser`，这是具有管理该管道权限的 Snowflake 用户。
    - **私钥**：管道用户用于安全访问 Snowflake 管道的 RSA 私钥。
      - **明文内容**：直接粘贴完整的 PEM 格式私钥内容，作为字符串填写。从 EMQX 6.3.4 开始，在命名空间中配置 Sink 时必须使用此格式。
-     - **文件路径**：在全局配置中配置 Sink 时，可以使用以 `file://` 开头的私钥文件路径，例如 `file:///etc/emqx/certs/snowflake_rsa_key.private.pem`。该路径在集群的所有节点上必须一致，且 EMQX 应用用户必须拥有读取权限。详见[从文件加载 Secret](../../guides/configuration/secret-from-file.md)。
+     - **文件路径**：在全局配置中配置 Sink 时，可以使用以 `file://` 开头的私钥文件路径，例如 `file:///etc/emqx/certs/snowflake_rsa_key.private.pem`。该路径在集群的所有节点上必须一致，且 EMQX 应用用户必须拥有读取权限。详见[从文件加载 Secret](../../../guides/configuration/secret-from-file.md)。
    - **私钥密码**：用于解密 RSA 私钥文件的密码（如果该私钥已加密）。如果私钥是在未加密的情况下生成的（例如使用 OpenSSL 的 `-nocrypt` 选项），则此字段应留空。
 
    - **聚合上传文件格式**：目前仅支持 `csv`。数据将以逗号分隔的 CSV 格式存储到 Snowflake。
