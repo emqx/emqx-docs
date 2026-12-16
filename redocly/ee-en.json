@@ -5778,73 +5778,7 @@
             "oneOf": [
               {
                 "enum": [
-                  "tablestore"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "opents"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "couchbase"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rabbitmq"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "pulsar"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "confluent_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "gcp_pubsub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "pgsql"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "elasticsearch"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "azure_event_hub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "matrix"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "redshift"
+                  "cassandra"
                 ],
                 "type": "string"
               },
@@ -5856,79 +5790,25 @@
               },
               {
                 "enum": [
-                  "mqtt"
+                  "confluent_producer"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "bigquery"
+                  "mysql"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "syskeeper_forwarder"
+                  "redshift"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "aws_timestream"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "http"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "kinesis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "mongodb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "kafka_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "alloydb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "quasardb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "timescale"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "disk_log"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "datalayers"
+                  "pgsql"
                 ],
                 "type": "string"
               },
@@ -5940,13 +5820,25 @@
               },
               {
                 "enum": [
-                  "s3"
+                  "rabbitmq"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "oracle"
+                  "bigquery"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "elasticsearch"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "rocketmq"
                 ],
                 "type": "string"
               },
@@ -5958,7 +5850,61 @@
               },
               {
                 "enum": [
-                  "cassandra"
+                  "alloydb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "mqtt"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "matrix"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "influxdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3tables"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "iotdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "opents"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "sqlserver"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "http"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "couchbase"
                 ],
                 "type": "string"
               },
@@ -5976,43 +5922,31 @@
               },
               {
                 "enum": [
+                  "azure_event_grid"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "pulsar"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "tablestore"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "quasardb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "clickhouse"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "bigtable"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "iotdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "redis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "cockroachdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "mysql"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "influxdb"
                 ],
                 "type": "string"
               },
@@ -6024,13 +5958,85 @@
               },
               {
                 "enum": [
-                  "rocketmq"
+                  "disk_log"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "azure_event_grid"
+                  "aws_timestream"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "datalayers"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cockroachdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "oracle"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "timescale"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kafka_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "azure_event_hub_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "gcp_pubsub_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "syskeeper_forwarder"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kinesis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "mongodb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "redis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3"
                 ],
                 "type": "string"
               },
@@ -6042,19 +6048,13 @@
               },
               {
                 "enum": [
-                  "sqlserver"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "doris"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "s3tables"
+                  "bigtable"
                 ],
                 "type": "string"
               }
@@ -7208,6 +7208,11 @@
           "node": {
             "description": "The node name to which the log is created.",
             "type": "string"
+          },
+          "operation_details": {
+            "description": "Details produced by the operation, such as the generated backup filename.",
+            "example": {},
+            "type": "object"
           },
           "operation_id": {
             "description": "The operation id of the log.",
@@ -18189,6 +18194,10 @@
             "description": "Topic name used exclusively for more accurate connector health checks.",
             "type": "string"
           },
+          "kafka_client_id": {
+            "description": "The protocol-level client ID sent to the Kafka broker in the header of every Kafka request. It is not a Kafka message header. If left empty, EMQX uses its own identifier for the connection. Maximum length is 32767 bytes. Kafka applies quotas and metrics to the Kafka user and client ID. Connectors that use the same user and client ID share the producer quota and appear as one client in broker metrics.",
+            "type": "string"
+          },
           "metadata_request_timeout": {
             "default": "5s",
             "description": "Maximum wait time when fetching topic metadata.",
@@ -18413,6 +18422,10 @@
           },
           "health_check_topic": {
             "description": "Topic name used exclusively for more accurate connector health checks.",
+            "type": "string"
+          },
+          "kafka_client_id": {
+            "description": "The protocol-level client ID sent to the Kafka broker in the header of every Kafka request. It is not a Kafka message header. If left empty, EMQX uses its own identifier for the connection. Maximum length is 32767 bytes. Kafka applies quotas and metrics to the Kafka user and client ID. Connectors that use the same user and client ID share the producer quota and appear as one client in broker metrics.",
             "type": "string"
           },
           "metadata_request_timeout": {
@@ -18803,6 +18816,10 @@
             "description": "Topic name used exclusively for more accurate connector health checks.",
             "type": "string"
           },
+          "kafka_client_id": {
+            "description": "The protocol-level client ID sent to the Kafka broker in the header of every Kafka request. It is not a Kafka message header. If left empty, EMQX uses its own identifier for the connection. Maximum length is 32767 bytes. Kafka applies quotas and metrics to the Kafka user and client ID. Connectors that use the same user and client ID share the producer quota and appear as one client in broker metrics.",
+            "type": "string"
+          },
           "metadata_request_timeout": {
             "default": "5s",
             "description": "Maximum wait time when fetching topic metadata.",
@@ -19068,7 +19085,7 @@
             "type": "string"
           },
           "stream_name": {
-            "description": "The Amazon Kinesis Stream to publish messages to.",
+            "description": "The name or the ARN of the Amazon Kinesis stream to publish messages to.<br/>Kinesis looks up a name in the AWS account of the connector credentials.<br/>For a stream in another AWS account, use its ARN, for example <code>arn:aws:kinesis:us-east-1:123456789012:stream/my_stream</code>. Both accounts must allow the access:<br/>- The account that owns the stream grants access to the connector credentials with a resource-based policy on the stream.<br/>- The account of the connector credentials allows the same actions on the stream ARN with an identity-based policy.<br/>Both policies must allow <code>DescribeStreamSummary</code>, which the action health check calls for an ARN, together with <code>PutRecord</code> and <code>PutRecords</code>.<br/>The connector health check calls <code>ListStreams</code> in the account of the connector credentials. A policy on the stream cannot grant it, so the identity-based policy must also allow <code>kinesis:ListStreams</code>.",
             "type": "string"
           }
         },
@@ -30865,6 +30882,9 @@
             "type": "string"
           }
         },
+        "required": [
+          "database"
+        ],
         "type": "object"
       },
       "connector_disk_log.get_connector": {
@@ -34810,7 +34830,7 @@
           },
           "show_preview_version": {
             "default": true,
-            "description": "Report the release version with its preview suffix in the REST API.<br/>When set to `false`, the REST API removes the `-preview.N` suffix from the version that it reports.<br/>For example, `6.1.5-preview.1` is reported as `6.1.5`.<br/>The setting has no effect on a release version without the suffix.",
+            "description": "Report the release version with its Cloud suffix in the REST API.<br/>When set to `false`, the REST API removes the `-cloud.N` suffix from the version that it reports.<br/>For example, `6.3.3-cloud.1` is reported as `6.3.3`.<br/>The setting has no effect on a release version without the suffix.",
             "type": "boolean"
           },
           "sso": {
@@ -36530,6 +36550,33 @@
         },
         "type": "object"
       },
+      "emqx.listener_tarpit": {
+        "properties": {
+          "delay": {
+            "default": "0s",
+            "description": "How long a connection refused by the connection rate limit is held before it is closed. <code>0s</code> turns the tarpit off.<br/><br/>Keep the delay below the connect timeout of the clients, which is often about 30 seconds. A client that gives up first reconnects at its own pace, and its slot stays taken for the rest of the delay.",
+            "example": "12m",
+            "type": "string"
+          },
+          "size": {
+            "default": "auto",
+            "description": "The maximum number of connections held at a time by this listener, on each node.<br/><br/><code>auto</code> derives the size from the listener's <code>max_conn_rate</code>: rate (connections per second) multiplied by the delay (seconds). The held clients then come back at about the rate the listener accepts. The size is at most 10% of the maximum number of file descriptors of the node.<br/><br/><code>auto</code> does not use the zone's <code>max_conn_rate</code>. A listener with no <code>max_conn_rate</code> of its own gets the size 0 from <code>auto</code>. To hold the connections that the zone's rate limit refuses on such a listener, set a number.<br/><br/><code>0</code> turns the tarpit off.",
+            "oneOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "auto"
+                ],
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
       "emqx.listener_wss_opts": {
         "properties": {
           "cacertfile": {
@@ -36995,7 +37042,7 @@
           },
           "idle_timeout": {
             "default": "15s",
-            "description": "Configure the duration of time that a connection can remain idle (i.e., without any data transfer) before being:<br/>  - Automatically disconnected  if no CONNECT package is received from the client yet.<br/>  - Put into hibernation mode to save resources if some CONNECT packages are already received.<br/>Note: Please set the parameter with caution as long idle time will lead to resource waste.",
+            "description": "The time that a new connection can stay without a CONNECT packet. When no CONNECT packet arrives in this time, the broker closes the connection.<br/>After the CONNECT packet, this option has no effect. `hibernate_after` controls hibernation, and `stats_emit_interval` controls the statistics timer.<br/>Note: A long time keeps the resources of a silent connection for longer.",
             "oneOf": [
               {
                 "example": "12m",
@@ -37054,7 +37101,7 @@
           },
           "max_connect_packet_size": {
             "default": "1MB",
-            "description": "Maximum size of a CONNECT packet. Maximum: 256 MB.<br/>EMQX closes the connection when a CONNECT packet is larger than this.<br/>This limit applies in addition to `max_packet_size`, and the smaller of the two applies to CONNECT.",
+            "description": "Maximum size of a CONNECT packet. Maximum: 256 MB.<br/>EMQX closes the connection when a CONNECT packet is larger than this.<br/>This limit applies in addition to `max_packet_size`, and the smaller of the two applies to CONNECT.<br/>A value above `max_packet_size` has no effect.",
             "example": "32MB",
             "type": "string"
           },
@@ -37173,6 +37220,12 @@
               }
             ]
           },
+          "min_heap_size": {
+            "default": 610,
+            "description": "Minimum heap size in words for each new MQTT connection process on TCP and TLS listeners.<br/>The runtime rounds this value up to a supported heap size.<br/>Changes apply to new connections only.",
+            "minimum": 200,
+            "type": "integer"
+          },
           "minor_gc_after": {
             "default": "10ms",
             "description": "Run a minor garbage collection after this period of mailbox inactivity on TCP connections using the `socket` backend, or set to `infinity` to disable it.<br/>For finite values, the connection then starts waiting for the `hibernate_after` timeout.<br/>This option exposes a CPU-vs-memory tradeoff: setting this delay to lower values generally leads to smaller VM memory footprints under a range of synthetic workloads at the cost of minor increase in CPU usage.<br/>It does not affect the `gen_tcp` backend.",
@@ -37239,7 +37292,7 @@
           },
           "peer_cert_as_username": {
             "default": "disabled",
-            "description": "Use the CN, DN field in the peer certificate or the entire certificate content as Username. Only works for the TLS connection.<br/>Supported configurations are the following:<br/>- <code>cn</code>: CN field of the certificate<br/>- <code>dn</code>: DN field of the certificate<br/>- <code>crt</code>: Content of the <code>DER</code> or <code>PEM</code> certificate<br/>- <code>pem</code>: Convert <code>DER</code> certificate content to <code>PEM</code> format and use as Username<br/>- <code>md5</code>: MD5 value of the <code>DER</code> or <code>PEM</code> certificate",
+            "description": "Use the CN, DN field in the peer certificate or the entire certificate content as Username. Only works for the TLS connection.<br/>When this setting supplies a username, the client's SCRAM username or canonical Kerberos username must match it during authentication and re-authentication.<br/>For example, with <code>cn</code> and a certificate CN of <code>alice</code>, authenticate as <code>alice</code>. The MQTT CONNECT username can be omitted or different.<br/>Supported configurations are the following:<br/>- <code>cn</code>: CN field of the certificate<br/>- <code>dn</code>: DN field of the certificate<br/>- <code>crt</code>: Content of the <code>DER</code> or <code>PEM</code> certificate<br/>- <code>pem</code>: Convert <code>DER</code> certificate content to <code>PEM</code> format and use as Username<br/>- <code>md5</code>: MD5 value of the <code>DER</code> or <code>PEM</code> certificate",
             "enum": [
               "disabled",
               "cn",
@@ -37326,6 +37379,12 @@
               "hash_topic",
               "hash_clientid"
             ],
+            "type": "string"
+          },
+          "stats_emit_interval": {
+            "default": "60s",
+            "description": "How often an active connection updates its socket byte counters, its send queue size and its session gauges (subscriptions, inflight messages, message queue) in the client statistics that the REST API and the Dashboard read.<br/>On the same timer, the connection checks its send queue for congestion, raises or clears the congestion alarm, and applies changes of the limiter configuration.<br/>The packet and message counters do not use this timer. They change when a packet arrives or leaves.<br/>An idle connection stops the timer until its next packet.<br/>A shorter period keeps these statistics fresher. It costs one socket query per connection in each period.",
+            "example": "12m",
             "type": "string"
           },
           "strict_mode": {
@@ -39645,10 +39704,10 @@
             "items": {
               "oneOf": [
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.wss_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.nats_wss_listener"
                 },
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.ws_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.nats_ws_listener"
                 },
                 {
                   "$ref": "#/components/schemas/emqx_gateway_api.ssl_listener"
@@ -39684,6 +39743,200 @@
             "default": "emqx_nats_gateway",
             "description": "Server Name.",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "emqx_gateway_api.nats_ws_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Size of the acceptor pool.",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "An access rule list consisting of string rules to restrict or allow access from some addresses.<br/>The rules that appear earlier in the list are matched first.<br/>The format is `allow | deny <address> | <CIDR> | all`.<br/><br/>For example:<br/><br/>`[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "The IP address and port that the listener will bind.",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "Enable the listener.",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "Set <code>true</code> (default) to enable client authentication on this listener.<br/>When set to <code>false</code> clients will be allowed to connect without authentication.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Listener ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "Maximum connections per second.",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "The maximum number of concurrent connections allowed by the listener.",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "When publishing or subscribing, prefix all topics with a mountpoint string.<br/>The prefixed string will be removed from the topic name when the message is delivered to the subscriber.<br/>The mountpoint is a way that users can use to implement isolation of message routing between different listeners.<br/>For example if a client A subscribes to `t` with `listeners.tcp.\\<name>.mountpoint` set to `some_tenant`,<br/>then the client actually subscribes to the topic `some_tenant/t`.<br/>Similarly, if another client B (connected to the same listener as the client A) sends a message to topic `t`,<br/>the message is routed to all the clients subscribed `some_tenant/t`,<br/>so client A will receive the message, with topic name `t`. Set to `\"\"` to disable the feature.<br/>Supported placeholders in mountpoint string:<br/><br/>  - <code>${clientid}</code>: clientid<br/><br/>  - <code>${username}</code>: username<br/><br/>  - <code>${endpoint_name}</code>: endpoint name",
+            "type": "string"
+          },
+          "name": {
+            "description": "Listener Name",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "If a reverse proxy is deployed for EMQX, and the PROXY protocol is enabled at the proxy to pass the client's real IP,<br/>this option needs to be turned on so that EMQX can extract the client's real IP from the PROXY protocol header.<br/>EMQX will automatically detect the version of the PROXY protocol and support V1 and V2.<br/><br/>For a detailed description of the PROXY protocol, please refer to: https://www.haproxy.com/blog/haproxy/proxy-protocol/",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "Timeout for proxy protocol.<br/>EMQX will close the TCP connection if proxy protocol packet is not received within the timeout.",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "Listener Running status",
+            "type": "boolean"
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "Setting the TCP socket options."
+          },
+          "type": {
+            "description": "Listener Type",
+            "enum": [
+              "ws"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway.nats_websocket"
+          }
+        },
+        "type": "object"
+      },
+      "emqx_gateway_api.nats_wss_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Size of the acceptor pool.",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "An access rule list consisting of string rules to restrict or allow access from some addresses.<br/>The rules that appear earlier in the list are matched first.<br/>The format is `allow | deny <address> | <CIDR> | all`.<br/><br/>For example:<br/><br/>`[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "The IP address and port that the listener will bind.",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "Enable the listener.",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "Set <code>true</code> (default) to enable client authentication on this listener.<br/>When set to <code>false</code> clients will be allowed to connect without authentication.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Listener ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "Maximum connections per second.",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "The maximum number of concurrent connections allowed by the listener.",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "When publishing or subscribing, prefix all topics with a mountpoint string.<br/>The prefixed string will be removed from the topic name when the message is delivered to the subscriber.<br/>The mountpoint is a way that users can use to implement isolation of message routing between different listeners.<br/>For example if a client A subscribes to `t` with `listeners.tcp.\\<name>.mountpoint` set to `some_tenant`,<br/>then the client actually subscribes to the topic `some_tenant/t`.<br/>Similarly, if another client B (connected to the same listener as the client A) sends a message to topic `t`,<br/>the message is routed to all the clients subscribed `some_tenant/t`,<br/>so client A will receive the message, with topic name `t`. Set to `\"\"` to disable the feature.<br/>Supported placeholders in mountpoint string:<br/><br/>  - <code>${clientid}</code>: clientid<br/><br/>  - <code>${username}</code>: username<br/><br/>  - <code>${endpoint_name}</code>: endpoint name",
+            "type": "string"
+          },
+          "name": {
+            "description": "Listener Name",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "If a reverse proxy is deployed for EMQX, and the PROXY protocol is enabled at the proxy to pass the client's real IP,<br/>this option needs to be turned on so that EMQX can extract the client's real IP from the PROXY protocol header.<br/>EMQX will automatically detect the version of the PROXY protocol and support V1 and V2.<br/><br/>For a detailed description of the PROXY protocol, please refer to: https://www.haproxy.com/blog/haproxy/proxy-protocol/",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "Timeout for proxy protocol.<br/>EMQX will close the TCP connection if proxy protocol packet is not received within the timeout.",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "Listener Running status",
+            "type": "boolean"
+          },
+          "ssl_options": {
+            "$ref": "#/components/schemas/emqx.listener_wss_opts",
+            "description": "SSL Socket options."
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "Setting the TCP socket options."
+          },
+          "type": {
+            "description": "Listener Type",
+            "enum": [
+              "wss"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway.nats_websocket"
           }
         },
         "type": "object"
@@ -39738,10 +39991,10 @@
             "items": {
               "oneOf": [
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.wss_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.ocpp_wss_listener"
                 },
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.ws_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.ocpp_ws_listener"
                 }
               ]
             },
@@ -39796,6 +40049,200 @@
         "required": [
           "default_heartbeat_interval"
         ],
+        "type": "object"
+      },
+      "emqx_gateway_api.ocpp_ws_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Size of the acceptor pool.",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "An access rule list consisting of string rules to restrict or allow access from some addresses.<br/>The rules that appear earlier in the list are matched first.<br/>The format is `allow | deny <address> | <CIDR> | all`.<br/><br/>For example:<br/><br/>`[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "The IP address and port that the listener will bind.",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "Enable the listener.",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "Set <code>true</code> (default) to enable client authentication on this listener.<br/>When set to <code>false</code> clients will be allowed to connect without authentication.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Listener ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "Maximum connections per second.",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "The maximum number of concurrent connections allowed by the listener.",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "When publishing or subscribing, prefix all topics with a mountpoint string.<br/>The prefixed string will be removed from the topic name when the message is delivered to the subscriber.<br/>The mountpoint is a way that users can use to implement isolation of message routing between different listeners.<br/>For example if a client A subscribes to `t` with `listeners.tcp.\\<name>.mountpoint` set to `some_tenant`,<br/>then the client actually subscribes to the topic `some_tenant/t`.<br/>Similarly, if another client B (connected to the same listener as the client A) sends a message to topic `t`,<br/>the message is routed to all the clients subscribed `some_tenant/t`,<br/>so client A will receive the message, with topic name `t`. Set to `\"\"` to disable the feature.<br/>Supported placeholders in mountpoint string:<br/><br/>  - <code>${clientid}</code>: clientid<br/><br/>  - <code>${username}</code>: username<br/><br/>  - <code>${endpoint_name}</code>: endpoint name",
+            "type": "string"
+          },
+          "name": {
+            "description": "Listener Name",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "If a reverse proxy is deployed for EMQX, and the PROXY protocol is enabled at the proxy to pass the client's real IP,<br/>this option needs to be turned on so that EMQX can extract the client's real IP from the PROXY protocol header.<br/>EMQX will automatically detect the version of the PROXY protocol and support V1 and V2.<br/><br/>For a detailed description of the PROXY protocol, please refer to: https://www.haproxy.com/blog/haproxy/proxy-protocol/",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "Timeout for proxy protocol.<br/>EMQX will close the TCP connection if proxy protocol packet is not received within the timeout.",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "Listener Running status",
+            "type": "boolean"
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "Setting the TCP socket options."
+          },
+          "type": {
+            "description": "Listener Type",
+            "enum": [
+              "ws"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway_ocpp.websocket"
+          }
+        },
+        "type": "object"
+      },
+      "emqx_gateway_api.ocpp_wss_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Size of the acceptor pool.",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "An access rule list consisting of string rules to restrict or allow access from some addresses.<br/>The rules that appear earlier in the list are matched first.<br/>The format is `allow | deny <address> | <CIDR> | all`.<br/><br/>For example:<br/><br/>`[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]`",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "The IP address and port that the listener will bind.",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "Enable the listener.",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "Set <code>true</code> (default) to enable client authentication on this listener.<br/>When set to <code>false</code> clients will be allowed to connect without authentication.",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Listener ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "Maximum connections per second.",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "The maximum number of concurrent connections allowed by the listener.",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "When publishing or subscribing, prefix all topics with a mountpoint string.<br/>The prefixed string will be removed from the topic name when the message is delivered to the subscriber.<br/>The mountpoint is a way that users can use to implement isolation of message routing between different listeners.<br/>For example if a client A subscribes to `t` with `listeners.tcp.\\<name>.mountpoint` set to `some_tenant`,<br/>then the client actually subscribes to the topic `some_tenant/t`.<br/>Similarly, if another client B (connected to the same listener as the client A) sends a message to topic `t`,<br/>the message is routed to all the clients subscribed `some_tenant/t`,<br/>so client A will receive the message, with topic name `t`. Set to `\"\"` to disable the feature.<br/>Supported placeholders in mountpoint string:<br/><br/>  - <code>${clientid}</code>: clientid<br/><br/>  - <code>${username}</code>: username<br/><br/>  - <code>${endpoint_name}</code>: endpoint name",
+            "type": "string"
+          },
+          "name": {
+            "description": "Listener Name",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "If a reverse proxy is deployed for EMQX, and the PROXY protocol is enabled at the proxy to pass the client's real IP,<br/>this option needs to be turned on so that EMQX can extract the client's real IP from the PROXY protocol header.<br/>EMQX will automatically detect the version of the PROXY protocol and support V1 and V2.<br/><br/>For a detailed description of the PROXY protocol, please refer to: https://www.haproxy.com/blog/haproxy/proxy-protocol/",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "Timeout for proxy protocol.<br/>EMQX will close the TCP connection if proxy protocol packet is not received within the timeout.",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "Listener Running status",
+            "type": "boolean"
+          },
+          "ssl_options": {
+            "$ref": "#/components/schemas/emqx.listener_wss_opts",
+            "description": "SSL Socket options."
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "Setting the TCP socket options."
+          },
+          "type": {
+            "description": "Listener Type",
+            "enum": [
+              "wss"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway_ocpp.websocket"
+          }
+        },
         "type": "object"
       },
       "emqx_gateway_api.ssl_listener": {
@@ -42239,7 +42686,7 @@
         "properties": {
           "site": {
             "description": "The identifier of the site.",
-            "example": "3F643A2D2B17930A",
+            "example": "207DB0DC1FBADBAF",
             "type": "string"
           },
           "status": {
@@ -45565,6 +46012,92 @@
         ],
         "type": "object"
       },
+      "gateway.nats_websocket": {
+        "properties": {
+          "allow_origin_absence": {
+            "default": true,
+            "description": "If <code>false</code> and <code>check_origin_enable</code> is<br/> <code>true</code>, the server will reject requests that don't have <code>origin</code><br/> HTTP header.",
+            "type": "boolean"
+          },
+          "check_origin_enable": {
+            "default": false,
+            "description": "If <code>true</code>, <code>origin</code> HTTP header will be<br/> validated against the list of allowed origins configured in <code>check_origins</code><br/> parameter.",
+            "type": "boolean"
+          },
+          "check_origins": {
+            "default": "http://localhost:18083, http://127.0.0.1:18083",
+            "description": "List of allowed origins.<br/>See <code>check_origin_enable</code>.",
+            "example": "item1,item2",
+            "type": "string"
+          },
+          "compress": {
+            "default": false,
+            "description": "If <code>true</code>, compress WebSocket messages using <code>zlib</code>.<br/><br/>The configuration items under <code>deflate_opts</code> belong to the compression-related parameter configuration.",
+            "type": "boolean"
+          },
+          "deflate_opts": {
+            "$ref": "#/components/schemas/emqx.deflate_opts"
+          },
+          "fail_if_no_subprotocol": {
+            "default": false,
+            "description": "If <code>true</code>, the server will return an error when<br/> the client does not carry the <code>Sec-WebSocket-Protocol</code> field.<br/> <br/>Note: WeChat applet needs to disable this verification.",
+            "type": "boolean"
+          },
+          "idle_timeout": {
+            "default": "7200s",
+            "description": "The timeout for waiting for the WebSocket upgrade request. After the timeout, the connection will be closed.",
+            "example": "12m",
+            "type": "string"
+          },
+          "max_frame_size": {
+            "default": 2097152,
+            "description": "The maximum size of a single WebSocket message, in bytes.<br/>The limit applies to the message after its fragments are joined, and after decompression when <code>compress</code> is enabled.<br/>When a client sends a larger message, the gateway closes the connection with WebSocket status code 1009.<br/><br/>Set it larger than the largest message that the gateway protocol accepts. The maximum value is 268435455.<br/>The value <code>infinity</code> is accepted for backward compatibility. It selects the default value, 2097152.",
+            "oneOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "path": {
+            "default": "",
+            "description": "WebSocket's MQTT protocol path. So the address of EMQX Broker's WebSocket is:<br/><code>ws://{ip}:{port}/mqtt</code>",
+            "type": "string"
+          },
+          "piggyback": {
+            "default": "single",
+            "description": "Whether a WebSocket message is allowed to contain multiple MQTT packets.",
+            "enum": [
+              "single",
+              "multiple"
+            ],
+            "type": "string"
+          },
+          "proxy_address_header": {
+            "default": "",
+            "description": "HTTP header used to pass information about the client IP address.<br/>Relevant when the EMQX cluster is deployed behind a load-balancer.<br/><br/>Set to an empty string (<code>\"\"</code>) to disable it, so the source IP address of the WebSocket connection is always used.",
+            "type": "string"
+          },
+          "proxy_port_header": {
+            "default": "",
+            "description": "HTTP header used to pass information about the client port. Relevant when the EMQX cluster is deployed behind a load-balancer.<br/><br/>Set to an empty string (<code>\"\"</code>) to disable it, so the source port of the WebSocket connection is always used.",
+            "type": "string"
+          },
+          "supported_subprotocols": {
+            "default": "NATS/1.0, NATS",
+            "description": "Comma-separated list of supported subprotocols.",
+            "example": "item1,item2",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "gateway.protocol": {
         "properties": {
           "max_control_line": {
@@ -45833,6 +46366,92 @@
           "reply_topic",
           "topic"
         ],
+        "type": "object"
+      },
+      "gateway_ocpp.websocket": {
+        "properties": {
+          "allow_origin_absence": {
+            "default": true,
+            "description": "If <code>false</code> and <code>check_origin_enable</code> is<br/> <code>true</code>, the server will reject requests that don't have <code>origin</code><br/> HTTP header.",
+            "type": "boolean"
+          },
+          "check_origin_enable": {
+            "default": false,
+            "description": "If <code>true</code>, <code>origin</code> HTTP header will be<br/> validated against the list of allowed origins configured in <code>check_origins</code><br/> parameter.",
+            "type": "boolean"
+          },
+          "check_origins": {
+            "default": "http://localhost:18083, http://127.0.0.1:18083",
+            "description": "List of allowed origins.<br/>See <code>check_origin_enable</code>.",
+            "example": "item1,item2",
+            "type": "string"
+          },
+          "compress": {
+            "default": false,
+            "description": "If <code>true</code>, compress WebSocket messages using <code>zlib</code>.<br/><br/>The configuration items under <code>deflate_opts</code> belong to the compression-related parameter configuration.",
+            "type": "boolean"
+          },
+          "deflate_opts": {
+            "$ref": "#/components/schemas/emqx.deflate_opts"
+          },
+          "fail_if_no_subprotocol": {
+            "default": false,
+            "description": "If <code>true</code>, the server will return an error when<br/> the client does not carry the <code>Sec-WebSocket-Protocol</code> field.<br/> <br/>Note: WeChat applet needs to disable this verification.",
+            "type": "boolean"
+          },
+          "idle_timeout": {
+            "default": "7200s",
+            "description": "The timeout for waiting for the WebSocket upgrade request. After the timeout, the connection will be closed.",
+            "example": "12m",
+            "type": "string"
+          },
+          "max_frame_size": {
+            "default": 2097152,
+            "description": "The maximum size of a single WebSocket message, in bytes.<br/>The limit applies to the message after its fragments are joined, and after decompression when <code>compress</code> is enabled.<br/>When a client sends a larger message, the gateway closes the connection with WebSocket status code 1009.<br/><br/>Set it larger than the largest message that the gateway protocol accepts. The maximum value is 268435455.<br/>The value <code>infinity</code> is accepted for backward compatibility. It selects the default value, 2097152.",
+            "oneOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "path": {
+            "default": "/ocpp",
+            "description": "WebSocket's MQTT protocol path. So the address of EMQX Broker's WebSocket is:<br/><code>ws://{ip}:{port}/mqtt</code>",
+            "type": "string"
+          },
+          "piggyback": {
+            "default": "single",
+            "description": "Whether a WebSocket message is allowed to contain multiple MQTT packets.",
+            "enum": [
+              "single",
+              "multiple"
+            ],
+            "type": "string"
+          },
+          "proxy_address_header": {
+            "default": "",
+            "description": "HTTP header used to pass information about the client IP address.<br/>Relevant when the EMQX cluster is deployed behind a load-balancer.<br/><br/>Set to an empty string (<code>\"\"</code>) to disable it, so the source IP address of the WebSocket connection is always used.",
+            "type": "string"
+          },
+          "proxy_port_header": {
+            "default": "",
+            "description": "HTTP header used to pass information about the client port. Relevant when the EMQX cluster is deployed behind a load-balancer.<br/><br/>Set to an empty string (<code>\"\"</code>) to disable it, so the source port of the WebSocket connection is always used.",
+            "type": "string"
+          },
+          "supported_subprotocols": {
+            "default": "ocpp1.6, ocpp2.0",
+            "description": "Comma-separated list of supported subprotocols.",
+            "example": "item1,item2",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "gcp_pubsub.auth_attached_service_account": {
@@ -49528,6 +50147,10 @@
             "description": "Limits the number of subscribe packets a single client can send to the broker, per each node.<br/><br/>Once the limit is reached, EMQX will not process the packet and reply the packet with a `SUBACK` with \"Quota Exceeded\" error code (0x97).",
             "type": "string"
           },
+          "tarpit": {
+            "$ref": "#/components/schemas/emqx.listener_tarpit",
+            "description": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.<br/><br/>Without the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.<br/><br/>Each held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once."
+          },
           "tcp_options": {
             "$ref": "#/components/schemas/emqx.tcp_opts"
           },
@@ -49706,6 +50329,10 @@
           "subscribes_rate": {
             "description": "Limits the number of subscribe packets a single client can send to the broker, per each node.<br/><br/>Once the limit is reached, EMQX will not process the packet and reply the packet with a `SUBACK` with \"Quota Exceeded\" error code (0x97).",
             "type": "string"
+          },
+          "tarpit": {
+            "$ref": "#/components/schemas/emqx.listener_tarpit",
+            "description": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.<br/><br/>Without the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.<br/><br/>Each held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once."
           },
           "tcp_options": {
             "$ref": "#/components/schemas/emqx.tcp_opts"
@@ -49933,6 +50560,10 @@
             "description": "Limits the number of subscribe packets a single client can send to the broker, per each node.<br/><br/>Once the limit is reached, EMQX will not process the packet and reply the packet with a `SUBACK` with \"Quota Exceeded\" error code (0x97).",
             "type": "string"
           },
+          "tarpit": {
+            "$ref": "#/components/schemas/emqx.listener_tarpit",
+            "description": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.<br/><br/>Without the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.<br/><br/>Each held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once."
+          },
           "tcp_backend": {
             "default": "gen_tcp",
             "description": "Indicates which TCP backend should be used by the listener.<br/><br/>- `gen_tcp`: The default backend. Available on every system.<br/><br/>- `socket`: Available on Unix/Linux only. It improves message latency and compute resource usage,<br/>    at the cost of higher memory use per connection. So far only tests that open connections without<br/>    message traffic have measured that cost; tests with message traffic have not.<br/>    Some `tcp_options` have backend-specific behavior. For example, `high_watermark` is used by EMQX for send-queue congestion handling, while `send_timeout_close` has no effect with this backend.<br/><br/>Changing the backend require restarting the listener, which will terminate all its active connections.",
@@ -50117,6 +50748,10 @@
           "subscribes_rate": {
             "description": "Limits the number of subscribe packets a single client can send to the broker, per each node.<br/><br/>Once the limit is reached, EMQX will not process the packet and reply the packet with a `SUBACK` with \"Quota Exceeded\" error code (0x97).",
             "type": "string"
+          },
+          "tarpit": {
+            "$ref": "#/components/schemas/emqx.listener_tarpit",
+            "description": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.<br/><br/>Without the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.<br/><br/>Each held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once."
           },
           "tcp_backend": {
             "default": "gen_tcp",
@@ -50467,6 +51102,10 @@
             "description": "Limits the number of subscribe packets a single client can send to the broker, per each node.<br/><br/>Once the limit is reached, EMQX will not process the packet and reply the packet with a `SUBACK` with \"Quota Exceeded\" error code (0x97).",
             "type": "string"
           },
+          "tarpit": {
+            "$ref": "#/components/schemas/emqx.listener_tarpit",
+            "description": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.<br/><br/>Without the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.<br/><br/>Each held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once."
+          },
           "tcp_options": {
             "$ref": "#/components/schemas/emqx.tcp_opts"
           },
@@ -50643,6 +51282,10 @@
           "subscribes_rate": {
             "description": "Limits the number of subscribe packets a single client can send to the broker, per each node.<br/><br/>Once the limit is reached, EMQX will not process the packet and reply the packet with a `SUBACK` with \"Quota Exceeded\" error code (0x97).",
             "type": "string"
+          },
+          "tarpit": {
+            "$ref": "#/components/schemas/emqx.listener_tarpit",
+            "description": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.<br/><br/>Without the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.<br/><br/>Each held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once."
           },
           "tcp_backend": {
             "default": "gen_tcp",
@@ -56582,7 +57225,7 @@
           },
           "delivery_rate": {
             "default": "1000/s",
-            "description": "The maximum rate of delivering retained messages",
+            "description": "The maximum number of storage records per second that retained-message reads for wildcard topic filters check.<br/>A subscription to a topic without wildcards reads its retained message without this limit.",
             "example": "1000/s",
             "type": "string"
           },
@@ -56590,6 +57233,12 @@
             "default": true,
             "description": "Enable retainer feature",
             "type": "boolean"
+          },
+          "max_dispatcher_queue_length": {
+            "default": 50000,
+            "description": "The maximum number of retained-message reads that wait in the queue of one dispatcher worker.<br/>When the queue is full, the worker drops a new read. The subscription then receives no retained messages for that subscribe.",
+            "minimum": 1,
+            "type": "integer"
           },
           "max_payload_size": {
             "default": "1MB",
@@ -62050,7 +62699,7 @@
   "info": {
     "description": "A request accepts at most 100 query parameters in total, including repeated and pagination parameters.",
     "title": "EMQX Enterprise API",
-    "version": "6.3.3"
+    "version": "6.3.4-rc.1"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -62666,106 +63315,106 @@
                   "types": {
                     "summary": "Action Types",
                     "value": [
-                      "s3tables",
-                      "doris",
-                      "sqlserver",
-                      "tdengine",
-                      "azure_event_grid",
-                      "rocketmq",
-                      "snowflake",
-                      "influxdb",
-                      "mysql",
-                      "cockroachdb",
-                      "redis",
-                      "iotdb",
                       "bigtable",
-                      "clickhouse",
-                      "dynamo",
-                      "snowflake_streaming",
-                      "cassandra",
-                      "emqx_tables",
-                      "oracle",
+                      "doris",
+                      "tdengine",
                       "s3",
-                      "greptimedb",
-                      "datalayers",
-                      "disk_log",
-                      "timescale",
-                      "quasardb",
-                      "alloydb",
-                      "kafka_producer",
+                      "redis",
                       "mongodb",
                       "kinesis",
-                      "http",
-                      "aws_timestream",
                       "syskeeper_forwarder",
-                      "bigquery",
-                      "mqtt",
-                      "azure_blob_storage",
-                      "redshift",
-                      "matrix",
-                      "azure_event_hub_producer",
-                      "elasticsearch",
-                      "pgsql",
                       "gcp_pubsub_producer",
-                      "confluent_producer",
+                      "azure_event_hub_producer",
+                      "kafka_producer",
+                      "timescale",
+                      "oracle",
+                      "cockroachdb",
+                      "datalayers",
+                      "aws_timestream",
+                      "disk_log",
+                      "snowflake",
+                      "clickhouse",
+                      "quasardb",
+                      "tablestore",
                       "pulsar",
-                      "rabbitmq",
+                      "azure_event_grid",
+                      "dynamo",
+                      "snowflake_streaming",
                       "couchbase",
+                      "http",
+                      "sqlserver",
                       "opents",
-                      "tablestore"
+                      "iotdb",
+                      "s3tables",
+                      "influxdb",
+                      "matrix",
+                      "mqtt",
+                      "alloydb",
+                      "emqx_tables",
+                      "rocketmq",
+                      "elasticsearch",
+                      "bigquery",
+                      "rabbitmq",
+                      "greptimedb",
+                      "pgsql",
+                      "redshift",
+                      "mysql",
+                      "confluent_producer",
+                      "azure_blob_storage",
+                      "cassandra"
                     ]
                   }
                 },
                 "schema": {
                   "items": {
                     "enum": [
-                      "s3tables",
-                      "doris",
-                      "sqlserver",
-                      "tdengine",
-                      "azure_event_grid",
-                      "rocketmq",
-                      "snowflake",
-                      "influxdb",
-                      "mysql",
-                      "cockroachdb",
-                      "redis",
-                      "iotdb",
                       "bigtable",
-                      "clickhouse",
-                      "dynamo",
-                      "snowflake_streaming",
-                      "cassandra",
-                      "emqx_tables",
-                      "oracle",
+                      "doris",
+                      "tdengine",
                       "s3",
-                      "greptimedb",
-                      "datalayers",
-                      "disk_log",
-                      "timescale",
-                      "quasardb",
-                      "alloydb",
-                      "kafka_producer",
+                      "redis",
                       "mongodb",
                       "kinesis",
-                      "http",
-                      "aws_timestream",
                       "syskeeper_forwarder",
-                      "bigquery",
-                      "mqtt",
-                      "azure_blob_storage",
-                      "redshift",
-                      "matrix",
-                      "azure_event_hub_producer",
-                      "elasticsearch",
-                      "pgsql",
                       "gcp_pubsub_producer",
-                      "confluent_producer",
+                      "azure_event_hub_producer",
+                      "kafka_producer",
+                      "timescale",
+                      "oracle",
+                      "cockroachdb",
+                      "datalayers",
+                      "aws_timestream",
+                      "disk_log",
+                      "snowflake",
+                      "clickhouse",
+                      "quasardb",
+                      "tablestore",
                       "pulsar",
-                      "rabbitmq",
+                      "azure_event_grid",
+                      "dynamo",
+                      "snowflake_streaming",
                       "couchbase",
+                      "http",
+                      "sqlserver",
                       "opents",
-                      "tablestore"
+                      "iotdb",
+                      "s3tables",
+                      "influxdb",
+                      "matrix",
+                      "mqtt",
+                      "alloydb",
+                      "emqx_tables",
+                      "rocketmq",
+                      "elasticsearch",
+                      "bigquery",
+                      "rabbitmq",
+                      "greptimedb",
+                      "pgsql",
+                      "redshift",
+                      "mysql",
+                      "confluent_producer",
+                      "azure_blob_storage",
+                      "cassandra"
                     ],
                     "type": "string"
                   },
@@ -98325,7 +98974,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "3F643A2D2B17930A",
+            "example": "207DB0DC1FBADBAF",
             "in": "path",
             "name": "site",
             "required": true,
@@ -98388,7 +99037,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "3F643A2D2B17930A",
+            "example": "207DB0DC1FBADBAF",
             "in": "path",
             "name": "site",
             "required": true,
@@ -98802,7 +99451,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "3F643A2D2B17930A",
+            "example": "207DB0DC1FBADBAF",
             "in": "path",
             "name": "site",
             "required": true,
@@ -98888,7 +99537,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "3F643A2D2B17930A",
+            "example": "207DB0DC1FBADBAF",
             "in": "path",
             "name": "site",
             "required": true,
@@ -116679,7 +117328,7 @@
     },
     "/plugins/{name}/config": {
       "get": {
-        "description": "Get plugin config. Config schema is defined by user's schema.avsc file.",
+        "description": "Get plugin config. Config schema is defined by user's schema.avsc file.<br/>Credentials in the returned config are masked.",
         "parameters": [
           {
             "$ref": "#/components/parameters/plugins.name"
@@ -116858,7 +117507,7 @@
     },
     "/plugins/{name}/config/download": {
       "get": {
-        "description": "Download plugin config.",
+        "description": "Download plugin config as a backup file.<br/>The file contains the stored config, including credentials. Credentials are not masked.",
         "parameters": [
           {
             "$ref": "#/components/parameters/plugins.name"
@@ -117746,6 +118395,9 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/emqx_prometheus_api.mode"
+          },
+          {
+            "$ref": "#/components/parameters/emqx_prometheus_api.ns"
           }
         ],
         "responses": {
@@ -118911,6 +119563,7 @@
             "description": "Filters rules that contain any of the given action id(s).  When used in conjunction with source id filtering, the rules must contain sources *and* actions that match some of the criteria.",
             "in": "query",
             "name": "action",
+            "required": false,
             "schema": {
               "items": {
                 "type": "string"
@@ -118922,6 +119575,7 @@
             "description": "Filters rules that contain any of the given source id(s).  When used in conjunction with action id filtering, the rules must contain sources *and* actions that match some of the criteria.",
             "in": "query",
             "name": "source",
+            "required": false,
             "schema": {
               "items": {
                 "type": "string"
