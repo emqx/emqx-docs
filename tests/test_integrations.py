@@ -378,6 +378,7 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                 network['children'].remove(pq)
                 # Client guides added after the migration snapshot are shared across locales.
                 added_client_paths = {
+                    'develop/connect-emqx/apache-airflow',
                     'develop/connect-emqx/apache-nifi', 'develop/connect-emqx/aveva-pi-system',
                 }
                 develop = value['sidebar']['/develop/']
