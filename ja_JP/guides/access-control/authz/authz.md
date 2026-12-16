@@ -76,6 +76,8 @@ EMQXは単一のオーソライザーではなく、複数のオーソライザ�
 
 認可チェーン内のオーソライザーの順序変更方法や実行中のメトリクス確認方法については、[オーソライザーの管理](#manage-authorizers)を参照してください。
 
+<a id="authorizer-preconditions"></a>
+
 ### オーソライザーのプレコンディション
 
 EMQX 6.3以降、各オーソライザーにプレコンディションを割り当て、特定の認可リクエストに対して呼び出すかどうかを制御できます。
@@ -124,6 +126,8 @@ authorization {
 - `iif(str_eq(client_attrs.biz, 'orders'), str_eq(action, 'publish'), false)`: クライアント属性`client_attrs.biz`が`orders`かつ現在の認可アクションが`publish`のときに`true`となる式。
 - `topic_match(topic, topic_join(['devices', clientid, '#']))`: 現在の認可リクエストのトピックが`devices/${clientid}/#`のトピックフィルターにマッチすると`true`となる式。
 
+<a id="configure-authorization-failure-handling"></a>
+
 ### 認可障害時の処理設定 <Badge type="tip" text="6.3.3+" />
 
 `authorization.ignore_backend_failures`設定は、EMQXが認可バックエンドの障害（バックエンドエラー、不正なレスポンス、データベース接続不能、タイムアウトなど）をどのように扱うかを決定します。この設定は両方の[セキュリティプロファイル](../security-profile.md)に適用されます。認可バックエンド障害時の動作は以下の通りです：
@@ -152,6 +156,8 @@ EMQX 6.3.3以前では、REST APIやダッシュボード経由で認可設定�
 
 :::
 
+<a id="when-authorization-rule-changes-take-effect"></a>
+
 ## 認可ルールの変更が反映されるタイミング
 
 ルールの変更は、EMQXが更新されたルールを次回評価した際に反映されます。クライアント認可キャッシュに一致結果が存在する場合、キャッシュの有効期限切れまたはクリアまでキャッシュ結果を使用し続けます。ルール変更は既に確立されたサブスクリプションを取り消しません：
@@ -160,6 +166,8 @@ EMQX 6.3.3以前では、REST APIやダッシュボード経由で認可設定�
 - 永続セッション（`clean_start = false`）で再接続するクライアントは、ブローカーにより保存されたサブスクリプションが復元され、オフライン中にキューイングされたメッセージを受信します。
 
 既にサブスクライブ済みのクライアントから読み取り権限を取り消すには、ルールを変更し、クライアントのセッションを削除してください。例えば、`DELETE /api/v5/clients/{clientid}`でクライアントを切断し、セッション状態を削除します。
+
+<a id="client-authorization-cache"></a>
 
 ## クライアント認可キャッシュ
 
@@ -295,6 +303,8 @@ SELECT action, permission, topic FROM mqtt_acl where username = 'emqx_u'
 
 LDAPオーソライザーは`${peerport}`および`${peername}`プレースホルダーをサポートしていません。
 
+<a id="topic-placeholders"></a>
+
 ### トピックプレースホルダー
 
 EMQXはトピック内でもプレースホルダーを使用可能で、動的トピックをサポートします。サポートされるプレースホルダーは以下の通りです：
@@ -417,6 +427,8 @@ authorization {
 * `/api/v5/authorization/sources/built_in_database`：`built_in_database`オーソライザーの認可ルール管理
 
 詳細な操作手順は[HTTP API](../../api.md)を参照してください。
+
+<a id="manage-authorizers"></a>
 
 ## オーソライザーの管理
 

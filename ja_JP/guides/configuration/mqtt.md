@@ -87,6 +87,8 @@ listeners.tcp.legacy {
 
 他のリスナー経由のクライアントは引き続き厳格検証が適用されます。ゾーンの詳細は [Zone Override](./configuration.md#zone-override) を参照してください。
 
+<a id="subscription-settings"></a>
+
 ## サブスクリプション設定
 
 EMQX におけるサブスクリプションとは、クライアントが EMQX のトピックにサブスクライブするプロセスを指します。クライアントがトピックをサブスクライブすると、そのトピックにパブリッシュされたメッセージを受信できます。

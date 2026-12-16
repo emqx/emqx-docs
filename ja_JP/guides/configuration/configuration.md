@@ -120,6 +120,8 @@ HOCONでは文字列の両端に引用符を付けることを推奨します。
 
 HOCON構文の詳細は[HOCON Documentation](https://github.com/lightbend/config/blob/main/HOCON.md)をご参照ください。
 
+<a id="environment-variables"></a>
+
 ## 環境変数
 
 設定ファイルのほかに、環境変数を使ってEMQXを設定することも可能です。
@@ -549,6 +551,8 @@ myarray.2 = 75
 は`myarray = [74, 75]`と解釈され、配列要素の上書きに便利です。
 
 :::
+
+<a id="variform-expressions"></a>
 
 ### Variform式
 

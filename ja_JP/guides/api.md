@@ -24,6 +24,8 @@ EMQX 6.3.0以降、EMQXはSwagger UIを同梱しません。後方互換のた�
 EMQX 6.3.0以降、[feature gates](../get-started/deploy/feature-gates.md)により起動時にオプション機能を無効化できます。無効化された機能が提供するREST APIパスはアクセス可能なAPIエンドポイントとして読み込まれません。`dashboard`機能が有効な場合、`GET /api/v5/features`を呼び出して解決済みの機能セットを確認できます。
 :::
 
+<a id="access-api-specification-endpoints"></a>
+
 ## API仕様エンドポイントへのアクセス
 
 EMQX 6.3.0以降、上記のAPI仕様エンドポイントから仕様内容を取得するには認証が必要です。
