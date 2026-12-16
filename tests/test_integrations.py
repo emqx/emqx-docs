@@ -144,8 +144,12 @@ class IntegrationTests(unittest.TestCase):
                   if isinstance(x, dict) and x.get('lang', 'en') == 'en'}
         rules = groups['Rules and Transformations']
         connectors = groups['Connectors']
-        self.assertEqual(len(connectors['children']), 48)
-        self.assertEqual(len(list(entries(connectors))), 58)
+        self.assertEqual(len(connectors['children']), 49)
+        for lang, count in (('en', 59), ('cn', 58), ('ja', 59)):
+            sidebar = generated_navigation()['ee'][lang]['/develop/']
+            connector_group, = [item for item in sidebar
+                                if item['title'] in ('Connectors', '连接器')]
+            self.assertEqual(len(list(entries(connector_group))), count)
         self.assertTrue(all(path.startswith('develop/integrations/') for path, _ in entries(connectors)))
         self.assertEqual(len([x for x in connectors['children'] if 'children' in x]), 5)
         for group in connectors['children']:
@@ -331,7 +335,7 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                           )],
                           '连接器': ['develop/integrations/' + name for name in (
                               'alloydb/send', 'timestream-influxdb/send', 'apache-doris/send', 'iotdb/send', 'kafka/send', 'kafka/receive', 'kafka/reference', 'pulsar/send', 'kinesis/send', 'redshift/send',
-                              's3/send', 's3-tables/send', 'azure-blob/send', 'azure-event-grid/send', 'azure-event-grid/receive',
+                              's3/send', 's3-tables/send', 'aveva-pi-system/send', 'azure-blob/send', 'azure-event-grid/send', 'azure-event-grid/receive',
                               'azure-event-grid/reference', 'azure-event-hubs/send', 'bigquery/send', 'bigtable/send', 'cassandra/send',
                               'clickhouse/send', 'cockroachdb/send', 'confluent/send', 'couchbase/send', 'databricks/send', 'datalayers/send', 'disk-log/send', 'dynamodb/send', 'elasticsearch/send',
                               'gcp-pubsub/send', 'gcp-pubsub/receive', 'gcp-pubsub/reference',
@@ -373,6 +377,11 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                 # The release branch added this entry after the migration snapshot.
                 network['children'].remove(pq)
                 if lang == 'cn':
+                    develop = value['sidebar']['/develop/']
+                    pi_client = next(item for item in develop
+                                     if item.get('path') == 'develop/connect-emqx/aveva-pi-system')
+                    # The AVEVA client guide was added after the migration snapshot.
+                    develop.remove(pi_client)
                     security = next(item for item in value['sidebar']['/guides/']
                                     if item.get('path') == 'guides/security-guide')
                     # Keep the historical security tree for comparison with the baseline.
@@ -529,6 +538,27 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                     # Restore the historical entry for comparison with the pre-migration snapshot.
                     install = next(i for i, item in enumerate(home) if item['title'] == '安装部署')
                     home.insert(install, {'title': '快速开始', 'path': 'get-started/getting-started'})
+                else:
+                    # Exclude the shared migration entries from the historical Japanese snapshot.
+                    shared_titles = {
+                        '/develop/': {'Client Connections', 'MQTT Messaging Basics',
+                                      'Rules and Transformations', 'Connectors'},
+                        '/': {'MQTT Essentials', 'Secure Your Clients'},
+                    }
+                    shared_paths = {'develop/connect-emqx/aveva-pi-system', 'get-started/quick-start'}
+                    for section, titles in shared_titles.items():
+                        value['sidebar'][section] = [
+                            item for item in value['sidebar'][section]
+                            if item['title'] not in titles and item.get('path') not in shared_paths
+                        ]
+                    for group in security_group['children']:
+                        if group.get('path') in ('guides/access-control/authn/authn',
+                                                 'guides/access-control/authz/authz'):
+                            group['children'] = [
+                                item for item in group['children']
+                                if not item.get('path', '').startswith(('develop/authentication/',
+                                                                        'develop/authorization/'))
+                            ]
                 digest = hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
                 self.assertEqual(digest, BASELINE['locale_navigation'][edition + ':' + lang])
 

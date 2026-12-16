@@ -50,17 +50,20 @@ class DocumentationStructureTests(unittest.TestCase):
         self.assertEqual(groups["Client Connections"]["children"][:2], ["develop/clients/overview", "develop/clients/test-clients"])
         tls = groups["Client Connections"]["children"][2]
         self.assertEqual(tls["title_en"], "MQTT over TLS")
-        self.assertEqual([entry["path"] for entry in tls["children"]], [
+        self.assertEqual([entry if isinstance(entry, str) else entry["path"]
+                          for entry in tls["children"]], [
             "develop/tls/" + name for name in (
                 "index", "enable", "client-examples", "certificates", "crl", "ocsp", "psk",
             )
         ])
-        self.assertEqual(groups["MQTT Messaging Basics"]["children"], [
+        messaging = groups["MQTT Messaging Basics"]["children"]
+        self.assertEqual([entry if isinstance(entry, str) else entry["path"] for entry in messaging], [
             "develop/mqtt/basics",
-            {"title_en": "Wildcard Subscriptions", "path": "develop/mqtt/wildcard-subscriptions"},
+            "develop/mqtt/wildcard-subscriptions",
         ])
+        self.assertEqual(messaging[1]["title_en"], "Wildcard Subscriptions")
         for label in ("Client Connections", "MQTT Messaging Basics"):
-            self.assertEqual(groups[label]["lang"], "en")
+            self.assertNotIn("lang", groups[label])
         for name, title, heading in (
             ("basics", "MQTT Basics", "# MQTT Basics"),
             ("wildcard-subscriptions", "Wildcard Subscriptions", "# Subscribe to Multiple Topics"),
@@ -80,7 +83,7 @@ class DocumentationStructureTests(unittest.TestCase):
         self.assertNotIn("title", metadata)
         self.assertEqual(metadata["description"], "Run EMQX Enterprise locally, publish a message, and receive it with an MQTT client.")
         self.assertIn("# Quick Start: Send Your First MQTT Message\n", quick_start)
-        self.assertEqual(groups["MQTT Essentials"]["lang"], "en")
+        self.assertNotIn("lang", groups["MQTT Essentials"])
         self.assertEqual(groups["MQTT Essentials"]["children"], [
             "get-started/connect-client", "get-started/publish-subscribe",
             "get-started/topics-and-wildcards", "get-started/qos",

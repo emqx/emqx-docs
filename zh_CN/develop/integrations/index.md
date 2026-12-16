@@ -44,6 +44,7 @@ EMQX 使用规则处理数据，用 Sink 将数据发送到外部系统，用 So
 | AWS Redshift | 关系型数据库 | [发送](redshift/send.md) | — |
 | AWS S3 | 文件与对象存储 | [发送](s3/send.md) | — |
 | AWS S3 Tables | 文件与对象存储 | [发送](s3-tables/send.md) | — |
+| AVEVA PI System | HTTP 与 Webhook | [通过 PI Web API 写入](aveva-pi-system/send.md)或[使用 PI Connector for MQTT 订阅](../connect-emqx/aveva-pi-system.md) | — |
 | Azure Blob Storage | 文件与对象存储 | [发送](azure-blob/send.md) | — |
 | Azure Event Grid | 流处理与消息系统 | [发送](azure-event-grid/send.md) | [接收](azure-event-grid/receive.md) |
 | Azure Event Hubs | 流处理与消息系统 | [发送](azure-event-hubs/send.md) | — |

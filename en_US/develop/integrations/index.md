@@ -48,6 +48,7 @@ Each task states its requirements and version-sensitive settings. Start with the
 | AWS Redshift | Relational databases | [Send](redshift/send.md) | — |
 | AWS S3 | Files and object storage | [Send](s3/send.md) | — |
 | AWS S3 Tables | Files and object storage | [Send](s3-tables/send.md) | — |
+| AVEVA PI System | HTTP and webhooks | [Send via PI Web API](aveva-pi-system/send.md) or [subscribe with PI Connector for MQTT](../connect-emqx/aveva-pi-system.md) | — |
 | Azure Blob Storage | Files and object storage | [Send](azure-blob/send.md) | — |
 | Azure Event Grid | Streams and messaging | [Send](azure-event-grid/send.md) | [Receive](azure-event-grid/receive.md) |
 | Azure Event Hubs | Streams and messaging | [Send](azure-event-hubs/send.md) | — |

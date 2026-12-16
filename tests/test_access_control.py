@@ -90,10 +90,11 @@ class AccessControlTests(unittest.TestCase):
             group = next(item for item in security if isinstance(item, dict)
                          and item.get("title_en") == title)
             self.assertEqual(group["path"], f"guides/access-control/{legacy}")
-            for lang in ("en", "cn"):
-                paths = [item["path"] for item in group["children"] if isinstance(item, dict)
-                         and item.get("lang") == lang]
-                self.assertEqual(paths, [f"develop/{title.lower()}/{page}" for page in pages])
+            tasks = [item for item in group["children"] if isinstance(item, dict)
+                     and item.get("path", "").startswith(f"develop/{title.lower()}/")]
+            self.assertEqual([item["path"] for item in tasks],
+                             [f"develop/{title.lower()}/{page}" for page in pages])
+            self.assertTrue(all("lang" not in item for item in tasks))
 
     def test_shared_expansion_does_not_modify_sources(self):
         for name in ("get-started/password-authentication.md", "get-started/topic-permissions.md"):
