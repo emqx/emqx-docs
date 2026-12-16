@@ -104,7 +104,7 @@ The Dashboard and `emqx ctl data export` cluster backups exclude this plugin's c
 
 ### Back Up Configuration and Programs
 
-1. Read the configuration with `GET /api/v5/plugins/emqx_rule_udf-<version>/config`. If the configuration contains a literal token, the API masks it. Save the actual token separately in a secure location. Back up the PEM file if `server.cacertfile` points to one.
+1. Read the configuration with `GET /api/v5/plugins/emqx_rule_udf-<version>/config`. If a token is set, the API returns it as `******`. Save the actual token separately in a secure location. Back up the PEM file if `server.cacertfile` points to one.
 2. List programs with `GET /api/v5/plugin_api/emqx_rule_udf/programs`. Use `GET /api/v5/plugin_api/emqx_rule_udf/programs/{name}` to back up each program's source code and runtime name. EMQX replicates the programs across nodes. The local copies under `<data_dir>/plugins/emqx_rule_udf/programs/` contain only the source code.
 
 ### Restore Configuration and Programs
