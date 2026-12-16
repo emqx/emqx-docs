@@ -53,7 +53,7 @@ The first argument to `udf(...)` is the saved program name. EMQX passes the rema
 SELECT udf('temp-convert.py', json_decode(payload)) AS out FROM "sensors/#"
 ```
 
-Use the [rule test](../../../../develop/data-integration/rule-get-started.md#test-rules) with topic `sensors/1` and payload `{"temp_c":30}`. The expected result is `{"out":{"temp_f":86.0}}`. Rule actions can reference the converted temperature as `${out.temp_f}`.
+Use the [rule test](../../../../develop/integrations/rules/create.md#test-the-sql-before-adding-an-action) with topic `sensors/1` and payload `{"temp_c":30}`. The expected result is `{"out":{"temp_f":86.0}}`. Rule actions can reference the converted temperature as `${out.temp_f}`.
 
 ## Configuration Reference
 

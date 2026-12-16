@@ -128,6 +128,17 @@ PAGES = (
 
 
 class DocumentationLinkTests(unittest.TestCase):
+    def test_udf_rule_test_links_target_the_new_sql_test_section(self):
+        for locale, anchor in (("en_US", "test-the-sql-before-adding-an-action"),
+                               ("zh_CN", "添加动作前测试-sql")):
+            with self.subTest(locale=locale):
+                root = REPO / locale
+                plugin = root / "guides/extensions/plugin-catalog/6.3/emqx-rule-udf.md"
+                target = root / "develop/integrations/rules/create.md"
+                self.assertIn(f"](../../../../develop/integrations/rules/create.md#{anchor})",
+                              plugin.read_text(encoding="utf-8"))
+                self.assertIn(anchor, anchor_ids(target.read_text(encoding="utf-8")))
+
     def test_batch_pages_expand_and_local_links_resolve(self):
         root = REPO / "en_US"
         for name in PAGES:
