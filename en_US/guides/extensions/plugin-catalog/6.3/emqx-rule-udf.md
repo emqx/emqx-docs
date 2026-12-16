@@ -10,7 +10,7 @@ Before you begin, make sure EMQX Enterprise 6.3.4 or later and Docker are availa
 
 ### Install and Start the Plugin
 
-Get the `emqx_rule_udf` package for your EMQX release from [GitHub Releases](https://github.com/emqx/emqx/releases). Follow [Install and Manage Plugins](../../plugin-management.md#install-and-manage-plugins) to install and start it as a cluster-managed plugin. If you use a custom `EMQX_FEATURES` list, include `plugins`.
+Download the `emqx_rule_udf` package for your EMQX release from the [Download](#download) section. Follow [Install and Manage Plugins](../../plugin-management.md#install-and-manage-plugins) to install and start it as a cluster-managed plugin. If you use a custom `EMQX_FEATURES` list, include `plugins` and `data_integration`.
 
 ### Start the Function Server
 
