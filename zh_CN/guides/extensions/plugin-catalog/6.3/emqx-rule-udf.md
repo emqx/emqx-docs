@@ -104,7 +104,7 @@ EMQX 会将配置更新分发给正在运行且报告该插件版本的节点。
 
 ### 备份配置和程序
 
-1. 通过 `GET /api/v5/plugins/emqx_rule_udf-<version>/config` 读取配置。如果在配置中直接填写了令牌，该 API 会遮盖令牌值。请另行妥善保存真实令牌。如果 `server.cacertfile` 指向 PEM 文件，也请备份该文件。
+1. 通过 `GET /api/v5/plugins/emqx_rule_udf-<version>/config` 读取配置。如果配置了令牌，该 API 会将其显示为 `******`。请另行妥善保存真实令牌。如果 `server.cacertfile` 指向 PEM 文件，也请备份该文件。
 2. 通过 `GET /api/v5/plugin_api/emqx_rule_udf/programs` 获取程序列表，再通过 `GET /api/v5/plugin_api/emqx_rule_udf/programs/{name}` 备份每个程序的源代码和运行时名称。EMQX 会在节点之间复制程序。`<data_dir>/plugins/emqx_rule_udf/programs/` 下的本地副本只包含源代码。
 
 ### 恢复配置和程序
