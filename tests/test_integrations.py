@@ -347,11 +347,23 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                 'anthropic-node-quick-start', 'gemini-node-quick-start',
             )
         ]
+        versions = dict(
+            line.split('=', 1) for line in (REPO / 'current-version.env').read_text().splitlines() if line
+        )
         for edition, config in generated_navigation().items():
             for lang in ('cn', 'ja'):
                 value = {'sidebar': {k: v for k, v in config[lang].items() if v}, 'nav': config['nav'][lang]}
                 for section in ('/develop/authentication/', '/develop/authorization/'):
                     self.assertEqual(value['sidebar'].pop(section), value['sidebar']['/guides/'])
+                locale = 'zh' if lang == 'cn' else lang
+                manual_prefix = f'https://docs.emqx.com/{locale}/enterprise/'
+                configuration = next(item for item in value['sidebar']['/guides/']
+                                     if item.get('path') == 'guides/configuration/configuration')
+                manual = next(item for item in configuration['children']
+                              if item.get('path', '').startswith(manual_prefix))
+                self.assertEqual(manual['path'], f"{manual_prefix}v{versions['EE_VERSION']}/hocon/")
+                # Compare the navigation with the version used by the migration snapshot.
+                manual['path'] = f'{manual_prefix}v6.3.3/hocon/'
                 security_group = next(item for item in value['sidebar']['/guides/']
                                       if item.get('path') == 'guides/security-guide')
                 network = next(item for item in security_group['children']
