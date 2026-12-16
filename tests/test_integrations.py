@@ -376,12 +376,17 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                           if item.get('path') == 'guides/network/post-quantum-cryptography')
                 # The release branch added this entry after the migration snapshot.
                 network['children'].remove(pq)
+                # Client guides added after the migration snapshot are shared across locales.
+                added_client_paths = {
+                    'develop/connect-emqx/apache-nifi', 'develop/connect-emqx/aveva-pi-system',
+                }
+                develop = value['sidebar']['/develop/']
+                self.assertEqual({item.get('path') for item in develop} & added_client_paths,
+                                 added_client_paths)
+                value['sidebar']['/develop/'] = [
+                    item for item in develop if item.get('path') not in added_client_paths
+                ]
                 if lang == 'cn':
-                    develop = value['sidebar']['/develop/']
-                    pi_client = next(item for item in develop
-                                     if item.get('path') == 'develop/connect-emqx/aveva-pi-system')
-                    # The AVEVA client guide was added after the migration snapshot.
-                    develop.remove(pi_client)
                     security = next(item for item in value['sidebar']['/guides/']
                                     if item.get('path') == 'guides/security-guide')
                     # Keep the historical security tree for comparison with the baseline.
@@ -545,7 +550,7 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                                       'Rules and Transformations', 'Connectors'},
                         '/': {'MQTT Essentials', 'Secure Your Clients'},
                     }
-                    shared_paths = {'develop/connect-emqx/aveva-pi-system', 'get-started/quick-start'}
+                    shared_paths = {'get-started/quick-start'}
                     for section, titles in shared_titles.items():
                         value['sidebar'][section] = [
                             item for item in value['sidebar'][section]
