@@ -4,8 +4,8 @@ Starting from EMQX 5.9.0, the Namespace feature allows users to logically group 
 
 The Namespace feature in EMQX consists of two parts:
 
-- **MQTT client namespace** — logical grouping of MQTT clients (by username, SNI, or other connection metadata) with per-namespace quotas, rate limits, and isolation knobs for client IDs and topics.
-- **Admin user namespace** — Dashboard, CLI, and API users scoped to a specific namespace via [namespaced roles](../dashboard/system.md#namespaced-roles) for managing namespace-aware resources. Cluster-wide metadata, such as MQTT subscription information, can remain visible across namespaces. Available since EMQX 6.0.
+- An **MQTT client namespace** groups MQTT clients by username, SNI, or other connection metadata. Each namespace can have its own quotas, rate limits, and settings for client ID and topic isolation.
+- An **admin user namespace**, available since EMQX 6.0, uses [namespaced roles](../dashboard/system.md#namespaced-roles) to scope Dashboard, CLI, and API users to a specific namespace for managing namespace-aware resources. Cluster-wide metadata, such as MQTT subscription information, can remain visible across namespaces.
 
 ::: warning Trusted Deployments Only
 
@@ -53,6 +53,7 @@ Namespaces are identified by a special client attribute `tns` (tenant namespace)
 
   - Admin users can be created with roles restricted to a specific namespace, e.g., `ns:team_a::administrator`.
   - Namespaced users can view and manage namespace-aware resources, such as rules, connectors, actions, and sources, only within their assigned namespace and according to their role and scopes.
+  - Starting with EMQX 6.0.6, namespace administrators can create, edit, and delete rules under `rule_engine.rules` in their own namespace. All other `rule_engine` settings are cluster-wide.
   - Cluster-wide metadata, such as MQTT subscription information, can be viewed across namespaces, subject to the user's role, scopes, and endpoint restrictions.
   - Cluster-level configurations not yet namespace-aware are visible but read-only for namespaced users, and only modifiable by global administrators.
   - Starting from EMQX 6.0.4, namespaced administrators can [manage API keys within their own namespace](../api.md#manage-api-keys-as-a-namespaced-administrator). Global keys and keys in other namespaces remain inaccessible.
@@ -63,9 +64,13 @@ Namespaces are identified by a special client attribute `tns` (tenant namespace)
 
 ## Operational Security for Admin Namespaces
 
-Delegated namespace administrators can configure outbound targets such as connectors, bridges, and actions. Without additional controls, this could allow unintended access to internal or sensitive network destinations.
+Delegated namespace administrators can configure outbound targets for connectors, bridges, and actions. Without access controls, EMQX could send unintended requests to internal or sensitive destinations.
 
-Enable `rule_engine.ssrf` where available to validate HTTP and MQTT connector targets when a connector configuration is tested, created, or updated. Starting from EMQX 6.0.4, the policy does not cover other connector types or runtime connections. Add egress controls on the EMQX hosts to enforce an outbound network boundary across connector types:
+EMQX's server-side request forgery (SSRF) policy applies across namespaces. When enabled, it checks connector targets during configuration testing, creation, and updates. Starting with EMQX 6.0.4, these checks apply only to HTTP and MQTT connectors and do not cover runtime connections.
+
+Starting with EMQX 6.0.6, global administrators can view the SSRF policy settings (`rule_engine.ssrf`) in the Dashboard or through the REST API, but cannot modify them through either interface. Namespace-scoped settings omit the policy. To enable it, set `rule_engine.ssrf.enable = true` in each node's `etc/emqx.conf` and run `emqx ctl conf reload` on that node.
+
+To enforce an outbound network boundary for all connector types, add egress controls on the EMQX hosts:
 
 - Allow outbound access only to approved destinations, such as identity providers (IdPs), webhooks, or connector backends.
 - Deny access to instance metadata services, loopback addresses, link-local addresses, and internal management networks unless explicitly required. Typical metadata endpoints to block include `100.100.100.200`, `169.254.169.253`, `169.254.169.254`, and `fd00:ec2::254`.
