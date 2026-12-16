@@ -1,6 +1,8 @@
 # EMQX ACME Plugin
 
-The EMQX ACME plugin integrates with ACME-compatible certificate authorities, such as Let's Encrypt, to automatically issue and renew TLS certificates for EMQX SSL listeners. This page describes how to configure and use the plugin with EMQX 6.1. The issued certificates are stored in EMQX managed certificate bundles.
+The EMQX ACME plugin automatically obtains and renews TLS certificates from ACME-compatible certificate authorities such as Let's Encrypt. You can use these certificates for MQTT over TLS (SSL) and MQTT over secure WebSocket (WSS) listeners, as well as the Dashboard HTTPS listener.
+
+EMQX stores the certificates in a managed certificate bundle. After renewal, listeners that use the bundle automatically load the new certificate without a manual upload or listener restart. This guide covers how to configure and use the plugin with EMQX 6.3.
 
 ::: warning Important Notice
 Persist `<data_dir>/certs2/` across EMQX redeployments. The plugin stores the following files under `<data_dir>/certs2/global/<cert_bundle_name>/`:
@@ -15,6 +17,7 @@ In Docker, `<data_dir>` is `/opt/emqx/data`. On DEB/RPM installations, it is `/v
 
 - The domains must resolve to the public IP address of the EMQX node.
 - Public port 80 must be reachable from the internet for HTTP-01 challenge validation. If `challenge_port` is not `80`, forward traffic from public port 80 to the configured `challenge_port`.
+- Starting in EMQX 6.3.4, make sure the node that issues or renews certificates can read the CA bundle file specified by `node.trusted_certs` and that the file contains at least one CA certificate. With the default setting, `system_default`, EMQX must be able to find and read the operating system's CA bundle file.
 - For staging tests, use the Let's Encrypt staging URL: `https://acme-staging-v02.api.letsencrypt.org/directory`.
 
 ## Quick Start
@@ -30,7 +33,7 @@ To configure the plugin for a single EMQX node with a publicly resolvable domain
 3. In the plugin UI, click **Issue / Renew Now**. On the first issuance, when the bundle is empty, the plugin performs the following actions:
    - Generates an ACME account key in the managed certificate bundle if one does not exist.
    - Issues the certificate through HTTP-01.
-   - Rewrites each listener in `listener_ids`, which defaults to `ssl:default,wss:default`, to use the new bundle.
+   - Updates the configuration only for existing listeners listed in `listener_ids` so they use the new bundle. The default value of `listener_ids` is `ssl:default,wss:default`.
    - Creates the Dashboard HTTPS listener on port `18084` with the same certificate because `enable_dashboard_https` is `true` by default.
 
    On subsequent runs, the plugin updates only the bundle files. The listener configuration and Dashboard HTTPS configuration remain unchanged. The Erlang SSL PEM cache reloads the new certificate without restarting the listeners.
@@ -40,8 +43,10 @@ The plugin checks the certificate at the interval specified by `check_interval_h
 
 ## How It Works
 
-1. The plugin registers an ACME account (or reuses an existing one) with the configured CA.
-2. It starts an ephemeral HTTP listener to respond to HTTP-01 challenges during issuance.
+Starting in EMQX 6.3.4, the plugin uses the CA bundle configured through `node.trusted_certs` to verify the ACME server's HTTPS certificate and validate the issued certificate chain before saving it.
+
+1. The plugin starts a temporary HTTP listener to respond to HTTP-01 challenges during issuance.
+2. It registers an ACME account (or reuses an existing one) with the configured CA.
 3. The issued certificate chain and private key are stored in a managed certificate bundle. By default, the plugin also stores the ACME account key in this bundle. If `acc_key` is configured, the plugin uses the operator-managed file at that path instead. For more information, see [ACME Account Key](#acme-account-key).
 4. SSL listeners reference the bundle through `ssl_options.managed_certs.bundle_name`. On the first issuance, the plugin can rewrite this field for the listeners specified by `listener_ids`.
 5. The plugin checks the certificate at the interval specified by `check_interval_hours`. If the certificate expires within the period specified by `renew_before_expiry_days`, the plugin renews it. The renewal updates the bundle files in place, and the Erlang SSL PEM cache loads the new certificate without restarting the listeners.
@@ -128,6 +133,21 @@ The following table lists the main endpoints available through the plugin API ga
 These endpoints support the primary certificate-management operations. You typically do not need to call them directly because the plugin UI performs these operations.
 
 ## Troubleshooting
+
+### CA Bundle Errors During Issuance or Renewal <Badge type="tip" text="6.3.4+" />
+
+**Symptom:** Issuance or renewal fails before the HTTP-01 challenge listener starts.
+
+**Cause:** The CA bundle selected by `node.trusted_certs` is missing, empty, or unreadable.
+
+If EMQX cannot resolve a path to the CA bundle file or the file contains no certificates, `/status` reports `no_trusted_ca_certificates` in `last_result`.
+
+**Resolution:** Check `node.trusted_certs` on the node that issues or renews certificates.
+
+- **`system_default`:** Make sure EMQX can find and read the operating system's CA bundle file.
+- **Custom CA bundle:** Make sure the configured path points to a PEM file containing CA certificates and that EMQX can read it. In a cluster, make the file available at the same path on every node.
+
+See [Trusted CA Certificates for Outbound TLS](../../../network/tls-certificate.md#trusted-ca-certificates-for-outbound-tls).
 
 ### Issuance Succeeds in Let's Encrypt Staging but Fails in Production
 

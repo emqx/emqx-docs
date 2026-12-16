@@ -1,6 +1,8 @@
 # EMQX ACME 插件
 
-EMQX ACME 插件与兼容 ACME 的证书颁发机构（例如 Let's Encrypt）集成，可为 EMQX SSL 监听器自动签发和续期 TLS 证书。本页面介绍如何在 EMQX 6.1 中配置和使用该插件。签发的证书存储在 EMQX 托管的证书包中。
+EMQX ACME 插件可向 Let's Encrypt 等兼容 ACME 的证书颁发机构自动申请和续期 TLS 证书。证书可用于 MQTT over TLS（SSL）、MQTT over WebSocket Secure（WSS）以及 Dashboard HTTPS 监听器。
+
+EMQX 将证书存储在托管证书包中。续期后，使用该证书包的监听器会自动加载新证书，无需手动上传或重启监听器。本指南介绍如何在 EMQX 6.3 中配置和使用该插件。
 
 ::: warning 重要提示
 重新部署 EMQX 时，必须持久化 `<data_dir>/certs2/`。插件将以下文件存储在 `<data_dir>/certs2/global/<cert_bundle_name>/` 中：
@@ -15,6 +17,7 @@ EMQX ACME 插件与兼容 ACME 的证书颁发机构（例如 Let's Encrypt）�
 
 - 域名必须解析到 EMQX 节点的公网 IP 地址。
 - 公网 80 端口必须可从互联网访问，以完成 HTTP-01 挑战验证。如果 `challenge_port` 不是 `80`，请将公网 80 端口的流量转发到配置的 `challenge_port`。
+- 从 EMQX 6.3.4 起，请确认执行签发或续期的节点能够读取 `node.trusted_certs` 指定的 CA 证书包文件，且文件中至少包含一张 CA 证书。使用默认值 `system_default` 时，EMQX 必须能够找到并读取操作系统的 CA 证书包文件。
 - 使用 Let's Encrypt staging 环境进行测试时，请配置 URL `https://acme-staging-v02.api.letsencrypt.org/directory`。
 
 ## 快速开始
@@ -30,7 +33,7 @@ EMQX ACME 插件与兼容 ACME 的证书颁发机构（例如 Let's Encrypt）�
 3. 在插件 UI 中，点击**Issue / Renew Now**。首次签发时，证书包为空，插件会执行以下操作：
    - 如果托管证书包中不存在 ACME 账户密钥，则在证书包中生成账户密钥。
    - 通过 HTTP-01 签发证书。
-   - 重写 `listener_ids` 中的每个监听器，使其使用新的证书包。`listener_ids` 的默认值为 `ssl:default,wss:default`。
+   - 仅更新 `listener_ids` 所列且已存在的监听器配置，使这些监听器使用新的证书包。`listener_ids` 的默认值为 `ssl:default,wss:default`。
    - 使用相同证书在 `18084` 端口创建 Dashboard HTTPS 监听器，因为 `enable_dashboard_https` 的默认值为 `true`。
 
    后续运行时，插件仅更新证书包文件。监听器配置和 Dashboard HTTPS 配置保持不变。Erlang SSL PEM 缓存会加载新证书，而无需重启监听器。
@@ -40,8 +43,10 @@ EMQX ACME 插件与兼容 ACME 的证书颁发机构（例如 Let's Encrypt）�
 
 ## 工作原理
 
-1. 插件向配置的 CA 注册一个 ACME 账户（或复用现有账户）。
-2. 插件启动临时 HTTP 监听器，在签发期间响应 HTTP-01 挑战。
+从 EMQX 6.3.4 起，插件使用 `node.trusted_certs` 指定的 CA 证书包验证 ACME 服务器的 HTTPS 证书，并在保存签发的证书链之前验证该证书链。
+
+1. 插件启动临时 HTTP 监听器，在签发期间响应 HTTP-01 挑战。
+2. 插件向配置的 CA 注册一个 ACME 账户（或复用现有账户）。
 3. 已签发的证书链和私钥存储在托管证书包中。默认情况下，插件还会将 ACME 账户密钥存储在此证书包中。如果配置了 `acc_key`，插件会改用该路径中由运维人员管理的文件。更多信息，参见[ACME 账户密钥](#acme-账户密钥)。
 4. SSL 监听器通过 `ssl_options.managed_certs.bundle_name` 引用证书包。首次签发时，插件可以为 `listener_ids` 指定的监听器重写此字段。
 5. 插件按照 `check_interval_hours` 配置的间隔检查证书。如果证书将在 `renew_before_expiry_days` 指定的时间内过期，插件会为其续期。续期会更新证书包文件，Erlang SSL PEM 缓存会加载新证书，而无需重启监听器。
@@ -128,6 +133,21 @@ ACME CA 始终通过被验证域名的 80 端口执行 HTTP-01 挑战。此行�
 这些端点支持主要的证书管理操作。插件 UI 会执行这些操作，因此通常无需直接调用这些端点。
 
 ## 故障排查
+
+### 签发或续期时的 CA 证书包错误 <Badge type="tip" text="6.3.4+" />
+
+**症状：** 签发或续期失败，HTTP-01 挑战监听器尚未启动。
+
+**原因：** `node.trusted_certs` 选定的 CA 证书包缺失、为空或不可读。
+
+如果 EMQX 无法解析出 CA 证书包文件的路径，或文件中没有证书，`/status` 会在 `last_result` 字段中报告 `no_trusted_ca_certificates`。
+
+**解决方法：** 检查执行签发或续期的节点上的 `node.trusted_certs`。
+
+- **`system_default`：** 确认 EMQX 能够找到并读取操作系统的 CA 证书包文件。
+- **自定义 CA 证书包：** 确认配置路径指向包含 CA 证书的 PEM 文件，且 EMQX 能够读取该文件。在集群中，确保该文件在每个节点上都位于相同的路径。
+
+参见[出站 TLS 的受信任 CA 证书](../../../network/tls-certificate.md#出站-tls-的受信任-ca-证书)。
 
 ### Let's Encrypt Staging 环境签发成功但生产环境签发失败
 
