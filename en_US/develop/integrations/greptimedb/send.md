@@ -60,6 +60,8 @@ Use a GreptimeDB deployment with its gRPC endpoint reachable from EMQX and crede
    mqtt_readings,clientid=${clientid} temp=${payload.temp},hum=${payload.hum} ${timestamp}
    ```
 
+   For field and tag types, see [Write syntax](#write-syntax).
+
 5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
 
 <a id="4-publish-and-verify"></a>
@@ -89,19 +91,30 @@ Use a different sample marker or test value when repeating the test so an old re
 | --- | --- |
 | Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
 | Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
+| Rule matches but the write fails | Check the Sink error. Compare the fields selected by the rule SQL with the template variables, then check the destination object names, field types, and account permissions. If a tag type conflict occurs after an upgrade, see [Upgrade compatibility](#upgrade-compatibility). |
 | Destination-specific check | Confirm the Line Protocol fields exist in the payload and query the `mqtt_readings` table in the connector database. |
 
 ## Clean Up
 
 Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
 
-Starting in EMQX 6.3.3, EMQX validates integer, unsigned-integer, and timestamp ranges before writing. A number without an `i` or `u` field suffix is written as `float64`. Invalid messages count as failed, while valid messages in the same batch can still be written.
-
 ## Options and Behavior
 
-Set **Time Precision** to `millisecond` for `${timestamp}`. The template uses Line Protocol field values; strings require Line Protocol string quoting. Use `i` for signed integers and `u` for unsigned integers. The test payload deliberately supplies the same fields referenced by the template.
+### Write Syntax
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+Set **Time Precision** to `millisecond` for `${timestamp}`. Starting in EMQX 6.3.3, EMQX validates signed integer, unsigned integer, and timestamp ranges before writing.
+
+- **Field values.** Follow the Line Protocol quoting rules for string field values. Use `i` for signed integers and `u` for unsigned integers. EMQX writes an unquoted field value as `float64` if it consists of a single integer without an `i` or `u` type suffix. Make sure the published message includes the fields referenced by the template.
+- **Tag values.** Starting in EMQX 6.3.4, EMQX writes tag values as strings by default. A tag whose entire value is a single placeholder that resolves to a boolean keeps its boolean type. To write an integer tag, place a literal `i` (signed) or `u` (unsigned) immediately after a single value placeholder. For example, `tag=${payload.n}i` writes the integer `65` when `payload.n` is `65`. With `tag=${payload.n}${payload.suffix}`, EMQX writes the string `65i` when `payload.n` is `65` and `payload.suffix` is `i`.
+
+#### Upgrade Compatibility
+
+After an upgrade, an existing numeric or boolean tag column keeps its type. If GreptimeDB rejects a write because the template now produces a string for that column, change the measurement name in **Write Syntax**. On the first successful write to the new measurement, GreptimeDB creates the tag column with the type supplied by the template. Existing rows are not rewritten.
+
+### Automatic Table Creation
 
 In the Connector’s **Advanced Settings**, use **Time-To-Live (TTL)** to set retention for tables created automatically by GreptimeDB. Set **Custom Timestamp Column Name** if queries need a specific name for the time index column.
+
+### Delivery and Failure Handling
+
+Invalid messages count as write failures, while valid messages in the same batch can still be written. For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](../delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
