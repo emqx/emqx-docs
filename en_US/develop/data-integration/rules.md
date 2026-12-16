@@ -24,6 +24,8 @@ Rules specify how to retrieve data from a **data source**, perform **data transf
 
   For a detailed explanation of the syntax and built-in SQL functions, see [Rule SQL Reference](./rule-sql-syntax.md) and [Built-in SQL Functions](./rule-sql-builtin-functions.md).
 
+  To call your own functions from Rule SQL, use the [Rule SQL User-Defined Functions (UDF) plugin](../../guides/extensions/plugin-catalog/6.3/emqx-rule-udf.md).
+
 - **Actions**: After the input is processed according to the specified rules, one or more actions can be defined to process the SQL execution results. The Rule Engine will sequentially perform corresponding actions, such as storing the processing results in a database or republishing them to another MQTT topic. The supported actions are as follows:
 
   - [Message Republishing](./rule-get-started.md#add-republish-action): Publish the results to a specified MQTT topic.
