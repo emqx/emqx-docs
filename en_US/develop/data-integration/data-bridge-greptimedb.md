@@ -118,10 +118,13 @@ This section demonstrates how to create a rule in EMQX to process messages from 
 
    <!--For **Line Protocol** format, specify a text-based format that provides the measurement, tags, fields, and timestamp of a data point, and placeholder supported according to the [InfluxDB line protocol](https://docs.influxdata.com/influxdb/v2.3/reference/syntax/line-protocol/) syntax.-->
 
-   ::: tip
+   - **Field values.** Use double quotes for strings. If an unquoted field template has no `i` or `u` type suffix and evaluates to a single integer, EMQX writes the value as `float64`.
+   - **Tag values.** Starting in EMQX 6.0.5, EMQX writes tag values as strings by default. A tag value that consists of a single placeholder resolving to a boolean retains its boolean type.
+   - **Integer type suffixes.** Place a literal `i` (signed) or `u` (unsigned) immediately after a single value placeholder. With `payload.n` set to `65`, `tag=${payload.n}i` writes the integer `65`. If you use `tag=${payload.n}${payload.suffix}` and set `payload.suffix` to `i`, EMQX writes the string `65i`.
 
-   - To write a signed integer type value to GreptimeDB, add `i` as the type identifier after the placeholder, for example, `${payload.int}i`.
-   - To write an unsigned integer type value to GreptimeDB, add `u` as the type identifier after the placeholder, for example, `${payload.int}u`. 
+   ::: tip Upgrade Compatibility
+
+   Existing numeric or boolean tag columns retain their types. If GreptimeDB rejects a write because the template now produces a string for an existing tag column, specify a new measurement name in **Write Syntax**. GreptimeDB creates the tag column with the type supplied by the first successful write to the new measurement. Existing rows are preserved.
 
    :::
 
