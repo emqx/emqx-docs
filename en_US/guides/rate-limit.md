@@ -14,8 +14,10 @@ Limiters can operate at the listener level. EMQX uses the following types of lim
 | messages_burst               | Max Message Publishing Burst (Per Client)              | Number of messages that can be sent in a burst by a single client, on top of regular `Messages Publish Rate`. | Pause receiving client messages |
 | subscribes_rate              | Subscribes Rate                                        | The maximum number of `SUBSCRIBE` packets a client connection can send within the configured interval. | Do not process the packet or create its subscriptions. Return a failure code in the `SUBACK` for each topic filter. |
 | subscribes_burst             | Subscribes Burst                                       | The number of additional `SUBSCRIBE` packets that a client connection can send in a burst. | Same as above |
-| max_conn_rate                | Max Connection Rate (Listener)                         | The number of connections per second for the current listener. | Pause receiving new connections |
-| max_conn_burst               | Max Connection Burst (Listener)                        | The maximum number of connections that the listener can accept in bursts. | Pause receiving new connections |
+| max_conn_rate                | Max Connection Rate (Listener)                         | The listener's regular rate for accepting new connections. | Rejects new connections when the connection quota is exhausted. |
+| max_conn_burst               | Max Connection Burst (Listener)                        | The number of additional connections the listener can accept in bursts above the regular rate. | Rejects new connections when the connection quota is exhausted. |
+
+MQTT TCP and SSL/TLS listeners close connections rejected by the connection rate limit immediately by default. Starting with EMQX 6.3.4, you can delay closing these connections whether the limit is set at the listener or zone level. See [Delay Closing Rate-Limited Connections](./configuration/listener.md#delay-closing-rate-limited-connections).
 
 For delivery rate limiters, which also operate at the listener level but have different overload behavior, see [Delivery Rate Limiters](#delivery-rate-limiters).
 
@@ -41,8 +43,8 @@ listeners.tcp.default {
 
 This configuration implies:
 
-- The maximum rate of connection establishment on the listener is 1000 per second.
-- The listener can accept a maximum of 10,000 connections within 60 minutes.
+- The listener's regular rate for accepting new connections is 1,000 per second.
+- The listener has a burst quota of 10,000 connections on top of its regular rate, with a refill interval of 60 minutes.
 - The maximum publishing rate for messages is 1000 per second per client.
 - The listener allows a burst of up to 10,000 messages within a short period every 60 minutes.
 - Each client can send up to 120 `SUBSCRIBE` packets per minute, with up to 10 additional packets allowed in a burst every 10 seconds.
