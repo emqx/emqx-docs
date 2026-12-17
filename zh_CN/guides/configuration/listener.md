@@ -105,6 +105,35 @@ listeners.ssl.default {
   - `verify`：设置 `verify_peer` 验证客户端证书真实性，否则为 `verify_none`。
   - `fail_if_no_peer_cert`：若设置为 `true`，则客户端未发送证书时，服务器会认为连接失败（空证书被视为有效）。
 
+## 延迟关闭被限速拒绝的连接
+
+从 EMQX 6.3.4 开始，MQTT TCP 和 SSL/TLS 监听器支持延迟关闭因限速而被拒绝的连接。这有助于减轻重连风暴中频繁重试给监听器带来的压力。默认情况下，EMQX 会立即关闭这些连接。
+
+要启用延迟关闭，请在 `base.hocon` 中将 `tarpit.delay` 设为大于 `0s` 的时长，并确保 `tarpit.size` 的实际生效值大于 `0`。以下示例将默认 TCP 监听器的关闭延迟设为 5 秒，连接速率限制设为每秒 100 个连接。对于 SSL/TLS 监听器，请使用 `listeners.ssl.<name>`。
+
+```hocon
+listeners.tcp.default {
+  max_conn_rate = "100/s"
+  tarpit {
+    delay = "5s"
+    size = auto
+  }
+}
+```
+
+| 配置项 | 说明 | 默认值 |
+| --- | --- | --- |
+| `tarpit.delay` | EMQX 暂时保留被拒绝连接的时长。 | `0s`（关闭） |
+| `tarpit.size` | 该监听器在每个节点上可同时保留的最大连接数。设为 `0` 时关闭此功能。 | `auto` |
+
+当 `size = auto` 时，EMQX 根据监听器自身的 `max_conn_rate` 估算该监听器在延迟时长内可接受的连接数。自动计算的容量上限为节点文件描述符上限的 10%。如果只配置了区域级连接速率限制，`auto` 得到的容量为 `0`，此时需将容量设为正整数。
+
+每个暂留的连接占用一个文件描述符。达到可保留的连接数上限后，监听器会立即关闭后续被拒绝的连接。
+
+EMQX 暂时保留 TCP 连接，期间不读取连接中的数据，也不发送 MQTT `CONNACK` 报文。延迟结束后，EMQX 重置 TCP 连接。对于 SSL/TLS 监听器，这一过程发生在 TLS 握手之前。建议将延迟设得比客户端的连接超时时间短，以减少 EMQX 关闭连接前客户端发起的重试。
+
+要查看哪些来源 IP 地址触发了限速，请使用 [`emqx ctl listeners monitor`](../cli.md#listeners-monitor)。
+
 ## 配置 WebSocket 监听器
 
 WebSocket 监听器接收并处理通过 WebSocket 协议传入的消息。EMQX 的 WebSocket 支持使客户端能够使用 WebSocket 协议连接到 EMQX 并实时交换数据。
