@@ -12825,7 +12825,7 @@
                       "doc": "集群中的 EMQX 节点名称列表，\n指定固定的节点列表，多个节点间使用逗号 , 分隔。\n当 cluster.discovery_strategy 为 static 时，此配置项才有效。\n适合于节点数量较少且固定的集群。",
                       "hash": "V-cluster-S-cluster-static-S-cluster_static-seeds",
                       "text": "seeds",
-                      "type": "OneOf(String,Array(String))"
+                      "type": "OneOf(Array(String),String)"
                     }
                   ],
                   "hash": "T-cluster-S-cluster-static-S-cluster_static",
@@ -61478,7 +61478,7 @@
                       "doc": "此验证规则应验证的单个主题过滤器或主题过滤器列表。",
                       "hash": "V-schema_validation-S-schema_validation-validations-S-validation-topics",
                       "text": "topics",
-                      "type": "OneOf(String,Array(String))"
+                      "type": "OneOf(Array(String),String)"
                     },
                     {
                       "doc": "校验如何判定检查是否成功。\n\n  <code>all_pass</code>：所有检查都会执行且必须全部通过。\n  <code>any_pass</code>：任一检查通过即可。遇到第一个成功即停止。",
@@ -61682,7 +61682,7 @@
                       "doc": "应用该转换的主题过滤器。",
                       "hash": "V-message_transformation-S-message_transformation-transformations-S-transformation-topics",
                       "text": "topics",
-                      "type": "OneOf(String,Array(String))"
+                      "type": "OneOf(Array(String),String)"
                     },
                     {
                       "doc": "转换失败时的动作。",

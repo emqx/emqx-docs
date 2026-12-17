@@ -5778,19 +5778,13 @@
             "oneOf": [
               {
                 "enum": [
-                  "cassandra"
+                  "sqlserver"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "azure_blob_storage"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "confluent_producer"
+                  "opents"
                 ],
                 "type": "string"
               },
@@ -5802,19 +5796,13 @@
               },
               {
                 "enum": [
+                  "kinesis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "redshift"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "s3"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "pgsql"
                 ],
                 "type": "string"
               },
@@ -5826,7 +5814,13 @@
               },
               {
                 "enum": [
-                  "elasticsearch"
+                  "doris"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "snowflake"
                 ],
                 "type": "string"
               },
@@ -5838,7 +5832,7 @@
               },
               {
                 "enum": [
-                  "emqx_tables"
+                  "elasticsearch"
                 ],
                 "type": "string"
               },
@@ -5856,25 +5850,7 @@
               },
               {
                 "enum": [
-                  "kinesis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "matrix"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "influxdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "s3tables"
                 ],
                 "type": "string"
               },
@@ -5886,37 +5862,13 @@
               },
               {
                 "enum": [
-                  "opents"
+                  "tablestore"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "sqlserver"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "http"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "syskeeper_forwarder"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "couchbase"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "snowflake_streaming"
+                  "rabbitmq"
                 ],
                 "type": "string"
               },
@@ -5928,7 +5880,19 @@
               },
               {
                 "enum": [
-                  "azure_event_grid"
+                  "s3"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "http"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "matrix"
                 ],
                 "type": "string"
               },
@@ -5940,25 +5904,25 @@
               },
               {
                 "enum": [
-                  "tablestore"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "quasardb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "clickhouse"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "snowflake"
+                  "kafka_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "s3tables"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "bigquery"
                 ],
                 "type": "string"
               },
@@ -5970,7 +5934,7 @@
               },
               {
                 "enum": [
-                  "aws_timestream"
+                  "confluent_producer"
                 ],
                 "type": "string"
               },
@@ -5994,7 +5958,31 @@
               },
               {
                 "enum": [
-                  "oracle"
+                  "quasardb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "pgsql"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "bigtable"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "couchbase"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "azure_blob_storage"
                 ],
                 "type": "string"
               },
@@ -6006,7 +5994,7 @@
               },
               {
                 "enum": [
-                  "kafka_producer"
+                  "redis"
                 ],
                 "type": "string"
               },
@@ -6024,13 +6012,7 @@
               },
               {
                 "enum": [
-                  "redis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "bigquery"
+                  "oracle"
                 ],
                 "type": "string"
               },
@@ -6042,19 +6024,37 @@
               },
               {
                 "enum": [
-                  "rabbitmq"
+                  "snowflake_streaming"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "doris"
+                  "cassandra"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "bigtable"
+                  "syskeeper_forwarder"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "emqx_tables"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "azure_event_grid"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "aws_timestream"
                 ],
                 "type": "string"
               }
@@ -42686,7 +42686,7 @@
         "properties": {
           "site": {
             "description": "站点的标识符。",
-            "example": "FDEAD33B435EC8B9",
+            "example": "F2B542E0BBCABBFA",
             "type": "string"
           },
           "status": {
@@ -52999,13 +52999,13 @@
             "description": "应用该转换的主题过滤器。",
             "oneOf": [
               {
+                "type": "string"
+              },
+              {
                 "items": {
                   "type": "string"
                 },
                 "type": "array"
-              },
-              {
-                "type": "string"
               }
             ]
           }
@@ -60486,13 +60486,13 @@
             "description": "此验证规则应验证的单个主题过滤器或主题过滤器列表。",
             "oneOf": [
               {
+                "type": "string"
+              },
+              {
                 "items": {
                   "type": "string"
                 },
                 "type": "array"
-              },
-              {
-                "type": "string"
               }
             ]
           }
@@ -62699,7 +62699,7 @@
   "info": {
     "description": "A request accepts at most 100 query parameters in total, including repeated and pagination parameters.",
     "title": "EMQX Enterprise API",
-    "version": "6.3.4-rc.1"
+    "version": "6.3.4-rc.2"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -63315,106 +63315,106 @@
                   "types": {
                     "summary": "Action Types",
                     "value": [
-                      "bigtable",
-                      "doris",
-                      "rabbitmq",
+                      "aws_timestream",
+                      "azure_event_grid",
+                      "emqx_tables",
+                      "syskeeper_forwarder",
+                      "cassandra",
+                      "snowflake_streaming",
                       "tdengine",
-                      "bigquery",
-                      "redis",
+                      "oracle",
                       "mongodb",
                       "azure_event_hub_producer",
-                      "kafka_producer",
+                      "redis",
                       "timescale",
-                      "oracle",
+                      "azure_blob_storage",
+                      "couchbase",
+                      "bigtable",
+                      "pgsql",
+                      "quasardb",
                       "cockroachdb",
                       "gcp_pubsub_producer",
                       "datalayers",
-                      "aws_timestream",
+                      "confluent_producer",
                       "disk_log",
-                      "snowflake",
-                      "clickhouse",
-                      "quasardb",
-                      "tablestore",
-                      "pulsar",
-                      "azure_event_grid",
-                      "dynamo",
-                      "snowflake_streaming",
-                      "couchbase",
-                      "syskeeper_forwarder",
-                      "http",
-                      "sqlserver",
-                      "opents",
-                      "iotdb",
+                      "bigquery",
                       "s3tables",
-                      "influxdb",
+                      "kafka_producer",
+                      "clickhouse",
+                      "pulsar",
                       "matrix",
-                      "kinesis",
+                      "http",
+                      "s3",
+                      "dynamo",
+                      "rabbitmq",
+                      "tablestore",
+                      "iotdb",
+                      "influxdb",
                       "mqtt",
                       "alloydb",
-                      "emqx_tables",
-                      "rocketmq",
                       "elasticsearch",
+                      "rocketmq",
+                      "snowflake",
+                      "doris",
                       "greptimedb",
-                      "pgsql",
-                      "s3",
                       "redshift",
+                      "kinesis",
                       "mysql",
-                      "confluent_producer",
-                      "azure_blob_storage",
-                      "cassandra"
+                      "opents",
+                      "sqlserver"
                     ]
                   }
                 },
                 "schema": {
                   "items": {
                     "enum": [
-                      "bigtable",
-                      "doris",
-                      "rabbitmq",
+                      "aws_timestream",
+                      "azure_event_grid",
+                      "emqx_tables",
+                      "syskeeper_forwarder",
+                      "cassandra",
+                      "snowflake_streaming",
                       "tdengine",
-                      "bigquery",
-                      "redis",
+                      "oracle",
                       "mongodb",
                       "azure_event_hub_producer",
-                      "kafka_producer",
+                      "redis",
                       "timescale",
-                      "oracle",
+                      "azure_blob_storage",
+                      "couchbase",
+                      "bigtable",
+                      "pgsql",
+                      "quasardb",
                       "cockroachdb",
                       "gcp_pubsub_producer",
                       "datalayers",
-                      "aws_timestream",
+                      "confluent_producer",
                       "disk_log",
-                      "snowflake",
-                      "clickhouse",
-                      "quasardb",
-                      "tablestore",
-                      "pulsar",
-                      "azure_event_grid",
-                      "dynamo",
-                      "snowflake_streaming",
-                      "couchbase",
-                      "syskeeper_forwarder",
-                      "http",
-                      "sqlserver",
-                      "opents",
-                      "iotdb",
+                      "bigquery",
                       "s3tables",
-                      "influxdb",
+                      "kafka_producer",
+                      "clickhouse",
+                      "pulsar",
                       "matrix",
-                      "kinesis",
+                      "http",
+                      "s3",
+                      "dynamo",
+                      "rabbitmq",
+                      "tablestore",
+                      "iotdb",
+                      "influxdb",
                       "mqtt",
                       "alloydb",
-                      "emqx_tables",
-                      "rocketmq",
                       "elasticsearch",
+                      "rocketmq",
+                      "snowflake",
+                      "doris",
                       "greptimedb",
-                      "pgsql",
-                      "s3",
                       "redshift",
+                      "kinesis",
                       "mysql",
-                      "confluent_producer",
-                      "azure_blob_storage",
-                      "cassandra"
+                      "opents",
+                      "sqlserver"
                     ],
                     "type": "string"
                   },
@@ -89818,7 +89818,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Connector",
+                  "summary": "Snowflake Aggregated Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -91494,7 +91494,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Connector",
+                    "summary": "Snowflake Aggregated Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -93402,7 +93402,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Connector",
+                    "summary": "Snowflake Aggregated Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -94702,7 +94702,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Connector",
+                  "summary": "Snowflake Aggregated Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -96367,7 +96367,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Connector",
+                    "summary": "Snowflake Aggregated Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -98020,7 +98020,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Connector",
+                  "summary": "Snowflake Aggregated Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -98974,7 +98974,7 @@
         "parameters": [
           {
             "description": "站点的标识符。",
-            "example": "FDEAD33B435EC8B9",
+            "example": "F2B542E0BBCABBFA",
             "in": "path",
             "name": "site",
             "required": true,
@@ -99037,7 +99037,7 @@
         "parameters": [
           {
             "description": "站点的标识符。",
-            "example": "FDEAD33B435EC8B9",
+            "example": "F2B542E0BBCABBFA",
             "in": "path",
             "name": "site",
             "required": true,
@@ -99451,7 +99451,7 @@
           },
           {
             "description": "站点的标识符。",
-            "example": "FDEAD33B435EC8B9",
+            "example": "F2B542E0BBCABBFA",
             "in": "path",
             "name": "site",
             "required": true,
@@ -99537,7 +99537,7 @@
           },
           {
             "description": "站点的标识符。",
-            "example": "FDEAD33B435EC8B9",
+            "example": "F2B542E0BBCABBFA",
             "in": "path",
             "name": "site",
             "required": true,
