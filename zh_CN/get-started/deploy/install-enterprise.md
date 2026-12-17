@@ -42,7 +42,7 @@
 
 如果您要私有部署 EMQX 企业版，可以在 ChatGPT 或 Codex 中使用 `emqx-enterprise-installer` Skill 获取分步指导。AI 助手会根据目标 EMQX 版本、操作系统、CPU 架构和安装方式提供指导。使用 Docker 或 Linux 软件包（DEB 或 RPM）部署时，AI 助手会参考目标版本的官方文档，帮助您选择安装包或镜像、在首次启动前完成配置、检查 License 并验证安装结果。
 
-1. 下载或克隆 [EMQX 文档仓库](https://github.com/emqx/emqx-docs)，找到 `agent-skills/chatgpt/emqx-enterprise-installer` 目录。
+1. 下载或克隆 [EMQX 文档仓库](https://github.com/emqx/emqx-docs)，找到 `agent-skills/emqx-enterprise-installer` 目录。
 2. 将 Skill 添加到您的 AI 助手。
    - 在 ChatGPT 中，如果工作区允许上传 Skill，请依次进入 **Plugins** -> **Skills** -> **Add** -> **Upload from your computer**，然后上传 `emqx-enterprise-installer`。如果使用 ZIP 压缩包，请将 `SKILL.md` 放在压缩包的根目录。参见 [ChatGPT Skills](https://help.openai.com/en/articles/20001066-skills-in-chatgpt)。
    - 如果使用 Codex，请将整个 `emqx-enterprise-installer` 目录复制到 `~/.agents/skills/`。参见 [Codex 加载本地 Skills 的位置](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills)。
