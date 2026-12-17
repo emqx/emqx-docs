@@ -29,6 +29,8 @@ In addition to the basic fields shown in the client list, the **Information** ta
 
 The **Metrics** tab displays runtime statistics for the client connection, including bytes and packets sent and received, as well as message counts by QoS level and dropped message statistics.
 
+For details on how EMQX updates client statistics, see [Client Statistics Refresh Interval](../configuration/mqtt.md#client-statistics-refresh-interval).
+
 The **Subscriptions** tab lists all topics currently subscribed to by the client. You can add new subscriptions using **New Subscription** or remove existing ones by clicking **Unsubscribe** for a specific topic.
 
 <img src="./assets/connection-details.png" alt="connection-details" style="zoom:50%;" />
