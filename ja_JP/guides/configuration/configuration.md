@@ -223,6 +223,8 @@ EMQX 6.3.0以降、`emqx`コマンドは`etc/emqx.env`から環境変数を読�
 - 起動時環境変数を変更したらEMQXノードを再起動してください。
 - 通常の`EMQX_`プレフィックス付き上書き（例：`EMQX_NODE__COOKIE`）もこのファイルで設定可能です。
 
+<a id="config-override-rules"></a>
+
 ## 設定上書きルール
 
 EMQXでは設定値は階層的に適用され、以下の上書きルールがあります。
@@ -325,6 +327,8 @@ authentication = [{ enable = true }]
 ```
 
 :::
+
+<a id="zone-override"></a>
 
 ### ゾーンの上書き
 
