@@ -1160,7 +1160,17 @@ emqx ctl listeners monitor <Identifier> <Duration> --out <Path> [--top <N>]
 emqx ctl listeners monitor tcp:default 30s --out /tmp/listener-monitor.json --top 10
 ```
 
-监控结束后，EMQX 写入 JSON 报告并在命令行输出文件路径。报告包含监听器（`listener`）、节点（`node`）和指定的监控时长（`duration`）。
+命令会输出报告文件路径并立即返回。节点在后台继续监控，达到指定时长后，EMQX 会将 JSON 报告写入该路径。
+
+要提前停止监控并保存目前已收集的统计结果，请运行：
+
+```bash
+emqx ctl listeners monitor tcp:default --abort
+```
+
+命令成功后会显示文件路径。文件包含停止前收集的结果。
+
+报告包含监听器（`listener`）、节点（`node`）、指定的监控时长（`duration`）和 `aborted` 字段。提前停止时，`aborted` 为 `true`。达到指定时长时，该字段为 `false`。
 
 每个来源 IP 地址各占一组。来源 IP 地址未知的事件合并为一组，该组的 `ip` 为 `null`。对于经代理接入的连接，报告使用代理的 IP 地址。
 
