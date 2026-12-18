@@ -71,6 +71,17 @@ class MigrationRedirectTests(unittest.TestCase):
                         self.assertEqual(old.read_bytes(), compatibility.read_bytes())
                         self.assertIn(f"/{locale}/emqx/{version}/", compatibility.read_text())
 
+    def test_directory_redirect_keeps_published_resources(self):
+        base = self.dist / "en/emqx/v6.3/develop"
+        resource = base / "data-integration/assets/example.png"
+        resource.parent.mkdir(parents=True)
+        resource.write_bytes(b"image")
+        build_redirects(self.dist, "emqx", "v6.3")
+        self.assertEqual(
+            resource.read_bytes(),
+            (base / "_legacy/data-integration/assets/example.png").read_bytes(),
+        )
+
     def test_rule_udf_redirect_targets_the_plugin_catalog(self):
         build_redirects(self.dist, "emqx", "v6.3")
         for locale, old_anchor in (("en", "user-defined-function"), ("zh", "自定义函数")):

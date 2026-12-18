@@ -8,10 +8,8 @@ scan_subdir = sys.argv[3] if len(sys.argv) > 3 else None
 
 # Keep legacy entry points reachable without adding duplicate sidebar entries.
 LEGACY_ENTRY_POINTS = (
-    'en_US/develop/data-integration/introduction.md',
     'en_US/guides/access-control/overview.md',
     'en_US/get-started/getting-started.md',
-    'zh_CN/develop/data-integration/introduction.md',
     'zh_CN/guides/access-control/overview.md',
     'zh_CN/get-started/getting-started.md',
 )

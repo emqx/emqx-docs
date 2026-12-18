@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 from posixpath import normpath
+from shutil import copy2
 
 
 class FragmentIDs(HTMLParser):
@@ -60,6 +61,15 @@ def build_redirects(dist, product, version):
         for old_path, route in routes.items():
             prefix = f"{locale}/{product}/{version}/develop"
             write_redirect(dist, prefix, old_path, route, locale)
+
+        # The latest edge rule also matches static resources under the old directory.
+        directory = dist / prefix / "data-integration"
+        for source in directory.rglob("*"):
+            if source.is_file():
+                destination = dist / prefix / "_legacy/data-integration" / source.relative_to(directory)
+                if not destination.exists():
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    copy2(source, destination)
 
 
 def write_redirect(dist, prefix, old_path, route, locale):

@@ -1493,6 +1493,19 @@
         "sink-advanced-settings": "options-and-behavior",
         "test-the-rule": "publish-and-verify"
       }
+    },
+    "data-integration/introduction.html": {
+      "target": "integrations/index.html",
+      "fragments": {
+        "introduction-to-data-integration": "",
+        "rules": "",
+        "data-bridges": "choose-an-integration",
+        "flow-charts": "understand-and-edit-the-graph"
+      },
+      "fragment_pages": {
+        "rules": "integrations/rule-engine.html",
+        "flow-charts": "integrations/flow-designer/create.html"
+      }
     }
   },
   "zh": {
@@ -2957,6 +2970,19 @@
         "特性与优势": "",
         "连接器高级设置": "配置选项与行为",
         "高级设置": "配置选项与行为"
+      }
+    },
+    "data-integration/introduction.html": {
+      "target": "integrations/index.html",
+      "fragments": {
+        "简介": "",
+        "规则": "",
+        "sink": "选择集成",
+        "数据流图": "查看和编辑数据流图"
+      },
+      "fragment_pages": {
+        "规则": "integrations/rule-engine.html",
+        "数据流图": "integrations/flow-designer/create.html"
       }
     }
   }
