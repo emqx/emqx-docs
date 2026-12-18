@@ -80,6 +80,8 @@ EMQX 企业版 6.3.4 改进了高负载下的保留消息投递、持久会话�
 
 - [#20210](https://github.com/emqx/emqx/pull/20210) [#20170](https://github.com/emqx/emqx/pull/20170) [#20444](https://github.com/emqx/emqx/pull/20444) [#20441](https://github.com/emqx/emqx/pull/20441) [#20103](https://github.com/emqx/emqx/pull/20103) EMQX 会校验 MQTT 报文的总大小和 Remaining Length 编码，并检查 CONNECT 和 PUBLISH 报文中 MQTT 5.0 属性的取值范围，包括 CONNECT 中的遗嘱属性。Payload Format Indicator 仍按原值转发。EMQX 在运行 `client.connect` Hook 前校验 CONNECT 报文。如果 CONNACK 或 AUTH 报文超过客户端的 Maximum Packet Size，EMQX 会关闭连接。CONNECT 报文超限时，各处理路径会报告同一个实际大小上限。在 TCP 和 TLS 连接上，CONNECT 之后收到的超大报文会计入 `frame_too_large`。
 
+- [#20545](https://github.com/emqx/emqx/pull/20545) 集群网络分区恢复后，即使恢复过程中有大量客户端断开连接，EMQX 也能将仍保持连接的客户端重新注册到集群中。
+
 - [#20056](https://github.com/emqx/emqx/pull/20056) [#20147](https://github.com/emqx/emqx/pull/20147) [#19899](https://github.com/emqx/emqx/pull/19899) 使用默认的 v3 路由模式时，Core 节点会清理已离开集群的节点和已离线 15 分钟的 Replicant 节点所登记的共享订阅成员。Core 节点之间的网络分区恢复后，各节点会恢复本地共享订阅的成员记录。慢订阅统计不再计入延迟消息的预设等待时间。
 
 - [#19826](https://github.com/emqx/emqx/pull/19826) [#20503](https://github.com/emqx/emqx/pull/20503) 运行时修改保留消息的投递速率或发布速率会立即生效。旧配置使用 `deliver_rate` 时，也可以通过 `delivery_rate` 更新投递速率。
@@ -118,7 +120,7 @@ EMQX 企业版 6.3.4 改进了高负载下的保留消息投递、持久会话�
 
 - [#18878](https://github.com/emqx/emqx/pull/18878) [#19976](https://github.com/emqx/emqx/pull/19976) [#19823](https://github.com/emqx/emqx/pull/19823) Datalayers Arrow Flight 连接器会在客户端退出后回收待处理的请求。EMQX 还修复了客户端崩溃后无法移除动作的问题。缺少必填配置时，错误信息会指出具体字段，例如 InfluxDB、GreptimeDB 和 Datalayers 动作的 `write_syntax`。
 
-- [#20449](https://github.com/emqx/emqx/pull/20449) [#20462](https://github.com/emqx/emqx/pull/20462) [#20060](https://github.com/emqx/emqx/pull/20060) GCP Pub/Sub 生产者动作在请求遇到限流或临时服务器错误后会重试。测试 Pub/Sub 数据源时创建的订阅会在闲置一天后过期。HTTP 动作和 Pub/Sub 生产者遇到临时 `einval` 错误时会重试。
+- [#20449](https://github.com/emqx/emqx/pull/20449) [#20561](https://github.com/emqx/emqx/pull/20561) [#20462](https://github.com/emqx/emqx/pull/20462) [#20060](https://github.com/emqx/emqx/pull/20060) GCP Pub/Sub 生产者动作在遇到限流或临时服务器错误时，即使错误响应体为空，也会重试请求。测试 Pub/Sub 数据源时创建的订阅会在闲置一天后过期。HTTP 动作和 Pub/Sub 生产者遇到临时 `einval` 错误时会重试。
 
 - [#20512](https://github.com/emqx/emqx/pull/20512) [#19995](https://github.com/emqx/emqx/pull/19995) GCP Pub/Sub 数据源在拉取消息时收到 HTTP 429、500、502、503 或 504 响应后，会放慢重试速度，减少 CPU 占用。收到 HTTP 403 时，数据源会重新检查订阅，以便更快报告权限已被撤销的问题。服务器取消消费者时，RabbitMQ 数据源会重新订阅。
 
@@ -128,7 +130,7 @@ EMQX 企业版 6.3.4 改进了高负载下的保留消息投递、持久会话�
 
 - [#20520](https://github.com/emqx/emqx/pull/20520) 导入配置时，消息转换和 Schema 验证的主题过滤器列表不得为空。导出的配置会将空的静态集群种子节点列表保存为数组（`[]`）。
 
-- [#20513](https://github.com/emqx/emqx/pull/20513) 修复了 ExHook 重连时可能重复增加 Hook 引用计数的问题。即使最后一个 ExHook 服务器已断开较长时间，移除该服务器时也会一并移除发布 Hook。
+- [#20513](https://github.com/emqx/emqx/pull/20513) [#20551](https://github.com/emqx/emqx/pull/20551) ExHook 服务器重连时，EMQX 会释放该服务器不再请求的 Hook。如果多个服务器共用同一个 Hook，即使反复重连，其他服务器仍能收到回调。该 Hook 会一直保留，直至最后一个服务器释放它。
 
 - [#20144](https://github.com/emqx/emqx/pull/20144) [#20151](https://github.com/emqx/emqx/pull/20151) [#20153](https://github.com/emqx/emqx/pull/20153) [#20157](https://github.com/emqx/emqx/pull/20157) [#20399](https://github.com/emqx/emqx/pull/20399) MQTT Agent 会保留在 Dashboard 之外修改的字段，并对凭据脱敏。通过 Dashboard 操作含引号或其他特殊字符的标识符时也能正常处理。工具请求主题中的各个标识符独立编码，响应主题的作用域可以按工具设置。MQTT Agent 插件包已移除内置演示页面，两份演示仍可作为独立示例使用。
 
