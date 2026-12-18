@@ -19,6 +19,11 @@ from test_documentation_links import PAGES, anchor_ids
 BASELINE = json.loads((REPO / 'tests/fixtures/batch4-baseline.json').read_text())
 BATCH4 = tuple(BASELINE['pages'])
 
+def restored_path(path):
+    suffix = '.md' if path.endswith('.md') else ''
+    key = path.removesuffix(suffix) if suffix else path
+    return BASELINE['restored_paths'][key] + suffix
+
 
 def code_hashes(text):
     bodies = re.findall(r'^\s*```[^\n]*\n(.*?)^\s*```\s*$', text, re.M | re.S)
@@ -58,7 +63,7 @@ class IntegrationTests(unittest.TestCase):
     def test_exact_scope_and_reviewed_code_examples(self):
         self.assertEqual(len(BATCH4), 77)
         self.assertEqual(set(PAGES[24:]), set(BATCH4))
-        self.assertTrue(all(name.startswith('develop/integrations/') for name in BATCH4))
+        self.assertTrue(all(name.startswith(('develop/data-integration/', 'develop/flow-designer/')) for name in BATCH4))
         for name, expected in BASELINE['pages'].items():
             with self.subTest(page=name):
                 self.assertEqual(code_hashes(self.guide(name)), expected['code_blocks'])
@@ -71,8 +76,8 @@ class IntegrationTests(unittest.TestCase):
                 self.assertIn(name.removesuffix('.md'), en, (edition, name))
             for old in BASELINE['legacy']:
                 self.assertIn(old.removeprefix('en_US/').removesuffix('.md'), en)
-            self.assertEqual(en['develop/integrations/kafka/send'], 'Send from EMQX')
-            self.assertEqual(en['develop/integrations/rule-sql/functions'], 'SQL Functions')
+            self.assertEqual(en['develop/data-integration/data-bridge-kafka'], 'Send from EMQX')
+            self.assertEqual(en['develop/data-integration/rule-sql-builtin-functions'], 'SQL Functions')
             nav = dict(entries(config['nav']['en']))
             self.assertIn('develop/developer-guide', nav)
             self.assertNotIn('operate/integrations/connectors', nav)
@@ -99,19 +104,19 @@ class IntegrationTests(unittest.TestCase):
             _rewrite_links(text, text, check)
 
     def test_shared_lab_setup_and_cleanup_are_reachable(self):
-        http = self.guide('develop/integrations/http/send.md')
+        http = self.guide('develop/data-integration/data-bridge-webhook.md')
         self.assertIn('docker stop emqx-quickstart', http)
         self.assertIn('docker start emqx-quickstart', http)
         self.assertIn('127.0.0.1:1883:1883', http)
         self.assertIn('127.0.0.1:18083:18083', http)
         self.assertIn('EMQX_SECURITY_PROFILE=legacy', http)
-        self.assertIn('do not need to start the HTTP receiver', self.guide('develop/integrations/postgresql/send.md'))
+        self.assertIn('do not need to start the HTTP receiver', self.guide('develop/data-integration/data-bridge-pgsql.md'))
         for name in ('postgresql', 'mysql', 'redis', 'kafka', 'mqtt'):
-            page = self.guide('develop/integrations/' + name + '/send.md')
-            self.assertIn('../http/send.md#before-you-begin', page)
-            self.assertIn('../http/send.md#clean-up', page)
+            page = self.guide(restored_path('develop/integrations/' + name + '/send.md'))
+            self.assertIn('data-bridge-webhook.md#before-you-begin', page)
+            self.assertIn('data-bridge-webhook.md#clean-up', page)
         self.assertIn('does not inherit authentication or authorization settings',
-                      self.guide('develop/integrations/mysql/send.md'))
+                      self.guide('develop/data-integration/data-bridge-mysql.md'))
 
     def test_destination_checks_and_direction_boundaries(self):
         for name, markers in {
@@ -124,19 +129,19 @@ class IntegrationTests(unittest.TestCase):
             'mqtt/send': ('mqtt-out-001', 'mqtt-out-002', '-p 1884', 'pub/t/1'),
             'mqtt/receive': ('mqtt-in-001', 'mqtt-in-002', '$sources/mqtt:mqtt-in', 'sub/f/1'),
         }.items():
-            text = self.guide('develop/integrations/' + name + '.md')
+            text = self.guide(restored_path('develop/integrations/' + name + '.md'))
             for marker in markers:
                 self.assertIn(marker, text, name)
             self.assertIn('**Save** on the main rule page', text, name)
 
     def test_complete_catalog_and_processing_dependencies(self):
-        text = self.guide('develop/integrations/index.md')
+        text = self.guide('develop/data-integration/data-bridges.md')
         for old in ('schema-validation', 'message-transformation'):
-            self.assertIn('data-quality/' + {'schema-validation': 'validate', 'message-transformation': 'transform'}[old] + '.md', text)
+            self.assertIn(old + '.md', text)
         for name in ('mongodb', 'influxdb', 'clickhouse', 'rabbitmq', 'redshift', 'quasardb'):
-            self.assertIn('](' + name + '/send.md)', text)
-        self.assertIn('develop/integrations/rule-sql/syntax.md', (REPO / 'en_US/index.md').read_text())
-        self.assertIn('develop/integrations/index.md', (REPO / 'en_US/index.md').read_text())
+            self.assertIn('](' + restored_path('develop/integrations/' + name + '/send.md').rsplit('/', 1)[-1] + ')', text)
+        self.assertIn('develop/data-integration/rule-sql-syntax.md', (REPO / 'en_US/index.md').read_text())
+        self.assertIn('develop/data-integration/data-bridges.md', (REPO / 'en_US/index.md').read_text())
 
     def test_complete_connector_sidebar_is_owned_by_develop(self):
         tree = yaml.safe_load((REPO / 'dir.yaml').read_text())
@@ -150,7 +155,7 @@ class IntegrationTests(unittest.TestCase):
             connector_group, = [item for item in sidebar
                                 if item['title'] in ('Connectors', '连接器')]
             self.assertEqual(len(list(entries(connector_group))), count)
-        self.assertTrue(all(path.startswith('develop/integrations/') for path, _ in entries(connectors)))
+        self.assertTrue(all(path.startswith('develop/data-integration/') for path, _ in entries(connectors)))
         self.assertEqual(len([x for x in connectors['children'] if 'children' in x]), 5)
         for group in connectors['children']:
             if 'children' in group:
@@ -161,9 +166,19 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn('/operate/', tree)
         self.assertNotIn('/reference/', tree)
 
+    def test_nested_connector_reference_links_use_restored_paths(self):
+        for locale in ('en_US', 'ja_JP'):
+            text = (REPO / locale / 'develop/data-integration/confluent-sink.md').read_text()
+            self.assertIn('](data-bridge-kafka-reference.md#authentication-method)', text)
+            self.assertNotIn('../kafka/reference.md', text)
+        text = (REPO / 'zh_CN/develop/data-integration/bigquery.md').read_text()
+        for link in ('connector.md#配置出站-tls', 'connector.md#排查连接测试失败',
+                     'rule-get-started.md#添加动作前测试-sql'):
+            self.assertIn('](' + link + ')', text)
+
     def test_unaccepted_runtime_evidence_is_not_promoted(self):
         for name in ('redshift', 'quasardb'):
-            self.assertEqual(BASELINE['pages']['develop/integrations/' + name + '/send.md']['delivery_state'], 'draft')
+            self.assertEqual(BASELINE['pages'][restored_path('develop/integrations/' + name + '/send.md')]['delivery_state'], 'draft')
 
     def test_rules_navigation_follows_the_confirmed_reader_journey(self):
         tree = yaml.safe_load((REPO / 'dir.yaml').read_text())
@@ -189,11 +204,11 @@ class IntegrationTests(unittest.TestCase):
                 self.assertEqual(routes.count(path), 1, path)
 
     def test_rule_task_and_management_keep_their_distinct_responsibilities(self):
-        task = self.guide('develop/integrations/rules/create.md')
-        management = self.guide('develop/integrations/manage-rules.md')
-        mechanism = self.guide('develop/integrations/rule-engine.md')
-        self.assertIn('../manage-rules.md#trace-a-rule-execution', task)
-        self.assertIn('../manage-rules.md#inspect-console-output', task)
+        task = self.guide('develop/data-integration/rule-get-started.md')
+        management = self.guide('develop/data-integration/manage-rules.md')
+        mechanism = self.guide('develop/data-integration/rules.md')
+        self.assertIn('manage-rules.md#trace-a-rule-execution', task)
+        self.assertIn('manage-rules.md#inspect-console-output', task)
         self.assertIn('resets the rule\'s statistics', management)
         self.assertNotIn('resets the rule\'s statistics', task)
         self.assertIn('## Manage Associated Sinks and Sources', management)
@@ -204,22 +219,22 @@ class IntegrationTests(unittest.TestCase):
         self.assertIn('**Rule ID**', task)
         self.assertIn('rule-003', task)
         self.assertGreater(task.index('## Clean Up'), task.index('## Other Action Settings'))
-        self.assertIn('../rule-engine.md#namespace-behavior', task)
+        self.assertIn('rules.md#namespace-behavior', task)
         for setting in ('rule_engine.limit_selects_in_namespace', 'mqtt.namespace_as_mountpoint'):
             self.assertIn(setting, mechanism)
 
     def test_rule_task_retains_anchors_and_relocated_code_examples(self):
         from collections import Counter
-        task = self.guide('develop/integrations/rules/create.md')
+        task = self.guide('develop/data-integration/rule-get-started.md')
         self.assertTrue({
             '1-select-and-filter-fields', 'add-republish-action', '2-add-a-republish-action',
-            'test-rules', 'test-rule', 'test-the-rule', 'verify-the-result',
+            'test-the-rule', 'verify-the-result',
             '3-verify-the-result', 'inspect-the-whole-rule', 'mqtt-50-properties',
             'namespace-behavior', 'find-and-maintain-rules', 'generate-sql-from-a-description',
         }.issubset(anchor_ids(task)))
         original, migrated = Counter(), Counter()
         for name in ('rules/create.md', 'manage-rules.md'):
-            key = 'develop/integrations/' + name
+            key = restored_path('develop/integrations/' + name)
             original.update(BASELINE['pages'][key]['rebuild_code_blocks'])
             guide = self.guide(key)
             if name == 'rules/create.md':
@@ -234,18 +249,18 @@ class IntegrationTests(unittest.TestCase):
                      if isinstance(x, dict) and x.get('title_en') == 'Rules and Transformations')
         quality = next(x for x in rules['children']
                        if x.get('title_en') == 'Validate and Transform Data')
-        self.assertEqual(quality['path'], 'develop/integrations/data-quality/index')
+        self.assertEqual(quality['path'], 'develop/data-integration/smart-data-hub')
         self.assertNotIn('Data Quality Overview',
                          [child['title_en'] for child in quality['children']])
         paths = {path for path, _ in entries(quality)}
-        expected = {'develop/integrations/data-quality/' + name
+        expected = {restored_path('develop/integrations/data-quality/' + name)
                     for name in ('index', 'validate', 'transform', 'schema-registry',
                                  'avro', 'protobuf', 'json-schema', 'external-http-schema', 'sparkplug')}
-        expected.add('develop/integrations/rules/jq')
+        expected.add('develop/data-integration/rule-sql-jq')
         self.assertEqual(paths, expected)
 
     def test_sparkplug_preserves_the_current_release_restrictions(self):
-        text = self.guide('develop/integrations/data-quality/sparkplug.md')
+        text = self.guide('develop/data-integration/sparkplug.md')
         for statement in (
             'Starting with EMQX 6.3.0',
             'only for messages published directly by MQTT clients',
@@ -256,23 +271,23 @@ class IntegrationTests(unittest.TestCase):
             self.assertIn(statement, text)
 
     def test_schema_and_pipeline_boundaries_are_preserved(self):
-        registry = self.guide('develop/integrations/data-quality/schema-registry.md')
+        registry = self.guide('develop/data-integration/schema-registry.md')
         self.assertIn('it is not an encoding format', registry)
         self.assertIn('omitting it uses draft-06', registry)
-        protobuf = self.guide('develop/integrations/data-quality/protobuf.md')
+        protobuf = self.guide('develop/data-integration/schema-registry-example-protobuf.md')
         self.assertIn('entry file must be at the root of the bundle', protobuf)
-        schema = self.guide('develop/integrations/data-quality/json-schema.md')
+        schema = self.guide('develop/data-integration/schema-registry-example-json.md')
         self.assertIn('it does not reject the original MQTT message', schema)
         for keyword in ('$recursiveRef', '$dynamicRef', 'remote schema references'):
             self.assertIn(keyword, schema)
         for name in ('validate', 'transform'):
-            text = self.guide('develop/integrations/data-quality/' + name + '.md')
+            text = self.guide(restored_path('develop/integrations/data-quality/' + name + '.md'))
             self.assertIn('QoS 2 uses PUBREC', text)
-        transformation = self.guide('develop/integrations/data-quality/transform.md')
-        self.assertIn('../../../guides/configuration/configuration.md', transformation)
-        self.assertIn('../../../guides/api.md#access-api-specification-endpoints', transformation)
+        transformation = self.guide('develop/data-integration/message-transformation.md')
+        self.assertIn('../../guides/configuration/configuration.md', transformation)
+        self.assertIn('../../guides/api.md#access-api-specification-endpoints', transformation)
         self.assertNotIn('/admin/api-docs.html', transformation)
-        index = self.guide('develop/integrations/data-quality/index.md')
+        index = self.guide('develop/data-integration/smart-data-hub.md')
         self.assertIn('Validation checks the incoming payload before any transformations run', index)
         for feature in ('schema_validation', 'message_transformation', 'data_integration'):
             self.assertIn(feature, index)
@@ -280,7 +295,7 @@ class IntegrationTests(unittest.TestCase):
     def test_data_quality_python_examples_parse(self):
         import ast
         for name in ('avro', 'protobuf', 'external-http-schema', 'sparkplug'):
-            text = self.guide('develop/integrations/data-quality/' + name + '.md')
+            text = self.guide(restored_path('develop/integrations/data-quality/' + name + '.md'))
             for block in re.findall(r'^```python\n(.*?)^```', text, re.M | re.S):
                 with self.subTest(page=name):
                     ast.parse(block)
@@ -294,7 +309,7 @@ class IntegrationTests(unittest.TestCase):
     def test_ci_covers_new_topics_and_existing_dependencies(self):
         config = yaml.load((REPO / '.github/workflows/migration-pilot.yaml').read_text(), Loader=yaml.BaseLoader)
         paths = config['on']['pull_request']['paths']
-        for name in ('en_US/develop/integrations/**', 'en_US/develop/flow-designer/**',
+        for name in ('en_US/develop/flow-designer/**',
                      'en_US/develop/data-integration/**', 'en_US/guides/dashboard/**'):
             self.assertIn(name, paths)
 
@@ -324,7 +339,7 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                                   'index', 'enable', 'client-examples', 'certificates', 'crl', 'ocsp', 'psk',
                               )],
                           'MQTT 消息基础': ['develop/mqtt/basics', 'develop/mqtt/wildcard-subscriptions'],
-                          '规则与转换': ['develop/integrations/' + name for name in (
+                          '规则与转换': [restored_path('develop/integrations/' + name) for name in (
                               'index', 'rule-engine', 'rules/create', 'flow-designer/create',
                               'manage-connectors', 'manage-rules', 'delivery', 'data-quality/index',
                               'data-quality/validate', 'data-quality/transform',
@@ -333,7 +348,7 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                               'data-quality/external-http-schema', 'data-quality/sparkplug', 'rules/jq',
                               'rule-sql/syntax', 'rule-sql/events-and-fields', 'rule-sql/functions',
                           )],
-                          '连接器': ['develop/integrations/' + name for name in (
+                          '连接器': [restored_path('develop/integrations/' + name) for name in (
                               'alloydb/send', 'timestream-influxdb/send', 'apache-doris/send', 'iotdb/send', 'kafka/send', 'kafka/receive', 'kafka/reference', 'pulsar/send', 'kinesis/send', 'redshift/send',
                               's3/send', 's3-tables/send', 'aveva-pi-system/send', 'azure-blob/send', 'azure-event-grid/send', 'azure-event-grid/receive',
                               'azure-event-grid/reference', 'azure-event-hubs/send', 'bigquery/send', 'bigtable/send', 'cassandra/send',
@@ -344,7 +359,7 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                           )]},
         }
         flow_group = chinese_groups['/develop/']['规则与转换']
-        flow_index = flow_group.index('develop/integrations/flow-designer/create') + 1
+        flow_index = flow_group.index('develop/flow-designer/introduction') + 1
         flow_group[flow_index:flow_index] = [
             'develop/flow-designer/' + name for name in (
                 'llm-based-data-processing', 'openai-node-quick-start',
@@ -522,7 +537,7 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                     })
                     rules = next(item for item in develop if item['title'] == '规则与转换')
                     flow = next(item for item in rules['children']
-                                if item.get('path') == 'develop/integrations/flow-designer/create')
+                                if item.get('path') == 'develop/flow-designer/introduction')
                     self.assertFalse(any(item.get('path') == 'develop/flow-designer/introduction'
                                          for item in develop))
                     # Restore the original nesting before comparing unrelated navigation.

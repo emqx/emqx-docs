@@ -1,188 +1,112 @@
-# MongoDBへのMQTTデータ取り込み
+---
+description: "Create a rule that writes MQTT messages to a MongoDB collection. Publish two messages, then query their event IDs to confirm both arrived with the expected field types."
+---
 
-[MongoDB](https://www.mongodb.com/)は、スキーマ設計の柔軟性、スケーラビリティ、大量の構造化および半構造化データの保存能力で知られる主要なNoSQLデータベースです。EMQXとMongoDBを統合することで、ユーザーはMQTTメッセージやクライアントイベントを直接MongoDBに効率的に取り込むことができます。これにより、MongoDB内での長期的な時系列データの保存や高度なクエリ機能が可能になります。この統合は一方向のデータフローを保証し、EMQXからのMQTTメッセージがMongoDBデータベースに書き込まれます。この強力な組み合わせは、IoTデータを効果的に管理したい企業にとって堅実な基盤となります。
+# Send MQTT Data to MongoDB
 
-本ページでは、EMQXとMongoDB間のデータ統合について包括的に紹介し、データ統合の作成と検証に関する実践的な手順を提供します。
+Create a rule that writes MQTT messages to a MongoDB collection. Publish two messages, then query their event IDs to confirm both arrived with the expected field types.
 
-## 動作概要
+**Tested environment:** EMQX Enterprise 6.3.1 and MongoDB 7.0.17 on a macOS ARM64 Docker host. The Connector, Sink, and rule were created in Dashboard with Write Mode `safe`. Both messages were queried using the application account, with the expected nested payloads, client ID, topic, numeric QoS, and BSON 64-bit integer timestamps.
 
-MongoDBデータ統合は、MQTTベースのIoTデータとMongoDBの強力なデータ保存機能をつなぐためにEMQXに標準搭載された機能です。組み込みの[ルールエンジン](./rules.md)コンポーネントにより、EMQXからMongoDBへのデータ取り込みを簡素化し、複雑なコーディングを不要にします。
+## Before You Begin
 
-以下の図は、EMQXとMongoDB間のデータ統合の典型的なアーキテクチャを示しています。
+You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and MongoDB 7.0.17 in a disposable local lab with public sample credentials. For an existing deployment, use an address reachable **from every EMQX node**, an account with the required collection privileges, and TLS as appropriate.
 
-<img src="./assets/mongdb_bridge_architecture.png" alt="mongdb_bridge_architecture" style="zoom:67%;" />
+If `docs-di-lab` and `docs-di-emqx` are already running from another integration tutorial, reuse them and continue to **Prepare the destination** below.
 
-MongoDBへのMQTTデータ取り込みの流れは以下の通りです。
+For a new lab, complete only [Before you begin in the HTTP tutorial](data-bridge-webhook.md#before-you-begin), then return here. That section starts the shared EMQX broker and handles an existing Quick Start container without removing its data. You do not need to start the HTTP receiver or create an HTTP integration.
 
-1. **メッセージのパブリッシュと受信**：接続された車両、IIoTシステム、エネルギー管理プラットフォームなどのIoTデバイスは、MQTTプロトコルを通じてEMQXに正常に接続し、特定のトピックにMQTTメッセージをパブリッシュします。EMQXがこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。
-2. **メッセージデータの処理**：メッセージが到着すると、ルールエンジンを通過し、EMQXで定義されたルールによって処理されます。ルールは事前定義された条件に基づき、MongoDBにルーティングすべきメッセージを判別します。ペイロード変換が指定されている場合は、データ形式の変換、特定情報のフィルタリング、ペイロードへの追加コンテキストの付加などの変換が適用されます。
-3. **MongoDBへのデータ取り込み**：ルールエンジンがMongoDBへの保存対象メッセージを特定すると、MongoDBへの転送アクションをトリガーします。処理済みデータはMongoDBデータベースのコレクションにシームレスに書き込まれます。
-4. **データの保存と活用**：データがMongoDBに保存されることで、企業はそのクエリ機能を活用して様々なユースケースに対応できます。例えば、接続車両分野では、車両の状態管理、リアルタイム指標に基づくルート最適化、資産追跡などに利用可能です。IIoT環境では、機械の状態監視、メンテナンス予測、生産スケジュールの最適化に活用されます。
+Use [Dashboard](http://127.0.0.1:18083) for this lab. The separate EMQX node accepts MQTT clients without credentials and does not inherit authentication or authorization settings from Quick Start. Keep it local; use the [security checklist](../../guides/security-guide.md) before exposing a deployment to other computers.
 
-この統合システムを利用することで、電力・エネルギー分野の企業はグリッドの状態を継続的に監視し、需要予測や障害発生前の検知が可能になります。リアルタイムおよび履歴データから得られる価値は、運用効率の向上だけでなく、コスト削減や顧客体験の向上にもつながります。
+<a id="1-prepare-the-destination"></a>
 
-## 特長とメリット
+## Prepare the Destination
 
-MongoDBとのデータ統合は、効果的なデータ処理と保存を実現するために以下の特長とメリットを提供します。
-
-- **統合されたIoTデータ管理**
-
-  IoTデータの取り込み、保存、処理、分析を一元的に行え、複雑な統合や面倒なデータ移行を不要にします。データサイロを解消し、IoTデータの統合ビューを実現します。
-
-- **リアルタイムデータ処理**
-
-  EMQXはリアルタイムデータストリームの処理に最適化されており、ソースシステムからMongoDBへの効率的かつ信頼性の高いデータ伝送を保証します。即時の洞察やアクションが必要なユースケースに理想的です。
-
-- **柔軟なMongoDB接続オプション**
-
-  単一のMongoDBインスタンスでもレプリカセットの堅牢性を活用する場合でも、両方の構成にネイティブ対応し、インフラ要件に応じて柔軟に適応可能です。
-
-- **高性能かつスケーラブル**
-
-  EMQXの分散アーキテクチャとMongoDBのカラムナストレージ形式により、データ量の増加に伴うスケーラビリティをシームレスに実現します。大規模データセットでも一貫したパフォーマンスと応答性を維持します。
-
-- **柔軟なデータ変換**
-
-  EMQXの強力なSQLベースのルールエンジンにより、MongoDBへの保存前にデータの前処理が可能です。フィルタリング、ルーティング、集約、エンリッチメントなど多様な変換機能をサポートし、ニーズに応じたデータ整形を実現します。
-
-- **NoSQLの柔軟性**
-
-  MongoDBのスキーマレスアーキテクチャにより、多様なMQTTメッセージ構造を厳格なスキーマなしで容易に保存でき、IoTデータの動的な性質に対応します。
-
-- **信頼性の高いデータ保存**
-
-  EMQXルールエンジンで処理・ルーティングされたメッセージは、MongoDBの実績ある信頼性によりデータ整合性と継続的な可用性が保証されます。
-
-- **運用メトリクスと高度な分析**
-
-  総メッセージ数、送信トラフィック率などのメトリクスから洞察を得られます。これらのメトリクスとMongoDBの強力なクエリ機能を組み合わせて、データフローの監視、分析、最適化が可能です。予測分析や異常検知などにも活用できます。
-
-- **最新のMongoDBバージョン対応**
-
-  最新のMongoDBバージョンに対応しており、最新機能、最適化、セキュリティアップデートの恩恵を受けられます。
-
-- **コスト効率**
-
-  EMQXとMongoDBは共にオープンソースソリューションであり、プロプライエタリ製品と比べてコスト効率に優れています。これにより、IoTプロジェクトの総所有コスト削減と投資収益率向上に寄与します。
-
-このMongoDBデータ統合は、IoTインフラを強化し、デバイスから生成される膨大なデータを単に保存するだけでなく、将来のクエリや分析に備えて準備します。セットアップの容易さと運用の優秀性により、IoTシステムの効率性と信頼性を大幅に向上させます。
-
-## はじめる前に
-
-このセクションでは、EMQXダッシュボードでMongoDBデータ統合を作成する前に必要な準備について説明します。
-
-### 前提条件
-
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-- [MongoDB](https://www.mongodb.com/)に関する知識
-
-### MongoDBサーバーのセットアップ
-
-以下のコマンドを使用してDocker経由でMongoDBをインストールし、コンテナを起動し、ユーザーを作成できます。
+Run on your computer. MongoDB is reachable inside `docs-di-lab`; its port is not published to your host. These environment variables create a bootstrap administrator and enable authentication on the first startup of a fresh container:
 
 ```bash
-# MongoDBのDockerイメージを起動し、パスワードをpublicに設定
-docker run -d --name mongodb -p 27017:27017 mongo
-
-# コンテナにアクセス
-docker exec -it mongodb bash
-
-# コンテナ内でMongoDBサーバーを起動（4.xバージョンでは`mongo`を使用）
-mongosh
-
-# ユーザー作成
-use admin
-db.createUser({ user: "admin", pwd: "public", roles: [ { role: "root", db: "admin" } ] })
+docker run -d --name docs-di-mongodb --network docs-di-lab --network-alias mongodb -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=emqx-root-local-demo mongo:7.0.17
 ```
 
-### データベースの作成
-
-以下のコマンドでMongoDBにデータベースとコレクションを作成できます。
+Check readiness:
 
 ```bash
-# データベースemqx_dataを作成
-use emqx_data
+docker exec docs-di-mongodb mongosh --quiet -u root -p emqx-root-local-demo --authenticationDatabase admin --eval 'db.adminCommand({ping: 1})'
+```
 
-# コレクションemqx_messagesを作成
+Initialization can take a minute. If the connection fails, wait and repeat the check. Continue when it returns `ok: 1`.
+
+Open the shell as the bootstrap administrator:
+
+```bash
+docker exec -it docs-di-mongodb mongosh -u root -p emqx-root-local-demo --authenticationDatabase admin emqx_data
+```
+
+Create the collection and an application account that can only insert and read documents in this collection:
+
+```javascript
 db.createCollection('emqx_messages')
+db.createRole({
+  role: 'docs_message_writer',
+  privileges: [{
+    resource: {db: 'emqx_data', collection: 'emqx_messages'},
+    actions: ['insert', 'find']
+  }],
+  roles: []
+})
+db.createUser({
+  user: 'emqx',
+  pwd: 'emqx-local-demo',
+  roles: [{role: 'docs_message_writer', db: 'emqx_data'}]
+})
 ```
 
-## コネクターの作成
+Enter `exit` to leave the shell. Confirm the application account can query the empty collection:
 
-このセクションでは、MongoDB SinkをMongoDBサーバーに接続するためのコネクター作成方法を説明します。
+```bash
+docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authenticationDatabase emqx_data emqx_data --eval 'db.emqx_messages.countDocuments({})'
+```
 
-以下の手順は、EMQXとMongoDBの両方をローカルマシンで実行していることを前提としています。MongoDBが別の環境にある場合は設定を適宜調整してください。
+Expect `0` before publishing any messages. This account is created in `emqx_data`, so its **Auth Source** is `emqx_data`. The bootstrap administrator uses `admin` as its authentication database and is not used by the Connector. The passwords shown here are public local-demo values; use your normal secret-handling method for a real deployment.
 
-1. EMQXダッシュボードに入り、**Integration** -> **Connectors**をクリックします。
-2. ページ右上の**Create**をクリックします。
-3. **Create Connector**ページで**MongoDB**を選択し、**Next**をクリックします。
-4. コネクター名を入力します。名前は大文字・小文字の英数字の組み合わせにしてください（例：`my_mongodb`）。
-5. MongoDBサーバーの接続情報を設定します。必須項目（*印）を入力してください。
+<a id="2-create-the-connector"></a>
 
-   - **MongoDB Mode**：実際のMongoDBのデプロイモードに応じて接続タイプを選択します。ここでは例として`single`を選択します。
-     - `single`：単一のスタンドアロンMongoDBインスタンス
-     - `rs`：同じデータセットを保持する`mongod`プロセスのグループ（レプリカセット）
-     - `sharded`：MongoDBのシャーディングクラスター
-   - **Server Host**：`127.0.0.1:27017`またはMongoDBサーバーがリモートの場合は実際のURLを入力
-   - **Database Name**：`emqx_data`を入力
-   - **Write Mode**：デフォルトの`unsafe`のまま
-   - **Username**：`admin`を入力
-   - **Password**：`public`を入力
-   - **Auth Source**：ユーザー認証に使用するデータベース名を入力
-   - **Use Legacy Protocol**：MongoDBのレガシー通信プロトコルを使用するかどうかを設定（MongoDB 3.6で新しいワイヤープロトコルが導入され、レガシープロトコルは後方互換のため残されています）。`true`、`false`、`auto`から選択可能で、`auto`（デフォルト）ではMongoDBのバージョンに応じて自動判別されます。
-   - **Srv Record**：デフォルトで無効。これを有効にすると、EMQXがDNS SRVレコードを使って接続すべきMongoDBホストを検出でき、レプリカセットやシャーディングクラスターへの接続が容易になります。
-   - 暗号化接続を確立したい場合は、**Enable TLS**のトグルをオンにします。TLS接続の詳細は[外部リソースアクセスのTLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
-6. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
-7. **詳細設定（任意）**：詳細は[詳細設定](#advanced-configurations)を参照してください。
-8. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがMongoDBサーバーに接続できるかテストできます。
-9. ページ下部の**Create**ボタンをクリックしてコネクター作成を完了します。ポップアップダイアログで**Back to Connector List**をクリックするか、**Create Rule**をクリックしてルールとSinkの作成を続行できます。詳細な手順は[ルールとMongoDB Sinkの作成](#create-a-rule-and-mongodb-sink)を参照してください。
+## Create the Connector
 
-## MongoDB Sinkを使ったルールの作成
+1. In Dashboard, open **Integration -> Connectors**. On an empty list, select the **MongoDB** card. If Connectors already exist, select **Create -> MongoDB -> Next**. Enter:
 
-このセクションでは、ダッシュボードでMQTTトピック`t/#`からのメッセージを処理し、処理済みデータを設定済みSinkを通じてMongoDBに保存するルールの作成方法を説明します。
+   | Setting | Value |
+   | --- | --- |
+   | Connector Name | `docs_mongodb` |
+   | MongoDB Mode | **Single** |
+   | Server Host | `mongodb:27017` |
+   | Database Name | `emqx_data` |
+   | Write Mode | `safe` |
+   | Username | `emqx` |
+   | Password | `emqx-local-demo` |
+   | Auth Source | `emqx_data` |
+   | Use Legacy Protocol | **Auto** |
+   | Srv Record | Off |
+   | Enable TLS | Off for this isolated local lab |
 
-1. EMQXダッシュボードで、**Integration** -> **Rules**をクリックします。
+2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_mongodb` is connected before continuing.
 
-2. ページ右上の**Create**をクリックします。
+`127.0.0.1` inside the EMQX container refers to that container, not MongoDB. Use the network alias `mongodb` in this lab. This tutorial explicitly selects acknowledged writes with `safe`; it does not use the default `unsafe` write mode.
 
-3. ルールIDに`my_rule`を入力し、**SQL Editor**でルールを設定します。トピック`t/#`のMQTTメッセージをMongoDBに保存したい場合、以下のSQL構文を使用できます。
+<a id="3-create-the-rule-and-sink"></a>
 
-   注意：独自のSQL構文を指定する場合は、Sinkが必要とするすべてのフィールドを`SELECT`句に含めてください。
+## Create the Rule and Sink
+
+1. Open **Integration -> Rules -> Create**. Set **ID** to `docs_mongodb_send` and replace the SQL with:
 
    ```sql
-   SELECT
-     *
-   FROM
-     "t/#"
+   SELECT clientid, topic, qos, timestamp, payload
+   FROM "docs/mongodb"
    ```
 
-   例として、`timestamp`を日時型として保存し、`payload`をJSON文字列として保存するSQL構文は以下の通りです。
+2. Select **Add Action**. Set **Type of Action** to **MongoDB** and leave **Action** at **Create Action**. Set **Name** to `docs_mongodb_sink` and select `docs_mongodb` in **Connectors**. Set **Collection** to `emqx_messages` and replace **Payload template** with:
 
-   ```sql
-   SELECT
-     *,
-     mongo_date(timestamp) as timestamp,
-     json_encode(payload) as payload
-   FROM
-     "t/#"
-   ```
-
-   注意：初心者の方は**SQL Examples**をクリックし、**Enable Test**でSQLルールの学習とテストが可能です。
-
-4. + **Add Action**ボタンをクリックし、ルールによってトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをMongoDBに送信します。
-
-5. **Type of Action**ドロップダウンから`MongoDB`を選択します。**Action**ドロップダウンはデフォルトの`Create Action`のままにします。既に作成済みのSinkを選択することも可能です。本デモでは新規Sinkを作成します。
-
-6. Sinkの名前を入力します。名前は大文字・小文字の英数字の組み合わせにしてください。
-
-7. **Connector**ドロップダウンから`my_mongodb`を選択します。ドロップダウン横のボタンで新規コネクターを作成することも可能です。設定パラメータの詳細は[コネクターの作成](#create-a-connector)を参照してください。
-
-8. **Collection**欄にデータを保存するコレクション名を入力します。`${var_name}`のプレースホルダーを使った動的設定もサポートしています。ここでは`emqx_messages`を入力します。
-
-9. **Payload template**を設定し、`clientid`、`topic`、`qos`、`timestamp`、`payload`をMongoDBに保存します。このテンプレートはMongoDBのinsertコマンドで実行され、サンプルコードは以下の通りです。
-
-   ```json
+   ```text
    {
      "clientid": "${clientid}",
      "topic": "${topic}",
@@ -192,99 +116,79 @@ db.createCollection('emqx_messages')
    }
    ```
 
-   ペイロードテンプレート設定時の注意点：
+   Keep the quotes exactly as shown: client ID and topic are strings, QoS and timestamp are numbers, and the JSON payload becomes a nested document. The template is rendered before JSON parsing; it is not standalone JSON. This example expects a JSON object payload.
 
-   - すべての`key`はダブルクォーテーション`"`で囲む必要があります。
-   - 値のデータ型の自動判別はサポートされていません。
-     - 文字列は`"`で囲む必要があります。囲まないとエラーになります。
-     - 数値などは囲まないでください。囲むと文字列として認識されます。
-     - timestamp、date、time型は特別な処理がない場合、数値または文字列として扱われます。日付や時刻として保存したい場合は、ルールSQLの[MongoDBタイム関数](./rule-sql-builtin-functions.md#mongodb-time-functions)を使用してください。（注：これらの関数の戻り値はMongoDBアクション専用で、他のアクションでは使用できません。）
-   
-   - 値がJSONオブジェクトの場合はネストされたオブジェクトが許容されます。
-     - テンプレート内で値を`"`で囲んでネストすることはできません。実行エラーになります。
-     - オブジェクトは自身の構造に従ってネストされ保存されます。
+3. Select **Create** in the Action form. Confirm `docs_mongodb_sink` appears in **Action Outputs**, then select **Save** on the main rule page. Creating the Sink alone does not save the rule. Keep other settings unchanged for the first test.
 
-   - オブジェクトをJSON文字列として保存したい場合は、ルールSQLの`json_encode`関数で変換し、テンプレート内の対応する値は`"`で囲まないでください。
+<a id="4-publish-and-verify"></a>
 
-10. 詳細設定（任意）：詳細は[詳細設定](#advanced-configurations)を参照してください。
+## Publish and Verify
 
-11. **Create**をクリックする前に、**Test Connectivity**をクリックしてSinkがMongoDBサーバーに接続できるかテストできます。
+Run on your computer:
 
-12. **Create**ボタンをクリックしてSink設定を完了します。新しいSinkが**Action Outputs**に追加されます。
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mongodb-pub -t docs/mongodb -m '{"event_id":"mongodb-001","temperature":21.5}'
+docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authenticationDatabase emqx_data emqx_data --eval 'db.emqx_messages.find({"payload.event_id": "mongodb-001"}, {_id: 0}).pretty()'
+```
 
-13. **Create Rule**ページに戻り、設定内容を確認して**Create**をクリックしルールを生成します。
+The document must contain client ID `docs-mongodb-pub`, topic `docs/mongodb`, QoS `0`, a recent numeric timestamp in milliseconds, and this nested payload:
 
-これでルールが正常に作成され、**Rule**ページに新しいルールが表示されます。**Actions(Sink)**タブをクリックすると、新しいMongoDB Sinkが確認できます。
+```json
+{"event_id":"mongodb-001","temperature":21.5}
+```
 
-また、**Integration** -> **Flow Designer**をクリックするとトポロジーが表示され、トピック`t/#`のメッセージがルール`my_rule`で解析されMongoDBに送信・保存されていることが確認できます。
+`mongosh` can display the timestamp as `Long('...')`. This denotes a BSON 64-bit integer, not a string or a BSON date.
 
-## ルールのテスト
+If the document is not visible immediately, wait a few seconds and repeat the query. Publish another event and query both IDs:
 
-ルールとSinkが期待通りに動作するかテストするために、[MQTTX](https://mqttx.app/)を使ってクライアントをシミュレートし、EMQXにMQTTメッセージをパブリッシュできます。
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mongodb-pub -t docs/mongodb -m '{"event_id":"mongodb-002","temperature":22.5}'
+docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authenticationDatabase emqx_data emqx_data --eval 'db.emqx_messages.find({"payload.event_id": {$in: ["mongodb-001", "mongodb-002"]}}, {_id: 0}).sort({"payload.event_id": 1}).pretty()'
+```
 
-1. MQTTXでトピック`t/1`にメッセージを送信します。
+Confirm both event IDs and their respective temperatures appear. The payload must be an object with numeric `temperature`, not a quoted JSON string. Use new event IDs when repeating the test so an earlier document cannot be mistaken for a new write. This example does not implement deduplication.
 
-   ```bash
-   mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello MongoDB" }'
-   ```
+In Dashboard, inspect `docs_mongodb_send` and its Sink statistics if a write fails. A connected Connector or an increased matched count is an intermediate check; the matching documents in MongoDB confirm the result.
 
-2. Sinkの稼働状況を確認すると、新たに1件の**Matched**と1件の**Sent Successfully**が表示されているはずです。
+## If the Data Is Missing
 
-3. メッセージがコレクション`emqx_messages`に書き込まれているか確認します。
+| Symptom | What to check |
+| --- | --- |
+| Connector is disconnected | MongoDB readiness, `mongodb:27017`, shared Docker network, credentials, Auth Source `emqx_data`, and TLS settings. |
+| Rule does not match | Exact topic `docs/mongodb`, rule enabled state, and the EMQX instance receiving the publication. |
+| Rule matches but the write fails | Collection name, application account insert privilege, selected rule fields, and valid JSON after the payload template is rendered. |
+| Document query is empty | Query `emqx_data.emqx_messages` on the same MongoDB instance. Match the current event ID and allow for asynchronous delivery. |
+| Payload or field types differ | Check quotes in the template and any rule transformations. Use an unquoted `${payload}` for the JSON object in this example. |
+| Duplicate documents | Check retries and application retransmission. Use a stable business event ID and a deliberate uniqueness strategy when required. |
 
-   ```
-   > db.emqx_messages.find().pretty()
-   {
-       "_id" : ObjectId("63db7059df489d01ed000009"),
-       "clientid" : "emqx_c",
-       "payload" : {
-         "msg" : "hello MongoDB"
-       },
-       "qos" : 0,
-       "timestamp" : NumberLong("1675325529070"),
-       "topic" : "t/1"
-   }
-   ```
+## Clean Up
 
-   ルール設定で2番目のSQL構文を使用した場合、返される情報は以下のようになります。
+Delete this tutorial's rule, then Sink `docs_mongodb_sink`, then Connector `docs_mongodb` in Dashboard. Check linked resources before removing a Connector used by another integration.
 
-   ```
-   > db.emqx_messages.find().pretty()
-   {
-       "_id" : ObjectId("63db7535df489d01ed000013"),
-       "clientid" : "emqx_c",
-       "payload" : "{ \"msg\": \"hello MongoDB\" }",
-       "qos" : 0,
-       "timestamp" : ISODate("2023-02-02T08:33:36.715Z"),
-       "topic" : "t/1"
-   }
-   ```
+The following commands remove this lab database, its users, and its data. Run them only for the container created above:
 
-## 詳細設定
+```bash
+docker stop docs-di-mongodb
+docker rm -v docs-di-mongodb
+```
 
-このセクションでは、EMQX MongoDBコネクターおよびSinkの詳細設定オプションを紹介します。コネクターやSinkの設定時に**Advanced Settings**を展開し、以下のパラメータをニーズに合わせて調整できます。
+Keep `docs-di-emqx` and `docs-di-lab` if continuing with [InfluxDB](data-bridge-influxdb.md) or another integration. When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
 
-| **項目**                     | **説明**                                                     | **推奨値**             |
-| ---------------------------- | ------------------------------------------------------------ | --------------------- |
-| **Connect Timeout**          | EMQXがMongoDBへの接続確立を試みる際のタイムアウト時間。       | 30秒                  |
-| **Socket Timeout**           | MongoDBとのソケット接続でデータ送受信を試みる際のタイムアウト時間。 | 30秒                  |
-| **Max Overflow Workers**     | 既存のワーカーがすべて使用中の場合に追加で作成可能なワーカー数。負荷増大時にMongoDBへの同時接続数を増やすために重要。 | 0                     |
-| **Wait Queue Timeout**       | ワーカーがMongoDB接続の利用可能待ちでアイドル状態でいられる最大時間。 | 10秒                  |
-| **Heartbeat Period**         | ドライバーがMongoDBデプロイメントの状態をチェックする間隔。MongoDBの稼働状況を確認するハートビート信号の頻度を制御。 | 200秒                 |
-| **Minimum Heartbeat Period** | ハートビート間の最短間隔。ドライバーがMongoDB状態を過度に頻繁にチェックしないようにするための設定。 | 200秒                 |
+## Options and Behavior
 
-## さらに詳しく
+The template above stores the MQTT timestamp as a number and the JSON payload as a nested document. To store a BSON date and a JSON string instead, use `mongo_date(timestamp) AS timestamp` and `json_encode(payload) AS payload` in the rule SQL. Keep the corresponding placeholders `${timestamp}` and `${payload}` unquoted in the Sink template so the values retain the types produced by the rule.
 
-以下のリンクから詳細情報をご覧いただけます。
+Select **MongoDB Mode** according to your deployment. Use `single` for a standalone server, `rs` for a replica set, or `sharded` for a sharded cluster. Enable **SRV Record** if you use DNS SRV for server discovery. **Use Legacy Protocol** defaults to `auto`, which selects a wire protocol based on the server version. Set **Auth Source** to the database where the user credentials are defined.
 
-**ブログ**：
+Under **Advanced Settings**, configure Connect Timeout for establishing connections, Socket Timeout for socket operations, and Wait Queue Timeout for acquiring a pooled connection. **Max Overflow Workers** controls how many extra workers can be created when the pool is busy. Heartbeat Period and Minimum Heartbeat Period control the cadence of topology checks.
 
-[MQTTとMongoDB：IoTデータ管理のためのシームレスなシナジーの構築](https://www.emqx.com/en/blog/mqtt-and-mongodb-crafting-seamless-synergy-for-iot-data-mangement)
+In **Write Mode**, `safe` waits for a database acknowledgement, while `unsafe` returns without waiting for one. Verify the document in MongoDB to confirm delivery. This tutorial uses a standalone server.
 
-**レポート**：
+For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). A successful sample write does not establish a delivery guarantee for failures or restarts.
 
-[MQTTパフォーマンスベンチマークテスト：EMQX-MongoDB統合](https://www.emqx.com/en/blog/mqtt-performance-benchmark-testing-emqx-mongodb-integration)
+## Next Steps
 
-**動画**：
-
-https://www.youtube.com/watch?v=c2M-rlkkT5o
+- [Write time-series data to InfluxDB](data-bridge-influxdb.md), reusing the integration lab.
+- [Store analytical data in ClickHouse](data-bridge-clickhouse.md).
+- [Transform or filter rule output](rule-get-started.md).
+- [Choose another integration](data-bridges.md).

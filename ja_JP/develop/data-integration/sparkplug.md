@@ -1,109 +1,107 @@
-# Sparkplug B
+---
+description: "Learn how EMQX rules decode, transform, and route Sparkplug B metrics and use alias mappings to restore metric names."
+---
 
-[Sparkplug](https://www.eclipse.org/tahu/spec/sparkplug_spec.pdf) は、[Eclipse FoundationのTAHUプロジェクト](https://www.eclipse.org/tahu/)によって開発されたオープンソースの仕様で、MQTTのための明確に定義されたペイロードおよび状態管理システムを提供することを目的としています。主な目的は、産業用IoT分野における相互運用性と一貫性を実現することです。
+# Decode and Route Sparkplug B Metrics
 
-SparkplugエンコーディングスキームのバージョンB（Sparkplug B）は、監視制御およびデータ収集（SCADA）システム、リアルタイム制御システム、およびデバイス向けのMQTTネームスペースを定義します。メトリクス、プロセス変数、デバイスの状態情報を含む構造化されたデータ形式を簡潔かつ処理しやすい形でカプセル化することで、標準化されたデータ伝送を保証します。Sparkplug Bを利用することで、組織は運用効率を向上させ、データのサイロ化を回避し、MQTTネットワーク内のデバイス間でシームレスな通信を可能にします。
+Sparkplug B defines how industrial devices report metrics and state over MQTT. EMQX rules can decode, transform, and route those metrics to downstream applications.
 
-本ページでは、EMQXにおけるSparkplug Bの実装方法について、データ形式、機能、および実用例を含めて解説します。
+## Sparkplug B Data Format
 
-## Sparkplug B データ形式
+Sparkplug B uses a Protocol Buffers (Protobuf) payload. The built-in `spb_decode` and `spb_encode` functions work without schema registration. To use `schema_decode` or `schema_encode`, first register the [Sparkplug B Protobuf schema](https://github.com/eclipse/tahu/blob/46f25e79f34234e6145d11108660dfd9133ae50d/sparkplug_b/sparkplug_b.proto) in the [Schema Registry](./schema-registry.md).
 
-Sparkplug Bは、データ通信を標準化するために明確に定義されたペイロード構造を利用します。コアには、Sparkplugメッセージの構造化に[Protocol Buffers（Protobuf）](https://developers.google.com/protocol-buffers)を採用しており、軽量で効率的かつ柔軟なデータ交換を実現しています。
+::: tip Note
 
-EMQXは、[スキーマレジストリ](./schema-registry.md)機能を通じてSparkplug Bを高度にサポートしています。スキーマレジストリを使うことで、Sparkplug Bを含むさまざまなデータ形式のカスタムエンコーダーおよびデコーダーを作成可能です。レジストリに[適切なSparkplug Bスキーマ](https://github.com/eclipse/tahu/blob/46f25e79f34234e6145d11108660dfd9133ae50d/sparkplug_b/sparkplug_b.proto)を定義することで、EMQXのルールエンジン内で`schema_decode`および`schema_encode`関数を使い、指定フォーマットに準拠したデータのアクセスや操作が行えます。
+The previous `sparkplug_encode` and `sparkplug_decode` functions are deprecated because their handling of `bytes_value` was incompatible with the Sparkplug specification.
+Please use the updated `spb_encode` and `spb_decode` functions instead.
 
-さらに、EMQXはSparkplug Bに対する組み込みサポートも提供しており、この特定のフォーマットに対してはスキーマレジストリを使う必要がありません。`spb_encode`および`spb_decode`関数がEMQXに標準搭載されており、ルールエンジン内でSparkplug Bメッセージのエンコード・デコードを簡単に行えます。
+:::
 
-:::: tip
+## Sparkplug B Functions
 
-以前の`sparkplug_encode`および`sparkplug_decode`関数は、`bytes_value`の扱いがSparkplug仕様と互換性がなかったため非推奨となりました。  
-代わりに、更新された`spb_encode`および`spb_decode`関数をご利用ください。
+EMQX provides two rule engine SQL functions for encoding and decoding Sparkplug B data: `spb_encode` and `spb_decode`. The [practical examples](#sparkplug-examples) show how to use these functions in different scenarios.
 
-::::
+The Sparkplug B encoding and decoding functions can be used to perform a wide variety of tasks due to the flexibility of the rule engine and its `jq` function. To learn more about the rule engine and its `jq` function, refer to the following pages:
 
-## Sparkplug B 関数
+- [Create Rules](rule-get-started.md)
+- [Rule Engine SQL Language](rule-sql-syntax.md)
+- [The Rule Engine JQ Function](rule-sql-jq.md)
+- [Full Description of the JQ Programming Language](https://jqlang.org/manual/)
 
-EMQXはSparkplug Bデータのエンコードおよびデコード用に、ルールエンジンSQL関数`spb_encode`と`spb_decode`を提供しています。[実用例](#examples-for-using-spb_decode-and-spb_encode)では、これらの関数をさまざまなシナリオで使う方法を解説しています。
+### `spb_decode`
 
-Sparkplug Bのエンコード・デコード関数は、ルールエンジンとその`jq`関数の柔軟性により、多様な処理に利用可能です。ルールエンジンおよび`jq`関数の詳細については、以下のページをご参照ください。
+The `spb_decode` function is used to decode Sparkplug B messages, for example, if you want forward a message to a specific topic based on the contents of a Sparkplug B encoded message or change the Sparkplug B message in some way. It converts the raw Sparkplug B encoded payload into a more user-friendly format that can be further processed or analyzed.
 
-* [ルール作成](./rule-get-started.md)
-* [ルールエンジンSQL言語](./rule-sql-syntax.md)
-* [ルールエンジンJQ関数](./rule-sql-jq.md)
-* [JQプログラミング言語の完全な説明](https://stedolan.github.io/jq/manual/)
-
-### spb_decode
-
-`spb_decode`関数はSparkplug Bメッセージのデコードに使用します。例えば、Sparkplug Bエンコードされたメッセージの内容に基づいて特定のトピックへ転送したり、メッセージを何らかの形で変更したい場合に利用します。生のSparkplug Bエンコードペイロードを、より扱いやすい形式に変換し、さらに処理や解析が可能になります。
-
-使用例：
+Example usage:
 
 ```sql
 select
   spb_decode(payload) as decoded
-from t
+from "t"
 ```
 
-上記の例では、`payload`はデコードしたい生のSparkplug Bメッセージを指します。
+In the example above, `payload` refers to the raw Sparkplug B message that you wish to decode.
 
-[Sparkplug B Protobufスキーマ](https://github.com/emqx/emqx/blob/039e27a153422028e3d0e7d517a521a84787d4a8/lib-ee/emqx_ee_schema_registry/priv/sparkplug_b.proto)を参照すると、メッセージ構造の詳細が理解できます。
+The [Sparkplug B Protobuf schema](https://github.com/emqx/emqx/blob/039e27a153422028e3d0e7d517a521a84787d4a8/lib-ee/emqx_ee_schema_registry/priv/sparkplug_b.proto) can provide further insights into the structure of messages.
 
-### spb_encode
+### `spb_encode`
 
-`spb_encode`関数はデータをSparkplug Bメッセージにエンコードするために使用します。MQTTクライアントやシステムの他のコンポーネントにSparkplug Bメッセージを送信する際に特に有用です。
+The `spb_encode` function is used to encode data into a Sparkplug B message. This is particularly useful when you need to send Sparkplug B messages to MQTT clients or other components of your system.
 
-使用例：
+Example usage:
 
 ```sql
 select
   spb_encode(json_decode(payload)) as encoded
-from t
+from "t"
 ```
 
-上記の例では、`payload`はSparkplug Bメッセージにエンコードしたいデータを指します。
+In the example above, `payload` refers to the data that you wish to encode into a Sparkplug B message.
 
-## Sparkplug B エイリアスマッピング
+## Sparkplug B Alias Mapping
 
-`alias`はSparkplug Bメトリクスの数値識別子です。デバイスがオンラインになると、NBIRTHまたはDBIRTHメッセージ内で各メトリクスの`name`と`alias`を宣言します。その後のNDATAまたはDDATAメッセージでは、デバイスは完全なメトリクス名の代わりに`alias`のみを送信でき、メッセージサイズとネットワークオーバーヘッドを削減します。
+An `alias` is a numeric identifier for a Sparkplug B metric. When a device comes online, it declares each metric's `name` and `alias` in an NBIRTH or DBIRTH message. In subsequent NDATA or DDATA messages, the device can send only the `alias` instead of the full metric name, reducing message size and network overhead.
 
-エイリアスはSparkplug Bセッション内でのみ意味を持つため、受信側はエイリアスのみのデータを解釈するためにエイリアスから名前へのマッピングが必要です。このマッピングは、対応するNBIRTHまたはDBIRTHメッセージで宣言されたメトリクス名と各エイリアスを関連付けます。
+Because an alias has meaning only within its Sparkplug B session, a receiver needs an alias-to-name mapping to interpret alias-only data. The mapping associates each alias with the metric name declared in the corresponding NBIRTH or DBIRTH message.
 
-EMQXはSparkplug Bデータをデコードしてルール処理を行い、結果を標準MQTTクライアントやデータプラットフォームなどの非Sparkplug Bクライアントへ転送できます。これらの下流システムは通常Sparkplug Bセッション状態を保持しないため、エイリアスのみのメトリクスを自力で解決できません。EMQX 6.0.2以降、EMQXはエイリアスマッピングをサポートしています。現在のMQTTクライアントセッションに対応するマッピングがある場合、`spb_decode`はデコード時にエイリアスのみのメトリクスに不足しているメトリクス名を追加します。
+EMQX can decode Sparkplug B data for rule processing and forward the result to non-Sparkplug B clients, such as standard MQTT clients and data platforms. These downstream systems typically do not maintain Sparkplug B session state and therefore cannot resolve alias-only metrics on their own. Starting with EMQX 6.0.2, EMQX supports alias mapping. When the current MQTT client session has a matching mapping, `spb_decode` adds the missing metric name to an alias-only metric during decoding.
 
-::: warning 重要なお知らせ
+::: warning Important Notice
 
-EMQX 6.3.0以降、EMQXはMQTTクライアントが直接パブリッシュしたメッセージに対してのみエイリアスマッピングを保持します。MQTTブリッジや他の内部経路を通じて取り込まれたメッセージはエイリアスマッピングを作成・使用しません。そのため、これらの経路で受信したエイリアスのみのNDATAまたはDDATAメッセージに対しては、`spb_decode`はメトリクス名を復元しません。
+Starting with EMQX 6.3.0, EMQX maintains alias mappings only for messages published directly by MQTT clients. Messages ingested through an MQTT bridge or another internal path do not create or use alias mappings. Therefore, `spb_decode` does not restore metric names for alias-only NDATA or DDATA messages received through those paths.
 
 :::
 
-### Sparkplug B エイリアスマッピングの動作
+### How Sparkplug B Alias Mapping Works
 
-エイリアスマッピングが有効な場合、EMQXはSparkplug Bメッセージを以下のように処理します。
+Starting in EMQX 6.3.3, alias lookup for NDATA and DDATA also works when the publishing client's listener applies a topic mountpoint. The same direct-publish and session requirements apply.
 
-1. **NBIRTH / DBIRTHメッセージの処理**
+When alias mapping is enabled, EMQX processes Sparkplug B messages as follows:
 
-   MQTTクライアントがNBIRTHまたはDBIRTHメッセージを直接パブリッシュすると、EMQXはペイロード内のメトリクスを調べ、`alias`と`name`の両方が定義されているメトリクスのエイリアスから名前へのマッピングを記録します。
+1. **Process NBIRTH / DBIRTH messages**
 
-2. **セッションごとのマッピング管理**
+   When an MQTT client directly publishes NBIRTH or DBIRTH messages, EMQX examines the metrics in the payload and records alias-to-name mappings for metrics that define both fields.
 
-   エイリアスマッピングはMQTTクライアントのセッションごとに管理され、Sparkplug Bの意味論に従います。
+2. **Maintain mappings per session**
 
-   - ノードレベルのメトリクス（NBIRTH / NDATA）とデバイスレベルのメトリクス（DBIRTH / DDATA）は別々に追跡されます。
-   - 異なるクライアントのマッピングは完全に分離され、互いに干渉しません。
+   Alias mappings are maintained per MQTT client session and follow Sparkplug B semantics:
 
-3. **`spb_decode`出力の強化**
+   - Node-level metrics (NBIRTH / NDATA) and device-level metrics (DBIRTH / DDATA) are tracked separately.
+   - Mappings from different clients are fully isolated and do not interfere with each other.
 
-   ルールエンジンがNDATAまたはDDATAメッセージに対して`spb_decode`を呼び出し、メトリクスに`alias`はあるが`name`がない場合、EMQXは現在のMQTTクライアントセッションに記録されたマッピングを使って対応するメトリクス名を復元します。
+3. **Enhance `spb_decode` output**
 
-   現セッションに該当するマッピングがなければ、`spb_decode`はメトリクス名を追加せずにメッセージをデコードします。
+   When the Rule Engine invokes `spb_decode` on NDATA or DDATA messages, and a metric contains an `alias` but no `name`, EMQX uses the mapping recorded for the current MQTT client session to restore the corresponding metric name.
 
-4. **セッション終了時のクリーンアップ**
+   If the current session has no matching mapping, `spb_decode` decodes the message without adding the metric name.
 
-   クライアントが切断されると、そのセッションに関連付けられたエイリアスマッピングは削除されます。EMQXはセッション終了後にSparkplug Bの状態を保持または復元しません。
+4. **Clean up on session end**
 
-### エイリアスマッピングの設定
+   When a client disconnects, its associated alias mappings are removed. EMQX does not preserve or restore Sparkplug B state after the session ends.
 
-エイリアスマッピングはデフォルトで有効です。EMQXがSparkplug Bメトリクスメトリクスのエイリアスを追跡・復元しないようにする場合は、設定ファイルで無効化できます。
+### Configure Alias Mapping
+
+Alias mapping is enabled by default. If you do not want EMQX to track and restore Sparkplug B metric aliases, you can disable it in the configuration file:
 
 ```hocon
 schema_registry {
@@ -113,34 +111,36 @@ schema_registry {
 }
 ```
 
-> **注意**:
->
-> - エイリアスマッピングは、エイリアスマッピングが有効な状態でMQTTクライアントが直接パブリッシュしたNBIRTH / DBIRTHメッセージからのみ作成されます。
-> - クライアントがすでにバースメッセージを送信済みの場合、エイリアスマッピングを適用するには再接続してNBIRTH / DBIRTHを再度パブリッシュする必要があります。
+::: tip Note
 
-### エイリアスマッピングの例
+- Alias mappings are created only from NBIRTH / DBIRTH messages published directly by MQTT clients while alias mapping is enabled.
+- If a client has already sent its birth messages, it must reconnect and publish NBIRTH / DBIRTH again for alias mapping to apply.
 
-この例では、EMQXダッシュボードとMQTTXを使い、エイリアスのみのDDATAメッセージを完全なメトリクス名を含むJSONデータに変換し、非Sparkplug Bクライアントへ転送する方法を示します。
+:::
 
-#### 目的
+### Alias Mapping Example
 
-- **Sparkplug Bデバイス**：DBIRTHで`name + alias`を宣言し、DDATAでは`alias`のみをパブリッシュ。
-- **EMQX**：`spb_decode`を使いメトリクス名を自動復元。
-- **下流のサブスクライバー**：Sparkplug Bの知識なしで標準JSONメッセージを受信。
+This example demonstrates how to use EMQX Dashboard and MQTTX to convert alias-only DDATA messages into JSON data containing full metric names, and forward the result to non-Sparkplug B clients.
 
-#### 前提条件
+#### Objective
 
-- EMQX 6.0.2以降、Sparkplug Bエイリアスマッピングが有効（`enable_alias_mapping = true`）
-- DBIRTHとDDATAメッセージを同じ直接MQTTクライアント接続でパブリッシュ
-- [MQTTX](https://mqttx.app/) の利用
+- **Sparkplug B device**: declares `name + alias` in DBIRTH and publishes only `alias` in DDATA.
+- **EMQX**: uses `spb_decode` to automatically restore metric names.
+- **Downstream subscribers**: receive standard JSON messages without needing Sparkplug B knowledge.
 
-#### ステップ1：EMQXダッシュボードでルール作成
+#### Prerequisites
 
-1. ダッシュボード左メニューの**Integration** -> **Rules**をクリック。
+- EMQX 6.0.2 or later, with Sparkplug B alias mapping enabled (`enable_alias_mapping = true`)
+- [MQTTX](https://mqttx.app/)
+- One direct MQTT client connection to EMQX for publishing both DBIRTH and DDATA.
 
-2. **+ Create**をクリックして新規ルール作成画面へ。
+#### Step 1: Create a Rule in EMQX Dashboard
 
-3. **SQL Editor**に以下を入力：
+1. Click **Integration** -> **Rules** from the Dashboard left menu.
+
+2. Click **+ Create** to create a new rule.
+
+3. In the **SQL Editor**, enter:
 
    ```sql
    SELECT
@@ -148,114 +148,81 @@ schema_registry {
    FROM "spBv1.0/+/DDATA/+/+"
    ```
 
-   > **補足**:
-   >
-   > - ルールはすべてのSparkplug B DDATAメッセージにマッチします。
-   > - `spb_decode(payload)`はペイロードをデコードし、エイリアスマッピングが有効な場合はエイリアスからメトリクス名を自動復元します。
+   ::: tip Note
 
-4. **+ Add Action**をクリックし、アクションを追加。
+   - The rule selects messages using the topic filter `spBv1.0/+/DDATA/+/+`.
+   - `spb_decode(payload)` decodes the Sparkplug B payload. With alias mapping enabled, it restores a missing metric name when the current publisher session has a matching alias mapping.
 
-5. アクションタイプに**Republish**を選択。
+   :::
 
-6. アクション設定：
+4. Click **+ Add Action** to append an action to the rule.
+
+5. Select **Republish** as the type of action.
+
+6. Configure the action:
 
    - **Topic**: `decoded/sparkplug/data`
    - **Payload**: `${decoded}`
 
-7. **Add**をクリック。
+7. Click **Add**.
 
-8. **Save**をクリックしてルール作成完了。
+8. Click **Save** to complete rule creation.
 
    ![sparkplugb_alias_mapping_create_rule](./assets/sparkplugb_alias_mapping_create_rule.png)
 
-#### ステップ2：MQTTXでサブスクライバー準備
+#### Step 2: Prepare a Subscriber with MQTTX
 
-1. MQTTXを開き、EMQXブローカーへの新規接続を作成。
+1. Open MQTTX and create a new connection to the EMQX broker.
+2. Subscribe to the topic: `decoded/sparkplug/data`.
 
-2. トピック`decoded/sparkplug/data`をサブスクライブ。
+This subscriber represents a **non-Sparkplug B client** that expects plain JSON data.
 
-このサブスクライバーは、プレーンなJSONデータを期待する**非Sparkplug Bクライアント**を表します。
+#### Step 3: Publish Birth and Data on the Same Connection
 
-#### ステップ3：MQTTXでSparkplug Bデバイスをシミュレート
+Keep one MQTTX device connection open for both messages. Choose **Base64** as the payload type, so MQTTX publishes decoded binary bytes rather than Base64 text. The fixtures below isolate alias lookup; a real Sparkplug application must also implement its required node lifecycle.
 
-以下のペイロードは読みやすさのため論理的なJSONで示しています。実際のメッセージ送信時はSparkplug B Protobufエンコード（Base64）を使用してください。
+First publish to `spBv1.0/group1/DBIRTH/eon1/device1`:
 
-1. DBIRTH（エイリアス宣言）をトピック`spBv1.0/group1/DBIRTH/eon1/device1`に送信。
+```text
+Eh0KEkRldmljZS9UZW1wZXJhdHVyZRAAIAllAACRQhIaCg9EZXZpY2UvUHJlc3N1cmUQASAJZQCAykI=
+```
 
-   **論理ペイロード（例）**
+The fixture declares these typed metrics:
 
-   ```json
-   {
-     "metrics": [
-       {
-         "name": "Device/Temperature",
-         "alias": 0,
-         "datatype": 9,
-         "value": 72.5
-       },
-       {
-         "name": "Device/Pressure",
-         "alias": 1,
-         "datatype": 9,
-         "value": 101.3
-       }
-     ]
-   }
-   ```
+```json
+{"metrics":[{"name":"Device/Temperature","alias":0,"datatype":9,"float_value":72.5},{"name":"Device/Pressure","alias":1,"datatype":9,"float_value":101.25}]}
+```
 
-   > **補足**:
-   >
-   > - Sparkplug Bでは`datatype`は符号なし整数で定義されており、値`9`はSparkplug B仕様でFloat型を表します。
-   > - この時点でEMQXはエイリアスから名前へのマッピングを記録します。
-   > - このステップはDDATA送信前に必ず実施してください。
+Then, from the **same connection**, publish this DDATA fixture to `spBv1.0/group1/DDATA/eon1/device1`:
 
-2. DDATA（エイリアスのみ）をトピック`spBv1.0/group1/DDATA/eon1/device1`に送信。
+```text
+EgkQACAJZQAAkkISCRABIAllAADJQg==
+```
 
-   **論理ペイロード（例）**
+It contains alias `0` with `float_value` `73.0` and alias `1` with `float_value` `100.5`, without metric names. Data type `9` means Float; `float_value` is the Protobuf field carrying its value.
 
-   ```json
-   {
-     "metrics": [
-       { "alias": 0, "value": 73.1 },
-       { "alias": 1, "value": 100.9 }
-     ]
-   }
-   ```
+#### Step 4: Verify the Decoded Result
 
-#### ステップ4：デコード結果の確認
-
-MQTTXの`decoded/sparkplug/data`サブスクライバーは以下を受信します。
+The subscriber on `decoded/sparkplug/data` should receive JSON with the names restored for both aliases. Compare these fields in the received payload. The full payload can include additional fields, and numeric formatting may differ.
 
 ```json
 {
   "metrics": [
-    {
-      "alias": 0,
-      "name": "Device/Temperature",
-      "value": 73.1
-    },
-    {
-      "alias": 1,
-      "name": "Device/Pressure",
-      "value": 100.9
-    }
+    {"alias": 0, "name": "Device/Temperature", "float_value": 73.0},
+    {"alias": 1, "name": "Device/Pressure", "float_value": 100.5}
   ]
 }
 ```
 
-以下が確認できます。
+If names are absent, verify the same publisher connection sent DBIRTH first, alias mapping was enabled then, and the group/node/device topic segments match. After reconnecting, send birth messages again before data updates.
 
-- 元のDDATAメッセージには`name`が含まれていませんでした。
-- `spb_decode`が自動的に以下を復元しました：
-  - `"Device/Temperature"`
-  - `"Device/Pressure"`
-- 下流のサブスクライバーはSparkplug Bの状態を保持したり、エイリアスを解釈する必要がありません。
+<a id="sparkplug-examples"></a>
 
-## `spb_decode` と `spb_encode` の使用例
+## Examples for Using `spb_decode` and `spb_encode`
 
-このセクションでは、`spb_decode`および`spb_encode`関数を使ったSparkplug Bメッセージ処理の実用例を示します。ここで示す例は可能な操作の一部に過ぎません。
+Start with [Extract Data](#extract-data) to decode a Sparkplug B payload and republish a single metric as JSON. The remaining examples show how to update, filter, or split Sparkplug B messages.
 
-以下の構造を持つSparkplug Bエンコードメッセージを例に考えます。
+Consider scenarios where you have a Sparkplug B encoded message with the following structure:
 
 ```json
 {
@@ -296,15 +263,15 @@ MQTTXの`decoded/sparkplug/data`サブスクライバーは以下を受信しま
 }
 ```
 
-### データ抽出
+### Extract Data
 
-デバイスから`my/sparkplug/topic`トピックでメッセージを受け取り、その中の`counter_group1/counter1_run`メトリクスだけを抽出して、JSON形式で`interesting_counters/counter1_run_updates`トピックに転送したい場合の例です。以下はEMQXダッシュボードでルールを作成し、[MQTTX](https://mqttx.app/)でテストする手順です。
+Suppose you get messages from a device on the topic `my/sparkplug/topic` and want to forward just the `counter_group1/counter1_run` metric to another topic called `interesting_counters/counter1_run_updates` as a JSON formatted message. The instructions below demonstrate how to achieve this task by creating a rule in EMQX Dashboard and testing the rule using [MQTTX](https://mqttx.app/) client tool.
 
-#### ダッシュボードでルール作成
+#### Create Rule in Dashboard
 
-1. EMQXダッシュボードを開き、左メニューの**Integration** -> **Rules**をクリック。**+ Create**をクリックしてルール作成画面へ。
+1. Go to EMQX Dashboard. Click **Integration** -> **Rules** from the left navigation menu. Click **+ Create** to enter the **Create Rule** page.
 
-2. **SQL Editor**に以下を入力：
+2. Enter the following SQL statement in **SQL Editor**:
 
    ```sql
    FOREACH
@@ -317,37 +284,32 @@ MQTTXの`decoded/sparkplug/data`サブスクライバーは以下を受信しま
    FROM "my/sparkplug/topic"
    ```
 
-   ここで、`jq`関数はメトリクス配列を走査し、名前が`counter_group1/counter1_run`のメトリクスだけを抽出します。
+   The `jq` expression selects only metrics named `counter_group1/counter1_run`.
 
-   ::: tip
+   ::: tip Note
 
-   Sparkplug B仕様では、値が変化したときのみデータを送信することが推奨されているため、指定した名前のメトリクスが配列に存在しない場合は、このルールは何も出力しません。
+   The Sparkplug B specification recommends sending data only when it changes, leading to payloads where only a subset of metrics are present. If there is no item in the array with the specified name, this rule will not output anything.
 
    :::
 
-3. ページ右側の**+ Add Action**をクリックし、アクションタイプから`Republish`を選択。リパブリッシュ先トピックに`interesting_counters/counter1_run_updates`を入力し、ペイロードに`${item}`を設定。**Add**をクリック。
+3. Click **+ Add Action** on the right side of the page. Select **Republish** from the **Action** drop-down list. Enter `interesting_counters/counter1_run_updates` as the republish topic and enter `${item}` in the **Payload** field for the action. Click **Add**.
+4. Back on the **Create Rule** page, click **Save**. The rule appears in the rule list.
 
-4. ルール作成画面に戻り、**Create**をクリック。ルール一覧に作成したルールが表示されます。
+#### Test the Rule
 
-#### ルールのテスト
+You can simulate an MQTT client using the MQTTX client tool to publish the Sparkplug B message to the topic `my/sparkplug/topic`. Then, you can verify that the message is transformed and forwarded to the topic `interesting_counters/counter1_run_updates` as a JSON-formatted message:
 
-MQTTXクライアントツールを使い、Sparkplug Bメッセージを`my/sparkplug/topic`にパブリッシュし、`interesting_counters/counter1_run_updates`トピックにJSON形式で転送されることを確認します。
+1. Open the MQTTX client desktop and connect to the EMQX broker. For detailed information on working with the MQTTX, refer to the [MQTTX Client](../clients/test-clients.md#test-with-mqttx-desktop).
 
-1. MQTTXクライアントを開き、EMQXブローカーに接続します。MQTTXの詳細は[MQTTXクライアント](../../get-started/messaging/publish-and-subscribe.md)を参照してください。
+2. Create a new subscription and subscribe to the topic `interesting_counters/counter1_run_updates`.
 
-2. 新規サブスクリプションを作成し、トピック`interesting_counters/counter1_run_updates`をサブスクライブ。
+3. In the message-sending area at the lower right corner, enter `my/sparkplug/topic` as the topic. Select `Base64` as the payload type.
 
-3. メッセージ送信エリアでトピックに`my/sparkplug/topic`を入力し、ペイロードタイプを`Base64`に設定。
+4. Copy the following Base64 encoded Sparkplug B message and paste it into the payload field. The message corresponds to the encoded Sparkplug message example given previously. `CPHh67HrMBIqChxjb3VudGVyX2dyb3VwMS9jb3VudGVyMV8xc2VjGPXh67HrMCACUKgDEikKHGNvdW50ZXJfZ3JvdXAxL2NvdW50ZXIxXzVzZWMY9eHrseswIAJQVBIqCh1jb3VudGVyX2dyb3VwMS9jb3VudGVyMV8xMHNlYxj14eux6zAgAlAqEigKG2NvdW50ZXJfZ3JvdXAxL2NvdW50ZXIxX3J1bhj14eux6zAgBVABEioKHWNvdW50ZXJfZ3JvdXAxL2NvdW50ZXIxX3Jlc2V0GPXh67HrMCAFUAAYWA`
 
-4. 以下のBase64エンコードされたSparkplug Bメッセージをペイロード欄に貼り付けます。これは前述のSparkplugメッセージ例をエンコードしたものです。
+5. Click the send button to send the message.
 
-   ```
-   CPHh67HrMBIqChxjb3VudGVyX2dyb3VwMS9jb3VudGVyMV8xc2VjGPXh67HrMCACUKgDEikKHGNvdW50ZXJfZ3JvdXAxL2NvdW50ZXIxXzVzZWMY9eHrseswIAJQVBIqCh1jb3VudGVyX2dyb3VwMS9jb3VudGVyMV8xMHNlYxj14eux6zAgAlAqEigKG2NvdW50ZXJfZ3JvdXAxL2NvdW50ZXIxX3J1bhj14eux6zAgBVABEioKHWNvdW50ZXJfZ3JvdXAxL2NvdW50ZXIxX3Jlc2V0GPXh67HrMCAFUAAYWA
-   ```
-
-5. 送信ボタンをクリック。
-
-   正常に動作すれば、以下のようなJSON形式のメッセージが受信されます。
+   If everything has worked as expected, you should receive a message in JSON format like the following:
 
    ```json
    {
@@ -358,22 +320,22 @@ MQTTXクライアントツールを使い、Sparkplug Bメッセージを`my/spa
    }
    ```
 
-### データ更新
+### Update Data
 
-`counter_group1/counter1_run`という誤ったメトリクスをSparkplug Bエンコードペイロードから削除してからメッセージを転送したい場合の例です。
+Consider a scenario where you discover an incorrect metric named `counter_group1/counter1_run` and want to remove it from the Sparkplug B encoded payload before forwarding the message.
 
-[データ抽出](#データ抽出)の例と同様に、EMQXダッシュボードで以下のようなルールを作成し、リパブリッシュアクションを設定します。
+Similar to the demonstration in [Extract Data](#extract-data), you can create the following rule with a republish action in EMQX Dashboard.
 
 ```sql
 FOREACH
 jq('
-   # ペイロードを保存
+   # Save payload
    . as $payload |
-   # 削除対象のメトリクス名を保存
+   # Save name of metric to delete
    "counter_group1/counter1_run" as $to_delete |
-   # $to_deleteと異なるメトリクスだけを抽出
+   # Filter out metric with name $to_delete
    [ .metrics[] | select(.name != $to_delete) ] as $updated_metrics |
-   # 新しいメトリクス配列でペイロードを更新
+   # Update payload with new metrics
    $payload | .metrics = $updated_metrics
    ',
    spb_decode(payload)) AS item
@@ -381,20 +343,20 @@ DO spb_encode(item) AS updated_payload
 FROM "my/sparkplug/topic"
 ```
 
-このルールでは、`spb_decode`でメッセージをデコードし、`jq`で指定したメトリクスを除外しています。`DO`節で`spb_encode`を使い再度エンコードしています。
+In this rule, `spb_decode` is used to decode the message and then `jq` is used to filter out the metric with the name `counter_group1/counter1_run`. Then, `spb_encode` in the `DO` clause is used to encode the message again.
 
-リパブリッシュアクションのペイロードには`${updated_payload}`を指定してください。これは更新済みのSparkplug Bエンコードメッセージの名前です。
+In the republish action, use `${updated_payload}` as the payload because it is the name assigned to the updated Sparkplug B encoded message.
 
-同様に、メトリクス`counter_group1/counter1_run`の値を0に更新したい場合は、以下のルールを使えます。
+Similarly, you can also use `spb_decode` and `spb_encode` to update the value of a metric. Consider a scenario where you want to update the value of the metric with the name `counter_group1/counter1_run` to 0. You can achieve this by using the following rule:
 
 ```sql
 FOREACH
 jq('
-   # ペイロードを保存
+   # Save payload
    . as $payload |
-   # 更新対象のメトリクス名を保存
+   # Save name of metric to update
    "counter_group1/counter1_run" as $to_update |
-   # $to_updateのメトリクスの値を0に更新
+   # Update value of metric with name $to_update
    [
      .metrics[] |
      if .name == $to_update
@@ -402,7 +364,7 @@ jq('
         else .
      end
    ] as $updated_metrics |
-   # 新しいメトリクス配列でペイロードを更新
+   # Update payload with new metrics
    $payload | .metrics = $updated_metrics
    ',
    spb_decode(payload)) AS item
@@ -410,24 +372,24 @@ DO spb_encode(item) AS item
 FROM "my/sparkplug/topic"
 ```
 
-また、新しいメトリクス`counter_group1/counter1_new`を値42で追加したい場合は、以下のルールを使えます。
+Or consider a scenario where you want to add a new metric with the name `counter_group1/counter1_new` and value 42. You can achieve this by using the following rule:
 
 ```sql
 FOREACH
 jq('
-   # ペイロードを保存
+   # Save payload
    . as $payload |
-   # 既存のメトリクスを保存
+   # Save old metrics
    $payload | .metrics as $old_metrics |
-   # 新しいメトリクス値
+   # New value
    {
      "name": "counter_group1/counter1_new",
      "int_value": 42,
      "datatype": 5
    } as $new_value |
-   # 新しいメトリクス配列を作成
+   # Create new metrics array
    ($old_metrics + [ $new_value ]) as $updated_metrics |
-   # ペイロードを更新
+   # Update payload with new metrics
    $payload | .metrics = $updated_metrics
    ',
    spb_decode(payload)) AS item
@@ -435,19 +397,19 @@ DO spb_encode(item) AS item
 FROM "my/sparkplug/topic"
 ```
 
-### メッセージのフィルタリング
+### Filter Messages
 
-メトリクス`counter_group1/counter1_run`の値が0より大きいメッセージだけを転送したい場合、以下のルールを使えます。
+Consider a scenario where you want to forward only the messages where the value of the metric with the name `counter_group1/counter1_run` is greater than 0. You can achieve this by using the following rule:
 
 ```sql
 FOREACH
 jq('
-   # ペイロードを保存
+   # Save payload
    . as $payload |
-   # フィルタ対象のメトリクス名を保存
+   # Save name of metric to filter on
    "counter_group1/counter1_run" as $to_filter |
    .metrics[] | select(.name == $to_filter) | .int_value as $value |
-   # $to_filterの値が0以下なら空、そうでなければペイロードを出力
+   # Filter out messages where value of metric with name $to_filter is 0 or smaller
    if $value > 0 then $payload else empty end
    ',
    spb_decode(payload)) AS item
@@ -455,21 +417,21 @@ DO spb_encode(item) AS item
 FROM "my/sparkplug/topic"
 ```
 
-このルールでは、`jq`関数が指定メトリクスの値が0以下の場合は空配列を出力します。つまり、値が0以下のメッセージはルールに接続されたアクションへ転送されません。
+In the above rule, the `jq` function outputs an empty array if the value of the metric with the name `counter_group1/counter1_run` is 0 or smaller. This means that the message will not be forwarded to any of the actions connected to the rule if the value is 0 or smaller.
 
-### メッセージの分割
+### Split Messages
 
-Sparkplug Bエンコードメッセージを複数のメッセージに分割し、メトリクス配列の各メトリクスを個別のSparkplug Bエンコードメッセージとしてリパブリッシュしたい場合、以下のルールで実現できます。
+Consider a scenario where you want to split a Sparkplug B encoded message into multiple messages, with each metric in the metrics array being republished as a separate Sparkplug B encoded message. This can be accomplished with the following rule:
 
 ```sql
 FOREACH
 jq('
-   # ペイロードを保存
+   # Save payload
    . as $payload |
-   # 各メトリクスごとに1メッセージ出力
+   # Output one message for each metric
    .metrics[] |
         . as $metric |
-        # 現在のメトリクスだけをmetrics配列に設定
+        # Let the current metric be the only one in the metrics array
         $payload | .metrics = [ $metric ]
    ',
    spb_decode(payload)) AS item
@@ -477,21 +439,23 @@ DO spb_encode(item) AS output_payload
 FROM "my/sparkplug/topic"
 ```
 
-このルールでは、`jq`関数が複数のアイテムを含む配列を出力します（metrics配列に複数アイテムがある場合）。ルールに接続されたすべてのアクションは配列の各アイテムごとにトリガーされます。リパブリッシュアクションのペイロードには`${output_payload}`を設定してください。これは`DO`節で割り当てたSparkplug Bエンコードメッセージの名前です。
+In the above rule, the `jq` function outputs an array with multiple items (given that there is more than one item in the metrics array).
+All the actions connected to the rule will be triggered for each item in the array.
+With the rule above, you need to set the payload in the republish action to `${output_payload}` as `output_payload` is the name we assigned to the Sparkplug B encoded message in the `DO` clause.
 
-### メッセージを分割し、内容に応じてトピックへ送信
+### Split Messages and Send to Topics Based on Content
 
-Sparkplug Bエンコードメッセージを分割しつつ、例えばメトリクス名に基づいて各メッセージを異なるトピックに送信したい場合、以下のようにトピック名を動的に生成できます。ここでは出力トピック名を`"my_metrics/"`とメトリクス名の連結で構成します。
+Consider a scenario where you want to split a Sparkplug B encoded message, but you also want to send each message to a different topic based on, for example, the metrics name. Suppose that the output topic name should be constructed by concatenating the strings `"my_metrics/"` with the name of the metric contained in the message. You can accomplish this with the following slightly modified code:
 
 ```sql
 FOREACH
 jq('
-   # ペイロードを保存
+   # Save payload
    . as $payload |
-   # 各メトリクスごとに1メッセージ出力
+   # Output one message for each metric
    .metrics[] |
         . as $metric |
-        # 現在のメトリクスだけをmetrics配列に設定
+        # Let the current metric be the only one in the metrics array
         $payload | .metrics = [ $metric ]
    ',
    spb_decode(payload)) AS item
@@ -501,6 +465,17 @@ first(jq('"my_metrics/" + .metrics[0].name', item)) AS output_topic
 FROM "my/sparkplug/topic"
 ```
 
-リパブリッシュアクションのトピック名には`${output_topic}`を設定してください。これは`DO`節で出力トピック名として割り当てたものです。ペイロードは`${output_payload}`を設定します。
+To configure the republish action, set the topic name to `${output_topic}` as it is the name assigned in the `DO` clause to the output topic and set the payload to `${output_payload}`.
 
-`jq`関数の呼び出しは`DO`節内で`first`関数でラップされ、最初の（かつ唯一の）出力オブジェクトを取得しています。
+The `jq` function call is wrapped in the `DO` clause using the `first` function to obtain the first and only output object.
+
+## Failures and Cleanup
+
+| Symptom | Check |
+| --- | --- |
+| `spb_decode` fails | Publish binary Sparkplug Protobuf bytes. In MQTTX, choose Base64 payload mode for an encoded fixture; plain JSON is not a Sparkplug wire payload. |
+| Alias-only metrics lack names | Check the preceding birth message and publisher connection, then the group/node/device topic segments. |
+| A filtered metric produces no output | Verify the metric is present in this update and matches the requested name. Sparkplug updates can contain only changed metrics. |
+| The receiver cannot decode an encoded result | Use the SQL binary output alias directly in the Republish payload, such as `${output_payload}`. |
+
+For each Republish example, subscribe to its output before publishing input. Keep output topics outside the rule's input filter or use Direct Dispatch to avoid unintended rule loops. After testing, stop example clients and remove the sample rules; preserve rules used by active devices.

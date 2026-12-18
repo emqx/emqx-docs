@@ -4,7 +4,7 @@ The EMQX Mapping Tables plugin provides named mapping tables for Rule SQL. Use t
 
 This plugin is available starting from EMQX 6.1.5. Starting from EMQX 6.1.6, the mapping table REST API is available in version 0.2.0 of the Mapping Tables plugin. Install and start the plugin before using `maptab_lookup` in Rule SQL.
 
-Load mapping table data through the [`emqx ctl maptabs` CLI](#cli-commands) or the [REST API](#rest-api). EMQX stores the data in its replicated database. Rules query the tables with the `maptab_lookup` SQL function. For function signatures and SQL examples, see [Built-in SQL Functions](../../../../develop/integrations/rule-sql/functions.md).
+Load mapping table data through the [`emqx ctl maptabs` CLI](#cli-commands) or the [REST API](#rest-api). EMQX stores the data in its replicated database. Rules query the tables with the `maptab_lookup` SQL function. For function signatures and SQL examples, see [Built-in SQL Functions](../../../../develop/data-integration/rule-sql-builtin-functions.md).
 
 ## Mapping Table Format
 

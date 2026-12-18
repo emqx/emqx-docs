@@ -1,105 +1,67 @@
-# CassandraへのMQTTデータ取り込み
+---
+description: "Write MQTT messages to a Cassandra table and read back the stored payload."
+---
 
-[Apache Cassandra](https://cassandra.apache.org/_/index.html) は、大規模データセットの処理や高スループットアプリケーションの構築に適した、人気のあるオープンソースの分散型NoSQLデータベース管理システムです。EMQXとApache Cassandraの統合により、Cassandraデータベースへのメッセージやイベントの保存が可能となり、時系列データの保存、デバイス登録・管理、リアルタイムデータ分析などの機能を実現できます。
+# Send MQTT Data to Cassandra
 
-本ページでは、EMQXとCassandra間のデータ統合について、実践的な作成方法と検証手順を含めて包括的に紹介します。
+Write MQTT messages to a Cassandra table and read back the stored payload.
 
-:::tip
-現在の実装はCassandra v3.xのみ対応しており、v4.xには未対応です。
-:::
+Create a Connector and rule, publish a sample message, then confirm it in the destination.
 
-## 動作概要
+## Before You Begin
 
-Cassandraデータ統合は、EMQXに標準搭載された機能であり、EMQXのデバイス接続およびメッセージ送受信機能とCassandraの強力なデータ保存機能を組み合わせています。内蔵の[ルールエンジン](./rules.md)コンポーネントにより、EMQXからCassandraへのデータ取り込みが簡素化され、複雑なコーディングを必要としません。
+- The Cassandra connector supports Cassandra 3.x. Cassandra 4.x is unsupported.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
+- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
+- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
 
-以下の図は、EMQXとCassandra間の典型的なデータ統合アーキテクチャを示しています。
+<a id="1-prepare-the-destination"></a>
 
-![EMQX Integration Cassandra](./assets/emqx-integration-cassandra.png)
+## Prepare the Destination
 
-CassandraへのMQTTデータ取り込みは以下のように動作します：
-
-1. **メッセージのパブリッシュと受信**：接続車両、IIoTシステム、エネルギー管理プラットフォームなどのIoTデバイスは、MQTTプロトコルを通じてEMQXに正常に接続し、特定のトピックにMQTTメッセージをパブリッシュします。EMQXがこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。
-2. **メッセージデータ処理**：メッセージが到着するとルールエンジンを通過し、EMQXで定義されたルールによって処理されます。ルールは事前定義された条件に基づき、Cassandraにルーティングすべきメッセージを判別します。ペイロード変換が指定されている場合は、データ形式の変換、特定情報のフィルタリング、追加コンテキストによるペイロードの強化などが適用されます。
-3. **Cassandraへのデータ取り込み**：ルールエンジンがCassandra保存対象のメッセージを特定すると、メッセージをCassandraに転送するアクションをトリガーします。処理済みデータはCassandraデータベースのコレクションにシームレスに書き込まれます。
-4. **データ保存と活用**：データがCassandraに保存されることで、企業はそのクエリ機能を活用して様々なユースケースに対応できます。例えば、接続車両分野では、車両の状態管理、リアルタイム指標に基づくルート最適化、資産追跡などに活用可能です。IIoT環境では、機械の状態監視、保守予測、生産スケジュールの最適化などに利用されます。
-
-## 特長とメリット
-
-Cassandraとのデータ統合は、効率的なデータ送信、保存、活用を実現するための多彩な特長とメリットを提供します：
-
-- **大規模時系列データ保存**：EMQXは膨大なデバイス接続とメッセージ送信を処理可能です。Cassandraの高いスケーラビリティと分散ストレージ機能を活用し、大規模データセット（時系列データを含む）の保存・管理を実現し、時間範囲に基づくクエリや集約操作をサポートします。
-- **リアルタイムデータストリーミング**：EMQXはリアルタイムデータストリームの処理に最適化されており、ソースシステムからCassandraへの効率的かつ信頼性の高いデータ伝送を保証します。即時の洞察とアクションが求められるユースケースに最適です。
-- **高可用性の保証**：EMQXとCassandraは共にクラスター機能を提供します。組み合わせて使用することで、デバイス接続とデータを複数サーバーに分散可能です。ノード障害時には自動的に他の利用可能なノードに切り替わり、高いスケーラビリティとフォールトトレランスを確保します。
-- **柔軟なデータ変換**：EMQXは強力なSQLベースのルールエンジンを提供し、Cassandraに保存する前にデータの前処理が可能です。フィルタリング、ルーティング、集約、強化など多様なデータ変換機構をサポートし、組織のニーズに合わせてデータを整形できます。
-- **柔軟なデータモデル**：Cassandraはカラムベースのデータモデルを採用し、柔軟なスキーマ設計と動的なカラム追加をサポートします。構造化されたデバイスイベントやメッセージデータの保存・管理に適しており、多様なMQTTメッセージデータの格納が容易です。
-
-## はじめる前に
-
-このセクションでは、TimescaleDBデータブリッジ作成前の準備として、Cassandraサーバーのインストールやキー スペースおよびテーブルの作成方法について説明します。
-
-### 前提条件
-
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-
-### Cassandraサーバーのインストール
-
-Dockerを使ってシンプルなCassandraサービスを起動します：
+If you already have a Cassandra 3.x instance, connect to it directly. For EMQX running on the same host, you can start a disposable Cassandra instance in Docker with its port bound to localhost.
 
 ```bash
-docker run --name cassa --rm -p 9042:9042 cassandra:3.11.14
+docker run -d --name cassa --rm -p 127.0.0.1:9042:9042 cassandra:3.11.14
+docker exec -it cassa cqlsh
 ```
 
-### キースペースとテーブルの作成
+If Cassandra is still starting, wait and retry `cqlsh`. If EMQX runs in a separate container, use a shared container network and a Cassandra address reachable from EMQX.
 
-Cassandra用のデータブリッジを作成する前に、キースペースとテーブルを作成する必要があります。
+Use a running Cassandra service and open `cqlsh` against it. Create the following test keyspace and table. The single-replica `SimpleStrategy` keyspace is for this example; select a topology-aware replication policy for production.
 
-1. `mqtt`という名前のキースペースを作成します：
-
-```bash
-docker exec -it cassa cqlsh "-e CREATE KEYSPACE mqtt WITH REPLICATION = {'class': 'SimpleStrategy', 'replication_factor': 1}"
+```sql
+CREATE KEYSPACE mqtt WITH REPLICATION = {'class': 'SimpleStrategy', 'replication_factor': 1};
+CREATE TABLE mqtt.mqtt_msg (
+  msgid text, topic text, qos int, payload text, arrived timestamp,
+  PRIMARY KEY (msgid, topic)
+);
 ```
 
-2. Cassandraにテーブル `mqtt_msg` を作成します：
+<a id="2-create-the-connector"></a>
 
-```bash
-docker exec -it cassa cqlsh "-e \
-    CREATE TABLE mqtt.mqtt_msg( \
-        msgid text, \
-        topic text, \
-        qos int,    \
-        payload text, \
-        arrived timestamp, \
-        PRIMARY KEY(msgid, topic));"
-```
+## Create the Connector
 
-## コネクターの作成
+1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
+2. Select **Cassandra** and name the Connector `docs_cassandra`.
+3. Configure the connection settings.
 
-このセクションでは、SinkをCassandraサーバーに接続するためのコネクター作成方法を説明します。
+   | Field | Value for this task |
+   | --- | --- |
+   | Servers | Cassandra node addresses; local example `127.0.0.1:9042` |
+   | Keyspace | `mqtt` |
+   | Authentication / TLS | Match your Cassandra deployment. See [Configure Outbound TLS](connector.md#configure-outbound-tls). |
 
-以下の手順は、EMQXとCassandraをローカルマシンで実行していることを前提としています。リモート環境で実行している場合は、設定を適宜調整してください。
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
-1. EMQXダッシュボードに入り、**Integration** -> **Connectors** をクリックします。
-2. ページ右上の **Create** をクリックします。
-3. **Create Connector** ページで **Cassandra** を選択し、**Next** をクリックします。
-4. **Configuration** ステップで以下を設定します：
-   - コネクター名を入力します。英数字の組み合わせで、例：`my_cassandra`
-   - **Servers** に `127.0.0.1:9042`、**Keyspace** に `mqtt` を入力し、その他はデフォルトのままにします。
-   - TLSを有効にするかどうかを選択します。TLS接続オプションの詳細は[外部リソースアクセスのTLS有効化](../../guides/network/overview.md#enabling-tls-for-external-resource-access)を参照してください。
-5. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターがCassandraサーバーに接続できるかテストできます。
-6. ページ下部の **Create** ボタンをクリックしてコネクター作成を完了します。ポップアップダイアログで **Back to Connector List** または **Create Rule** をクリックし、ルールとSinkの作成を続けてCassandraへのデータ転送を指定できます。詳細は[Create a Rule with Cassandra Sink](#create-a-rule-with-cassandra-sink)を参照してください。
+<a id="3-create-the-rule-and-sink"></a>
 
-## Cassandra Sinkを使ったルールの作成
+## Create the Rule and Sink
 
-このセクションでは、ダッシュボード上でソースMQTTトピック `t/#` からのメッセージを処理し、処理結果をCassandraテーブル `mqtt_msg` に保存するルールの作成方法を示します。
-
-1. EMQXダッシュボードに入り、**Integration** -> **Rules** をクリックします。
-
-2. ページ右上の **Create** をクリックします。
-
-3. ルールIDに `my_rule` を入力し、**SQL Editor** にルールを設定します。トピック `t/#` のMQTTメッセージをCassandraに転送したい場合、以下のSQL構文を使用します。
-
-   注意：独自のSQL構文を指定する場合は、Sinkで必要なすべてのフィールドが `SELECT` 部分に含まれていることを確認してください。
+1. Go to **Integration -> Rules -> Create** and use `docs_cassandra_send` as the rule ID.
+2. Enter this rule SQL:
 
    ```sql
    SELECT
@@ -108,46 +70,51 @@ docker exec -it cassa cqlsh "-e \
      "t/#"
    ```
 
-   注意：初心者の方は **SQL Examples** と **Enable Test** をクリックしてSQLルールの学習とテストが可能です。
-
-4. **+ Add Action** ボタンをクリックして、ルールによりトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをCassandraに送信します。
-
-5. **Type of Action** ドロップダウンから `Cassandra` を選択します。**Action** ドロップダウンはデフォルトの `Create Action` のままにします。既に作成済みのSinkがあれば選択も可能です。本例では新規Sinkを作成します。
-
-6. Sinkの名前を入力します。英数字の組み合わせで指定してください。
-
-7. **Connector** ドロップダウンから先ほど作成した `my_cassandra` を選択します。隣のボタンをクリックして新規コネクターを作成することも可能です。設定パラメーターの詳細は[Create a Connector](#create-a-connector)を参照してください。
-
-8. Cassandraに `topic`、`id`、`clientid`、`qos`、`payload`、`timestamp` を保存するための**CQLテンプレート**を設定します。このテンプレートはCassandra Query Languageで実行され、サンプルコードは以下の通りです：
+3. Click **Add Action**, choose **Cassandra**, and create a new Action (Sink). Name it `docs_cassandra_sink` and select the Connector created above.
+4. Set **CQL template** to the INSERT below. The keyspace is selected on the connector.
 
    ```sql
    insert into mqtt_msg(msgid, topic, qos, payload, arrived) values (${id}, ${topic}, ${qos}, ${payload}, ${timestamp})
    ```
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリSinkがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
 
-10. **詳細設定（任意）**：必要に応じて **sync** または **async** クエリモードを選択します。詳細は[Sinkの機能](./data-bridges.md#features-of-sink)を参照してください。
+<a id="4-publish-and-verify"></a>
 
-11. **Create** ボタンをクリックしてSink設定を完了します。**Create Rule** ページに戻ると、**Action Outputs** タブに新しいSinkが表示されます。
+## Publish and Verify
 
-12. **Create Rule** ページで設定内容を確認し、**Create** ボタンをクリックしてルールを生成します。作成したルールはルール一覧に表示され、**status** は `connected` となります。
-
-これでルールが正常に作成され、**Rule** ページに新しいルールが表示されます。**Actions(Sink)** タブをクリックすると、新しいCassandra Sinkが確認できます。
-
-また、**Integration** -> **Flow Designer** をクリックしてトポロジーを確認できます。トピック `t/#` のメッセージがルール `my_rule` によって解析され、Cassandraに送信・保存されていることがわかります。
-
-## ルールのテスト
-
-MQTTXを使ってトピック `t/1` にメッセージを送信します：
+Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "Hello Cassandra" }'
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-cassandra-001 -t t/1 -m '{"sample_id":"docs-cassandra-001","msg":"hello Cassandra"}'
 ```
 
-ルールとSinkの稼働状況を確認すると、統計カウントが多少増加しているはずです。
+In `cqlsh`, run:
 
-以下のコマンドでCassandraにメッセージが保存されているか確認します：
-
-```bash
-docker exec -it cassa cqlsh "-e SELECT * FROM mqtt.mqtt_msg;"
+```sql
+SELECT * FROM mqtt.mqtt_msg;
 ```
+
+Find `docs-cassandra-001` in `payload`. The key is the EMQX message ID and topic; inspect the new row instead of expecting a fixed row count.
+
+Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+
+## If the Data Is Missing
+
+| Symptom | What to check |
+| --- | --- |
+| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
+| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
+| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
+| Write succeeds but query is empty | Confirm the database/table/bucket/index, query time range, read permissions, and sample marker. For indexed systems, allow the relevant index/refresh to catch up. |
+
+## Clean Up
+
+Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+
+## Options and Behavior
+
+Choose a [synchronous or asynchronous query mode](delivery.md#synchronous-and-asynchronous-requests) for your workload. Use [fallback actions](delivery.md#fallback-actions) to handle a failed write.
+
+For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.

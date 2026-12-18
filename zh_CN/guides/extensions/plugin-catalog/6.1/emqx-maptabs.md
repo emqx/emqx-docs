@@ -4,7 +4,7 @@ EMQX Mapping Tables 插件为 Rule SQL 提供命名 mapping table。当规则需
 
 该插件从 EMQX 6.1.5 开始可用。EMQX 6.1.6 对应的插件版本 0.2.0 提供映射表 REST API。请先安装并启动该插件，再在 Rule SQL 中使用 `maptab_lookup`。
 
-可通过 [`emqx ctl maptabs` CLI](#cli-命令) 或 [REST API](#rest-api) 加载映射表数据。EMQX 将数据存储在复制数据库中。规则可使用 `maptab_lookup` SQL 函数查询这些表。函数签名和 SQL 示例参见[内置 SQL 函数](../../../../develop/integrations/rule-sql/functions.md)。
+可通过 [`emqx ctl maptabs` CLI](#cli-命令) 或 [REST API](#rest-api) 加载映射表数据。EMQX 将数据存储在复制数据库中。规则可使用 `maptab_lookup` SQL 函数查询这些表。函数签名和 SQL 示例参见[内置 SQL 函数](../../../../develop/data-integration/rule-sql-builtin-functions.md)。
 
 ## 映射表格式
 

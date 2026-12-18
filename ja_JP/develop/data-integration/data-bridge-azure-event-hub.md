@@ -1,91 +1,60 @@
-# Azure Event Hubs への MQTT データストリーム
+---
+description: "Send MQTT payloads to an Event Hub through its Kafka endpoint, then consume the record with a Kafka client."
+---
 
-[Azure Event Hubs](https://azure.microsoft.com/en-us/products/event-hubs) は、リアルタイムのマネージドイベントストリーミングプラットフォームであり、データの取り込みに利用されます。EMQX と Azure Event Hubs の統合により、高スループット環境において信頼性の高いデータ転送および処理が可能になります。Azure Event Hubs は、EMQX と Azure の豊富なクラウドサービスアプリケーション間のデータチャネルとして機能し、IoT データを Azure Blob Storage、Azure Stream Analytics、そして Azure 仮想マシン上に展開された各種アプリケーションやサービスに統合できます。現在、EMQX は SASL/PLAIN 認証および Apache Kafka プロトコル互換のエンドポイントを通じて Azure Event Hubs との統合をサポートしています。
+# Send MQTT Messages to Azure Event Hubs
 
-本ページでは、EMQX と Azure Event Hubs 間のデータ統合について包括的に解説し、ルールおよび Sink の作成と検証に関する実践的な手順を提供します。
+Send MQTT payloads to an Event Hub through its Kafka endpoint, then consume the record with a Kafka client.
 
-## 動作の仕組み
+## Before You Begin
 
-Azure Event Hubs とのデータ統合は、EMQX の標準機能として提供されており、ユーザーが MQTT データストリームを Azure Event Hubs とシームレスに連携させ、IoT アプリケーション開発における豊富なサービスと機能を活用できるよう支援します。
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Prepare an Event Hubs namespace with Kafka support, an Event Hub, and a connection string authorized to send. Use a separate test destination and credentials with access to it.
+- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
+- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
-![emqx-integration-azure](./assets/emqx-integration-azure.jpg)
+## Set Up Azure Event Hub
 
-EMQX はルールエンジンと Sink を介して MQTT データを Azure Event Hubs に転送します。全体の流れは以下の通りです。
+To use Azure Event Hub data integration, a Namespace and Event Hub must be set up in the Azure account.  The following links to the official documentation provide details on how to do the setup.
 
-1. **IoT デバイスがメッセージをパブリッシュ**：デバイスは特定のトピックを通じてテレメトリやステータスデータをパブリッシュし、ルールエンジンをトリガーします。
-2. **ルールエンジンがメッセージを処理**：組み込みのルールエンジンは、特定のトピックにマッチする MQTT メッセージを処理します。ルールエンジンは対応するルールをマッチングし、データ形式の変換、特定情報のフィルタリング、メッセージへのコンテキスト情報の付加などを行います。
-3. **Azure Event Hubs へのブリッジング**：ルールはメッセージを Azure Event Hubs に転送するアクションをトリガーします。データプロパティやオーダーキーの設定、MQTT トピックから Azure Event Hubs ヘッダーへのマッピングを簡単に設定でき、データ統合における豊富なコンテキスト情報と順序保証を提供し、柔軟な IoT データ処理を可能にします。
+- [Quickstart: Create an event hub using Azure portal](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-create)
+- [Quickstart: Stream data with Azure Event Hubs and Apache Kafka](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-quickstart-kafka-enabled-event-hubs?tabs=connection-string)
+  - Follow the "Connection String" instructions, as that's what EMQX uses for connecting.
+- [Get an Event Hubs connection string](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-get-connection-string)
+- [What is Azure Event Hubs for Apache Kafka](https://learn.microsoft.com/en-us/azure/event-hubs/azure-event-hubs-kafka-overview)
 
-MQTT メッセージデータが Azure Event Hubs に書き込まれた後、以下のような柔軟なアプリケーション開発が可能です。
+## Create a Connector
 
-- リアルタイムデータ処理と分析：強力な Azure Event Hubs のデータ処理・分析ツールとストリーミング機能を活用し、メッセージデータのリアルタイム処理と分析を行い、有益なインサイトや意思決定支援を得ることができます。
-- イベント駆動型機能：Azure のイベント処理をトリガーし、動的かつ柔軟な機能の起動と処理を実現します。
-- データの保存と共有：メッセージデータを Azure Event Hubs のストレージサービスに送信し、大量データの安全な保存と管理を行います。これにより他の Azure サービスとデータを共有・分析し、多様なビジネスニーズに対応できます。
+To create the Azure Event Hubs data integration, you need to create a Connector to connect the Azure Event Hubs Sink to the Azure Event Hubs.
 
-## 特長とメリット
+1. Go to the EMQX Dashboard and click on **Integrations** -> **Connectors**.
+2. Click **Create** in the top right corner of the page.
+3. On the **Create Connector** page, select **Azure Event Hubs** as the Connector type then click **Next**.
+4. Enter the name and description of the Connector. The name should be a combination of uppercase and lowercase letters and numbers, for example, `my-azure-event-hubs`.
+5. Configure the connection details.
+   - **Bootstrap Host**: Enter the hostname of your namespace. The default port is `9093`. Starting in EMQX 6.3.3, the Connector supports IPv6-only broker hostnames and brokers that advertise IPv6 addresses. If you supply an IPv6 literal in `bootstrap_hosts`, enclose it in brackets, for example `[2001:db8::5]:9093`.
+   - **IP Family** (`socket_opts.ip_family`): Available starting in EMQX 6.3.3.
+     - **Auto** (`auto`, default): For an IP address, use its address family. For a hostname, try IPv4 first and fall back to IPv6 if the IPv4 connection fails.
+     - **IPv4** (`ipv4`): Connect over IPv4 only.
+     - **IPv6** (`ipv6`): Connect over IPv6 only.
+   - **Connection String**: Enter the connection string for your namespace, which can be found in the "Connection string - primary key" of the namespace's Shared access policies. For more details, see [Get an Event Hubs connection string](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-get-connection-string).
+   - **Enable TLS**: TLS is enabled by default when connecting to Azure Event Hub. For detailed TLS connection options, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
+   - **Request Timeout**: Specify how long EMQX waits for a reply from Azure Event Hubs for a pending request. The default is `30` seconds. When the timeout is exceeded, EMQX considers the connection stale and re-establishes it. If this value is too small, Azure Event Hubs may accept a produce request but delay its acknowledgment. EMQX may then resend the accepted batch after reconnecting, resulting in duplicate messages and excessive downstream data volume.
+6. Click the **Create** button at the bottom to complete the Connector creation.
 
-EMQX と Azure Event Hubs のデータ統合は、以下の機能と利点をビジネスにもたらします。
+Now, Azure Event Hubs should be listed in the connector list (**Integration** -> **Connector**) with a **Connection Status** of **Connected**. Next, you need to create a rule and a Sink to specify the data to be streamed into the Azure Event Hubs.
 
-- **高性能な大規模メッセージスループット**：EMQX は膨大な数の MQTT クライアント接続をサポートし、毎秒数百万件のメッセージを継続的に Azure Event Hubs に取り込みます。これにより非常に低いメッセージ伝送および保存レイテンシを実現し、Azure Event Hubs の保持期間設定によりメッセージ量の制御も可能です。
-- **柔軟なデータマッピング**：Azure Event Hubs の設定を通じて、MQTT トピックと Azure Event Hubs のイベントセンター間の柔軟なマッピングが可能です。また、MQTT ユーザープロパティを Azure Event Hubs ヘッダーにマッピングすることもでき、データ統合における豊富なコンテキスト情報と順序保証を提供します。
-- **弾力的なスケーリング対応**：EMQX と Azure Event Hubs はどちらも弾力的なスケーリングをサポートし、アプリケーションの仕様に応じて数 MB から数 TB までの IoT データサイズを容易に拡張できます。
-- **豊富なエコシステム**：標準 MQTT プロトコルを採用し、多様な主流 IoT 伝送プロトコルをサポートすることで、EMQX はさまざまな IoT デバイスとの接続を実現します。さらに、Azure Event Hubs は Azure Functions、各種プログラミング言語 SDK、Kafka エコシステムをサポートし、デバイスからクラウドまでの IoT データアクセスと処理をシームレスに促進します。
+## Create a Rule with Azure Event Hubs Sink
 
-これらの機能は統合能力と柔軟性を高め、ユーザーが大量の IoT デバイスデータを迅速に Azure と接続できるよう支援します。クラウドコンピューティングがもたらすデータ分析とインテリジェンス機能をより便利に活用し、強力なデータ駆動型アプリケーションの構築を可能にします。
+1. Go to EMQX Dashboard, and click **Integration** -> **Rules**.
 
-## はじめる前に
+2. Click **Create** on the top right corner of the page.
 
-このセクションでは、EMQX ダッシュボードで Azure Event Hub データ統合を作成する前に必要な準備について説明します。
+3. Enter, for example, `my_rule` as the rule ID.
 
-### 前提条件
+4. Enter the following statement in the **SQL Editor** if you want to save the MQTT messages under topic `t/#` to Azure Event Hubs.
 
-- EMQX データ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-
-### Azure Event Hub のセットアップ
-
-Azure Event Hub データ統合を利用するには、Azure アカウントでネームスペースと Event Hub をセットアップする必要があります。以下の公式ドキュメントリンクに詳細な手順が記載されています。
-
-- [クイックスタート：Azure ポータルを使って Event Hub を作成する](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-create)
-- [クイックスタート：Azure Event Hubs と Apache Kafka を使ったデータストリーム](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-quickstart-kafka-enabled-event-hubs?tabs=connection-string)
-  - EMQX は「接続文字列」の手順に従って接続します。
-- [Event Hubs の接続文字列を取得する](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-get-connection-string)
-- [Apache Kafka 用 Azure Event Hubs とは](https://learn.microsoft.com/en-us/azure/event-hubs/azure-event-hubs-kafka-overview)
-
-## コネクターの作成
-
-Azure Event Hubs データ統合を作成するには、Azure Event Hubs Sink を Azure Event Hubs に接続するためのコネクターを作成する必要があります。
-
-1. EMQX ダッシュボードにアクセスし、**Integrations** -> **Connectors** をクリックします。
-2. ページ右上の **Create** をクリックします。
-3. **Create Connector** ページで、コネクタータイプとして **Azure Event Hubs** を選択し、**Next** をクリックします。
-4. コネクターの名前と説明を入力します。名前は大文字・小文字の英数字の組み合わせとし、例として `my-azure-event-hubs` などを指定します。
-5. 接続情報を設定します。
-   - **Bootstrap Host**：ネームスペースのホスト名を入力します。デフォルトポートは `9093` です。EMQX 6.3.3 以降では、IPv6 アドレスを角括弧で囲んで指定可能です（例：`[::1]:9093`）。
-   - **IP Family**：EMQX 6.3.3 以降で、Azure Event Hubs への接続に使用する IP アドレスファミリーを選択します。
-     - **Auto** (`auto`)：デフォルト。IP アドレスの場合はそのファミリーを使用し、ホスト名の場合は IPv4 を優先し、失敗時に IPv6 を試みます。
-     - **IPv4** (`ipv4`)：IPv4 のみで接続します。
-     - **IPv6** (`ipv6`)：IPv6 のみで接続します。
-   - **Connection String**：ネームスペースの共有アクセスポリシーの「Connection string - primary key」から取得した接続文字列を入力します。詳細は[Event Hubs の接続文字列を取得する](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-get-connection-string)を参照してください。
-   - **Enable TLS**：Azure Event Hub への接続時は TLS がデフォルトで有効です。TLS 接続オプションの詳細は[外部リソースアクセスの TLS 有効化](../../guides/network/overview.md#enable-tls-encryption-for-accessing-external-resources)を参照してください。
-   - **Request Timeout**：Azure Event Hubs からの応答を待つ最大時間（秒）を指定します。デフォルトは `30` 秒です。タイムアウトを超えると接続が古くなったと判断し再接続します。値が小さすぎると、Azure Event Hubs がリクエストを受け入れてもアック応答が遅延し、EMQX が再接続後に再送を行い、重複メッセージや下流の過剰データ量を引き起こす可能性があります。
-6. ページ下部の **Create** ボタンをクリックしてコネクターの作成を完了します。
-
-これで Azure Event Hubs がコネクター一覧（**Integration** -> **Connector**）に表示され、**Connection Status** が **Connected** となっているはずです。次に、Azure Event Hubs にストリームするデータを指定するためのルールと Sink を作成します。
-
-## Azure Event Hubs Sink を追加したルールの作成
-
-このセクションでは、Azure Event Hubs Sink を追加したルールの作成方法を説明します。
-
-1. EMQX ダッシュボードで **Integration** -> **Rules** をクリックします。
-
-2. ページ右上の **Create** をクリックします。
-
-3. ルール ID として例示的に `my_rule` を入力します。
-
-4. MQTT メッセージをトピック `t/#` 以下で Azure Event Hubs に保存したい場合、**SQL Editor** に以下のステートメントを入力します。
-
-   注意：独自の SQL 構文を指定する場合は、Sink が必要とするすべてのフィールドを `SELECT` 部分に含めていることを確認してください。
+   Note: If you want to specify your own SQL syntax, make sure that you have included all fields required by the Sink in the `SELECT` part.
 
    ```sql
    SELECT
@@ -94,76 +63,87 @@ Azure Event Hubs データ統合を作成するには、Azure Event Hubs Sink �
      "t/#"
    ```
 
-5. **+ Add Action** ボタンをクリックし、ルールでトリガーされるアクションを定義します。**Type of Action** ドロップダウンリストから `Azure Event Hubs` を選択し、EMQX がルールで処理したデータを Azure Event Hubs に送信するようにします。
+5. Click the **+ Add Action** button to define an action to be triggered by the rule. Select `Azure Event Hubs` from the **Type of Action** dropdown list so that EMQX will send the data processed by the rule to Azure Event Hubs.
 
-   **Action** ドロップダウンは `Create Action` のままにするか、既存の Azure Event Hubs アクションを選択できます。この例では新しい Sink を作成してルールに追加します。
+   Keep the **Action** dropdown box with the value `Create Action`. Or, you also can select an Azure Event Hubs action previously created. In this demonstration, you create a new Sink and add it to the rule.
 
-6. Sink の名前と説明を **Name** と **Description** テキストボックスに入力します。
+6. Enter the name and description for the Sink in the **Name** and **Description** text boxes.
 
-7. **Connector** ドロップダウンから先ほど作成した `my-azure-event-hubs` を選択します。新しいコネクターを作成する場合は、ドロップダウン横のボタンをクリックしてください。設定パラメータの詳細は[コネクターの作成](#コネクターの作成)を参照してください。
+7. Select the `my-azure-event-hubs` you just created from the **Connector** dropdown box. You can also create a new Connector by clicking the button next to the dropdown box. For the configuration parameters, see [Create a Connector](#create-a-connector).
 
-8. Sink の情報を設定します。
-   - **Event Hub Name**：使用する Event Hub の名前を入力します。EMQX v5.7.2 以降、このフィールドは動的トピック設定もサポートしています。詳細は[Kafka 動的トピックの設定](./data-bridge-kafka.md#configure-kafka-dynamic-topics)を参照してください。
-   - **Azure Event Hub Headers**：Azure Event Hub にパブリッシュされるメッセージに追加されるヘッダーとして使用するプレースホルダーを入力します。
-   - **Azure Event Hub Header value encode mode**：ヘッダーの値のエンコードモードを選択します。選択肢は `none` または `json` です。
-   - **Extra Azure Event Hub headers**：**Add** をクリックして、Azure Event Hubs ヘッダーのキーと値のペアを追加できます。
-   - **Message Key**：Event Hub のメッセージキーを指定します。プレーン文字列またはプレースホルダー（${var}）を含む文字列を入力します。
-   - **Message Value**：Event Hub のメッセージ値を指定します。プレーン文字列またはプレースホルダー（${var}）を含む文字列を入力します。
-   - **Partition Strategy**：プロデューサーがメッセージを Azure Event Hubs のパーティションに割り当てる方法を指定します。
-     - `random`：各メッセージに対してランダムにパーティションを選択します。
-     - `key_dispatch`：Azure Event Hubs メッセージキーをハッシュしてパーティション番号を決定します。
-   - **Partitions Limit**：プロデューサーがメッセージを送信できる最大パーティション数を制限します。デフォルトは無効で、すべてのパーティションに送信可能です。
+8. Configure the Sink information.
+   - **Event Hub Name**: Enter the name of the Event Hub to be used. Starting from EMQX v5.7.2, this field also supports dynamic topics configuration. Refer to [Configure Kafka Dynamic Topics](data-bridge-kafka-reference.md#configure-kafka-dynamic-topics) for details.
+   - **Azure Event Hub Headers**: Enter a placeholder to be used as headers that will be added to the messages when being published to Azure Event Hub.
+   - **Azure Event Hub Header value encode mode**: Select the value encode mode for the header; optional values are `none` or `json`.
+   - **Extra Azure Event Hub headers**: You can click **Add** to provide more key-value pairs for Azure Event Hubs headers.
+   - **Message Key**: Event hub message key. Insert a string here, either a plain string or a string containing placeholders (${var}).
+   - **Message Value**: Enter `${payload}` for this example.
+   - **Partition Strategy**: Specify how the producer dispatches messages to Azure Event Hubs partitions.
+     - `random`: Randomly pick a partition for each message.
+     - `key_dispatch`: Hash Azure Event Hubs message key to a partition number.
+   - **Partitions Limit**: Limits the maximum number of partitions to which a producer can send messages. It is disabled by default, which means the producer can send messages to all partitions.
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリ Sink がメッセージ処理に失敗した場合にこれらのアクションがトリガーされます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
 
-10. **詳細設定（任意）**：必要に応じて **sync** または **async** クエリモードを選択します。詳細は[Sink の機能](./data-bridges.md#features-of-sink)を参照してください。
+10. **Advanced settings (optional)**:  Choose whether to use **sync** or **async** query mode as needed. For details, see [Synchronous and Asynchronous Requests](delivery.md#synchronous-and-asynchronous-requests).
 
-11. **Create** ボタンをクリックして Sink の設定を完了します。**Create Rule** ページの **Action Outputs** タブに新しい Sink が表示されます。
+11. Click the **Create** button to complete the Sink configuration. Back on the **Create Rule** page, you will see the new Sink appear under the **Action Outputs** tab.
 
-12. **Create Rule** ページで設定内容を確認し、**Create** ボタンをクリックしてルールを生成します。作成したルールはルール一覧に表示されます。
+12. On the **Create Rule** page, verify the configured information and click the **Create** button to generate the rule. The rule you created is shown in the rule list.
 
-これでルールの作成が完了し、**Rule** ページに新しいルールが表示されます。**Actions(Sink)** タブをクリックすると、新しい Azure Event Hubs Sink が確認できます。
+## Verify Delivery
 
-また、**Integration** -> **Flow Designer** をクリックするとトポロジーを確認でき、トピック `t/#` のメッセージがルール `my_rule` によって解析され、Azure Event Hubs に送信・保存されていることがわかります。
+1. Start a Kafka consumer for the Event Hub before publishing. Configure its bootstrap address as `<namespace>.servicebus.windows.net:9093`, TLS, SASL/PLAIN, username `$ConnectionString`, and a connection string authorized to listen. The producer's send-only credential is not sufficient for the consumer. Use the [Microsoft Kafka CLI example](https://github.com/Azure/azure-event-hubs-for-kafka/tree/master/quickstart/kafka-cli) to create the client properties file.
 
-## ルールのテスト
+2. Run this from a Kafka installation after replacing the bootstrap address and Event Hub name:
 
-Azure Event Hubs データ統合が期待通りに動作するかテストするために、[MQTTX](https://mqttx.app/) を使ってクライアントをシミュレートし、EMQX に MQTT メッセージをパブリッシュできます。
+   ```bash
+   bin/kafka-console-consumer.sh --bootstrap-server '<namespace>.servicebus.windows.net:9093' --consumer.config client.properties --topic '<event-hub-name>'
+   ```
 
-1. MQTTX を使ってトピック `t/1` にメッセージを送信します。
+3. In a second terminal on the MQTT client machine, publish:
 
-```bash
-   mqttx pub -i emqx_c -t t/1 -m '{ "msg": "Hello Azure Event Hub" }'
-```
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"event-hubs-001","temperature":25.6}'
+   ```
 
-2. **Rule** ページでルール名をクリックし、統計情報を確認します。Sink の稼働状況をチェックし、新しい送信メッセージが 1 件あることを確認してください。
-3. Kafka 互換のコンシューマーを使って、設定した Event Hub にメッセージが書き込まれているか確認します。Kafka CLI の使用方法については、[Azure Event Hubs for Apache Kafka エコシステムでの Kafka CLI を使った送受信](https://github.com/Azure/azure-event-hubs-for-kafka/tree/master/quickstart/kafka-cli)を参照してください。
+   Confirm the Kafka consumer receives `event-hubs-001`.
 
-## 高度な設定
+## Advanced Configuration
 
-このセクションでは、コネクターおよび Sink のパフォーマンス最適化のための高度なオプションについて説明します。該当オブジェクト作成時に **Advanced Settings** を展開して設定してください。
+### Connector Configuration
 
-### コネクター設定
-
-| フィールド                         | 説明                                                         | 推奨値             |
+| Fields                            | Descriptions                                                 | Recommended Values |
 | --------------------------------- | ------------------------------------------------------------ | ------------------ |
-| Allow Auto Topic Creation          | （プロデューサーのみ）有効にすると、クライアントがメタデータフェッチ要求を送信した際に Kafka トピックが存在しなければ自動作成を許可します。 | `Disabled`         |
-| Connect Timeout                    | TCP 接続確立の最大待機時間（認証時間も含む）                   | `5` 秒             |
-| Start Timeout                     | コネクターが自動起動したリソースの正常状態到達を待つ最大秒数。リソース（例：Confluent クラスター）が完全に稼働し、データ処理準備が整うまで Sink が処理を進めないようにします。 | `5` 秒             |
-| Health Check Interval             | コネクターの稼働状態をチェックする間隔                         | `15` 秒            |
-| Health Check Timeout              | Azure Event Hubs との接続に対する自動ヘルスチェックのタイムアウト時間 | `60` 秒            |
-| Min Metadata Refresh Interval     | クライアントが Azure Event Hubs Kafka ブローカーおよびトピックのメタデータを更新する最小間隔。小さすぎると Kafka サーバーに不要な負荷をかけます。 | `3` 秒             |
-| Metadata Request Timeout          | Kafka からメタデータを要求する際の最大待機時間                 | `5` 秒             |
-| Socket Send / Receive Buffer Size | ネットワーク送受信性能最適化のためのソケットバッファサイズ管理 | `1` MB             |
-| No Delay                         | システムカーネルが TCP ソケットを即時送信するか遅延送信するかの設定。オンにすると即時送信。オフの場合、送信データが少ないときに約 40 ミリ秒の遅延が発生する可能性あり。 | `Enabled`          |
-| TCP Keepalive                    | Kafka ブリッジ接続の TCP キープアライブ機能を有効化し、長時間の非通信による接続切断を防止します。値は `Idle, Interval, Probes` の形式でカンマ区切りの3つの数値を指定します。<br />Idle：接続がアイドル状態となってからキープアライブプローブを開始するまでの秒数（Linux デフォルト 7200 秒）<br />Interval：各キープアライブプローブ間の秒数（Linux デフォルト 75 秒）<br />Probes：応答なしと判断するまでの最大プローブ回数（Linux デフォルト 9 回）<br />例：`240,30,5` はアイドル 240 秒後にプローブ開始、30 秒間隔でプローブ送信、5 回応答なしで接続切断と判断。 | `none`             |
+| Allow Auto Topic Creation         | (For Producer only) When enabled, EMQX allows automatic creation of a Kafka topic if it doesn’t exist when a client sends a metadata fetch request. | `Disabled`         |
+| Connect Timeout                   | The maximum time to wait for TCP connection establishment, which includes the authentication time if enabled. | `5` second         |
+| Start Timeout                     | Determines the maximum time interval, in seconds, that the Connector will wait for an auto-started resource to reach a healthy state before responding to resource creation requests. This setting helps ensure that the Sink does not proceed with operations until it verifies that the connected resource, such as a Confluent cluster, is fully operational and ready to handle data transactions. | `5` second         |
+| Min Metadata Refresh Interval     | The minimum time interval the client must wait before refreshing Azure Event Hubs Kafka broker and topic metadata. Setting this value too small may increase the load on the Kafka server unnecessarily. | `3` second         |
+| Metadata Request Timeout          | The maximum duration to wait when the bridge requests metadata from Kafka. | `5` second         |
+| Socket Send / Receive Buffer Size | Manages the size of socket buffers to optimize network transmission performance. | `1` MB            |
+| No Delay                          | Choose whether to have the system kernel send the TCP socket immediately or with a delay. Turning on the toggle switch enables "No Delay", allowing the system kernel to send immediately. Otherwise, there might be some delay when the content to be sent is minimal (default 40 milliseconds). | `Enabled`          |
+| TCP Keepalive                     | This configuration enables TCP keepalive mechanism for Kafka bridge connections to maintain ongoing connection validity, preventing connection disruptions caused by extended periods of inactivity. The value should be provided as a comma-separated list of three numbers in the format `Idle, Interval, Probes`:<br />Idle: This represents the number of seconds a connection must remain idle before the server initiates keep-alive probes. The default value on Linux is 7200 seconds.<br />Interval: The interval specifies the number of seconds between each TCP keep-alive probe. On Linux, the default is 75 seconds.<br />Probes: This parameter defines the maximum number of TCP keep-alive probes to send before considering the connection as closed if there's no response from the other end. The default on Linux is 9 probes.<br />For example, if you set the value to '240,30,5,' it means that TCP keepalive probes will be sent after 240 seconds of idle time, with subsequent probes sent every 30 seconds. If there are no responses for 5 consecutive probe attempts, the connection will be marked as closed. | `none`             |
 
-### Azure Event Hubs プロデューサー Sink 設定
+### Azure Event Hubs Producer Sink Configuration
 
-| フィールド           | 説明                                                         | 推奨値             |
-| -------------------- | ------------------------------------------------------------ | ------------------ |
-| Max Batch Age        | メッセージがプロデューサーバッファ内に保持される最大時間。超過するとバッチ全体が破棄されます。切断中にバッファリングされたメッセージや、接続喪失時にアック待ちのメッセージも含みます。破棄されたメッセージは `dropped.expired` メトリクスにカウントされます。デフォルトの `infinity` は期限切れなしを意味します。バッファオーバーフロー時は破棄される可能性があります。 | `infinity`         |
-| Max Retries          | Azure Event Hubs からリトライ可能なエラー（例：パーティションリーダー変更）が返された場合の最大リトライ回数。初回試行とリトライがすべて失敗するとバッチは破棄され、各メッセージは `failed` メトリクスにカウントされます。明示的なエラー応答のみリトライ回数にカウントされ、接続喪失による再送はカウントされません。デフォルトは無制限の `infinity`。 | `infinity`         |
-| Reconnect Delay      | 接続喪失後にプロデューサーが Azure Event Hubs へ再接続を試みるまでの遅延時間。切断中もメッセージはバッファに蓄積されます。デフォルトは `2` 秒。 | `2` 秒             |
-| Max Linger Time      | パーティションごとのプロデューサーがより大きなバッチを作るためにメッセージを蓄積する最大待機時間。すべてのバッファモードに適用されます。デフォルトの `0` は待機なしでメッセージ遅延を最小化します。小さな遅延を許容すると送信リクエスト数を削減可能です。バッチが満杯になると早期に送信されます。ディスクバッファリング時は書き込み前の待機時間となり、IOPS 削減のためには最低 `5ms` の設定が推奨されます。 | `0` ミリ秒         |
-| Max Linger Bytes     | パーティションごとのプロデューサーが蓄積する最大バイト数。これを超えると待機を終了しバッチを送信します。 | `10` MB            |
+| Fields              | Descriptions                                                 | Recommended Values |
+| ------------------- | ------------------------------------------------------------ | ------------------ |
+| Max Batch Age       | Maximum duration a message can remain in the producer buffer before it is dropped instead of sent to Azure Event Hubs. A batch is dropped only when all its messages have exceeded this duration. This applies to queued messages, including messages buffered while disconnected, and messages awaiting acknowledgment when the connection is lost. Each dropped message is counted in the `dropped.expired` metric. The default `infinity` prevents messages from expiring. Messages can still be dropped if the buffer overflows. | `infinity`         |
+| Max Retries         | Maximum number of retries after Azure Event Hubs responds with a retryable error, such as a partition leader change. If the initial attempt and all retries fail, the batch is dropped and each message is counted in the `failed` metric. Only explicit Azure Event Hubs error responses increment the retry count. Resends caused by connection loss do not increment it and are bounded by `max_batch_age`. The default `infinity` permits unlimited retries. | `infinity`         |
+| Reconnect Delay     | Delay before the producer attempts to reconnect to Azure Event Hubs after a connection loss. While disconnected, messages continue to accumulate in the buffer, subject to the buffer limits and `max_batch_age`. The default is `2` seconds. | `2` seconds        |
+| Max Linger Time     | Maximum duration a per-partition producer waits to accumulate more messages into a larger batch. This option applies to all buffer modes. The default `0` means no wait and optimizes messaging latency. If a small delay is acceptable, configuring one can reduce the number of requests sent to Azure Event Hubs. The wait ends early when a full batch accumulates. When messages are buffered on disk, the wait occurs before the batch is written to the buffer; configure at least `5ms` to reduce disk IOPS. | `0` milliseconds   |
+| Max Linger Bytes    | Maximum number of bytes a per-partition producer accumulates before it stops waiting and sends the batch. | `10` MB            |
+
+For the producer buffer, acknowledgment, and partition controls, see [Kafka integration settings](data-bridge-kafka-reference.md).
+
+## If the Record Does Not Arrive
+
+Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at azure-event-hubs. A Connected status alone does not prove delivery.
+
+## Clean Up
+
+Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+
+## Delivery and Failure Behavior
+
+Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.

@@ -12,7 +12,7 @@ Use Apache Airflow to run batch jobs on MQTT data that EMQX writes to object sto
 
 Use this path for file-based batch processing and analytics.
 
-1. Follow [Send MQTT Data to Amazon S3](../integrations/s3/send.md) to configure an S3 Sink. Use **Aggregated Upload** with Parquet and match the Avro schema to the fields selected by the rule. Publish a sample and wait for EMQX to upload the object.
+1. Follow [Send MQTT Data to Amazon S3](../data-integration/s3.md) to configure an S3 Sink. Use **Aggregated Upload** with Parquet and match the Avro schema to the fields selected by the rule. Publish a sample and wait for EMQX to upload the object.
 2. Create an **Amazon Web Services** connection with ID `emqx_telemetry_s3` and grant `s3:GetObject` on the test object. If the DAG might start before the upload completes, also grant `s3:ListBucket` on the target bucket. Without it, Amazon S3 returns `403` for a missing object, which can cause the sensor to fail. For S3-compatible storage, configure the endpoint and credentials in the same Airflow connection.
 3. Save the following DAG in your Airflow DAGs folder. Set `BUCKET` and `OBJECT_KEY` to the bucket and full object key of the uploaded file. The key excludes the bucket name and the `s3://` prefix. EMQX aggregated uploads can generate multiple files with distinct keys.
 
@@ -63,7 +63,7 @@ Trigger the DAG manually. Confirm that the sensor succeeds and the `inspect_parq
 
 Use this path when EMQX already writes telemetry to a database and Airflow needs to run SQL analytics on it.
 
-1. Follow [Send MQTT Data to PostgreSQL](../integrations/postgresql/send.md) to create `mqtt_messages` and write the test event `pg-001`.
+1. Follow [Send MQTT Data to PostgreSQL](../data-integration/data-bridge-pgsql.md) to create `mqtt_messages` and write the test event `pg-001`.
 2. Create a **Postgres** connection with ID `emqx_telemetry_postgres`. Set the host, port, and database Airflow can reach, and give the account `SELECT` permission on `mqtt_messages`.
 3. Save the following DAG in your Airflow DAGs folder. Change the event ID if you used a different test event.
 
@@ -96,9 +96,9 @@ with DAG(
 
 Trigger the DAG manually. If you published `pg-001` once with a temperature of `21.5`, the task log should show a count of one and average and maximum temperatures of `21.5`.
 
-For scheduled aggregation, query an explicit time window for each DAG run and use an idempotent write if the task stores summary rows. If you use [ClickHouse](../integrations/clickhouse/send.md) or [TimescaleDB](../integrations/timescaledb/send.md), adapt the query and use a connection implementation supported by the corresponding Airflow operator or hook.
+For scheduled aggregation, query an explicit time window for each DAG run and use an idempotent write if the task stores summary rows. If you use [ClickHouse](../data-integration/data-bridge-clickhouse.md) or [TimescaleDB](../data-integration/data-bridge-timescale.md), adapt the query and use a connection implementation supported by the corresponding Airflow operator or hook.
 
 ## Other Integration Options
 
-- **Kafka.** Use the [Apache Kafka Sink](../integrations/kafka/send.md) and consume a bounded batch per DAG run. Configure offset management so retries can resume or replay the intended records.
+- **Kafka.** Use the [Apache Kafka Sink](../data-integration/data-bridge-kafka.md) and consume a bounded batch per DAG run. Configure offset management so retries can resume or replay the intended records.
 - **Operational reporting.** Run scheduled requests to the [EMQX REST API](../../guides/api.md) for broker statistics or client information. Use an Airflow HTTP connection and an EMQX API key with the required permissions.

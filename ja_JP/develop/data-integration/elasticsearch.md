@@ -1,153 +1,111 @@
-# ElasticsearchへのMQTTデータ取り込み
+---
+description: "Write MQTT JSON payloads to an Elasticsearch index. Publish two identifiable messages, then search the index and compare their contents to confirm delivery."
+---
 
-[Elasticsearch](https://www.elastic.co/elasticsearch/)は、分散型の検索およびデータ分析エンジンであり、多様なデータタイプに対して全文検索、構造化検索、および分析機能を提供します。EMQXとElasticsearchを統合することで、MQTTデータをElasticsearchにシームレスに取り込み、保存することが可能になります。この統合により、Elasticsearchの強力なスケーラビリティと分析機能を活用し、IoTアプリケーション向けに効率的かつスケーラブルなデータ保存および分析ソリューションを提供します。
+# Send MQTT Data to Elasticsearch
 
-本ページでは、EMQXとElasticsearch間のデータ統合について詳述し、ルールおよびSinkの作成方法について実践的なガイダンスを提供します。
+Write MQTT JSON payloads to an Elasticsearch index. Publish two identifiable messages, then search the index and compare their contents to confirm delivery.
 
-## 動作概要
+**Tested environment:** EMQX Enterprise 6.3.1, Elasticsearch 8.17.5, and MQTTX CLI 1.13.0 on a macOS ARM64 Docker host. The Connector, Sink, and rule were created in Dashboard. Two documents were read back with the application account, with matching payloads and millisecond timestamps.
 
-Elasticsearchとのデータ統合はEMQXの標準機能として提供されており、EMQXのデバイスアクセスおよびメッセージ転送機能とElasticsearchのデータ保存・分析機能を組み合わせています。簡単な設定により、MQTTデータのシームレスな統合が実現できます。
+## Before You Begin
 
-![MQTT to Elasticsearch](./assets/mqtt-to-Elasticsearch.jpg)
+You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and Elasticsearch 8.17.5 in a disposable local lab.
 
-EMQXとElasticsearchは、リアルタイムのデバイスデータを効率的に収集・分析するためのスケーラブルなIoTプラットフォームを提供します。このアーキテクチャでは、EMQXがデバイスアクセス、メッセージ転送、データルーティングを担当するIoTプラットフォームとして機能し、Elasticsearchがデータ保存および分析プラットフォームとしてデータの保存、検索、分析を担います。
+Reuse `docs-di-lab` and `docs-di-emqx` from [the HTTP lab setup](data-bridge-webhook.md#before-you-begin). If they do not exist, complete only that setup section, then return here. You do not need the HTTP receiver. You can also continue from [RabbitMQ](data-bridge-rabbitmq-receive.md) using the same broker.
 
-EMQXはルールエンジンとSinkを通じてデバイスデータをElasticsearchに転送し、Elasticsearchは強力な検索および分析機能を用いてレポートやチャートなどのデータ分析結果を生成し、Kibanaの可視化ツールを通じてユーザーに表示します。ワークフローは以下の通りです：
+Elasticsearch has no published host port in this lab. EMQX reaches it over the shared Docker network. Authentication remains enabled; HTTP without TLS is used only inside this disposable lab. For another deployment, use an address reachable from every EMQX node, its credentials, and the required TLS settings.
 
-1. **デバイスメッセージのパブリッシュと受信**：IoTデバイスはMQTTプロトコルで接続し、特定のトピックにテレメトリや状態データをパブリッシュします。EMQXはこれを受信し、ルールエンジンで比較処理を行います。
-2. **ルールエンジンによるメッセージ処理**：組み込みのルールエンジンを使用して、特定のトピックに基づくMQTTメッセージを処理します。ルールエンジンは対応するルールをマッチングし、データ形式の変換、特定情報のフィルタリング、コンテキスト情報の付加などの処理を行います。
-3. **Elasticsearchへの書き込み**：ルールエンジンで定義されたルールがトリガーとなり、メッセージをElasticsearchに書き込む操作を実行します。Elasticsearch Sinkは柔軟な操作方法とドキュメントテンプレートを提供し、メッセージの特定フィールドを対応するインデックスに書き込みます。
+<a id="1-prepare-the-destination"></a>
 
-デバイスデータがElasticsearchに書き込まれた後は、Elasticsearchの検索および分析機能を活用して以下のようなデータ処理が可能です：
+## Prepare the Destination
 
-1. **ログ監視**：IoTデバイスは大量のログデータを生成し、これをElasticsearchに送信して保存・分析できます。Kibanaなどの可視化ツールと連携し、デバイスの状態、稼働記録、エラーメッセージなどのリアルタイム情報をチャート化して表示可能です。これにより、開発者や運用者は潜在的な問題を迅速に特定・解決できます。
-2. **地理情報（マップ）**：IoTデバイスは位置情報を生成することが多く、これをElasticsearchに保存できます。KibanaのMaps機能を使って、デバイスの位置情報を地図上に可視化し、追跡や分析が可能です。
-3. **エンドポイントセキュリティ**：IoTデバイスのセキュリティログデータをElasticsearchに送信し、Elastic Securityと連携してセキュリティレポートを生成、デバイスのセキュリティ状況をリアルタイムで監視し、潜在的な脅威を検知・対応できます。
+Run on your computer:
 
-## 特長と利点
+```bash
+docker run -d --name docs-di-elasticsearch --network docs-di-lab --network-alias elasticsearch -m 2g -e discovery.type=single-node -e xpack.security.enabled=true -e xpack.security.http.ssl.enabled=false -e ELASTIC_PASSWORD=emqx-root-local-demo -e 'ES_JAVA_OPTS=-Xms512m -Xmx512m' docker.elastic.co/elasticsearch/elasticsearch:8.17.5
+docker exec docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo http://127.0.0.1:9200/
+```
 
-Elasticsearchとのデータ統合は、以下の特長と利点をビジネスにもたらします：
+Repeat the second command until it returns JSON containing `version.number`. The public passwords below are examples for this lab. Use the administrator only to prepare the index and application account.
 
-- **効率的なデータインデックス作成と検索**：ElasticsearchはEMQXからの大規模なリアルタイムメッセージデータを容易に処理可能です。強力な全文検索およびインデックス機能により、IoTメッセージデータの高速かつ効率的な検索・クエリが実現します。
-- **データの可視化**：Elastic Stackの一部であるKibanaと連携し、IoTデータの強力なデータ可視化が可能となり、データの理解と分析を支援します。
-- **柔軟なデータ操作**：EMQXのElasticsearch統合は、インデックス名、ドキュメントID、ドキュメントテンプレートの動的設定をサポートし、ドキュメントの作成、更新、削除を可能にします。これにより、より幅広いIoTデータ統合シナリオに対応できます。
-- **スケーラビリティ**：ElasticsearchおよびEMQXはクラスターをサポートし、ノードを追加することで処理能力を容易に拡張でき、ビジネスの継続的な拡大を支援します。
+Create `device_data` with explicit mappings. Run this complete block on your computer:
 
-## はじめる前に
+```bash
+docker exec -i docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo -X PUT http://127.0.0.1:9200/device_data -H 'Content-Type: application/json' --data-binary @- <<'JSON'
+{
+  "mappings": {
+    "properties": {
+      "ts": {"type": "date", "format": "epoch_millis"},
+      "clientid": {"type": "keyword"},
+      "payload": {
+        "properties": {
+          "event_id": {"type": "keyword"},
+          "temp": {"type": "double"},
+          "humidity": {"type": "double"}
+        }
+      }
+    }
+  }
+}
+JSON
+```
 
-このセクションでは、EMQXでElasticsearchデータ統合を作成する前に必要な準備作業として、Elasticsearchのインストールおよびインデックス作成について紹介します。
+The response should contain `"acknowledged":true`. The mapping accepts the sample fields without allowing the application account to change the index schema.
 
-### 前提条件
+Create a role and user for the Connector and verification queries:
 
-- [ルール](./rules.md)の理解
-- [データ統合](./data-bridges.md)の理解
+```bash
+docker exec -i docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo -X PUT http://127.0.0.1:9200/_security/role/docs_di_writer -H 'Content-Type: application/json' --data-binary @- <<'JSON'
+{"cluster":["monitor"],"indices":[{"names":["device_data"],"privileges":["create_doc","read"]}]}
+JSON
+docker exec -i docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo -X POST http://127.0.0.1:9200/_security/user/emqx -H 'Content-Type: application/json' --data-binary @- <<'JSON'
+{"password":"emqx-local-demo","roles":["docs_di_writer"]}
+JSON
+```
 
-### Elasticsearchのインストールとインデックス作成
+`emqx` can create and read documents only in `device_data`, plus read cluster monitoring information. It cannot modify mappings, delete documents, or manage users. Do not rerun the creation steps against existing resources with these names.
 
-EMQXはプライベートにデプロイされたElasticsearchおよびクラウド上のElasticと統合可能です。Elastic CloudまたはDockerを利用してElasticsearchインスタンスをデプロイできます。
+<a id="2-create-the-connector"></a>
 
-1. Docker環境がない場合は、[Dockerをインストール](https://docs.docker.com/install/)してください。
+## Create the Connector
 
-2. X-Packセキュリティ認証を有効にしたElasticsearchコンテナを起動します。デフォルトのユーザー名は `elastic`、パスワードは `public` に設定します。
+1. Open **Integration -> Connectors**. On an empty list, select **Elasticsearch**. Otherwise select **Create -> Elasticsearch -> Next**. Configure:
 
-   ```bash
-   docker run -d --name elasticsearch \
-       -p 9200:9200 \
-       -p 9300:9300 \
-       -e "discovery.type=single-node" \
-       -e "xpack.security.enabled=true" \
-       -e "ELASTIC_PASSWORD=public" \
-       docker.elastic.co/elasticsearch/elasticsearch:7.10.1
-   ```
+   | Setting | Value |
+   | --- | --- |
+   | Connector Name | `docs_elasticsearch` |
+   | Server | `elasticsearch:9200` |
+   | Username | `emqx` |
+   | Password | `emqx-local-demo` |
+   | TLS | Disabled for this local lab |
 
-3. デバイスがパブリッシュするメッセージを保存するための `device_data` インデックスを作成します。Elasticsearchのユーザー名とパスワードは適宜置き換えてください。
+   Enter a host and port, without an `http://` prefix. `127.0.0.1` here would refer to the EMQX container, not Elasticsearch.
 
-   ```bash
-   curl -u elastic:public -X PUT "localhost:9200/device_data?pretty" -H 'Content-Type: application/json' -d'
-   {
-     "mappings": {
-       "properties": {
-         "ts": { "type": "date" },
-         "clientid": { "type": "keyword" },
-         "payload": {
-           "type": "object",
-           "dynamic": true
-         }
-       }
-     }
-   }'
-   ```
+2. Select **Test Connectivity**, then **Create**. In the success dialog, select **Back to Connector List** and confirm the Connector is connected. The destination query below separately checks credentials, document permissions, and the actual write.
 
-## コネクターの作成
+<a id="3-create-the-rule-and-sink"></a>
 
-Elasticsearch Sinkを追加する前に、Elasticsearchコネクターを作成する必要があります。
+## Create the Rule and Sink
 
-以下の手順は、EMQXとElasticsearchを同じローカルマシンで実行していることを前提としています。リモートで実行している場合は、設定を適宜調整してください。
-
-1. ダッシュボードの **Integration** -> **Connectors** ページに移動します。
-2. ページ右上の **Create** をクリックします。
-3. コネクタータイプとして **Elasticsearch** を選択し、次へ進みます。
-4. コネクター名を入力します。例として `my-elasticsearch` とします。名前は大文字・小文字・数字の組み合わせである必要があります。
-5. デプロイ方法に応じてElasticsearch接続情報を入力します。
-   - **URL**：ElasticsearchサービスのRESTインターフェースURLを `http://localhost:9200` のように入力します。
-   - **Username**：Elasticsearchサービスのユーザー名を `elastic` と指定します。
-   - **Password**：Elasticsearchサービスのパスワードを `public` と入力します。
-6. ページ下部の **Create** ボタンをクリックしてコネクター作成を完了します。
-
-これでコネクターが作成されました。次に、Elasticsearchに書き込むデータを指定するルールを作成します。
-
-## Elasticsearch Sinkを用いたルールの作成
-
-このセクションでは、EMQXでソースMQTTトピック `t/#` からのメッセージを処理し、処理結果を設定済みのSinkを通じてElasticsearchの `device_data` インデックスに書き込むルールの作成方法を示します。
-
-1. ダッシュボードの **Integration** -> **Rules** ページに移動します。
-
-2. 右上の **Create** をクリックします。
-
-3. ルールIDに `my_rule` を入力し、SQLエディターに `t/#` トピックからのMQTTメッセージをElasticsearchに保存するルールSQLを入力します。ルールSQLは以下の通りです：
+1. Open **Integration -> Rules -> Create**, set **ID** to `docs_elasticsearch_send`, and replace the SQL with:
 
    ```sql
-   SELECT
-     clientid,
-     timestamp as ts,
-     payload
-   FROM
-       "t/#"
+   SELECT clientid, timestamp AS ts, payload
+   FROM "docs/elasticsearch"
    ```
 
-   ::: tip
+2. Select **Add Action**, set **Type of Action** to **Elasticsearch**, and leave **Action** at **Create Action**. Name the Sink `docs_elasticsearch_sink`, select `docs_elasticsearch` in **Connectors**, and configure:
 
-   SQLに不慣れな場合は、**SQL Examples** と **Enable Debugging** をクリックしてルールSQLの結果を学習・テストできます。
+   | Setting | Value |
+   | --- | --- |
+   | Action | **Create** |
+   | Index Name | `device_data` |
+   | Document ID | Leave empty so Elasticsearch generates an ID |
+   | Document Template | The template below |
+   | Overwrite Document | Disabled for this create-only task |
 
-   :::
-
-4. **Add Action** をクリックし、**Action Type** ドロップダウンリストから `Elasticsearch` を選択します。**Action** ドロップダウンはデフォルトの `Create Action` のままにするか、既存のElasticsearchアクションを選択できます。この例では新しいSinkを作成し、ルールに追加します。
-
-5. Sinkの名前と説明を入力します。
-
-6. コネクタードロップダウンから先ほど作成した `my-elasticsearch` を選択します。ドロップダウン横のボタンをクリックすると、ポップアップで新しいコネクターを作成可能です。必要な設定パラメータは[コネクターの作成](#コネクターの作成)を参照してください。
-
-7. JSON形式データ挿入用のドキュメントテンプレートを以下のように設定します：
-
-   - **Action**：オプションの操作として `Create`、`Update`、`Delete` が選択可能です。
-
-   - **Index Name**：操作対象のインデックス名またはインデックスエイリアス。`${var}` 形式のプレースホルダーが使用可能です。
-
-   - **Document ID**：`Create` アクションでは任意、その他のアクションでは必須。インデックス内のドキュメントを一意に識別するID。`${var}` 形式のプレースホルダーが使用可能です。指定しない場合はElasticsearchが自動生成します。
-
-   - **Routing**：ドキュメントを格納するインデックスのシャードを指定。空欄の場合はElasticsearchが決定します。
-
-   - **Document Template**：カスタムドキュメントテンプレート。JSONオブジェクトに変換可能で、`${var}` 形式のプレースホルダーをサポートします。例：`{ "field": "${payload.field}"}` または `${payload}`。
-
-   - **Max Retries**：書き込み失敗時の最大リトライ回数。デフォルトは3回。
-
-   - **Overwrite Document**（`Create` アクション特有）：既存ドキュメントがある場合に上書きするかどうか。`No` の場合は書き込み失敗となります。
-
-   - **Enable Upsert**（`Update` アクション特有）：更新対象のドキュメントが存在しない場合、挿入操作として扱い、指定ドキュメントを新規作成します。
-
-   本例では、インデックス名を `device_data` に設定し、クライアントIDとタイムスタンプ `${clientid}_${ts}` の組み合わせをドキュメントIDとしています。ドキュメントにはクライアントID、現在のタイムスタンプ、メッセージ本文全体を格納します。ドキュメントテンプレートは以下の通りです：
-
-   ```json
+   ```text
    {
      "clientid": "${clientid}",
      "ts": ${ts},
@@ -155,68 +113,64 @@ Elasticsearch Sinkを追加する前に、Elasticsearchコネクターを作成�
    }
    ```
 
-8. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリSinkがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
-9. その他のパラメータはデフォルト値のままにします。
-10. **Create** ボタンをクリックしてSink作成を完了します。新しいSinkが **Action Outputs** に追加されます。
-11. ルール作成ページに戻り、**Create** ボタンをクリックしてルール全体の作成を完了します。
+   Leave other fields unchanged. Select **Create** in the Action form, confirm the Sink appears in **Action Outputs**, then select **Save** on the main rule page. Creating the Sink alone does not save the rule.
 
-これでルールの作成が完了しました。**Rules** ページで新規作成したルールを確認でき、**Actions (Sink)** タブで新しいElasticsearch Sinkを確認できます。
+   The unquoted `${payload}` inserts the JSON object; quoting it would change the value to a string. `ts` is the MQTT message timestamp in milliseconds, matching the index's `epoch_millis` mapping.
 
-また、**Integration** -> **Flow Designer** をクリックするとトポロジーを視覚的に確認できます。トポロジーは `t/#` トピックからのメッセージがルール `my_rule` によって解析され、Elasticsearchに書き込まれる流れを示しています。
+<a id="4-publish-and-verify"></a>
 
-## ルールのテスト
+## Publish and Verify
 
-MQTTXを使用して `t/1` トピックにメッセージをパブリッシュします：
+1. Run on your computer:
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-elasticsearch-pub -t docs/elasticsearch -m '{"event_id":"elasticsearch-001","temp":21.5,"humidity":41}'
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-elasticsearch-pub -t docs/elasticsearch -m '{"event_id":"elasticsearch-002","temp":22.5,"humidity":42}'
+   ```
+
+2. Query with the application account:
+
+   ```bash
+   docker exec -i docs-di-elasticsearch curl -fsS -u emqx:emqx-local-demo 'http://127.0.0.1:9200/device_data/_search?pretty' -H 'Content-Type: application/json' --data-binary @- <<'JSON'
+   {
+     "query": {"terms": {"payload.event_id": ["elasticsearch-001", "elasticsearch-002"]}},
+     "sort": [{"ts": "asc"}]
+   }
+   JSON
+   ```
+
+   Confirm `hits.total.value` is `2`. The two `_source` objects must contain the matching event IDs and temperatures, `clientid` must be `docs-elasticsearch-pub`, and `ts` must be a recent millisecond timestamp. Search visibility can lag a successful write until the index refreshes; wait a few seconds and repeat the query if necessary.
+
+   Use new event IDs when repeating the test. With generated document IDs, sending the same event again creates another document. Dashboard counters help locate a failure, but the matching destination documents are the completion check.
+
+## If the Data Is Missing
+
+| Symptom | What to check |
+| --- | --- |
+| Connector is disconnected | Confirm the shared network, `elasticsearch:9200`, server readiness, and TLS settings. Use a host and port without a URL scheme. |
+| Rule does not match | Publish to `docs/elasticsearch` on this broker and confirm the rule is enabled. |
+| Write returns `401` or `403` | Check the application username/password and its `create_doc` privilege on `device_data`. If setting a Document ID, disable overwrite to retain create-only behavior. |
+| Write returns a mapping error | Compare the JSON fields and numeric types with the explicit mapping. The sample account cannot add fields or alter mappings; update the mapping deliberately with an administrator when extending the example. |
+| Rule matches but search is empty | Check Sink errors, index name, sample IDs, and refresh delay. Run the query again after a few seconds. |
+
+After correcting the cause, publish a new event ID and confirm it in the index.
+
+## Clean Up
+
+Disable `docs_elasticsearch_send`, inspect any pending writes, then delete the rule and `docs_elasticsearch_sink`. Remove `docs_elasticsearch` only if no other Action uses it.
+
+If you created the disposable Elasticsearch container above and no longer need its data, run:
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{"temp":24,"humidity":30}'
+docker rm -f -v docs-di-elasticsearch
 ```
 
-Sinkの動作統計を確認すると、ヒット数および送信成功数がそれぞれ +1 されていることがわかります。
+This deletes the lab index, user, and role with the container. For a shared Elasticsearch deployment, ask its administrator to remove only the test records and resources instead. Keep `docs-di-emqx` and `docs-di-lab` for the next tutorial; use [the HTTP lab cleanup](data-bridge-webhook.md#clean-up) when finished with the complete lab.
 
-`_search` APIを使ってインデックス内のドキュメント内容を確認し、`device_data` インデックスにデータが書き込まれているかをチェックします：
+## Options and Behavior
 
-```bash
-curl -X GET "localhost:9200/device_data/_search?pretty"
-```
+**Create** inserts documents; **Update** and **Delete** require a Document ID and different account privileges. For Create with an explicit ID, the overwrite setting determines whether an existing document can be replaced. Disable overwrite for a create-only account; a repeated ID then causes a conflict. If **Upsert** is enabled, Update creates the document when the target ID does not exist.
 
-正しい応答結果は以下のようになります：
+**Index Name** accepts an index or index alias. **Index Name**, **Document ID**, and **Document Template** support placeholders. The document template must render to a JSON object. If you set custom **Routing**, use the same routing value when updating or deleting that document.
 
-```json
-  "took" : 1098,
-  "timed_out" : false,
-  "_shards" : {
-    "total" : 1,
-    "successful" : 1,
-    "skipped" : 0,
-    "failed" : 0
-  },
-  "hits" : {
-    "total" : {
-      "value" : 1,
-      "relation" : "eq"
-    },
-    "max_score" : 1.0,
-    "hits" : [
-      {
-        "_index" : "device_data",
-        "_type" : "_doc",
-        "_id" : "emqx_c_1705479455289",
-        "_score" : 1.0,
-        "_source" : {
-          "clientid" : "emqx_c",
-          "ts" : 1705479455289,
-          "payload" : {
-            "temperature": 24,
-            "humidity": 30
-          }
-        }
-      }
-    ]
-  }
-}
-```
-
-<!-- ## 高度な設定-->
-
-<!-- TODO -->
+In EMQX 6.3.3, **Max Retries** defaults to `2` and controls retries for failed HTTP requests within a single action query. The action buffer can independently retry recoverable errors. See [Delivery and failure handling](delivery.md) for acknowledgement boundaries, retry behavior, buffering, and fallback Actions.

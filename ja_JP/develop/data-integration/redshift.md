@@ -1,150 +1,64 @@
-# RedshiftへのMQTTデータ取り込み
+---
+description: "Write MQTT messages to an Amazon Redshift table using the Redshift connector."
+---
 
-[Amazon Redshift](https://aws.amazon.com/redshift/?nc1=h_ls) は、ペタバイト規模のクラウドデータウェアハウスで、高性能な分析を目的にフルマネージドで提供されています。PostgreSQLをベースにし、オンライン分析処理（OLAP）に最適化されており、複雑なクエリや大規模なデータ分析を高速に実行できます。EMQXはAmazon Redshiftと直接統合し、IoTデバイスからのMQTTテレメトリをほぼリアルタイムで取り込み、保存できます。
+# Send MQTT Data to Amazon Redshift
 
-本ページでは、EMQXとRedshift間のデータ統合について包括的に解説し、データ統合の作成および検証手順を実践的に説明します。
+Write MQTT messages to an Amazon Redshift table using the Redshift connector.
 
-## 動作概要
+Create a Connector and rule, publish a sample message, then confirm it in the destination.
 
-EMQXのRedshiftデータ統合は組み込み機能であり、MQTTベースのIoTデータストリームをAmazon Redshiftの分散型PostgreSQL互換データウェアハウスに直接取り込みます。EMQXの組み込み[ルールエンジン](./rules.md)を使うことで、複雑なカスタムコードを書かずにIoTデータをRedshiftにストリーミングし、大規模な分析処理が可能です。
+<!-- Draft: The EMQX configuration and SQL contracts have been reviewed. End-to-end acceptance requires a real Redshift endpoint. Run both the message and client-event examples and confirm the expected rows in Redshift. Destination delivery has not been verified. -->
 
-以下の図は、EMQXとRedshift間の典型的なデータ統合アーキテクチャを示しています。
+## Before You Begin
 
-![EMQX Integration Redshift](./assets/redshift_architecture.png)
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
+- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
+- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
 
-RedshiftへのMQTTデータ取り込みは以下のように動作します：
+<a id="1-prepare-the-destination"></a>
 
-1. **IoTデバイスがEMQXに接続**：IoTデバイスがMQTTプロトコルを通じて正常に接続されると、オンラインイベントがトリガーされます。イベントにはデバイスID、送信元IPアドレス、その他属性情報が含まれます。
-2. **メッセージのパブリッシュと受信**：デバイスはテレメトリやステータスデータを特定のトピックにパブリッシュします。EMQXはこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。
-3. **ルールエンジンによるメッセージ処理**：EMQXのルールエンジンは、トピックやメッセージ内容に基づいて定義されたルールとイベント・メッセージを照合し処理します。処理内容には、データ変換（例：JSONからSQL用フォーマットへの変換）、フィルタリング、コンテキスト情報によるデータ強化などが含まれ、データベース挿入前に行われます。
-4. **Redshiftへの書き込み**：マッチしたルールはSQLベースの取り込みをトリガーします。SQLテンプレートを用いて、EMQXは処理済みデータのフィールドをRedshiftのテーブル・カラムにマッピングします。高スループットの取り込みには、Amazon S3からのCOPYやRedshiftストリーミング取り込みを活用し、カラムナストアに効率的にロードします。RedshiftのクエリオプティマイザーとMPP（Massively Parallel Processing）実行エンジンにより、データは即座に分析クエリに利用可能となります。
+## Prepare the Destination
 
-イベントおよびメッセージデータがRedshiftに書き込まれた後は、以下が可能です：
+Use an existing Redshift provisioned cluster or Serverless workgroup. Allow connections from EMQX in the VPC/security group and obtain its SQL endpoint. Create `emqx_data` and a database user with access to the test table. In a SQL client connected to `emqx_data`, create a table that stores the JSON payload as text:
 
-- Amazon QuickSight、Grafana、TableauなどのツールとRedshiftを接続し、IoTメトリクスやトレンドを追跡するダッシュボードを構築。
-- RedshiftデータをAWSの分析・AI/MLサービス（例：Amazon SageMaker）と統合し、異常検知やデバイス挙動予測を実施。
-- Redshiftの並列クエリ実行により、膨大なIoTデータセットに対して集計、結合、時系列分析を実行し、履歴およびほぼリアルタイムのインサイトを提供。
+```sql
+CREATE TABLE t_mqtt_msg (
+  msgid VARCHAR(64),
+  topic VARCHAR(255),
+  qos INTEGER,
+  payload VARCHAR(65535),
+  arrived TIMESTAMPTZ
+);
+```
 
-## 特長と利点
+<a id="2-create-the-connector"></a>
 
-Redshiftとのデータ統合は以下のような特長とメリットをもたらします：
+## Create the Connector
 
-- **柔軟なイベント処理**：EMQXルールエンジンを活用し、Redshiftはデバイスのライフサイクルイベント（接続、切断、状態変化）を低レイテンシで保存・処理可能です。RedshiftのMPPクエリエンジンと組み合わせることで、イベントデータを迅速に集計・分析し、障害検知や異常検知、長期利用傾向の把握が可能です。
-- **メッセージ変換**：メッセージはEMQXルールを通じて高度な処理・変換が可能で、Redshiftに書き込まれるデータは分析に最適化された状態となります。この事前処理によりクエリの複雑さが軽減され、下流の利用効率が向上します。
-- **SQLテンプレートによる柔軟なデータ操作**：EMQXのSQLテンプレートマッピングを使い、構造化されたIoTデータをRedshiftのテーブル・カラムに挿入可能です。RedshiftはPostgreSQL互換SQL、JSON用のSUPER型などの半構造化データ型、高度なインデックス機能をサポートし、クエリ最適化を実現します。カラムナストレージ、データ圧縮、ゾーンマップにより、大規模データセットのスキャン時間を大幅に短縮します。
-- **ビジネスプロセス統合**：RedshiftはAWSエコシステムとシームレスに統合され、IoTデータをAmazon QuickSightなどのBIツール、AWS GlueやAWS Data Pipelineなどの分析サービス、Amazon SageMakerなどのAI/MLサービスに接続可能です。
-- **高度な地理空間機能**：RedshiftはGEOMETRYおよびGEOGRAPHY型を通じて地理空間データ型・関数をサポートし、ジオフェンシング、位置情報分析、ルート最適化が可能です。EMQXのリアルタイム取り込みと組み合わせることで、資産追跡、車両監視、位置情報に基づくイベントトリガーをほぼリアルタイムで実現できます。
-- **組み込みのメトリクスと監視**：EMQXは各Redshiftシンクのランタイムメトリクスを提供し、RedshiftはAmazon CloudWatchと連携してクラスター性能、クエリ実行メトリクス、ストレージ使用状況を監視可能です。これにより取り込みから分析までのエンドツーエンドの可観測性を確保します。
+For Redshift Serverless, connection-pool health-check queries can incur compute charges even when you publish no messages. Review the workgroup's usage limits and [Serverless billing behavior](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-billing.html) before creating the Connector. Remove unused test Connectors after checking pending writes.
 
-## はじめる前に
+1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
+2. Select **Amazon Redshift** and name the Connector `docs_redshift`.
+3. Configure the connection settings.
 
-このセクションでは、Redshift統合を作成する前に必要な準備について説明します。Redshiftクラスターの作成やデータベース・テーブルの準備方法を含みます。
+   | Field | Value for this task |
+   | --- | --- |
+   | Server Host | Redshift endpoint and SQL port from AWS |
+   | Database Name | `emqx_data` |
+   | Username / Password | Your Redshift database user and password |
+   | TLS | Match the endpoint requirements and validate its certificate |
 
-### 前提条件
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
+<a id="3-create-the-rule-and-sink"></a>
 
-### Amazon Redshiftでのデータベースとテーブルの作成
+## Create the Rule and Sink
 
-EMQXでRedshiftコネクターを設定する前に、Amazon Redshiftクラスター（またはServerlessワークグループ）が稼働していることと、IoTデータを格納するスキーマが準備されていることを確認してください。
-
-1. Redshiftクラスターまたはワークグループをデプロイします。環境構築には[Amazon Redshiftクラスター作成ガイド](https://docs.aws.amazon.com/redshift/latest/mgmt/create-cluster.html)を参照してください。
-
-2. データベースユーザーの認証情報を設定します。初期クラスター作成時に、プライマリユーザー（多くは`adminuser`）の管理者資格情報を指定します。
-
-   あるいは、Redshift SQLを使いEMQX専用のデータベースユーザーを作成します。このユーザーは接続、テーブル作成、読み書き権限を持つ必要があります。例：
-
-   ```sql
-   CREATE USER emqx_user PASSWORD 'YourStrongPassword1';
-   ```
-
-   詳細は[Redshift入門ガイド](https://docs.aws.amazon.com/redshift/latest/gsg/t_adding_redshift_user_cmd.html)および[ユーザーガイド](https://docs.aws.amazon.com/redshift/latest/dg/r_Users.html)を参照してください。
-
-   後でEMQXのコネクター設定に使うため、ユーザー名（`emqx_user`）とパスワードは控えておいてください。
-
-3. `psql`、SQL Workbench/J、DBeaverなどのPostgreSQL互換クライアントを使い、ホスト名、ポート、既存のデータベース名（例：デフォルトの`dev`）、ユーザー名、パスワードで[Redshiftエンドポイントに接続](https://docs.aws.amazon.com/redshift/latest/mgmt/cluster-syntax.html)します。
-
-4. 接続後、EMQXからのIoTデータ受け入れ先となる`emqx_data`データベースを作成します。
-
-   ```sql
-   CREATE DATABASE emqx_data;
-   ```
-
-5. `emqx_data`データベースに接続し、MQTTメッセージおよびクライアントイベントデータ保存用の2つのテーブルを作成します。
-
-   - クライアントID、トピック、ペイロード、作成日時を保存するデータテーブル`t_mqtt_msg`作成用SQL：
-
-     ```sql
-     CREATE TABLE t_mqtt_msg (
-       id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
-       msgid VARCHAR(64),
-       sender VARCHAR(64),
-       topic  VARCHAR(255),
-       qos    INTEGER,
-       retain INTEGER,
-       -- ペイロードがJSONの場合はSUPER型を検討、それ以外は大きめのVARCHARを使用
-       payload SUPER,
-       arrived TIMESTAMPTZ
-     );
-     ```
-
-   - クライアントのオンライン／オフラインイベントをタイムスタンプ付きで保存する`emqx_client_events`テーブル作成用SQL：
-
-     ```sql
-     CREATE TABLE emqx_client_events (
-       id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
-       clientid  VARCHAR(255),
-       event     VARCHAR(255),
-       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-     );
-     ```
-
-## Redshiftコネクターの作成
-
-Redshiftシンクを追加する前に、EMQXでRedshiftコネクターを作成する必要があります。コネクターはEMQXがAmazon RedshiftクラスターまたはServerlessワークグループに接続する方法を定義します。
-
-::: tip 注意
-
-Amazon Redshift Serverlessを使用している場合、コネクターが作成され接続が確立されると、データが書き込まれていなくても課金が発生する可能性があります。未使用のコネクターは削除するか、リソースを一時停止して予期せぬコストを回避してください。
-
-:::
-
-1. EMQXダッシュボードで、**Integration** -> **Connector** に移動します。
-2. ページ右上の **Create** をクリックします。
-3. **Create Connector** ページで **Redshift** を選択し、**Next** をクリックします。
-4. コネクター名を入力します。名前は英数字で始まり、英数字、ハイフン、アンダースコアを含めることができます。例：`my_redshift`
-5. Redshift接続情報を入力します：
-
-   - **Server Host**：Redshiftエンドポイントのホスト名（例：`redshift-cluster-1.abc123xyz.us-east-1.redshift.amazonaws.com`）。AWS Redshiftコンソールの**Clusters**または**Workgroups**ページで確認可能です。
-   - **Database Name**：EMQXデータを格納する対象データベース。例：`emqx_data`
-   - **Username**：データ挿入権限を持つデータベースユーザー名。例：`emqx_user`
-   - **Password**：`emqx_user`のパスワード
-   - **Enable TLS**：Redshift接続でSSL/TLS暗号化が必要な場合はオンにします（クラウドサービス接続では推奨）。詳細は[外部リソースアクセスのTLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照。
-6. 詳細設定（任意）：接続プールサイズ、アイドルタイムアウト、リクエストタイムアウトなどの追加接続プロパティを設定可能です。詳細は[シンクの機能](./data-bridges.md#features-of-sink)を参照してください。
-7. **Test Connectivity** をクリックし、EMQXが指定した設定でRedshiftクラスターに正常に接続できるか確認します。
-
-8. **Create** をクリックしてコネクターを保存します。
-
-9. 作成後は以下のいずれかを選択できます：
-
-   - **Back to Connector List** をクリックして全コネクター一覧に戻る
-   - **Create Rule** をクリックして、このコネクターを使ったルールを即座に作成し、Redshiftへのデータ転送を設定する
-
-   詳細な例は以下を参照してください：
-
-   - [メッセージ保存用のRedshiftシンクを使ったルール作成](#create-a-rule-with-redshift-sink-for-message-storage)
-   - [イベント記録用のRedshiftシンクを使ったルール作成](#create-a-rule-with-redshift-sink-for-events-recording)
-
-## メッセージ保存用Redshiftシンクを使ったルール作成
-
-このセクションでは、ダッシュボードでソースMQTTトピック`t/#`からのメッセージを処理し、処理済みデータを設定済みRedshiftシンク経由で`t_mqtt_msg`テーブルに保存するルールの作成方法を示します。
-
-1. ダッシュボードの **Integration** -> **Rules** ページに移動します。
-
-2. ページ右上の **Create** をクリックします。
-
-3. ルールIDに `my_rule` を入力し、SQLエディターにルールを記述します。ここでは`t/#`トピックのMQTTメッセージをRedshiftに保存する例です。ルールのSELECT句で選択したフィールドは、SQLテンプレート内で使用する変数をすべて含む必要があります。ルールSQLは以下の通りです：
+1. Go to **Integration -> Rules -> Create** and use `docs_redshift_send` as the rule ID.
+2. Enter this rule SQL:
 
    ```sql
    SELECT
@@ -153,23 +67,8 @@ Amazon Redshift Serverlessを使用している場合、コネクターが作成
    "t/#"
    ```
 
-   ::: tip
-
-   初心者の方は **SQL Examples** をクリックし、**Enable Test** を有効にしてSQLルールの学習とテストが可能です。
-
-   :::
-
-4. + **Add Action** ボタンをクリックし、ルール発動時に実行するアクションを定義します。このアクションにより、EMQXはルールで処理したデータをRedshiftに送信します。
-
-5. **Type of Action** のドロップダウンからRedshiftを選択し、**Action** ドロップダウンはデフォルトの `Create Action` のままにするか、既存のRedshiftアクションを選択可能です。本例では新規シンクを作成しルールに追加します。
-
-6. シンクの名前と説明をフォームに入力します。
-
-7. **Connector** ドロップダウンから先に作成した `my_redshift` を選択します。新規コネクターはドロップダウン横のボタンから作成可能です。設定パラメーターは[Redshiftコネクターの作成](#create-a-redshift-connector)を参照してください。
-
-8. **SQL Template** を設定します。以下のSQL文を使ってデータを挿入します。
-
-   注意：これは[プリプロセス済みSQL](./data-bridges.md#prepared-statement)のため、フィールドは引用符で囲まず、文末にセミコロンを書かないでください。
+3. Click **Add Action**, choose **Amazon Redshift**, and create a new Action (Sink). Name it `docs_redshift_sink` and select the Connector created above.
+4. Set **SQL Template** to the INSERT below. It stores JSON as text in the `VARCHAR` payload column. Leave prepared-statement placeholders unquoted and omit a trailing semicolon.
 
    ```sql
    INSERT INTO t_mqtt_msg (
@@ -188,77 +87,86 @@ Amazon Redshift Serverlessを使用している場合、コネクターが作成
    )
    ```
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
 
-10. **詳細設定（任意）**：詳細は[シンクの機能](./data-bridges.md#features-of-sink)を参照してください。
+<a id="4-publish-and-verify"></a>
 
-11. **Create** をクリックする前に、**Test Connectivity** をクリックしてシンクがRedshiftサーバーに接続可能かテストできます。
+## Publish and Verify
 
-12. **Create** ボタンをクリックし、シンク設定を完了します。新しいシンクが**Action Outputs**に追加されます。
+Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
 
-13. **Create Rule** ページで設定内容を確認し、**Save** をクリックしてルールを生成します。
+```bash
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-redshift-001 -t t/1 -m '{"sample_id":"docs-redshift-001","msg":"hello Amazon Redshift"}'
+```
 
-ルール作成が成功すると、**Integration** -> **Rules** ページで新規ルールを確認でき、**Action (Sink)** タブで新規Redshiftシンクも確認できます。
+In the database client, run:
 
-また、**Integration** -> **Flow Designer** を開くとトポロジーが可視化され、`t/#`トピックのメッセージがルール`my_rule`で解析されRedshiftに書き込まれている様子を確認できます。
+```sql
+SELECT topic, payload, arrived FROM t_mqtt_msg WHERE topic = 't/1' ORDER BY arrived DESC;
+```
 
-## イベント記録用Redshiftシンクを使ったルール作成
+Find `docs-redshift-001` in the stored payload.
 
-このセクションでは、クライアントのオンライン／オフライン状態を記録し、イベントデータを設定済みRedshiftシンク経由で`emqx_client_events`テーブルに保存するルールの作成方法を示します。
+Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
 
-手順は[メッセージ保存用のRedshiftシンクを使ったルール作成](#create-a-rule-with-redshift-sink-for-message-storage)とほぼ同様で、SQLテンプレートとSQLルールのみ異なります。
+## If the Data Is Missing
 
-オンライン／オフライン状態記録用のSQLルール文は以下の通りです：
+| Symptom | What to check |
+| --- | --- |
+| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
+| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
+| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
+| Write succeeds but query is empty | Confirm the database/table/bucket/index, query time range, read permissions, and sample marker. For indexed systems, allow the relevant index/refresh to catch up. |
+
+## Clean Up
+
+Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+
+## Options and Behavior
+
+This example uses `VARCHAR` for the MQTT payload. A `SUPER` column requires a conversion path appropriate for your Redshift schema; do not change only the column type and assume the text insert is equivalent. Use your Redshift endpoint port and TLS requirements, including those for Serverless workgroups.
+
+For a `SUPER` destination column, create the column as `payload SUPER` and replace the payload value in the INSERT template with `JSON_PARSE(${payload})`. Leave the placeholder unquoted, and publish valid JSON. Query the destination to verify the structured value. See [Redshift JSON_PARSE](https://docs.aws.amazon.com/redshift/latest/dg/JSON_PARSE.html).
+
+For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+
+### Record Client Events
+
+This optional variant uses a separate rule and Sink. Create its event table in the same database, then reuse the Connector:
+
+```sql
+CREATE TABLE emqx_client_events (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  clientid  VARCHAR(255),
+  event     VARCHAR(255),
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+Use this rule SQL:
 
 ```sql
 SELECT
   *
 FROM
-  "$events/client_connected", "$events/client_disconnected"
+  "$events/client/connected", "$events/client/disconnected"
 ```
 
-イベント記録用のSQLテンプレートは以下の通りです：
-
-注意：これは[プリプロセス済みSQL](./data-bridges.md#prepared-statement)のため、フィールドは引用符で囲まず、文末にセミコロンを書かないでください。
+Use this Sink SQL template:
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
   ${clientid},
   ${event},
-  TO_TIMESTAMP((${timestamp} :: bigint)/1000)
+  timestamp 'epoch' + (${timestamp} :: bigint / 1000) * interval '1 second'
 )
 ```
 
-## ルールのテスト
+Connect and disconnect a test MQTT client after saving the event rule. Query the event table and match that client ID and the new event timestamps:
 
-MQTTXを使い、トピック`t/1`にメッセージを送信してオンライン／オフラインイベントをトリガーします。
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello Redshift" }'
+```sql
+SELECT * FROM emqx_client_events WHERE clientid = 'docs-redshift-001';
 ```
 
-2つのシンクの稼働状況を確認します。メッセージ保存用シンクは新規の受信メッセージ1件と送信メッセージ1件があるはずです。イベント記録用シンクは2件のイベントレコードがあります。
-
-`t_mqtt_msg`データテーブルにデータが書き込まれているか確認します。
-
-```bash
-emqx_data=# select * from t_mqtt_msg;
- id |              msgid               | sender | topic | qos | retain |            payload
-        |       arrived
-----+----------------------------------+--------+-------+-----+--------+-------------------------------+---------------------
-  1 | 0005F298A0F0AEE2F443000012DC0002 | emqx_c | t/1   |   0 |        | { "msg": "hello Redshift" } | 2023-01-19 07:10:32
-(1 row)
-
-```
-
-`emqx_client_events`テーブルにデータが書き込まれているか確認します。
-
-```bash
-emqx_data=# select * from emqx_client_events;
- id | clientid |        event        |     created_at
-----+----------+---------------------+---------------------
-  3 | emqx_c   | client.connected    | 2023-01-19 07:10:32
-  4 | emqx_c   | client.disconnected | 2023-01-19 07:10:32
-(2 rows)
-
-```
+You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; the older underscore aliases remain supported for compatibility.

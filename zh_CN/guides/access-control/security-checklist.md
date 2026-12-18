@@ -56,8 +56,8 @@
 - 当授权主题模板中包含 `${clientid}`、`${username}` 或 `${client_attrs.X}` 占位符时，除非占位符替换值必须包含相应字符，否则应将 `authorization.topic_template_allow.plus`、`authorization.topic_template_allow.hash` 和 `authorization.topic_template_allow.slash` 保持为 `false`。从 EMQX 6.3.0 开始，这些默认值可防止包含 MQTT 主题通配符（`+`、`#`）或主题层级分隔符（`/`）的客户端相关值扩大规则匹配的主题过滤器范围。例如，将客户端 ID `+` 或 `tenantA/+` 替换到 `clients/${clientid}/data` 中，可能使客户端访问其分配主题子树之外的主题。
 - 作为补充防护，在授权主题模板中使用客户端身份值之前，还应校验这些值的格式。可以使用 [Client-Info](./authn/cinfo.md) 规则或 JWT 声明的正则校验来限制格式，也可以配置 HTTP 认证器拒绝不合规的值。有关内置校验和安全配置方案行为，参见[主题占位符](./authz/authz.md#主题占位符)。
 - 校验监听器挂载点中来自客户端的占位符值。参见[校验挂载点占位符的值](../configuration/listener.md#挂载点mountpoint)。如果使用 `${client_attrs.tns}` 作为挂载点来隔离租户，还应设置 `multi_tenancy.allow_only_managed_namespaces = true`，仅接受所属命名空间已由管理员创建的客户端。参见[创建命名空间](../multi-tenancy/create-namespace.md)。
-- 检查每个[重新发布动作](../../develop/integrations/rules/create.md#add-republish-action)的**主题**模板。EMQX 不会对重新发布的消息执行授权检查。请使用固定的目标主题，或使用固定前缀并限制变量可生成的后缀。不要直接用客户端可控的值（如消息载荷或客户端 ID）决定目标主题。
-- 除非取值已由认证或授权控制，否则不要在出站 HTTP 请求的 URL 路径中使用占位符，其他取值应放在请求体中发送。此要求适用于 HTTP [认证器](./authn/http.md)、HTTP [授权器](./authz/http.md)以及 [HTTP 动作](../../develop/integrations/http/send.md#使用规则结果构造请求)。路径中的取值可能改变 HTTP 服务器或反向代理所选择的资源。
+- 检查每个[重新发布动作](../../develop/data-integration/rule-get-started.md#add-republish-action)的**主题**模板。EMQX 不会对重新发布的消息执行授权检查。请使用固定的目标主题，或使用固定前缀并限制变量可生成的后缀。不要直接用客户端可控的值（如消息载荷或客户端 ID）决定目标主题。
+- 除非取值已由认证或授权控制，否则不要在出站 HTTP 请求的 URL 路径中使用占位符，其他取值应放在请求体中发送。此要求适用于 HTTP [认证器](./authn/http.md)、HTTP [授权器](./authz/http.md)以及 [HTTP 动作](../../develop/data-integration/data-bridge-webhook.md#使用规则结果构造请求)。路径中的取值可能改变 HTTP 服务器或反向代理所选择的资源。
   - HTTP 认证器：HTTP 认证器先发送请求，再根据响应作出认证决定。客户端提供的值（例如客户端 ID、用户名和密码）以及从未经验证的字段提取的客户端属性均应视为不可信，除非其他机制已验证这些值的来源。
   - HTTP 授权器：`${topic}` 来自客户端，且尚未经过授权。只有当认证器将 `${clientid}` 和 `${username}` 绑定到已认证的身份时，这两个取值才受控。参见上文关于绑定客户端 ID 和用户名的两条建议。
   - HTTP 动作：主题、消息内容和用户属性等消息数据来自发布消息的客户端。此要求同样适用于 URL 的查询字符串。仅当授权将源主题限制为可信的发布者，或规则先对取值进行校验（例如使用匹配严格格式的 `WHERE` 条件）时，才可使用此类占位符。

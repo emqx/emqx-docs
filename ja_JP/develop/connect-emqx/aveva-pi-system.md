@@ -2,7 +2,7 @@
 
 Use EMQX as the broker for an existing AVEVA PI Connector for MQTT deployment. The PI Connector subscribes as an MQTT client and ingests supported Sparkplug messages into PI System.
 
-For devices that publish plain JSON, use [an HTTP Server Sink to send OMF data to PI Web API](../integrations/aveva-pi-system/send.md). For AVEVA Adapter for MQTT deployments, use the payload format and data selection settings documented for the installed adapter.
+For devices that publish plain JSON, use [an HTTP Server Sink to send OMF data to PI Web API](../data-integration/aveva-pi-system.md). For AVEVA Adapter for MQTT deployments, use the payload format and data selection settings documented for the installed adapter.
 
 ## Before You Begin
 
@@ -25,4 +25,4 @@ In PI Data Collection Manager, configure the PI Connector's MQTT data source wit
 2. Start or restart the test Sparkplug publisher so it sends the applicable birth messages, then publish a changed reading on the configured data topic.
 3. In PI System Explorer, PI Vision, or PI DataLink, locate the PI point using the configured point prefix, connector name, data source name, Sparkplug namespace, group ID, node ID, device ID for device metrics, and metric name. Confirm the expected value and timestamp. If data is missing, check the client's subscription, the publisher's group and identity, and the PI Connector's data source and destination configuration. See [AVEVA's PI point naming rules](https://docs.aveva.com/bundle/pi-connector-for-mqtt-sparkplug/page/1010371.html).
 
-See [Sparkplug B](../integrations/data-quality/sparkplug.md) for how EMQX handles Sparkplug messages. See [AVEVA's PI Connector for MQTT format guidance](https://pisystem.feedback.aveva.com/ideas/PICNCTRS-I-158) for the distinction between PI Connector and Adapter input support.
+See [Sparkplug B](../data-integration/sparkplug.md) for how EMQX handles Sparkplug messages. See [AVEVA's PI Connector for MQTT format guidance](https://pisystem.feedback.aveva.com/ideas/PICNCTRS-I-158) for the distinction between PI Connector and Adapter input support.

@@ -1,286 +1,181 @@
-# ルールの作成
+---
+description: "Create and test an EMQX rule that filters MQTT messages and republishes selected fields to another topic."
+---
 
-このページでは、EMQXダッシュボードを使用してデータ処理のルールを作成し、ルールにアクションを追加する方法について説明します。また、ルールのテスト方法や作成後のルールの確認方法も紹介します。
+# Filter and Republish MQTT Messages
 
-本ページのデモでは、リパブリッシュアクションを例に、トピック `t/#` で受信したメッセージを処理し、トピック `a/1` にメッセージをリパブリッシュするルールの作成方法を説明します。ただし、「コンソールへの結果出力」や「Sinksによる転送」も[アクションの追加](#add-actions)で触れています。
+Create a rule that selects temperature readings above 30 and republishes the selected fields to `emqx/integration/alerts`. Subscribe before publishing, then compare the message you receive with the input.
 
-## ルールSQLの定義
-EMQXダッシュボードにログインし、左側のナビゲーションメニューから **Integration** -> **Rules** をクリックします。
+## Before You Begin
 
-**Rules** ページで **Create** ボタンをクリックすると、**Create Rule** ページに移動します。ここでルールのデータソースを定義し、フィルターされたメッセージに対して実行するアクションを決定します。
+- Use a running EMQX Enterprise deployment and an EMQX Dashboard account that can manage rules.
+- Install [MQTTX CLI](https://mqttx.app/cli). The commands use a local broker at `127.0.0.1:1883`; use your deployment's host, port, TLS, and credentials if different.
+- Use a test deployment without other rules on these sample topics. The example assumes a global rule; [namespace behavior](rules.md#namespace-behavior) can change the output topic.
 
-ルール名を入力し、将来の管理のためにメモを追加します。**SQL Editor** では、ビジネスニーズに合ったデータソースを追加するためにカスタムステートメントを記述できます。このチュートリアルでは、デフォルト設定のままにしておきます。これは `"t/#"` パターンにマッチするトピック（例：`t/a`、`t/a/b`、`t/a/b/c` など）のすべてのメッセージを選択して返します。
+<a id="1-select-and-filter-fields"></a>
 
-::: tip
+## Select and Filter Fields
 
-このチュートリアルでは、メッセージのペイロードがJSON形式であることを前提としています。ペイロードが別の形式の場合は、[スキーマレジストリ](./schema-registry.md)を使ってデータ型を変換できます。
-
-EMQXには豊富なSQL文のサンプルが組み込まれており、開始時の参考になります。**SQL Editor** 下の **SQL Examples** ボタンをクリックしてご覧ください。SQLの構文や使用法の詳細は[SQL Syntax](./rule-sql-syntax.md)を参照してください。
-
-:::
-
-<img src="./assets/rules/create-rules.png" alt="image-20230417211146211" style="zoom:50%;" />
-
-### SQLジェネレーター
-
-EMQX 5.10.0以降、SQL EditorはAI搭載のSQLジェネレーターによる自然言語からのルールSQL生成をサポートしています。この機能により、自然言語で意図を記述すると、システムが適切なSQL文を自動生成します。
-
-SQLジェネレーターはデフォルトで有効です。ダッシュボード右上の **Settings** メニューからトグルスイッチで無効化できます。
-
-利用方法は以下の通りです：
-
-1. **Create Rule** ページの **SQL Editor** セクションに移動します。
-
-2. エディター下の **SQL Generator** ボタンをクリックし、**Generate SQL with AI** ダイアログを開きます。以下の項目を指定します：
-
-   - **Task Description**（必須）：SQLに何をさせたいかを自然言語で記述します。
-
-      例：
-       *「MQTTメッセージのメタデータから `clientid` を抽出し、ペイロードから `device_id` と `temperature` を抽出する。トピックが `sensors/temperature` で温度が30度を超えるメッセージにのみ適用する。」*
-
-   - **Related Topics**（任意）：`sensors/temperature` のようなトピックフィルターを指定します。
-
-   - **Input Example (JSON)**（任意だが推奨）：AIがデータ構造を理解しやすいように、MQTTメッセージのペイロードのサンプルを提供します。
-     例：
-
-     ```json
-     {
-       "device_id": "sensor001",
-       "temperature": 32.5,
-       "unit": "C"
-     }
-     ```
-
-   - **Output Example (JSON)**（任意）：期待する結果のフォーマットを指定します。
-     例：
-
-     ```json
-     {
-       "clientid": "client_a1b2c3",
-       "device_id": "sensor001",
-       "temperature": 32.5
-     }
-     ```
-
-     ::: tip
-
-     入力・出力例を含めると生成されるSQLの精度が向上します。
-
-     :::
-
-3. **Generate** をクリックして生成されたSQLをプレビューします。
-
-4. プレビュー画面で以下が可能です：
-
-   - 生成されたSQLの確認および手動編集
-   - **Apply SQL** をクリックしてSQL Editorに挿入
-   - **Back to Form** をクリックして入力を修正し再生成
-
-5. SQL Editorに挿入すると、SQLが自動的に表示され、確認・編集できます。
-
-#### 出力例
-
-上記のタスクと入力例を使うと、生成されるSQLは以下のようになります：
+In EMQX Dashboard, open **Integration** -> **Rules** -> **Create**. Set **Rule ID** to `temperature_alert` and enter the following statement in **SQL Editor**:
 
 ```sql
 SELECT
-  clientid,
+  payload.id AS id,
   payload.device_id AS device_id,
   payload.temperature AS temperature
-FROM
-  "sensors/temperature"
-WHERE
-  payload.temperature > 30
+FROM "emqx/integration/temperature"
+WHERE payload.temperature > 30
 ```
 
-このルールは、`sensors/temperature` トピックのメッセージから `clientid`、`device_id`、`temperature` フィールドを抽出し、温度が30度を超える場合に適用されます。
+The MQTT payload must be JSON. For another format, [decode it first](schema-registry.md).
 
-#### SQLジェネレーターの利用シーン
+For other statements, use **SQL Examples** below the editor or see [SQL Syntax](rule-sql-syntax.md).
 
-SQLジェネレーターは以下の場合に特に有用です：
+### Generate SQL From a Description
 
-- EMQXのSQL構文に不慣れな場合
-- ルールを素早くプロトタイプしたい場合
-- 構造化されたJSONペイロードを扱う場合
+[Optional] The SQL Generator is available from EMQX 5.10.0 and enabled by default. Toggle it through Dashboard **Settings**. On the rule editor, click **SQL Generator** and provide a **Task Description**; optionally include **Related Topics**, **Input Example (JSON)**, and **Output Example (JSON)**.
 
-より詳細なカスタマイズや構文オプションは[Rule SQL Syntax](./rule-sql-syntax.md)を参照してください。
+Include representative input and expected output examples to help the generator infer the fields and result structure. You can edit the generated SQL in the preview before applying it, and again in the SQL Editor.
 
-### SQLステートメントのテスト
+For this task, describe: “Select `id`, `device_id`, and `temperature` from the JSON payload on `emqx/integration/temperature`, only when temperature is greater than 30.” Click **Generate**, inspect the result, then **Apply SQL** or return with **Back to Form**. Test generated SQL with both matching and nonmatching input before attaching actions.
 
-SQL文をシミュレーションデータで実行してテストできます。アクション追加やルール作成前に、SQLの実行結果が期待通りかを検証可能です。これは任意ですが、EMQXルールに慣れていない場合は推奨します。ルール全体の実行テストは[ルールのテスト](#test-rules)を参照してください。
+### Test the SQL Before Adding an Action
 
-SQL文のテスト手順は以下の通りです：
+Turn on **Try It Out**, choose **SQL** as the test target, select **Message Publish** as the data source, and set **Topic** to `emqx/integration/temperature`. Use this payload:
 
-1. **Create Rule** ページで **Try It Out** トグルスイッチをオンにしてSQL文テストを有効化します。
-2. SQLに合致する **Data Source** を選択し、ルールの指定ソース（FROM句）と一致していることを確認します。
-3. テストデータを入力します。データソースを選択すると、EMQXが **Client ID**、**Username**、**Topic**、**QoS**、**Payload** などの全フィールドにデフォルト値を提供します。必要に応じて適切な値に修正してください。
-4. **Run Test** ボタンをクリックしてテストを実行します。正常なら **Test Passed** の表示が出ます。
+```json
+{"id":"rule-001","device_id":"sensor-01","temperature":32.5,"unit":"C"}
+```
 
-![test-sql](./assets/test-sql.png)
+The test panel pre-fills fields for the selected data source, such as **Client ID**, **Username**, **Topic**, **QoS**, and **Payload** for **Message Publish**. If you adapt the SQL, update any pre-filled fields that the rule uses.
 
-SQLの処理結果は **Output Result** セクションにJSON形式で表示されます。SQL処理結果のすべてのフィールドは、後続のアクション（組み込みアクションやSink）で `${key}` の形式で参照可能です。フィールドの詳細は[SQLデータソースとフィールド](./rule-sql-events-and-fields.md)を参照してください。
+Click **Run Test**. The **Output Result** should contain:
 
-このデモではペイロードがJSON形式と仮定していますが、実際には[スキーマレジストリ](./schema-registry.md)を使って他形式のメッセージも扱えます。
+```json
+{"id":"rule-001","device_id":"sensor-01","temperature":32.5}
+```
 
-次に、**Create Rule** ページ右側の **Add Action** ボタンをクリックして、ルールに異なる種類のアクションを追加できます。
+The SQL result omits `unit` because the query selects only `id`, `device_id`, and `temperature`. Repeat with `temperature` set to `25`. The SQL test should report `SQL Not Match`. Use the subscriber test below to verify delivery of the republished message.
 
-## アクションの追加
+<a id="add-republish-action"></a>
 
-**Create Rule** ページで右側の **Add Action** ボタンをクリックすると、**Add Action** ページが表示されます。**Action** ドロップダウンリストから、リパブリッシュ、コンソール出力、データブリッジによる転送の3種類のアクションを選択できます。
+<a id="2-add-a-republish-action"></a>
 
-<img src="./assets/add_action.png" alt="add_action" style="zoom:67%;" />
+## Add a Republish Action
 
-### リパブリッシュアクションの追加
-
-このセクションでは、トピック `t/#` で受信した元のメッセージを別のトピック `a/1` にリパブリッシュするアクションの追加方法を説明します。
-
-**Add Action** ページで **Type of Action** ドロップダウンメニューから **Republish** を選択し、以下の設定を行ってから **Add** ボタンをクリックして確定します：
-
-- **Topic**：ターゲットトピックを設定します。この例では `"a/1"` です。
-
-- **QoS**：リパブリッシュするメッセージのQoSを設定します。この例では `"0"` です。
-
-- **Retain**：このメッセージをリテインメッセージとして転送するかどうかを設定します。このチュートリアルではデフォルトの **false** のままにします。
-
-- **Payload**：`${payload}` と入力し、リパブリッシュするメッセージのペイロードが元のメッセージと同じであることを示します。
-
-- **MQTT 5.0 メッセージプロパティ**：トグルスイッチをクリックして、必要に応じてユーザープロパティやMQTTプロパティを設定します。これにより、リパブリッシュメッセージに豊富なメタデータを付加できます。
-
-  - **Payload Format Indicator**：メッセージのペイロードが特定の形式かどうかを示す値を入力します。`false` の場合は未定義のバイト列として扱われ、`true` の場合はUTF-8エンコードされた文字データとみなされます。これによりMQTTクライアントやサーバーがメッセージ内容を効率的に解析できます。
-
-  - **Message Expiry Interval**：メッセージの有効期限（秒）を指定します。指定時間を過ぎるとメッセージは無効とみなされます。
-
-  - **Content Type**：リパブリッシュメッセージのペイロードの種類や形式（MIMEタイプ）を指定します。例：`text/plain`（テキストファイル）、`audio/aac`（音声ファイル）、`application/json`（JSON形式のアプリケーションメッセージ）など。
-
-  - **Response Topic**：レスポンスメッセージをパブリッシュしたい特定のMQTTトピックを入力します。例：`response/my_device`
-
-  - **Correlation Data**：レスポンスメッセージと元のリクエストメッセージを関連付けるための一意識別子やデータを入力します。例：リクエストIDやトランザクションIDなど。
-
-- **Direct Dispatch**：トグルスイッチで直接ディスパッチを有効／無効にします。有効にすると、メッセージはサブスクライバーに直接配信され、追加のルール発動や同一ルールの再帰的な作動を防止します。
-
-::: tip 注意
-
-EMQX 6.1.5以降、ルールがネームスペースに属し、かつ `rule_engine.limit_selects_in_namespace` が有効（デフォルト）な場合、EMQXはリパブリッシュアクションの出力トピックをルールのネームスペースに制限します。トピックテンプレートのレンダリング後、レンダリング結果が `<namespace>/` で始まらなければ、EMQXは `<namespace>/` を先頭に付加します。すでに `<namespace>/` で始まるトピックは変更されません。この挙動は `mqtt.namespace_as_mountpoint` に依存しません。グローバルルールや `rule_engine.limit_selects_in_namespace = false` のデプロイメントは、レンダリングされたトピックにネームスペースを付加しません。
-
-詳細は[ルールネームスペースの分離](../../guides/multi-tenancy/namespace-overview.md#rule-namespace-isolation)を参照してください。
-
+::: warning Important Notice
+EMQX does not perform an authorization check on messages published by the Republish action. The action can publish to topics outside the original client’s publish permissions. Use a fixed target topic, or use a fixed prefix and restrict the suffix that template variables can produce. The original publisher can control values such as its client ID and message payload. Avoid using these values directly as the target topic.
 :::
 
-**Create Rule** ページ下部の **Create** ボタンをクリックしてルール作成を完了します。このルールは **Rule** ページに新規エントリーとして追加されます。
+Click **Add Action**, set **Type of Action** to **Republish**, and enter:
 
-::: tip
-リパブリッシュアクションは元のメッセージの配信を妨げません。例えば、ルールによりトピック "t/1" のメッセージがトピック "a/1" にリパブリッシュされても、"t/1" のメッセージは引き続き "t/1" をサブスクライブしているクライアントに配信されます。
-:::
+| Field | Value |
+| --- | --- |
+| Topic | `emqx/integration/alerts` |
+| QoS | `0` |
+| Retain | `false` |
+| Payload | `${.}` |
+| Direct Dispatch | `true` |
 
-::: warning 重要なお知らせ
-EMQXはリパブリッシュアクションがパブリッシュするメッセージの認可をチェックしません。このアクションは、元のメッセージを送信したクライアントがパブリッシュ権限を持たないトピックにもメッセージをパブリッシュできます。もし **Topic** テンプレートにクライアントが制御可能な値（例：ペイロードフィールド `${payload.target}` やクライアントID `${clientid}`）を使用すると、元のパブリッシャーがターゲットトピックに影響を与えられます。ターゲットトピックは固定のものか、固定のトピックプレフィックスを使用してください。メッセージペイロードからターゲットトピックを取得しないでください。
-:::
+`${.}` renders the whole SQL result. Use `${temperature}` to reference just the `temperature` field. To republish the original MQTT payload unchanged, include `payload` in the SQL output and set **Payload** to `${payload}`.
 
-### コンソール出力アクションの追加
+Set **Direct Dispatch** to `true` to deliver the republished message without triggering rules that match publications on the output topic. Rules that match message delivery events can still run. Click **Add**, then **Save** to save the rule.
 
-::: tip
-コンソール出力アクションはデバッグ用にのみ使用してください。本番環境で使用するとパフォーマンス問題を引き起こす可能性があります。
-:::
+Republishing leaves the original MQTT publication intact. A subscriber to `emqx/integration/temperature` still receives the original message. To reject an invalid original publication, use [Schema Validation](schema-validation.md).
 
-コンソール出力アクションはルールの出力結果を確認するために使います。結果のメッセージはコンソールやログファイルに出力されます。
+### Republish Chains and Loop Protection <Badge type="tip" text="6.3.4+" />
 
-- EMQXが `console` または `foreground` モードで起動されている場合（Docker環境ではデフォルトで `foreground`）、出力はコンソールに向けられます。
-- systemd経由で起動されている場合、出力はジャーナルシステムにキャプチャされ、`journalctl` コマンドで確認可能です。
+A Republish chain forms when a rule republishes a message and, during that publish, another rule is triggered to republish the resulting message. If a rule has already run a Republish action in the same chain, EMQX skips any further Republish action from that rule. Each chain allows up to five Republish actions. EMQX skips the sixth. A Sink's fallback Republish action does not count toward this limit.
 
-出力例は以下の形式です：
+EMQX counts actions skipped by these checks in the rule's `actions.discarded` metric. The rule's other actions still run. If a republished message does not reach a downstream topic, [check the rule's action metrics](manage-rules.md#inspect-execution).
+
+<a id="mqtt-50-properties"></a>
+
+### MQTT 5.0 Properties
+
+[Optional] The Republish action can set these properties when **MQTT 5.0 Message Properties** is enabled:
+
+| Property | Purpose |
+| --- | --- |
+| Payload Format Indicator | `false` for unspecified bytes; `true` for UTF-8 character data. |
+| Message Expiry Interval | Maximum lifetime in seconds for delivery. |
+| Content Type | Payload media type, such as `application/json`. |
+| Response Topic | Topic a responding application should use. |
+| Correlation Data | Value an application can use to match a response to its request. |
+
+### Namespace Behavior
+
+The example uses a global rule. For a rule in a namespace, the namespace can affect both triggering and the Republish output topic. See [Namespace Behavior](rules.md#namespace-behavior) before adapting the example.
+
+## Other Action Settings
+
+This example uses Republish. For another output, choose the action that matches your goal.
+
+### Add Console Output Action
+
+Use **Console Output** only while debugging to inspect selected rule results. Continuous output can affect performance. See [Inspect Console Output](manage-rules.md#inspect-console-output) for the output format and where to find it.
+
+### Add Forwarding with Sinks Action
+
+Choose a Sink action and select or create its Connector. Follow the [integration guide](data-bridges.md) for the target system's mapping, delivery behavior, and receiver-side check.
+
+<a id="test-the-rule"></a>
+
+<a id="verify-the-result"></a>
+
+<a id="3-verify-the-result"></a>
+
+## Verify the Result
+
+In terminal A, subscribe and wait for the subscription confirmation:
 
 ```bash
-[rule action] rule_id1
-    Action Data: #{key1 => val1}
-    Envs: #{key1 => val1, key2 => val2}
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i rule-example-sub -t emqx/integration/alerts
 ```
 
-ここで
+In terminal B, publish the matching message:
 
-- `[rule action]` はリパブリッシュアクションが発動したルールIDです。
-- `Action Data` はルールの出力結果で、アクション実行時に渡されるデータやパラメータ（リパブリッシュアクションで設定したペイロード部分）を示します。
-- `Envs` はリパブリッシュ時に設定される環境変数で、データソースやこのアクションの実行に関連する内部情報を含みます。
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i rule-example-pub -t emqx/integration/temperature -m '{"id":"rule-001","device_id":"sensor-01","temperature":32.5,"unit":"C"}'
+```
 
-### Sinksによる転送アクションの追加
+Terminal A should receive a JSON payload on `emqx/integration/alerts` containing only `id` (`rule-001`), `device_id` (`sensor-01`), and `temperature` (`32.5`). Check that `unit` is absent. JSON field order may differ.
 
-処理結果をSinksを使って転送するアクションも追加可能です。ダッシュボードの **Type of Action** ドロップダウンリストから対象のSinkを選択するだけです。EMQXの各Sinkの詳細は[データ統合](./data-bridges.md)を参照してください。
+Now send a below-threshold control:
 
-## ルールのテスト
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i rule-example-pub -t emqx/integration/temperature -m '{"id":"rule-002","device_id":"sensor-01","temperature":25}'
+```
 
-ルールエンジンはルールテスト機能を提供しており、シミュレーションデータや実際のクライアントデータを使ってルールをトリガーし、ルールSQLを実行し、ルールに追加されたすべてのアクションを実行し、各ステップの実行結果を取得できます。
+The subscriber should not receive `rule-002`. Publish a third matching message to confirm the subscriber is still connected:
 
-ルールをテストすることで、ルールが期待通りに動作するか検証でき、問題の早期発見と解決が可能です。これにより開発速度が向上し、本番環境での失敗を防止できます。
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i rule-example-pub -t emqx/integration/temperature -m '{"id":"rule-003","device_id":"sensor-01","temperature":32.5,"unit":"C"}'
+```
 
-### テスト手順
+Terminal A should receive `rule-003`. Absence of `rule-002` alone is not a reliable filter check.
 
-1. **Try It Out** スイッチをオンにし、テスト対象を **Rule** に設定します。テスト開始前にルールを保存しておく必要があります。
-2. **Start Test** ボタンをクリックしてテストを開始します。ブラウザは現在のルールがトリガーされるのを待機し、テスト結果を表示します。
-3. ルールをトリガーしてテストします。以下の2つの方法がサポートされています：
-   - **シミュレーションデータを使う**：**Input Simulated Data** ボタンをクリックし、SQLに合致する **Data Source** を選択してルールの指定ソース（FROM句）と一致させます。EMQXはすべてのフィールド（**Client ID**、**Username**、**Topic**、**QoS**、**Payload** など）にデフォルト値を提供します。必要に応じて修正し、**Submit Test** ボタンをクリックして一度だけルールをトリガーします。
-   - **実際のデバイスデータを使う**：現在のページを開いたままにし、実際のクライアントやMQTTクライアントツールでEMQXに接続し、対応するイベントをトリガーしてテストします。
-4. テスト結果を確認します。ルールがトリガーされると、実行結果がダッシュボードに出力され、各ステップの詳細な実行結果が表示されます。
+### Inspect the Whole Rule
 
-### テスト例
+[Optional] Use the Dashboard's rule execution trace to inspect SQL and action results. Follow [Trace a Rule Execution](manage-rules.md#trace-a-rule-execution). The trace supplements the subscriber-side verification above; an action result alone does not prove receipt.
 
-[MQTTX](https://mqttx.app/) を使ってリパブリッシュアクション付きのルールをテストできます。1つのクライアントを作成し、このクライアントで `a/1` トピックをサブスクライブし、`t/1` メッセージを送信します。ダイアログボックスに、このメッセージが `a/1` トピックにリパブリッシュされたことが表示されます。
+## If the Message Does Not Arrive
 
-MQTTXクライアントツールとEMQXの接続方法の詳細は [MQTTX - はじめに](https://mqttx.app/docs/get-started) を参照してください。
+| Observation | Check |
+| --- | --- |
+| No matching execution | Confirm the topic, enabled state, namespace, and numeric `temperature` value. |
+| SQL failure | Check JSON syntax and the selected field names; run the same payload in the SQL test. |
+| Rule succeeds but no received message | Confirm the subscriber was ready first, is connected to the same broker, and is authorized for the output topic. Check namespace prefixes. |
+| Additional or repeated messages | Inspect other rules on the same input/output topics and ensure Direct Dispatch is `true` for the sample action. |
 
-<img src="./assets/rules/en_rule_overview_mqttx.png" alt="image" style="zoom: 50%;" />
+## Clean Up
 
-対応して、ダッシュボードのテストインターフェースにはルール全体の実行結果が表示され、以下の内容が含まれます：
+Stop the subscriber with **Ctrl+C**. On **Integration** -> **Rules**, turn off the example rule's **Enable** switch if you want to keep its configuration, or use **More** -> **Delete** to remove `temperature_alert`. Keep rules you still need. None of the sample publications sets the retain flag.
 
-- 左側にはルールの実行記録が表示されます。ルールがトリガーされるたびに記録が生成され、クリックすると対応するメッセージやイベントの詳細に切り替わります。
-- 右側には選択したルールが記録したアクションの一覧が表示され、クリックするとアクションの実行結果やログが展開されます。
+<a id="find-and-maintain-rules"></a>
 
-ルールSQLやいずれかのアクションの実行に失敗すると、そのルール記録全体が失敗としてマークされます。記録を選択すると該当アクションのエラー情報を確認でき、トラブルシューティングに役立ちます。
+## Next Steps
 
-<img src="./assets/rule-test-result.png" alt="test-rules" style="zoom:50%;" />
-
-上記の例では、ルールは4回トリガーされ、3回は完全に成功しました。4回目は **HTTP Server** アクションの実行失敗で、エラー原因は302ステータスコードのレスポンスでした。
-
-ルールテストの詳細な利用ガイドはブログ[データ統合の安定性向上：EMQXプラットフォームE2Eルールテストガイド](https://www.emqx.com/en/blog/emqx-platform-e2e-rule-testing-guide)を参照してください。
-
-## ルールの確認
-
-**Rules** ページには作成したすべてのルールが一覧表示されます。
-
-リストの各エントリーには、ルールID、関連するソース、有効状態、アクション数などの基本情報が表示されます。ソースにカーソルを合わせると対応するSQL文の詳細が表示されます。ルールの設定を変更するには、**Actions** 列の **Settings** をクリックします。**More** ボタンからはルールの複製や削除も可能です。
-
-![view_rules](./assets/view_rules.png)
-
-また、[Flowデザイナー](../flow-designer/introduction.md)で **Integration** -> **Flow Designer** に移動してルールを確認できます。**Rules** ページで作成したルールとFlowデザイナーで作成したルールは完全に相互運用可能です。
-
-ルールの統計情報やアクション実行情報を確認するには、**Rules** ページのルールIDまたは **Flows** ページのルール名をクリックします。
-
-![view_rules_flows](./assets/view_rules_flows.png)
-
-::: tip
-
-ルールアクションを更新したりデータソースを再定義した場合、以下のページに表示される統計情報はリセットされて再集計が始まります。
-
-:::
-
-![Rule Statistics](./assets/rule_statistics.png)
-
-### ルールの検索
-
-ルールが多い場合はフィルター機能を使って検索を絞り込み、表示したいルールだけを表示できます。ルールID、受信メッセージのトピックやワイルドカード、有効状態、ルールメモ、ルールに関連付けられたアクションやソースでフィルター可能です。
-
-![search_rules](./assets/search_rules.png)
-
-### アクション（Sink）とソースの確認
-
-**Rule** ページの **Actions (Sink)** タブと **Sources** タブには、作成済みのすべてのアクション（Sink）とソースが表示されます。名前、接続状態、関連ルール、有効状態、作成日時、最終更新日時などの重要情報が含まれます。カラム名横の矢印をクリックするとソートできます。
-
-**Enable** 列のトグルスイッチをクリックすると、Sinkやソースの有効／無効を切り替えられます。**Associated Rules** 列の **View Rules** をクリックすると、そのSinkやソースを含むルールの一覧が開き、データ統合設定の管理が容易になります。
-
-**Action** 列からはSinkやソースの再接続や設定変更が可能です。**More** からはSinkやソースの削除や、それらを使った新規ルール作成が行えます。
-
-リストが多い場合はフィルター機能を使って検索を絞り込み、表示したいSinkやソースだけを表示できます。名前、状態、有効状態でフィルター可能です。
-
-![view_sink_source](./assets/view_sink_source.png)
-
-Sinkやソースの統計情報やレート指標を確認するには、名前をクリックします。
-
-![action_statistics](./assets/action_statistics.png)
+- [Manage and troubleshoot rules](manage-rules.md), including statistics and associated Sinks/Sources.
+- [Send MQTT messages to an HTTP endpoint](data-bridge-webhook.md).
+- [Choose another integration](data-bridges.md).

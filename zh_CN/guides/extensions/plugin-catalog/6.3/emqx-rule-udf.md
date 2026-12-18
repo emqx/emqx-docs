@@ -53,7 +53,7 @@ docker run -d --name emqx-rule-udf-server -p 127.0.0.1:8080:8080 \
 SELECT udf('temp-convert.py', json_decode(payload)) AS out FROM "sensors/#"
 ```
 
-在[测试规则](../../../../develop/integrations/rules/create.md#添加动作前测试-sql)时，将主题设为 `sensors/1`，将 Payload 设为 `{"temp_c":30}`。预期结果为 `{"out":{"temp_f":86.0}}`。规则动作可以通过 `${out.temp_f}` 引用转换后的温度。
+在[测试规则](../../../../develop/data-integration/rule-get-started.md#添加动作前测试-sql)时，将主题设为 `sensors/1`，将 Payload 设为 `{"temp_c":30}`。预期结果为 `{"out":{"temp_f":86.0}}`。规则动作可以通过 `${out.temp_f}` 引用转换后的温度。
 
 ## 配置参考
 

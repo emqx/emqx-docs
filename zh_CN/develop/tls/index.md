@@ -32,7 +32,7 @@ CRL 和 OCSP 监听器选项不适用于 WSS 或 QUIC 监听器。
 
 ## 出站 TLS
 
-打开认证后端或数据集成连接器的配置，启用 TLS 并填写下列设置。配置路径因后端或连接器而异，完整示例请参见对应的[认证配置](../authentication/index.md)或[数据集成](../integrations/index.md)指南。
+打开认证后端或数据集成连接器的配置，启用 TLS 并填写下列设置。配置路径因后端或连接器而异，完整示例请参见对应的[认证配置](../authentication/index.md)或[数据集成](../data-integration/data-bridges.md)指南。
 
 | 设置 | 配置说明 |
 | --- | --- |

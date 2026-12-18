@@ -221,6 +221,6 @@ EMQX 6.3.0以降、ネームスペースロールのネームスペースは`mul
 - **言語**：表示言語を選択。
 - **テーマ**：ライトテーマとダークテーマの選択、またはOSのテーマと自動同期を有効化可能。同期有効時はテーマがOS設定に従い、手動選択は無効になります。
 
-さらに、設定メニューには**ルール**ページの[AI SQLジェネレーター](../../develop/data-integration/rule-get-started.md#sql-generator)機能の有効化／無効化トグルも含まれています。
+さらに、設定メニューには**ルール**ページの[AI SQLジェネレーター](../../develop/data-integration/rule-get-started.md#generate-sql-from-a-description)機能の有効化／無効化トグルも含まれています。
 
 <img src="./assets/settings_ee.png" alt="settings_ee" style="zoom:67%;" />

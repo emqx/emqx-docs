@@ -1,7 +1,7 @@
 {
   "base_commit": "3f5598d160f5468c4d15c46178a870513a0732f8",
   "pages": {
-    "develop/integrations/alloydb/send.md": {
+    "develop/data-integration/alloydb.md": {
       "source": "content/en/integrate/alloydb/send.md",
       "source_sha256": "a325276bc60ef12b551286274f88d62ce6dc9ea8b2f0b8197ccdabf3a0cfc391",
       "code_blocks": [
@@ -18,7 +18,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/apache-doris/send.md": {
+    "develop/data-integration/apache-doris.md": {
       "source": "content/en/integrate/apache-doris/send.md",
       "source_sha256": "34a3bea478c05055e31edc9d33adf7eee9b87303b1c007e253ba832fb71c93d7",
       "code_blocks": [
@@ -35,7 +35,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/azure-blob/send.md": {
+    "develop/data-integration/azure-blob-storage.md": {
       "source": "content/en/integrate/azure-blob/send.md",
       "source_sha256": "3c599c5084e7b9a162994c1c3b581a349a1ed216b22e14657f8525d91afdcd5b",
       "code_blocks": [
@@ -46,7 +46,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/azure-event-grid/receive.md": {
+    "develop/data-integration/azure-event-grid-receive.md": {
       "source": "content/en/integrate/azure-event-grid/receive.md",
       "source_sha256": "d30ebad395c0a354ceaa9d2f58adb73a77ffeed3019097c97e61af1959ec6775",
       "code_blocks": [
@@ -56,7 +56,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/azure-event-grid/send.md": {
+    "develop/data-integration/azure-event-grid.md": {
       "source": "content/en/integrate/azure-event-grid/send.md",
       "source_sha256": "9f8580ec92e1131a3879efea6a79116518768bc1e7d7cc7d8b32c3aac2b7c9c1",
       "code_blocks": [
@@ -66,7 +66,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/azure-event-hubs/send.md": {
+    "develop/data-integration/data-bridge-azure-event-hub.md": {
       "source": "content/en/integrate/azure-event-hubs/send.md",
       "source_sha256": "095f3aeea8eca4ccca18ae8221e4e7e0b25aefa3327fd61fab5e9cda0ab936cd",
       "code_blocks": [
@@ -77,7 +77,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/bigquery/send.md": {
+    "develop/data-integration/bigquery.md": {
       "source": "content/en/integrate/bigquery/send.md",
       "source_sha256": "f36e8a61363635f9243ebb4b719d2bcd2da5c9d8af21e6d371fc1528204377a4",
       "code_blocks": [
@@ -90,7 +90,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/bigtable/send.md": {
+    "develop/data-integration/bigtable.md": {
       "source": "content/en/integrate/bigtable/send.md",
       "source_sha256": "d49352e8c59e6b5791c57748492b0aba99324f95f359f1292dbf89ea26a36914",
       "code_blocks": [
@@ -100,7 +100,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/cassandra/send.md": {
+    "develop/data-integration/data-bridge-cassa.md": {
       "source": "content/en/integrate/cassandra/send.md",
       "source_sha256": "82872592d4f493338915014b9bd098e8cef30cb7b2b871105816d0827df7ed0b",
       "code_blocks": [
@@ -114,14 +114,14 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/index.md": {
+    "develop/data-integration/data-bridges.md": {
       "source": "content/en/integrate/catalog.md",
       "source_sha256": "ac3325e33c53c3a3413218347f517a54bfe20da212eb5ef406ffe40d35b872f0",
       "code_blocks": [],
       "delivery_state": "reviewed",
       "runtime_status": "not_applicable"
     },
-    "develop/integrations/clickhouse/send.md": {
+    "develop/data-integration/data-bridge-clickhouse.md": {
       "source": "content/en/integrate/clickhouse/send.md",
       "source_sha256": "f130e2a38dd5cc73e144017f06382560f77ee07fcaf053ceec5b330c0f844306",
       "code_blocks": [
@@ -138,7 +138,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/cockroachdb/send.md": {
+    "develop/data-integration/cockroachdb.md": {
       "source": "content/en/integrate/cockroachdb/send.md",
       "source_sha256": "c715fd33880c0f26f1059e371b8cc941f7780222542c61e882340c5b50d9346a",
       "code_blocks": [
@@ -155,7 +155,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/confluent/send.md": {
+    "develop/data-integration/confluent-sink.md": {
       "source": "content/en/integrate/confluent/send.md",
       "source_sha256": "d3a8395400266816025fc6f3d376cb822b51a552332a577b1632f7a29053f054",
       "code_blocks": [
@@ -167,7 +167,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/couchbase/send.md": {
+    "develop/data-integration/data-bridge-couchbase.md": {
       "source": "content/en/integrate/couchbase/send.md",
       "source_sha256": "9a82110436783c59277c37e056f7b671d101169b042f04c01907e6079d3e56d2",
       "code_blocks": [
@@ -181,7 +181,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/databricks/send.md": {
+    "develop/data-integration/databricks.md": {
       "source": "content/en/integrate/databricks/send.md",
       "source_sha256": "89043dee1fa3fce0343ac6689dacb1e542d6b9e50f261d95b50308c66ee48453",
       "code_blocks": [
@@ -192,7 +192,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/datalayers/send.md": {
+    "develop/data-integration/data-bridge-datalayers.md": {
       "source": "content/en/integrate/datalayers/send.md",
       "source_sha256": "00074f64c596452c9618b695918fad1576d64ab7c7452af055bdbc49b28fbf5a",
       "code_blocks": [
@@ -210,7 +210,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/disk-log/send.md": {
+    "develop/data-integration/disk-log.md": {
       "source": "content/en/integrate/disk-log/send.md",
       "source_sha256": "9465952cf92e314f8f056cf5909a9980043815a1cb46872b2dfbb2ea1bae5c69",
       "code_blocks": [
@@ -221,7 +221,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/dynamodb/send.md": {
+    "develop/data-integration/data-bridge-dynamo.md": {
       "source": "content/en/integrate/dynamodb/send.md",
       "source_sha256": "5ce2087be575f2356582128d42d42486d406823af952472ecf1f939afee60007",
       "code_blocks": [
@@ -233,7 +233,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/elasticsearch/send.md": {
+    "develop/data-integration/elasticsearch.md": {
       "source": "content/en/integrate/elasticsearch/send.md",
       "source_sha256": "88c1f2d6f4077cc96986e7926b7aa9be7e50e8bdfad42f2fea8ba1d7299ff4af",
       "code_blocks": [
@@ -249,7 +249,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/emqx-tables/send.md": {
+    "develop/data-integration/emqx-tables.md": {
       "source": "content/en/integrate/emqx-tables/send.md",
       "source_sha256": "4bd93c18604d947580b5dd790d4d019da07d4f01e3318df1bf072373b8f6430f",
       "code_blocks": [
@@ -261,7 +261,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/gcp-pubsub/receive.md": {
+    "develop/data-integration/data-bridge-gcp-pubsub-receive.md": {
       "source": "content/en/integrate/gcp-pubsub/receive.md",
       "source_sha256": "76d1160b171de788c2ea80172c53f145825b315c0ef5a44d458691de910b53b9",
       "code_blocks": [
@@ -272,7 +272,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/gcp-pubsub/send.md": {
+    "develop/data-integration/data-bridge-gcp-pubsub.md": {
       "source": "content/en/integrate/gcp-pubsub/send.md",
       "source_sha256": "237e2f434a70fe73842299b241605e033ab9189c37ccf6a9aac1cfa51efe225a",
       "code_blocks": [
@@ -282,7 +282,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/greptimedb/send.md": {
+    "develop/data-integration/data-bridge-greptimedb.md": {
       "source": "content/en/integrate/greptimedb/send.md",
       "source_sha256": "9b35ee8bc975ea424985fa1d144592c898ba3ce7c0a53e3474a67f0c8076e17e",
       "code_blocks": [
@@ -294,7 +294,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/http/send.md": {
+    "develop/data-integration/data-bridge-webhook.md": {
       "source": "content/en/integrate/http/send.md",
       "source_sha256": "b3f488314dadc51c33e2156deadde7ce6b9170295c05def2592d6395d30b2ce7",
       "code_blocks": [
@@ -316,7 +316,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/http/webhook.md": {
+    "develop/data-integration/webhook.md": {
       "source": "content/en/integrate/http/webhook.md",
       "source_sha256": "c46613d87f3261d38e228e838d650d44c38e854b4716a22d60371978bfb04e24",
       "code_blocks": [
@@ -325,7 +325,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/influxdb/send.md": {
+    "develop/data-integration/data-bridge-influxdb.md": {
       "source": "content/en/integrate/influxdb/send.md",
       "source_sha256": "199e8e0b3830840a9215329559fe303b983ad0691dc6663ef0af0b30221bc115",
       "code_blocks": [
@@ -341,7 +341,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/iotdb/send.md": {
+    "develop/data-integration/data-bridge-iotdb.md": {
       "source": "content/en/integrate/iotdb/send.md",
       "source_sha256": "c51db28834abe9b6c2101e2b12b5f201453bbb572568fe14a9e57eb9cf000dca",
       "code_blocks": [
@@ -353,7 +353,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/kafka/receive.md": {
+    "develop/data-integration/data-bridge-kafka-receive.md": {
       "source": "content/en/integrate/kafka/receive.md",
       "source_sha256": "5377d6882427e51dbd10eeae002b67370ed04be8b9e817097c9af8019ca1bb8f",
       "code_blocks": [
@@ -369,7 +369,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/kafka/send.md": {
+    "develop/data-integration/data-bridge-kafka.md": {
       "source": "content/en/integrate/kafka/send.md",
       "source_sha256": "69b89c264017780da36424372b2234b3d8699e12538380d95da53c8ad26db5e3",
       "code_blocks": [
@@ -385,7 +385,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/kinesis/send.md": {
+    "develop/data-integration/data-bridge-kinesis.md": {
       "source": "content/en/integrate/kinesis/send.md",
       "source_sha256": "36925068f95b0f01dd9b42c4474e52aa7eb010a61e97f27c21f1dbaaddd5a859",
       "code_blocks": [
@@ -399,7 +399,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/lindorm/send.md": {
+    "develop/data-integration/lindorm.md": {
       "source": "content/en/integrate/lindorm/send.md",
       "source_sha256": "7249ef19249d9d0ed14830d824f9b1bc9851ea1b971126c68184e6c8955c69e4",
       "code_blocks": [
@@ -412,7 +412,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/mongodb/send.md": {
+    "develop/data-integration/data-bridge-mongodb.md": {
       "source": "content/en/integrate/mongodb/send.md",
       "source_sha256": "bfc54f5cd0eb5ed434e0e2011edd0d6d70fe12bb7b327af90979be73f19f3515",
       "code_blocks": [
@@ -431,7 +431,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/mqtt/receive.md": {
+    "develop/data-integration/data-bridge-mqtt-receive.md": {
       "source": "content/en/integrate/mqtt/receive.md",
       "source_sha256": "271d290fb55e9c8ed92a4443935d9e5fd5c05b8f1fa0f6aa71032507f8b5f361",
       "code_blocks": [
@@ -444,7 +444,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/mqtt/send.md": {
+    "develop/data-integration/data-bridge-mqtt.md": {
       "source": "content/en/integrate/mqtt/send.md",
       "source_sha256": "58050d044b9ee3ffbd2f279013adf23cdd5f3ee876eadffd1ed659a140d5018a",
       "code_blocks": [
@@ -458,7 +458,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/mysql/send.md": {
+    "develop/data-integration/data-bridge-mysql.md": {
       "source": "content/en/integrate/mysql/send.md",
       "source_sha256": "2ca2f1b8f43cbfd59fc8c34388358aa2f9b82dd248b01ddfc5fdbfe5feeb2d84",
       "code_blocks": [
@@ -479,7 +479,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/opentsdb/send.md": {
+    "develop/data-integration/data-bridge-opents.md": {
       "source": "content/en/integrate/opentsdb/send.md",
       "source_sha256": "2fbb829066794616cb9861a9e1202a354425a6e0b340a0705c49e5ec6aabe745",
       "code_blocks": [
@@ -491,7 +491,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/oracle/send.md": {
+    "develop/data-integration/data-bridge-oracle.md": {
       "source": "content/en/integrate/oracle/send.md",
       "source_sha256": "930ac64605050904eb74ab71585142dcce4c1c922d6ca6f64c6784e86e4314a1",
       "code_blocks": [
@@ -508,7 +508,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/postgresql/send.md": {
+    "develop/data-integration/data-bridge-pgsql.md": {
       "source": "content/en/integrate/postgresql/send.md",
       "source_sha256": "d28a273a5cc66474afc34c3e2acb83b21bbc6fef22be28af549a45a1ce9a02cf",
       "code_blocks": [
@@ -528,7 +528,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/pulsar/send.md": {
+    "develop/data-integration/data-bridge-pulsar.md": {
       "source": "content/en/integrate/pulsar/send.md",
       "source_sha256": "4b815ed6aac43b0b58d9bdddc6220b36a165701170715eff90d78f281fd979fa",
       "code_blocks": [
@@ -541,7 +541,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/quasardb/send.md": {
+    "develop/data-integration/quasardb.md": {
       "source": "content/en/integrate/quasardb/send.md",
       "source_sha256": "66d33d8095dc9322fbd118649a8d3d4202d2365c5216b78d9724f33dc30b6f69",
       "code_blocks": [
@@ -554,7 +554,7 @@
       "delivery_state": "draft",
       "runtime_status": "blocked"
     },
-    "develop/integrations/rabbitmq/receive.md": {
+    "develop/data-integration/data-bridge-rabbitmq-receive.md": {
       "source": "content/en/integrate/rabbitmq/receive.md",
       "source_sha256": "e20aa4de8eb5db7130413389b9d1057ff28f1eeaf0f461a69b6e5582e0baf03b",
       "code_blocks": [
@@ -566,7 +566,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/rabbitmq/send.md": {
+    "develop/data-integration/data-bridge-rabbitmq.md": {
       "source": "content/en/integrate/rabbitmq/send.md",
       "source_sha256": "1b6f6ed9cfefeb1ad23f1c069a7edc7070c2941de80fc33af4e6daa34f1a7c9e",
       "code_blocks": [
@@ -582,7 +582,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/redis/send.md": {
+    "develop/data-integration/data-bridge-redis.md": {
       "source": "content/en/integrate/redis/send.md",
       "source_sha256": "6993814e304b90115275e051f0cc41988de7d5c2010675b8257b47559b7e03e7",
       "code_blocks": [
@@ -597,7 +597,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/redshift/send.md": {
+    "develop/data-integration/redshift.md": {
       "source": "content/en/integrate/redshift/send.md",
       "source_sha256": "c07bb561489d848c91897a7f36d1187a2c85b624b95d0240de235f1a468e3a2e",
       "code_blocks": [
@@ -614,7 +614,7 @@
       "delivery_state": "draft",
       "runtime_status": "not_run"
     },
-    "develop/integrations/rocketmq/send.md": {
+    "develop/data-integration/data-bridge-rocketmq.md": {
       "source": "content/en/integrate/rocketmq/send.md",
       "source_sha256": "c10a8deb6bb15cdbab3cadd9d26ba5130c4920eb6a2aef371b922e5912ec27e4",
       "code_blocks": [
@@ -630,7 +630,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/rules/create.md": {
+    "develop/data-integration/rule-get-started.md": {
       "source": "content/en/integrate/rules/create.md",
       "source_sha256": "c0a8307e8a86d5bc3502a78819117e16017ba050689e6b417df0a6f74ec5a33a",
       "code_blocks": [
@@ -655,7 +655,7 @@
       ],
       "migration_adjustments": "Approved task/management separation; console example moved to management; explicit rule-003 verification command added."
     },
-    "develop/integrations/s3-tables/send.md": {
+    "develop/data-integration/s3-tables.md": {
       "source": "content/en/integrate/s3-tables/send.md",
       "source_sha256": "ea683366f7f9927cb0b75fe9abfe644b043312da05021fa2dcd336ecbfcffad1",
       "code_blocks": [
@@ -668,7 +668,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/s3/send.md": {
+    "develop/data-integration/s3.md": {
       "source": "content/en/integrate/s3/send.md",
       "source_sha256": "3767fc37e6a3731daa08cddfa9ceb6f26b243c932f8d99ae4bf2d663e5faef2c",
       "code_blocks": [
@@ -688,7 +688,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/snowflake/send.md": {
+    "develop/data-integration/snowflake.md": {
       "source": "content/en/integrate/snowflake/send.md",
       "source_sha256": "661a3581589810ca1e9da6aa70efe360eaf48e611e3309ac2172ff65af639725",
       "code_blocks": [
@@ -709,7 +709,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/sqlserver/send.md": {
+    "develop/data-integration/data-bridge-sqlserver.md": {
       "source": "content/en/integrate/sqlserver/send.md",
       "source_sha256": "42cdc18ff5c0264c78b28d7a7a40cc08139d58288c2ecf20c6ff73b2ec102903",
       "code_blocks": [
@@ -731,7 +731,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/syskeeper/send.md": {
+    "develop/data-integration/syskeeper.md": {
       "source": "content/en/integrate/syskeeper/send.md",
       "source_sha256": "b408c5a4cb1fa9ef93cc8ddc799075e3e73cf399fc96b429913f7f2eefd5ae96",
       "code_blocks": [
@@ -740,7 +740,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/tablestore/send.md": {
+    "develop/data-integration/tablestore.md": {
       "source": "content/en/integrate/tablestore/send.md",
       "source_sha256": "2dc04a858052cb17957156af4fb6ca4b37bf844f0d36dcc806842d74ae50a527",
       "code_blocks": [
@@ -750,7 +750,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/tdengine/send.md": {
+    "develop/data-integration/data-bridge-tdengine.md": {
       "source": "content/en/integrate/tdengine/send.md",
       "source_sha256": "08d69aae0a4b5b9fcb38432a53c556d077165e95a47eb17063e046ab27e6dfbc",
       "code_blocks": [
@@ -767,7 +767,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/timescaledb/send.md": {
+    "develop/data-integration/data-bridge-timescale.md": {
       "source": "content/en/integrate/timescaledb/send.md",
       "source_sha256": "f014f07ea88bd9b8237b25a9739e79138c990ceea83d7c96da65b538f056c56c",
       "code_blocks": [
@@ -781,7 +781,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/timestream-influxdb/send.md": {
+    "develop/data-integration/timestream-for-influxdb.md": {
       "source": "content/en/integrate/timestream-influxdb/send.md",
       "source_sha256": "c38e4b4241f18c82a632b693e0bf25f23a49ffbbaba6b151845e96094d9c0bcf",
       "code_blocks": [
@@ -797,14 +797,14 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/manage-connectors.md": {
+    "develop/data-integration/connector.md": {
       "source": "content/en/operate/integrations/connectors.md",
       "source_sha256": "389f135ffc9d9565ae1955c94f8ed84567af2bd8dab431c63d7c7f786fba59af",
       "code_blocks": [],
       "delivery_state": "reviewed",
       "runtime_status": "not_applicable"
     },
-    "develop/integrations/manage-rules.md": {
+    "develop/data-integration/manage-rules.md": {
       "source": "content/en/operate/integrations/manage-rules.md",
       "source_sha256": "21eb5801a9496fb45f97d0e8d0a80ebaa69619f458b03fca34242ff45cc5e21f",
       "code_blocks": [
@@ -818,14 +818,14 @@
       ],
       "migration_adjustments": "Approved task/management separation; console example moved to management; explicit rule-003 verification command added."
     },
-    "develop/integrations/azure-event-grid/reference.md": {
+    "develop/data-integration/azure-event-grid-reference.md": {
       "source": "content/en/reference/integrations/azure-event-grid.md",
       "source_sha256": "a7176218e510ae199c0c0d278c11b1addfb8a0e30910ca90b736f7a783deaee3",
       "code_blocks": [],
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/delivery.md": {
+    "develop/data-integration/delivery.md": {
       "source": "content/en/reference/integrations/delivery.md",
       "source_sha256": "23af6a83489706a51b91683afcb68cee54e517fbf8a64e4fa1be584f29b7cffb",
       "code_blocks": [
@@ -835,14 +835,14 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_applicable"
     },
-    "develop/integrations/gcp-pubsub/reference.md": {
+    "develop/data-integration/data-bridge-gcp-pubsub-reference.md": {
       "source": "content/en/reference/integrations/gcp-pubsub.md",
       "source_sha256": "748f2d14d193f5f5855ff9e0b5acaaa2205bd2be4617f32867ffeeda77323680",
       "code_blocks": [],
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/kafka/reference.md": {
+    "develop/data-integration/data-bridge-kafka-reference.md": {
       "source": "content/en/reference/integrations/kafka.md",
       "source_sha256": "8fd2e3cc2151fdc8ff38e1c2be245e2287df95255c46df67732e7cd783415022",
       "code_blocks": [
@@ -853,7 +853,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/mqtt/reference.md": {
+    "develop/data-integration/data-bridge-mqtt-reference.md": {
       "source": "content/en/reference/integrations/mqtt.md",
       "source_sha256": "99d9c5fab18222533b6c8600ddc4749b1a869f401357d49a9d303b952a62b1fc",
       "code_blocks": [
@@ -864,7 +864,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/rabbitmq/reference.md": {
+    "develop/data-integration/data-bridge-rabbitmq-reference.md": {
       "source": "content/en/reference/integrations/rabbitmq.md",
       "source_sha256": "984aa605a1ab7bb7b6cd967a21c8701f41cded9dd4b7500ff354efdf5a061d74",
       "code_blocks": [
@@ -873,7 +873,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/rule-engine.md": {
+    "develop/data-integration/rules.md": {
       "source": "content/en/reference/integrations/rule-engine.md",
       "source_sha256": "fe0c9a4cdfe382cd27d04be2ab78b937f68749ed59b2bfb4ae0c7b3dbceb04db",
       "code_blocks": [
@@ -887,7 +887,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_applicable"
     },
-    "develop/integrations/rule-sql/events-and-fields.md": {
+    "develop/data-integration/rule-sql-events-and-fields.md": {
       "source": "content/en/reference/rule-sql/events-and-fields.md",
       "source_sha256": "792088813b91d7c478d376a914155d477d551e1441f2e8abfffd20e5cd0b1af5",
       "code_blocks": [
@@ -927,7 +927,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_applicable"
     },
-    "develop/integrations/rule-sql/functions.md": {
+    "develop/data-integration/rule-sql-builtin-functions.md": {
       "source": "content/en/reference/rule-sql/functions.md",
       "source_sha256": "f7c17a5fb2c57db8380b98ab750d9bf6dcb9d35565ffdfb42f523ae4d28caec1",
       "code_blocks": [
@@ -1081,7 +1081,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/rule-sql/syntax.md": {
+    "develop/data-integration/rule-sql-syntax.md": {
       "source": "content/en/reference/rule-sql/syntax.md",
       "source_sha256": "b8334a4755e45ff02b90cb6df70c2655d8582aae78244a145c94d5866f78361d",
       "code_blocks": [
@@ -1127,14 +1127,14 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_applicable"
     },
-    "develop/integrations/data-quality/index.md": {
+    "develop/data-integration/smart-data-hub.md": {
       "source": "content/en/integrate/data-quality/index.md",
       "source_sha256": "f860354cba1b1183000ac7d1b0ac8b9615b0329cbf807e50951c24488f8dfb01",
       "code_blocks": [],
       "delivery_state": "reviewed",
       "runtime_status": "not_applicable"
     },
-    "develop/integrations/data-quality/validate.md": {
+    "develop/data-integration/schema-validation.md": {
       "source": "content/en/integrate/data-quality/validate.md",
       "source_sha256": "ef9765134f99abd14541abd4d380015f07e4bcc66417ab1739fa8801bc1f4183",
       "code_blocks": [
@@ -1146,7 +1146,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/data-quality/transform.md": {
+    "develop/data-integration/message-transformation.md": {
       "source": "content/en/integrate/data-quality/transform.md",
       "source_sha256": "378163d2a96432fa04daa7cb1d4c47b39b7a6d9a8a469b03ee02d6c3195342f6",
       "code_blocks": [
@@ -1161,7 +1161,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/data-quality/avro.md": {
+    "develop/data-integration/schema-registry-example-avro.md": {
       "source": "content/en/integrate/data-quality/avro.md",
       "source_sha256": "33fbd8b9573cafe9f457d033003dfad0eb0548a959ab0e7bbcc3f57574e99b80",
       "code_blocks": [
@@ -1179,7 +1179,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/data-quality/protobuf.md": {
+    "develop/data-integration/schema-registry-example-protobuf.md": {
       "source": "content/en/integrate/data-quality/protobuf.md",
       "source_sha256": "fbf3024fad35ef4382f48daddc9a108101ecdde7fee63c099484f9c5f6e61a44",
       "code_blocks": [
@@ -1198,7 +1198,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/data-quality/json-schema.md": {
+    "develop/data-integration/schema-registry-example-json.md": {
       "source": "content/en/integrate/data-quality/json-schema.md",
       "source_sha256": "f35947a81526783995d8d8f54fed8478043d413fc225c8fa05c889302bf0e888",
       "code_blocks": [
@@ -1211,7 +1211,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_run"
     },
-    "develop/integrations/data-quality/external-http-schema.md": {
+    "develop/data-integration/schema-registry-example-external-http.md": {
       "source": "content/en/integrate/data-quality/external-http-schema.md",
       "source_sha256": "737e19966709e052a6c6b515c385990cdfe5b2491358bfaab5cbed4005f39ee7",
       "code_blocks": [
@@ -1226,7 +1226,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/data-quality/sparkplug.md": {
+    "develop/data-integration/sparkplug.md": {
       "source": "content/en/integrate/data-quality/sparkplug.md",
       "source_sha256": "2b7f7fc4ee70835185403691fd4fe027e0d025dae339941a60a1d631e19eb16d",
       "code_blocks": [
@@ -1251,7 +1251,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "passed"
     },
-    "develop/integrations/data-quality/schema-registry.md": {
+    "develop/data-integration/schema-registry.md": {
       "source": "content/en/reference/data-quality/schema-registry.md",
       "source_sha256": "9652662bfb6e5fe1af32504ce8e93c6733f998da5a875254d802c25a46dd3c91",
       "code_blocks": [
@@ -1266,7 +1266,7 @@
       "delivery_state": "reviewed",
       "runtime_status": "not_applicable"
     },
-    "develop/integrations/rules/jq.md": {
+    "develop/data-integration/rule-sql-jq.md": {
       "source": "content/en/integrate/rules/jq.md",
       "source_sha256": "fe4b721056d1659948a48f97d28cfcfb9f736ee6f642ce996beef42c6f44791a",
       "code_blocks": [
@@ -1288,14 +1288,96 @@
     }
   },
   "legacy": {
-    "en_US/get-started/feature.md": "ddbab979097e8f9529c1c02627ef09b2034fdbe01d721f9962ab7d0db7b887d1",
-    "en_US/guides/dashboard/bridgeoverview.md": "61f5fa015effaca6439b449aa38c853cba164f34e344c75894a7637127ff9547",
-    "en_US/guides/dashboard/rules.md": "0ed73292541fc4b00122d5f28452284e422fcb4c2aa1e33a993cd11a63a2eedc"
+    "en_US/get-started/feature.md": "a543b19c0ff94c5c1b6f38ec728a9fa58fe9a868461c2085a4814a1709726109",
+    "en_US/guides/dashboard/bridgeoverview.md": "a54d93bf8d408d593ec060b6092ebd815396690f3cbca6797c6d01c0d5e96d41",
+    "en_US/guides/dashboard/rules.md": "9b5d8000b0145420d1686f1551dbf82b9b4f90f5a4857ff09406083d58ec4567"
   },
   "locale_navigation": {
     "ce:cn": "9817af6a30a76fc09dce662be06e311862c40d0ed7b385f274a756a62b2ffac6",
-    "ce:ja": "d366a5833e1b9e5e48d013f2520d81330887c6fad2de3327dc965b7ce77d6aa3",
+    "ce:ja": "a840f60a9ff88b843f90511ea0686599b053c9c20e63f92749ad7987ce2b69b6",
     "ee:cn": "9817af6a30a76fc09dce662be06e311862c40d0ed7b385f274a756a62b2ffac6",
-    "ee:ja": "d366a5833e1b9e5e48d013f2520d81330887c6fad2de3327dc965b7ce77d6aa3"
+    "ee:ja": "a840f60a9ff88b843f90511ea0686599b053c9c20e63f92749ad7987ce2b69b6"
+  },
+  "restored_paths": {
+    "develop/integrations/data-quality/avro": "develop/data-integration/schema-registry-example-avro",
+    "develop/integrations/data-quality/protobuf": "develop/data-integration/schema-registry-example-protobuf",
+    "develop/integrations/data-quality/external-http-schema": "develop/data-integration/schema-registry-example-external-http",
+    "develop/integrations/data-quality/json-schema": "develop/data-integration/schema-registry-example-json",
+    "develop/integrations/rule-engine": "develop/data-integration/rules",
+    "develop/integrations/rules/jq": "develop/data-integration/rule-sql-jq",
+    "develop/integrations/rule-sql/syntax": "develop/data-integration/rule-sql-syntax",
+    "develop/integrations/rule-sql/functions": "develop/data-integration/rule-sql-builtin-functions",
+    "develop/integrations/rule-sql/events-and-fields": "develop/data-integration/rule-sql-events-and-fields",
+    "develop/integrations/rules/create": "develop/data-integration/rule-get-started",
+    "develop/integrations/data-quality/index": "develop/data-integration/smart-data-hub",
+    "develop/integrations/data-quality/schema-registry": "develop/data-integration/schema-registry",
+    "develop/integrations/data-quality/validate": "develop/data-integration/schema-validation",
+    "develop/integrations/data-quality/transform": "develop/data-integration/message-transformation",
+    "develop/integrations/data-quality/sparkplug": "develop/data-integration/sparkplug",
+    "develop/integrations/flow-designer/create": "develop/flow-designer/introduction",
+    "develop/integrations/index": "develop/data-integration/data-bridges",
+    "develop/integrations/manage-connectors": "develop/data-integration/connector",
+    "develop/integrations/pulsar/send": "develop/data-integration/data-bridge-pulsar",
+    "develop/integrations/disk-log/send": "develop/data-integration/disk-log",
+    "develop/integrations/syskeeper/send": "develop/data-integration/syskeeper",
+    "develop/integrations/iotdb/send": "develop/data-integration/data-bridge-iotdb",
+    "develop/integrations/kinesis/send": "develop/data-integration/data-bridge-kinesis",
+    "develop/integrations/timestream-influxdb/send": "develop/data-integration/timestream-for-influxdb",
+    "develop/integrations/s3/send": "develop/data-integration/s3",
+    "develop/integrations/s3-tables/send": "develop/data-integration/s3-tables",
+    "develop/integrations/alloydb/send": "develop/data-integration/alloydb",
+    "develop/integrations/apache-doris/send": "develop/data-integration/apache-doris",
+    "develop/integrations/http/send": "develop/data-integration/data-bridge-webhook",
+    "develop/integrations/snowflake/send": "develop/data-integration/snowflake",
+    "develop/integrations/azure-blob/send": "develop/data-integration/azure-blob-storage",
+    "develop/integrations/azure-event-grid/send": "develop/data-integration/azure-event-grid",
+    "develop/integrations/azure-event-hubs/send": "develop/data-integration/data-bridge-azure-event-hub",
+    "develop/integrations/bigquery/send": "develop/data-integration/bigquery",
+    "develop/integrations/bigtable/send": "develop/data-integration/bigtable",
+    "develop/integrations/cassandra/send": "develop/data-integration/data-bridge-cassa",
+    "develop/integrations/clickhouse/send": "develop/data-integration/data-bridge-clickhouse",
+    "develop/integrations/cockroachdb/send": "develop/data-integration/cockroachdb",
+    "develop/integrations/confluent/send": "develop/data-integration/confluent-sink",
+    "develop/integrations/couchbase/send": "develop/data-integration/data-bridge-couchbase",
+    "develop/integrations/datalayers/send": "develop/data-integration/data-bridge-datalayers",
+    "develop/integrations/databricks/send": "develop/data-integration/databricks",
+    "develop/integrations/dynamodb/send": "develop/data-integration/data-bridge-dynamo",
+    "develop/integrations/elasticsearch/send": "develop/data-integration/elasticsearch",
+    "develop/integrations/emqx-tables/send": "develop/data-integration/emqx-tables",
+    "develop/integrations/greptimedb/send": "develop/data-integration/data-bridge-greptimedb",
+    "develop/integrations/influxdb/send": "develop/data-integration/data-bridge-influxdb",
+    "develop/integrations/lindorm/send": "develop/data-integration/lindorm",
+    "develop/integrations/sqlserver/send": "develop/data-integration/data-bridge-sqlserver",
+    "develop/integrations/mongodb/send": "develop/data-integration/data-bridge-mongodb",
+    "develop/integrations/mysql/send": "develop/data-integration/data-bridge-mysql",
+    "develop/integrations/opentsdb/send": "develop/data-integration/data-bridge-opents",
+    "develop/integrations/oracle/send": "develop/data-integration/data-bridge-oracle",
+    "develop/integrations/postgresql/send": "develop/data-integration/data-bridge-pgsql",
+    "develop/integrations/timescaledb/send": "develop/data-integration/data-bridge-timescale",
+    "develop/integrations/redis/send": "develop/data-integration/data-bridge-redis",
+    "develop/integrations/rocketmq/send": "develop/data-integration/data-bridge-rocketmq",
+    "develop/integrations/tablestore/send": "develop/data-integration/tablestore",
+    "develop/integrations/tdengine/send": "develop/data-integration/data-bridge-tdengine",
+    "develop/integrations/kafka/send": "develop/data-integration/data-bridge-kafka",
+    "develop/integrations/gcp-pubsub/send": "develop/data-integration/data-bridge-gcp-pubsub",
+    "develop/integrations/mqtt/send": "develop/data-integration/data-bridge-mqtt",
+    "develop/integrations/rabbitmq/send": "develop/data-integration/data-bridge-rabbitmq",
+    "develop/integrations/redshift/send": "develop/data-integration/redshift",
+    "develop/integrations/quasardb/send": "develop/data-integration/quasardb",
+    "develop/integrations/http/webhook": "develop/data-integration/webhook",
+    "develop/integrations/aveva-pi-system/send": "develop/data-integration/aveva-pi-system",
+    "develop/integrations/azure-event-grid/receive": "develop/data-integration/azure-event-grid-receive",
+    "develop/integrations/azure-event-grid/reference": "develop/data-integration/azure-event-grid-reference",
+    "develop/integrations/kafka/receive": "develop/data-integration/data-bridge-kafka-receive",
+    "develop/integrations/kafka/reference": "develop/data-integration/data-bridge-kafka-reference",
+    "develop/integrations/gcp-pubsub/receive": "develop/data-integration/data-bridge-gcp-pubsub-receive",
+    "develop/integrations/gcp-pubsub/reference": "develop/data-integration/data-bridge-gcp-pubsub-reference",
+    "develop/integrations/mqtt/receive": "develop/data-integration/data-bridge-mqtt-receive",
+    "develop/integrations/mqtt/reference": "develop/data-integration/data-bridge-mqtt-reference",
+    "develop/integrations/rabbitmq/receive": "develop/data-integration/data-bridge-rabbitmq-receive",
+    "develop/integrations/rabbitmq/reference": "develop/data-integration/data-bridge-rabbitmq-reference",
+    "develop/integrations/manage-rules": "develop/data-integration/manage-rules",
+    "develop/integrations/delivery": "develop/data-integration/delivery",
+    "develop/integrations/rule-configs": "develop/data-integration/rule-configs"
   }
 }

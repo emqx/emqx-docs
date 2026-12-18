@@ -100,5 +100,5 @@ docker rm -v emqx-quickstart
 - [连接客户端](connect-client.md)，了解连接设置，然后[发布和订阅消息](publish-subscribe.md)，练习使用主题和 QoS 并验证消息投递。
 - [连接应用](../develop/connect-emqx/introduction.md)，了解如何使用 MQTT 客户端库。
 - 在接入设备前，先了解[认证方式](../develop/authentication/index.md)、[配置用户名和密码](password-authentication.md)并[设置主题访问权限](topic-permissions.md)。
-- [将消息写入 PostgreSQL](../develop/integrations/postgresql/send.md)，并在数据库中验证结果。
+- [将消息写入 PostgreSQL](../develop/data-integration/data-bridge-pgsql.md)，并在数据库中验证结果。
 - 使用 [MQTTX Desktop 或 WebSocket 客户端](../develop/clients/test-clients.md)测试。如仍有问题，请[获取技术支持](support/technical-support.md)。

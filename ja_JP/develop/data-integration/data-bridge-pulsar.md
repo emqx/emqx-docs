@@ -1,98 +1,69 @@
-# Apache PulsarへのMQTTデータストリーミング
+---
+description: "Write messages from t/# to persistent://public/default/my-topic, then consume a record from Pulsar."
+---
 
-[Apache Pulsar](https://pulsar.apache.org/)は、アプリケーションやシステム間でリアルタイムデータストリームを効率的に送信するために設計された、人気の高いオープンソースの分散イベントストリーミングプラットフォームです。Apache Pulsarは、より高いスケーラビリティ、より高速なスループット、そして低いレイテンシを提供します。IoTアプリケーションでは、デバイスが生成するデータは通常、軽量なMQTTプロトコルを使用して送信されます。Apache PulsarとEMQX間のデータ統合により、ユーザーはMQTTデータを簡単にApache Pulsarへストリーミングし、IoTデバイスから生成されたデータのリアルタイム処理、保存、分析のために他のデータシステムと接続できます。
+# Send MQTT Messages to Apache Pulsar
 
-本ページでは、EMQXとPulsar間のデータ統合の詳細な概要と、データ統合の作成および検証に関する実践的な手順を提供します。
+Write messages from `t/#` to `persistent://public/default/my-topic`, then consume a record from Pulsar.
 
-## 動作原理
+## Before You Begin
 
-Apache Pulsarデータ統合は、EMQXの標準機能であり、EMQXのデバイス接続およびメッセージ送信機能とPulsarの強力なデータ処理機能を組み合わせています。組み込みのルールエンジンコンポーネントにより、両プラットフォーム間のデータストリーミングと処理のプロセスが簡素化されます。これにより、複雑なコーディングなしでMQTTデータをPulsarに送信し、Pulsarの強力なデータ処理機能を活用できるため、IoTデータの管理と活用がより効率的かつ便利になります。
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Prepare a Pulsar service, its authentication details, and permission to produce to the target topic. Use a separate test destination and credentials with access to it.
+- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
+- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
-![EMQXデータ統合 - Apache Pulsar](./assets/emqx-integration-pulsar.jpg)
+## Prepare Apache Pulsar
 
-EMQXはルールエンジンと設定されたSinkを通じてMQTTデータをApache Pulsarに転送し、その全体の流れは以下の通りです：
+Prepare a Pulsar deployment and create the destination topic before configuring EMQX.
 
-1. **メッセージのパブリッシュと受信**：IoTデバイスはMQTTプロトコルを介して正常に接続を確立し、その後特定のトピックにテレメトリおよびステータスデータをパブリッシュします。EMQXはこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。
-2. **ルールエンジンによるメッセージ処理**：組み込みのルールエンジンを使用して、特定のソースからのMQTTメッセージをトピックマッチングに基づき処理できます。ルールエンジンは対応するルールをマッチングし、データフォーマットの変換、特定情報のフィルタリング、コンテキスト情報の付加などのメッセージ処理を行います。
-3. **Apache Pulsarへのデータストリーミング**：ルールがトリガーされると、メッセージをPulsarに転送するアクションが実行されます。データはPulsarのメッセージキーおよび値に簡単に設定可能です。MQTTトピックはPulsarトピックにマッピングすることもでき、データの整理や識別が容易になり、後続のデータ処理や分析が促進されます。
+### Install Pulsar
 
-MQTTメッセージデータがApache Pulsarに書き込まれた後は、以下のような柔軟なアプリケーション開発が可能です：
-
-- Pulsarのコンシューマーアプリケーションを作成し、これらのメッセージをサブスクライブして処理します。ビジネスニーズに応じて、MQTTデータを他のデータソースと関連付けたり集約したり変換したりして、リアルタイムのデータ同期と統合を実現できます。
-- 特定のMQTTメッセージを受信した際に、Pulsarのルールエンジンコンポーネントを使って対応するアクションやイベントをトリガーし、システム間やアプリケーション間のイベント駆動型機能を実装できます。
-- Pulsar内でMQTTデータストリームをリアルタイムに分析し、異常や特定のイベントパターンを検出して、アラート通知や対応アクションを実行できます。
-- 複数のMQTTトピックからのデータを統合し、Pulsarの計算能力を活用してリアルタイムの集約、計算、分析を行い、より包括的なデータインサイトを得ることができます。
-
-## 特長とメリット
-
-Pulsarとのデータ統合により、以下の特長と利点がビジネスにもたらされます：
-
-- **信頼性の高いIoTデータメッセージ配信**：EMQXはMQTTメッセージをバッチ処理で確実にPulsarに送信でき、IoTデバイスとPulsarおよびアプリケーションシステムの統合を実現します。
-- **MQTTメッセージ変換**：ルールエンジンを使用して、EMQXはMQTTメッセージのフィルタリングや変換が可能です。メッセージはPulsarに送信される前にデータ抽出、フィルタリング、付加、変換を受けられます。
-- **柔軟なトピックマッピング**：Pulsar SinkはMQTTトピックをPulsarトピックに柔軟にマッピングでき、Pulsarメッセージのキー（Key）および値（Value）を簡単に設定可能です。
-- **柔軟なパーティション選択**：Pulsar SinkはMQTTトピックやクライアントに基づいて異なる戦略でPulsarのパーティションを選択でき、データの整理や識別に柔軟性を提供します。
-- **高スループットシナリオでの処理能力**：Pulsar Sinkは同期および非同期の書き込みモードをサポートし、シナリオに応じてレイテンシとスループットのバランスを柔軟に調整できます。
-
-## はじめる前に
-
-このセクションでは、EMQXダッシュボードでPulsarデータ統合を作成する前に完了すべき準備について説明します。
-
-### 前提条件
-
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-
-### Pulsarのインストール
-
-DockerでPulsarを起動します。
+Run Pulsar in Docker.
 
 ```bash
-docker run --rm -it -p 6650:6650 --name pulsar apachepulsar/pulsar:2.11.0 bin/pulsar standalone -nfw -nss
+docker run --rm -it -p 127.0.0.1:6650:6650 --name pulsar apachepulsar/pulsar:2.11.0 bin/pulsar standalone -nfw -nss
 ```
 
-詳細な操作手順は[Pulsarドキュメントのクイックスタートセクション](https://pulsar.apache.org/docs/2.11.x/getting-started-home/)を参照してください。
+Refer to the [Quick Start section in Pulsar Documentation](https://pulsar.apache.org/docs/2.11.x/getting-started-home/) for detailed operation steps.
 
-### Pulsarトピックの作成
+### Create Pulsar Topic
 
-EMQXでデータ統合を作成する前に、関連するPulsarトピックを作成しておく必要があります。以下のコマンドで、`public`テナントの`default`ネームスペースに、1パーティションの`my-topic`というトピックを作成します。
+Relevant Pulsar topics should be created before creating the data integration in EMQX. Use the commands below to create a topic called `my-topic` in Pulsar under the `public` tenant, `default` namespace, with 1 partition.
 
 ```bash
 docker exec -it pulsar bin/pulsar-admin topics create-partitioned-topic persistent://public/default/my-topic -p 1
 ```
 
-## コネクターの作成
+## Create a Connector
 
-このセクションでは、SinkをPulsarサーバーに接続するためのコネクターの作成方法を説明します。
+The following steps assume that you run both EMQX and Pulsar on the local machine. If you have Pulsar and EMQX running remotely, adjust the settings accordingly.
 
-以下の手順は、EMQXとPulsarの両方をローカルマシンで実行していることを前提としています。リモートで実行している場合は設定を適宜調整してください。
+1. Enter the EMQX Dashboard and click **Integration** -> **Connectors**.
+2. Click **Create** in the top right corner of the page.
+3. On the **Create Connector** page, select **Pulsar** and then click **Next**.
+4. In the **Configuration** step, configure the following information:
+   - Enter the connector name, which should be a combination of upper and lower case letters and numbers, for example: `my_pulsar`.
+   - **Bridge Role**: `Producer` is selected by default.
+   - Configure the information for connecting to the Pulsar server and message writing:
+     - **Servers**: Enter `pulsar://localhost:6650` for the **Servers**. If you have Pulsar and EMQX running remotely, adjust the settings accordingly.
+     - **Authentication**: Select the authentication method: `none`, `Basic auth`, or `token`. For `Basic auth`, EMQX joins `Username` and `Password` with `:` to make the authentication string.
+     - **Enable TLS**: If you want to establish an encrypted connection, click the toggle switch. For more information about TLS connection, see [TLS for External Resource Access](https://docs.emqx.com/en/emqx/latest/guides/network/overview.html#tls-for-external-resource-access).
+5. Advanced settings (optional): See [Advanced Configurations](data-bridge-pulsar.md#producer-settings).
+6. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Pulsar server.
+7. Click the **Create** button at the bottom to complete the creation of the connector. In the pop-up dialog, you can click **Back to Connector List** or click **Create Rule** to continue creating rules and Sink to specify the data to be forwarded to Pulsar. For detailed steps, see [Create a Rule with Pulsar Sink](#create-a-rule-with-pulsar-sink).
 
-1. EMQXダッシュボードに入り、**Integration** -> **Connectors**をクリックします。
-2. ページ右上の**Create**をクリックします。
-3. **Create Connector**ページで**Pulsar**を選択し、**Next**をクリックします。
-4. **Configuration**ステップで以下の情報を設定します：
-   - コネクター名を入力します。大文字・小文字の英数字の組み合わせとしてください。例：`my_pulsar`
-   - **Bridge Role**はデフォルトで`Producer`が選択されています。
-   - Pulsarサーバーへの接続およびメッセージ書き込み情報を設定します：
-     - **Servers**に`pulsar://localhost:6650`を入力します。リモート環境の場合は適宜調整してください。
-     - **Authentication**で認証方式を選択します：`none`、`Basic auth`、または`token`。`Basic auth`の場合、EMQXは`Username`と`Password`を`:`で連結して認証文字列を作成します。
-     - **Enable TLS**：暗号化接続を確立したい場合はトグルスイッチをオンにします。TLS接続の詳細は[外部リソースアクセスのTLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
-5. 高度な設定（任意）：[高度な設定](#advanced-configurations)を参照してください。
-6. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがPulsarサーバーに接続できるかテストできます。
-7. ページ下部の**Create**ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログで**Back to Connector List**をクリックするか、**Create Rule**をクリックしてルールとSinkの作成を続行できます。詳細は[Create a Rule with Pulsar Sink](#create-a-rule-with-pulsar-sink)を参照してください。
+## Create a Rule with Pulsar Sink
 
-## Pulsar Sinkを用いたルールの作成
+1. Go to EMQX Dashboard, and click **Integration** -> **Rules**.
 
-このセクションでは、DashboardでソースMQTTトピック`t/#`からのメッセージを処理し、処理済みデータを設定済みのSinkを介してPulsarトピック`my-topic`に保存するルールの作成方法を示します。
+2. Click **Create** on the top right corner of the page.
 
-1. EMQXダッシュボードで、**Integration** -> **Rules**をクリックします。
+3. Enter a rule ID, for example, `my_rule`.
 
-2. ページ右上の**Create**をクリックします。
+4. Enter the following statement in the **SQL Editor** if you want to save the MQTT messages under topic `t/#` to Pulsar.
 
-3. ルールIDを入力します。例：`my_rule`
-
-4. **SQL Editor**に以下のステートメントを入力します。これはトピック`t/#`のMQTTメッセージをPulsarに保存するためのものです。
-
-   注意：独自のSQL構文を指定する場合は、Sinkで必要なすべてのフィールドが`SELECT`部分に含まれていることを確認してください。
+   Note: If you want to specify your own SQL syntax, make sure that you have included all fields required by the Sink in the `SELECT` part.
 
    ```sql
    SELECT
@@ -101,72 +72,93 @@ docker exec -it pulsar bin/pulsar-admin topics create-partitioned-topic persiste
      "t/#"
    ```
 
-   注意：初心者の方は**SQL Examples**をクリックし、**Enable Test**でSQLルールを学習・テストできます。
+5. Click the **+ Add Action** button to define an action that will be triggered by the rule. With this action, EMQX sends the data processed by the rule to Pulsar.
 
-5. **+ Add Action**ボタンをクリックして、ルールによってトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理されたデータをPulsarに送信します。
+6. Select `Pulsar` from the **Action Type** dropdown list.
 
-6. **Action Type**ドロップダウンリストから`Pulsar`を選択します。
+7. Keep the **Action** dropdown with the default `Create Action` value. You can also select a Sink if you have created one. This demonstration will create a new Sink.
 
-7. **Action**ドロップダウンはデフォルトの`Create Action`のままにします。既に作成済みのSinkを選択することも可能ですが、この例では新しいSinkを作成します。
+8. Enter a name for the Sink. The name should be a combination of upper/lower case letters and numbers.
 
-8. Sinkの名前を入力します。名前は大文字・小文字の英数字の組み合わせとしてください。
+9. Select the `my_pulsar` just created from the **Connector** dropdown box. You can also create a new Connector by clicking the button next to the dropdown box. For the configuration parameters, see [Create a Connector](#create-a-connector).
 
-9. **Connector**ドロップダウンから先ほど作成した`my_pulsar`を選択します。ドロップダウン横のボタンから新しいコネクターを作成することも可能です。設定パラメーターは[Create a Connector](#create-a-connector)を参照してください。
+10. Configure the following options for the Sink:
 
-10. Sinkの以下のオプションを設定します：
+    - **Pulsar Topic Name**: Enter `persistent://public/default/my-topic`, the pulsar topic you created before. Note: Variables are not supported here.
+    - **Partition Strategy**: Select the way for the producer to dispatch messages to Pulsar partitions: `random`, `roundrobin`, or `key_dispatch`.
+    - **Compression**: Specify whether or not to use compression algorithms and which algorithms are used to compress/decompress the records in a Pulsar message. The optional values are: `no_compression`, `snappy`, or `zlib`.
+    - **Retention Period**: How long EMQX buffers messages while disconnected from Pulsar. The 6.3.1 default is `infinity`. This does not configure Pulsar topic retention.
 
-    - **Pulsar Topic Name**：先に作成した`persistent://public/default/my-topic`を入力します。注意：ここで変数はサポートされていません。
-    - **Partition Strategy**：プロデューサーがメッセージをPulsarのパーティションに振り分ける方法を選択します：`random`、`roundrobin`、または`key_dispatch`。
-    - **Compression**：圧縮アルゴリズムの使用有無と、Pulsarメッセージ内のレコードの圧縮・解凍に使用するアルゴリズムを指定します。選択肢は`no_compression`、`snappy`、`zlib`です。
-    - **Retention Period**：Pulsarトピックにパブリッシュされたメッセージが保持される期間を定義します。この設定により、サブスクライバーがメッセージを消費可能な期間を制御できます。デフォルトは`infinity`で、メッセージの自動期限切れはありません。秒数で数値を指定すると、その時間を超えたメッセージは自動的に期限切れとなりトピックから削除されます。
-    - **Message Key**：Pulsarメッセージのキーを入力します。プレーンな文字列またはプレースホルダー（${var}）を含む文字列が使用可能です。
-    - **Message Value**：Pulsarメッセージの値を入力します。プレーンな文字列またはプレースホルダー（${var}）を含む文字列が使用可能です。
+    - **Message Key**: Pulsar message key. Insert a string here, either a plain string or a string containing placeholders (${var}).
+    - **Message Value**: Enter `${payload}` to send the MQTT payload.
 
-11. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のために、1つ以上のフォールバックアクションを定義できます。これらはプライマリSinkがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+11. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
 
-12. **高度な設定（任意）**：[高度な設定](#advanced-configurations)を参照してください。
+12. **Advanced settings (optional)**: See [Advanced Configurations](data-bridge-pulsar.md#producer-settings).
 
-13. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがPulsarサーバーに接続できるかテストできます。
+13. Before clicking **Create**, you can click **Test Connectivity** to test that the Connector can connect to the Pulsar server.
 
-14. **Create**ボタンをクリックしてSinkの設定を完了します。新しいSinkが**Action Outputs**に追加されます。
+14. Click the **Create** button to complete the Sink configuration. A new Sink will be added to the **Action Outputs.**
 
-15. **Create Rule**ページに戻り、設定内容を確認後、**Create**ボタンをクリックしてルールを生成します。
+15. Back on the **Create Rule** page, verify the configured information. Click the **Create** button to generate the rule.
 
-これでルールの作成が完了しました。**Integration** -> **Rules**ページで新規作成したルールを確認できます。**Actions(Sink)**タブをクリックすると、新しいPulsar Sinkが表示されます。
+## Verify Delivery
 
-また、**Integration** -> **Flow Designer**をクリックするとトポロジーが表示され、トピック`t/#`のメッセージがPulsarに送信・保存されていることが確認できます。
+1. In a terminal on the Docker host, start the consumer **before** publishing:
 
-## ルールのテスト
+   ```bash
+   docker exec -it pulsar bin/pulsar-client consume -n 0 -s emqx-docs-check persistent://public/default/my-topic
+   ```
 
-MQTTXを使ってトピック`t/1`にメッセージを送信します：
+2. In another terminal on the MQTT client machine, publish:
 
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "Hello Pulsar" }'
-```
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"pulsar-001","temperature":25.6}'
+   ```
 
-Sinkの稼働状況を確認すると、新規の受信メッセージと送信メッセージがそれぞれ1件あるはずです。
+   Confirm the consumer prints `pulsar-001` in the message content. Stop the consumer with Ctrl+C.
 
-以下のPulsarコマンドで、メッセージがトピック`persistent://public/default/my-topic`に書き込まれているか確認します：
+## Producer Settings
 
-```bash
-docker exec -it pulsar bin/pulsar-client consume -n 0 -s mysubscriptionid -p Earliest persistent://public/default/my-topic
-```
+Starting in EMQX 6.3.3, the Pulsar Connector uses `resource_opts.health_check_timeout` for its internal health-check call. The default is 10 seconds.
 
-## 高度な設定
+The following resource options control the check schedule and startup wait.
 
-このセクションでは、Pulsar Sinkのパフォーマンスを最適化し、特定のシナリオに合わせて動作をカスタマイズするための高度な設定オプションを説明します。Sink作成時に**Advanced Settings**を展開し、ビジネスニーズに応じて以下の設定を行えます。
+| Configuration key | Applies to | Description | Default |
+| --- | --- | --- | --- |
+| `resource_opts.health_check_interval` | Connector and Sink | Time between health checks. | `15s` |
+| `resource_opts.start_timeout` | Connector | Maximum time to wait for the Connector to become healthy at startup. | `5s` |
 
-| 項目                             | 説明                                                         | 推奨値             |
-| -------------------------------- | ------------------------------------------------------------ | ------------------ |
-| Max Inflight                    | プロデューサーが各パーティションに送信できるメッセージバッチの最大数。<br/>この数を増やすとスループットが向上します。 | `10`               |
-| Sync Publish Timeout            | 同期パブリッシュ操作で、メッセージが正常に配信されたことを確認するまでの最大待機時間（秒）。<br/>配信問題やネットワーク障害時に無限待機を防ぎ、データ信頼性を確保します。 | `3` 秒             |
-| Socket Send Buffer Size         | ネットワーク送信性能を最適化するためのソケットバッファサイズ。 | `1` MB             |
-| Batch Size                     | Pulsarメッセージ内にバッチングされる個別リクエストの最大数。 | `100`              |
-| Max Batch Bytes                | Pulsarバッチ内で収集可能なメッセージの最大サイズ（バイト）。通常、Pulsarブローカーのデフォルトは1MBですが、EMQXはメッセージエンコードのオーバーヘッドを考慮し、デフォルト値を1MB未満に設定しています。単一メッセージがこの制限を超える場合は別バッチで送信されます。 | `900` KB           |
-| Query Mode                    | メッセージ送信を最適化するために、`asynchronous`または`synchronous`のクエリモードを選択可能。非同期モードではPulsarへの書き込みがMQTTメッセージパブリッシュ処理をブロックしませんが、クライアントがPulsar到着前にメッセージを受信する可能性があります。 | `Async`            |
-| Buffer Mode                   | メッセージ送信前にバッファリングするかどうかを定義。メモリバッファリングは送信速度を向上させます。<br/>`memory`: メッセージはメモリにバッファされ、EMQXノード再起動時に失われます。<br/>`disk`: メッセージはディスクにバッファされ、EMQXノード再起動後も保持されます。<br/>`hybrid`: 初期はメモリにバッファし、一定量（`segment_bytes`設定参照）を超えると徐々にディスクにオフロードされます。メモリモード同様、ノード再起動時にメッセージは失われます。 | `memory`           |
-| Pulsar Per-partition Buffer Limit | 各Pulsarパーティションに許容される最大バッファサイズ（バイト）。この制限に達すると、古いメッセージが破棄されてバッファ領域が確保されます。<br/>メモリ使用量とパフォーマンスのバランスを取るための設定です。 | `2` GB             |
-| Segment File Bytes            | バッファモードが`disk`または`hybrid`の場合に適用。メッセージ保存用の分割ファイルサイズを制御し、ディスクストレージの最適化に影響します。 | `100` MB           |
-| Memory Overload Protection    | バッファモードが`memory`の場合に適用。EMQXは高メモリ圧迫時に古いバッファメッセージを自動破棄し、過剰なメモリ使用によるシステム不安定化を防ぎます。<br/>**注意**：この設定はLinuxシステムでのみ有効です。 | `disabled`         |
-| Start Timeout                 | コネクターが自動起動したリソースの正常状態を待機する最大時間（秒）。Polarなどの接続リソースが完全に稼働し、データ処理準備が整うまで処理を進めないようにします。 | `5` 秒             |
-| Health Check Interval         | Sinkの稼働状況をチェックする間隔。 | `1` 秒             |
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `batch_size` | Maximum number of individual requests to batch in a Pulsar message. | `100` |
+| `buffer` | Configure producer message buffer. Tell Pulsar producer how to buffer messages when EMQX has more messages to send than Pulsar can keep up, or when Pulsar is down. | `—` |
+| `compression` | Compression method. | `no_compression` |
+| `max_batch_bytes` | Maximum bytes to collect in a Pulsar message batch. Allow room for Pulsar encoding overhead within your broker's message size limit. When a single message is over the limit, it is still sent (as a single element batch). | `900KB` |
+| `max_inflight` | The maximum number of message batches that the producer can send to each partition before it must wait for a receipt. Setting a higher number can enhance throughput. | `10` |
+| `message` | Template to render a Pulsar message. | `—` |
+| `pulsar_topic` | Pulsar topic name | `—` |
+| `retention_period` | The amount of time messages will be buffered while there is no connection to the Pulsar broker. Longer times mean that more memory/disk will be used | `infinity` |
+| `send_buffer` | Fine tune the socket send buffer. The default value is tuned for high throughput. | `1MB` |
+| `strategy` | Partition strategy is to tell the producer how to dispatch messages to Pulsar partitions. random : Randomly pick a partition for each message. roundrobin : Pick each available producer in turn for each message. key_dispatch : Hash Pulsar message key of the first message in a batch to a partition number. | `random` |
+| `resource_opts.query_mode` | Use `async` for asynchronous requests or `sync` to wait for a Pulsar receipt. | `async` |
+| `sync_timeout` | Maximum wait time for receiving a receipt from Pulsar when publishing synchronously. | `3s` |
+
+| Parameter | Meaning | Default |
+| --- | --- | --- |
+| `memory_overload_protection` | Applicable when buffer mode is set to memory EMQX will drop old buffered messages under high memory pressure. The high memory threshold is defined in config sysmon.os.sysmem_high_watermark . NOTE: This config only works on Linux. | `false` |
+| `mode` | Message buffer mode. memory : Buffer all messages in memory. The messages will be lost in case of EMQX node restart disk : Buffer all messages on disk. The messages on disk are able to survive EMQX node restart. hybrid : Buffer message in memory first, when up to certain limit (see segment_bytes config for more information), then start offloading messages to disk, Like memory mode, the messages will be lost in case of EMQX node restart. | `memory` |
+| `per_partition_limit` | Number of bytes allowed to buffer for each Pulsar partition. When this limit is exceeded, old messages will be dropped in a trade for credits for new messages to be buffered. | `256MB` |
+| `segment_bytes` | Applicable when buffer mode is set to disk or hybrid . This value is to specify the size of each on-disk buffer file. | `100MB` |
+
+## If the Record Does Not Arrive
+
+Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at pulsar. A Connected status alone does not prove delivery.
+
+## Clean Up
+
+Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+
+## Delivery and Failure Behavior
+
+Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.

@@ -1,88 +1,61 @@
-# ルールエンジン
+---
+description: "Understand how EMQX rules select inputs, transform fields, and invoke actions, including Republish and namespace behavior."
+---
 
-EMQXは、データ処理のためのルールエンジン機能を提供しており、[データ統合](./data-bridges.md)と連携してIoTデータの抽出、フィルタリング、拡充、変換、保存を行います。これにより、アプリケーション統合の加速とビジネスイノベーションの推進が可能になります。
+# How EMQX Rules Work
 
-![data-integration-arch](./assets/rules/data-integration-arch.png)
+A rule selects data from an MQTT message, a broker event, or an integration Source. It transforms that data with SQL and passes each result to one or more actions.
 
-EMQXのルールエンジンは、特に受信したメッセージの変換や経路変更に有効です。例えば、不要なデータをフィルタリングしたり、変換を行ったり、特定のイベントや条件に基づいてアラートや通知をトリガーするルールを作成できます。
+## Rule SQL Processing
 
-本章では、ルールエンジンの詳細な機能とその活用方法について解説します。
+A rule uses SQL to select its input, filter data, and shape the results. EMQX runs the rule's configured actions for each result. The table below shows how each part of the rule contributes to this process.
 
-## ルールエンジンの仕組み
+| Part | Configure | Example |
+| --- | --- | --- |
+| Input | `FROM` topic filter or event | `"sensors/temperature"` or `"$events/client/disconnected"` |
+| Output fields | `SELECT` expressions and aliases | `payload.temperature AS temperature` |
+| Input filter | `WHERE` tests whether the input meets the rule condition | `payload.temperature > 30` |
+| Array processing | `FOREACH` iterates over an array. `INCASE` filters individual elements, and `DO` defines the output for each retained element. Both clauses are optional. | Produce one result per retained sensor |
+| Destination | One or more actions | Republish to MQTT, send through a Sink, or print for debugging |
 
-ルールは、**データソース**からデータを取得し、**データ変換**を行い、その結果に対して適用すべき**アクション**を指定します。
+If the SQL produces no result, EMQX skips the actions for that input. For example, the input might fail the `WHERE` condition, or no array elements might pass the `INCASE` condition.
 
-<img src="./assets/sql_process.png" alt="sql_process" style="zoom:50%;" />
+An action template references selected fields as `${field}`. For example, `SELECT payload.temperature AS temperature` makes `${temperature}` available to the action. It does not automatically include every field from the original payload.
 
-- **データソース**：ルールのデータソースはメッセージ、イベント、または外部データシステムが該当します。ルールのSQLの`FROM`句でデータソースを指定し、`WHERE`句で処理対象のメッセージに追加の制約を加えます。
+## Choose an Action
 
-  サポートされるさまざまなデータソースの種類や`WHERE`句で参照可能なフィールドの詳細については、[データソースとフィールド](./rule-sql-events-and-fields.md)を参照してください。
+| Action | Use it to | Behavior to account for |
+| --- | --- | --- |
+| [Republish](rule-get-started.md#add-republish-action) | Send a result to another MQTT topic | The original publication still reaches its original subscribers. Direct Dispatch prevents the republished message from triggering further rules. |
+| [Forward through a Sink](data-bridges.md#choose-an-integration) | Send a result to an external system | The Sink defines the payload mapping and delivery behavior; its Connector holds connection settings. |
+| [Console Output](manage-rules.md#inspect-console-output) | Inspect selected data while debugging | Remove it after debugging; continuous output can affect performance. |
 
-  EMQX 6.0.3以降、ネームスペースが有効な場合、ルールエンジンはデフォルトでネームスペースによるルールのトリガー制限を行います。ネームスペースに属するルールは、同じネームスペース内のクライアントからのメッセージやクライアント関連イベントのみをトリガーします。詳細は[ネームスペース](../../guides/multi-tenancy/namespace-overview.md#isolation-mechanisms)をご覧ください。
+For each result, EMQX invokes actions in the order configured in the rule. An asynchronous action can finish after a later action, so invocation order does not guarantee delivery order. This does not establish a transaction across destinations or prove that downstream consumers have received the data. Verify the payload at each required destination and review the integration's delivery settings.
 
-- **データ変換**：データ変換は入力メッセージの変換処理を指します。SQLの`SELECT`部分で入力メッセージからデータを抽出・変換します。埋め込みSQLのサンプル文を使い、出力メッセージにタイムスタンプを追加するなど高度な変換も実装可能です。
+<a id="example-select-one-field-from-a-clients-messages"></a>
 
-  SQL構文や組み込みSQL関数の詳細については、[ルールSQLリファレンス](./rule-sql-syntax.md)および[組み込みSQL関数](./rule-sql-builtin-functions.md)を参照してください。
-
-  ルールSQLから独自関数を呼び出すには、[ルールSQLユーザー定義関数（UDF）プラグイン](../../guides/extensions/plugin-catalog/6.3/emqx-rule-udf.md)を利用してください。
-
-- **アクション**：入力が指定されたルールに従って処理された後、SQL実行結果に対して1つ以上のアクションを定義できます。ルールエンジンは順次対応するアクションを実行し、処理結果をデータベースに保存したり、別のMQTTトピックに再パブリッシュしたりします。サポートされるアクションは以下の通りです：
-
-  - [メッセージの再パブリッシュ](./rule-get-started.md#add-republish-action)：結果を指定したMQTTトピックにパブリッシュする。
-  - [コンソール出力](./rule-get-started.md#add-console-output-action)：結果をコンソールやログに出力する。
-  - [シンクへの転送](./data-bridges.md#add-forwarding-with-sinks-action)：結果をMQTTサービス、Kafka、PostgreSQLなどの外部データシステムに送信する。
-
-EMQXダッシュボードでルールを作成する手順については、[ルールの作成](./rule-get-started.md)を参照してください。
-
-## ルールSQLの例
-
-ルールSQLは、ルールのデータソースを指定し、データ処理手順を定義するために使用します。以下はSQL文の例です：
+## Example: Select One Field From a Client's Messages
 
 ```sql
 SELECT
-    payload.data as d
-FROM
-    "t/#"
-WHERE
-    clientid = 'foo'
+  payload.data AS d
+FROM "t/#"
+WHERE clientid = 'foo'
 ```
 
-上記SQL文の内容は：
+This rule selects messages published by client `foo` on topics matching `t/#`. It extracts `data` from the payload as `d`; an action can use `${d}`.
 
-- データソース：トピック`t/#`のメッセージ
-- データ処理：メッセージ送信者のクライアントIDが`foo`の場合、メッセージ内容の`data`フィールドを抽出し、新しい変数`d`に割り当てる
+Dot notation requires JSON or a decoded map. For a binary payload, decode it with [Schema Registry functions](schema-registry.md) before selecting its fields.
 
-::: tip
+## Namespace Behavior
 
-`.`構文はデータがJSONまたはMap形式であることが必要です。別のデータ型の場合は、SQL関数を使って型変換を行う必要があります。
+Starting in EMQX 6.0.3, `rule_engine.limit_selects_in_namespace` is enabled by default. With namespaces enabled, a rule in a namespace is triggered only by messages and client-related events from clients in that namespace. Review [namespace isolation](../../guides/multi-tenancy/namespace-overview.md#isolation-mechanisms) when a rule appears not to match.
 
-:::
+Starting in 6.1.5, the same setting also confines a namespaced rule's Republish output to its namespace: EMQX prefixes `<namespace>/` unless the rendered topic already has that prefix. This is independent of `mqtt.namespace_as_mountpoint`. Global rules and deployments with `rule_engine.limit_selects_in_namespace = false` use the rendered topic directly. For the complete isolation rules, see [Rule Namespace Isolation](../../guides/multi-tenancy/namespace-overview.md#rule-namespace-isolation).
 
-ルールSQL文の形式や使い方の詳細は、[SQLマニュアル](./rule-sql-syntax.md)をご覧ください。
+## Choose the Next Task
 
-## ルールの典型的な適用シナリオ
-
-- **アクション監視**：スマートホームのインテリジェントロック開発において、ネットワーク障害や電源トラブル、破壊行為によりロックがオフラインになると機能異常が発生します。ルールを使ってオフラインイベントを監視し、この障害情報をアプリケーションサービスにプッシュすることで、アクセス層での即時障害検知が可能になります。
-- **データフィルタリング**：コネクテッドビークルのトラック車両管理では、車両センサーが大量の稼働データを収集・報告します。アプリケーションプラットフォームは車速が40km/hを超えた場合のデータのみ関心があります。この場合、ルールで条件付きフィルタリングを行い、該当するデータのみ業務用メッセージキューに書き込みます。
-- **メッセージルーティング**：スマート課金アプリケーションでは、端末デバイスが異なるトピックで業務種別を区別します。ルールを設定することで、課金関連メッセージを課金用メッセージキューに振り分け、端末到着時に業務システムへ確認通知を送信できます。課金以外の情報は別のメッセージキューに振り分けることで、業務メッセージのルーティング設定を実現します。
-- **メッセージのエンコード／デコード**：他のパブリック／プライベートTCPプロトコルアクセスや産業用途などでは、ルール内のローカル処理機能（EMQX上でカスタム開発可能）を使い、バイナリや特殊フォーマットのメッセージボディのエンコード／デコードを行います。メッセージをルールでサーバレス関数など外部計算リソースにルーティングし（ユーザー開発可能）、JSON形式に変換して業務アプリケーションで扱いやすくすることも可能です。これによりプロジェクト統合の難易度を下げ、迅速なアプリ開発・提供を支援します。
-
-## 主なメリット
-
-EMQXのルールエンジン機能は、ユーザーに以下の利点を提供します：
-
-**データ処理の簡素化**
-
-SQLライクな構文とストリーム処理機能により、カスタムコードや追加ツールなしでデータのフィルタリング、変換、配信を効率的に行えます。
-
-**リアルタイムの洞察とアクション**
-
-特定条件に基づくアクションのトリガーにより、リアルタイムの洞察取得と適切な対応が可能です。
-
-**開発時間と労力の削減**
-
-豊富な組み込み機能により、カスタムコードや保守作業を最小限に抑え、IoTアプリケーション開発を容易にします。
-
-**スケーラビリティと信頼性**
-
-高スループットと多数の接続デバイスを処理できる設計で、パフォーマンスや信頼性を損なうことなくIoTソリューションのスケールアップが可能です。
+- [Filter and Republish MQTT Messages](rule-get-started.md) to create and verify a rule.
+- [Look up SQL syntax](rule-sql-syntax.md), [input fields](rule-sql-events-and-fields.md), or [functions](rule-sql-builtin-functions.md).
+- [Transform JSON with jq](rule-sql-jq.md).
+- [Validate or transform publications before routing](smart-data-hub.md).

@@ -1,4 +1,4 @@
-"""Build static compatibility routes for retired documentation pages."""
+"""Build compatibility redirects and historical fragment aliases."""
 
 import argparse
 import html
@@ -6,17 +6,20 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 from posixpath import normpath
-from shutil import copy2
 
 
 class FragmentIDs(HTMLParser):
     def __init__(self, source):
         super().__init__()
         self.ids = set()
+        self.headings = []
         self.feed(source)
 
     def handle_starttag(self, tag, attrs):
         self.ids.update(value for key, value in attrs if key == "id")
+        anchor = dict(attrs).get("id")
+        if tag in ("h1", "h2", "h3", "h4", "h5", "h6") and anchor:
+            self.headings.append((tag, anchor))
 
 
 WEBHOOK_FRAGMENTS = {
@@ -50,48 +53,75 @@ WEBHOOK_FRAGMENTS = {
 def build_redirects(dist, product, version):
     manifest = Path(__file__).with_name("integration_redirects.json")
     integration_routes = json.loads(manifest.read_text(encoding="utf-8"))
-    for locale, fragments in WEBHOOK_FRAGMENTS.items():
-        routes = {
-            "data-integration/webhook.html": {
-                "target": "integrations/http/webhook.html",
-                "fragments": fragments,
-            },
-            **integration_routes[locale],
-        }
+    for locale, locale_routes in integration_routes.items():
+        routes = dict(locale_routes)
+        if locale in WEBHOOK_FRAGMENTS:
+            routes["data-integration/webhook.html"] = {
+                "target": "data-integration/webhook.html",
+                "fragments": WEBHOOK_FRAGMENTS[locale],
+            }
         for old_path, route in routes.items():
             prefix = f"{locale}/{product}/{version}/develop"
             write_redirect(dist, prefix, old_path, route, locale)
 
-        # The latest edge rule also matches static resources under the old directory.
-        directory = dist / prefix / "data-integration"
-        for source in directory.rglob("*"):
-            if source.is_file():
-                destination = dist / prefix / "_legacy/data-integration" / source.relative_to(directory)
-                if not destination.exists():
-                    destination.parent.mkdir(parents=True, exist_ok=True)
-                    copy2(source, destination)
-
 
 def write_redirect(dist, prefix, old_path, route, locale):
     target = normpath(f"/{prefix}/{route['target']}")
-    fragments = route["fragments"]
+    fragments = dict(route["fragments"])
     source = dist / prefix / old_path
-    # The edge 301 cannot see the URL fragment. Serve the same compatibility
-    # page at a separate path so the browser can still resolve legacy anchors.
-    compatibility = dist / prefix / "_legacy" / old_path
-    for path in (source, compatibility):
-        if path.exists():
-            raise ValueError(f"Redirect would overwrite a built page: {path}")
     fragment_pages = route.get("fragment_pages", {})
-    ids_by_page = {}
+    pages = {}
     for page in {route["target"], *fragment_pages.values()}:
         destination = dist / prefix / page
-        ids_by_page[page] = FragmentIDs(destination.read_text(encoding="utf-8")).ids
+        pages[page] = FragmentIDs(destination.read_text(encoding="utf-8"))
     for anchor, value in fragments.items():
         page = fragment_pages.get(anchor, route["target"])
-        if value and value not in ids_by_page[page]:
-            raise ValueError(f"Missing redirect fragments in {page}: {value}")
+        if not value or value in pages[page].ids:
+            continue
+        # Japanese migration pages initially use English text. When their headings
+        # are translated, resolve an English destination ID using the corresponding
+        # heading in the same-version Japanese page, if its structure is unchanged.
+        if locale == "ja":
+            english_prefix = "en/" + prefix.split("/", 1)[1]
+            english = FragmentIDs((dist / english_prefix / page).read_text(encoding="utf-8"))
+            translated = pages[page].headings
+            if [tag for tag, _ in english.headings] == [tag for tag, _ in translated]:
+                translated_ids = {old: new for (_, old), (_, new) in zip(english.headings, translated)}
+                if value in translated_ids:
+                    fragments[anchor] = translated_ids[value]
+                    continue
+        raise ValueError(f"Missing redirect fragments in {page}: {value}")
     paths = {anchor: normpath(f"/{prefix}/{page}") for anchor, page in fragment_pages.items()}
+
+    # A restored page serves its real document. Only historical fragments that
+    # are absent from that document need browser-side compatibility handling.
+    if source.exists():
+        if normpath(old_path) != normpath(route["target"]):
+            raise ValueError(f"Redirect would overwrite a built page: {source}")
+        document = source.read_text(encoding="utf-8")
+        existing = FragmentIDs(document).ids
+        aliases = {
+            anchor: normpath(f"/{prefix}/{fragment_pages.get(anchor, route['target'])}")
+            + (f"#{value}" if value else "")
+            for anchor, value in fragments.items() if anchor and anchor not in existing
+        }
+        if aliases:
+            script = f"""<script>
+(() => {{
+  const aliases = {json.dumps(aliases, ensure_ascii=False)};
+  let fragment = location.hash.slice(1);
+  try {{ fragment = decodeURIComponent(fragment); }} catch {{}}
+  if (!Object.hasOwn(aliases, fragment)) return;
+  const destination = new URL(aliases[fragment], location.origin);
+  destination.search = location.search;
+  location.replace(destination.href);
+}})();
+</script>
+"""
+            if "</head>" not in document:
+                raise ValueError(f"Missing head in built page: {source}")
+            source.write_text(document.replace("</head>", script + "</head>", 1), encoding="utf-8")
+        return
 
     escaped_target = html.escape(target, quote=True)
     label = "前往新版文档" if locale == "zh" else "Go to the updated documentation"
@@ -115,9 +145,8 @@ location.replace(destination.href);
 <p><a href="{escaped_target}">{label}</a></p>
 </html>
 """
-    for path in (source, compatibility):
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text(content, encoding="utf-8")
 
 
 if __name__ == "__main__":

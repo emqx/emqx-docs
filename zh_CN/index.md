@@ -46,7 +46,7 @@ pageClass: enterprise-home-page
 
   了解消息路由、投递、会话恢复、队列和消息重放。
 
-- [将消息转发到其他系统 <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/integrations/index.md)
+- [将消息转发到其他系统 <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/data-integration/data-bridges.md)
 
   将 MQTT 数据发送到 Kafka、数据库或 HTTP 服务等目标。
 
@@ -93,7 +93,7 @@ pageClass: enterprise-home-page
 - [配置](guides/configuration/configuration.md)
 - [REST API](guides/api.md)
 - [命令行接口](guides/cli.md)
-- [规则 SQL](develop/integrations/rule-sql/syntax.md)
+- [规则 SQL](develop/data-integration/rule-sql-syntax.md)
 - [监控指标](guides/observability/metrics-and-stats.md)
 - [使用限制](get-started/restrictions.md)
 - [架构](develop/architecture-introduction.md)
