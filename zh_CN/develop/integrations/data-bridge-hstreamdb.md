@@ -22,7 +22,7 @@ HStreamDB 数据集成是 EMQX 的即开即用功能，结合了 EMQX 的设备�
 
 下图展示了 EMQX 和 HStreamDB 之间的数据集成的典型架构：
 
-![EMQX-HStreamDB 集成](../data-integration/assets/emqx-integration-hstreamdb.png)
+![EMQX-HStreamDB 集成](./assets/emqx-integration-hstreamdb.png)
 
 EMQX 通过规则引擎和配置的 Sink 将 MQTT 数据转发到 Apache HStreamDB，整个过程如下：
 
