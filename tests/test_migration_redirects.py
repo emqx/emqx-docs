@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from shutil import copytree
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -53,6 +54,22 @@ class MigrationRedirectTests(unittest.TestCase):
             self.assertIn("/integrations/rules/create.html", rule_start)
             self.assertIn("/integrations/manage-rules.html", rule_start)
         self.assertFalse((self.dist / "ja").exists())
+
+    def test_edge_compatibility_pages_match_legacy_routes(self):
+        manifest = Path(__file__).resolve().parents[1] / ".github/scripts/integration_redirects.json"
+        routes = json.loads(manifest.read_text(encoding="utf-8"))
+        for locale in routes:
+            copytree(self.dist / locale / "emqx/v6.3", self.dist / locale / "emqx/latest")
+        for version in ("v6.3", "latest"):
+            build_redirects(self.dist, "emqx", version)
+            for locale, locale_routes in routes.items():
+                base = self.dist / locale / "emqx" / version / "develop"
+                for old_path in (*locale_routes, "data-integration/webhook.html"):
+                    with self.subTest(version=version, locale=locale, path=old_path):
+                        old = base / old_path
+                        compatibility = base / "_legacy" / old_path
+                        self.assertEqual(old.read_bytes(), compatibility.read_bytes())
+                        self.assertIn(f"/{locale}/emqx/{version}/", compatibility.read_text())
 
     def test_rule_udf_redirect_targets_the_plugin_catalog(self):
         build_redirects(self.dist, "emqx", "v6.3")

@@ -24,17 +24,21 @@ WEBHOOK_FRAGMENTS = {
         "create-http-service": "before-you-begin",
         "create-webhook": "create-a-webhook",
         "events": "select-which-events-to-forward",
+        "features": "",
         "get-started": "before-you-begin",
         "how-it-works": "select-which-events-to-forward",
         "messages": "select-which-events-to-forward",
         "test-webhook": "trigger-and-verify-an-event",
+        "webhook": "",
     },
     "zh": {
+        "webhook": "",
         "事件": "选择要转发的事件",
         "创建-http-服务": "前提条件",
         "创建-webhook": "创建-webhook",
         "工作原理": "选择要转发的事件",
         "开始使用": "前提条件",
+        "特性与优势": "",
         "测试-webhook": "触发并验证事件",
         "消息": "选择要转发的事件",
         "配置-oauth2-客户端凭证认证": "对-http-请求进行认证",
@@ -62,8 +66,12 @@ def write_redirect(dist, prefix, old_path, route, locale):
     target = normpath(f"/{prefix}/{route['target']}")
     fragments = route["fragments"]
     source = dist / prefix / old_path
-    if source.exists():
-        raise ValueError(f"Redirect would overwrite a built page: {source}")
+    # The edge 301 cannot see the URL fragment. Serve the same compatibility
+    # page at a separate path so the browser can still resolve legacy anchors.
+    compatibility = dist / prefix / "_legacy" / old_path
+    for path in (source, compatibility):
+        if path.exists():
+            raise ValueError(f"Redirect would overwrite a built page: {path}")
     fragment_pages = route.get("fragment_pages", {})
     ids_by_page = {}
     for page in {route["target"], *fragment_pages.values()}:
@@ -77,9 +85,7 @@ def write_redirect(dist, prefix, old_path, route, locale):
 
     escaped_target = html.escape(target, quote=True)
     label = "前往新版文档" if locale == "zh" else "Go to the updated documentation"
-    source.parent.mkdir(parents=True, exist_ok=True)
-    source.write_text(
-        f"""<!doctype html>
+    content = f"""<!doctype html>
 <html lang="{locale}">
 <meta charset="utf-8">
 <title>{label}</title>
@@ -98,9 +104,10 @@ location.replace(destination.href);
 <noscript><meta http-equiv="refresh" content="0; url={escaped_target}"></noscript>
 <p><a href="{escaped_target}">{label}</a></p>
 </html>
-""",
-        encoding="utf-8",
-    )
+"""
+    for path in (source, compatibility):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
 
 
 if __name__ == "__main__":
