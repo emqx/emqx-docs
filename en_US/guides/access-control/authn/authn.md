@@ -49,7 +49,7 @@ EMQX can also be configured to delegate authentication work to external services
 
 ### PSK Authentication
 
-[PSK authentication](../../../develop/tls/psk.md) in EMQX provides a simpler yet secure alternative to certificate-based TLS. It relies on a shared secret key known both to the client and the server, bypassing the need for digital certificates. This mechanism is particularly useful in resource-constrained environments, where the overhead of handling certificates can be significant.
+[Pre-shared key (PSK) authentication](../../../develop/tls/psk.md) uses a secret key shared by the client and EMQX to authenticate the TLS connection. With a compatible certificate-free PSK cipher suite, clients and EMQX can establish TLS connections without certificates. This can reduce certificate management overhead in resource-constrained environments. RSA-PSK cipher suites still require an RSA server certificate and its private key.
 
 ## EMQX Authenticator
 

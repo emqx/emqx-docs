@@ -26,7 +26,7 @@ An action template references selected fields as `${field}`. For example, `SELEC
 
 | Action | Use it to | Behavior to account for |
 | --- | --- | --- |
-| [Republish](rule-get-started.md#add-republish-action) | Send a result to another MQTT topic | The original publication still reaches its original subscribers. Direct Dispatch prevents the republished message from triggering further rules. |
+| [Republish](rule-get-started.md#add-republish-action) | Send a result to another MQTT topic | The original publication still reaches its original subscribers. Direct Dispatch skips rules that match the republished message’s publication event. Rules that match message delivery events can still run. |
 | [Forward through a Sink](data-bridges.md#choose-an-integration) | Send a result to an external system | The Sink defines the payload mapping and delivery behavior; its Connector holds connection settings. |
 | [Console Output](manage-rules.md#inspect-console-output) | Inspect selected data while debugging | Remove it after debugging; continuous output can affect performance. |
 

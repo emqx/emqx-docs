@@ -79,13 +79,13 @@ Click **Add Action**, set **Type of Action** to **Republish**, and enter:
 
 `${.}` renders the whole SQL result. Use `${temperature}` to reference just the `temperature` field. To republish the original MQTT payload unchanged, include `payload` in the SQL output and set **Payload** to `${payload}`.
 
-Set **Direct Dispatch** to `true` to deliver the republished message without triggering rules that match publications on the output topic. Rules that match message delivery events can still run. Click **Add**, then **Save** to save the rule.
+Set **Direct Dispatch** to `true` to deliver the republished message without triggering rules that match publications on the output topic. Direct dispatch also skips schema validation and message transformation for the republished message. Rules that match message delivery events can still run. Click **Add**, then **Save** to save the rule.
 
 Republishing leaves the original MQTT publication intact. A subscriber to `emqx/integration/temperature` still receives the original message. To reject an invalid original publication, use [Schema Validation](schema-validation.md).
 
 ### Republish Chains and Loop Protection <Badge type="tip" text="6.3.4+" />
 
-A Republish chain forms when a rule republishes a message and, during that publish, another rule is triggered to republish the resulting message. If a rule has already run a Republish action in the same chain, EMQX skips any further Republish action from that rule. Each chain allows up to five Republish actions. EMQX skips the sixth. A Sink's fallback Republish action does not count toward this limit.
+A Republish chain forms when a rule republishes a message and, while that action is still running, another rule republishes the resulting message. EMQX skips a nested Republish action if the same rule already has a Republish action in progress in that chain. The maximum depth is five rule Republish actions, including the initial action. EMQX skips a Republish action that would exceed this depth. Once an action finishes, it no longer counts toward the depth limit. A Sink's fallback Republish action does not count toward this limit.
 
 EMQX counts actions skipped by these checks in the rule's `actions.discarded` metric. The rule's other actions still run. If a republished message does not reach a downstream topic, [check the rule's action metrics](manage-rules.md#inspect-execution).
 
