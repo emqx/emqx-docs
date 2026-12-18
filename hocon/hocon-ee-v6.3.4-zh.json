@@ -281,22 +281,22 @@
                       "type": "Struct(tcp_opts)"
                     },
                     {
-                      "doc": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.\n\nWithout the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.\n\nEach held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once.",
+                      "doc": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。\n\n如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。\n\n每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。",
                       "hash": "V-listeners-S-listeners-tcp-S-mqtt_tcp_listener-tarpit",
                       "refs": [
                         {
-                          "doc": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.\n\nWithout the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.\n\nEach held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once.",
+                          "doc": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。\n\n如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。\n\n每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。",
                           "fields": [
                             {
                               "default": "\"0s\"",
-                              "doc": "How long a connection refused by the connection rate limit is held before it is closed. <code>0s</code> turns the tarpit off.\n\nKeep the delay below the connect timeout of the clients, which is often about 30 seconds. A client that gives up first reconnects at its own pace, and its slot stays taken for the rest of the delay.<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
+                              "doc": "监听器在关闭因连接速率限制而被拒绝的连接前等待的时间。设为 <code>0s</code> 可禁用延迟关闭。\n\n此值应小于客户端的连接超时时间（通常约为 30 秒）。如果客户端先超时，它会按自身策略重连，但原连接仍会占用名额，直到延迟结束。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
                               "hash": "V-listeners-S-listeners-tcp-S-mqtt_tcp_listener-tarpit-S-listener_tarpit-delay",
                               "text": "delay",
                               "type": "Duration"
                             },
                             {
                               "default": "auto",
-                              "doc": "The maximum number of connections held at a time by this listener, on each node.\n\n<code>auto</code> derives the size from the listener's <code>max_conn_rate</code>: rate (connections per second) multiplied by the delay (seconds). The held clients then come back at about the rate the listener accepts. The size is at most 10% of the maximum number of file descriptors of the node.\n\n<code>auto</code> does not use the zone's <code>max_conn_rate</code>. A listener with no <code>max_conn_rate</code> of its own gets the size 0 from <code>auto</code>. To hold the connections that the zone's rate limit refuses on such a listener, set a number.\n\n<code>0</code> turns the tarpit off.",
+                              "doc": "每个节点上，此监听器可同时延迟关闭的连接数上限。\n\n设为 <code>auto</code> 时，容量等于监听器的 <code>max_conn_rate</code>（每秒连接数）乘以延迟时长（秒）。这样，等待关闭的客户端大致会按监听器接受连接的速率重连。容量最多为节点文件描述符上限的 10%。\n\n<code>auto</code> 不使用所属配置区的 <code>max_conn_rate</code>。如果监听器本身没有设置 <code>max_conn_rate</code>，<code>auto</code> 算出的容量为 0。要延迟关闭此监听器上因配置区限流而被拒绝的连接，请显式指定容量。\n\n设为 <code>0</code> 可禁用延迟关闭。",
                               "hash": "V-listeners-S-listeners-tcp-S-mqtt_tcp_listener-tarpit-S-listener_tarpit-size",
                               "text": "size",
                               "type": "OneOf(String(\"auto\"),Integer(0..+inf))"
@@ -858,22 +858,22 @@
                       "type": "Struct(listener_ssl_opts)"
                     },
                     {
-                      "doc": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.\n\nWithout the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.\n\nEach held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once.",
+                      "doc": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。\n\n如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。\n\n每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。",
                       "hash": "V-listeners-S-listeners-ssl-S-mqtt_ssl_listener-tarpit",
                       "refs": [
                         {
-                          "doc": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.\n\nWithout the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.\n\nEach held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once.",
+                          "doc": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。\n\n如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。\n\n每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。",
                           "fields": [
                             {
                               "default": "\"0s\"",
-                              "doc": "How long a connection refused by the connection rate limit is held before it is closed. <code>0s</code> turns the tarpit off.\n\nKeep the delay below the connect timeout of the clients, which is often about 30 seconds. A client that gives up first reconnects at its own pace, and its slot stays taken for the rest of the delay.<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
+                              "doc": "监听器在关闭因连接速率限制而被拒绝的连接前等待的时间。设为 <code>0s</code> 可禁用延迟关闭。\n\n此值应小于客户端的连接超时时间（通常约为 30 秒）。如果客户端先超时，它会按自身策略重连，但原连接仍会占用名额，直到延迟结束。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
                               "hash": "V-listeners-S-listeners-ssl-S-mqtt_ssl_listener-tarpit-S-listener_tarpit-delay",
                               "text": "delay",
                               "type": "Duration"
                             },
                             {
                               "default": "auto",
-                              "doc": "The maximum number of connections held at a time by this listener, on each node.\n\n<code>auto</code> derives the size from the listener's <code>max_conn_rate</code>: rate (connections per second) multiplied by the delay (seconds). The held clients then come back at about the rate the listener accepts. The size is at most 10% of the maximum number of file descriptors of the node.\n\n<code>auto</code> does not use the zone's <code>max_conn_rate</code>. A listener with no <code>max_conn_rate</code> of its own gets the size 0 from <code>auto</code>. To hold the connections that the zone's rate limit refuses on such a listener, set a number.\n\n<code>0</code> turns the tarpit off.",
+                              "doc": "每个节点上，此监听器可同时延迟关闭的连接数上限。\n\n设为 <code>auto</code> 时，容量等于监听器的 <code>max_conn_rate</code>（每秒连接数）乘以延迟时长（秒）。这样，等待关闭的客户端大致会按监听器接受连接的速率重连。容量最多为节点文件描述符上限的 10%。\n\n<code>auto</code> 不使用所属配置区的 <code>max_conn_rate</code>。如果监听器本身没有设置 <code>max_conn_rate</code>，<code>auto</code> 算出的容量为 0。要延迟关闭此监听器上因配置区限流而被拒绝的连接，请显式指定容量。\n\n设为 <code>0</code> 可禁用延迟关闭。",
                               "hash": "V-listeners-S-listeners-ssl-S-mqtt_ssl_listener-tarpit-S-listener_tarpit-size",
                               "text": "size",
                               "type": "OneOf(String(\"auto\"),Integer(0..+inf))"
@@ -2247,7 +2247,7 @@
               "type": "OneOf(String(\"infinity\"),Duration)"
             },
             {
-              "default": "\"60s\"",
+              "default": "\"15s\"",
               "doc": "活动连接更新其客户端统计信息的频率，这些统计信息由 REST API 和 Dashboard 读取，包括套接字字节计数、发送队列大小以及会话计量值（订阅数、飞行窗口消息数、消息队列长度）。\n在同一个定时器上，连接还会检查其发送队列是否拥塞、触发或清除拥塞告警，并应用限流器配置的变更。\n报文和消息计数器不使用此定时器，它们在报文收发时即时变化。\n空闲连接会停止该定时器，直到下一个报文到达。\n周期越短，这些统计信息越新，代价是每个周期内每个连接会产生一次套接字查询。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
               "hash": "V-mqtt-S-mqtt-stats_emit_interval",
               "text": "stats_emit_interval",
@@ -2261,8 +2261,8 @@
               "type": "OneOf(Duration,String(\"infinity\"))"
             },
             {
-              "default": "610",
-              "doc": "Minimum heap size in words for each new MQTT connection process on TCP and TLS listeners.\nThe runtime rounds this value up to a supported heap size.\nChanges apply to new connections only.",
+              "default": "233",
+              "doc": "TCP 和 TLS 监听器上每个新 MQTT 连接进程的最小堆大小，单位为字（word）。\n运行时会将此值向上取整至支持的堆大小。\n更改仅对新连接生效。",
               "hash": "V-mqtt-S-mqtt-min_heap_size",
               "text": "min_heap_size",
               "type": "Integer(200..inf)"
@@ -2283,7 +2283,7 @@
             },
             {
               "default": "\"1MB\"",
-              "doc": "CONNECT 报文的最大长度。最大值：256 MB。\n当 CONNECT 报文超过此长度时，EMQX 会关闭连接。\n此限制在 `max_packet_size` 之外额外生效，两者中较小的值适用于 CONNECT 报文。<br/>表示字节数量的字符串，例如：<code>10B</code>、<code>640kb</code>、<code>4MB</code>、<code>1GB</code>。单位采用二进制标准，即 1MB 等于 1024KB。单位不区分大小写，例如 1kb 等于 1KB。",
+              "doc": "CONNECT 报文的大小上限，最大值为 256 MB。\n如果 CONNECT 报文超过此值，EMQX 会关闭连接。\n`max_packet_size` 同样适用于 CONNECT 报文，实际限制取两者中较小的值。\n将此值设为大于 `max_packet_size` 不会提高上限。<br/>表示字节数量的字符串，例如：<code>10B</code>、<code>640kb</code>、<code>4MB</code>、<code>1GB</code>。单位采用二进制标准，即 1MB 等于 1024KB。单位不区分大小写，例如 1kb 等于 1KB。",
               "hash": "V-mqtt-S-mqtt-max_connect_packet_size",
               "text": "max_connect_packet_size",
               "type": "Bytesize"
@@ -2423,7 +2423,7 @@
             },
             {
               "default": "disabled",
-              "doc": "使用对端证书中的 CN、DN 字段或整个证书内容来作为用户名；仅适用于 TLS 连接。\n目前支持：\n- <code>cn</code>: 取证书的 CN 字段\n- <code>dn</code>: 取证书的 DN 字段\n- <code>crt</code>: 取 <code>DER</code> 或 <code>PEM</code> 的证书内容\n- <code>pem</code>: 将 <code>DER</code> 证书转换为 <code>PEM</code> 格式作为用户名\n- <code>md5</code>: 取 <code>DER</code> 或 <code>PEM</code> 证书内容的 MD5 值",
+              "doc": "使用对端证书中的 CN、DN 字段或整个证书内容来作为用户名；仅适用于 TLS 连接。\n如果用户名来自此设置，客户端在认证和重新认证时使用的 SCRAM 用户名或 Kerberos 规范用户名必须与其一致。\n例如，若设置为 <code>cn</code>，且证书的 CN 为 <code>alice</code>，则须以 <code>alice</code> 的身份认证。MQTT CONNECT 报文中的用户名可以省略，也可以使用其他值。\n目前支持：\n- <code>cn</code>: 取证书的 CN 字段\n- <code>dn</code>: 取证书的 DN 字段\n- <code>crt</code>: 取 <code>DER</code> 或 <code>PEM</code> 的证书内容\n- <code>pem</code>: 将 <code>DER</code> 证书转换为 <code>PEM</code> 格式作为用户名\n- <code>md5</code>: 取 <code>DER</code> 或 <code>PEM</code> 证书内容的 MD5 值",
               "hash": "V-mqtt-S-mqtt-peer_cert_as_username",
               "text": "peer_cert_as_username",
               "type": "Enum(disabled,cn,dn,crt,pem,md5)"
@@ -12709,7 +12709,7 @@
             },
             {
               "default": "\"1MB\"",
-              "doc": "The maximum size of a file that a <code>file://</code> secret refers to.<br/>\nEMQX reads the file each time it uses the secret. When the file is larger than this size, or its content is not UTF-8 text, EMQX does not use the content. The component that uses the secret, for example a connector, fails with the error <code>secret_file_rejected</code>, the path and the reason.<br/>表示字节数量的字符串，例如：<code>10B</code>、<code>640kb</code>、<code>4MB</code>、<code>1GB</code>。单位采用二进制标准，即 1MB 等于 1024KB。单位不区分大小写，例如 1kb 等于 1KB。",
+              "doc": "<code>file://</code> 引用的 Secret 文件大小上限。<br/>\nEMQX 每次使用 Secret 时都会读取该文件。如果文件超出大小上限，或内容不是 UTF-8 文本，EMQX 将拒绝使用其内容。使用该 Secret 的组件（例如连接器）会报错，错误信息包含 <code>secret_file_rejected</code>、文件路径和拒绝原因。<br/>表示字节数量的字符串，例如：<code>10B</code>、<code>640kb</code>、<code>4MB</code>、<code>1GB</code>。单位采用二进制标准，即 1MB 等于 1024KB。单位不区分大小写，例如 1kb 等于 1KB。",
               "hash": "V-node-S-node-secret_file_max_size",
               "text": "secret_file_max_size",
               "type": "Bytesize"
@@ -14375,7 +14375,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_raft_messages-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -14551,7 +14551,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-messages-S-builtin_local_messages-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -14757,7 +14757,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -14903,7 +14903,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-sessions-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -15079,7 +15079,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -15225,7 +15225,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-timers-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -15401,7 +15401,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -15547,7 +15547,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-shared_subs-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -15723,7 +15723,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -15869,7 +15869,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_states-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -16045,7 +16045,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -16191,7 +16191,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-mq_messages-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -16367,7 +16367,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-streams_messages-S-builtin_raft-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -16513,7 +16513,7 @@
                                   "fields": [
                                     {
                                       "default": "1000",
-                                      "doc": "内置持久存储后端所使用的乐观事务 leader 进程的最大消息队列长度。\n达到此上限时，leader 会开始自动中止新的待处理事务，并提示客户端稍后重试。",
+                                      "doc": "内置持久存储后端所使用的乐观事务 Leader 进程的最大消息队列长度。\n达到此上限时，Leader 会开始中止最早进入队列的待处理事务，并返回可恢复错误，客户端可稍后重试。",
                                       "hash": "V-durable_storage-S-durable_storage-streams_messages-S-builtin_local-transaction-S-optimistic_transaction-overload_protection-S-otx_olp-max_mql",
                                       "text": "max_mql",
                                       "type": "OneOf(Integer(1..+inf),String(\"infinity\"))"
@@ -17001,7 +17001,7 @@
       "hash": "V-banned",
       "refs": [
         {
-          "doc": "Settings for banned clients: a file of bans to load at startup, and the tarpit that holds a banned client at its CONNECT.",
+          "doc": "封禁客户端设置，包括启动时加载的封禁列表文件，以及收到被封禁客户端的 CONNECT 报文后延迟关闭连接的设置。",
           "fields": [
             {
               "doc": "引导文件是一个 CSV 文件，用于在初始化单节点或集群时批量加载被禁止的数据，换句话说，只有在数据库中没有数据时才执行导入操作。\n\n此文件的分隔符是 `,`。\n\n此文件的第一行必须是标题行。所有有效的标题如下所示：\n- as :: 必填\n- who :: 必填\n- by  :: 可选\n- reason :: 可选\n- at :: 可选\n- until :: 可选\n\n有关每个字段的详细信息，请参阅文档。\n\n此文件其余行中的每一行必须包含与标题行相同数量的列，\n如果列可以省略，则其值将为 `undefined`。",
@@ -17010,22 +17010,22 @@
               "type": "String"
             },
             {
-              "doc": "Hold a banned client at its CONNECT, instead of a reply with CONNACK \"Banned\".\nThe tarpit applies to the tcp, ssl, ws and wss listeners. It does not apply to QUIC listeners or to gateways.",
+              "doc": "收到被封禁客户端的 CONNECT 报文后，延迟关闭连接，期间不发送原因码为 \"Banned\" 的 CONNACK。\n此设置适用于 tcp、ssl、ws 和 wss 监听器，不适用于 QUIC 监听器或网关。",
               "hash": "V-banned-S-banned-tarpit",
               "refs": [
                 {
-                  "doc": "Hold a banned client at its CONNECT, instead of a reply with CONNACK \"Banned\".\nThe tarpit applies to the tcp, ssl, ws and wss listeners. It does not apply to QUIC listeners or to gateways.",
+                  "doc": "收到被封禁客户端的 CONNECT 报文后，延迟关闭连接，期间不发送原因码为 \"Banned\" 的 CONNACK。\n此设置适用于 tcp、ssl、ws 和 wss 监听器，不适用于 QUIC 监听器或网关。",
                   "fields": [
                     {
                       "default": "\"0s\"",
-                      "doc": "The time that EMQX holds a banned client before it closes the connection.\nDuring this time, EMQX sends no CONNACK and no DISCONNECT, and does not read from the connection.\nThe value `0s` disables the tarpit. The maximum is `5m`.\nA held client keeps its connection process and counts toward the listener connection limits until the connection closes.<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
+                      "doc": "EMQX 关闭被封禁客户端的连接前等待的时间。\n在此期间，EMQX 不发送 CONNACK 或 DISCONNECT，也不从连接读取数据。\n设为 `0s` 可禁用延迟关闭，最大值为 `5m`。\n等待期间，客户端仍占用连接进程，且该连接计入监听器连接数限制，直至连接关闭。<br/>表示时间持续的字符串，例如：<code>10s</code>、<code>2.5m</code>、<code>1h30m</code>、<code>1W2D</code> 或 <code>2345ms</code>，其中 <code>ms</code> 是最小单位。每个配置项都有其自己的最小精度。设置值中超过精度的部分将被忽略。\n\n例如，如果一个类型为 <code>Duration(s)</code> 的配置项被设置为 <code>1200ms</code>，则最终有效值将是 <code>1s</code> 而不是 <code>1.2s</code>。\n\nDuration 等同于 Duration(ms)。单位部分不区分大小写。",
                       "hash": "V-banned-S-banned-tarpit-S-banned_tarpit-delay",
                       "text": "delay",
                       "type": "Duration"
                     },
                     {
                       "default": "1000",
-                      "doc": "The maximum number of banned clients that EMQX holds at the same time on each node.\nWhen this number is reached, EMQX replies to the next banned client with CONNACK \"Banned\" at once.\nThe value `0` disables the tarpit.",
+                      "doc": "每个节点可同时延迟关闭的被封禁客户端连接数上限。\n达到上限后，EMQX 会立即向下一个被封禁的客户端发送原因码为 \"Banned\" 的 CONNACK。\n设为 `0` 可禁用延迟关闭。",
                       "hash": "V-banned-S-banned-tarpit-S-banned_tarpit-max",
                       "text": "max",
                       "type": "Integer(0..+inf)"
@@ -43321,7 +43321,7 @@
                               "type": "String"
                             },
                             {
-                              "doc": "消息将要被发布到的 Amazon Kinesis 流。",
+                              "doc": "用于接收消息的 Amazon Kinesis 数据流的名称或 ARN。\n如果指定名称，Kinesis 会在连接器凭证所属的 AWS 账号中查找该数据流。\n要向其他 AWS 账号中的数据流写入消息，请使用数据流的 ARN，例如 <code>arn:aws:kinesis:us-east-1:123456789012:stream/my_stream</code>。两个账号都必须授予访问权限：\n- 数据流所属账号通过数据流的资源策略向连接器凭证授予访问权限。\n- 连接器凭证所属账号通过基于身份的策略允许对该数据流 ARN 执行相同的操作。\n两项策略均须允许 <code>DescribeStreamSummary</code>、<code>PutRecord</code> 和 <code>PutRecords</code>。指定 ARN 时，动作的健康检查调用 <code>DescribeStreamSummary</code>。\n连接器的健康检查在凭证所属账号中调用 <code>ListStreams</code>。数据流的资源策略无法授予此权限，因此基于身份的策略还须允许 <code>kinesis:ListStreams</code>。",
                               "hash": "V-actions-S-actions-kinesis-S-kinesis_action-parameters-S-action_parameters-stream_name",
                               "text": "stream_name",
                               "type": "String"
@@ -50608,7 +50608,7 @@
             },
             {
               "default": "true",
-              "doc": "在 REST API 中报告带预览后缀的发布版本号。\n设置为 `false` 时，REST API 会从其报告的版本号中移除 `-preview.N` 后缀。\n例如，`6.1.5-preview.1` 将报告为 `6.1.5`。\n此设置对不带该后缀的发布版本号无效。",
+              "doc": "在 REST API 返回的版本号中显示 Cloud 后缀。\n设为 `false` 时，REST API 会移除版本号中的 `-cloud.N` 后缀。\n例如，`6.3.3-cloud.1` 将显示为 `6.3.3`。\n此设置对没有该后缀的版本号无影响。",
               "hash": "V-dashboard-S-dashboard-show_preview_version",
               "text": "show_preview_version",
               "type": "Boolean"

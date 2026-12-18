@@ -2247,7 +2247,7 @@
               "type": "OneOf(String(\"infinity\"),Duration)"
             },
             {
-              "default": "\"60s\"",
+              "default": "\"15s\"",
               "doc": "How often an active connection updates its socket byte counters, its send queue size and its session gauges (subscriptions, inflight messages, message queue) in the client statistics that the REST API and the Dashboard read.\nOn the same timer, the connection checks its send queue for congestion, raises or clears the congestion alarm, and applies changes of the limiter configuration.\nThe packet and message counters do not use this timer. They change when a packet arrives or leaves.\nAn idle connection stops the timer until its next packet.\nA shorter period keeps these statistics fresher. It costs one socket query per connection in each period.<br/>A string that represents a time duration, for example: <code>10s</code>, <code>2.5m</code>, <code>1h30m</code>, <code>1W2D</code>, or <code>2345ms</code>, which is the smallest unit. Each configuration item has its own minimum precision. The part of the setting value that exceeds the precision will be ignored.\n\nFor example, if a configuration item of type <code>Duration(s)</code> is set to <code>1200ms</code>, the final effective value will be <code>1s</code> instead of <code>1.2s</code>.\n\n`Duration` is equivalent to `Duration(ms)`. The unit part is case-insensitive.",
               "hash": "V-mqtt-S-mqtt-stats_emit_interval",
               "text": "stats_emit_interval",
@@ -2261,7 +2261,7 @@
               "type": "OneOf(Duration,String(\"infinity\"))"
             },
             {
-              "default": "610",
+              "default": "233",
               "doc": "Minimum heap size in words for each new MQTT connection process on TCP and TLS listeners.\nThe runtime rounds this value up to a supported heap size.\nChanges apply to new connections only.",
               "hash": "V-mqtt-S-mqtt-min_heap_size",
               "text": "min_heap_size",
