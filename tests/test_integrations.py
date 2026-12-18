@@ -401,10 +401,22 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                     'develop/connect-emqx/apache-nifi', 'develop/connect-emqx/aveva-pi-system',
                 }
                 develop = value['sidebar']['/develop/']
-                self.assertEqual({item.get('path') for item in develop} & added_client_paths,
-                                 added_client_paths)
-                value['sidebar']['/develop/'] = [
-                    item for item in develop if item.get('path') not in added_client_paths
+                tools_title = {'cn': '客户端工具与应用', 'ja': 'クライアントツールとアプリケーション'}[lang]
+                tools_index = next(i for i, item in enumerate(develop)
+                                   if item['title'] == tools_title)
+                tools = develop[tools_index]
+                self.assertTrue(tools['collapsed'])
+                self.assertEqual(develop[tools_index - 1].get('path'), 'develop/connect-emqx/introduction')
+                self.assertEqual([item['path'] for item in tools['children']], [
+                    'develop/connect-emqx/curl', 'develop/connect-emqx/node-red',
+                    'develop/connect-emqx/apache-airflow', 'develop/connect-emqx/apache-nifi',
+                    'develop/connect-emqx/aveva-pi-system',
+                ])
+                self.assertFalse({item.get('path') for item in develop} &
+                                 {item['path'] for item in tools['children']})
+                # Restore the two historical entries only for the snapshot comparison.
+                develop[tools_index:tools_index + 1] = [
+                    item for item in tools['children'] if item['path'] not in added_client_paths
                 ]
                 if lang == 'cn':
                     retired_network = [

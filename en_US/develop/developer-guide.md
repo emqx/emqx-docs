@@ -6,27 +6,25 @@ prev:
 
 # Developer Guides
 
-The Developer Guides help developers connect clients to EMQX, process MQTT data, integrate with external systems, and use advanced EMQX features. The main contents in this chapter include:
+The Developer Guides help you connect clients to EMQX, process MQTT messages, integrate with external systems, and use advanced features.
 
-- [Client SDK](./connect-emqx/introduction.md) provides SDK examples for connecting to EMQX with C, Java, Go, Python, and JavaScript MQTT clients.
+- [Client Connections](./clients/overview.md) helps you choose a connection type, test MQTT connections and message delivery, and configure TLS and mutual TLS.
 
-- [Use curl with EMQX](./connect-emqx/curl.md) shows how to publish and subscribe to MQTT topics from the command line.
+- [Client SDK](./connect-emqx/introduction.md) provides examples for connecting MQTT clients written in C, Java, Go, Python, and JavaScript.
 
-- [Use Node-RED with EMQX](./connect-emqx/node-red.md) shows how to connect Node-RED to EMQX and build MQTT message flows.
+- **Client Tools and Applications** covers connecting to EMQX and using its MQTT data with [curl](./connect-emqx/curl.md), [Node-RED](./connect-emqx/node-red.md), [Apache Airflow](./connect-emqx/apache-airflow.md), [Apache NiFi](./connect-emqx/apache-nifi.md), and [PI Connector for MQTT](./connect-emqx/aveva-pi-system.md).
+
+- **MQTT Messaging Basics** explains [MQTT fundamentals](./mqtt/basics.md) and how to [subscribe to multiple topics using wildcards](./mqtt/wildcard-subscriptions.md).
+
+- **Rules and Transformations** covers [how rules work](data-integration/rules.md), [filtering and republishing messages](data-integration/rule-get-started.md), [creating data flows visually](flow-designer/introduction.md) with Flow Designer (an EMQX Enterprise feature), and [validating and transforming data](data-integration/smart-data-hub.md). It also covers [rule management](data-integration/manage-rules.md), [delivery and failure handling](data-integration/delivery.md), and [Rule SQL](data-integration/rule-sql-syntax.md).
+
+- [Connectors](data-integration/data-bridges.md#choose-an-integration) help you connect EMQX to external systems such as databases, message queues, and cloud services using Sink and Source components.
 
 - [Tutorials](./tutorial/tutorial.md) provides practical guides for MQTT programming and common EMQX development scenarios.
 
-- [Rule Engine](data-integration/rules.md) introduces the built-in data processing engine that lets you extract, filter, enrich, and transform IoT data in real time, working in conjunction with Data Integration.
+- [Advanced Features](./advanced-features.md) introduces subscription filters, Message Queue, MQTT Streams, MQTT over WebSocket, MQTT over QUIC, Cluster Linking, file transfer over MQTT, multi-protocol gateways, and client attributes.
 
-- [Smart Data Hub](data-integration/smart-data-hub.md) provides an all-in-one solution for managing schemas, validating data, and transforming MQTT messages in real time.
-
-- [Data Integration](data-integration/data-bridges.md) explains how to connect EMQX with external data systems, including databases, message queues, and cloud services, using Sink and Source components.
-
-- [Flow Designer](flow-designer/introduction.md) (EMQX Enterprise feature) is a visual, no-code tool for building data processing pipelines by connecting rules, actions, and integrations in a graphical interface.
-
-- [Advanced Features](./advanced-features.md) introduces advanced capabilities such as Message Queue, MQTT over WebSocket, MQTT over QUIC, Cluster Linking, File Transfer over MQTT, Multi-Protocol Gateway, and client attributes.
-
-- [EMQX AI](./emqx-ai/overview.md) introduces AI-related capabilities, including MCP over MQTT, MCP Bridge, SDKs, and real-time audio and video AI services.
+- [EMQX AI](./emqx-ai/overview.md) introduces AI-related capabilities, including A2A over MQTT, MCP over MQTT, MCP Bridge, SDKs, and real-time audio and video AI services.
 
 - [Architecture](./architecture-introduction.md) covers EMQX clustering, durable storage, the inflight window and message queue, and message retransmission.
 

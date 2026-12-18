@@ -441,11 +441,16 @@
     lang: cn
     title_ja: MQTT Wechat ミニプログラムの例
     path: develop/connect-emqx/wechat-miniprogram
-- develop/connect-emqx/curl
-- develop/connect-emqx/node-red
-- develop/connect-emqx/apache-airflow
-- develop/connect-emqx/apache-nifi
-- develop/connect-emqx/aveva-pi-system
+- title_en: Client Tools and Applications
+  title_cn: 客户端工具与应用
+  title_ja: クライアントツールとアプリケーション
+  collapsed: true
+  children:
+  - develop/connect-emqx/curl
+  - develop/connect-emqx/node-red
+  - develop/connect-emqx/apache-airflow
+  - develop/connect-emqx/apache-nifi
+  - develop/connect-emqx/aveva-pi-system
 - title_en: MQTT Messaging Basics
   title_cn: MQTT 消息基础
   children:
