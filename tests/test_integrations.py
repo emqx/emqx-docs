@@ -175,6 +175,10 @@ class IntegrationTests(unittest.TestCase):
         for link in ('connector.md#配置出站-tls', 'connector.md#排查连接测试失败',
                      'rule-get-started.md#添加动作前测试-sql'):
             self.assertIn('](' + link + ')', text)
+        for locale in ('en_US', 'zh_CN', 'ja_JP'):
+            text = (REPO / locale / 'develop/data-integration/snowflake.md').read_text()
+            self.assertIn('](../../guides/configuration/secret-from-file.md)', text)
+            self.assertNotIn('../../../guides/configuration/secret-from-file.md', text)
 
     def test_unaccepted_runtime_evidence_is_not_promoted(self):
         for name in ('redshift', 'quasardb'):

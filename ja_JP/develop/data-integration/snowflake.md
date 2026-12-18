@@ -396,7 +396,7 @@ If you plan to use the streaming upload mode in your Snowflake Sink, you need to
    - **Pipe User**: Enter `snowpipeuser`, the Snowflake user with the appropriate permissions to manage the pipe.
    - **Private Key**: The RSA private key used by the pipe user to securely access the Snowflake pipe.
      - **Plain Text**: Paste the full PEM-formatted private key content directly as a string. Starting with EMQX 6.3.4, use this format when configuring the Sink in a namespace.
-     - **File Path**: For a Sink in global configuration, specify the path to the private key file with a `file://` prefix, for example, `file:///etc/emqx/certs/snowflake_rsa_key.private.pem`. The file path must be the same on all nodes in the cluster, and the EMQX application user must have read access. See [Load Secrets from a File](../../../guides/configuration/secret-from-file.md).
+     - **File Path**: For a Sink in global configuration, specify the path to the private key file with a `file://` prefix, for example, `file:///etc/emqx/certs/snowflake_rsa_key.private.pem`. The file path must be the same on all nodes in the cluster, and the EMQX application user must have read access. See [Load Secrets from a File](../../guides/configuration/secret-from-file.md).
    - **Private Key Password**: The password used to decrypt the private RSA key file, if the key is encrypted. Leave this field blank if the key was generated without encryption (i.e., with the `-nocrypt` option in OpenSSL).
 
    - **Aggregation Upload Format**: Currently, only `csv` is supported. Data will be staged to Snowflake in comma-separated CSV format.
