@@ -1,246 +1,190 @@
-# Ingest MQTT Data into PostgreSQL
+---
+description: "Store MQTT messages in PostgreSQL with an EMQX rule and Sink, then query the destination rows to verify delivery."
+---
 
-[PostgreSQL](https://www.postgresql.org/) is the world's most advanced open-source relational database, possessing robust data processing capabilities suitable for everything from simple applications to complex data tasks. EMQX supports integration with PostgreSQL, enabling efficient handling of real-time data streams from IoT devices. This integration supports large-scale data storage, precise querying, and complex data association analysis while ensuring data integrity. Leveraging EMQX's efficient message routing and PostgreSQL's flexible data model, it's easy to monitor device statuses, track events, and audit operations, providing businesses with deep data insights and robust business intelligence support.
+# Store MQTT Messages in PostgreSQL
 
-This page provides a comprehensive introduction to the data integration between EMQX and PostgreSQL with practical instructions on creating a rule and sink.
+Create a rule that writes JSON telemetry to a PostgreSQL table. Publish a message, then query the table to confirm its arrival.
 
-::: tip
-This page is also applicable to MatrixDB.
-:::
+**Tested environment:** EMQX Enterprise 6.3.1, PostgreSQL 17.9, and MQTTX CLI 1.13.0 on a macOS ARM64 host with Docker Engine 29.8.2. The Connector, Sink, and rule were created in Dashboard. Both test messages were queried from PostgreSQL with the expected fields and timestamps.
 
-## How It Works
+## Before You Begin
 
-PostgreSQL data integration is an out-of-the-box feature in EMQX designed to bridge the gap between MQTT-based IoT data and PostgreSQL's powerful data storage capabilities. With a built-in [rule engine](./rules.md) component, the integration simplifies the process of ingesting data from EMQX to PostgreSQL for storage and management, eliminating the need for complex coding.
+You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and access to EMQX Dashboard. This tutorial uses a disposable local network and sample credentials. For an existing deployment, use a database address reachable **from EMQX**, a database account with the required table privileges, and TLS as appropriate.
 
-The diagram below illustrates a typical architecture of data integration between EMQX and PostgreSQL:
+If `docs-di-lab` and `docs-di-emqx` are already running from another integration tutorial, reuse them and continue to **Prepare PostgreSQL** below.
 
-![EMQX Integration PostgreSQL](./assets/emqx-integration-postgesql.png)
+For a new lab, complete only [Before you begin in the HTTP tutorial](data-bridge-webhook.md#before-you-begin), then return here. That section starts the shared EMQX broker and handles an existing Quick Start container without removing its data. You do not need to start the HTTP receiver or create an HTTP integration.
 
-Ingesting MQTT data into PostgreSQL works as follows:
+Use [Dashboard](http://127.0.0.1:18083) for this integration lab. This separate node accepts MQTT clients without credentials; it does not inherit authentication or authorization settings from Quick Start. Keep it local and review the [security guide](../../guides/security-guide.md) before exposing a deployment to other computers.
 
-- **IoT devices connect to EMQX**: After IoT devices are successfully connected through the MQTT protocol, online events will be triggered. The events include information such as device ID, source IP address, and other attributes.
-- **Message publication and reception**: The devices publish telemetry and status data to specific topics. When EMQX receives these messages, it initiates the matching process within its rules engine.
-- **Rule Engine Processing Messages**: With the built-in rules engine, messages and events from specific sources can be processed based on topic matching. The rules engine matches the corresponding rules and processes messages and events, such as converting data formats, filtering out specific information, or enriching messages with contextual information.
-- **Write to PostgreSQL**: The rule triggers the writing of messages to PostgreSQL. With the help of SQL templates, users can extract data from the rule processing results to construct SQL and send it to PostgreSQL for execution, so that specific fields of the message can be written or updated into the corresponding tables and columns of the database.
+<a id="1-prepare-postgresql"></a>
 
-After the event and message data are written to PostgreSQL, you can connect to PostgreSQL to read the data for flexible application development, such as:
+## Prepare PostgreSQL
 
-- Connect to visualization tools, such as Grafana, to generate charts based on data and show data changes.
-- Connect to the device management system, view the device list and status, detect abnormal device behavior, and eliminate potential problems in a timely manner.
-
-## Features and Benefits
-
-PostgreSQL is a popular open-source relational database with a rich set of features. The data integration with PostgreSQL can bring the following features and advantages to your business:
-
-- **Flexible Event Handling**: Through the EMQX rules engine, PostgreSQL can handle device lifecycle events, greatly facilitating the development of various management and monitoring tasks required for implementing IoT applications. By analyzing event data, you can promptly detect device failures, abnormal behavior, or trend changes to take appropriate measures.
-- **Message Transformation**: Messages can undergo extensive processing and transformation through EMQX rules before being written to PostgreSQL, making storage and usage more convenient.
-- **Flexible Data Operations**: With SQL templates provided by PostgreSQL data bridging, it's easy to write or update data from specific fields to the corresponding tables and columns in the PostgreSQL database, enabling flexible data storage and management.
-- **Integration of Business Processes**: PostgreSQL data bridging allows you to integrate device data with PostgreSQL's rich ecosystem applications, facilitating integration with systems like ERP, CRM, or other custom business systems to achieve advanced business processes and automation.
-- **Combining IoT with GIS Technology**: PostgreSQL offers GIS data storage and querying capabilities, supporting geospatial indexing, geofencing and alerts, real-time location tracking, and geographical data processing, among others. Combined with EMQX's reliable message transmission capability, it can efficiently process and analyze geographical location information from mobile devices such as vehicles, enabling real-time monitoring, intelligent decision-making, and business optimization.
-- **Runtime Metrics**: Support for viewing runtime metrics of each sink, such as total message count, success/failure counts, current rates, and more.
-
-Through flexible event handling, extensive message transformation, flexible data operations, and real-time monitoring and analysis capabilities, you can build efficient, reliable, and scalable IoT applications, benefiting your business decisions and optimizations.
-
-## Before You Start
-
-This section describes the preparations you need to complete before you start to create the PostgreSQL Database sinks, including how to set up the PostgreSQL server and create data tables.
-
-### Prerequisites
-
-- Knowledge about EMQX data integration [rules](./rules.md)
-- Knowledge about [Data Integration](./data-bridges.md)
-
-### Install PostgreSQL
-
-Install PostgreSQL via Docker, and then run the docker image.
+Run on your computer. PostgreSQL is reachable by other containers on `docs-di-lab`; this command does not publish its port to the host.
 
 ```bash
-# To start the PostgreSQL docker image and set the password as public
-docker run --name PostgreSQL -p 5432:5432 -e POSTGRES_PASSWORD=public -d postgres
-
-# Access the container
-docker exec -it PostgreSQL bash
-
-# Locate the PostgreSQL server in the container and input the preset password
-psql -U postgres -W
-
-# Create and then select the database
-
-CREATE DATABASE emqx_data;
-
-\c emqx_data;
+docker run -d --name docs-di-postgres --network docs-di-lab --network-alias postgres -e POSTGRES_USER=emqx -e POSTGRES_PASSWORD=emqx-local-demo -e POSTGRES_DB=emqx_data postgres:17.9
+docker exec docs-di-postgres pg_isready -U emqx -d emqx_data
 ```
 
-### Create Data Tables
+Wait for **accepting connections**, then open the database shell:
 
-Use the following SQL statements to create data table `t_mqtt_msg` in PostgreSQL database for storing the client ID, topic, payload, and creating time of every message.
+```bash
+docker exec -it docs-di-postgres psql -U emqx -d emqx_data
+```
+
+In `psql`, create the table:
 
 ```sql
-CREATE TABLE t_mqtt_msg (
-  id SERIAL primary key,
-  msgid character varying(64),
-  sender character varying(64),
-  topic character varying(255),
-  qos integer,
-  retain integer,
-  payload text,
-  arrived timestamp without time zone
+CREATE TABLE mqtt_messages (
+  id BIGSERIAL PRIMARY KEY,
+  event_id TEXT NOT NULL,
+  client_id TEXT,
+  topic TEXT,
+  temperature DOUBLE PRECISION,
+  received_at TIMESTAMPTZ NOT NULL
 );
 ```
 
-Use the following SQL statements to create data table `emqx_client_events` in PostgreSQL database for storing the client ID, event type, and creating time of every event.
+Enter `\q` to leave `psql`. The application-level `event_id` makes the test message easy to find; this example does not implement deduplication.
 
-```sql
-CREATE TABLE emqx_client_events (
-  id SERIAL primary key,
-  clientid VARCHAR(255),
-  event VARCHAR(255),
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
+<a id="2-connect-emqx-to-postgresql"></a>
 
-## Create a Connector
+## Connect EMQX to PostgreSQL
 
-Before adding the PostgreSQL Sink, you need to create the PostgreSQL connector. It assumes that you run both EMQX and PostgreSQL on the local machine. If you have PostgreSQL and EMQX running remotely, adjust the settings accordingly.
+1. In Dashboard, open **Integration -> Connectors**. On an empty list, select the **PostgreSQL** card. If Connectors already exist, select **Create -> PostgreSQL -> Next**. Enter:
 
-1. Go to EMQX Dashboard, and click **Integration** -> **Connector**.
-2. Click **Create** in the top right corner of the page.
-3. In the **Create Connector** page, click to select **PostgreSQL**, and then click **Next**.
-4. Enter a name for the connector. The name should be a combination of upper/lower case letters and numbers, for example, `my_psql`.
-5. Enter the connection information:
+   | Setting | Value |
+   | --- | --- |
+   | Connector Name | `docs_postgres` |
+   | Server Host | `postgres:5432` |
+   | Database Name | `emqx_data` |
+   | Username | `emqx` |
+   | Password | `emqx-local-demo` |
+   | Enable TLS | Off for this isolated local lab |
 
-   - **Server Host**: Enter `127.0.0.1:5432`, or the actual hostname if the PostgreSQL server is running remotely.
-   - **Database Name**: Enter `emqx_data`.
-   - **Username**: Enter `postgres`.
-   - **Password**: Enter `public`.
-   - **Enable TLS**: If you want to establish an encrypted connection, click the toggle switch. For more information about TLS connections, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
-6. Advanced settings (optional):  For details, see [Features of Sink](./data-bridges.md#features-of-sink).
-7. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the PostgreSQL server.
-8. Click the **Create** button at the bottom to complete the creation of the connector. In the pop-up dialog, you can click **Back to Connector List** or click **Create Rule** to continue creating rules with Sinks to specify the data to be forwarded to PostgreSQL and record client events. For detailed steps, see [Create a Rule with PostgreSQL Sink for Message Storage](#create-a-rule-with-postgresql-sink-for-message-storage) and [Create a Rule with PostgreSQL Sink for Events Recording](#create-a-rule-with-postgresql-for-events-recording).
+2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_postgres` is connected before continuing.
 
-:::tip Note
+`127.0.0.1` inside the EMQX container refers to that container, not PostgreSQL; use the network alias `postgres` in this lab.
 
-EMQX v5.7.1 introduced a **Disable Prepared Statements** option. If you are using a PostgreSQL service that does not support prepared statements, such as PGBouncer in transaction mode or Supabase, enable this option in the Advanced Settings.
+<a id="3-route-messages-to-the-table"></a>
 
-:::
+## Route Messages to the Table
 
-## Create a Rule with PostgreSQL Sink for Message Storage
-
-This section demonstrates how to create a rule in the Dashboard for processing messages from the source MQTT topic `t/#`, and saving the processed data to the PostgreSQL table `t_mqtt_msg` via the configured Sink.
-
-1. Go to the Dashboard **Integration** -> **Rules** page.
-
-2. Click **Create** in the upper right corner of the page.
-
-3. Enter the rule ID `my_rule` and enter the rule in the SQL editor. Here we choose to store MQTT messages with `t/#` topic to PostgreSQL, make sure that the fields selected by the rule (in the SELECT section) contain all the variables used in the SQL template, here the rule SQL is as follows:
-
-   ```sql
-   SELECT
-   *
-   FROM
-   "t/#"
-   ```
-
-   ::: tip
-
-   If you are a beginner user, click **SQL Examples** and **Enable Test** to learn and test the SQL rule. 
-
-   :::
-
-4. Click the + **Add Action** button to define an action to be triggered by the rule. With this action, EMQX sends the data processed by the rule to PostgreSQL.
-
-5. Select PostgreSQL from the **Type of Action** drop-down, leave the **Action** drop-down at the default `Create Action` option, or you can select a previously created PostgreSQL action from the Action drop-down box. This example will create a brand new Sink and add it to the rule.
-
-6. Enter the name and description of the Sink in the form below.
-
-7. From the **Connector** dropdown box, select the `my_psql` created before. You can also create a new Connector by clicking the button next to the dropdown box. For the configuration parameters, see [Create a Connector](#create-a-connector).
-
-8. Configure the **SQL Template**. Use the SQL statements below to insert data.
-
-   Note: This is a [preprocessed SQL](./data-bridges.md#prepared-statement), so the fields should not be enclosed in quotation marks, and do not write a semicolon at the end of the statements.
-
-   ```sql
-   INSERT INTO t_mqtt_msg(msgid, sender, topic, qos, payload, arrived) VALUES(
-     ${id},
-     ${clientid},
-     ${topic},
-     ${qos},
-     ${payload},
-     TO_TIMESTAMP((${timestamp} :: bigint)/1000)
-   )
-   ```
-
-9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](./data-bridges.md#fallback-actions) for more details.
-
-10. **Advanced settings (optional)**: For details, see [Features of Sink](./data-bridges.md#features-of-sink).
-
-11. Before clicking **Create**, you can click **Test Connectivity** to test that the Sink can be connected to the PostgreSQL server.
-
-12. Click the **Create** button to complete the Sink configuration. A new Sink will be added to the **Action Outputs.**
-
-13. Back on the **Create Rule** page, verify the configured information. Click the **Create** button to generate the rule. 
-
-Now that you have successfully created the rule, you can click **Integration** -> **Rules** page to see the newly created rule and also see the newly created PostgreSQL Sink in the **Action (Sink)** tab.
-
-You can also click **Integration** -> **Flow Designer** to see the topology, through which you can visualize that the messages under topic `t/#` are being written to PostgreSQL after being parsed by the rule `my_rule`.
-
-## Create a Rule with PostgreSQL for Events Recording
-
-This section demonstrates how to create a rule for recording the clients' online/offline status and storing the events data to the PostgreSQL table `emqx_client_events` via a configured Sink.
-
-The steps are similar to those in [Create a Rule with PostgreSQL Sink for Message Storage](#create-a-rule-with-postresql-sink-for-message-storage) expect for the SQL template and SQL rules.
-
-The rule SQL statement for online/offline status recording is as follows.
+Open **Integration -> Rules -> Create**. Set **ID** to `docs_postgres_rule` and replace the SQL with:
 
 ```sql
 SELECT
-  *
-FROM
-  "$events/client_connected", "$events/client_disconnected"
+  payload.event_id AS event_id,
+  payload.temperature AS temperature,
+  clientid,
+  topic,
+  timestamp
+FROM "docs/postgresql"
 ```
 
-The SQL template for events recording is as follows.
-
-Note: This is a [preprocessed SQL](./data-bridges.md#prepared-statement), so the fields should not be enclosed in quotation marks, and do not write a semicolon at the end of the statements.
+Select **Add Action**. Set **Type of Action** to **PostgreSQL** and leave **Action** at **Create Action**. Set **Name** to `docs_postgres_sink` and select `docs_postgres` in **Connectors**. Set **SQL Template** to:
 
 ```sql
-INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
-  ${clientid},
-  ${event},
-  TO_TIMESTAMP((${timestamp} :: bigint)/1000)
-)
+INSERT INTO mqtt_messages(event_id, client_id, topic, temperature, received_at)
+VALUES (${event_id}, ${clientid}, ${topic}, ${temperature}, TO_TIMESTAMP((${timestamp}::double precision)/1000))
 ```
 
-## Test the Rules
+These placeholders are bound as prepared-statement parameters. Do not put quotes around them or add a trailing semicolon. Every placeholder must be selected by the rule.
 
-Use MQTTX to send a message to topic `t/1` to trigger an online/offline event.
+Select **Create** in the Action form. Confirm `docs_postgres_sink` appears in **Action Outputs**, then select **Save** on the main rule page.
+
+<a id="4-publish-and-verify"></a>
+
+## Publish and Verify
+
+1. Run on your computer:
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/postgresql -m '{"event_id":"pg-001","temperature":21.5}'
+   ```
+
+2. Query the target table:
+
+   ```bash
+   docker exec docs-di-postgres psql -U emqx -d emqx_data -c "SELECT event_id, client_id, topic, temperature FROM mqtt_messages WHERE event_id = 'pg-001';"
+   ```
+
+   The result must contain `pg-001`, `docs-integration-pub`, `docs/postgresql`, and `21.5`. Writes in this lab are asynchronous. If the row is not visible immediately, wait a few seconds and repeat the query. Allow for any batching delay you configure.
+
+3. Publish a second event and query both IDs to distinguish a new receipt from the first row:
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/postgresql -m '{"event_id":"pg-002","temperature":21.5}'
+   docker exec docs-di-postgres psql -U emqx -d emqx_data -c "SELECT event_id, client_id, topic, temperature FROM mqtt_messages WHERE event_id IN ('pg-001', 'pg-002') ORDER BY id;"
+   ```
+
+   Both event IDs must appear with the expected client ID, topic, and temperature. Connector status and rule metrics help diagnose delivery; the database rows confirm this task's result.
+
+## If the Row Is Missing
+
+| Symptom | Check |
+| --- | --- |
+| Connector is disconnected | Database readiness, `postgres:5432`, shared Docker network, database name, credentials, and TLS settings. |
+| Rule matched count does not increase | Exact topic `docs/postgresql`, rule enabled state, and the EMQX instance receiving the publication. |
+| Rule matches but Sink fails | Table/column names, account privileges, selected aliases, prepared-statement support, and Sink error details. |
+| Duplicate rows | Inspect retries and application retransmission. Use a stable business event ID and a deliberate uniqueness/upsert strategy if deduplication is required. |
+
+## Record Connection Events
+
+Use a separate rule and Sink to keep event fields distinct from message fields. In `emqx_data`, create:
+
+```sql
+CREATE TABLE emqx_client_events (
+  id BIGSERIAL PRIMARY KEY,
+  client_id TEXT,
+  event TEXT,
+  occurred_at TIMESTAMPTZ
+);
+```
+
+Rule SQL:
+
+```sql
+SELECT clientid, event, timestamp
+FROM "$events/client/connected", "$events/client/disconnected"
+```
+
+Sink SQL template, reusing the same Connector:
+
+```sql
+INSERT INTO emqx_client_events(client_id, event, occurred_at)
+VALUES (${clientid}, ${event}, TO_TIMESTAMP((${timestamp}::double precision)/1000))
+```
+
+Connect and disconnect a client with an identifiable client ID, then query that ID in `emqx_client_events`. Older event-topic aliases remain supported; use the current names above for new rules. See the [event field reference](rule-sql-events-and-fields.md).
+
+## Production Settings
+
+- Use a database account with only the permissions your SQL requires. Configure [TLS for external resources](../../guides/network/overview.md#tls-for-external-resource-access).
+- **Disable Prepared Statements** is available from EMQX 5.7.1. Enable it only when your database service or pooler requires that mode; confirm support for your service and pooler version. Do not assume every PgBouncer transaction-pooling deployment has the same capabilities.
+- The PostgreSQL integration also covers MatrixDB in the source documentation; verify its SQL and service compatibility for your deployment.
+- Configure [buffering, expiry, retries, and fallback actions](delivery.md) for the required failure behavior. MQTT acknowledgement does not prove a committed database row.
+
+## Clean Up
+
+Delete this tutorial's rules, then their Sinks, then Connector `docs_postgres` in Dashboard. Removing a Connector used elsewhere affects those integrations, so check its linked resources first.
+
+The following command removes this lab database and its data. Run it only for the container created above:
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello PostgreSQL" }'
+docker stop docs-di-postgres
+docker rm -v docs-di-postgres
 ```
 
-Check the running status of the two sinks. For the message storage Sink, there should be one new incoming and one new outgoing message. For the events recording Sink, there are two event records.
+Keep `docs-di-emqx` and `docs-di-lab` if continuing with [Kafka](data-bridge-kafka.md) or another integration. When all integration tutorials are finished, follow the [shared-lab cleanup at the end of the HTTP tutorial](data-bridge-webhook.md#clean-up) to remove the lab broker and network and restart a preserved Quick Start container. Skip the HTTP-specific cleanup commands if you did not create that integration.
 
-Check whether the data is written into the `t_mqtt_msg` data table.
+## Next Steps
 
-```bash
-emqx_data=# select * from t_mqtt_msg;
- id |              msgid               | sender | topic | qos | retain |            payload
-        |       arrived
-----+----------------------------------+--------+-------+-----+--------+-------------------------------+---------------------
-  1 | 0005F298A0F0AEE2F443000012DC0002 | emqx_c | t/1   |   0 |        | { "msg": "hello PostgreSQL" } | 2023-01-19 07:10:32
-(1 row)
-
-```
-
-Check whether the data is written into the `emqx_client_events` table.
-
-```bash
-emqx_data=# select * from emqx_client_events;
- id | clientid |        event        |     created_at
-----+----------+---------------------+---------------------
-  3 | emqx_c   | client.connected    | 2023-01-19 07:10:32
-  4 | emqx_c   | client.disconnected | 2023-01-19 07:10:32
-(2 rows)
-
-```
+- [Send messages to Kafka](data-bridge-kafka.md), then [receive Kafka messages in MQTT](data-bridge-kafka-receive.md), reusing the integration lab.
+- [Send messages to HTTP](data-bridge-webhook.md) if you started here and want to try an endpoint next.
+- [Transform or filter rule output](rule-get-started.md).
+- [Inspect delivery failures and metrics](delivery.md#metrics-and-health).
+- [Choose another integration](data-bridges.md).

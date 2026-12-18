@@ -1,142 +1,110 @@
-# スキーマ検証
+---
+description: "Create a validator that allows JSON messages only when temp is an integer of at least 101. Verify one valid message at a subscriber and one invalid message in the validator's failure metrics and logs."
+---
 
-EMQXには、指定したトピックからサブスクライブされるメッセージがあらかじめ定義されたデータ形式に準拠していることを保証するための組み込みスキーマ検証機能があります。スキーマ検証はJSON Schema、Protobuf、Avroなど複数のスキーマ形式および組み込みのSQLステートメント検証をサポートしています。本ページではスキーマ検証機能の概要と使用方法について説明します。
+# Reject Messages That Fail Validation
 
-## なぜデータを検証するのか
+Create a validator that allows JSON messages only when `temp` is an integer of at least 101. Verify one valid message at a subscriber and one invalid message in the validator's failure metrics and logs.
 
-クライアントが非標準のメッセージをブローカーにパブリッシュすると、サブスクライバーやデータシステムで例外が発生したり、セキュリティリスクを引き起こす可能性があります。EMQXはデータ形式を早期に検証することでこれらの非準拠メッセージを特定・ブロックし、システムの安定性と信頼性を確保します。スキーマ検証には以下のような利点があります。
+## Before You Begin
 
-- **データ整合性**：MQTTメッセージの構造と形式を検証し、データの一貫性と正確性を保証します。
-- **データ品質**：欠落や無効なフィールド、データ型、形式をチェックし、データの品質と一貫性を維持します。
-- **統一データモデル**：チームやプロジェクト全体で統一されたデータモデルを使用し、不整合やエラーを減らします。
-- **再利用と共有**：スキーマをチーム内で再利用・共有でき、協力効率を向上させ、繰り返し作業やミスを減らします。
-- **セキュリティ**：悪意あるまたは誤った形式のメッセージの処理を防ぎ、セキュリティ脆弱性のリスクを低減します。
-- **相互運用性**：標準化された形式に準拠したメッセージを保証し、異なるデバイスやシステム間の通信を円滑にします。
-- **デバッグ**：無効または誤った形式のメッセージを容易に特定し、デバッグできます。
+Use a test EMQX Enterprise deployment, Dashboard access to **Smart Data Hub**, and [MQTTX CLI](https://mqttx.app/cli). The commands connect to `127.0.0.1:1883`; adapt the broker address and security settings for your deployment.
 
-## ワークフロー
+The validator acts on original publications. Scope it to the sample topic `emqx/validation/temperature` so it does not interrupt existing traffic. Use [a rule with `schema_check`](schema-registry-example-json.md) if you only want to filter an action's input while leaving normal MQTT delivery intact.
 
-メッセージがパブリッシュされると、あらかじめ定義されたルールに基づいて検証が行われます。検証に成功すれば処理は継続され、失敗した場合はユーザー設定のアクションが実行されます（メッセージ破棄や切断など）。
+<a id="1-register-the-input-schema"></a>
 
-1. メッセージがパブリッシュされると、まずEMQXの[認可機構](../../guides/access-control/authz/authz.md)を通じてパブリッシュ権限がチェックされます。権限チェックを通過した後、ユーザー設定の検証リストからパブリッシュされたトピックに基づいて検証ルールがマッチングされます。1つのバリデーターは複数のトピックまたはトピックフィルターに設定可能です。
+## Register the Input Schema
 
-2. 検証ルールがマッチすると、メッセージはあらかじめ設定されたスキーマまたはSQLに対して検証されます。
-
-   - JSON Schema、Protobuf、Avroなど複数のスキーマタイプをサポート。
-   - EMQXルールエンジンの構文に準拠したSQLステートメントをサポート。
-   - 1つのポリシーに複数のスキーマやSQLを追加し、その関係性を指定可能：
-     - **すべて合格**：すべての検証が合格した場合のみ検証成功とみなす。
-     - **いずれか合格**：いずれかの検証が合格した時点で検証成功とみなす。
-
-3. 検証に成功すると、ルールエンジンのトリガーやサブスクライバーへの配送など次の処理に進みます。
-
-4. 検証に失敗した場合、以下のユーザー設定アクションが実行されます。
-
-   - **メッセージ破棄**：パブリッシュを終了しメッセージを破棄、QoS 1およびQoS 2メッセージにはPUBACKで特定の理由コード（131 - Implementation Specific Error）を返します。
-   - **切断してメッセージ破棄**：メッセージを破棄し、パブリッシュしたクライアントを切断します。
-   - **無視**：追加のアクションは行いません。
-
-   設定されたアクションにかかわらず、検証失敗時にログ出力が可能で、ログの出力レベルはユーザーが設定でき、デフォルトは`warning`です。検証失敗はルールエンジンイベント `$events/schema_validation/failed` をトリガーでき、ユーザーはこのイベントをキャッチして、誤ったメッセージを別トピックにパブリッシュしたりKafkaに送信して解析するなどのカスタム処理が可能です。
-
-## ユーザーガイド
-
-このセクションではスキーマ検証機能の設定方法とテスト方法を説明します。
-
-### ダッシュボードでのスキーマ検証設定
-
-ダッシュボードでスキーマバリデーターを作成・設定する手順を示します。
-
-1. ダッシュボードの左ナビゲーションから **Smart Data Hub** -> **Schema Validation** をクリックします。
-2. **Schema Validation** ページ右上の **Create** をクリックします。
-3. 「Create Schema Validation」ページで以下の設定を行います。
-   - **Name**：バリデーターの名前を入力します。
-   - **Message Source Topic**：検証対象とするメッセージのトピックを設定します。複数のトピックやトピックフィルターを設定可能です。
-   - **Note**（任意）：任意のメモを入力します。
-   - **Validation Method**：
-     - **Validation Strategy**：複数の検証方法の関係性を指定します。
-       - **All Pass**（デフォルト）：すべての検証方法が合格した場合のみ合格とみなします。
-       - **Any Pass**：いずれかの検証方法が合格した時点で検証を停止し合格とみなします。
-     - **Validation List**：**Type** ドロップダウンからスキーマを選択し、スキーマまたはSQLを追加します。スキーマの作成方法は[スキーマ作成](#create-validation-schema)を参照してください。
-   - **Validation Failure Operation**：
-     - **Action After Failure**：検証失敗時に実行するアクションを選択します。
-       - **Drop Message**：パブリッシュを終了しメッセージを破棄、QoS 1およびQoS 2メッセージにはPUBACKで特定の理由コードを返します。
-       - **Disconnect and Drop Message**：メッセージを破棄し、パブリッシュしたクライアントを切断します。
-       - **Ignore**：追加のアクションは行いません。
-   - **Output Logs**：検証失敗時にログを出力するか選択します。デフォルトは有効です。
-   - **Logs Level**：ログの出力レベルを設定します。デフォルトは`warning`です。
-
-4. **Create** をクリックして設定を完了します。
-
-これで有効な新しいバリデーターがSchema Validationページのリストに表示されます。必要に応じて無効化可能です。**Actions**列の**Settings**をクリックするとバリデーター設定の更新ができ、**More**からはバリデーターの削除や順序変更も可能です。
-
-### 設定ファイルでのスキーマ検証設定
-
-設定の詳細については[設定マニュアル](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)を参照してください。
-
-### スキーマの作成
-
-ここではJSON Schemaを例にスキーマ作成方法を示します。JSON Schemaは以下の要件を満たす必要があります。
-
-EMQX 6.0.4以降、スキーマレジストリはdraft-03、draft-04、draft-06に加え、JSON Schema draft 2019-09およびdraft 2020-12をサポートしています。`$schema`が省略された場合はdraft-06が使用されます。対応範囲や制限、完全な例については[スキーマレジストリの例 - JSON Schema](./schema-registry-example-json.md)を参照してください。
-
-- JSONオブジェクトに`temp`という名前のプロパティが含まれていること。
-- `temp`プロパティは整数型であること。
-- `temp`プロパティは101以上であること。
+Open **Smart Data Hub -> Schema Registry -> Internal -> Create**. Set the name to `temperature_schema`, type to **JSON Schema**, and schema to:
 
 ```json
 {
   "$schema": "http://json-schema.org/draft-06/schema#",
   "type": "object",
   "properties": {
-    "temp": {
-      "type": "integer",
-      "minimum": 101
-    }
+    "id": {"type": "string"},
+    "temp": {"type": "integer", "minimum": 101}
   },
-  "required": ["temp"]
+  "required": ["id", "temp"]
 }
 ```
 
-### スキーマ検証設定のテスト
+Click **Create**. For other supported drafts and their limitations, see [JSON Schema support](schema-registry-example-json.md#supported-json-schema-drafts).
 
-[スキーマの作成](#create-validation-schema)で作成した例のスキーマを使って、スキーマ検証設定のテストが可能です。
+<a id="2-apply-the-validator-to-the-sample-topic"></a>
 
-[mqttx](https://mqttx.app/cli)を使い、MQTTメッセージルールに準拠したペイロードでメッセージをパブリッシュします。
+## Apply the Validator to the Sample Topic
+
+Open **Smart Data Hub -> Schema Validation -> Create** and set:
+
+| Setting | Value |
+| --- | --- |
+| Name | `temperature_validator` |
+| Message Source Topic | `emqx/validation/temperature` |
+| Validation Strategy | **All Pass** |
+| Validation List | **JSON Schema**, then `temperature_schema` |
+| Action After Failure | **Drop Message** |
+| Output Logs | Enabled |
+| Logs Level | `warning` |
+
+You can add an optional **Note** to identify the validator in the Dashboard.
+
+Create the validator and confirm it is enabled. A validator can match several topics or topic filters. Within one validator, **All Pass** requires every check to pass; **Any Pass** stops and succeeds when a check passes. Checks may use JSON Schema, Avro, Protobuf, or rule-engine SQL.
+
+<a id="3-verify-accepted-and-rejected-data"></a>
+
+## Verify Accepted and Rejected Data
+
+Start the subscriber in terminal A and wait for the subscription confirmation:
 
 ```bash
-mqttx pub -t t/1 -m '{"temp": 102}'
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i validation-sub -t emqx/validation/temperature
 ```
 
-MQTTメッセージルールに準拠しないペイロードでメッセージをパブリッシュします。
+Publish valid data from terminal B:
 
 ```bash
-mqttx pub -t t/1 -m '{"temp": 100}'
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i validation-pub -t emqx/validation/temperature -m '{"id":"validation-001","temp":102}'
 ```
 
-ログ出力は以下のようになります。
+The subscriber should receive `validation-001` with `temp` equal to `102`. The validator's **Success** count should increase.
+
+Publish an invalid value:
 
 ```bash
-2024-05-16T06:24:10.733827+00:00 [warning] tag: SCHEMA_VALIDATION, clientid: mqttx_1db4547e, msg: validation_failed, peername: 127.0.0.1:40850, action: drop, validation: <<"check-json">>
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i validation-pub -t emqx/validation/temperature -m '{"id":"validation-002","temp":100}'
 ```
 
-### REST API
+The subscriber should not receive `validation-002`. Confirm that **Failed** increases and the log identifies `temperature_validator`, `validation_failed`, and action `drop`. Send another valid message with ID `validation-003` and confirm receipt to rule out a disconnected subscriber.
 
-REST APIを通じたスキーマ検証の詳細な使用方法は[EMQX Enterprise API](https://docs.emqx.com/en/enterprise/v@EE_MINOR_VERSION@/admin/api-docs.html)を参照してください。
+## Processing and Failure Behavior
 
-## 統計と指標
+Publish authorization runs first, then matching validators check the input. A successfully validated message continues to transformation, rule processing, and subscriber delivery.
 
-有効化すると、スキーマ検証はダッシュボード上で統計と指標を公開します。Schema Validationページでバリデーター名をクリックすると以下を確認できます。
+| Failure action | Effect |
+| --- | --- |
+| **Drop Message** | Stops and discards the publication. |
+| **Disconnect and Drop Message** | Discards the publication and disconnects the publisher. |
+| **Ignore** | Does not reject the publication because of this failure. |
 
-**統計**：
+For MQTT 5.0, a rejected QoS 1 publication can report reason code 131 (`Implementation Specific Error`) in PUBACK; QoS 2 uses PUBREC. QoS 0 has no publication acknowledgment. Check subscriber delivery and validation logs instead of treating a successful client send as validation success.
 
-- **Total**：システム起動以降のトリガー総数。
-- **Success**：成功したデータ検証数。
-- **Failed**：失敗したデータ検証数。
+Set the failure log level to `warning` for this example. In configuration files and API requests, specify the validation strategy explicitly. If you omit `log_failure.level`, the configuration schema defaults to `info`. Set it to `none` to disable failure logging. The `$events/schema_validation/failed` rule event can send failure information to another topic or external system. Avoid routing a failure message back into the same validation path unintentionally.
 
-**レート指標**：
+## Diagnose and Monitor
 
-- 現在の検証速度
-- 過去5分間の速度
-- 過去の最大速度
+| Observation | Check |
+| --- | --- |
+| Both test messages reach the subscriber | Check that the validator is enabled, topic matches, and failure action is **Drop Message**, not **Ignore**. |
+| Both messages fail | Confirm the selected schema and that `temp` is a JSON integer, not a quoted string. |
+| No validator counts change | Confirm the broker, topic, and enabled state before checking schema details. |
+| Failure appears only after adding another validator | Review validator order and every matching topic filter. |
 
-統計はリセット可能で、Prometheusにも追加されており、`/prometheus/schema_validation`パスからアクセス可能です。
+Click the validator name for **Total**, **Success**, **Failed**, current rate, five-minute rate, and historical maximum. Counters are resettable. Prometheus exposes these metrics at `/prometheus/schema_validation`.
+
+## Change or Remove the Validator
+
+Use **Settings** to edit it, its enable switch to suspend it, or **More** to reorder or delete it. For cleanup, stop the subscriber, disable/delete `temperature_validator`, then remove `temperature_schema` only after confirming nothing else uses it.
+
+For file-based configuration, use the [`schema_validation` configuration reference](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/). For the `/schema_validations` management operations, use the [REST API reference](https://docs.emqx.com/en/enterprise/v@EE_MINOR_VERSION@/admin/api-docs.html).

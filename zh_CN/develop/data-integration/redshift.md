@@ -1,179 +1,72 @@
-# 将 MQTT 数据写入到 Redshift
+---
+description: "通过 Amazon Redshift 连接器将 MQTT 消息写入数据库表，并查询记录验证写入。"
+---
 
-[Amazon Redshift](https://aws.amazon.com/cn/redshift/) 是一款全托管的、可扩展至 PB 级的数据仓库服务，专为高性能分析而设计。它基于 PostgreSQL 构建，并针对联机分析处理（OLAP）进行了优化，使您能够以极高的速度运行复杂查询并执行大规模数据分析。EMQX 可以直接与 Amazon Redshift 集成，实现物联网设备 MQTT 遥测数据的近实时采集与存储。
+# 将 MQTT 数据写入 Amazon Redshift
 
-本页面将全面介绍 EMQX 与 Redshift 的数据集成，并提供创建和验证数据集成的实用操作指南。
+使用 Amazon Redshift 连接器和 Sink 将 MQTT 消息写入 Redshift 表，并查询目标表确认投递结果。
 
-## 工作原理
+<!-- 验证范围：已核对 EMQX 配置和 SQL 用法。端到端验收仍需真实 Redshift 端点，并分别确认 MQTT 消息和客户端事件写入。 -->
 
-EMQX 中的 Redshift 数据集成是一项开箱即用的功能，可以将基于 MQTT 的物联网数据流直接写入 Amazon Redshift 的分布式、兼容 PostgreSQL 的数据仓库。借助 EMQX 内置的[规则引擎](./rules.md)，您无需编写复杂的自定义代码，就能将 IoT 数据流式导入 Redshift 进行大规模分析处理。
+## 前提条件
 
-下图展示了 EMQX 与 Redshift 数据集成的典型架构：
+- 已有可用的 EMQX Enterprise 部署，并有权在 Dashboard 中创建连接器、规则和动作（Sink）。
+- 确认每个 EMQX 节点均能访问目标端口，并满足目标系统的认证和 TLS 要求。`127.0.0.1` 指向当前网络命名空间。只有共享该网络命名空间时，才能通过它访问其他容器。
+- 准备 MQTTX CLI 等客户端，并获得向测试主题发布消息的权限。示例使用本地非加密监听器 `1883`，请按部署调整主机、端口、认证和 TLS 设置。
+- 使用专用测试目标，或确认可以向现有目标添加测试数据。用管理员账户创建数据库对象，再用应用账户建立连接。
 
-![Redshift 集成](./assets/redshift_architecture.png)
+<a id="1-prepare-the-destination"></a>
 
-将 MQTT 数据写入 Redshift 的流程如下：
+## 准备目标库
 
-1. **物联网设备连接到 EMQX**：设备通过 MQTT 协议成功连接后，会触发上线事件。事件中包含设备 ID、源 IP 地址及其他属性信息。
-2. **消息发布与接收**：设备将遥测数据和状态数据发布到特定主题。EMQX 接收到这些消息后，会在规则引擎中启动匹配流程。
-3. **规则引擎处理消息**：EMQX 的规则引擎根据主题或消息内容，将事件与消息匹配到预定义规则。处理过程可包括数据转换（如将 JSON 转换为 SQL 可用格式）、过滤以及在入库前进行上下文信息补充。
-4. **写入 Redshift**：匹配成功的规则会触发基于 SQL 的数据写入操作。通过 SQL 模板，EMQX 将处理后的数据字段映射到 Redshift 的表和列中。为实现高吞吐写入，数据管道可利用 Amazon S3 的 COPY 命令或 Redshift Streaming Ingestion 将数据高效加载到列式存储中。Redshift 的查询优化器和大规模并行处理（MPP）执行引擎确保数据可以立即用于分析查询。
+使用现有的 Redshift 预置集群或 Serverless 工作组，在 VPC 或安全组中允许来自 EMQX 的连接，并取得 SQL 端点。创建数据库 `emqx_data`，并准备有权访问测试表的数据库用户。在连接到 `emqx_data` 的 SQL 客户端中创建下表，用文本列存储 JSON 正文：
 
-事件与消息数据写入 Redshift 后，您可以：
+```sql
+CREATE TABLE t_mqtt_msg (
+  msgid VARCHAR(64),
+  topic VARCHAR(255),
+  qos INTEGER,
+  payload VARCHAR(65535),
+  arrived TIMESTAMPTZ
+);
+```
 
-- 将 Redshift 与 Amazon QuickSight、Grafana 或 Tableau 等工具连接，构建仪表盘以跟踪 IoT 指标与趋势；
-- 将 Redshift 数据与 AWS 的分析与 AI/ML 服务（如 Amazon SageMaker）集成，实现异常检测与设备行为预测；
-- 利用 Redshift 的并行查询执行能力，在海量 IoT 数据集上运行聚合、关联和时序分析，同时支持历史数据与准实时数据洞察。
+<a id="2-create-the-connector"></a>
 
-## 特性与优势
+## 创建连接器
 
-与 Redshift 的数据集成可以为您的业务带来以下特性与优势：
+使用 Redshift Serverless 时，即使没有发布消息，连接池发起的健康检查查询也可能产生计算费用。创建连接器前请检查工作组用量限制和 [Serverless 计费规则](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-billing.html)。清理不再使用的测试连接器前，请检查待处理的写入。
 
-- **灵活的事件处理**：借助 EMQX 规则引擎，Redshift 可以低延迟地存储和处理设备生命周期事件（连接、断开、状态变化）。结合 Redshift 的 MPP（大规模并行处理）查询引擎，事件数据能够被快速聚合和分析，用于检测故障、异常或长期使用趋势。
-- **消息转换**：通过 EMQX 规则，消息在写入 Redshift 之前可以进行广泛的处理和转换，使存储的数据从一开始就具备分析就绪性。这种预处理能够降低查询复杂性，并优化下游使用效率。
-- **基于 SQL 模板的灵活数据操作**：通过 EMQX 的 SQL 模板映射，可以将结构化的 IoT 数据插入到 Redshift 的表和列中。Redshift 支持兼容 PostgreSQL 的 SQL、支持 SUPER 等半结构化数据类型（如 JSON），并提供高级索引以优化查询性能。借助列式存储、数据压缩和区域映射（Zone Maps），查询能够加速执行，显著减少大数据集的扫描时间。
-- **业务流程集成**：Redshift 可与 AWS 生态系统无缝集成，使您能够将 IoT 数据连接至 BI 工具（如 Amazon QuickSight）、分析服务（如 AWS Glue 和 AWS Data Pipeline），或 AI/ML 服务（如 Amazon SageMaker）。
-- **高级地理空间能力**：Redshift 通过 GEOMETRY 和 GEOGRAPHY 类型支持地理空间数据类型和函数，从而实现地理围栏、基于位置的分析和路径优化。结合 EMQX 的实时数据接入，您可以实现资产追踪、车队监控，或在近实时场景下触发基于位置的事件。
-- **内置指标与监控**：EMQX 为每个 Redshift Sink 提供运行时指标，而 Redshift 可与 Amazon CloudWatch 集成，对集群性能、查询执行指标和存储使用情况进行监控，实现端到端的可观测性。
+1. 在 EMQX Dashboard 中进入**数据集成** -> **连接器** -> **创建**。
+2. 选择 **Amazon Redshift**，填入名称 `docs_redshift`。
+3. 填写连接参数。
 
-## 准备工作
+   | 字段 | 本示例的值 |
+   | --- | --- |
+   | **服务器地址** | AWS 提供的 Redshift 端点和 SQL 端口。 |
+   | **数据库名称** | `emqx_data` |
+   | **用户名和密码** | Redshift 数据库用户的凭据。 |
+   | **TLS** | 按端点要求配置，并验证端点证书。 |
 
-本节介绍在创建 Redshift 数据集成之前需要完成的准备工作，包括如何创建 Redshift 集群，以及创建数据库和数据表。
+4. 点击**测试连接**。如果测试失败，请参阅[排查连接测试失败](connector.md#排查连接测试失败)，修正后重新测试。
+5. 测试通过后点击**创建**。写入结果将在后续步骤中验证。
 
-### 前置准备
+<a id="3-create-the-rule-and-sink"></a>
 
-- 了解 EMQX 数据集成[规则](./rules.md)
-- 了解[数据集成](./data-bridges.md)
+## 创建规则和 Sink
 
-### 在 Amazon Redshift 中创建数据库和数据表
-
-在 EMQX 中设置 Redshift 连接器之前，需确保您的 Amazon Redshift 集群（或 Serverless 工作组）已经运行，并准备好用于存储 IoT 数据的模式（schema）。
-
-1. 部署 Redshift 集群或工作组。请参考 [Amazon Redshift 集群创建指南](https://docs.aws.amazon.com/zh_cn/redshift/latest/mgmt/create-cluster.html)启动您的环境。
-
-2. 配置数据库用户信息。在创建初始集群时，需要为主用户（通常为 `adminuser`）指定管理员凭证。您也可以选择使用 Redshift SQL 创建一个专用的 EMQX 数据库用户。该用户必须具备以下权限：
-
-   - 连接数据库
-   - 创建数据表
-   - 读写 EMQX 数据表
-
-   例如：
-
-   ```
-   CREATE USER emqx_user PASSWORD 'YourStrongPassword1';
-   ```
-
-   详细步骤请参见 [Redshift 入门指南](https://docs.aws.amazon.com/redshift/latest/gsg/t_adding_redshift_user_cmd.html)和[用户管理文档](https://docs.aws.amazon.com/redshift/latest/dg/r_Users.html)。
-
-   请妥善保存用户名（`emqx_user`）和密码，后续在 EMQX 中配置 Redshift 连接器时需要使用。
-
-3. 使用任意兼容 PostgreSQL 的客户端（如 `psql`、SQL Workbench/J 或 DBeaver）[连接到 Redshift 端点](https://docs.aws.amazon.com/redshift/latest/mgmt/cluster-syntax.html)。连接时需要提供主机名、端口、现有数据库名称（例如默认的 `dev`）、用户名和密码。
-
-4. 连接成功后，创建目标数据库 `emqx_data`，作为 EMQX 写入 IoT 数据的目标数据库：
-
-   ```
-   CREATE DATABASE emqx_data;
-   ```
-
-5. 连接到 `emqx_data` 数据库，并创建两个数据表用于存储 MQTT 消息和客户端事件数据。
-
-   - 使用以下 SQL 语句创建 `t_mqtt_msg` 表，用于存储客户端 ID、主题、载荷以及消息到达时间等信息：
-
-     ```sql
-     CREATE TABLE t_mqtt_msg (
-       id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
-       msgid   VARCHAR(64),
-       sender  VARCHAR(64),
-       topic   VARCHAR(255),
-       qos     INTEGER,
-       retain  INTEGER,
-       -- 如果 payload 是 JSON，建议使用 SUPER；否则使用较大的 VARCHAR
-       payload SUPER,
-       arrived TIMESTAMPTZ
-     );
-     ```
-
-   - 使用以下 SQL 语句创建 `emqx_client_events` 表，用于存储客户端上下线事件及其时间戳：
-
-     ```sql
-     CREATE TABLE emqx_client_events (
-       id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
-       clientid   VARCHAR(255),
-       event      VARCHAR(255),
-       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
-     );
-     ```
-
-## 创建 Redshift 连接器
-
-在添加 Redshift Sink 之前，需要先在 EMQX 中创建 Redshift 连接器。连接器定义了 EMQX 如何连接到 Amazon Redshift 集群或 Serverless 工作组。
-
-1. 在 EMQX Dashboard 中，进入**集成** -> **连接器**页面。
-
-2. 点击页面右上角的**创建**。
-
-3. 在**创建连接器**页面中，选择  **Redshift**，点击**下一步**。
-
-4. 输入连接器名称：必须以字母或数字开头，可以包含字母、数字、连字符（-）或下划线（_），例如：`my_redshift`。
-
-5. 输入连接信息：
-
-   - **服务器地址**：Redshift 端点的主机名（例如：`redshift-cluster-1.abc123xyz.us-east-1.redshift.amazonaws.com`）。您可以在 AWS Redshift 控制台的**集群**或**工作组**页面中找到。
-   - **数据库名字**：EMQX 将写入数据的 Redshift 目标数据库名称。本示例为 `emqx_data`。
-   - **用户名**：具有插入数据所需权限的数据库用户，本示例中为 `emqx_user`。
-   - **密码**：`emqx_user` 对应的密码。
-   - **启用 TLS**：如需建立加密连接，请开启此选项（推荐用于所有云服务连接）。更多信息请参见[启用 TLS 访问外部资源](../../guides/network/overview.md#启用-tls-加密访问外部资源)。
-   
-6. **高级设置**（可选）：可配置连接池大小、空闲超时、请求超时等其他连接属性。
-
-7. 点击**测试连接**，验证 EMQX 是否能够使用所提供的配置成功连接到 Redshift 集群。
-
-8. 点击**创建**保存连接器。
-
-9. 创建完成后，可以选择：
-
-   - 点击**返回连接器列表**查看所有连接器，或
-   - 点击**创建规则**立即创建使用该连接器将数据转发到 Redshift 的规则。
-
-   详细示例请参见：
-
-   - [创建 Redshift 消息存储规则](#创建-redshift-消息存储规则)
-   - [创建 Redshift 事件记录规则](#创建-redshift-事件记录规则)
-
-## 创建 Redshift 消息存储规则
-
-本节演示如何在 Dashboard 中创建一条规则，用于处理来自源 MQTT 主题 `t/#` 的消息，并通过配置的 Sink 将处理后的数据保存到 Redshift 表 `t_mqtt_msg` 中。
-
-1. 在 Dashboard 中，进入**集成** -> **规则**页面。
-
-2. 点击页面右上角的**创建**。
-
-3. 在 SQL 编辑器中输入规则 ID `my_rule` 和规则 SQL。此处选择将主题为 `t/#` 的 MQTT 消息存储到 Redshift，请确保规则 SQL（`SELECT` 部分）中选择的字段包含 SQL 模板中使用的所有变量。示例 SQL 如下：
+1. 进入**数据集成** -> **规则** -> **创建**，将规则 ID 设为 `docs_redshift_send`。
+2. 输入规则 SQL：
 
    ```sql
    SELECT
-    *
+   *
    FROM
-    "t/#"
+   "t/#"
    ```
 
-   ::: tip
-
-   如果是初学者，可以点击 **SQL 示例**和**启用调试**来学习和测试 SQL 规则。
-
-   :::
-
-4. 点击 **+ 添加动作**按钮，定义规则触发时要执行的动作。通过该动作，EMQX 会将规则处理后的数据发送到 Redshift。
-
-5. 从**动作类型**下拉列表中选择 Redshift，保持动作下拉框为默认的`创建动作`选项，或者从列表中选择一个之前已创建的 Redshift 动作。本示例将新建一个 Sink 并将其添加到规则中。
-
-6. 在表单中输入 Sink 的名称与描述。
-
-7. 在**连接器**下拉框中选择刚刚创建的 `my_redshift`  连接器。您也可以点击下拉框旁的按钮新建连接器。连接器配置方法参见[创建 Redshift 连接器](#创建-redshift-连接器)。
-
-8. 配置 SQL 模板，使用如下 SQL 完成数据插入。
-
-   注意，这是一个[预处理 SQL](./data-bridges.md#sql-预处理)，字段不应当包含引号，SQL 末尾不要带分号 `;`。
+3. 点击**添加动作**，选择 **Amazon Redshift** 并新建 Sink。命名为 `docs_redshift_sink`，选择前面创建的连接器。
+4. 将 **SQL 模板**设为下列 INSERT 语句。它将 JSON 正文作为文本写入 `VARCHAR` 列。预处理语句的占位符不要加引号，语句末尾不加分号。
 
    ```sql
    INSERT INTO t_mqtt_msg (
@@ -192,74 +85,86 @@ EMQX 中的 Redshift 数据集成是一项开箱即用的功能，可以将基�
    )
    ```
 
-9. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](./data-bridges.md#备选动作)。
+5. 创建 Sink 并保存规则。确认 Sink 出现在动作输出列表中。先验证基本写入，再调整备选动作或性能参数。
 
-10. **高级配置（可选）**：根据情况配置同步/异步模式，队列与批量等参数。详细内容请参考 [Sink 的特性](./data-bridges.md#sink-的特性)中的配置参数章节。
+<a id="4-publish-and-verify"></a>
 
-11. 在点击**创建**之前，可以先点击**测试连接**以验证 Sink 是否可以连接到 Redshift。
+## 发布并验证
 
-12. 点击**创建**完成 Sink 配置。此时会在**动作输出**中新增一个 Sink。
+在 MQTT 客户端所在的机器执行以下命令。将 `MQTT_HOST` 设为可访问的服务端地址，并按监听器要求添加认证和 TLS 选项。
 
-13. 在**创建规则**页面中检查配置信息后，点击**保存**生成规则。
-
-现在您已成功创建了规则，可以点击**集成** -> **规则**页面看到新建的规则，同时在**动作 (Sink)**  标签页看到新建的 Redshift Sink。
-
-您也可以点击**集成** -> **Flow 设计器**查看拓扑，直观地看到主题 `t/#` 下的消息在经过规则 `my_rule` 解析后被写入到 Redshift 中。
-
-## 创建 Redshift 事件记录规则
-
-本节展示如何创建用于记录客户端上/下线状态的规则，并通过配置的 Sink 将事件记录数据写入到 Redshift 的数据表 `emqx_client_events` 中。
-
-注意：除 SQL 模板与规则外，其他操作步骤与[创建 Redshift 消息存储规则](#创建-redshift-消息存储规则)章节完全相同。
-
-SQL 模板如下，请注意字段不应当包含引号，SQL 末尾不要带分号 `;`:
-
-```sql
-INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
-  ${clientid},
-  ${event},
-  TO_TIMESTAMP((${timestamp} :: bigint)/1000)
-)
+```bash
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-redshift-001 -t t/1 -m '{"sample_id":"docs-redshift-001","msg":"hello Amazon Redshift"}'
 ```
 
-规则 SQL 如下：
+在数据库客户端中查询：
+
+```sql
+SELECT topic, payload, arrived FROM t_mqtt_msg WHERE topic = 't/1' ORDER BY arrived DESC;
+```
+
+在存储的正文中查找 `docs-redshift-001`。
+
+重复测试时换用不同的标识或数值，避免把历史记录误认为本次写入。规则和 Sink 指标可辅助排查，是否写入成功以目标系统中的记录为准。
+
+## 未写入数据时如何排查
+
+| 现象 | 排查方法 |
+| --- | --- |
+| 连接器未连接 | 从 EMQX 节点测试可达性，检查端点、凭据、TLS 证书及依赖的客户端库或驱动。 |
+| 规则未匹配 | 确认消息已到达预期服务端、规则已启用，且其主题过滤器和命名空间匹配当前客户端。 |
+| 规则匹配但写入失败 | 查看 Sink 错误，对照规则 SQL 核对模板变量，并检查目标对象名称、字段类型和账户权限。 |
+| 写入报告成功但查不到结果 | 检查目标数据库和表、查询范围、读取权限与样本标记。如果查询依赖索引刷新，请等待刷新完成。 |
+
+## 清理
+
+停止测试发布者，停用不再需要的测试规则。移除 Sink 前，检查待处理请求和投递结果。仅当其他动作和 Source 都不依赖此连接器时，才移除连接器。只删除为本次测试创建且不再需要的目标数据或对象。移除规则后，已写入的数据仍会保留。
+
+## 配置选项与行为
+
+本例使用 `VARCHAR` 存储 MQTT 正文。如果使用 `SUPER`，请根据 Redshift 表结构配置对应的转换流程。仅修改列类型无法保证现有文本 INSERT 模板仍能正常使用。端口和 TLS 设置请以 Redshift 端点或 Serverless 工作组要求为准。
+
+如需写入 `SUPER` 类型的列，请将目标列定义为 `payload SUPER`，并将 INSERT 模板中的正文值改为 `JSON_PARSE(${payload})`。占位符无需引号，发布的正文须为有效 JSON。写入后查询目标表，确认存储的是结构化值。参阅 [Redshift JSON_PARSE](https://docs.aws.amazon.com/redshift/latest/dg/JSON_PARSE.html)。
+
+有关确认范围、重试、重复投递、缓冲和备选动作，请参见[投递和失败处理](delivery.md)。请根据实测吞吐量和延迟选择生产配置。
+
+### 记录客户端事件
+
+这一可选示例使用独立的规则和 Sink，复用原连接器。先在同一数据库创建事件表：
+
+```sql
+CREATE TABLE emqx_client_events (
+  id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  clientid  VARCHAR(255),
+  event     VARCHAR(255),
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+输入以下规则 SQL：
 
 ```sql
 SELECT
   *
 FROM
-  "$events/client_connected", "$events/client_disconnected"
+  "$events/client/connected", "$events/client/disconnected"
 ```
 
-## 测试规则
+Sink 使用以下 SQL 模板：
 
-使用 MQTTX 向 `t/1` 主题发布消息，此操作同时会触发上下线事件：
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello Redshift" }'
+```sql
+INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
+  ${clientid},
+  ${event},
+  timestamp 'epoch' + (${timestamp} :: bigint / 1000) * interval '1 second'
+)
 ```
 
-分别查看两个 Sink 的运行统计，消息存储 Sink 应显示 1 条新接收的消息和 1 条新写入的消息。事件记录 Sink 应显示 2 条新事件记录。
+保存事件规则后，连接再断开一个测试客户端。根据客户端 ID 查询事件表，并核对事件时间：
 
-查看数据是否已经写入表中，`t_mqtt_msg` 表：
-
-```bash
-emqx_data=# select * from t_mqtt_msg;
- id |              msgid               | sender | topic | qos | retain |            payload
-        |       arrived
-----+----------------------------------+--------+-------+-----+--------+-------------------------------+---------------------
-  1 | 0005F298A0F0AEE2F443000012DC0002 | emqx_c | t/1   |   0 |        | { "msg": "hello Redshift" } | 2023-01-19 07:10:32
-(1 row)
+```sql
+SELECT * FROM emqx_client_events WHERE clientid = 'docs-redshift-001';
 ```
 
-`emqx_client_events` 表：
-
-```bash
-emqx_data=# select * from emqx_client_events;
- id | clientid |        event        |     created_at
-----+----------+---------------------+---------------------
-  3 | emqx_c   | client.connected    | 2023-01-19 07:10:32
-  4 | emqx_c   | client.disconnected | 2023-01-19 07:10:32
-(2 rows)
-```
-
+预期看到本次产生的 `client.connected` 和 `client.disconnected`。复用旧客户端 ID 时，也可能查到历史事件。当前事件主题用斜杠分隔，旧的下划线别名仍保留用于兼容。

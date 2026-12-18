@@ -1020,6 +1020,8 @@ wss:default
   max_conns             : 5000000
 ```
 
+<a id="listener-address-information"></a>
+
 #### リスナーアドレス情報
 
 以下のフィールドは設定されたバインドとローカルノードで選択されたアドレスを区別します：
@@ -1160,7 +1162,17 @@ emqx ctl listeners monitor <Identifier> <Duration> --out <Path> [--top <N>]
 emqx ctl listeners monitor tcp:default 30s --out /tmp/listener-monitor.json --top 10
 ```
 
-監視完了時にEMQXはJSONレポートをファイルに書き込み、パスを表示します。レポートには`listener`、`node`、要求された`duration`が含まれます。
+コマンドはレポートの出力先を表示してすぐに戻ります。ノード上ではバックグラウンドで監視が続行され、指定した時間が経過すると、EMQX はその出力先に JSON レポートを書き込みます。
+
+監視を途中で停止し、それまでの集計結果を保存するには、次のコマンドを実行します。
+
+```bash
+emqx ctl listeners monitor tcp:default --abort
+```
+
+コマンドが成功すると、停止するまでの集計結果を保存したファイルのパスが表示されます。
+
+レポートには `listener`、`node`、指定した監視時間を示す `duration`、および `aborted` が含まれます。途中で停止した場合、`aborted` は `true` になります。指定した時間が経過した場合は `false` になります。
 
 各ソースIPが1グループを形成します。未知のIPは`ip`が`null`の単一グループにまとめられます。プロキシ経由の場合はプロキシのIPが使用されます。
 

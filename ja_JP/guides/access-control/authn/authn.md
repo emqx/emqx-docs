@@ -70,6 +70,8 @@ EMQXは認証機構およびバックエンドデータベースに基づき、�
 | GSSAPI         | Kerberos           | [Kerberosを用いたGSSAPI認証](./kerberos.md)                   |
 | ルールベース    |                    | [Client-infoを用いた認証](./cinfo.md)                         |
 
+<a id="authentication-chain"></a>
+
 ## 認証チェーン
 
 EMQXは認証チェーンの作成をサポートしており、複数の認証器を定義された順序で評価できます。認証チェーン内の各認証器は異なる種類である必要があります（例：1つはHTTP、1つはLDAP、1つは組み込みデータベース）。
@@ -150,6 +152,8 @@ is_jwt(password)
 
 EMQX 6.3.0以降、この前提条件はパスワードが構造的にJWTである場合のみ`true`を返します。JWTパスワードの場合はJWT認証器が呼び出され、そうでない場合はJWT認証器をスキップし次の認証器に進みます。
 
+<a id="configure-authentication-backend-failure-handling"></a>
+
 ### 認証バックエンド障害処理の設定 <Badge type="tip" text="6.3.3+" />
 
 `authentication_settings.ignore_backend_failures`設定は、認証バックエンド障害時のEMQXの動作を制御します。障害にはバックエンドエラー、異常なバックエンドレスポンス、前提条件評価エラー、JWT検証鍵の未取得、データベース未接続、リクエストタイムアウトなどが含まれます。この設定は両方の[セキュリティプロファイル](../security-profile.md)で適用されます。
@@ -175,6 +179,8 @@ EMQX 6.3.3以前は`GET /api/v5/authentication/settings`がデフォルトで`ig
 ローリングアップグレード時は[ローリングアップグレードの注意点](../security-profile.md#rolling-upgrade)に従ってください。
 
 :::
+
+<a id="external-resource-cache"></a>
 
 ## 外部リソースキャッシュ
 
@@ -234,6 +240,8 @@ EMQXダッシュボードから外部リソースキャッシュを有効化・�
 :::
 
 データベースクエリ、HTTPレスポンス、JWTクレームにある`is_superuser`フィールドでユーザーがスーパーユーザーかどうかを確認できます。
+
+<a id="override-client-ids-from-authentication-results"></a>
 
 ## 認証結果によるクライアントIDの上書き
 
@@ -343,6 +351,8 @@ EMQX 6.3.1以降、ゲートウェイプロトコルは認証結果によるク�
 
 抽出元フィールドが未検証の場合は、信頼できるJWT発行者またはHTTP認証サービスが検証済み身元に基づき属性を設定または検証してください。認証器が返す属性は認証後に同名の抽出属性を上書きします。
 
+<a id="password-hashing"></a>
+
 ## パスワードハッシュ化
 
 パスワードを平文で保存すると、データベースを覗いた誰もがパスワードを読めてしまいます。そのため、パスワードハッシュ化アルゴリズムを用いてハッシュ値として保存することが推奨されます。EMQXは様々なセキュリティ要件に対応する複数のパスワードハッシュ化アルゴリズムをサポートしています。
@@ -383,6 +393,8 @@ password_hash_algorithm {
 アルゴリズムによって性能差が大きいため、用途に応じて選択してください。参考までに、4コア8GBマシンで各アルゴリズムを100回実行した平均実行時間は以下の通りです。
 
 ![](./assets/hash-compare.png)
+
+<a id="authentication-placeholders"></a>
 
 ## 認証プレースホルダー
 
@@ -433,6 +445,8 @@ EMQXが現在サポートするプレースホルダーは以下の通りです�
 ::: tip
 `${peerhost}`および`${peerport}`プレースホルダーは非推奨です。後方互換のため残っています。新規テンプレートでは対応する箇所で`${peername}`を使用してください。
 :::
+
+<a id="configure-authentication"></a>
 
 ## 認証の設定
 

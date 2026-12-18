@@ -1,68 +1,36 @@
-# Ingest MQTT Data into Snowflake
+---
+description: "Map MQTT fields to a Snowflake table. Choose staged CSV uploads or the Snowpipe Streaming API before configuring credentials and resources."
+---
 
-[Snowflake](https://docs.snowflake.com/en/user-guide/intro-key-concepts) is a cloud-based data platform that provides a highly scalable and flexible solution for data warehousing, analytics, and secure data sharing. Known for its ability to handle structured and semi-structured data, Snowflake is designed to store vast amounts of data while providing fast query performance and seamless integration with various tools and services.
+# Store MQTT Messages in Snowflake
 
-This page provides a detailed introduction to the data integration between EMQX and Snowflake, and provides practical guidance on creating a rule and Sink.
+Map MQTT fields to a [Snowflake](https://docs.snowflake.com/en/user-guide/intro-key-concepts) table. Choose staged CSV uploads or the Snowpipe Streaming API before configuring credentials and resources.
 
-## How It Works
+## Before You Begin
 
-Snowflake data integration in EMQX is a ready-to-use feature that can be easily configured to support complex IoT business workflows. In a typical IoT application, EMQX acts as the IoT platform responsible for device connectivity and message transmission, while Snowflake serves as the data storage and processing platform, handling the ingestion, storage, and analysis of this message data.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Prepare a Snowflake account, an administrator to create dedicated ingestion resources, and an ingestion identity. Use a separate test destination and credentials with access to it.
+- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
+- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
-![snowflake-architecture](./assets/snowflake-architecture.png)
+## Prepare Snowflake
 
-EMQX utilizes the rule engine and Sink to forward device events and data to Snowflake. End users and applications can then access data in Snowflake tables. The specific workflow is as follows:
-
-1. **Device Connection to EMQX**: IoT devices trigger an online event upon successfully connecting via the MQTT protocol. The event includes device ID, source IP address, and other identifying properties.
-
-2. **Device Message Publishing and Receiving**: Devices publish telemetry and status data through specific topics. EMQX receives the messages and compares them within the rule engine.
-
-3. **Rules Engine Processing Messages**: The built-in rules engine processes messages and events from specific sources based on topic matching. It matches corresponding rules and processes messages and events, such as data format transformation, filtering specific information, or enriching messages with context information.
-
-4. **Writing to Snowflake**: The rule triggers an action that writes message data to Snowflake, either by batching messages into files and loading them via Stage and Pipe (aggregated mode), or by streaming them directly using the Snowpipe Streaming API (streaming mode).
-
-After events and message data are written to the Snowflake, they can be accessed for a variety of business and technical purposes, including:
-
-- **Data Archiving**: Safely store IoT data in Snowflake for long-term archival, ensuring compliance and historical data availability.
-- **Data Analytics**: Leverage Snowflake’s data warehousing and analytics capabilities to perform real-time or batch analysis, enabling predictive maintenance, operational insights, and device performance assessments.
-
-## Features and Advantages
-
-Using Snowflake data integration in EMQX can bring the following features and advantages to your business:
-
-- **Message Transformation**: Messages can undergo extensive processing and transformation in EMQX rules before being written to Snowflake, facilitating subsequent storage and use.
-- **Flexible Data Operations**: The Snowflake Sink offers flexibility in data handling by allowing users to select specific fields to write into Snowflake, enabling efficient and dynamic storage configurations tailored to business needs.
-- **Integrated Business Processes**: The Snowflake Sink allows device data to be combined with the rich ecosystem applications of Snowflake, enabling more business scenarios like data analysis and archiving.
-- **Low-Cost Long-Term Storage**: Snowflake’s scalable storage infrastructure is optimized for long-term data retention at a lower cost compared to traditional databases, making it an ideal solution for storing large volumes of IoT data.
-
-These features enable you to build efficient, reliable, and scalable IoT applications and benefit from business decisions and optimizations.
-
-## Before You Start
-
-This section introduces the preparations required before creating a Snowflake Sink in EMQX.
-
-### Prerequisites
-
-- Understanding of EMQX [rules](./rules.md) and [data integration](./data-bridges.md) concepts.
-- A working Snowflake account with admin privileges.
+Choose an upload mode first, then prepare the driver and Snowflake resources required for that mode.
 
 ### Choose Upload Mode
 
-::: tip
-
-Choose the mode first, as it determines how you configure both EMQX and your Snowflake environment.
-
-:::
+**Choose the mode first, as it determines how you configure both EMQX and your Snowflake environment.**
 
 EMQX supports two modes for sending data to Snowflake:
 
 | Mode       | Description                                                  | Requires ODBC |
 | ---------- | ------------------------------------------------------------ | ------------- |
 | Aggregated | EMQX buffers MQTT messages into local files, then uploads them to a Snowflake stage. A pipe, configured with a `COPY INTO` statement, automatically loads those staged files into a target table. For more details, see [Snowflake Snowpipe Documentation](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro). | Yes           |
-| Streaming  | Sends data in real time via the Snowpipe Streaming API, writing rows directly to Snowflake tables. | Yes           |
+| Streaming | Sends rows through the Snowpipe Streaming HTTPS API. | No |
 
-### Initialize Snowflake ODBC Driver
+### Initialize Snowflake ODBC Driver for Aggregated Mode
 
-To enable EMQX to communicate with Snowflake and efficiently transfer data, it is necessary to install and configure the Snowflake Open Database Connectivity (ODBC) driver. This driver enables EMQX to write data to a Snowflake stage. It acts as the communication bridge, ensuring that data is properly formatted, authenticated, and transferred.
+Complete this subsection only for aggregated uploads. Install the Snowflake ODBC driver on every EMQX node that performs uploads, and configure a DSN readable by the EMQX service user. Streaming mode skips this subsection.
 
 For more information, refer to the official [ODBC Driver](https://docs.snowflake.com/en/developer-guide/odbc/odbc) page and the [license agreement](https://sfc-repo.snowflakecomputing.com/odbc/Snowflake_ODBC_Driver_License_Agreement.pdf).
 
@@ -70,11 +38,9 @@ For more information, refer to the official [ODBC Driver](https://docs.snowflake
 
 EMQX provides an [installation script](https://github.com/emqx/emqx/blob/master/scripts/install-snowflake-driver.sh) designed specifically for the quick deployment of the Snowflake ODBC driver on Debian-based systems (such as Ubuntu), along with the required system configuration.
 
-::: tip Note
+**Note**
 
 This script is for testing only, not a recommendation on how to set up the ODBC driver in production environments. You can refer to the official [installation instructions for Linux](https://docs.snowflake.com/en/developer-guide/odbc/odbc-linux).
-
-:::
 
 **Run the Installation Script**
 
@@ -113,16 +79,6 @@ Run the following command to view the configurations in the  `/etc/odbcinst.ini`
 ```
 emqx@emqx-0:~$ cat /etc/odbcinst.ini
 
-[ODBC Driver 18 for SQL Server]
-Description=Microsoft ODBC Driver 18 for SQL Server
-Driver=/opt/microsoft/msodbcsql18/lib64/libmsodbcsql-18.5.so.1.1
-UsageCount=1
-
-[ODBC Driver 17 for SQL Server]
-Description=Microsoft ODBC Driver 17 for SQL Server
-Driver=/opt/microsoft/msodbcsql17/lib64/libmsodbcsql-17.10.so.6.1
-UsageCount=1
-
 [SnowflakeDSIIDriver]
 APILevel=1
 ConnectFunctions=YYY
@@ -133,7 +89,7 @@ SQLLevel=1
 UsageCount=1
 ```
 
-#### Initialize Snowflake ODBC Driver on macOS
+#### Initialize Snowflake ODBC Driver on MacOS
 
 To install and configure the Snowflake ODBC driver on macOS, follow these steps:
 
@@ -161,20 +117,19 @@ To install and configure the Snowflake ODBC driver on macOS, follow these steps:
    - Create or update the `~/.odbc.ini` file to configure the ODBC connection:
 
      ```
-     cat << EOF > ~/.odbc.ini
+     ; Merge these entries into the EMQX service user's .odbc.ini; preserve existing DSNs.
      [ODBC]
      Trace=no
      TraceFile=
-     
+
      [ODBC Drivers]
      Snowflake = Installed
-     
+
      [ODBC Data Sources]
      snowflake = Snowflake
-     
+
      [Snowflake]
      Driver = /opt/snowflake/snowflakeodbc/lib/universal/libSnowflake.dylib
-     EOF
      ```
 
 ### Create a User Account and Set Up Snowflake Resources
@@ -185,7 +140,7 @@ Regardless of upload mode, you must configure your Snowflake environment, such a
 | ---------------------- | ------------------------------------------------ | ------------------------------------------------------------ |
 | Data Source Name (DSN) | `snowflake` (aggregated only)                    | ODBC DSN configured in `/etc/odbc.ini`, used for aggregated uploads. |
 | Username               | `snowpipeuser`                                   | Snowflake user used to authenticate connections. Must have appropriate privileges for either mode. |
-| Password               | `Snowpipeuser99`                                 | Optional if using key-pair authentication.                   |
+| Password               | a separately managed credential, if used for ODBC                                 | Optional if using key-pair authentication.                   |
 | Database Name          | `testdatabase`                                   | Snowflake database where the target table is located.        |
 | Schema                 | `public`                                         | Schema within the database containing your table and pipe.   |
 | Stage (aggregated)     | `emqx`                                           | Snowflake stage used to hold files before ingestion.         |
@@ -193,45 +148,11 @@ Regardless of upload mode, you must configure your Snowflake environment, such a
 | Pipe (streaming)       | `emqxstreaming`                                  | Pipe created using `DATA_SOURCE(TYPE => 'STREAMING')` to ingest data via Snowpipe Streaming API. |
 | Private Key            | Full PEM content or `file://<path to snowflake_rsa_key.private.pem>` | RSA private key used to sign JWTs for API authentication. Starting with EMQX 6.3.4, use the full PEM content for a streaming connector or aggregated Sink in a namespace. |
 
-#### Generate RSA Key Pair (Optional for Aggregated Mode)
+#### Generate an RSA Key Pair for the Pipe API
 
-Snowflake supports multiple authentication methods. In EMQX, your choice of method depends on the upload mode and how you configure the connection:
+The aggregated connector can authenticate its **ODBC upload** with a password or key pair. Its Sink still needs the pipe user's RSA private key for Snowpipe API requests. Streaming uses the RSA key in the connector. Prepare a key pair for either end-to-end path.
 
-| Upload Mode       | Authentication Options                                       | Key Pair Required |
-| ----------------- | ------------------------------------------------------------ | ----------------- |
-| Streaming (HTTPS) | RSA key pair + JWT (only supported method)                   | Yes               |
-| Aggregated (ODBC) | Username/password (via DSN or EMQX)<br />RSA key pair + JWT (optional, configured in EMQX only) | Optional          |
-
-Key pair authentication is mandatory only for streaming mode, where EMQX signs JWTs to securely authenticate to Snowflake's Streaming API.
-
-For the aggregated mode, either username/password or RSA key pair can be used for authentication. You can provide credentials in one of the following ways:
-
-- Enter the username and password directly in the EMQX Connector configuration on the Dashboard.
-- Provide the path to a private RSA key (if using key-pair authentication).
-- Or, if neither is specified in EMQX, ensure that credentials are correctly configured in your system’s ODBC DSN, such as `/etc/odbc.ini` (Linux) or `~/.odbc.ini` (macOS).
-
-::: tip
-
-Use either Password or Private Key for authentication, not both.
-
-If neither is configured in EMQX, the Connector will fall back to using credentials from `/etc/odbc.ini`.
-:::
-
-**Example (`/etc/odbc.ini` with username/password)**
-
-```ini
-[snowflake]
-Driver=SnowflakeDSIIDriver
-Server=<account>.snowflakecomputing.com
-UID=snowpipeuser
-PWD=Snowpipeuser99
-Database=testdatabase
-Schema=public
-Warehouse=compute_wh
-Role=snowpipe
-```
-
-> This approach allows EMQX to refer to the `DSN` (`snowflake`) in its configuration without directly including credentials.
+Use a dedicated ingestion user and role. Keep keys readable only by the EMQX service user, at the same path on each node. For an encrypted key, set **Private Key Password**.
 
 **If You Use Key Pair Authentication**
 
@@ -254,7 +175,7 @@ For more information, refer to [Key-pair authentication and key-pair rotation](h
 
 #### Set Up Snowflake Resources Using SQL
 
-After generating the RSA key pair, you’ll set up the necessary Snowflake objects for either `aggregated` or `streaming` ingestion using SQL commands.
+Run the following SQL only in a dedicated test database. Existing objects are not replaced; check their schemas before continuing. After generating the RSA key pair, set up the necessary Snowflake objects for either `aggregated` or `streaming` ingestion using SQL commands.
 
 This includes:
 
@@ -272,7 +193,7 @@ This includes:
    CREATE DATABASE IF NOT EXISTS testdatabase;
 
    -- Create a table to receive MQTT data
-   CREATE OR REPLACE TABLE testdatabase.public.emqx (
+   CREATE TABLE IF NOT EXISTS testdatabase.public.emqx (
        clientid STRING,
        topic STRING,
        payload STRING,
@@ -317,8 +238,7 @@ This includes:
    ```sql
    -- Create the user account
    CREATE USER IF NOT EXISTS snowpipeuser
-       PASSWORD = 'Snowpipeuser99'
-       MUST_CHANGE_PASSWORD = FALSE;
+       TYPE = SERVICE;
 
    -- Bind the RSA public key to the user
    ALTER USER snowpipeuser SET RSA_PUBLIC_KEY = '
@@ -329,31 +249,27 @@ This includes:
    ';
    ```
 
-   ::: tip
-
-   You need to remove the `-----BEGIN PUBLIC KEY-----` and `-----END PUBLIC KEY-----` lines from the PEM file, and include the remaining content-preserving line breaks.
-
-   :::
+   **You need to remove the `-----BEGIN PUBLIC KEY-----` and `-----END PUBLIC KEY-----` lines from the PEM file, and include the remaining content-preserving line breaks.**
 
    This key is uploaded to the Snowflake user and stored inside Snowflake.
 
 3. Create and assign the required role to the user for managing the Snowflake resources:
 
    ```sql
-   CREATE OR REPLACE ROLE snowpipe;
-   
+   CREATE ROLE IF NOT EXISTS snowpipe;
+
    -- Grant usage and read/write permissions
    GRANT USAGE ON DATABASE testdatabase TO ROLE snowpipe;
    GRANT USAGE ON SCHEMA testdatabase.public TO ROLE snowpipe;
    GRANT INSERT, SELECT ON testdatabase.public.emqx TO ROLE snowpipe;
-   
+
    -- Aggregated mode requires access to stage and pipe
    GRANT READ, WRITE ON STAGE testdatabase.public.emqx TO ROLE snowpipe;
    GRANT OPERATE, MONITOR ON PIPE testdatabase.public.emqx TO ROLE snowpipe;
-   
+
    -- Streaming mode requires permissions on the streaming pipe
    GRANT OPERATE, MONITOR ON PIPE testdatabase.public.emqxstreaming TO ROLE snowpipe;
-   
+
    -- Link role to the user and set it as default
    GRANT ROLE snowpipe TO USER snowpipeuser;
    ALTER USER snowpipeuser SET DEFAULT_ROLE = snowpipe;
@@ -383,17 +299,13 @@ If you plan to use the aggregated upload mode in your Snowflake Sink, you need t
 
    - **Password**: The password for authenticating with Snowflake via ODBC using username/password authentication. This field is optional:
 
-     - You may enter the password here, e.g., `Snowpipeuser99`, as defined during the previous setup process;
+     - You may enter the password here, using your managed ODBC credential, as defined during the previous setup process;
 
      - Or configure it in `/etc/odbc.ini`;
 
      - If using key-pair authentication instead, leave this field blank.
 
-       ::: tip
-
-       Use either Password or Private Key for authentication, not both. If neither is configured here, ensure the appropriate credentials are set in `/etc/odbc.ini`.
-
-       :::
+       **Use either Password or Private Key for authentication, not both. If neither is configured here, ensure the appropriate credentials are set in `/etc/odbc.ini`.**
 
    - **Private Key Path**: The absolute file path to the private RSA key used for authenticating with Snowflake via ODBC. This path must be consistent across all nodes of the cluster. For example:
       `/etc/emqx/certs/snowflake_rsa_key.private.pem`.
@@ -405,15 +317,13 @@ If you plan to use the aggregated upload mode in your Snowflake Sink, you need t
      - **Proxy Host**: The hostname or IP address of the proxy server.
      - **Proxy Port**: The port number used by the proxy server.
 
-6. If you want to establish an encrypted connection, click the **Enable TLS** toggle switch. For more information about TLS connection, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access). TLS must be enabled for streaming mode, as communication is over HTTPS.
+6. Enable TLS for the Snowflake HTTPS endpoint. For more information about TLS connection, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access). TLS must be enabled for streaming mode, as communication is over HTTPS.
 
 7. Advanced settings (optional): See [Advanced Settings](#advanced-settings).
 
 8. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Snowflake.
 
 9. Click the **Create** button at the bottom to complete the connector creation.
-
-You have now completed the connector creation and can proceed to create a rule and Sink to specify how the data will be written into Snowflake.
 
 ## Create a Snowflake Streaming Connector
 
@@ -433,16 +343,12 @@ If you plan to use the streaming upload mode in your Snowflake Sink, you need to
    - **Proxy**: Configuration settings for connecting to Snowflake through an HTTP proxy server. HTTPS proxies are **not** supported. By default, no proxy is used. To enable proxy support, select the `Enable Proxy` and provide the following:
      - **Proxy Host**: The hostname or IP address of the proxy server.
      - **Proxy Port**: The port number used by the proxy server.
-6. If you want to establish an encrypted connection, click the **Enable TLS** toggle switch. For more information about TLS connection, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access). TLS must be enabled for streaming mode, as communication is over HTTPS.
+6. Enable TLS for the Snowflake HTTPS endpoint. For more information about TLS connection, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access). TLS must be enabled for streaming mode, as communication is over HTTPS.
 7. Advanced settings (optional): See [Advanced Settings](#advanced-settings).
 8. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Snowflake.
 9. Click the **Create** button at the bottom to complete the connector creation.
 
-You have now completed the connector creation and can proceed to create a rule and Sink to specify how the data will be written into Snowflake.
-
 ## Create a Rule with Snowflake Sink
-
-This section demonstrates how to create a rule in EMQX to process messages (e.g., from the source MQTT topic `t/#`) and write the processed results to Snowflake through a configured Sink.
 
 ### Create a Rule with Defined SQL
 
@@ -462,31 +368,16 @@ This section demonstrates how to create a rule in EMQX to process messages (e.g.
        "t/#"
    ```
 
-   ::: tip
+   Use [the Dashboard SQL test](rule-get-started.md#test-the-sql-before-adding-an-action) to check the rule with sample data.
 
-   If you are new to SQL, you can click **SQL Examples** and **Enable Debug** to learn and test the rule SQL results.
-
-   :::
-   ::: tip
-
-   For Snowflake integration, it is important that the selected fields exactly match the number of columns and their names of the table defined in Snowflake, so avoid adding extra fields or selecting from `*`.
-
-   :::
-
+   **For Snowflake integration, it is important that the selected fields exactly match the number of columns and their names of the table defined in Snowflake, so avoid adding extra fields or selecting from `*`.**
 
 4. Add action to the rule by configuring a Sink.
    - If you want to write the rule processing results to Snowflake using the aggregated upload mode, refer to [Add Snowflake Sink with Aggregated Upload Mode](#add-snowflake-sink-with-aggregated-upload-mode).
    - If you want to write the rule processing results to Snowflake using the streaming upload mode, refer to [Add Snowflake Sink with Streaming Upload Mode](#add-snowflake-sink-with-streaming-upload-mode).
 5. After the action is added, you will see the newly added Sink appear under the **Action Outputs** section. Click the **Save** button on the **Create Rule** page to complete the entire rule creation process.
 
-You have now successfully created the rule. You can see the newly created rule on the **Rules** page and the new Snowflake Sink on the **Actions (Sink)** tab.
-
-You can also click **Integration** -> **Flow Designer** to view the topology. The topology visually shows how messages under the topic `t/#` are written into the Snowflake after being parsed by the rule `my_rule`.
-
 ### Add Snowflake Sink with Aggregated Upload Mode
-
-This section demonstrates how to add a Sink to the rule to write the processed results to Snowflake using the aggregated upload mode. This mode consolidates the results of multiple rule triggers into a single file (e.g., a CSV file) and uploads it to Snowflake, thereby reducing the number of files and enhancing write efficiency.
-
 
 1. On the **Create Rule** page, click **Add Action** under the **Action Outputs** section to add an action to the rule.
 
@@ -516,7 +407,7 @@ This section demonstrates how to add a Sink to the rule to write the processed r
      - **Proxy Host**: The hostname or IP address of the proxy server.
      - **Proxy Port**: The port number used by the proxy server.
 
-6. **Fallback Actions (optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](./data-bridges.md#fallback-actions) for more details.
+6. **Fallback Actions (optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
 
 7. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
 
@@ -525,8 +416,6 @@ This section demonstrates how to add a Sink to the rule to write the processed r
 9. Click the **Create** button to complete the Sink creation. After successful creation, the page will return to the rule creation, and the new Sink will be added to the rule actions.
 
 ### Add Snowflake Sink with Streaming Upload Mode
-
-This section demonstrates how to add a Sink to the rule to write the processed results to Snowflake using the Streaming upload mode. This mode enables real-time ingestion using the Snowpipe Streaming API.
 
 1. On the **Create Rule** page, click **Add Action** under the **Action Outputs** section to add an action to the rule.
 2. Select `Snowflake Streaming` from the **Action Type** dropdown list, keep the **Action** dropdown as the default `Create Action` option, or choose a previously created Snowflake action from the action dropdown. Here, create a new Sink and add it to the rule.
@@ -539,54 +428,59 @@ This section demonstrates how to add a Sink to the rule to write the processed r
    - **HTTP Pipelining**: The maximum number of HTTP requests that can be sent without waiting for responses. Default: `100`.
    - **Connect Timeout**: The time limit for establishing a connection to Snowflake before the attempt is aborted. Default: `15` seconds.
    - **Connection Pool Size**: The maximum number of concurrent connections EMQX can maintain to Snowflake for this Sink. Default: `8`.
-   - **Max Inactive**: The maximum time without activity before the HTTP client attempts to reconnect. Starting from EMQX 6.0.4, EMQX reconnects a connection when requests are awaiting responses and no request has been sent through it for 60 seconds. A **Max Inactive** value longer than 60 seconds takes precedence. If responses may take longer than 60 seconds, set **Max Inactive** to at least the longest expected response time. Default: `10` seconds.
-6. **Fallback Actions (optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](./data-bridges.md#fallback-actions) for more details.
+   - **Max Inactive**: The maximum amount of time an idle connection can remain open before being closed. Default: `10` seconds.
+6. **Fallback Actions (optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
 7. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
 8. Before clicking **Create**, you can click **Test Connectivity** to test that the Sink can be connected to the Snowflake server.
 9. Click the **Create** button to complete the Sink creation. After successful creation, the page will return to the rule creation, and the new Sink will be added to the rule actions.
 
-## Test the Rule
+## Verify Delivery
 
-This section shows how to test the configured rule.
-
-### Publish a Test Message
-
-Use MQTTX to publish a message to the topic `t/1`:
+On the MQTT client machine, publish:
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "Hello Snowflake" }'
+mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"snowflake-001","temperature":25.6}'
 ```
 
-Repeat this step a few times to generate multiple test messages.
+For aggregated uploads, wait for **Time Interval** or **Max Records** to trigger the upload and for the pipe to load the file. Then query Snowflake:
 
-### Verify the Data in Snowflake
+```sql
+SELECT clientid, topic, payload, publish_received_at
+FROM testdatabase.public.emqx
+WHERE clientid = 'emqx-integration-test'
+ORDER BY publish_received_at DESC
+LIMIT 10;
+```
 
-After sending the test messages, you can verify that the data was successfully written to Snowflake by accessing your Snowflake instance and querying the target table.
-
-1. Open the Snowflake web interface and log in to the Snowflake Console with your credentials.
-
-2. In the Snowflake Console, execute the following SQL query to view the data written by the rule into the `emqx` table:
-
-   ```
-   SELECT * FROM testdatabase.public.emqx;
-   ```
-
-   This will display all the records uploaded to the `emqx` table, including the `clientid`, `topic`, `payload`, and `publish_received_at` fields.
-
-3. You should see the test messages you sent, such as the message content `{ "msg": "Hello Snowflake" }`, along with other metadata like the topic and timestamp.
+Confirm `snowflake-001` in the payload. A staged file is an intermediate checkpoint; it does not prove the pipe loaded the table. Inspect pipe load errors and column types if upload succeeds but the row is absent. `ON_ERROR = CONTINUE` can skip invalid rows, so check rejected-row details as well as successful rows.
 
 ## Advanced Settings
 
-This section delves into the advanced configuration options available for the Snowflake Sink. In the Dashboard, when configuring the Sink, you can expand **Advanced Settings** to adjust the following parameters based on your specific needs.
+Both Snowflake Sinks use the following Action `resource_opts` defaults. Use the Sink’s **Advanced Settings** to adjust them.
 
-| Field Name                       | Description                                                  | Default Value   |
-| -------------------------------- | ------------------------------------------------------------ | --------------- |
-| **Buffer Pool Size**             | Specifies the number of buffer worker processes, which are allocated to manage the data flow between EMQX and Snowflake. These workers temporarily store and process data before sending it to the target service, crucial for optimizing performance and ensuring smooth data transmission. | `16` seconds    |
-| **Request TTL**                  | The "Request TTL" (Time To Live) configuration setting specifies the maximum duration, in seconds, that a request is considered valid once it enters the buffer. This timer starts ticking from the moment the request is buffered. If the request stays in the buffer for a period exceeding this TTL setting or if it is sent but does not receive a timely response or acknowledgment from Snowflake, the request is deemed to have expired. | `45` seconds    |
-| **Health Check Interval**        | Specifies the time interval (in seconds) for the Sink to perform automatic health checks on its connection with Snowflake. | `15` seconds    |
-| **Health Check Interval Jitter** | A uniform random delay added on top of the base health check interval to reduce the chance that multiple nodes initiate health checks at the same time. When multiple Actions or Sources share the same Connector, enabling jitter ensures their health checks are initiated at slightly different times. | `0` millisecond |
-| **Health Check Timeout**         | Specify the timeout duration for the connector to perform automatic health checks on its connection with S3 Tables. | `60` seconds    |
-| **Max Buffer Queue Size**        | Specifies the maximum number of bytes that can be buffered by each buffer worker process in the Snowflake Sink. The buffer workers temporarily store data before sending it to Snowflake, acting as intermediaries to handle the data stream more efficiently. Adjust this value based on system performance and data transmission requirements. | `256` MB        |
-| **Query Mode**                   | Allows you to choose between `synchronous` or `asynchronous` request modes to optimize message transmission according to different requirements. In asynchronous mode, writing to Snowflake does not block the MQTT message publishing process. However, this may lead to clients receiving messages before they arrive at Snowflake. | `Asynchronous`  |
-| **Batch Size**                   | Specifies the maximum size of data batches transmitted from EMQX to Snowflake in a single transfer operation. By adjusting the size, you can fine-tune the efficiency and performance of data transfer between EMQX and Snowflake.<br />If the "Batch Size" is set to "1," data records are sent individually, without being grouped into batches. | `100`           |
-| **Inflight  Window**             | "In-flight queue requests" refer to requests that have been initiated but have not yet received a response or acknowledgment. This setting controls the maximum number of in-flight queue requests that can exist simultaneously during Sink communication with Snowflake. <br/>When **Request Mode** is set to `asynchronous`, the "Request In-flight Queue Window" parameter becomes particularly important. If strict sequential processing of messages from the same MQTT client is crucial, then this value should be set to `1`. | `100`           |
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `worker_pool_size` | `16` | Number of buffer workers. |
+| `request_ttl` | `45s` | Maximum lifetime of a buffered request. |
+| `health_check_interval` | `15s` | Interval between health checks. |
+| `health_check_interval_jitter` | `0ms` | Upper bound of the random delay added to the health check interval. |
+| `health_check_timeout` | `60s` | Health check deadline. |
+| `max_buffer_bytes` | `256MB` | Maximum buffered bytes per worker. |
+| `query_mode` | `async` | Use `sync` to wait for the action result or `async` to submit work asynchronously. |
+| `batch_size` | `100` | Maximum number of records in an action batch. Set to `1` to submit records individually. |
+| `batch_time` | `10ms` | Maximum time to wait for an action batch to fill. |
+| `inflight_window` | `100` | Maximum concurrent requests awaiting a response per buffer worker in asynchronous mode. |
+
+In aggregated mode, the file aggregation settings separately determine when EMQX finalizes a file for upload. The aggregated Connector also uses its own `resource_opts.health_check_timeout` for its ODBC health check. See [batching](delivery.md#batching) and [buffer and expiry settings](delivery.md#buffers-and-expiry).
+
+## If the Record Does Not Arrive
+
+Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at snowflake. A Connected status alone does not prove delivery.
+
+## Clean Up
+
+Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+
+## Delivery and Failure Behavior
+
+Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.

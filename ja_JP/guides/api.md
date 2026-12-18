@@ -24,6 +24,8 @@ EMQX 6.3.0以降、EMQXはSwagger UIを同梱しません。後方互換のた�
 EMQX 6.3.0以降、[feature gates](../get-started/deploy/feature-gates.md)により起動時にオプション機能を無効化できます。無効化された機能が提供するREST APIパスはアクセス可能なAPIエンドポイントとして読み込まれません。`dashboard`機能が有効な場合、`GET /api/v5/features`を呼び出して解決済みの機能セットを確認できます。
 :::
 
+<a id="access-api-specification-endpoints"></a>
+
 ## API仕様エンドポイントへのアクセス
 
 EMQX 6.3.0以降、上記のAPI仕様エンドポイントから仕様内容を取得するには認証が必要です。
@@ -73,6 +75,8 @@ EMQXは[HTTPレスポンスステータスコード](https://developer.mozilla.o
 | 404   | 見つかりません。ボディの`message`フィールドで理由を確認可能。 |
 | 409   | 競合。オブジェクトが既に存在するか、数の上限を超過。 |
 | 500   | サーバ内部エラー。ボディやログで原因を確認してください。 |
+
+<a id="authentication"></a>
 
 ## 認証
 
@@ -325,6 +329,8 @@ POST http://localhost:18083/api/v5/login
 
 本節ではAPIキーの作成・管理方法とロール、ネームスペース、スコープの設定について説明します。
 
+<a id="create-api-keys"></a>
+
 ### APIキーの作成
 
 #### ダッシュボード
@@ -451,6 +457,8 @@ EMQX 6.0.4以降、ネームスペース付きダッシュボード管理者は�
 グローバルダッシュボード管理者は引き続き全ネームスペースのAPIキーを管理可能です。
 
 ## APIキーの権限
+
+<a id="roles-and-permissions"></a>
 
 ### ロールと権限
 

@@ -13,7 +13,7 @@ If the session ends before the Will Delay Interval expires, the server publishes
 :::tip Prerequisites
 
 - Knowledge about MQTT [Will Message](./mqtt-concepts.md#will-message)
-- Basic publishing and subscribing operations using [MQTTX](./publish-and-subscribe.md)
+- Basic publishing and subscribing operations using [MQTTX](../../develop/clients/test-clients.md)
 
 :::
 
@@ -27,7 +27,7 @@ If the session ends before the Will Delay Interval expires, the server publishes
 
    ::: tip
 
-   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop).
+   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop).
 
    :::
 

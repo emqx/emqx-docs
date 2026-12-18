@@ -567,4 +567,4 @@ The path must be absolute, and the file must exist and be readable by the user t
 
 Once you obtain the SSL/TLS certificates, you can enable the client's SSL/TLS connections.
 
-- [Enable SSL/TLS Connections](./emqx-mqtt-tls.md)
+- [Enable SSL/TLS Connections](../../develop/tls/enable.md)

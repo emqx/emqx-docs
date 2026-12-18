@@ -1,87 +1,156 @@
-# Message Transformation
+---
+description: "Change an incoming message's payload, topic, QoS, retain flag, or user properties before rule processing and subscriber delivery. This example copies a JSON payload field into a new field and verifies the modified publication at a subscriber."
+---
 
-Message Transformation allows you to modify and format messages based on user-defined rules before they are processed further or delivered to subscribers. This feature is highly customizable, supporting multiple encodings and advanced transformations.
+# Transform Messages Before Routing
 
-## Workflow
+Change an incoming message's payload, topic, QoS, retain flag, or user properties before rule processing and subscriber delivery. This example copies a JSON payload field into a new field and verifies the modified publication at a subscriber.
 
-When a message is published, it undergoes the following workflow:
+Use [rule SQL](rule-get-started.md) when you only need to transform a rule action's output.
 
-1. **Schema Validation**: When a message is published and passes authorization, it is first checked against [Schema Validation](./schema-validation.md). If the message passes, it moves to the next step.
+## Before You Begin
 
-2. **Message Transformation Pipeline**:
+Use a test EMQX Enterprise deployment, a Dashboard account that can manage **Smart Data Hub**, and [MQTTX CLI](https://mqttx.app/cli). Commands use `127.0.0.1:1883`; adapt the connection and security settings to your deployment.
 
-   - **Transformation Matching**: The message is matched against a list of user-defined transformations based on its topic. Multiple transformations can be set for different topics or topic filters.
-   - **Transformation Execution**: The matched transformations are executed in the order they are configured. The pipeline supports various encoders and decoders, such as JSON, Protobuf, and Avro, and allows for [Variform expressions](../../guides/configuration/configuration.md#variform-expressions) to enrich or modify the message.
-   - **Post-Transformation Processing**: Once the message successfully passes through the transformation pipeline, it proceeds to the next steps, such as triggering the rule engine or dispatching the message to subscribers.
+Use the test topic `emqx/transform/temperature` and check that existing validators and transformations will not interfere with this example.
 
-3. **Failure Handling**: If a transformation fails, user-configured actions are executed:
+<a id="1-configure-a-json-transformation"></a>
 
-   - **Discard Message**: Terminate the publish and discard the message, returning a specific reason code (131 - Implementation Specific Error) for QoS 1 and QoS 2 messages via PUBACK.
-   - **Disconnect and Discard Message**: Discard the message and disconnect the publishing client.
-   - **Ignore**: No additional actions are taken.
+## Configure a JSON Transformation
 
-   A log entry can be generated whenever a transformation fails, regardless of the configured action. Users can configure the log's output level, which defaults to `warning`. Additionally, a transformation failure can trigger a rule engine event (`$events/message_transformation/failed`), enabling users to implement custom handling, such as republishing the erroneous message to another topic or sending it to Kafka for further analysis.
+This example adds a `temperature_c` field for downstream applications while keeping the device's original `temp` field. A payload containing `{"temp":23}` becomes `{"temp":23,"temperature_c":23}`.
 
-## User Guide
+Open **Smart Data Hub -> Message Transform -> Create** and set:
 
-This section demonstrates how to configure the message transformation feature and how to test your setup.
+| Field | Value | Description |
+| --- | --- | --- |
+| **Name** | `copy_temperature` | Identifies this transformation in the Dashboard list. |
+| **Message Source Topic** | `emqx/transform/temperature` | Applies this transformation to messages published on this topic. |
+| **Source Format** | **JSON** | Decodes the incoming JSON payload so its fields can be read and modified. |
+| **Target Format** | **JSON** | Encodes the modified payload as JSON. |
+| **Properties** | `payload.temperature_c` | Specifies the field to write. |
+| **Target Value** | `payload.temp` | Reads the value to write from the incoming `temp` field. |
+| **Action After Failure** | **Drop Message** | Discards the message if the transformation fails. |
+| **Output Logs** | Enabled | Records a log entry when the transformation fails. |
+| **Logs Level** | `warning` | Sets the severity of transformation failure logs. |
 
-### Configure Message Transformation in Dashboard
+A transformation can match multiple topics or topic filters. For this example, use only `emqx/transform/temperature`.
 
-This section demonstrates how to create and configure a message transformation in the Dashboard.
+<a id="2-preview-with-sample-data"></a>
 
-1. Go to Dashboard, and click **Smart Data Hub** -> **Message Transform** in the left navigation menu.
+## Preview with Sample Data
 
-2. Click **Create** at the top right of the **Message Transform** page.
+Click **Preview**. In the incoming-message context, set **Topic** to `emqx/transform/temperature`, **QoS** to `0`, and **Retain** to `false`. Enter this payload:
 
-3. On the Create Message Transform page, configure the following information:
-   - **Name**: Enter the name of the transformation.
+```json
+{"id":"transform-001","temp":23}
+```
 
-   - **Message Source Topic**: Set the topics whose messages need to be transformed. Multiple topics or topic filters can be set.
+If an expression uses publisher metadata, also set the username or client ID in the preview context.
 
-   - **Note** (optional): Enter any notes.
+Click **Execute Transformation**. Check that the output payload contains:
 
-   - **Message Format Transformation**:
-     - **Source Format**: Specifies the payload decoder to be applied to messages entering the transformation pipeline. The available options are:
+```json
+{"id":"transform-001","temp":23,"temperature_c":23}
+```
 
-       - `None` (no decoding)
-       - `JSON`
-       - `Avro`
-       - `Protobuf`
-       - `Custom (External HTTP)`
+![Message Transformation Preview showing the input JSON and the result with temperature_c set to 23](./assets/message-transform-preview.jpg)
 
-       These decoders convert the binary input payload into a structured map. If you select `Avro`, `Protobuf` or `Custom (External HTTP)`, make sure they have already been created in the [Schema Registry](./schema-registry.md).
+Create the transformation and confirm it is enabled. Preview checks the supplied context; verify a real publication next.
 
-       In a pipeline with multiple transformations, decoding is not required at each step. For example, if transformation `T1` has already decoded the payload, subsequent transformation `T2` can skip decoding, relying on the payload already being in the correct format.
+<a id="3-verify-delivery"></a>
 
-     - **Target Format**: Specifies the payload encoder to encode the final message payload at the end of the transformation pipeline as a binary value. The encoder options are the same as those for the **Source Format**.
+## Verify Delivery
 
-       Only the last transformation in the pipeline needs to ensure the payload is encoded as a binary value; intermediate transformations do not need to handle binary encoding.
+In terminal A, subscribe and wait for the subscription confirmation:
 
-   - **Message Properties Transformation**:
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i transform-sub -t emqx/transform/temperature
+```
 
-     - **Properties**: Specifies the destination where the transformed value, resulting from an expression, will be written. Valid destinations include `payload`, `topic`, `qos`, `retain` (to set the corresponding flag), and `user_property` (for the `User-Property` MQTT property). When using `user_property`, exactly one key must be specified under this field (e.g., `user_property.my_custom_prop`). The `payload` can either be used as-is, overwriting the entire message payload, or a specific nested key path can be designated, treating the payload like a nested JSON object (e.g., `payload.x.y`).
-     - **Target Value**: Defines the value to be written to the configured property. This value can either be copied from other fields such as `qos`, `retain`, `topic`, `payload`, and `payload.x.y`, or it can be generated using a [variform expression](../../guides/configuration/configuration.md#variform-expressions).
+In terminal B, publish the input:
 
-   - **Transformation Failure Operation**:
-     - **Action After Failure**: Select the actions to perform if a transformation fails:
-       - **Drop Message**: Terminate the publishing process and discard the message, returning a specific reason code for QoS 1 and QoS 2 messages via PUBACK.
-       - **Disconnect and Drop Message**: Discard the message and disconnect the client that published it.
-       - **Ignore**: Perform no additional action.
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i transform-pub -t emqx/transform/temperature -m '{"id":"transform-001","temp":23}'
+```
 
-   - **Output Logs**: Select whether to generate a log entry when a transformation fails; logging is enabled by default.
+Confirm that terminal A receives `transform-001` with `temp` and `temperature_c` both equal to `23`. JSON field order can differ.
 
-   - **Logs Level**: Set the log output level; the default level is `warning`.
+To exercise the JSON decoder's failure path, publish invalid JSON:
 
-4. Click **Create** to complete the settings.
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i transform-pub -t emqx/transform/temperature -m 'not-json-transform-002'
+```
 
-You can test your transformation before creating it by clicking **Preview**. This opens a new pane where you can enter the context for the incoming message, such as QoS, payload, whether the retain flag is set, and the publisher's username and client ID, among other fields. After providing the necessary details, click **Execute Transformation** to run the transformation with the specified context and view the resulting output.
+With **Drop Message**, the subscriber should not receive it. Confirm the transformation's **Failed** count and failure log increase. Then publish another valid message to confirm the subscriber remains connected:
 
-Once the transformation is created, it will appear in the list on the Message Transformation page as enabled by default. You can disable it if needed or update the transformation settings by clicking **Settings** in the **Actions** column. To delete the transformation or change its position, click **More**.
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i transform-pub -t emqx/transform/temperature -m '{"id":"transform-003","temp":23}'
+```
 
-### Configure Message Transformation in Configuration File
+Terminal A should receive `transform-003` with `temp` and `temperature_c` both equal to `23`.
 
-Suppose you receive a message encoded in Avro format, and you want to decode it into JSON. After decoding, you want to prepend a `tenant` attribute (retrieved from the client attributes of the publishing client) to the topic before processing the message in the Rule Engine. You can achieve this transformation with the following configuration:
+## How Multiple Transformations Work
+
+When several transformations match a message, EMQX runs them in their configured order.
+
+1. Check publish authorization and apply matching [Schema Validation](schema-validation.md).
+2. Apply matching transformations.
+3. Process the resulting message through rules and route it to subscribers.
+
+Two details matter when configuring a sequence of transformations.
+
+- **Topic matching happens once.** EMQX selects the transformations using the incoming topic. If a message arrives on `t` and a transformation changes its topic to `acme/t`, the remaining transformations selected for `t` still run. They process the updated message, including its new topic. Transformations that match only `acme/t` are not added to this sequence.
+- **Decoded data can pass between transformations.** A transformation can decode the payload into fields that later transformations read or modify. Once the payload has been decoded, set **Source Format** to **None** in subsequent transformations to reuse that data. Keep **Target Format** as **None** while passing decoded data to the next transformation. In the last transformation, choose an encoder such as **JSON** to produce the bytes sent to subscribers. If the payload is already bytes, no additional encoding is needed.
+
+## Supported Payload Formats
+
+Select **Source Format** to decode the incoming payload and **Target Format** to encode the result. The available formats have the following requirements.
+
+| Source/target format | Requirement |
+| --- | --- |
+| None | Leaves payload decoding/encoding to other stages. |
+| JSON | Uses JSON decoding/encoding. |
+| Avro | Requires a registered Avro schema. |
+| Protobuf | Requires a registered Protobuf schema and message type. |
+| Custom (External HTTP) | Requires a registered custom HTTP codec and a reachable service. |
+
+See [Schema Registry](schema-registry.md) to create codecs.
+
+## Property Operations
+
+Each operation writes a value to a message property. **Properties** selects the destination, and **Target Value** specifies the value or expression to write.
+
+| Destination | Behavior |
+| --- | --- |
+| `payload` | Replaces the complete payload. |
+| `payload.x.y` | Sets a nested field in a structured payload. |
+| `topic` | Changes the MQTT topic used by subsequent processing. |
+| `qos` | Sets the message QoS. |
+| `retain` | Sets the retain flag. |
+| `user_property.key` | Sets one MQTT User Property; specify exactly one key under `user_property`. |
+
+A target value may copy a field such as `payload.temp`, `topic`, `qos`, or `retain`, or evaluate a [Variform expression](../../guides/configuration/configuration.md#variform-expressions). Variform and rule SQL are separate expression contexts; use the syntax documented for the transformation field.
+
+## Failure Handling
+
+If decoding, a property operation, or encoding fails, **Action After Failure** determines whether EMQX continues processing or rejects the message.
+
+| Action After Failure | Effect |
+| --- | --- |
+| **Drop Message** | Stops and discards the publication. |
+| **Disconnect and Drop Message** | Discards the publication and disconnects the publisher. |
+| **Ignore** | Keeps the message as it was before the failed transformation and continues to the next matching transformation. Changes from earlier successful transformations are retained. |
+
+For MQTT 5.0, a rejected QoS 1 publication can report reason code 131 (`Implementation Specific Error`) in PUBACK; QoS 2 uses PUBREC. QoS 0 has no publication acknowledgment. Do not use a client's send result as the only success check.
+
+Failure logs are enabled by default at level `warning`. Use the `$events/message_transformation/failed` event for custom failure handling.
+
+## Configure a Transformation in a Configuration File
+
+This example converts an Avro payload to JSON and adds the publishing client's tenant to the topic. Before using it, register an Avro schema named `myschema` and configure the `tenant` client attribute for publishing clients.
+
+Add the following configuration to `etc/base.hocon` before starting EMQX. It applies to messages published on topic `t` and reads the tenant value from `client_attrs.tenant`.
 
 ```hocon
 message_transformation {
@@ -100,36 +169,18 @@ message_transformation {
 }
 ```
 
-This configuration specifies a transformation named `mytransformation` that:
+For a client with the attribute `tenant = acme`, EMQX changes the topic from `t` to `acme/t`. A subscriber to `acme/t` receives the message with its payload encoded as JSON.
 
-- **Decodes** the message payload from Avro format using a specified schema.
-- **Encodes** the payload into JSON format.
-- **Concatenates** the `tenant` attribute from client attributes with the original topic, thereby modifying the topic before further processing.
+For configuration file locations and precedence, see [Configuration Files](../../guides/configuration/configuration.md). To manage transformations through the `/api/v5/message_transformations` endpoints, open `/api-spec.html` on your EMQX Dashboard listener and inspect the message transformation operations. See [Access API Specification Endpoints](../../guides/api.md#access-api-specification-endpoints) for authentication and access instructions.
 
-For more configuration details, see [Configuration Manual](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/).
+## Diagnose and Monitor
 
-### REST API
+If the output is unchanged, check the enabled state, topic match, selected input/output formats, and operation destination. For failures, inspect the recorded expression or codec error. If several transformations match, inspect their order and the payload type each expects.
 
-For detailed information on how to use message transformation through the REST API, see [EMQX Enterprise API](https://docs.emqx.com/en/enterprise/v@EE_MINOR_VERSION@/admin/api-docs.html).
+Click the transformation name for **Total**, **Success**, **Failed**, current rate, five-minute rate, and historical maximum. Counters are resettable and exposed at `/prometheus/message_transformation`.
 
-### Create Decode / Encode Schemas
+## Manage and Clean Up
 
-For more information on how to create decoder and encoder schemas, see the [Schema Registry](./schema-registry.md) section.
+Use **Settings** to edit a transformation. Use its enable switch to suspend it, or **More** to change its position or delete it.
 
-## Statistics and Indicators
-
-When enabled, the message transformation exposes statistics and indicators on the Dashboard. You can click the name of the transformation on the Message Transformation page to see the following:
-
-**Statistics**:
-
-- **Total**: The total number of triggers since the system started.
-- **Success**: Number of successful data transformations.
-- **Failed**: Number of failed data transformations.
-
-**Rate Indicators**:
-
-- Current transformation speed
-- Speed in the last 5 minutes
-- Historical maximum speed
-
-Statistics can be reset and are also available via Prometheus at `/prometheus/message_transformation`.
+After testing, stop the MQTT subscriber. Open **Smart Data Hub → Message Transform** and find the example transformation named `copy_temperature`. Turn off its enable switch to keep the configuration for later use, or select **More → Delete** to remove it. Keep transformations you still need.

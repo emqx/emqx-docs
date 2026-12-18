@@ -1,142 +1,67 @@
-# Ingest MQTT Data into CockroachDB
+---
+description: "Write each MQTT message to emqx_data.t_mqtt_msg and verify the stored payload."
+---
 
-[CockroachDB](https://www.cockroachlabs.com/product/overview/) is a distributed, PostgreSQL-compatible database available as a fully managed cloud service (CockroachDB Cloud) or as a self-hosted deployment. It is designed for global applications requiring high resilience, horizontal scalability, and full SQL compatibility. EMQX integrates smoothly with CockroachDB to capture and store MQTT data from IoT devices in real time. Together, they enable fast, reliable ingestion across global deployments, ensure consistent data with Raft-based replication, and support low-latency reads for both operations and analytics.
+# Send MQTT Data to CockroachDB
 
-This page provides a comprehensive introduction to the data integration between EMQX and CockroachDB, with practical instructions on creating and validating the data integration.
+Write each MQTT message to `emqx_data.t_mqtt_msg` and verify the stored payload.
 
-## How It Works
+Create a Connector and rule, publish a sample message, then confirm it in the destination.
 
-CockroachDB data integration in EMQX is a built-in feature that ingests MQTT-based IoT data streams directly into CockroachDB’s distributed, PostgreSQL-compatible database. With EMQX's built-in [rule engine](./rules.md), you can ingest data directly into CockroachDB for globally consistent storage and real-time querying, without writing complex custom code.
+## Before You Begin
 
-CockroachDB’s shared-nothing, distributed architecture automatically replicates data across multiple nodes and regions, using Raft-based consensus to maintain strong consistency even during failures. This ensures that IoT data remains safe, synchronized, and available at all times.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
+- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
+- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
 
-The diagram below illustrates a typical architecture of data integration between EMQX and CockroachDB:
+<a id="1-prepare-the-destination"></a>
 
-![EMQX Integration CockroachDB](./assets/cockroachdb_architecture.png)
+## Prepare the Destination
 
-Ingesting MQTT data into CockroachDB works as follows:
+If you do not already have a cluster, follow the [CockroachDB Cloud documentation](https://www.cockroachlabs.com/docs/cockroachcloud) to provision one or the [installation guide](https://www.cockroachlabs.com/docs/stable/install-cockroachdb-linux.html) to run your own. For a Cloud cluster, use the SQL host and port in its connection string. For a self-hosted cluster, use the SQL listener address reachable from the EMQX nodes.
 
-1. **IoT devices connect to EMQX**: After IoT devices are successfully connected through the MQTT protocol, online events will be triggered. The events include information such as device ID, source IP address, and other attributes.
-2. **Message publication and reception**: The devices publish telemetry and status data to specific topics. When EMQX receives these messages, it initiates the matching process within its rules engine.
-3. **Rule Engine Processing Messages**: EMQX’s rules engine processes events and messages by matching them to defined rules based on topics or message content. Processing can include data transformation (e.g., JSON to SQL-ready format), filtering, and data enrichment with contextual information before database insertion.
-4. **Write to CockroachDB**: The matched rule triggers SQL execution against CockroachDB. Using SQL templates, users can map processed data fields to CockroachDB tables and columns. CockroachDB’s distributed SQL execution and vectorized query engine ensure high-throughput writes while enabling low-latency analytical queries. Data can also be geo-partitioned for optimal performance in multi-region deployments.
+Use a running CockroachDB deployment. Create the database `emqx_data` and a SQL user `emqx_user` with access to it. Use a database administrator to create the table below; the connector account needs permission to write the table. Connect a PostgreSQL-compatible SQL client to `emqx_data`.
 
-After the event and message data are written to CockroachDB, you can:
+```sql
+CREATE TABLE t_mqtt_msg (
+  id SERIAL primary key,
+  msgid character varying(64),
+  sender character varying(64),
+  topic character varying(255),
+  qos integer,
+  retain integer,
+  payload text,
+  arrived timestamp without time zone
+);
+```
 
-- Connect CockroachDB to tools like Grafana to generate dashboards and charts showing live IoT metrics.
-- Integrate with device management platforms or AI/ML models to track health, detect anomalies, and trigger alerts.
-- Use CockroachDB’s distributed query engine to perform aggregations, joins, and time-series analysis on live IoT data while continuing to process new telemetry in parallel.
+<a id="2-create-the-connector"></a>
 
-## Features and Benefits
+## Create the Connector
 
-The data integration with CockroachDB can bring the following features and advantages to your business:
+1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
+2. Select **CockroachDB** and name the Connector `docs_cockroachdb`.
+3. Configure the connection settings.
 
-- **Flexible Event Handling**: Using the EMQX rules engine, CockroachDB can store and process device lifecycle events (connect, disconnect, status changes) with low latency. When paired with CockroachDB’s distributed execution and automatic rebalancing, event data remains highly available and can be analyzed in real time to detect failures, anomalies, or trends.
-- **Message Transformation**: Messages can undergo extensive processing and transformation through EMQX rules before being written to CockroachDB, making stored data analytics-ready from the start. This preprocessing reduces query complexity and optimizes downstream usage.
-- **Flexible Data Operations with SQL Templates**: Through EMQX’s SQL template mapping, structured IoT data can be inserted or updated in CockroachDB tables and columns. With PostgreSQL compatibility, CockroachDB supports standard SQL, JSONB storage, and indexing. Queries benefit from its vectorized execution engine for faster analytics and follower reads for low-latency, region-local access.
-- **Integration of Business Processes**: CockroachDB’s PostgreSQL compatibility allows integration with ERP, CRM, GIS, and other business systems. Combined with EMQX, you can enable event-driven automation and cross-system orchestration without building complex ETL pipelines.
-- **Advanced Geospatial Capabilities**: Through PostgreSQL extensions like PostGIS, CockroachDB supports geospatial data storage, indexing, and querying. This enables geofencing, location-based alerts, route tracking, and real-time asset monitoring when paired with EMQX’s reliable IoT data ingestion.
-- **Built-in Metrics and Monitoring**: EMQX provides runtime metrics for each CockroachDB sink (message counts, success/failure rates, throughput), while CockroachDB offers built-in observability tools and integrates with Prometheus and Grafana for detailed performance and health monitoring.
+   | Field | Value for this task |
+   | --- | --- |
+   | Server Host | SQL host and port from your CockroachDB connection string |
+   | Database Name | `emqx_data` |
+   | Username / Password | `emqx_user` and its password |
+   | TLS | Match your cluster connection settings |
 
-## Before You Start
+   Start the connector name with a letter or number. It can contain letters, numbers, hyphens, and underscores. If you enable TLS, see [Configure Outbound TLS](connector.md#configure-outbound-tls). Use advanced settings to adjust connection pool size, idle timeout, and request timeout as needed.
 
-This section describes the preparations you need to complete before you start to create the CockroachDB integration, including how to deploy a CockroachDB deployment and create a database and data tables.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
-### Prerequisites
+<a id="3-create-the-rule-and-sink"></a>
 
-- Knowledge about EMQX data integration [rules](./rules.md)
-- Knowledge about [Data Integration](./data-bridges.md)
+## Create the Rule and Sink
 
-### Create Database and Tables in CockroachDB
-
-Before creating a CockroachDB connector in EMQX, ensure that a CockroachDB cluster is running and that the necessary database and tables are prepared to store IoT data.
-
-1. Create a CockroachDB cluster.
-
-   - For CockroachDB Cloud, follow the [CockroachDB Cloud documentation](https://www.cockroachlabs.com/docs/cockroachcloud) to provision a cluster.
-   - For self-hosted deployments, follow the [installation guide](https://www.cockroachlabs.com/docs/stable/install-cockroachdb-linux.html).
-
-2. Create a dedicated SQL user for EMQX by following the [CockroachDB user management guide](https://www.cockroachlabs.com/docs/cockroachcloud/managing-access#manage-sql-users-on-a-cluster). For this example, the SQL user is named `emqx_user`, which will later be used when configuring the CockroachDB connector. This user must have privileges to:
-
-   - Connect to the target database
-
-   - Create tables
-
-   - Read and write to the EMQX data tables
-     
-
-3. Create a database by following the instructions on [Create a Database](https://www.cockroachlabs.com/docs/cockroachcloud/managing-access#manage-sql-users-on-a-cluster). For this example, the database name is `emqx_data`.
-
-4. Connect to the `emqx_data` database and create two tables for storing MQTT messages and client event data. Follow the instructions on [Create a Table](https://www.cockroachlabs.com/docs/v25.3/schema-design-table#create-a-table).
-
-   - Use the following SQL statements to create the `t_mqtt_msg` table for storing MQTT messages with metadata such as client ID, topic, QoS, payload, and arrival time:
-
-     ```sql
-     CREATE TABLE t_mqtt_msg (
-       id SERIAL primary key,
-       msgid character varying(64),
-       sender character varying(64),
-       topic character varying(255),
-       qos integer,
-       retain integer,
-       payload text,
-       arrived timestamp without time zone
-     );
-     ```
-
-   - Use the following SQL statements to create the `emqx_client_events` table for storing client online/offline events with timestamps:
-
-     ```sql
-     CREATE TABLE emqx_client_events (
-       id SERIAL primary key,
-       clientid VARCHAR(255),
-       event VARCHAR(255),
-       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-     );
-     ```
-
-
-## Create a CockroachDB Connector
-
-Before adding a CockroachDB Sink, you must create a CockroachDB connector in EMQX. The connector defines how EMQX connects to your CockroachDB cluster, whether it is self-hosted or deployed in CockroachDB Cloud.
-
-1. In the EMQX Dashboard, go to **Integration** -> **Connector**.
-2. Click **Create** in the upper right corner of the page.
-3. In the **Create Connector** page, click to select **CockroachDB**, and then click **Next**.
-4. Enter a name for the connector. The name must start with a letter or number and can contain letters, numbers, hyphens, or underscores. For example: `my_cockroachdb`.
-5. Enter the connection information:
-
-   - **Server Host**: The hostname or IP address of your CockroachDB cluster.
-     - **CockroachDB Cloud**: Use the host value from the connection string provided in the CockroachDB Cloud Console (e.g., `free-tier.gcp-us-central1.cockroachlabs.cloud`).
-     - **Self-hosted**: Use the address where CockroachDB is running (e.g., `127.0.0.1` for local, or your server’s public/private IP).
-   - **Database Name**: The name of the target database where EMQX will store data. In this example: `emqx_data`.
-   - **Username**: The SQL username in cockroachDB used for authentication and identification. In this example, it is `emqx_user`.
-   - **Password**: The password for `emqx_user`.
-   - **Enable TLS**: If you want to establish an encrypted connection, click the toggle switch. For more information about TLS connection, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
-6. Advanced settings (optional): Configure additional connection properties such as connection pool size, idle timeout, and request timeout. For details, see [Features of Sink](./data-bridges.md#features-of-sink).
-7. Click **Test Connectivity** to verify that EMQX can successfully connect to the CockroachDB cluster using the provided settings.
-
-8. Click **Create** to save the connector.
-
-9. After creation, you can either:
-
-   - Click **Back to Connector List** to view all connectors, or
-   - Click **Create Rule** to immediately create a rule that uses this connector to forward data to CockroachDB.
-
-   For detailed examples, see:
-
-   - [Create a Rule with CockroachDB Sink for Message Storage](#create-a-rule-with-cockroachdb-sink-for-message-storage)
-   - [Create a Rule with CockroachDB Sink for Events Recording](#create-a-rule-with-cockroachdb-sink-for-events-recording)
-
-## Create a Rule with CockroachDB Sink for Message Storage
-
-This section demonstrates how to create a rule in the Dashboard for processing messages from the source MQTT topic `t/#`, and saving the processed data to the CockroachDB table `t_mqtt_msg` via the configured Sink.
-
-1. Go to the Dashboard **Integration** -> **Rules** page.
-
-2. Click **Create** in the upper right corner of the page.
-
-3. Enter the rule ID `my_rule` and enter the rule in the SQL editor. Here we choose to store MQTT messages with `t/#` topic to CockroachDB, make sure that the fields selected by the rule (in the SELECT section) contain all the variables used in the SQL template, here the rule SQL is as follows:
+1. Go to **Integration -> Rules -> Create** and use `docs_cockroachdb_send` as the rule ID.
+2. Enter this rule SQL:
 
    ```sql
    SELECT
@@ -145,23 +70,8 @@ This section demonstrates how to create a rule in the Dashboard for processing m
    "t/#"
    ```
 
-   ::: tip
-
-   If you are a beginner user, click **SQL Examples** and **Enable Test** to learn and test the SQL rule.
-
-   :::
-
-4. Click the + **Add Action** button to define an action to be triggered by the rule. With this action, EMQX sends the data processed by the rule to CockroachDB.
-
-5. Select CockroachDB from the **Type of Action** drop-down, leave the **Action** drop-down at the default `Create Action` option, or you can select a previously created CockroachDB action from the Action drop-down box. This example will create a brand new Sink and add it to the rule.
-
-6. Enter the name and description of the Sink in the form below.
-
-7. From the **Connector** dropdown box, select the `my_cockroachdb` created before. You can also create a new Connector by clicking the button next to the dropdown box. For the configuration parameters, see [Create a CockroachDB Connector](#create-a-cockroachdb-connector).
-
-8. Configure the **SQL Template**. Use the SQL statements below to insert data.
-
-   Note: This is a [preprocessed SQL](./data-bridges.md#prepared-statement), so the fields should not be enclosed in quotation marks, and do not write a semicolon at the end of the statements.
+3. Click **Add Action**, choose **CockroachDB**, and create a new Action (Sink). Name it `docs_cockroachdb_sink` and select the Connector created above.
+4. Set **SQL Template** to the INSERT below. Leave prepared-statement placeholders unquoted and omit a trailing semicolon.
 
    ```sql
    INSERT INTO t_mqtt_msg(msgid, sender, topic, qos, payload, arrived) VALUES(
@@ -174,38 +84,69 @@ This section demonstrates how to create a rule in the Dashboard for processing m
    )
    ```
 
-9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](./data-bridges.md#fallback-actions) for more details.
+5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
 
-10. **Advanced settings (optional)**: For details, see [Features of Sink](./data-bridges.md#features-of-sink).
+<a id="4-publish-and-verify"></a>
 
-11. Before clicking **Create**, you can click **Test Connectivity** to test that the Sink can be connected to the CockroachDB cluster.
+## Publish and Verify
 
-12. Click the **Create** button to complete the Sink configuration. A new Sink will be added to the **Action Outputs.**
+Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
 
-13. On the **Create Rule** page, verify the configured information. Click the **Save** button to generate the rule.
+```bash
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-cockroachdb-001 -t t/1 -m '{"sample_id":"docs-cockroachdb-001","msg":"hello CockroachDB"}'
+```
 
-Now that you have successfully created the rule, you can click **Integration** -> **Rules** page to see the newly created rule and also see the newly created CockroachDB Sink in the **Action (Sink)** tab.
+In the database client, run:
 
-You can also click **Integration** -> **Flow Designer** to see the topology, through which you can visualize that the messages under topic `t/#` are being written to CockroachDB after being parsed by the rule `my_rule`.
+```sql
+SELECT topic, payload, arrived FROM t_mqtt_msg WHERE topic = 't/1' ORDER BY arrived DESC;
+```
 
-## Create a Rule with CockroachDB Sink for Events Recording
+Find the row whose payload contains `docs-cockroachdb-001`. Compare the payload, not the generated message ID or timestamp.
 
-This section demonstrates how to create a rule for recording the clients' online/offline status and storing the events data to the CockroachDB table `emqx_client_events` via a configured Sink.
+Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
 
-The steps are similar to those in [Create a Rule with CockroachDB Sink for Message Storage](#create-a-rule-with-cockroachdb-sink-for-message-storage) except for the SQL template and SQL rules.
+## If the Data Is Missing
 
-The SQL rule statement for online/offline status recording is as follows.
+| Symptom | What to check |
+| --- | --- |
+| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
+| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
+| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
+| Write succeeds but query is empty | Confirm the database/table/bucket/index, query time range, read permissions, and sample marker. For indexed systems, allow the relevant index/refresh to catch up. |
+
+## Clean Up
+
+Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+
+## Options and Behavior
+
+For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+
+### Record Client Events
+
+This optional variant uses a separate rule and Sink. Create its event table in the same database, then reuse the Connector:
+
+```sql
+CREATE TABLE emqx_client_events (
+  id SERIAL primary key,
+  clientid VARCHAR(255),
+  event VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+Use this rule SQL:
 
 ```sql
 SELECT
   *
 FROM
-  "$events/client_connected", "$events/client_disconnected"
+  "$events/client/connected", "$events/client/disconnected"
 ```
 
-The SQL template for events recording is as follows.
-
-Note: This is a [preprocessed SQL](./data-bridges.md#prepared-statement), so the fields should not be enclosed in quotation marks, and do not write a semicolon at the end of the statements.
+Use this Sink SQL template:
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
@@ -215,36 +156,10 @@ INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
 )
 ```
 
-## Test the Rules
+Connect and disconnect a test MQTT client after saving the event rule. Query the event table and match that client ID and the new event timestamps:
 
-Use MQTTX to send a message to topic `t/1` to trigger an online/offline event.
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello CockroachDB" }'
+```sql
+SELECT * FROM emqx_client_events WHERE clientid = 'docs-cockroachdb-001';
 ```
 
-Check the running status of the two sinks. For the message storage Sink, there should be one new incoming and one new outgoing message. For the events recording Sink, there are two event records.
-
-Check whether the data is written into the `t_mqtt_msg` data table.
-
-```bash
-emqx_data=# select * from t_mqtt_msg;
- id |              msgid               | sender | topic | qos | retain |            payload
-        |       arrived
-----+----------------------------------+--------+-------+-----+--------+-------------------------------+---------------------
-  1 | 0005F298A0F0AEE2F443000012DC0002 | emqx_c | t/1   |   0 |        | { "msg": "hello CockroachDB" } | 2023-01-19 07:10:32
-(1 row)
-
-```
-
-Check whether the data is written into the `emqx_client_events` table.
-
-```bash
-emqx_data=# select * from emqx_client_events;
- id | clientid |        event        |     created_at
-----+----------+---------------------+---------------------
-  3 | emqx_c   | client.connected    | 2023-01-19 07:10:32
-  4 | emqx_c   | client.disconnected | 2023-01-19 07:10:32
-(2 rows)
-
-```
+You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; the older underscore aliases remain supported for compatibility.

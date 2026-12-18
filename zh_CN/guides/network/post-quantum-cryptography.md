@@ -96,7 +96,7 @@ ssl_ecdh_curve X25519MLKEM768;
 
 向 CA 申请 ML-DSA-65 服务器证书，并确保整条 CA 证书链都使用 ML-DSA 密钥和签名。在支持 ML-DSA-65 的 EMQX 节点上，将该监听器的 `ssl_options.certfile` 指向 PEM 格式的证书链，`ssl_options.keyfile` 指向匹配的私钥，并在客户端配置受信任的根 CA 证书。有关 ML-DSA 在 X.509 证书中的用法，请参阅 [RFC 9881](https://www.rfc-editor.org/rfc/rfc9881.html)。
 
-如需为 EMQX 监听器启用双向 TLS，请为每台设备签发 ML-DSA-65 证书，并通过 MQTT.js 的 `cert` 和 `key` 选项提供设备证书和私钥。在监听器上，将 `ssl_options.cacertfile` 指向验证客户端证书所用的 CA 证书包，并启用强制客户端证书验证。参阅[启用双向认证](./emqx-mqtt-tls.md#启用双向认证)。
+如需为 EMQX 监听器启用双向 TLS，请为每台设备签发 ML-DSA-65 证书，并通过 MQTT.js 的 `cert` 和 `key` 选项提供设备证书和私钥。在监听器上，将 `ssl_options.cacertfile` 指向验证客户端证书所用的 CA 证书包，并启用强制客户端证书验证。参阅[启用双向认证](../../develop/tls/enable.md#启用双向-tls-认证)。
 
 ## 验证 TLS 握手
 

@@ -96,7 +96,7 @@ Every client connecting to a listener that presents only an ML-DSA-65 server cer
 
 Obtain an ML-DSA-65 server certificate and a CA chain that uses ML-DSA keys and signatures throughout. On an EMQX node that supports ML-DSA-65, set the listener's `ssl_options.certfile` to the PEM certificate chain and `ssl_options.keyfile` to the matching private key. Configure clients to trust the root CA certificate. See [FIPS 204, the ML-DSA standard](https://csrc.nist.gov/pubs/fips/204/final).
 
-To configure mutual TLS on your EMQX listener, issue an ML-DSA-65 certificate to each device. Set the MQTT.js `cert` and `key` options to the device certificate and private key. On the listener, set `ssl_options.cacertfile` to the CA bundle for client certificates and enable mandatory client verification. See [Enable SSL/TLS with Two-Way Authentication](./emqx-mqtt-tls.md#enable-ssl-tls-with-two-way-authentication).
+To configure mutual TLS on your EMQX listener, issue an ML-DSA-65 certificate to each device. Set the MQTT.js `cert` and `key` options to the device certificate and private key. On the listener, set `ssl_options.cacertfile` to the CA bundle for client certificates and enable mandatory client verification. See [Enable SSL/TLS with Two-Way Authentication](../../develop/tls/enable.md#require-mutual-tls).
 
 ## Verify the TLS Handshake
 

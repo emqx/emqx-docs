@@ -305,7 +305,7 @@ HiveMQ manages security through the Enterprise Security Extension (ESE), which d
 | **LDAP Realm** / AD | [**LDAP**](../../guides/access-control/authn/ldap.md) | Configure password-based authentication with an LDAP backend. Map HiveMQ DN patterns to EMQX filter templates. |
 | **OAuth / JWT** | [**JWT**](../../guides/access-control/authn/jwt.md) | Configure JWT authentication mechanism. Configure public keys or JWKS endpoint. |
 | **HTTP / Webhooks** | [**HTTP Server**](../../guides/access-control/authn/http.md) | Configure password-based authentication with an HTTP backend to delegate credentials to your external auth service. |
-| **X.509 Certs** | [**X.509**](../../guides/access-control/authn/x509.md) / [**mTLS**](../../guides/network/emqx-mqtt-tls.md#enable-ssl-tls-with-two-way-authentication) | Use `TLS` listener and mutual (two-way) authentication, reusing existing CA and client certificates. |
+| **X.509 Certs** | [**X.509**](../../guides/access-control/authn/x509.md) / [**mTLS**](../../develop/tls/enable.md#require-mutual-tls) | Use `TLS` listener and mutual (two-way) authentication, reusing existing CA and client certificates. |
 
 #### Migrate File Realm Users
 
@@ -314,7 +314,7 @@ HiveMQ manages security through the Enterprise Security Extension (ESE), which d
 **Destination:** EMQX Built-in Database
 
 1. **Export:** Extract users from the HiveMQ File Realm (`credentials.xml`). This file typically contains hashed passwords and salts. You will need to parse this XML to generate a JSON or CSV import file for EMQX.
-2. **Import:** Use the EMQX REST API to create users. EMQX supports bulk import of users with password hashes (e.g., bcrypt, pbkdf2). See [Importing Users](../../guides/access-control/authn/user_management.md#importing-users) for file format details.
+2. **Import:** Use the EMQX REST API to create users. EMQX supports bulk import of users with password hashes (e.g., bcrypt, pbkdf2). See [Importing Users](../../guides/access-control/authn/user_management.md#import-users) for file format details.
 
 ```bash
 # Example: Import a user with a plain password

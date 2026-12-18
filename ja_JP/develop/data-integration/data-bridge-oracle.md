@@ -1,69 +1,25 @@
-# Oracle DatabaseへのMQTTデータ取り込み
+---
+description: "Insert MQTT messages into an Oracle Database table."
+---
 
-[Oracle Database](https://www.oracle.com/database/) は、企業や組織の規模や種類を問わず広く利用されている主要なリレーショナル商用データベースソリューションの一つです。EMQXはOracle Databaseとの統合をサポートしており、MQTTメッセージやクライアントイベントをOracle Databaseに保存できます。これにより、複雑なデータパイプラインや分析プロセスの構築、データ管理・解析、あるいはデバイス接続の管理やERPやCRMなどの他の企業システムとの連携が可能になります。
+# Send MQTT Data to Oracle Database
 
-本ページでは、EMQXとOracle Database間のデータ統合について、実践的な作成および検証手順を含めて包括的に紹介します。
+Insert MQTT messages into an Oracle Database table.
 
-## 動作概要
+Create a Connector and rule, publish a sample message, then confirm it in the destination.
 
-Oracle Databaseとのデータ統合は、MQTTベースのIoTデータとOracle Databaseの強力なデータストレージ機能を橋渡しするためにEMQXに標準搭載された機能です。内蔵の[ルールエンジン](./rules.md)コンポーネントにより、EMQXからOracle Databaseへのデータ取り込みを簡素化し、複雑なコーディングを不要にします。
+## Before You Begin
 
-以下の図は、EMQXとOracle Database間の典型的なデータ統合アーキテクチャを示しています。
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
+- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
+- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
 
-![EMQX Integration Oracel](./assets/emqx-integration-oracle.png)
+<a id="1-prepare-the-destination"></a>
 
-Oracle DatabaseへのMQTTデータ取り込みは以下のように動作します：
+## Prepare the Destination
 
-1. **メッセージのパブリッシュと受信**：産業用IoTデバイスはMQTTプロトコルを介してEMQXに正常に接続し、機械、センサー、製品ラインの稼働状態、計測値、またはトリガーされたイベントに基づくリアルタイムMQTTデータをEMQXにパブリッシュします。EMQXがこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。  
-2. **メッセージデータの処理**：メッセージが到着すると、ルールエンジンを通過し、EMQXで定義されたルールにより処理されます。ルールは事前定義された条件に基づき、どのメッセージをOracle Databaseにルーティングするかを決定します。ペイロード変換を指定するルールがある場合は、データ形式の変換、特定情報のフィルタリング、追加コンテキストによるペイロードの強化などの変換が適用されます。
-3. **Oracle Databaseへのデータ取り込み**：ルールはメッセージをOracle Databaseに書き込むトリガーとなります。SQLテンプレートを用いて、ルール処理結果からデータを抽出しSQLを構築、Oracle Databaseに送信して実行します。これにより、メッセージの特定フィールドを対応するデータベースのテーブルやカラムに書き込んだり更新したりできます。
-4. **データの保存と活用**：データがOracle Databaseに保存された後、企業はそのクエリ機能を活用して様々なユースケースに利用できます。例えば、Oracleの高度な分析や予測機能を利用して、IoTデータから価値ある情報や洞察を抽出できます。
-
-## 特長とメリット
-
-Oracle Databaseとのデータ統合は、効率的なデータ伝送、保存、活用を実現するための多彩な特長とメリットを提供します：
-
-- **リアルタイムデータストリーミング**：EMQXはリアルタイムデータストリーム処理に最適化されており、ソースシステムからOracle Databaseへの効率的かつ信頼性の高いデータ伝送を保証します。即時の洞察やアクションが必要なユースケースに最適です。
-- **高性能かつスケーラブル**：EMQXのクラスターおよび分散アーキテクチャは、増大するデバイス接続数やメッセージ送信量に対応可能です。Oracleはデータパーティショニング、データレプリケーションと冗長化、クラスター、高可用性など多様な拡張・スケーリングソリューションを提供し、柔軟かつ信頼性の高い高性能データベース環境を実現します。
-- **柔軟なデータ変換**：EMQXは強力なSQLベースのルールエンジンを備えており、Oracle Databaseに保存する前にデータを前処理可能です。フィルタリング、ルーティング、集約、強化など多様なデータ変換機能をサポートし、ニーズに応じたデータ整形が可能です。
-- **簡単なデプロイと管理**：EMQXはデータソースの設定、データ前処理ルール、Oracle Databaseの保存設定をユーザーフレンドリーなインターフェースで提供し、データ統合プロセスのセットアップと運用管理を簡素化します。
-- **高度な分析機能**：Oracle Databaseの強力なSQLクエリ言語と複雑な分析関数のサポートにより、ユーザーはIoTデータから価値ある洞察を得られ、予測分析や異常検知などに活用できます。
-
-## はじめる前に
-
-このセクションでは、Oracle Databaseデータ統合の作成を開始する前に必要な準備として、Oracle Databaseサーバーのセットアップやデータテーブルの作成方法を説明します。
-
-### 前提条件
-
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-
-### Oracle Databaseサーバーのインストール
-
-Dockerを用いてOracle Databaseサーバーをインストールし、Dockerイメージを起動します。
-
-```bash
-# ローカルでOracle Database Dockerイメージを起動する場合
-docker run --name oracledb -p 1521:1521 -d oracleinanutshell/oracle-xe-11g:1.0.0
-
-# リモートでOracle Database Dockerイメージを起動する場合
-docker run --name oracledb -p 1521:1521 -e ORACLE_ALLOW_REMOTE=true -d oracleinanutshell/oracle-xe-11g:1.0.0
-
-# パフォーマンス向上のため、ディスク非同期IOを無効化したい場合：
-docker run --name oracledb -p 1521:1521 -e ORACLE_DISABLE_ASYNCH_IO=true -d oracleinanutshell/oracle-xe-11g:1.0.0
-
-# コンテナにアクセス
-docker exec -it oracledb bash
-
-# デフォルトデータベース "XE" に接続
-# ユーザー名: "system"
-# パスワード: "oracle"
-sqlplus
-```
-
-### データテーブルの作成
-
-以下のSQL文を使用して、Oracle DatabaseにメッセージID、クライアントID、トピック、QoS、リテインフラグ、メッセージペイロード、タイムスタンプを格納するデータテーブル `t_mqtt_msgs` を作成します。
+Use an Oracle Database service, its listener endpoint, database/service name or SID, and an account with permission to insert into the target table. Connect a SQL client as the table owner and create:
 
 ```sql
 CREATE TABLE t_mqtt_msgs (
@@ -77,71 +33,42 @@ CREATE TABLE t_mqtt_msgs (
 );
 ```
 
-また、クライアントID、イベントタイプ、作成日時を格納するデータテーブル `t_emqx_client_events` を作成するには、以下のSQL文を使用します。
+Use the **normal** connection role for a regular application account; this task does not require `sysdba`.
 
-```sql
-CREATE TABLE t_emqx_client_events (
-  clientid VARCHAR2(255),
-  event VARCHAR2(255),
-  created_at TIMESTAMP
-);
-```
+<a id="2-create-the-connector"></a>
 
-## コネクターの作成
+## Create the Connector
 
-このセクションでは、SinkをOracle Databaseサーバーに接続するためのコネクター作成方法を説明します。
+1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
+2. Select **Oracle Database** and name the Connector `docs_oracle`.
+3. Configure the connection settings.
 
-以下の手順は、EMQXとOracle Databaseをローカルマシンで実行していることを前提としています。リモートで実行している場合は設定を適宜調整してください。
+   | Field | Value for this task |
+   | --- | --- |
+   | Server Host | Oracle listener endpoint; local example `127.0.0.1:1521` |
+   | Database Name / Oracle Database SID | Values for your database; do not assume `XE` |
+   | Username / Password | The account with access to the target table |
+   | Role | `normal` |
 
-1. EMQXダッシュボードに入り、**Integration** -> **Connectors** をクリックします。
-2. ページ右上の **Create** をクリックします。
-3. **Create Connector** ページで **Oracle Database** を選択し、**Next** をクリックします。
-4. **Configuration** ステップで以下の情報を設定します：
-   - **Connector name**：コネクター名を入力します。大文字・小文字の英数字の組み合わせで、例：`my_oracle`
-   - **Server Host**：`127.0.0.1:1521` またはOracle Databaseサーバーがリモートの場合は実際のホスト名を入力
-   - **Database Name**：`XE`
-   - **Oracle Database SID**：`XE`
-   - **Username**：`system`
-   - **Password**：`oracle`
-   - **Role**：Oracleデータベース接続に使用するロールを選択
-     - **normal**：特別なロールを使用しない
-     - **sysdba**：高度な権限を持つシステムデータベース管理者ロールを使用
-5. 詳細設定（任意）：詳細は[Sinkの機能](./data-bridges.md#features-of-sink)を参照してください。
-6. **Create**をクリックする前に、**Test Connectivity** をクリックしてコネクターがOracle Databaseサーバーに接続できるかテストできます。
-7. ページ下部の **Create** ボタンをクリックしてコネクター作成を完了します。ポップアップダイアログで **Back to Connector List** または **Create Rule** をクリックして、Oracle Databaseへの転送やクライアントイベント記録を指定するルール作成に進めます。詳細は[メッセージ保存用Oracle Database Sinkのルール作成](#create-a-rule-with-oracle-database-sink-for-message-storage)および[イベント記録用Oracle Database Sinkのルール作成](#create-a-rule-with-oracle-database-sink-for-events-recording)を参照してください。
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
-## メッセージ保存用Oracle Database Sinkのルール作成
+<a id="3-create-the-rule-and-sink"></a>
 
-このセクションでは、ソースMQTTトピック `t/#` からのメッセージを処理し、処理済みデータを設定済みSink経由でOracleのデータテーブル `t_mqtt_msgs` に保存するルールをDashboardで作成する方法を示します。
+## Create the Rule and Sink
 
-1. EMQXダッシュボードにアクセスし、**Integration** -> **Rules** をクリックします。
-
-2. ページ右上の **Create** をクリックします。
-
-3. ルールIDに `my_rule` を入力し、**SQL Editor** に以下のSQL文を入力します。これはトピック `t/#` 配下のMQTTメッセージをOracle Databaseに保存することを意味します。
-
-   注意：独自のSQL文を指定する場合は、Sinkが必要とするすべてのフィールドを `SELECT` 部分に含めていることを確認してください。
+1. Go to **Integration -> Rules -> Create** and use `docs_oracle_send` as the rule ID.
+2. Enter this rule SQL:
 
    ```sql
-   SELECT 
+   SELECT
      *
    FROM
      "t/#"
    ```
 
-   注意：初心者の方は **SQL Examples** と **Enable Test** をクリックしてSQLルールを学習・テストできます。
-
-4. + **Add Action** ボタンをクリックし、ルールによってトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをOracle Databaseに送信します。
-
-5. **Type of Action** ドロップダウンリストから `Oracle Database` を選択します。**Action** ドロップダウンはデフォルトの `Create Action` のままにします。既に作成済みのOracle Database Sinkを選択することも可能ですが、ここでは新しいSinkを作成します。
-
-6. Sinkの名前を入力します。名前は大文字・小文字の英数字の組み合わせにしてください。
-
-7. **Connector** ドロップダウンボックスから先ほど作成した `my_oracle` を選択します。隣のボタンをクリックして新しいコネクターを作成することも可能です。設定パラメータは[コネクターの作成](#create-a-connector)を参照してください。
-
-8. 利用する機能に基づいて**SQL Template**を設定します。
-
-   注意：これは[プリプロセス済みSQL](./data-bridges.md#prepared-statement)なので、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
+3. Click **Add Action**, choose **Oracle Database**, and create a new Action (Sink). Name it `docs_oracle_sink` and select the Connector created above.
+4. Set **SQL Template** to the INSERT below. The target schema uses `NCLOB` for the payload.
 
    ```sql
    INSERT INTO t_mqtt_msgs(msgid, sender, topic, qos, retain, payload, arrived) VALUES(
@@ -155,38 +82,70 @@ CREATE TABLE t_emqx_client_events (
    )
    ```
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
 
-10. **詳細設定（任意）**：必要に応じて**sync**または**async**クエリモードを選択します。詳細は[Sinkの機能](./data-bridges.md#features-of-sink)の関連設定情報を参照してください。
+<a id="4-publish-and-verify"></a>
 
-11. **Create**をクリックする前に、**Test Connectivity** をクリックしてSinkがOracle Databaseサーバーに接続できるかテストできます。
+## Publish and Verify
 
-12. **Create** ボタンをクリックしてSink設定を完了します。新しいSinkが**Action Outputs**に追加されます。
+Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
 
-13. **Create Rule**ページに戻り、設定内容を確認してから**Create**をクリックしルールを生成します。
+```bash
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-oracle-001 -t t/1 -m '{"sample_id":"docs-oracle-001","msg":"hello Oracle Database"}'
+```
 
-これでOracle Database Sinkを介したデータ転送ルールが正常に作成されました。**Integration** -> **Rules** ページで新規作成したルールを確認できます。**Actions(Sink)** タブをクリックすると新しいOracle Database Sinkが表示されます。
+In your Oracle SQL client, run:
 
-また、**Integration** -> **Flow Designer** をクリックするとトポロジーを確認でき、トピック `t/#` 配下のメッセージがルール `my_rule` によって解析されOracle Databaseに送信・保存されていることがわかります。
+```sql
+SELECT sender, topic, payload FROM t_mqtt_msgs WHERE sender = 'docs-oracle-001';
+```
 
-## イベント記録用Oracle Database Sinkのルール作成
+Confirm the NCLOB payload contains `docs-oracle-001`.
 
-このセクションでは、クライアントのオンライン／オフライン状態を記録し、イベントデータを設定済みSink経由でOracleのデータテーブル `t_emqx_client_events` に保存するルール作成方法を示します。
+Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
 
-ルール作成手順は[メッセージ保存用Oracle Database Sinkのルール作成](#メッセージ保存用oracle-database-sinkのルール作成)とほぼ同様ですが、SQLルール文とSQLテンプレートが異なります。
+## If the Data Is Missing
 
-オンライン／オフライン状態記録用のSQLルール文は以下の通りです：
+| Symptom | What to check |
+| --- | --- |
+| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
+| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
+| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
+| Write succeeds but query is empty | Confirm the database/table/bucket/index, query time range, read permissions, and sample marker. For indexed systems, allow the relevant index/refresh to catch up. |
+
+## Clean Up
+
+Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+
+## Options and Behavior
+
+The template stores the MQTT payload in `NCLOB` and converts the EMQX millisecond timestamp to Oracle time. Use the database identifiers and credentials of your deployment; `XE`, `system`, and `oracle` in older local examples are not universal defaults.
+
+For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+
+### Record Client Events
+
+This optional variant uses a separate rule and Sink. Create its event table in the same database, then reuse the Connector:
+
+```sql
+CREATE TABLE t_emqx_client_events (
+  clientid VARCHAR2(255),
+  event VARCHAR2(255),
+  created_at TIMESTAMP
+);
+```
+
+Use this rule SQL:
 
 ```sql
 SELECT
   *
 FROM
-  "$events/client_connected", "$events/client_disconnected"
+  "$events/client/connected", "$events/client/disconnected"
 ```
 
-Sink用SQLテンプレートは以下の通りです：
-
-注意：これは[プリプロセス済みSQL](./data-bridges.md#prepared-statement)なので、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
+Use this Sink SQL template:
 
 ```sql
 INSERT INTO t_emqx_client_events(clientid, event, created_at) VALUES (
@@ -196,34 +155,10 @@ INSERT INTO t_emqx_client_events(clientid, event, created_at) VALUES (
 )
 ```
 
-## ルールのテスト
-
-MQTTXを使用してトピック `t/1` にメッセージを送信し、オンライン／オフラインイベントをトリガーします。
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello Oracle Database" }'
-```
-
-2つのSinkの稼働状況を確認すると、新規の受信メッセージ1件、新規の送信メッセージ1件、イベントレコード2件があるはずです。
-
-`t_mqtt_msgs` データテーブルにデータが書き込まれているか確認します。
+Connect and disconnect a test MQTT client after saving the event rule. Query the event table and match that client ID and the new event timestamps:
 
 ```sql
-SELECT * FROM t_mqtt_msgs;
-
-MSGID                            SENDER TOPIC QOS RETAIN PAYLOAD                            ARRIVED
--------------------------------- ------ ----- --- ------ ---------------------------------- ----------------------------
-0005FA6CE9EF9F24F442000048100002 emqx_c t/1   0   0      { "msg": "hello Oracle Database" } 28-APR-23 08.22.51.760000 AM
-
+SELECT * FROM t_emqx_client_events WHERE clientid = 'docs-oracle-001';
 ```
 
-`t_emqx_client_events` テーブルにデータが書き込まれているか確認します。
-
-```sql
-SELECT * FROM t_emqx_client_events;
-
-CLIENTID EVENT               CREATED_AT
--------- ------------------- ----------------------------
-emqx_c   client.connected    28-APR-23 08.22.51.757000 AM
-emqx_c   client.disconnected 28-APR-23 08.22.51.760000 AM
-```
+You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; the older underscore aliases remain supported for compatibility.

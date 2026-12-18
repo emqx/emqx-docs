@@ -99,7 +99,7 @@
 | **JWT**               | ✅               | ❌                       | ✅               | [JWT 认证](../guides/access-control/authn/jwt.md) |
 | **MQTT 5.0 增强认证** | ✅               | N/A                     | N/A             | [MQTT 5.0 增强认证](../guides/access-control/authn/scram.md) |
 | **LDAP**              | ✅               | ❌                       | ✅ 已规划        |                                                              |
-| **PSK 验证**          | ✅               | ❌                       | ✅               | [启用 PSK 认证](../guides/network/psk-authentication.md#enable-psk-authentication) |
+| **PSK 验证**          | ✅               | ❌                       | ✅               | [启用 PSK 认证](../develop/tls/psk.md) |
 | **X.509 证书**        | ✅               | ✅（由 EMQX Cloud 管理） | ✅               |                                                              |
 | **细粒度访问控制**    | ✅               | ✅                       | ✅               |                                                              |
 | **认证数据源**        | ✅               | ❌                       | ✅               |                                                              |

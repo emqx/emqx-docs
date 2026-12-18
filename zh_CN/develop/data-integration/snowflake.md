@@ -1,68 +1,34 @@
+---
+description: "使用聚合上传或 Snowpipe Streaming API 将 MQTT 消息写入 Snowflake 表。"
+---
+
 # 将 MQTT 数据导入 Snowflake
 
-[Snowflake](https://docs.snowflake.com/en/user-guide/intro-key-concepts) 是一个基于云的数据平台，提供高度可扩展且灵活的数据仓库、分析和安全数据共享解决方案。Snowflake 以其处理结构化和半结构化数据的能力而闻名，专为存储海量数据并提供快速查询性能设计，能够无缝集成各种工具和服务。
+EMQX 可以将 MQTT 消息字段映射到 [Snowflake](https://docs.snowflake.com/en/user-guide/intro-key-concepts) 表。聚合模式先上传 CSV 文件，再由 Snowpipe 加载数据。流式模式通过 Snowpipe Streaming API 直接写入数据行。
 
-本页面详细介绍了 EMQX 与 Snowflake 之间的数据集成，并为规则和 Sink 的创建提供了实用指南。
+## 前提条件
 
-## 工作原理
+- 准备 EMQX Enterprise 部署，以及有权在 Dashboard 中创建连接器、规则和动作的账号。
+- 准备 Snowflake 管理员账号和专用写入账号。使用独立的测试资源，并授予写入账号所需的权限。
+- 确保运行此集成的每个 EMQX 节点都可访问 Snowflake。容器部署中的 `127.0.0.1` 指向容器本身，请使用容器可访问的地址。
+- 在测试机上安装 [MQTTX CLI](https://mqttx.app/cli)。示例使用 `127.0.0.1:1883`，请按实际部署调整监听地址、TLS 和认证参数。
 
-EMQX 中的 Snowflake 数据集成是一项开箱即用的功能，可以轻松配置以满足复杂的业务开发需求。在典型的物联网应用中，EMQX 作为物联网平台，负责设备连接和消息传输，而 Snowflake 作为数据存储和处理平台，负责消息数据的摄取、存储和分析。
+## 准备 Snowflake
 
-![snowflake-architecture](./assets/snowflake-architecture.png)
-
-EMQX 利用规则引擎和 Sink 将设备事件和数据转发到 Snowflake。最终用户和应用程序可以访问 Snowflake 表中的数据。具体工作流程如下：
-
-1. **设备连接到 EMQX**：物联网设备通过 MQTT 协议成功连接时，会触发在线事件。该事件包括设备 ID、源 IP 地址以及其他属性信息。
-
-2. **设备消息发布与接收**：设备通过特定主题发布遥测和状态数据。EMQX 接收这些消息，并通过规则引擎进行匹配。
-
-3. **规则引擎处理消息**：内置的规则引擎根据主题匹配处理来自特定来源的消息和事件。它匹配相应的规则并处理消息和事件，如数据格式转换、过滤特定信息或用上下文信息丰富消息。
-
-4. **写入 Snowflake**：规则触发一个动作，将消息数据写入 Snowflake。写入方式可以是将消息批量写入文件后，通过存储区 (Stage) 和 Pipe 加载到表中（聚合模式），也可以是通过 Snowpipe Streaming API 实时流式写入（流式模式）。
-
-当事件和消息数据写入 Snowflake 后，可用于各种业务和技术用途，包括：
-
-- **数据归档**：将物联网数据安全地存储在 Snowflake 中进行长期归档，确保合规性和历史数据可用性。
-- **数据分析**：利用 Snowflake 的数据仓库和分析功能，进行实时或批量分析，实现预测性维护、运营洞察和设备性能评估。
-
-## 功能与优势
-
-在 EMQX 中使用 Snowflake 数据集成可以为您的业务带来以下功能和优势：
-
-- **消息转换**：消息可以在写入 Snowflake 之前，通过 EMQX 规则进行深入的处理和转换，便于后续存储和使用。
-- **灵活的数据操作**：Snowflake Sink 提供了灵活的数据处理方式，允许用户选择特定字段写入 Snowflake，实现根据业务需求的高效、动态存储配置。
-- **集成的业务流程**：Snowflake Sink 允许将设备数据与 Snowflake 的丰富生态系统应用相结合，支持更多业务场景，如数据分析和归档。
-- **低成本的长期存储**：Snowflake 的可扩展存储基础设施针对长期数据保留进行了优化，成本比传统数据库更低，是存储海量物联网数据的理想解决方案。
-
-这些功能使您能够构建高效、可靠且可扩展的物联网应用，并从业务决策和优化中获益。
-
-## 准备工作
-
-本节介绍在 EMQX 中创建 Snowflake Sink 之前所需的准备工作。
-
-### 前置准备
-
-- 了解[规则](./rules.md)和[数据集成](./data-bridges.md)。
-- 拥有一个具备管理员权限的 Snowflake 账号。
+选择上传模式后，再按该模式准备驱动、凭证和 Snowflake 资源。
 
 ### 选择上传模式
-
-::: tip
-
-请先选择上传模式，因为它将决定你在 EMQX 和 Snowflake 中的配置方式。
-
-:::
 
 EMQX 支持两种将数据发送到 Snowflake 的方式：
 
 | 上传模式 | 描述                                                         | 是否需要 ODBC |
 | -------- | ------------------------------------------------------------ | ------------- |
 | 聚合     | EMQX 将 MQTT 消息缓存在本地文件中，并上传至 Snowflake 的 Stage。然后由配置了 `COPY INTO` 语句的管道 (Pipe) 自动将这些文件加载到目标表中。更多详情可参考 [Snowflake Snowpipe 文档](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro)。 | 是            |
-| 流式     | 通过 Snowpipe Streaming API 将数据实时发送至 Snowflake 表，逐行写入。 | 是            |
+| 流式     | 通过 Snowpipe Streaming API 将数据实时发送至 Snowflake 表，逐行写入。 | 否            |
 
-### 初始化 Snowflake ODBC 驱动程序
+### 为聚合模式初始化 Snowflake ODBC 驱动程序
 
-为了使 EMQX 能够与 Snowflake 进行通信并高效传输数据，必须安装并配置 Snowflake 的开放数据库连接（ODBC）驱动程序。它充当数据传输的桥梁，确保数据格式化、身份验证及传输的正确性。
+仅聚合上传需要执行本节。请在每个执行上传的 EMQX 节点上安装 Snowflake ODBC 驱动，并配置 EMQX 服务用户可读取的 DSN。
 
 请参考官方文档 [ODBC Driver](https://docs.snowflake.com/en/developer-guide/odbc/odbc) 页面及 [Snowflake ODBC Driver License Agreement](https://sfc-repo.snowflakecomputing.com/odbc/Snowflake_ODBC_Driver_License_Agreement.pdf) 获取更多信息。
 
@@ -112,13 +78,13 @@ scripts/install-snowflake-driver.sh
      [ODBC]
      Trace=no
      TraceFile=
-     
+
      [ODBC Drivers]
      Snowflake = Installed
-     
+
      [ODBC Data Sources]
      snowflake = Snowflake
-     
+
      [Snowflake]
      Driver = /opt/snowflake/snowflakeodbc/lib/universal/libSnowflake.dylib
      EOF
@@ -140,7 +106,9 @@ scripts/install-snowflake-driver.sh
 | 管道（流式模式）   | `emqxstreaming`                                  | 通过 `DATA_SOURCE(TYPE => 'STREAMING')` 创建的流式管道。     |
 | 私钥               | 完整的 PEM 内容或 `file://<path to snowflake_rsa_key.private.pem>` | 用于签发 JWT 以进行 API 认证的 RSA 私钥。从 EMQX 6.3.4 开始，在命名空间中配置流式连接器或聚合 Sink 时，必须填写完整的 PEM 内容。 |
 
-#### 生成 RSA 密钥对（聚合模式可选）
+#### 为管道 API 生成 RSA 密钥对
+
+两种模式都需要准备密钥对。聚合模式可以使用密码完成 ODBC 上传，但 Sink 仍需使用管道用户的 RSA 私钥向 Snowpipe API 发起请求。流式模式在连接器中配置私钥。将密钥放在各节点的同一路径，仅允许 EMQX 服务用户读取。对于加密的私钥，请配置私钥密码。
 
 Snowflake 支持多种认证方式。在 EMQX 中，应根据所选上传模式和连接配置选择合适的认证方式：
 
@@ -218,7 +186,7 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
    CREATE DATABASE IF NOT EXISTS testdatabase;
 
    -- 创建用于接收 MQTT 数据的表
-   CREATE OR REPLACE TABLE testdatabase.public.emqx (
+   CREATE TABLE IF NOT EXISTS testdatabase.public.emqx (
        clientid STRING,
        topic STRING,
        payload STRING,
@@ -261,12 +229,11 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
 2. 创建一个专用于 EMQX 认证的用户（如 `snowpipeuser`），并绑定 RSA 公钥：
 
    ```sql
-   -- 创建用户账号
+   -- Create the user account
    CREATE USER IF NOT EXISTS snowpipeuser
-       PASSWORD = 'Snowpipeuser99'
-       MUST_CHANGE_PASSWORD = FALSE;
+       TYPE = SERVICE;
 
-   -- 将 RSA 公钥绑定到该用户
+   -- Bind the RSA public key to the user
    ALTER USER snowpipeuser SET RSA_PUBLIC_KEY = '
    <YOUR_PUBLIC_KEY_CONTENTS_LINE_1>
    <YOUR_PUBLIC_KEY_CONTENTS_LINE_2>
@@ -286,26 +253,26 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
 3. 创建并分配所需角色，赋予该用户访问 Snowflake 资源的权限：
 
    ```sql
-   CREATE OR REPLACE ROLE snowpipe;
-   
+   CREATE ROLE IF NOT EXISTS snowpipe;
+
    -- 授权数据库和表的使用与读写权限
    GRANT USAGE ON DATABASE testdatabase TO ROLE snowpipe;
    GRANT USAGE ON SCHEMA testdatabase.public TO ROLE snowpipe;
    GRANT INSERT, SELECT ON testdatabase.public.emqx TO ROLE snowpipe;
-   
+
    -- 聚合模式需要访问存储区和管道
    GRANT READ, WRITE ON STAGE testdatabase.public.emqx TO ROLE snowpipe;
    GRANT OPERATE, MONITOR ON PIPE testdatabase.public.emqx TO ROLE snowpipe;
-   
+
    -- 流式模式需要访问流式管道
    GRANT OPERATE, MONITOR ON PIPE testdatabase.public.emqxstreaming TO ROLE snowpipe;
-   
+
    -- 将角色授予用户，并设置为默认角色
    GRANT ROLE snowpipe TO USER snowpipeuser;
    ALTER USER snowpipeuser SET DEFAULT_ROLE = snowpipe;
    ```
 
-## 创建 Snowflake 连接器（聚合模式）
+## 创建聚合模式的 Snowflake 连接器
 
 如果您计划在 Snowflake Sink 中使用聚合上传模式，则需要创建一个 Snowflake 连接器，以建立与 Snowflake 环境的连接。该连接器通过 ODBC（使用 DSN）连接到 Snowflake 的存储区（Stage）。
 
@@ -350,7 +317,7 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
      - **代理主机**：代理服务器的主机名或 IP 地址。
      - **代理端口**：代理服务器使用的端口号。
 
-6. 如果您想建立一个加密连接，单击**启用 TLS** 切换按钮。有关 TLS 连接的更多信息，请参见[启用 TLS 加密访问外部资源](../../guides/network/overview.md#tls-for-external-resource-access)。流式模式必须启用 TLS，因为通信是通过 HTTPS 进行的。
+6. 为 Snowflake HTTPS 端点启用 TLS。参见[启用 TLS 加密访问外部资源](../../guides/network/overview.md#启用-tls-加密访问外部资源)。流式模式必须启用 TLS，因为通信是通过 HTTPS 进行的。
 
 7. 高级配置（可选），请参考[高级设置](#高级设置)。
 
@@ -383,7 +350,7 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
      - **代理主机**：代理服务器的主机名或 IP 地址。
      - **代理端口**：代理服务器使用的端口号。
 
-6. 如果您想建立一个加密连接，单击**启用 TLS** 切换按钮。有关 TLS 连接的更多信息，请参见[启用 TLS 加密访问外部资源](../../guides/network/overview.md#tls-for-external-resource-access)。流式模式必须启用 TLS，因为通信是通过 HTTPS 进行的。
+6. 为 Snowflake HTTPS 端点启用 TLS。参见[启用 TLS 加密访问外部资源](../../guides/network/overview.md#启用-tls-加密访问外部资源)。流式模式必须启用 TLS，因为通信是通过 HTTPS 进行的。
 
 7. 高级配置（可选），请参考[高级设置](#高级设置)。
 
@@ -417,7 +384,7 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
 
    ::: tip
 
-   如果您不熟悉 SQL，可以通过点击 **SQL 示例**和**启用调试**来学习和测试规则 SQL 的结果。
+   使用示例数据在 Dashboard 中测试 SQL。参见[添加动作前测试 SQL](rule-get-started.md#添加动作前测试-sql)。
 
    :::
 
@@ -446,7 +413,7 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
 
 2. 输入 Sink 的名称（例如 `snowflake_sink`）和简短描述。
 
-3. 从连接器下拉列表中选择之前创建的 `my-snowflake` 连接器。您也可以点击下拉列表旁的创建按钮，在弹出的对话框中快速创建新的连接器。所需的配置参数请参考[创建 Snowflake 连接器（聚合模式）](#创建-snowflake-连接器聚合模式)。
+3. 从连接器下拉列表中选择之前创建的 `my-snowflake` 连接器。您也可以点击下拉列表旁的创建按钮，在弹出的对话框中快速创建新的连接器。所需的配置参数请参考[创建聚合模式的 Snowflake 连接器](#创建聚合模式的-snowflake-连接器)。
 
 4. 配置以下 Sink 选项：
 
@@ -468,7 +435,7 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
      - **代理主机**：代理服务器的主机名或 IP 地址。
      - **代理端口**：代理服务器使用的端口号。
 
-5. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](./data-bridges.md#备选动作)。
+5. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](delivery.md#备选动作)。
 
 6. 展开**高级设置**，根据需要配置高级设置选项（可选）。更多详细信息请参考[高级设置](#高级设置)。
 
@@ -491,52 +458,58 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
    - **连接池大小**：EMQX 为此 Sink 与 Snowflake 保持的最大并发连接数。默认值：`8`。
    - **最大空闲时间**：HTTP 客户端尝试重新连接前允许无活动的最长时间。从 EMQX 6.0.4 开始，当连接中有请求正在等待响应，且连续 60 秒未通过该连接发送请求时，EMQX 会重新建立连接。如果**最大空闲时间**大于 60 秒，则以该值为准。如果响应时间可能超过 60 秒，请将**最大空闲时间**设置为不小于最长预期响应时间。默认值：`10` 秒。
 
-5. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](./data-bridges.md#备选动作)。
+5. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](delivery.md#备选动作)。
 6. 展开**高级设置**，根据需要配置高级设置选项（可选）。更多详细信息请参考[高级设置](#高级设置)。
 7. 其余设置保持默认值，点击**创建**按钮完成 Sink 创建。成功创建后，页面将返回到规则创建页面，并将新创建的 Sink 添加到规则动作中。
 
-## 测试规则
+## 验证写入结果
 
-本节介绍如何测试已配置的规则。
+1. 在测试机上发布消息。
 
-### 发布测试消息
-
-使用 MQTTX 向主题 `t/1` 发布一条消息：
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "Hello Snowflake" }'
-```
-
-重复此步骤几次以生成多条测试消息。
-
-### 验证 Snowflake 中的数据
-
-发送测试消息后，您可以通过访问 Snowflake 实例并查询目标表来验证数据是否成功写入 Snowflake。
-
-1. 打开 Snowflake Web 界面，并使用您的凭据登录 Snowflake 控制台。
-
-2. 在 Snowflake 控制台中，执行以下 SQL 查询，查看通过规则写入 `emqx` 表的数据：
-
-   ```sql
-   SELECT * FROM testdatabase.public.emqx;
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"snowflake-001","temperature":25.6}'
    ```
 
-   此查询将显示上传到 `emqx` 表的所有记录，包括 `clientid`、`topic`、`payload` 和 `publish_received_at` 字段。
+2. 如果使用聚合模式，等待达到时间间隔或最大记录数，触发文件上传，再等待管道完成加载。
+3. 在 Snowflake 中查询目标表，确认 `payload` 中含有 `snowflake-001`。
 
-3. 您应该能够看到所发送的测试消息，例如消息内容 `{ "msg": "Hello Snowflake" }`，以及其他元数据，如主题和时间戳。
+   ```sql
+   SELECT clientid, topic, payload, publish_received_at
+   FROM testdatabase.public.emqx
+   WHERE clientid = 'emqx-integration-test'
+   ORDER BY publish_received_at DESC
+   LIMIT 10;
+   ```
 
 ## 高级设置
 
-本节深入介绍 Snowflake Sink 的高级配置选项。在 Dashboard 中配置 Sink 时，可以展开**高级设置**，根据您的具体需求调整以下参数。
+两种 Snowflake Sink 均使用以下动作 `resource_opts` 默认值。可在 Sink 的**高级设置**中调整。
 
-| 字段名称             | 描述                                                         | 默认值   |
-| -------------------- | ------------------------------------------------------------ | -------- |
-| **缓存池大小**       | 指定缓冲工作进程的数量，这些进程用于管理 EMQX 与 Snowflake 之间的数据流。缓冲进程在数据发送到目标服务之前临时存储和处理数据，对于优化性能和确保数据传输的顺畅至关重要。 | `16` 秒  |
-| **请求超期**         | “请求超期”（生存时间）配置指定请求在进入缓冲区后被视为有效的最长持续时间（以秒为单位）。计时器从请求进入缓冲区时开始，如果请求在超过 TTL 时间后仍未发送或未收到来自 Snowflake 的响应或确认，该请求将被视为已过期。 | `45` 秒  |
-| **健康检查间隔**     | 指定 Sink 与 Snowflake 之间自动进行健康检查的时间间隔（以秒为单位）。 | `15` 秒  |
-| **健康检查间隔抖动** | 在健康检查间隔中添加一个均匀的随机延迟（抖动），用于避免多个节点在相同时间触发健康检查请求。当多个 Sink 或 Source 使用同一连接器时，启用抖动可确保它们在不同时间启动健康检查，提升系统稳定性。 | `15` 秒  |
-| **健康检查超时**     | 指定对与 Snowflake 服务的连接执行自动健康检查的超时时间。    | `60` 秒  |
-| **缓存队列最大长度** | 指定每个缓冲工作进程在 Snowflake Sink 中可以缓冲的最大字节数。缓冲工作进程临时存储数据，以便更有效地处理数据流。在系统性能和数据传输要求下，可以调整此值。 | `256` MB |
-| **请求模式**         | 允许您在 `同步` 和 `异步` 请求模式之间进行选择，以根据不同需求优化消息传输。在异步模式下，写入 Snowflake 不会阻塞 MQTT 消息的发布过程，但这可能会导致客户端在消息到达 Snowflake 之前就收到消息。 | `异步`   |
-| **最大批量请求大小** | 指定从 EMQX 向 Snowflake 传输数据时的单次传输最大数据批大小。通过调整批处理大小，您可以微调 EMQX 和 Snowflake 之间数据传输的效率和性能。<br />如果将“批处理大小”设置为 "1"，则数据记录将单独发送，而不会被分组为批处理。 | `100`    |
-| **请求飞行队列窗口** | “在途请求队列”指已启动但尚未收到响应或确认的请求。此设置控制 Sink 与 Snowflake 通信期间同时存在的最大在途请求数量。<br/>当**请求模式**设置为 `异步` 时，“在途请求队列窗口”参数尤其重要。如果需要严格按顺序处理来自同一 MQTT 客户端的消息，则应将此值设置为 `1`。 | `100`    |
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `worker_pool_size` | `16` | 缓冲工作进程数。 |
+| `request_ttl` | `45s` | 缓冲请求的最长有效时间。 |
+| `health_check_interval` | `15s` | 健康检查间隔。 |
+| `health_check_interval_jitter` | `0ms` | 健康检查间隔中随机延迟的上限。 |
+| `health_check_timeout` | `60s` | 单次健康检查的超时时间。 |
+| `max_buffer_bytes` | `256MB` | 每个缓冲工作进程可缓存的最大字节数。 |
+| `query_mode` | `async` | `sync` 等待动作结果，`async` 异步提交请求。 |
+| `batch_size` | `100` | 单批最多包含的记录数。设为 `1` 时逐条提交。 |
+| `batch_time` | `10ms` | 等待动作批次积满的最长时间。 |
+| `inflight_window` | `100` | 异步模式下，每个缓冲工作进程同时等待响应的请求数上限。 |
+
+在聚合模式下，文件聚合设置独立决定何时结束聚合并上传文件。聚合连接器的 ODBC 健康检查还使用连接器自身的 `resource_opts.health_check_timeout`。参阅[批处理](delivery.md#批量写入)和[缓冲与过期设置](delivery.md#缓冲和过期)。
+
+## 排查写入失败
+
+先检查规则的匹配和失败计数，再检查动作状态及错误详情。规则没有匹配时，检查发布主题和 SQL 的主题过滤条件。规则已匹配时，检查目标表、凭证、网络和列类型。
+
+聚合模式下，如果 Stage 中已有文件但表中没有对应行，请检查管道加载错误和被跳过的记录。`ON_ERROR = CONTINUE` 允许管道跳过无效行。修正后，使用新的测试 ID 发布消息并再次查询。
+
+## 清理测试资源
+
+停用测试规则，移除测试动作和专用于本次测试的连接器。清理本次创建的测试记录和 Snowflake 资源。
+
+## 投递与失败处理
+
+MQTT 发布、Snowflake 接收数据和应用程序读取数据是不同的验证环节。有关缓冲、重试和备选动作，参见[投递与失败处理](delivery.md)。

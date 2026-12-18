@@ -1,135 +1,102 @@
-# スキーマレジストリ
+---
+description: "Schema Registry manages schema definitions used to encode, decode, and validate MQTT payloads in rules, Schema Validation, and Message Transformation."
+---
 
-EMQX スキーマレジストリは、MQTT メッセージのペイロードのエンコード、デコード、および検証のためのスキーマを定義・管理する機能を提供します。ルールはスキーマレジストリの関数を呼び出して、Avro や Protobuf といったバイナリペイロードをルールエンジンが処理可能なデータにデコードしたり、処理済みデータを下流システム向けにエンコードしたり、JSON データを JSON スキーマに対して検証したりできます。
+# Schema Registry Reference
 
-デバイスと下流アプリケーションが異なるフォーマットでデータをやり取りする場合にスキーマレジストリを使用します。スキーマ定義やカスタムコーデック設定を一元管理することで、各ルールやアプリケーションで個別に変換ロジックを実装することなく、一貫したフォーマットでメッセージを処理できます。
+Schema Registry manages schema definitions used to encode, decode, and validate MQTT payloads. Rules, Schema Validation, and Message Transformation refer to local schemas by name. EMQX can also retrieve Avro schemas from an external Confluent Schema Registry.
 
-以下の図はスキーマレジストリの利用例です。複数のデバイスが異なるフォーマットでデータを報告し、スキーマレジストリで統一された内部フォーマットにデコードされてからバックエンドアプリケーションに転送されます。
+## Choose a Schema Type
 
-<img src="./assets/schema-registry.png" alt="スキーマレジストリ" style="zoom:67%;" />
-
-## 対応スキーマタイプ
-
-EMQX スキーマレジストリは以下の内部スキーマタイプをサポートしています。
-
-| スキーマタイプ | 説明 | 例 |
+| Type | Purpose | Task |
 | --- | --- | --- |
-| [Avro](https://avro.apache.org) | [Map フォーマット](#rule-engine-internal-data-format-map) から Avro バイナリデータへのエンコード、および Avro バイナリデータから Map フォーマットへのデコードを行います。 | [スキーマレジストリの例 - Avro](./schema-registry-example-avro.md) |
-| [Protobuf](https://developers.google.com/protocol-buffers/) | Map フォーマットから Protobuf バイナリデータへのエンコード、および Protobuf バイナリデータから Map フォーマットへのデコードを行います。 | [スキーマレジストリの例 - Protobuf](./schema-registry-example-protobuf.md) |
-| [JSON Schema](https://json-schema.org/) | 入力された JSON データやルールエンジンが生成した JSON データが JSON スキーマに準拠しているかを検証します。 | [スキーマレジストリの例 - JSON Schema](./schema-registry-example-json.md) |
-| 外部 HTTP サーバー | カスタムコーデックロジックを実装した HTTP サービスにペイロードのエンコード・デコードを委譲します。 | [スキーマレジストリの例 - 外部 HTTP サーバー](./schema-registry-example-external-http.md) |
+| Avro | Converts between an Avro binary record and a decoded map. | [Convert Avro records](schema-registry-example-avro.md) |
+| Protobuf | Converts between binary data and a decoded map for a named message type. | [Convert Protobuf messages](schema-registry-example-protobuf.md) |
+| JSON Schema | Validates JSON data; it is not an encoding format. | [Filter a rule with JSON Schema](schema-registry-example-json.md) |
+| External HTTP | Calls a custom service for encoding or decoding. | [Use an HTTP codec](schema-registry-example-external-http.md) |
 
-外部 HTTP サーバーと外部スキーマレジストリは別の統合機能です。外部 HTTP サーバーは内部スキーマタイプの一つで、エンコード・デコード処理をカスタム HTTP サービスに委譲します。一方、外部スキーマレジストリは別途設定され、ルール処理時に設定された Confluent スキーマレジストリから Avro スキーマを取得します。詳細は[外部スキーマレジストリ](#external-schema-registry)をご参照ください。
+Use the schema name when calling a codec or check from a rule, selecting a validator schema, or configuring a message transformation.
 
-### JSON Schema サポート
+Create these definitions under **Smart Data Hub -> Schema Registry -> Internal**. Protobuf can be entered as one schema or uploaded as a bundle; the [Protobuf task](schema-registry-example-protobuf.md) explains the entry-file requirement.
 
-EMQX 6.0.4 以降、スキーマレジストリは JSON Schema draft-03、draft-04、draft-06、draft 2019-09、draft 2020-12 をサポートしています。EMQX は `$schema` フィールドの値に基づいて JSON Schema のバージョンを選択し、`$schema` が省略された場合は draft-06 を使用します。
+**External HTTP** is different from an **external Confluent Schema Registry**. The HTTP codec runs your conversion logic. The external registry supplies Avro schemas to EMQX during rule processing.
 
-完全な例や各ドラフトの制限については、[スキーマレジストリの例 - JSON Schema](./schema-registry-example-json.md)をご覧ください。
+## Local Codec Functions
 
-## アーキテクチャ設計
+Local Avro and Protobuf codecs use registered schemas to encode maps and decode binary payloads.
 
-EMQX はパブリッシュされたメッセージのエンコード、デコード、およびスキーマ仕様への準拠検証にスキーマを利用できます。Avro や Protobuf などの組み込みエンコードフォーマットのスキーマテキストを管理しています。
+![Schema Registry uses separate Avro and Protobuf codecs and schemas](./assets/schema-registry-codecs.svg)
 
-スキーマ API はスキーマ名による追加、照会、削除操作を提供するため、エンコード・デコード時にはスキーマ名の指定が必要です。
+| Function | Input -> output |
+| --- | --- |
+| `schema_encode(SchemaName, Map)` | Map -> Avro binary |
+| `schema_decode(SchemaName, Bytes)` | Avro binary -> map |
+| `schema_encode(SchemaName, Map, MsgType)` | Map -> Protobuf binary of `MsgType` |
+| `schema_decode(SchemaName, Bytes, MsgType)` | Protobuf binary of `MsgType` -> map |
+| `schema_check(SchemaName, MapOrBytes)` | Returns `true` or `false` for a check against the registered schema |
+| `schema_check(SchemaName, MapOrBytes, MsgType)` | Returns `true` or `false` for a check against a Protobuf message type |
 
-![architecture](./assets/schema_registry/schema_registry1.svg)
+An external HTTP schema uses the two-argument encode/decode functions and the [HTTP request/response contract](schema-registry-example-external-http.md#external-http-api-specification).
 
-一般的なユースケースとして、ルールエンジンがスキーマレジストリのエンコード・デコードインターフェースを呼び出し、その結果のデータを後続のアクションの入力として利用します。
-
-エンコード呼び出しの例：
-
-```erlang
-schema_encode(SchemaName, Map) -> Bytes
-```
-
-デコード呼び出しの例：
-
-```erlang
-schema_decode(SchemaName, Bytes) -> Map
-```
-
-JSON エンコードされた MQTT メッセージのデータをエンコードする場合は、スキーマ関数でエンコードする前に `json_decode` 関数を使って Map 内部フォーマットにデコードする必要があります。例えば：
-
-```erlang
-schema_encode(SchemaName, json_decode(JSONData)) -> Bytes
-```
-
-JSON データが JSON スキーマに準拠しているかをエンコード前またはデコード後に検証する場合は、以下のスキーマ検証例を使用します。
-
-```erlang
-schema_check(SchemaName, Map | Bytes) -> Boolean
-```
-
-## スキーマレジストリとルールエンジン
-
-EMQX のメッセージ処理層は、メッセージング、ルールエンジン、データ変換の3つに分けられます。
-
-EMQX の PUB/SUB システムはメッセージを指定されたトピックにルーティングします。ルールエンジンはデータに対するビジネスルールを柔軟に設定でき、メッセージをルールにマッチさせて対応するアクションを指定します。データ形式の変換はルールマッチング処理の前に行われ、マッチングに参加可能な Map フォーマットに変換されてからマッチングが行われます。
-
-<img src="./assets/SchemaAndRuleEngine.png" alt="スキーマとルールエンジン" style="zoom:67%;" />
-
-### ルールエンジン内部データフォーマット（Map）
-
-ルールエンジン内部で使用されるデータフォーマットは Erlang の Map であるため、元のデータがバイナリやその他のフォーマットの場合は、上記の `schema_decode` や `json_decode` のようなコーデック関数で Map に変換する必要があります。JSON オブジェクトに非常に似ています。
-
-Map は `#{key => value}` の形式を持つキー・バリュー型のデータ構造です。例えば、`user = #{id => 1, name => "Steve"}` は `id` が `1`、`name` が `"Steve"` の `user` Map を定義しています。
-
-SQL 文では `.` 演算子を使ってネストされた Map フィールドの抽出や追加が可能です。以下は SQL 文での Map 操作例です。
+For JSON input to an encoder, decode it first:
 
 ```sql
-SELECT user.id AS my_id
+SELECT schema_encode('avro_user', json_decode(payload)) AS encoded
+FROM "avro_in"
 ```
 
-この SQL 文のフィルター結果は `#{my_id => 1}` となります。
+Changing a schema can affect every rule or pipeline that refers to its name. Check those consumers and their device-side schema compatibility before replacing or removing a shared definition.
 
-### JSON コーデック
+<a id="rule-engine-internal-data-format-map"></a>
 
-ルールエンジンの SQL 文は JSON 形式の文字列のエンコード・デコードをサポートしています。JSON 文字列を Map フォーマットに変換する SQL 関数は `json_decode()` と `json_encode()` です。
+## Maps and JSON in Rule SQL
+
+The rule engine represents decoded JSON objects as maps. Use dot notation to read their fields.
+
+Decode JSON to an alias before reusing it:
 
 ```sql
-SELECT json_decode(payload) AS p FROM "t/#" WHERE p.x = p.y
+SELECT json_decode(payload) AS p
+FROM "t/#"
+WHERE p.x = p.y
 ```
 
-上記の SQL 文は、ペイロードの内容が JSON 文字列 `{"x": 1, "y": 1}` でトピックが `t/a` の MQTT メッセージにマッチします。
+For payload `{"x":1,"y":1}`, the selected result has `p` containing both fields. The alias makes the decoded value available in later expressions. `json_encode` converts a map or array back to JSON bytes.
 
-`json_decode(payload) as p` は JSON 文字列を以下の Map データ構造にデコードし、`WHERE` 句で `p.x` や `p.y` としてフィールドを利用できるようにします。
+To decode a publication, a rule calls a codec explicitly, or a [Message Transformation](message-transformation.md) selects one as its source format. Use `schema_check` in a rule's `WHERE` clause to run actions only for inputs that pass the check. [Schema Validation](schema-validation.md) applies checks to the original publication and can reject it before routing.
 
-```erlang
-#{
-  p => #{
-    x => 1,
-    y => 1
-  }
-}
-```
+## JSON Schema Support
 
-**注意:** `AS` 句はデコードしたデータをキーに割り当てるために必要で、後続の操作で利用可能にします。
+EMQX 6.0.4 added draft 2019-09 and 2020-12 alongside draft-03, draft-04, and draft-06. `$schema` selects the version; omitting it uses draft-06. The [JSON Schema task](schema-registry-example-json.md#supported-json-schema-drafts) lists unsupported recursive/dynamic and remote references.
 
-## 外部スキーマレジストリ
+## Manage Local Schemas with the REST API
 
-EMQX 5.8.1 以降、外部 Confluent スキーマレジストリ（CSR）の設定をサポートしています。この機能により、ルール処理中に外部レジストリから動的にスキーマを取得し、効率的なメッセージのエンコード・デコードを実現します。
+Use `GET /api/v5/schema_registry` to list local schemas and `POST /api/v5/schema_registry` to create one. Include the unique schema name in the creation request body. Use `GET`, `PUT`, or `DELETE` on `/api/v5/schema_registry/{name}` to retrieve, update, or delete a schema by name.
 
-### ダッシュボードでの外部スキーマレジストリ作成
+For request schemas and authentication, see [Access API Specification Endpoints](../../guides/api.md#access-api-specification-endpoints).
 
-EMQX ダッシュボードから直接外部スキーマレジストリを設定でき、スキーマ統合の管理が容易です。
+## External Schema Registry
 
-EMQX ダッシュボードの **Smart Data Hub** -> **Schema Registry** に移動し、スキーマページの **External** タブを選択します。
+Since EMQX 5.8.1, EMQX can retrieve Avro schemas from an external Confluent Schema Registry. Configure it separately from internal schemas.
 
-右上の **Create** ボタンをクリックし、以下の項目を設定します。
+### Create External Schema Registry in Dashboard
 
-- **Name**: エンコード・デコード関数で使用する外部スキーマレジストリ名を入力します。
-- **Type**: 外部スキーマレジストリのタイプを選択します。現在は `Confluent` のみ対応しています。
-- **URL**: Confluent スキーマレジストリのエンドポイントを入力します。
-- **Authentication**: `Basic auth` を選択した場合、外部レジストリにアクセスするための認証情報（ユーザー名とパスワード）を入力します。
+Open **Smart Data Hub -> Schema Registry -> External -> Create** and supply:
 
-設定完了後、**Create** をクリックします。
+| Field | Value |
+| --- | --- |
+| Name | A name such as `my_external_registry`, used in rule functions. |
+| Type | `Confluent`. |
+| URL | Your registry endpoint. |
+| Authentication | If using **Basic auth**, the registry username and password. |
 
-### 設定ファイルによる外部スキーマレジストリの設定
+Create it after confirming the endpoint is reachable from EMQX nodes.
 
-EMQX の設定ファイルで外部 Confluent スキーマレジストリを設定する例は以下の通りです。
+### Configure External Schema Registry via Configuration File
 
-```hcl
+Add this fragment to `etc/base.hocon` before starting EMQX. It shows the configuration shape. Replace the example endpoint and credentials with your deployment's values and use its secret-management process:
+
+```hocon
 schema_registry {
   external {
     my_external_registry {
@@ -144,93 +111,67 @@ schema_registry {
 }
 ```
 
-この例では、
+### Use External Schema Registry in Rule Engine
 
-- `my_external_registry` が外部スキーマレジストリに割り当てた名前です。
-- `type = confluent` は外部レジストリのタイプを指定しています。
-- `url` は Confluent スキーマレジストリのエンドポイントです。
-- `auth` は外部レジストリにアクセスするための認証情報（ユーザー名とパスワード）です。
+| Function | Behavior |
+| --- | --- |
+| `avro_encode(Registry, Map, SchemaID)` | Fetches the Avro schema by integer ID and encodes the map. Retrieved schemas are cached. |
+| `avro_decode(Registry, Bytes, SchemaID)` | Fetches the Avro schema by integer ID and decodes the binary payload. Retrieved schemas are cached. |
+| `schema_encode_and_tag(LocalSchema, Registry, Map, Subject)` | Registers the local Avro schema with the external registry, encodes the data, and tags it with the returned schema ID. |
+| `schema_decode_tagged(Registry, Bytes)` | Decodes a payload that carries an external-registry schema ID. |
 
-### ルールエンジンでの外部スキーマレジストリの利用
+The registry name identifies a configured external registry. A schema ID is the integer assigned by Confluent Schema Registry; it is not the local EMQX schema name.
 
-外部レジストリを設定すると、EMQX ルールエンジンで外部レジストリに保存されたスキーマを使ってペイロードのエンコード・デコードを行う関数を利用できます。
+Choose the encoding and decoding functions according to the payload format.
 
-以下の関数は設定済みの外部 CSR を利用します。
+- **Raw Avro data.** `avro_encode(Registry, Map, SchemaID)` produces Avro bytes without a schema ID prefix. Decode these bytes with `avro_decode(Registry, Bytes, SchemaID)`, supplying the same schema ID.
+- **Avro data with a Confluent schema ID prefix.** `schema_encode_and_tag` includes the schema ID in the encoded message. Use `schema_decode_tagged` to read that ID and retrieve the schema for decoding.
+
+#### `avro_encode`
+
+Replace `123` with an existing schema ID from your registry:
 
 ```sql
-avro_encode('my_external_registry', payload, my_schema_id)
-avro_decode('my_external_registry', payload, my_schema_id)
-schema_encode_and_tag('my_local_avro_schema', 'my_external_registry', payload, 'my_subject')
-schema_decode_tagged('my_external_registry', payload)
+SELECT
+  avro_encode('my_external_registry', json_decode(payload), 123) AS encoded
+FROM "t"
 ```
 
-#### 関数利用例
-
-以下の例では、以下の値と変数名を使用しています。
-
-- `my_external_registry` は EMQX で外部レジストリに割り当てた名前です。
-- `my_schema_id` は CSR に登録されたスキーマ ID（CSR では常に整数）です。
-- `my_local_avro_schema` は EMQX にローカル設定された Avro スキーマ名です。
-- `my_subject` は CSR で定義されたサブジェクト名です。
-
-##### `avro_encode`
-
-`avro_encode` は外部レジストリのスキーマ ID を使ってペイロードをエンコードします。スキーマは実行時に動的に取得され、後続の処理でキャッシュされます。Confluent スキーマレジストリではスキーマ ID は整数です。
-
-::: tip 注意
-
-エンコード時のペイロードはルールエンジンの内部データフォーマットであるデコード済み Map である必要があります。これが例で `json_decode` を使う理由です。
-
-:::
-
-例：
+#### `avro_decode`
 
 ```sql
-select
-  -- 123 は CSR に登録されたスキーマ ID
-  avro_encode('my_external_registry', json_decode(payload), 123) as encoded
-from 't'
+SELECT
+  avro_decode('my_external_registry', payload, 123) AS decoded
+FROM "t"
 ```
 
-##### `avro_decode`
+#### `schema_encode_and_tag`
 
-この関数は外部レジストリの指定されたスキーマ ID に基づいて Avro ペイロードをデコードします。スキーマは実行時に動的に取得され、後続の処理でキャッシュされます。
-
-例：
+This example requires a local Avro schema named `my_local_avro_schema` and permission to register it under `my_subject`:
 
 ```sql
-select
-  -- 123 は CSR に登録されたスキーマ ID
-  avro_decode('my_external_registry', payload, 123) as decoded
-from 't'
-```
-
-##### `schema_encode_and_tag`
-
-この関数はローカルに登録された Avro スキーマ、外部 CSR スキーマ名、サブジェクトを使って、（すでに内部 Map フォーマットの）ペイロードをエンコードし、スキーマ ID でタグ付けします。スキーマ ID はローカルスキーマを CSR に登録した際に得られます。
-
-例：
-
-```sql
-select
+SELECT
   schema_encode_and_tag(
     'my_local_avro_schema',
     'my_external_registry',
     json_decode(payload),
     'my_subject'
-  ) as encoded
-from 't'
+  ) AS encoded
+FROM "t"
 ```
 
-##### `schema_decode_tagged`
-
-この関数は CSR 名を使って、スキーマ ID でタグ付けされたペイロードをデコードします。
+#### `schema_decode_tagged`
 
 ```sql
-select
-  schema_decode_tagged(
-    'my_external_registry',
-    payload
-  ) as decoded
-from 't'
+SELECT schema_decode_tagged('my_external_registry', payload) AS decoded
+FROM "t"
 ```
+
+## Verify the Conversion
+
+Check the result at the receiving application.
+
+- **Encoding.** Decode the received bytes with a compatible client-side schema and compare the fields with the input.
+- **Decoding.** Compare the received JSON fields with the original binary record.
+
+For complete setup and verification steps, see the [Avro](schema-registry-example-avro.md), [Protobuf](schema-registry-example-protobuf.md), and [custom HTTP codec](schema-registry-example-external-http.md) examples. If conversion fails, check the schema name, Protobuf message type, external registry credentials, and schema ID as applicable.

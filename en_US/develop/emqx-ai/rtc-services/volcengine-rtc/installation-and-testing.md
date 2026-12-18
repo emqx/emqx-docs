@@ -4,7 +4,7 @@ This document explains how to integrate Volcano Engine speech services and compl
 
 ## Prerequisites
 
-Before starting integration, make sure you have enabled the required Volcano Engine services and configured credentials. For detailed steps, see [Quick Start – Volcano Engine Credentials](./quick-start.md#4-volcano-engine-credentials).
+Before starting integration, make sure you have enabled the required Volcano Engine services and configured credentials. For detailed steps, see [Quick Start – Volcano Engine Credentials](./quick-start.md#_4-volcano-engine-credentials).
 
 Required credentials:
 

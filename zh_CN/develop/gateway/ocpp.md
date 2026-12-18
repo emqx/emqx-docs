@@ -205,7 +205,7 @@ OCPP 网关仅支持 Websocket 和 Websocket over TLS 类型的监听器。
 
 **SSL 设置**(仅需要在 wss 类型的监听器上配置)
 
-您可以通过切换监听器类型设置是否启用 TLS 验证。但在此之前，您需要配置相关的 TLS 证书（TLS Cert）、TLS密钥（TLS Key）和 CA 证书（CA Cert）信息，可以通过输入文件内容或使用 **选择文件**按钮上传。详情请参考[启用SSL/TLS连接](../../guides/network/emqx-mqtt-tls.md)。
+您可以通过切换监听器类型设置是否启用 TLS 验证。但在此之前，您需要配置相关的 TLS 证书（TLS Cert）、TLS密钥（TLS Key）和 CA 证书（CA Cert）信息，可以通过输入文件内容或使用 **选择文件**按钮上传。详情请参考[启用SSL/TLS连接](../tls/enable.md)。
 
 然后，您可以继续设置以下内容：
 

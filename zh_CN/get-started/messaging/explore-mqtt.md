@@ -6,7 +6,7 @@ EMQX 支持完整的 MQTT 消息特性包括标准协议中的遗嘱消息、保
 
 :::tip 前置准备
 
-- 熟悉并了解 [发布订阅操作](./publish-and-subscribe.md)。
+- 熟悉并了解 [发布订阅操作](../../develop/clients/test-clients.md)。
 :::
 
 ## 遗嘱消息

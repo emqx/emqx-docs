@@ -1,172 +1,100 @@
-# Flow Designer
+---
+description: "Create and test an MQTT temperature alert in EMQX Flow Designer."
+---
 
-The Flow Designer is a powerful visual tool that extends the capabilities of the earlier visual tool, Flows, by adding the ability to create and edit data processing workflows (Flows). This enhancement simplifies and streamlines the configuration of data processing and integration. Starting from EMQX v5.8.0, you can also test the data processing workflows you create.
+# Create a Data Flow Visually
 
-Rules created in the Data Integration and Flow Designer are interoperable. This means you can create a rule in Flow Designer and view its SQL and related configurations in the Data Integration, or create the rule in the SQL Editor in the Data Integration and then view the rule’s data flow processing configurations in the Flow Designer.
+Build a flow that republishes an alert when a sensor reports a temperature of **40°C or higher**. Test both a matching and a nonmatching message before using the flow with live traffic.
 
-![flow-designer](./assets/flow-designer.png)
+Flow Designer and the Rules page provide two views of the same rule. After saving a flow, open the corresponding rule under **Integration** → **Rules** to inspect its generated SQL and actions. After you [create a rule in the SQL editor](../data-integration/rule-get-started.md), open **Integration** → **Flow Designer** to view its graph.
 
-## Main Features
+## Before You Begin
 
-To access the Flows page in the EMQX Dashboard, click **Integrations** -> **Flow Designer** on the left menu.  If you have already created rules or data integrations, you will see a directed acyclic graph composed of multiple nodes. Each node represents a data processing step, such as reading data from a topic, event, or [Source](../data-integration/data-bridges.md#source), transforming data through rules, and forwarding data using actions or [Sinks](../data-integration/data-bridges.md#source).
+Use an EMQX Dashboard account with permission to manage data integrations. Set up an MQTT client that can publish to `sensor/temperature` and subscribe to `alert`. Use a test deployment where other rules and clients do not publish to these sample topics.
 
-The Flows page displays all data processing workflows created using the Rules, Webhook, and Flow Designer. Through Flows, you can visualize how data flows—from devices or clients through rule processing to external data systems, or vice versa, from external data systems through rule processing back to devices. Refreshing the page updates it with the latest changes in rules and data integrations.
+## Build the Alert Flow
 
-Clicking the **Create Flow** button allows you to enter the Flow creation page for visual configuration. You can drag and drop to select the nodes needed for each step and connect them to implement the workflow.
+1. In EMQX Dashboard, open **Integration** → **Flow Designer** → **Create Flow**.
+2. Drag a **Messages** node from **Source** onto the canvas. Set the topic to `sensor/temperature` and save the node.
+3. Drag a **Data Processing** node from **Processing**. Select `payload.device_id` and `payload.temperature`, with aliases `device_id` and `temperature`. Add a row, enter `timestamp` in **Field**, select `format_date` in **Transform**, and enter `date` in **Alias**. Set the function parameters as follows.
 
-![drag_node](./assets/drag_node.png)
+   | Field | Value |
+   | --- | --- |
+   | Time Unit | `millisecond` |
+   | Time Offset | `+00:00` |
+   | Date Format | `%Y-%m-%d %H:%M:%S.%6N%z` |
+   | Timestamp | `timestamp` |
 
-### Source
+   Save the node. EMQX supplies `timestamp` as the message event timestamp. See [Rule SQL functions](../data-integration/rule-sql-builtin-functions.md) for other time zones and formats.
 
-The data input supports messages, events, or messages flowing from external data systems. A Flow must contain at least one Source node, and multiple data input nodes can be supported simultaneously. Currently supported Sources include:
+4. Drag a **Filter** node from **Processing**. Add a condition with field `payload.temperature`, operator `>=`, and numeric value `40`. Save the node.
+5. Drag a **Republish** node from **Sink**. Set the topic to `alert`, leave **Retain** disabled, and set the payload to the following template.
 
-- **Messages:** Specified through topics and topic wildcards for client-published messages.
-- **Event:** Supports all client events within EMQX; refer to [Client Events](../data-integration/rule-sql-events-and-fields.md#mqtt-events).
-- **External Data Systems**:
-  - [MQTT Service](../data-integration/data-bridge-mqtt.md)
-  - [Kafka Consumer](../data-integration/data-bridge-kafka.md)
-  - [GCP PubSub Consumer](../data-integration/data-bridge-gcp-pubsub.md)
-  - [RabbitMQ](../data-integration/data-bridge-rabbitmq.md)
-
-### Processing
-
-Use function and filter nodes for data processing and filtering. This step is optional, and a Flow can support at most one function and one filter node:
-
-- **Data Processing:** Supports all [SQL built-in functions](../data-integration/rule-sql-builtin-functions.md) of the rule engine.
-- **Filter:** Supports comparison filtering for data fields coming from the Source; supported comparison operations include `>, <, <=, >=, <>, !=, =, =~`
-
-In addition to visual form editing, Processing nodes also support switching to expression mode to edit using Rule SQL syntax. Filter nodes can only be connected after functions, meaning data must first be processed and then filtered.
-
-### Sink
-
-Outputs the data sources and processing results to specific nodes and external data systems. A Flow must contain at least one Sink node, and supported Sink nodes include:
-
-- **Republish:** Publishes messages to locally specified MQTT topics.
-- **Console Output:** Prints messages to logs for debugging.
-- **External Data Systems:** Supports over 40 types of data systems, such as MySQL and Kafka; refer to [Data Integration](../data-integration/data-bridges.md).
-
-### Flow Editing and Testing
-
-When a Flow is created, the system will randomly generate an ID for it. Click the edit icon next to the ID to modify the Flow's name and description.
-
-To delete a node in the Flow, hover over the node and click the delete icon in the upper right corner of the node. Click on a node to enter editing mode, you can modify its configuration details and save the changes, then click **Save** to save the entire Flow. Click the **Start Test** button to input simulated data or test the Flow with a real client to verify if it executes correctly.
-
-## Advantages
-
-Flow Designer is a feature-rich and user-friendly tool that helps users process and integrate data more efficiently, drive business innovation, and improve the visibility and control of data management. Its main features and advantages include:
-
-- **Intuitive Visual Interface:** Users can easily create, adjust, and customize data processing workflows using a straightforward drag-and-drop interface, making complex data integration logic accessible even to those without programming experience.
-- **Fast Real-time Processing:** Flow Designer enables users to establish real-time processing workflows for messages and events within minutes. This helps businesses respond more quickly to emerging data and events, supporting real-time business needs.
-- **Extensive Integration Capabilities:** Seamlessly integrates with over 40 data systems, offering flexible data connection and exchange options.
-- **Unified Management and Monitoring:** Users can clearly manage the entire data integration process through a unified view, understanding the status and performance of each processing node. This helps in real-time monitoring and tracking of data flows, ensuring high reliability and integrity of data.
-- **EMQX Data Processing Capabilities:** Leverages the rule SQL and Sink/Source capabilities of EMQX, inheriting its robust data processing and performance advantages. Users can switch between the UI and SQL editor, combining the flexibility of SQL editing with a simpler and faster user experience, facilitating business innovation and data-driven decision-making without needing in-depth knowledge of EMQX rule SQL syntax.
-
-## Quick Start
-
-This section demonstrates how to quickly create and test a Flow in the Flow Designer through a sample use case.
-
-This demonstration shows you how to create a data processing workflow to handle high-temperature alerts. The workflow will receive data from temperature and humidity sensors via MQTT topics, set up data filtering and transformation rules, and republish alert messages to a new topic, `alert`, if the temperature exceeds 40°C.  It also demonstrates how to validate the effectiveness of the rules and the results of data processing through testing.
-
-### Scenario Description
-
-Assume a device contains a temperature and humidity sensor that sends data to the MQTT topic `sensor/temperature` every 5 seconds. The EMQX rule engine will process this data, involving the following steps:
-
-1. **Data Filtering:** Only process data where the temperature is greater than 40°C.
-2. **Data Transformation**:
-   - Extract the device ID.
-   - Extract the temperature information.
-   - Use a built-in function to convert the timestamp in the payload to a readable date format.
-3. **Message Republish:** Format the processed data into an alert message and publish it to a new topic, `alert`.
-
-Sample data to be republished:
-
-```json
-{
-  "device_id": "device123",
-  "temperature": 22.5,
-  "humidity": 60
-}
-```
-
-### Create the Flow
-
-1. Click the **Create Flow** button on the Flows page.
-
-2. Drag a **Messages** node from the **Source** section onto the canvas and configure a message source topic, such as `sensor/temperature`. Click **Save**. This step specifies the source of the messages published by the client.
-
-   ![messages_node](./assets/messages_node.png)
-
-3. Drag a **Data Processing** node from the **Processing** section onto the canvas and configure data processing rules to extract the following fields from the message:
-
-   - `payload.device_id`: Alias it as `device_id`.
-   - `payload.temperature`: Alias it as `temperature`.
-   - `timestamp`: Use the `format_date` function to convert the message timestamp to a readable date and time format. Alias it as `date`.
-     - `Time Unit`: Select `millisecond`.
-     - `Time Offset`: Enter `+08:00`.
-     - `Data Format`: Enter `%Y-%m-%d %H:%M:%S.%6N%z`. Refer to [Date and Time Conversion Functions](../data-integration/rule-sql-builtin-functions.md#format-date-unit-string-offset-string-integer-formatstring-string-time-integer-string).
-     - `Timestamp`: Enter `timestamp`.
-
-   Click **Save** when done.
-
-   ![data_processing_node](./assets/data_processing_node.png)
-
-4. Drag a **Filter** node from **Processing** and configure a filter condition to implement a data filtering rule. Add a filter item, enter `payload.temperature`, select the operator `>=`, enter `40`, and click **Save**.
-
-   ![filter_rule](./assets/filter_rule.png)
-
-5. Select a **Republish** node from **Sink** and configure the topic for forwarding messages, setting it to `alert`. Format the processed and transformed data into an alert message with the following payload:
-
-   ```bash
+   ```text
    ${device_id} device reported a high temperature of ${temperature}°C at ${date}.
    ```
 
-   Click **Save**.
+   Save the node.
 
-   ![republish_node](./assets/republish_node.png)
+6. Connect **Messages → Data Processing → Filter → Republish**. For each connection, drag from the upstream node's right connector to the downstream node's left connector. Click **Save** in the upper right to save the entire flow.
 
-6. You will see the newly created Flow on the page. Click **Save** in the upper right corner to save the Flow.
+   ![Flow Designer canvas showing the Messages, Data Processing, Filter, and Republish nodes connected in order](./assets/flow_created.png)
 
-   ![flow_created](./assets/flow_created.png)
-   
-   Flows and form rules are interoperable. You can also view the SQL and related configurations of the rules created earlier on the Rule page.
-   
-   ![rule_in_sql_editor](./assets/rule_in_sql_editor.png)
+## Test the Flow
 
-### Test the Flow
+Use [MQTTX](https://mqttx.app/) or the Dashboard's **Diagnostic Tools → WebSocket Client**. Connect using the transport, host, port, and credentials configured for your listener. For a WebSocket client, use an MQTT over WebSocket listener.
 
-1. In the Flow Designer, click any node of the Flow to open an editing panel. Click the **Edit Flow** button at the end of the panel.
+1. In your MQTT client, subscribe to `alert` and wait for the subscription to succeed.
+2. If you just saved the flow and are still in the editor, click **Start Test** next to **Save**. If you are starting from the **Flows** page, select a node in the saved flow and click **Edit** at the bottom of the node panel. Then click **Start Test** in the editor. Keep the test panel open while you publish messages.
 
-2. Click **Start Test** next to the **Save** button to open a bottom pop-up. 
+   ![Flow Designer test panel with Input Simulated Data and Stop Test controls](./assets/start_test.png)
 
-   You can click **Input Simulated Data** to enter simulated data in the pop-up panel or use a real client to publish messages to see the results. This demonstration will use [MQTTX](https://mqttx.app) to publish real data. 
+3. Publish the following JSON payload to `sensor/temperature`.
 
-   ![start_test](./assets/start_test.png)
+   ```json
+   {"device_id":"docs-temperature-001","temperature":39,"humidity":60}
+   ```
 
-3. Open the [MQTTX Web](https://mqttx.app/web-client#/recent_connections). Click the **New Connection** to create a client connection as a publisher. Configure the following fields:
+   The test panel records a **Message Publish** event for the input. The temperature is below the threshold, so the subscriber should receive no alert for `docs-temperature-001`.
 
-   - **Name**: Enter `device1`.
-   - **Host**: Enter the connection address your EMQX server.
-   - **Port**: Enter `8084`.
-   - **Username** and **Password**: Enter the authentication information configured in the **Access Control** -> **Authentication** page.
+4. Publish a second payload to the same topic.
 
-   Leave other settings as default and click **Connect**.
+   ```json
+   {"device_id":"docs-temperature-002","temperature":40,"humidity":60}
+   ```
 
-4. Create a new subscription. Set the topic as `alert`.
+   A message at exactly `40°C` passes because the filter uses `>=`. The test panel should show a successful **Message Publish** entry. Select it and expand **Rule Execution and Output** and **Republish** to inspect the execution details. The subscriber should receive an alert on `alert` containing `docs-temperature-002`, `40°C`, and the formatted timestamp.
 
-5. Publish a message with a temperature below 40°C. You will see that the message does not meet the condition and the rule SQL does not execute.
+To test with simulated input, select **Input Simulated Data** in the test panel and set the topic and payload to the same values. Tests that execute actions can publish to real destinations. Use test topics and test downstream systems.
 
-   ![message_publish_1](./assets/message_publish_1.png)
+## Understand and Edit the Graph
 
-6. Publish a message with a temperature above 40°C. You will see the `alert` topic receiving the alert message.
+| Component | Use it for |
+|---|---|
+| Messages source | MQTT publications selected by a topic or wildcard filter |
+| Event source | Broker/client events; see [Rule SQL events and fields](../data-integration/rule-sql-events-and-fields.md) |
+| External source | Inbound data from supported MQTT, Kafka, GCP Pub/Sub and RabbitMQ integrations; see [Choose an integration](../data-integration/data-bridges.md#choose-an-integration) |
+| Data Processing | Field selection and [Rule SQL functions](../data-integration/rule-sql-builtin-functions.md); switch to expression mode for SQL expressions |
+| Filter | Conditions such as `>`, `<`, `<=`, `>=`, `<>`, `!=`, `=`, `=~`; place it after processing |
+| AI processing | External model calls; start with [Choose an LLM node](llm-based-data-processing.md) |
+| Republish | Publish the selected output to an MQTT topic on EMQX |
+| Console Output | Inspect output in logs during development; avoid logging sensitive payloads |
+| External sink | Send selected output to a configured integration |
 
-   ![message_publish_2](./assets/message_publish_2.png)
+A flow needs at least one input node and one output node. Add processing nodes when you need to select, transform, or filter data. Multiple inputs can feed a flow; the visual editor supports one Data Processing node and one Filter node in the ordinary processing path. AI nodes add model processing to that path. Follow the editor's connection validation.
 
-7. Return to the testing page to view the successful test results. 
+The Flows page also shows workflows created in Webhook. Refresh the page after editing a rule elsewhere.
 
-   ![test_success](./assets/test_success.png)
+Click a node to change its settings. To remove a node, hover over it and click its delete icon. Use the edit icon beside the generated flow ID to set a name and description. Save the whole flow after edits. Use the node **Overview** tab for its available statistics, and the test panel for the selected input's execution details.
 
-   If the test results are unsuccessful, error messages will be displayed accordingly.
+## Troubleshoot and Clean Up
 
-   ![test_fail](./assets/test_fail.png)
+| Symptom | Check |
+|---|---|
+| Rule is not matched | Exact topic, enabled rule, valid JSON and case-sensitive field names |
+| A 40°C input does not pass | Confirm the operator is `>=` and the comparison value is numeric |
+| Output contains missing fields | Check selected field aliases and `${...}` references |
+| Rule passes but no subscriber receives the alert | Output topic, subscriber authorization, active subscription and action errors |
+| Unexpected repeated outputs | Look for overlapping rules and ensure output topics cannot re-enter the input filter |
 
-   
+After testing, click **Stop Test** and disconnect the MQTT client. Delete the sample flow if you no longer need it. Before deleting a shared connector, confirm no other rules or actions use it.
