@@ -203,6 +203,11 @@ jobs:
             $(if [ "${lang}" == "ja" ]; then echo "--templateOptions.langJA \"ja\""; fi)
         done
 
+    - name: validate publication plan
+      run: |
+        python3 -m unittest discover -s docs-files/tests -p 'test_publish_docs.py'
+        python3 docs-files/.github/scripts/publish_docs.py frontend/docs/.vitepress/dist --check
+
     - name: set aws credentials
       if: github.event_name == 'push'
       uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5.1.1
@@ -214,11 +219,7 @@ jobs:
     - name: upload files to aws s3
       if: github.event_name == 'push'
       run: |
-        aws s3 rm --recursive s3://docs-emqx-com/zh/${DOCS_TYPE}/${VERSION} || true
-        aws s3 rm --recursive s3://docs-emqx-com/en/${DOCS_TYPE}/${VERSION} || true
-        aws s3 rm --recursive s3://docs-emqx-com/ja/${DOCS_TYPE}/${VERSION} || true
-        aws s3 cp --recursive frontend/docs/.vitepress/dist/ s3://docs-emqx-com/
-        aws cloudfront create-invalidation --distribution-id ${{ secrets.AWS_DOCS_CLOUDFRONT_ID }} --paths "/zh/emqx/*" "/en/emqx/*" "/ja/emqx/*" "/zh/enterprise/*" "/en/enterprise/*" "/api/*" "/sitemap_${DOCS_TYPE}_${VERSION}.xml"
+        python3 docs-files/.github/scripts/publish_docs.py frontend/docs/.vitepress/dist s3://docs-emqx-com/
 
     - name: upload files to tencent cos
       if: github.event_name == 'push'
@@ -227,14 +228,13 @@ jobs:
         chmod +x /tmp/coscli
         /tmp/coscli config set --secret_id ${{ secrets.TENCENT_COS_ID }} --secret_key ${{ secrets.TENCENT_COS_KEY }} --init-skip
         /tmp/coscli config add -b docs-1302406139 -e cos.accelerate.myqcloud.com -a docs-bucket
-        for lang in en zh ja; do
-          /tmp/coscli rm -r -f cos://docs-bucket/${lang}/${DOCS_TYPE}/${VERSION}/ || true
-        done
+        python3 docs-files/.github/scripts/publish_docs.py frontend/docs/.vitepress/dist cos://docs-bucket/
 
-        cd frontend/docs/.vitepress/dist/
-        /tmp/coscli cp -r --disable-log --process-log=false --routines 20 --fail-output-path /tmp/coscli_output --meta "Content-Type:text/markdown; charset=utf-8" --include ".*\.md$" ./ cos://docs-bucket/
-        find . -name '*.md' -delete
-        /tmp/coscli cp -r --disable-log --process-log=false --routines 20 --fail-output-path /tmp/coscli_output ./ cos://docs-bucket/
+    # Invalidate caches only after both origins have received the build.
+    - name: flush cloudfront
+      if: github.event_name == 'push'
+      run: |
+        aws cloudfront create-invalidation --distribution-id ${{ secrets.AWS_DOCS_CLOUDFRONT_ID }} --paths "/zh/emqx/*" "/en/emqx/*" "/ja/emqx/*" "/zh/enterprise/*" "/en/enterprise/*" "/api/*" "/sitemap_${DOCS_TYPE}_${VERSION}.xml"
 
     - name: flush cdn
       if: github.event_name == 'push'
