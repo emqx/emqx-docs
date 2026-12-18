@@ -90,6 +90,8 @@ pageClass: enterprise-home-page
 
 ## 参考资料
 
+<div class="home-reference-links">
+
 - [配置](guides/configuration/configuration.md)
 - [REST API](guides/api.md)
 - [命令行接口](guides/cli.md)
@@ -99,6 +101,8 @@ pageClass: enterprise-home-page
 - [架构](develop/architecture-introduction.md)
 - [教程](develop/tutorial/tutorial.md)
 - [面向 AI 工具的文档](get-started/llms-txt.md)
+
+</div>
 
 ## 上线前准备
 
@@ -233,6 +237,40 @@ pageClass: enterprise-home-page
   font-size: 18px;
   transform: rotate(-45deg);
 }
+.home-reference-links :deep(ul) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 40px;
+  padding: 0;
+  list-style: none;
+}
+.home-reference-links :deep(li) {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.home-reference-links :deep(a) {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-brand-1);
+  font-weight: 500;
+  line-height: 1.5;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: border-color .15s, background-color .15s;
+}
+.home-reference-links :deep(a:hover),
+.home-reference-links :deep(a:focus-visible) {
+  border-color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+}
 .enterprise-home :deep(a:focus-visible) {
   outline: 3px solid var(--vp-c-brand-1);
   outline-offset: 4px;
@@ -244,6 +282,6 @@ pageClass: enterprise-home-page
   .enterprise-home :deep(h1 + p) { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-cta :deep(a), .home-task-grid :deep(li) { transition: none; }
+  .home-cta :deep(a), .home-task-grid :deep(li), .home-reference-links :deep(a) { transition: none; }
 }
 </style>

@@ -90,6 +90,8 @@ Run EMQX locally with Docker. Subscribe to a topic, publish a message, and check
 
 ## Reference
 
+<div class="home-reference-links">
+
 - [Configuration](guides/configuration/configuration.md)
 - [REST API](guides/api.md)
 - [CLI commands](guides/cli.md)
@@ -99,6 +101,8 @@ Run EMQX locally with Docker. Subscribe to a topic, publish a message, and check
 - [Architecture](develop/architecture-introduction.md)
 - [Tutorials](develop/tutorial/tutorial.md)
 - [Documentation for AI tools](get-started/llms-txt.md)
+
+</div>
 
 ## Before You Go to Production
 
@@ -233,6 +237,40 @@ For managed services, start with [Choose how to run EMQX](get-started/feature-co
   font-size: 18px;
   transform: rotate(-45deg);
 }
+.home-reference-links :deep(ul) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 40px;
+  padding: 0;
+  list-style: none;
+}
+.home-reference-links :deep(li) {
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.home-reference-links :deep(a) {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-brand-1);
+  font-weight: 500;
+  line-height: 1.5;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: border-color .15s, background-color .15s;
+}
+.home-reference-links :deep(a:hover),
+.home-reference-links :deep(a:focus-visible) {
+  border-color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-soft);
+}
 .enterprise-home :deep(a:focus-visible) {
   outline: 3px solid var(--vp-c-brand-1);
   outline-offset: 4px;
@@ -244,6 +282,6 @@ For managed services, start with [Choose how to run EMQX](get-started/feature-co
   .enterprise-home :deep(h1 + p) { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-cta :deep(a), .home-task-grid :deep(li) { transition: none; }
+  .home-cta :deep(a), .home-task-grid :deep(li), .home-reference-links :deep(a) { transition: none; }
 }
 </style>
