@@ -558,4 +558,4 @@ node.trusted_certs = "file:///absolute/path/to/ca-bundle.pem"
 
 一旦您获得了 SSL/TLS 证书，您便可以启用客户端的 SSL/TLS 连接。
 
-- [启用 SSL/TLS 连接](./emqx-mqtt-tls.md)
+- [启用 SSL/TLS 连接](../../develop/tls/enable.md)

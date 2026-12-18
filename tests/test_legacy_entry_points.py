@@ -22,7 +22,6 @@ class LegacyEntryPointTests(unittest.TestCase):
                 root / locale / page
                 for locale in ("en_US", "zh_CN")
                 for page in (
-                    "get-started/getting-started.md",
                     "guides/access-control/overview.md",
                 )
             ]

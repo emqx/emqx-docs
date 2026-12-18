@@ -60,3 +60,12 @@ Keep Alive 帮助服务端检测不再活动的连接。Keep Alive 大于零时�
 - [发布订阅](../../get-started/messaging/introduction.md)介绍共享订阅、保留消息、遗嘱消息和延迟发布等功能。
 - [消息队列](../message-queue/message-queue-concept.md)和[MQTT 消息流](../mqtt-stream/mqtt-stream-concept.md)分别介绍如何消费队列消息和重放流中的消息。
 - [MQTT 参考指南](../mqtt-reference.md)介绍协议版本、功能和原因码。
+
+有关 MQTT 概念的更多信息，请参阅以下文章：
+
+- [Mastering MQTT: The Ultimate Beginner's Guide for 2025](https://www.emqx.com/en/blog/the-easiest-guide-to-getting-started-with-mqtt)
+- [Introduction to MQTT Publish-Subscribe Pattern](https://www.emqx.com/en/blog/mqtt-5-introduction-to-publish-subscribe-model)
+- [How to Set Parameters When Establishing an MQTT Connection?](https://www.emqx.com/en/blog/how-to-set-parameters-when-establishing-an-mqtt-connection)
+- [MQTT Topics and Wildcards: A Beginner's Guide](https://www.emqx.com/en/blog/advanced-features-of-mqtt-topics)
+- [Introduction to MQTT Clean Start and Session Expiry Interval | MQTT 5 Features](https://www.emqx.com/en/blog/mqtt5-new-feature-clean-start-and-session-expiry-interval)
+- [MQTT QoS 0, 1, 2 Explained: A Quickstart Guide](https://www.emqx.com/en/blog/introduction-to-mqtt-qos)

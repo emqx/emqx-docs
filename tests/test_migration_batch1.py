@@ -25,8 +25,15 @@ class MigrationCompatibilityTests(unittest.TestCase):
                         if isinstance(item, (dict, list)):
                             yield from paths(item)
         entries = set(paths(tree))
-        for name in ("get-started/getting-started", "get-started/messaging/publish-and-subscribe", "get-started/mqtt-basics"):
-            self.assertTrue((REPO / "en_US" / (name + ".md")).is_file())
+        for name in (
+            "get-started/getting-started", "get-started/messaging/publish-and-subscribe",
+            "get-started/mqtt-basics", "guides/network/emqx-mqtt-tls",
+            "guides/network/crl", "guides/network/ocsp",
+            "guides/network/psk-authentication", "guides/network/mqtt-client-tls",
+        ):
+            for locale in ("en_US", "zh_CN"):
+                self.assertFalse((REPO / locale / (name + ".md")).exists())
+            self.assertTrue((REPO / "ja_JP" / (name + ".md")).is_file())
             self.assertIn(name, entries)
         entry = next(item for item in tree["/"] if isinstance(item, dict)
                      and item.get("path") == "get-started/getting-started")

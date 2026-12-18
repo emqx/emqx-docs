@@ -14,7 +14,16 @@ Prepare the server certificate/key, the certificate of its issuing CA, and a rea
 
 ## Configure the Listener
 
-In **Management** -> **Listeners**, edit the SSL listener and enable **OCSP Stapling**. Enter the responder URL, issuer certificate, refresh interval, and HTTP timeout, then save.
+In **Management** -> **Listeners**, edit the SSL listener and enable **Enable OCSP Stapling**. Configure the following fields, then save.
+
+![OCSP Stapling configuration](./assets/OCSP.png)
+
+The screenshot shows an example with a 15-minute refresh interval.
+
+- **OCSP Responder URL**: URL of the OCSP responder service.
+- **OCSP Issuer Certificate**: PEM certificate of the CA that issued the server certificate.
+- **OCSP Refresh Interval**: Interval between OCSP response refreshes. The default is 5 minutes.
+- **OCSP Refresh HTTP Timeout**: Timeout for an OCSP request. The default is 15 seconds.
 
 The file-managed equivalent is below. Replace the certificate paths and responder URL before applying it through the [configuration workflow](../../guides/configuration/configuration.md).
 

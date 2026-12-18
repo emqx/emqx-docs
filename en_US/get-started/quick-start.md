@@ -71,7 +71,7 @@ Continue with [Connect a Client](connect-client.md) to understand and verify the
 
 ## Optional: Open the Dashboard
 
-Open the [EMQX Dashboard](http://127.0.0.1:18083). Sign in with username `admin` and password `public`, then change the password when prompted. The [Dashboard](../guides/dashboard/introduction.md) lets you inspect clients, subscriptions, and broker activity.
+Open the [EMQX Dashboard](http://127.0.0.1:18083). Sign in with username `admin` and password `public`, then change the password when prompted. The [Dashboard](../guides/dashboard/introduction.md) lets you inspect clients, subscriptions, and broker activity. See the [cluster overview](../guides/dashboard/dashboard.md#cluster-overview) for connection, topic, subscription, and message metrics.
 
 ## If the Message Does Not Arrive
 

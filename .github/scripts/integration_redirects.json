@@ -1506,6 +1506,122 @@
         "rules": "data-integration/rules.html",
         "flow-charts": "flow-designer/introduction.html"
       }
+    },
+    "../get-started/getting-started.html": {
+      "target": "../get-started/quick-start.html",
+      "fragments": {
+        "emqx-quick-start": "",
+        "install-emqx": "start-emqx",
+        "install-emqx-using-docker": "start-emqx",
+        "install-emqx-using-installation-packages": "",
+        "verify-the-connection-with-mqttx": "test-with-mqttx-web",
+        "create-a-connection": "test-with-mqttx-web",
+        "publish-and-subscribe-to-topics": "test-with-mqttx-web",
+        "view-metrics-in-dashboard": "cluster-overview",
+        "next-steps": "next-steps",
+        "faq": "",
+        "get-started-with-emqx": "",
+        "install-emqx-using-installation-package": "",
+        "use-mqttx-to-verify-connection": "test-with-mqttx-web",
+        "view-metrics-on-dashboard": "cluster-overview",
+        "frequently-asked-questions": ""
+      },
+      "fragment_pages": {
+        "install-emqx-using-installation-packages": "../get-started/deploy/install-enterprise.html",
+        "verify-the-connection-with-mqttx": "clients/test-clients.html",
+        "create-a-connection": "clients/test-clients.html",
+        "publish-and-subscribe-to-topics": "clients/test-clients.html",
+        "view-metrics-in-dashboard": "../guides/dashboard/dashboard.html",
+        "faq": "../get-started/faq.html",
+        "install-emqx-using-installation-package": "../get-started/deploy/install-enterprise.html",
+        "use-mqttx-to-verify-connection": "clients/test-clients.html",
+        "view-metrics-on-dashboard": "../guides/dashboard/dashboard.html",
+        "frequently-asked-questions": "../get-started/faq.html"
+      }
+    },
+    "../guides/network/emqx-mqtt-tls.html": {
+      "target": "tls/enable.html",
+      "fragments": {
+        "enable-ssl-tls-connections": "",
+        "security-benefits": "",
+        "two-modes-of-use": "choose-a-termination-point",
+        "one-way-two-way-authentication": "enable-server-authentication",
+        "ssl-tls-certificates": "",
+        "enable-ssl-tls-with-one-way-authentication": "enable-server-authentication",
+        "enable-via-dashboard": "enable-server-authentication",
+        "enable-via-configuration-file": "enable-server-authentication",
+        "test-client-connection-with-one-way-authentication": "verify-a-message-exchange",
+        "enable-ssl-tls-with-two-way-authentication": "require-mutual-tls",
+        "test-client-connection-with-two-way-authentication": "require-mutual-tls",
+        "safety-benefits": "",
+        "two-usage-modes": "choose-a-termination-point"
+      },
+      "fragment_pages": {
+        "security-benefits": "tls/index.html",
+        "ssl-tls-certificates": "tls/certificates.html",
+        "safety-benefits": "tls/index.html"
+      }
+    },
+    "../guides/network/crl.html": {
+      "target": "tls/crl.html",
+      "fragments": {
+        "crl-check": "",
+        "enable-crl-check": "enable-checking",
+        "crl-cache": "caching-and-refresh",
+        "crl-caching": "caching-and-refresh"
+      },
+      "fragment_pages": {}
+    },
+    "../guides/network/ocsp.html": {
+      "target": "tls/ocsp.html",
+      "fragments": {
+        "ocsp-stapling": "",
+        "configure-via-dashboard": "configure-the-listener",
+        "configure-via-configuration-file": "configure-the-listener",
+        "configure-with-dashboard": "configure-the-listener",
+        "configure-with-configuration-file": "configure-the-listener"
+      },
+      "fragment_pages": {}
+    },
+    "../guides/network/psk-authentication.html": {
+      "target": "tls/psk.html",
+      "fragments": {
+        "enable-psk-authentication": "",
+        "psk-authentication": ""
+      },
+      "fragment_pages": {}
+    },
+    "../guides/network/mqtt-client-tls.html": {
+      "target": "tls/client-examples.html",
+      "fragments": {
+        "client-tls-connection-code-examples": "language-examples"
+      },
+      "fragment_pages": {}
+    },
+    "../get-started/mqtt-basics.html": {
+      "target": "mqtt/basics.html",
+      "fragments": {
+        "mqtt-basics": "",
+        "what-is-mqtt-and-why-does-it-matter": "",
+        "mqtt-publish-subscribe-pattern": "how-mqtt-messages-flow",
+        "how-to-establish-an-mqtt-connection": "mqtt-connection-settings",
+        "mqtt-topics-and-wildcards": "topics-and-subscription-filters",
+        "mqtt-session": "session-persistence-and-recovery",
+        "mqtt-qos-and-protocol-flows": "quality-of-service-qos"
+      },
+      "fragment_pages": {}
+    },
+    "../get-started/messaging/publish-and-subscribe.html": {
+      "target": "clients/test-clients.html",
+      "fragments": {
+        "test-with-mqtt-clients": "",
+        "mqttx": "",
+        "mqttx-desktop": "test-with-mqttx-desktop",
+        "mqttx-cli": "test-with-mqttx-cli",
+        "mqttx-web": "test-with-mqttx-web",
+        "dashboard-websocket": "test-with-the-dashboard-websocket-client"
+      },
+      "fragment_pages": {}
     }
   },
   "zh": {
@@ -2984,6 +3100,160 @@
         "规则": "data-integration/rules.html",
         "数据流图": "flow-designer/introduction.html"
       }
+    },
+    "../get-started/getting-started.html": {
+      "target": "../get-started/quick-start.html",
+      "fragments": {
+        "emqx-quick-start": "",
+        "install-emqx": "启动-emqx",
+        "install-emqx-using-docker": "启动-emqx",
+        "install-emqx-using-installation-packages": "",
+        "verify-the-connection-with-mqttx": "使用-mqttx-web-测试",
+        "create-a-connection": "使用-mqttx-web-测试",
+        "publish-and-subscribe-to-topics": "使用-mqttx-web-测试",
+        "view-metrics-in-dashboard": "集群概览",
+        "next-steps": "下一步",
+        "faq": "",
+        "get-started-with-emqx": "",
+        "install-emqx-using-installation-package": "",
+        "use-mqttx-to-verify-connection": "使用-mqttx-web-测试",
+        "view-metrics-on-dashboard": "集群概览",
+        "frequently-asked-questions": "",
+        "快速开始": "",
+        "安装-emqx": "启动-emqx",
+        "通过-docker-容器运行": "启动-emqx",
+        "通过安装包快速安装": "",
+        "通过-mqttx-快速验证": "使用-mqttx-web-测试",
+        "创建连接": "使用-mqttx-web-测试",
+        "订阅和发布消息": "使用-mqttx-web-测试",
+        "查看数据": "集群概览",
+        "下一步": "下一步",
+        "常见问题解答": ""
+      },
+      "fragment_pages": {
+        "install-emqx-using-installation-packages": "../get-started/deploy/install-enterprise.html",
+        "verify-the-connection-with-mqttx": "clients/test-clients.html",
+        "create-a-connection": "clients/test-clients.html",
+        "publish-and-subscribe-to-topics": "clients/test-clients.html",
+        "view-metrics-in-dashboard": "../guides/dashboard/dashboard.html",
+        "faq": "../get-started/faq.html",
+        "install-emqx-using-installation-package": "../get-started/deploy/install-enterprise.html",
+        "use-mqttx-to-verify-connection": "clients/test-clients.html",
+        "view-metrics-on-dashboard": "../guides/dashboard/dashboard.html",
+        "frequently-asked-questions": "../get-started/faq.html",
+        "通过安装包快速安装": "../get-started/deploy/install-enterprise.html",
+        "通过-mqttx-快速验证": "clients/test-clients.html",
+        "创建连接": "clients/test-clients.html",
+        "订阅和发布消息": "clients/test-clients.html",
+        "查看数据": "../guides/dashboard/dashboard.html",
+        "常见问题解答": "../get-started/faq.html"
+      }
+    },
+    "../guides/network/emqx-mqtt-tls.html": {
+      "target": "tls/enable.html",
+      "fragments": {
+        "enable-ssl-tls-connections": "",
+        "security-benefits": "",
+        "two-modes-of-use": "选择-tls-终止位置",
+        "one-way-two-way-authentication": "启用单向-tls-认证",
+        "ssl-tls-certificates": "",
+        "enable-ssl-tls-with-one-way-authentication": "启用单向-tls-认证",
+        "enable-via-dashboard": "启用单向-tls-认证",
+        "enable-via-configuration-file": "启用单向-tls-认证",
+        "test-client-connection-with-one-way-authentication": "验证消息收发",
+        "enable-ssl-tls-with-two-way-authentication": "启用双向-tls-认证",
+        "test-client-connection-with-two-way-authentication": "启用双向-tls-认证",
+        "safety-benefits": "",
+        "two-usage-modes": "选择-tls-终止位置",
+        "开启-ssl-tls-连接": "",
+        "安全优势": "",
+        "使用方式对比": "选择-tls-终止位置",
+        "单-双向认证对比": "启用单向-tls-认证",
+        "ssl-tls-证书": "",
+        "启用单向认证的-ssl-tls-连接": "启用单向-tls-认证",
+        "通过-dashboard-启用": "启用单向-tls-认证",
+        "通过配置文件启用": "启用单向-tls-认证",
+        "单向认证客户端测试": "验证消息收发",
+        "启用双向认证": "启用双向-tls-认证",
+        "双向认证客户端测试": "启用双向-tls-认证"
+      },
+      "fragment_pages": {
+        "security-benefits": "tls/index.html",
+        "ssl-tls-certificates": "tls/certificates.html",
+        "safety-benefits": "tls/index.html",
+        "安全优势": "tls/index.html",
+        "ssl-tls-证书": "tls/certificates.html"
+      }
+    },
+    "../guides/network/crl.html": {
+      "target": "tls/crl.html",
+      "fragments": {
+        "crl-check": "",
+        "enable-crl-check": "启用-crl-检查",
+        "crl-cache": "crl-缓存与刷新",
+        "crl-caching": "crl-缓存与刷新",
+        "crl-检查": "",
+        "启用-crl-检查": "启用-crl-检查",
+        "crl-缓存": "crl-缓存与刷新"
+      },
+      "fragment_pages": {}
+    },
+    "../guides/network/ocsp.html": {
+      "target": "tls/ocsp.html",
+      "fragments": {
+        "ocsp-stapling": "",
+        "configure-via-dashboard": "配置监听器",
+        "configure-via-configuration-file": "配置监听器",
+        "configure-with-dashboard": "配置监听器",
+        "configure-with-configuration-file": "配置监听器",
+        "通过-dashboard-配置": "配置监听器",
+        "通过配置文件配置": "配置监听器"
+      },
+      "fragment_pages": {}
+    },
+    "../guides/network/psk-authentication.html": {
+      "target": "tls/psk.html",
+      "fragments": {
+        "enable-psk-authentication": "",
+        "psk-authentication": "",
+        "psk-认证": ""
+      },
+      "fragment_pages": {}
+    },
+    "../guides/network/mqtt-client-tls.html": {
+      "target": "tls/client-examples.html",
+      "fragments": {
+        "client-tls-connection-code-examples": "各语言配置示例",
+        "客户端-tls-接入示例": "各语言配置示例"
+      },
+      "fragment_pages": {}
+    },
+    "../get-started/mqtt-basics.html": {
+      "target": "mqtt/basics.html",
+      "fragments": {
+        "mqtt-basics": "",
+        "what-is-mqtt-and-why-does-it-matter": "",
+        "mqtt-publish-subscribe-pattern": "mqtt-消息如何传递",
+        "how-to-establish-an-mqtt-connection": "mqtt-连接设置",
+        "mqtt-topics-and-wildcards": "主题和主题过滤器",
+        "mqtt-session": "会话保留与恢复",
+        "mqtt-qos-and-protocol-flows": "服务质量-qos"
+      },
+      "fragment_pages": {}
+    },
+    "../get-started/messaging/publish-and-subscribe.html": {
+      "target": "clients/test-clients.html",
+      "fragments": {
+        "test-with-mqtt-clients": "",
+        "mqttx": "",
+        "mqttx-desktop": "使用-mqttx-desktop-测试",
+        "mqttx-cli": "使用-mqttx-cli-测试",
+        "mqttx-web": "使用-mqttx-web-测试",
+        "dashboard-websocket": "使用-dashboard-websocket-客户端测试",
+        "mqtt-客户端工具演示": "",
+        "websocket-客户端": "使用-dashboard-websocket-客户端测试"
+      },
+      "fragment_pages": {}
     }
   },
   "ja": {

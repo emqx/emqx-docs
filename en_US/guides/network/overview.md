@@ -14,7 +14,7 @@ EMQX provides comprehensive support for SSL/TLS capabilities, including support 
 
 EMQX supports SSL/TLS encryption for MQTT client connections, enabling secure, encrypted communication between clients and the broker. You can configure TLS listeners to support one-way authentication (server authentication only) or two-way authentication (mTLS), depending on your security requirements.
 
-The [Enable SSL/TLS Connections](./emqx-mqtt-tls.md) section in this chapter provides a step-by-step guide to configuring TLS listeners for MQTT clients, including listener configuration via the Dashboard and configuration files.
+The [Enable SSL/TLS Connections](../../develop/tls/enable.md) section in this chapter provides a step-by-step guide to configuring TLS listeners for MQTT clients, including listener configuration via the Dashboard and configuration files.
 
 For hybrid TLS 1.3 key exchange and ML-DSA certificate authentication, see [Enable Post-Quantum Cryptography for MQTT](./post-quantum-cryptography.md).
 
@@ -28,14 +28,14 @@ For a complete overview of certificate concepts and workflows in EMQX, see [SSL/
 
 To further enhance TLS security, EMQX supports certificate validation and revocation checks:
 
-- **CRL Check**: Verifies whether certificates have been revoked using Certificate Revocation Lists. See [CRL Check](./crl.md).
-- **OCSP Stapling**: Checks certificate revocation status via the Online Certificate Status Protocol. See [OCSP Stapling](./ocsp.md).
+- **CRL Check**: Verifies whether certificates have been revoked using Certificate Revocation Lists. See [CRL Check](../../develop/tls/crl.md).
+- **OCSP Stapling**: Checks certificate revocation status via the Online Certificate Status Protocol. See [OCSP Stapling](../../develop/tls/ocsp.md).
 
 These features can be enabled when configuring TLS listeners and help protect against the use of compromised certificates.
 
 ### Client-Side TLS Examples
 
-The [Client TLS](./mqtt-client-tls.md) section provides sample MQTT client code and example projects demonstrating how to connect securely to EMQX using SSL/TLS. These examples include practical guidance on configuring client certificates and TLS options.
+The [Client TLS](../../develop/tls/client-examples.md) section provides sample MQTT client code and example projects demonstrating how to connect securely to EMQX using SSL/TLS. These examples include practical guidance on configuring client certificates and TLS options.
 
 ## TLS for External Resource Access
 
@@ -95,7 +95,7 @@ authentication {
 
 If you set `verify` to `verify_peer` and omit `cacertfile`, EMQX uses the CA bundle selected by `node.trusted_certs`. Configure `cacertfile` when the external server uses a private CA that is not included in the default bundle.
 
-Managed certificates can also be referenced in configuration files for external resources, following the same certificate management model used by listeners. For more details about configuration options, see [Enable SSL/TLS with One-Way Authentication](./emqx-mqtt-tls.md#enable-via-configuration-file) listeners via configuration file.
+Managed certificates can also be referenced in configuration files for external resources, following the same certificate management model used by listeners. For more details about configuration options, see [Enable SSL/TLS with One-Way Authentication](../../develop/tls/enable.md#enable-server-authentication) listeners via configuration file.
 
 ## TLS for Nodes Communication
 

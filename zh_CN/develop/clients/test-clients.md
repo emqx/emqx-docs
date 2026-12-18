@@ -49,9 +49,11 @@ description: "使用 MQTTX CLI、MQTTX Desktop、MQTTX Web 或 EMQX Dashboard �
 
 示例命令未请求保留会话，也未发布保留消息，因此不会主动留下离线会话或主题的保留消息。
 
+有关其他 CLI 参数，请参见 MQTTX CLI 的[订阅](https://mqttx.app/zh/docs/cli/get-started#%E8%AE%A2%E9%98%85)和[发布](https://mqttx.app/zh/docs/cli/get-started#%E5%8F%91%E5%B8%83)说明。
+
 ## 使用 MQTTX Desktop 测试
 
-安装 [MQTTX Desktop](https://mqttx.app/zh)。以下步骤使用 MQTTX Desktop v1.13.1 和快速开始中的本地节点。截图中的界面为英文。
+安装 [MQTTX Desktop](https://mqttx.app/zh)，详见[安装指南](https://mqttx.app/zh/docs/downloading-and-installation)。以下步骤使用 MQTTX Desktop v1.13.1 和快速开始中的本地节点。截图中的界面为英文。
 
 ### 连接订阅者
 
@@ -90,6 +92,8 @@ description: "使用 MQTTX CLI、MQTTX Desktop、MQTTX Web 或 EMQX Dashboard �
 
    ![断开连接后，MQTTX Desktop 订阅者仍显示测试消息](./assets/mqttx-desktop-received-message.png)
 
+有关 MQTTX Desktop 的更多操作，请参见[消息的发布订阅](https://mqttx.app/zh/docs/get-started#%E6%B6%88%E6%81%AF%E7%9A%84%E5%8F%91%E5%B8%83%E8%AE%A2%E9%98%85)。
+
 有关其他连接参数，请参见 [MQTT 连接设置](../mqtt/basics.md#mqtt-连接设置)。
 
 ## 使用 MQTTX Web 测试
@@ -120,6 +124,10 @@ description: "使用 MQTTX CLI、MQTTX Desktop、MQTTX Web 或 EMQX Dashboard �
 4. 在 MQTTX Web 中确认收到主题 `test/mqtt`、正文 `{"message":"hello-web-001"}`。以实际收到的消息验证投递。
 5. 完成后断开浏览器客户端。
 
+MQTTX Web 界面示例（截图中的测试值与上述步骤不同）。
+
+![MQTTX Web 界面示例（截图中的测试值与上述步骤不同）。](./assets/mqttx-web.png)
+
 ## 使用 Dashboard WebSocket 客户端测试
 
 使用快速开始中的节点测试前，请按[使用 MQTTX Web 测试](#使用-mqttx-web-测试)中的说明，将 WebSocket 端口 `8083` 映射到主机端口。快速开始中的 Docker 命令只映射了 `1883` 和 `18083`。
@@ -132,6 +140,10 @@ description: "使用 MQTTX CLI、MQTTX Desktop、MQTTX Web 或 EMQX Dashboard �
 4. 在 Dashboard WebSocket 客户端中确认收到主题 `test/mqtt`、正文 `hello-003`。
 5. 完成后断开 Dashboard WebSocket 客户端和另一个测试客户端。
 
+Dashboard WebSocket 客户端界面示例。
+
+![Dashboard WebSocket 客户端界面示例。](./assets/websocket-client.png)
+
 ## 未收到消息时如何排查
 
 | 现象 | 排查方法 |
@@ -143,7 +155,7 @@ description: "使用 MQTTX CLI、MQTTX Desktop、MQTTX Web 或 EMQX Dashboard �
 | 订阅和发布均成功，但没有收到消息 | 确保先订阅再发布，核对主题的拼写和大小写，检查是否过期或被过滤。 |
 | 只有浏览器客户端连接失败 | 检查 WebSocket 端口和路径、`ws` 或 `wss` 协议、证书信任、浏览器策略和网络可达性。 |
 
-公共测试服务端仅适用于临时的非敏感示例。请在自己的服务端上验证认证、授权、保留行为和运维配置。
+[EMQX 公共 MQTT 服务器](https://www.emqx.com/zh/mqtt/public-mqtt5-broker)仅适用于临时的非敏感示例。请在自己的服务端上验证认证、授权、保留行为和运维配置。
 
 ## 下一步
 

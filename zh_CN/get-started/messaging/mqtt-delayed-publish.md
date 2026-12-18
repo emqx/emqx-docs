@@ -39,7 +39,7 @@ $delayed/{DelayInterval}/{TopicName}
 
 ::: tip 前置准备
 
-能使用 [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop) 进行基本的发布和订阅操作。
+能使用 [MQTTX Desktop](../../develop/clients/test-clients.md#使用-mqttx-desktop-测试) 进行基本的发布和订阅操作。
 
 :::
 
@@ -51,7 +51,7 @@ $delayed/{DelayInterval}/{TopicName}
 
    ::: tip
 
-   [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop) 中介绍了更多详细的连接创建信息。
+   [MQTTX Desktop](../../develop/clients/test-clients.md#使用-mqttx-desktop-测试) 中介绍了更多详细的连接创建信息。
 
    :::
 
@@ -79,7 +79,7 @@ $delayed/{DelayInterval}/{TopicName}
 
 ::: tip 前置准备
 
-能使用 [MQTTX CLI](./publish-and-subscribe.md#mqttx-cli) 进行基本的发布和订阅操作。
+能使用 [MQTTX CLI](../../develop/clients/test-clients.md#使用-mqttx-cli-测试) 进行基本的发布和订阅操作。
 
 :::
 

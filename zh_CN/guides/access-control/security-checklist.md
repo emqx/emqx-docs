@@ -6,7 +6,7 @@
 
 - 根据预期连接规模，提升操作系统文件描述符上限以及服务级别的 `LimitNOFILE` 配置，避免节点在正常流量或恶意连接压力下提前耗尽资源。
 - 针对长连接 MQTT 流量加固 TCP 栈和防火墙策略，包括 SYN Flood 防护、连接跟踪容量以及仅在受信任接口上暴露监听器。
-- 仅暴露客户端实际需要的监听器。在不可信网络上，优先使用 `8883`、`8084` 等加密监听器，并将 `1883` 等明文监听器限制在内网或过渡性场景中使用。详见[监听器配置](../configuration/listener.md)和[开启 SSL/TLS 连接](../network/emqx-mqtt-tls.md)。
+- 仅暴露客户端实际需要的监听器。在不可信网络上，优先使用 `8883`、`8084` 等加密监听器，并将 `1883` 等明文监听器限制在内网或过渡性场景中使用。详见[监听器配置](../configuration/listener.md)和[开启 SSL/TLS 连接](../../develop/tls/enable.md)。
 - 使用安全组或防火墙规则限制节点间通信端口。关于集群内部使用的端口映射规则，详见[集群安全](../cluster/security.md)。
 - 如果节点存在多个网卡接口，应将 Erlang 分布式通信仅绑定到私网接口。
 - 如果 EMQX 部署在负载均衡器或 TCP 代理之后，仅应在确实需要获取真实客户端 IP 或客户端证书信息的监听器上启用 [Proxy Protocol](../cluster/lb.md)。
@@ -32,7 +32,7 @@
 - 使用受信任 CA 或内部 PKI 签发的证书，并在证书到期前完成轮换。
 - 当设备身份需要通过客户端证书建立信任时，应启用双向 TLS。在该模式下，需要同时校验证书链以及客户端在 TLS 握手期间是否实际提供证书。详见[X.509 证书认证](./authn/x509.md)。
 - 若将对端证书字段映射为 MQTT 用户名或客户端 ID（`peer_cert_as_username` / `peer_cert_as_clientid`），监听器**必须**强制启用 mTLS（`verify = verify_peer`、`fail_if_no_peer_cert = true`），并使用您自己掌控的 CA 证书集合。否则，客户端可以出示一张 CN/DN 任意填写的自签名证书，从而冒充任意身份。针对空用户名场景，可在监听器上同时设置 `listeners.{type}.{name}.enable_authn = quick_deny_anonymous` 作为补充防护。详见[证书信息映射](./authn/x509.md#证书信息映射)。
-- 如果您的环境要求校验证书吊销状态，可评估启用 [CRL 检查](../network/crl.md)或 [OCSP Stapling](../network/ocsp.md)。
+- 如果您的环境要求校验证书吊销状态，可评估启用 [CRL 检查](../../develop/tls/crl.md)或 [OCSP Stapling](../../develop/tls/ocsp.md)。
 - 当 EMQX 连接外部资源（例如 HTTP 认证服务、数据库或其他集成组件）时，也应启用 TLS。
 
 ## 阶段 4：客户端访问控制与资源保护
@@ -55,7 +55,7 @@
 - 尽可能最小化主题权限范围，并谨慎审查通配符规则。详见[授权](./authz/authz.md)。
 - 当授权主题模板中包含 `${clientid}`、`${username}` 或 `${client_attrs.X}` 占位符时，除非占位符替换值必须包含相应字符，否则应将 `authorization.topic_template_allow.plus`、`authorization.topic_template_allow.hash` 和 `authorization.topic_template_allow.slash` 保持为 `false`。从 EMQX 6.3.0 开始，这些默认值可防止包含 MQTT 主题通配符（`+`、`#`）或主题层级分隔符（`/`）的客户端相关值扩大规则匹配的主题过滤器范围。例如，将客户端 ID `+` 或 `tenantA/+` 替换到 `clients/${clientid}/data` 中，可能使客户端访问其分配主题子树之外的主题。
 - 作为补充防护，在授权主题模板中使用客户端身份值之前，还应校验这些值的格式。可以使用 [Client-Info](./authn/cinfo.md) 规则或 JWT 声明的正则校验来限制格式，也可以配置 HTTP 认证器拒绝不合规的值。有关内置校验和安全配置方案行为，参见[主题占位符](./authz/authz.md#主题占位符)。
-- 校验监听器挂载点中来自客户端的占位符值。参见[校验挂载点占位符的值](../configuration/listener.md#挂载点mountpoint)。如果使用 `${client_attrs.tns}` 作为挂载点来隔离租户，还应设置 `multi_tenancy.allow_only_managed_namespaces = true`，仅接受所属命名空间已由管理员创建的客户端。参见[创建命名空间](../multi-tenancy/create-namespace.md)。
+- 校验监听器挂载点中来自客户端的占位符值。参见[校验挂载点占位符的值](../configuration/listener.md#挂载点-mountpoint)。如果使用 `${client_attrs.tns}` 作为挂载点来隔离租户，还应设置 `multi_tenancy.allow_only_managed_namespaces = true`，仅接受所属命名空间已由管理员创建的客户端。参见[创建命名空间](../multi-tenancy/create-namespace.md)。
 - 检查每个[重新发布动作](../../develop/data-integration/rule-get-started.md#add-republish-action)的**主题**模板。EMQX 不会对重新发布的消息执行授权检查。请使用固定的目标主题，或使用固定前缀并限制变量可生成的后缀。不要直接用客户端可控的值（如消息载荷或客户端 ID）决定目标主题。
 - 除非取值已由认证或授权控制，否则不要在出站 HTTP 请求的 URL 路径中使用占位符，其他取值应放在请求体中发送。此要求适用于 HTTP [认证器](./authn/http.md)、HTTP [授权器](./authz/http.md)以及 [HTTP 动作](../../develop/data-integration/data-bridge-webhook.md#使用规则结果构造请求)。路径中的取值可能改变 HTTP 服务器或反向代理所选择的资源。
   - HTTP 认证器：HTTP 认证器先发送请求，再根据响应作出认证决定。客户端提供的值（例如客户端 ID、用户名和密码）以及从未经验证的字段提取的客户端属性均应视为不可信，除非其他机制已验证这些值的来源。
@@ -77,7 +77,7 @@
 - 在生产环境使用前修改 Dashboard 默认密码，并定期审查谁拥有管理权限。详见[系统](../dashboard/system.md)。
 - 仅在受信任网络上暴露 Dashboard。管理员访问应优先使用 HTTPS，并尽可能将 Dashboard 监听器绑定到 localhost、私网地址或受保护的管理网络。详见[Dashboard 配置](../configuration/dashboard.md)。
 - 在配置文件中设置 `rule_engine.ssrf`。从 EMQX 6.3.4 起，Dashboard 和 REST API 仅供查看该策略。此策略会在测试、创建或更新 HTTP 和 MQTT 连接器配置时校验目标。如果由受委派的管理员管理规则引擎资源，或需要限制运行时出站连接，请配置主机级出站访问控制。详见[集群安全中的 SSRF 防护指南](../cluster/security.md#结合规则引擎策略与防火墙规则防御-ssrf)。
-- 如果开放管理 API，应使用 API Key 而不是 Dashboard 用户凭据进行调用，只授予所需的最小权限，并尽可能设置过期时间。详见[REST API](../api.md)和[系统](../dashboard/system.md#api-key)。
+- 如果开放管理 API，应使用 API Key 而不是 Dashboard 用户凭据进行调用，只授予所需的最小权限，并尽可能设置过期时间。详见[REST API](../api.md)和[系统](../dashboard/system.md#api-密钥)。
 - 仅向受信任的服务授予 `POST /api/v5/publish` 和 `POST /api/v5/publish/bulk` 的调用权限。这些 API 通过管理 API 的角色和权限范围控制访问，不检查 MQTT 客户端授权规则。获准调用这些 API 的服务可以向 Broker 中的任意主题发布消息；`publish` 权限范围不限制主题名称。如果应用需要主题级权限限制，应使用受授权规则约束的 MQTT 客户端。详见[REST API](../api.md)。
 - 如果您使用的是 EMQX 企业版，可为管理用户配置[单点登录（SSO）](../dashboard/sso.md)，并在身份提供方侧启用 MFA（如果可用）。
 - 定期执行备份并演练恢复流程。请注意，若证书或 ACL 文件存放在 EMQX 数据目录之外，则需要单独备份。详见[备份与恢复](../backup-restore.md)。

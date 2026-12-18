@@ -33,7 +33,21 @@ description: "配置 MQTT 客户端的 CA 信任、主机名验证和客户端�
 | Go | [Paho Go](../connect-emqx/go.md) | 为 `tls.Config` 配置受信任的根 CA，并按需提供客户端证书和私钥。 |
 | C | [Paho C](../connect-emqx/c.md) | 编译时启用 TLS 支持，并配置客户端库的 SSL 选项。 |
 
-有关 Android、C#、ESP32、ESP8266、Electron、Flutter、PHP、Qt、Spring Boot、Vue.js、Swift 和 iOS 等语言或平台，请参见[客户端 TLS 接入示例](../../guides/network/mqtt-client-tls.md)。同一示例仓库还提供 [Go](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Go) 和 [Java](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Java) 项目。使用外部项目时，请根据环境调整凭据和依赖版本。
+有关其他语言和平台，请参见 [MQTT-Client-Examples](https://github.com/emqx/MQTT-Client-Examples) 仓库中的示例项目。使用外部项目之前，请调整凭据和依赖版本，并确认 TLS 设置。
+
+- [Android](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Android)
+- [Csharp-MqttNet](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Csharp-MqttNet)
+- [ESP32](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-ESP32)
+- [ESP8266](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-ESP8266)
+- [Electron](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Electron)
+- [Flutter](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Flutter)
+- [Go](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Go)
+- [Java](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Java)
+- [PHP](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-PHP)
+- [Qt](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Qt)
+- [SpringBoot](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-SpringBoot)
+- [Vue.js](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Vue.js)
+- [swift](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-swift)
 
 ## 验证证书信任和消息投递
 

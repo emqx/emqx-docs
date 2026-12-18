@@ -60,3 +60,12 @@ When duplicate business operations would be harmful, use application message IDs
 - [Publish/Subscribe](../../get-started/messaging/introduction.md) covers shared subscriptions, retained messages, Will messages, and delayed publishing.
 - [Message Queue](../message-queue/message-queue-concept.md) and [MQTT Streams](../mqtt-stream/mqtt-stream-concept.md) describe how to consume queued messages and replay messages from a stream.
 - [MQTT Reference](../mqtt-reference.md) covers protocol versions, features, and reason codes.
+
+For more information on MQTT concepts, see the following articles:
+
+- [Mastering MQTT: The Ultimate Beginner's Guide for 2025](https://www.emqx.com/en/blog/the-easiest-guide-to-getting-started-with-mqtt)
+- [Introduction to MQTT Publish-Subscribe Pattern](https://www.emqx.com/en/blog/mqtt-5-introduction-to-publish-subscribe-model)
+- [How to Set Parameters When Establishing an MQTT Connection?](https://www.emqx.com/en/blog/how-to-set-parameters-when-establishing-an-mqtt-connection)
+- [MQTT Topics and Wildcards: A Beginner's Guide](https://www.emqx.com/en/blog/advanced-features-of-mqtt-topics)
+- [Introduction to MQTT Clean Start and Session Expiry Interval | MQTT 5 Features](https://www.emqx.com/en/blog/mqtt5-new-feature-clean-start-and-session-expiry-interval)
+- [MQTT QoS 0, 1, 2 Explained: A Quickstart Guide](https://www.emqx.com/en/blog/introduction-to-mqtt-qos)

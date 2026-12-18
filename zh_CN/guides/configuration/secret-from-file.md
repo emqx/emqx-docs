@@ -42,7 +42,7 @@ bridges.mqtt.upstream.password = "file:///run/secrets/upstream-mqtt-password"
 
 全局配置中的 secret 类型字段支持 `file://` 引用。典型示例：
 
-- **SSL/TLS 监听器**：`listeners.<type>.<name>.ssl_options.password`（密钥口令）。详见 [启用 SSL/TLS](../network/emqx-mqtt-tls.md)。
+- **SSL/TLS 监听器**：`listeners.<type>.<name>.ssl_options.password`（密钥口令）。详见 [启用 SSL/TLS](../../develop/tls/enable.md)。
 - **桥接和连接器**：密码、API Key、Secret Access Key、JWT Token，以及 `service_account_json` 等服务账户 JSON 凭证。
 - **集群连接（Cluster Linking）**：`cluster.links[].password`。
 - **Dashboard SSO（OIDC）**：`dashboard.sso.oidc.secret`。

@@ -225,7 +225,7 @@ Docker Compose is already included in Docker Desktop. If your Docker Compose sti
 
 ## Next Steps
 
-Use an MQTT client to connect EMQX for message publish/subscribe. For more information, see [Publish and Subscribe](../messaging/publish-and-subscribe.md).
+Use an MQTT client to connect EMQX for message publish/subscribe. For more information, see [Publish and Subscribe](../../develop/clients/test-clients.md).
 
 - On how to configure EMQX parameters and other features, see [Configuration](../../guides/configuration/configuration.md).
 

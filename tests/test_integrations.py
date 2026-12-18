@@ -407,6 +407,24 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                     item for item in develop if item.get('path') not in added_client_paths
                 ]
                 if lang == 'cn':
+                    retired_network = [
+                        (0, '开启 SSL/TLS 连接', 'guides/network/emqx-mqtt-tls'),
+                        (1, '客户端 TLS 接入示例', 'guides/network/mqtt-client-tls'),
+                        (3, 'CRL 检查', 'guides/network/crl'),
+                        (4, 'OCSP Stapling', 'guides/network/ocsp'),
+                    ]
+                    for index, title, path in retired_network:
+                        self.assertFalse(any(item.get('path') == path for item in network['children']))
+                        network['children'].insert(index, {'title': title, 'path': path})
+                    authn = next(group for group in security_group['children']
+                                 if group.get('path') == 'guides/access-control/authn/authn')
+                    index = next(i for i, item in enumerate(authn['children'])
+                                 if item.get('path') == 'guides/access-control/authn/user_management')
+                    authn['children'].insert(index, {'title': 'PSK 认证', 'path': 'guides/network/psk-authentication'})
+                    messaging = next(item for item in value['sidebar']['/']
+                                     if item.get('path') == 'get-started/messaging/introduction')
+                    messaging['children'].insert(1, {'title': 'MQTT 客户端工具演示',
+                                                      'path': 'get-started/messaging/publish-and-subscribe'})
                     security = next(item for item in value['sidebar']['/guides/']
                                     if item.get('path') == 'guides/security-guide')
                     # Keep the historical security tree for comparison with the baseline.

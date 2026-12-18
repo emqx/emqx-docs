@@ -66,7 +66,7 @@ This section demonstrates how to use the MQTTX client to create subscriptions to
 :::tip Prerequisites
 
 - Knowledge about MQTT [Wildcards](./mqtt-concepts.md#topic-and-wildcards)
-- Basic publishing and subscribing operations using [MQTTX](./publish-and-subscribe.md)
+- Basic publishing and subscribing operations using [MQTTX](../../develop/clients/test-clients.md)
 
 :::
 
@@ -78,7 +78,7 @@ This section demonstrates how to use the MQTTX client to create subscriptions to
 
    ::: tip
 
-   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop).
+   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop).
 
    :::
 

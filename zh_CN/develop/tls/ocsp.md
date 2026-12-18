@@ -14,7 +14,16 @@ description: "在 EMQX MQTT TLS 监听器上配置 OCSP Stapling，并验证服�
 
 ## 配置监听器
 
-在**管理** -> **监听器**中编辑 SSL 监听器，打开**启用 OCSP Stapling**。填写响应服务器地址、签发者证书、刷新间隔和 HTTP 超时时间并保存。
+在**管理** -> **监听器**中编辑 SSL 监听器，打开**启用 OCSP Stapling**。配置以下字段并保存。
+
+![OCSP Stapling 配置](./assets/OCSP.png)
+
+截图为配置示例，其中刷新间隔设为 15 分钟。
+
+- **OCSP 响应服务器 URL**：OCSP 响应服务器的地址。
+- **OCSP 签发者证书**：签发服务端证书的 CA 证书（PEM 格式）。
+- **OCSP 刷新间隔**：获取新 OCSP 响应的时间间隔，默认为 5 分钟。
+- **OCSP 刷新 HTTP 超时**：OCSP 请求的超时时间，默认为 15 秒。
 
 如果使用配置文件，请参考以下等效配置。替换证书路径和响应服务器地址后，按[配置管理流程](../../guides/configuration/configuration.md)应用配置。
 

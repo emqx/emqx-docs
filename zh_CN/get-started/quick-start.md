@@ -69,7 +69,7 @@ hello-emqx-001
 
 ## 可选：打开 Dashboard
 
-打开 [EMQX Dashboard](http://127.0.0.1:18083)，使用用户名 `admin` 和密码 `public` 登录，并按提示修改密码。通过 [Dashboard](../guides/dashboard/introduction.md) 可以查看客户端、订阅和服务端活动。
+打开 [EMQX Dashboard](http://127.0.0.1:18083)，使用用户名 `admin` 和密码 `public` 登录，并按提示修改密码。通过 [Dashboard](../guides/dashboard/introduction.md) 可以查看客户端、订阅和服务端活动。有关连接数、主题、订阅及消息指标，请参见[集群概览](../guides/dashboard/dashboard.md#集群概览)。
 
 ## 未收到消息时如何排查
 

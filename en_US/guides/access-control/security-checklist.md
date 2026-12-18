@@ -6,7 +6,7 @@ This checklist helps you review an EMQX deployment before exposing it to product
 
 - Raise operating system file descriptor limits and service-level `LimitNOFILE` settings to match your connection scale so the node does not fail under normal or hostile connection pressure.
 - Harden the TCP stack and firewall posture for long-lived MQTT traffic, including SYN flood protection, connection tracking capacity, and listener exposure on trusted interfaces only.
-- Expose only the listeners your clients actually need. On untrusted networks, prefer encrypted listeners such as `8883` and `8084`, and restrict plaintext listeners such as `1883` to internal or transitional use cases. See [Listener Configuration](../configuration/listener.md) and [Enable SSL/TLS Connection](../network/emqx-mqtt-tls.md).
+- Expose only the listeners your clients actually need. On untrusted networks, prefer encrypted listeners such as `8883` and `8084`, and restrict plaintext listeners such as `1883` to internal or transitional use cases. See [Listener Configuration](../configuration/listener.md) and [Enable SSL/TLS Connection](../../develop/tls/enable.md).
 - Restrict inter-node ports with security groups or firewall rules. For the port mapping used inside a cluster, see [Cluster Security](../cluster/security.md).
 - If nodes have multiple interfaces, bind Erlang distribution traffic to the private network interface only.
 - If you deploy EMQX behind a load balancer or TCP proxy, enable [Proxy Protocol](../cluster/lb.md) only on the listeners that need the real client IP address or client certificate details.
@@ -32,7 +32,7 @@ This checklist helps you review an EMQX deployment before exposing it to product
 - Use certificates issued by a trusted CA or by your internal PKI, and rotate them before they expire.
 - Enable mutual TLS when device identity should be verified through client certificates. In this model, validate both client certificate chains and certificate presence during the TLS handshake. See [X.509 Certificate Authentication](./authn/x509.md).
 - If you map peer-certificate fields to the MQTT username or client ID (`peer_cert_as_username` / `peer_cert_as_clientid`), the listener **must** enforce mTLS (`verify = verify_peer`, `fail_if_no_peer_cert = true`) with a CA bundle you control. Without it, a client can present a self-signed certificate with an attacker-chosen CN/DN and impersonate any identity. As an additional layer for the empty-username case, set `listeners.{type}.{name}.enable_authn = quick_deny_anonymous`. See [Certificate Information Mapping](./authn/x509.md#certificate-information-mapping).
-- If certificate revocation matters in your environment, evaluate [CRL checks](../network/crl.md) or [OCSP stapling](../network/ocsp.md).
+- If certificate revocation matters in your environment, evaluate [CRL checks](../../develop/tls/crl.md) or [OCSP stapling](../../develop/tls/ocsp.md).
 - Enable TLS for outbound connections to external resources such as HTTP authenticators, databases, and other integrations.
 
 ## Phase 4: Client Access Control and Resource Protection

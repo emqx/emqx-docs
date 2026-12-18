@@ -48,11 +48,13 @@ Install [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) bef
 3. Confirm that Terminal 1 shows topic `test/mqtt` and payload `{"message":"hello-001"}`. A successful connection alone does not verify delivery. If no message arrives, use the [client testing checks](#if-the-message-does-not-arrive).
 4. Press Ctrl+C in Terminal 1 to stop the subscriber after verification.
 
+See the MQTTX CLI [subscribe](https://mqttx.app/docs/cli/get-started#subscribe) and [publish](https://mqttx.app/docs/cli/get-started#publish) references for additional options.
+
 These commands do not request session retention or retained publishing, so they do not deliberately leave an offline session or retained value.
 
 ## Test with MQTTX Desktop
 
-Install [MQTTX Desktop](https://mqttx.app/). The following steps use MQTTX Desktop v1.13.1 and the local Quick Start broker.
+Install [MQTTX Desktop](https://mqttx.app/). See the [installation guide](https://mqttx.app/docs/downloading-and-installation). The following steps use MQTTX Desktop v1.13.1 and the local Quick Start broker.
 
 ### Connect the Subscriber
 
@@ -121,6 +123,10 @@ If the web page is served over HTTPS, the browser can block an unencrypted `ws:/
 4. In MQTTX Web, confirm that the received message has topic `test/mqtt` and payload `{"message":"hello-web-001"}`. A connected status alone does not verify message delivery.
 5. Disconnect the browser client when finished.
 
+Example MQTTX Web interface (example values differ from the steps above).
+
+![Example MQTTX Web interface (example values differ from the steps above).](./assets/mqtt-x-web.png)
+
 ## Test with the Dashboard WebSocket Client
 
 Before testing with the local Quick Start broker, map WebSocket port `8083` to a host port as described in [Test with MQTTX Web](#test-with-mqttx-web). The Quick Start Docker command maps only ports `1883` and `18083`.
@@ -133,6 +139,10 @@ This tool connects from your browser. If the broker runs on a remote server, `lo
 4. In the Dashboard WebSocket client, confirm that the received message has topic `test/mqtt` and payload `hello-003`.
 5. Disconnect the Dashboard WebSocket client and the other test client when finished.
 
+Example Dashboard WebSocket interface.
+
+![Example Dashboard WebSocket interface.](./assets/Dashboard-Websocket-Client-receive.png)
+
 ## If the Message Does Not Arrive
 
 | Observation | Check Next |
@@ -144,7 +154,7 @@ This tool connects from your browser. If the broker runs on a remote server, `lo
 | Both succeed but there is no received message | Subscribe before publishing; compare exact topic case and spelling; inspect expiry and filtering. |
 | Only the browser client fails | WebSocket port/path, `ws` versus `wss`, certificate trust, browser policy, and network reachability. |
 
-A public test broker is suitable only for disposable, non-sensitive examples. Use your own broker to verify authentication, authorization, retention, and operational settings.
+The [EMQX public MQTT broker](https://www.emqx.com/en/mqtt/public-mqtt5-broker) is suitable only for disposable, non-sensitive examples. Use your own broker to verify authentication, authorization, retention, and operational settings.
 
 ## Next Steps
 

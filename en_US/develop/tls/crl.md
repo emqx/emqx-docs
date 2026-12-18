@@ -10,7 +10,7 @@ Enable Certificate Revocation List (CRL) checking when an MQTT TLS listener must
 
 CRL checking is available for MQTT `ssl` listeners from EMQX 5.0.3. It does not apply to WSS or QUIC listeners. First configure and verify [mutual TLS](enable.md#require-mutual-tls).
 
-Prepare a client certificate with an HTTP or HTTPS CRL Distribution Point (CDP), and a CRL from its issuer containing the **Issuing Distribution Point** extension. EMQX reads the CDP from the client certificate; the CRL is not an arbitrary local denylist. Ensure every accepting node can fetch the CRL through its HTTP/HTTPS URL; other CDP protocols are not supported.
+Prepare a client certificate with an HTTP or HTTPS CRL Distribution Point (CDP), and a CRL from its issuer containing the **Issuing Distribution Point** extension ([RFC 3280, Section 5.2.5](https://www.rfc-editor.org/rfc/rfc3280#section-5.2.5)). EMQX reads the CDP from the client certificate; the CRL is not an arbitrary local denylist. Ensure every accepting node can fetch the CRL through its HTTP/HTTPS URL; other CDP protocols are not supported.
 
 ## Enable Checking
 

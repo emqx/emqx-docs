@@ -10,7 +10,7 @@ description: "在 EMQX MQTT TLS 监听器上启用 CRL 检查，并验证已吊�
 
 从 EMQX 5.0.3 起，MQTT `ssl` 监听器支持 CRL 检查。此设置不适用于 WSS 或 QUIC 监听器。启用前，请先配置并验证[双向 TLS 认证](enable.md#启用双向-tls-认证)。
 
-客户端证书必须包含使用 HTTP 或 HTTPS 的 CRL 分发点（CDP）。签发机构提供的 CRL 必须包含 **Issuing Distribution Point** 扩展。EMQX 根据客户端证书中的 CDP 获取 CRL，因此每个接受连接的节点都必须能够访问该 HTTP 或 HTTPS 地址。其他 CDP 协议不受支持。
+客户端证书必须包含使用 HTTP 或 HTTPS 的 CRL 分发点（CDP）。签发机构提供的 CRL 必须包含 **Issuing Distribution Point** 扩展（[RFC 3280 第 5.2.5 节](https://www.rfc-editor.org/rfc/rfc3280#section-5.2.5)）。EMQX 根据客户端证书中的 CDP 获取 CRL，因此每个接受连接的节点都必须能够访问该 HTTP 或 HTTPS 地址。其他 CDP 协议不受支持。
 
 ## 启用 CRL 检查
 
