@@ -453,6 +453,7 @@
   - develop/connect-emqx/aveva-pi-system
 - title_en: MQTT Messaging Basics
   title_cn: MQTT 消息基础
+  collapsed: true
   children:
   - develop/mqtt/basics
   - title_en: Wildcard Subscriptions
