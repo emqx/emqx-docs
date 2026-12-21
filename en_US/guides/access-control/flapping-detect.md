@@ -8,7 +8,20 @@ Starting from EMQX 6.3.0, flapping detection can independently evaluate any comb
 - Username: Counts connection attempts from clients that share the same username. Connections without a username are not counted for this dimension.
 - Source IP address: Counts connection attempts from the same source IP address.
 
-Each enabled dimension has its own detection time window, connection count threshold, and ban duration. When a client ID, username, or source IP address reaches its threshold, EMQX rejects new connection attempts that match that identifier or address before authentication. Existing connections are not disconnected.
+Each enabled dimension has its own detection time window, connection count threshold, and ban duration. Once a ban takes effect, EMQX rejects subsequent connection attempts that match the banned client ID, username, or source IP address before authentication. A client ID ban also disconnects any client using that ID. Bans by username or source IP address do not affect existing connections.
+
+::: warning Risk of Legitimate Client Lockout
+
+EMQX counts connection attempts before authentication, which helps limit password guessing. However, repeated failed connection attempts using a known client ID or username can trigger a ban if detection is enabled for that dimension. During the ban, legitimate clients using that ID or username cannot connect. A client ID ban also disconnects the affected client.
+
+To reduce the risk of legitimate clients being locked out on untrusted networks:
+
+- Enable source IP detection alongside client ID or username detection. Set a lower threshold for source IP addresses to reduce the risk of a single source triggering a client ID or username ban. When setting the threshold, consider that multiple clients behind NAT may share the same IP address.
+- Require mutual TLS on the listener. Clients without a valid certificate cannot complete the TLS handshake, so their connection attempts are not counted. See [Enable SSL/TLS Connections](../network/emqx-mqtt-tls.md).
+- Use client IDs and usernames that are hard to guess.
+- Keep the ban duration short.
+
+:::
 
 Flapping detection is disabled by default. You can configure it on the EMQX Dashboard or in the configuration file.
 
