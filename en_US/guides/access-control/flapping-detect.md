@@ -8,11 +8,11 @@ Starting from EMQX 6.3.0, flapping detection can independently evaluate any comb
 - Username: Counts connection attempts from clients that share the same username. Connections without a username are not counted for this dimension.
 - Source IP address: Counts connection attempts from the same source IP address.
 
-Each enabled dimension has its own detection time window, connection count threshold, and ban duration. When a client ID, username, or source IP address reaches its threshold, EMQX rejects new connection attempts that match that identifier or address before authentication. A client ID ban also disconnects any client using that ID. Bans by username or source IP address do not affect existing connections.
+Each enabled dimension has its own detection time window, connection count threshold, and ban duration. Once a ban takes effect, EMQX rejects subsequent connection attempts that match the banned client ID, username, or source IP address before authentication. A client ID ban also disconnects any client using that ID. Bans by username or source IP address do not affect existing connections.
 
 ::: warning Risk of Legitimate Client Lockout
 
-EMQX counts connection attempts before authentication, which helps limit password guessing. However, anyone who knows a client ID or username can trigger a ban through repeated failed connection attempts. During the ban, legitimate clients using that ID or username cannot connect. A client ID ban also disconnects the affected client.
+EMQX counts connection attempts before authentication, which helps limit password guessing. However, repeated failed connection attempts using a known client ID or username can trigger a ban if detection is enabled for that dimension. During the ban, legitimate clients using that ID or username cannot connect. A client ID ban also disconnects the affected client.
 
 To reduce the risk of legitimate clients being locked out on untrusted networks:
 
