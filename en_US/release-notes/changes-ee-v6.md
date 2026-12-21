@@ -18,11 +18,11 @@ The following changes can alter the behavior of an existing deployment.
 
 - **Managed certificates.** Check bundle names in TLS configurations. A name must start with a letter or digit and contain only letters, digits, underscores or hyphens. The upgrade preserves existing private file permissions. If you need to set those permissions to `0600`, run `emqx eval 'emqx_managed_certs:ensure_private_file_modes().'` on each node ([#20406](https://github.com/emqx/emqx/pull/20406), [#20307](https://github.com/emqx/emqx/pull/20307)).
 
-- **Rules and configuration.** `rule_engine.ssrf` is read-only in the Dashboard and REST API. To change the policy, update it through a configuration file and the CLI. Dashboard and REST API backup imports preserve the current policy. To restore the policy as part of a backup import, use `emqx ctl data import <File>`. Check chains of republish actions that rely on more than five steps. EMQX now discards the next republish at that limit or when the same rule would repeat in a chain ([#20388](https://github.com/emqx/emqx/pull/20388), [#20345](https://github.com/emqx/emqx/pull/20345)).
+- **Rules and configuration.** `rule_engine.ssrf` is read-only in the Dashboard and REST API. To change the policy, edit the configuration file and run `emqx ctl conf reload` on each node, or use `emqx ctl conf load --merge <path>` for a cluster-wide update. Dashboard and REST API backup imports preserve the current policy. To restore the policy as part of a backup import, use `emqx ctl data import <File>`. Check chains of republish actions that rely on more than five steps. EMQX now discards the next republish at that limit or when the same rule would repeat in a chain ([#20388](https://github.com/emqx/emqx/pull/20388), [#20345](https://github.com/emqx/emqx/pull/20345)).
 
 - **Management API clients.** Restart paginated reads of `GET /clients_v2` and trace logs after upgrading. Their previous cursors and log positions return HTTP 400. Restart inflight-message listings too if they use a saved position other than a plain integer ([#20225](https://github.com/emqx/emqx/pull/20225), [#20226](https://github.com/emqx/emqx/pull/20226)).
 
-- **Client statistics and monitoring.** Connection byte counters and session gauges now refresh every 60 seconds by default. Set `mqtt.stats_emit_interval = 15s` to retain the previous default cadence. This interval also affects congestion reporting and how quickly existing connections pick up limiter changes. Packet and message counters still update per packet. Remove `erlang_vm_ets_limit` from custom dashboards ([#19792](https://github.com/emqx/emqx/pull/19792), [#20051](https://github.com/emqx/emqx/pull/20051)).
+- **Client statistics and monitoring.** If you customized `mqtt.idle_timeout` to control how often client statistics refresh, set `mqtt.stats_emit_interval` to the desired interval. The default is 15 seconds. The interval controls updates to byte counters, send queue size and session gauges, checks for congestion and session buffer high watermarks, and limiter updates on existing connections. `mqtt.idle_timeout` now controls how long a new connection can wait for CONNECT. Packet and message counters still update per packet. Remove `erlang_vm_ets_limit` from custom dashboards ([#19792](https://github.com/emqx/emqx/pull/19792), [#20051](https://github.com/emqx/emqx/pull/20051)).
 
 - **Plugins.** Changing `plugins.install_dir` now requires a node restart. For MQTT Agent, explicitly enable builder tools if you use them. Check topic ACLs for tool IDs containing special characters and for `message__request` replies under `$cap/mqtt_response/`. Give tools, connections, and pipelines distinct IDs within their respective lists, and use distinct tool names within each LLM step ([#20191](https://github.com/emqx/emqx/pull/20191), [#20151](https://github.com/emqx/emqx/pull/20151), [#20399](https://github.com/emqx/emqx/pull/20399)).
 
@@ -44,7 +44,7 @@ The following changes can alter the behavior of an existing deployment.
 
 - [#19947](https://github.com/emqx/emqx/pull/19947) [#20498](https://github.com/emqx/emqx/pull/20498) TLS listeners distribute connection setup work during concurrent handshakes. On systems with OpenSSL 3.5 or later, TLS 1.3 listeners and outbound clients accept SLH-DSA certificates by default.
 
-- [#20005](https://github.com/emqx/emqx/pull/20005) [#19787](https://github.com/emqx/emqx/pull/19787) Use `mqtt.min_heap_size` to tune the initial heap of new TCP and TLS MQTT connections globally or per zone. The default is about 4,880 bytes. Smaller cache keys for translated configuration and API descriptions save about 1.5 MB per node at startup.
+- [#20005](https://github.com/emqx/emqx/pull/20005) [#20584](https://github.com/emqx/emqx/pull/20584) [#19787](https://github.com/emqx/emqx/pull/19787) Use `mqtt.min_heap_size` to set the minimum heap size for new TCP and TLS MQTT connection processes globally or per zone. The default is 233 words. Smaller cache keys for translated configuration and API descriptions save about 1.5 MB per node at startup.
 
 - [#19818](https://github.com/emqx/emqx/pull/19818) [#19909](https://github.com/emqx/emqx/pull/19909) [#20501](https://github.com/emqx/emqx/pull/20501) EMQX now delivers retained messages more efficiently under heavy subscription load and reduces the overhead of checking the retained-message count limit during publishing.
 
@@ -60,11 +60,13 @@ The following changes can alter the behavior of an existing deployment.
 
 - [#20010](https://github.com/emqx/emqx/pull/20010) The new beta `emqx_rule_udf` plugin lets rule SQL call user-defined functions on an external function server. EMQX stores the programs. The reference server runs Python in WebAssembly.
 
-- [#19743](https://github.com/emqx/emqx/pull/19743) [#20252](https://github.com/emqx/emqx/pull/20252) Kafka producer connectors accept an optional `kafka_client_id`. Amazon Kinesis actions accept a stream ARN in `stream_name`. Cross-account writes require authorization in both the stream's resource policy and the connector's IAM identity policy. When configured with an ARN, the action uses `DescribeStreamSummary` for its health check.
+- [#19743](https://github.com/emqx/emqx/pull/19743) [#20252](https://github.com/emqx/emqx/pull/20252) Kafka producer connectors accept an optional `kafka_client_id`. Amazon Kinesis actions accept a stream ARN in `stream_name`. Cross-account writes require authorization in both the stream's resource policy and the connector's IAM identity policy. The connector health check requires `ListStreams`. When configured with an ARN, the action uses `DescribeStreamSummary` for its health check.
 
 - [#19948](https://github.com/emqx/emqx/pull/19948) The `emqx_maptabs` plugin has a REST API to manage mapping tables. Upload and delete wait for all running nodes. If a node fails to confirm, the API returns 503 and names the node. Repeat the request to finish the operation.
 
 - [#19931](https://github.com/emqx/emqx/pull/19931) [#19801](https://github.com/emqx/emqx/pull/19801) Plugin authors can mark a published message as persisted with `emqx_message:mark_persisted/1` and use tagged process monitors in external subscription handlers.
+
+- [#20580](https://github.com/emqx/emqx/pull/20580) EMQX ships with Dashboard 2.3.4.
 
 - [#19974](https://github.com/emqx/emqx/pull/19974) [#20025](https://github.com/emqx/emqx/pull/20025) Added Ubuntu 26.04 packages. Debian packages now declare their dependencies on `procps`, `adduser` and `awk`.
 
@@ -80,6 +82,8 @@ The following changes can alter the behavior of an existing deployment.
 
 - [#20210](https://github.com/emqx/emqx/pull/20210) [#20170](https://github.com/emqx/emqx/pull/20170) [#20444](https://github.com/emqx/emqx/pull/20444) [#20441](https://github.com/emqx/emqx/pull/20441) [#20103](https://github.com/emqx/emqx/pull/20103) EMQX validates the full MQTT packet size, the encoding of Remaining Length, and MQTT 5.0 property ranges in CONNECT and PUBLISH packets, including Will Properties in CONNECT. The Payload Format Indicator is still forwarded unchanged. EMQX validates CONNECT before running the `client.connect` hook. It closes the connection if CONNACK or AUTH would exceed the client's Maximum Packet Size. Oversized CONNECT packets report the effective limit consistently. Oversized packets after CONNECT are counted as `frame_too_large` on TCP and TLS.
 
+- [#20568](https://github.com/emqx/emqx/pull/20568) Connection statistics now start updating one configured interval after MQTT CONNECT succeeds. This fixes premature updates during multi-step TCP authentication and lets idle WebSocket clients report statistics without sending another frame. A WebSocket client also stays connected if authentication changes its zone.
+
 - [#20545](https://github.com/emqx/emqx/pull/20545) After a network partition heals, EMQX now finishes re-registering the remaining connected clients even if many other clients disconnect during recovery.
 
 - [#20056](https://github.com/emqx/emqx/pull/20056) [#20147](https://github.com/emqx/emqx/pull/20147) [#19899](https://github.com/emqx/emqx/pull/19899) With the default v3 routing schema, core nodes now remove shared subscription members registered on nodes that have left the cluster or on replicants that have been down for 15 minutes. Nodes also restore local shared subscription memberships after a network partition between core nodes heals. Slow-subscription statistics now exclude the configured delay of a scheduled message.
@@ -87,6 +91,8 @@ The following changes can alter the behavior of an existing deployment.
 - [#19826](https://github.com/emqx/emqx/pull/19826) [#20503](https://github.com/emqx/emqx/pull/20503) Runtime changes to the retainer delivery and publish rates take effect immediately. Updating `delivery_rate` also works when the existing configuration uses the legacy name `deliver_rate`.
 
 - [#20085](https://github.com/emqx/emqx/pull/20085) [#20040](https://github.com/emqx/emqx/pull/20040) [#20126](https://github.com/emqx/emqx/pull/20126) [#20080](https://github.com/emqx/emqx/pull/20080) Large Sparkplug B birth messages use less connection memory for metric aliases. TCP clients closing during a read and TLS clients closing with a busy sender now shut down cleanly. Listeners refuse new clients when the node reaches 90% of its Erlang process limit, leaving capacity for existing connections and cluster operations.
+
+- [#20583](https://github.com/emqx/emqx/pull/20583) A replicant reconnecting over a slow network could shut down if a license resource check ran before the cluster API version was available. EMQX now skips that check and keeps the last cached session count and TPS until the version is available again.
 
 - [#20438](https://github.com/emqx/emqx/pull/20438) [#20403](https://github.com/emqx/emqx/pull/20403) Cluster RPC uses `gen_rpc` 4.0.5. Incoming TLS handshakes run independently, and stricter authentication checks preserve the existing wire format. EMQX rejects negative values for `rpc.compress_threshold`.
 
