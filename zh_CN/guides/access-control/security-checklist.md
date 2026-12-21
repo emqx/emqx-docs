@@ -49,7 +49,7 @@
   - JSON 请求体解码会替换无效的 UTF-8 字节序列，因此在通过 `POST /api/v5/clients/kickout/bulk` 批量踢出客户端或通过 `POST /api/v5/banned`（`as` 设置为 `clientid`）创建客户端 ID 封禁规则时，无法精确匹配包含无效 UTF-8 编码的客户端 ID。
   - 包含空字符的客户端 ID 无法作为命令行参数传递给 `emqx ctl clients kick`。在 JSON 字符串中，可以使用 `\u0000` 表示空字符。
 
-  如果部分客户端必须关闭严格模式，例如其二进制密码包含无效 UTF-8 编码或控制字符，请为这些客户端配置专用监听器和独立的 [Zone](../configuration/configuration.md#zone-覆盖)，并设置 `zones.<zone_name>.mqtt.strict_mode = false`。将其客户端 ID 与认证身份绑定，并限制客户端 ID 和用户名允许使用的字符。
+  MQTT 协议规范允许密码字段包含任意字节。在严格模式下，EMQX 会按 UTF-8 字符串规则校验密码。如果部分客户端必须使用包含无效 UTF-8 编码或禁止的控制字符的二进制密码，请仅为这些客户端关闭严格模式。配置专用监听器和独立的 [Zone](../configuration/configuration.md#zone-覆盖)，并设置 `zones.<zone_name>.mqtt.strict_mode = false`。将其客户端 ID 与认证身份绑定，并限制客户端 ID 和用户名允许使用的字符。
 
   例如，在基于密码的认证器之前配置 [Client-Info](./authn/cinfo.md#校验客户端-id-和用户名格式) 认证器，使用 `regex_match(clientid, '^[A-Za-z0-9_-]+\z')` 和 `regex_match(username, '^[A-Za-z0-9_-]+\z')` 校验两者的格式。如果任一字段不符合格式要求，认证器应拒绝连接。
 - 对网关客户端应用同样的绑定。网关可以根据协议字段确定客户端 ID，例如 LwM2M 的 Endpoint Name、OCPP 的充电桩标识或 GB/T 32960 的车辆识别代码（VIN）。当协议报文不携带密码等秘密凭据时，请仅允许可信网络访问网关监听器。详见[绑定网关客户端身份](./authn/authn.md#绑定网关客户端身份)。
