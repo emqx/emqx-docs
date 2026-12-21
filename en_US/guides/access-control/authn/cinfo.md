@@ -61,9 +61,9 @@ More match expression examples:
 
 ## Validate Client ID and Username Formats
 
-Use Client-Info authentication to validate client ID and username formats before password verification, especially when MQTT strict mode is disabled. See the [Security Checklist](../security-checklist.md).
+Use a Client-Info authenticator to restrict client ID and username formats before password verification, especially when MQTT strict mode is disabled. See the [Security Checklist](../security-checklist.md).
 
-The following example requires both fields to be non-empty and to contain only ASCII letters (A-Z, a-z), digits, underscores, and hyphens. Add this authenticator as the first element of the `authentication` array in the applicable MQTT authentication chain, followed by your password-based authenticator.
+This example requires non-empty client IDs and usernames containing only ASCII letters (A-Z, a-z), digits, underscores, and hyphens. Add the following authenticator as the first element of the `authentication` array for the applicable MQTT authentication chain, immediately followed by the password-based authenticator.
 
 ```hocon
 {
@@ -89,7 +89,7 @@ EMQX evaluates the checks in order:
 - If both fields match the regular expression, the first check returns `ignore` and EMQX continues to the password-based authenticator.
 - If either field fails the format check, the second check matches and returns `deny`. EMQX rejects the connection.
 
-The `\z` anchor matches the absolute end of the string, preventing matches with trailing line feeds. Use `\\z` in HOCON quoted strings and `\z` in Dashboard match conditions.
+This example uses `\z` to anchor the match to the absolute end of the string, so trailing line feeds also cause the match to fail. Use `\\z` in HOCON quoted strings and `\z` in Dashboard match conditions.
 
-These checks validate the client ID and username available to the Client-Info authenticator, including any client ID assigned before authentication. If a subsequent authenticator overrides the client ID, ensure that the replacement value also conforms to the required format. See [Sources of Identity Fields](./authn.md#sources-of-identity-fields).
+These checks apply to the client ID and username when Client-Info runs, including any client ID assigned before authentication. If a later authenticator overrides the client ID, ensure that the replacement also conforms to the required format. See [Sources of Identity Fields](./authn.md#sources-of-identity-fields).
 
