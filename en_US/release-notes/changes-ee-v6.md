@@ -2,7 +2,7 @@
 
 ## 6.3.4
 
-*Release Date: 2026-12-18*
+*Release Date: 2026-12-21*
 
 ### Summary
 
@@ -20,7 +20,7 @@ The following changes can alter the behavior of an existing deployment.
 
 - **Rules and configuration.** `rule_engine.ssrf` is read-only in the Dashboard and REST API. To change the policy, edit the configuration file and run `emqx ctl conf reload` on each node, or use `emqx ctl conf load --merge <path>` for a cluster-wide update. Dashboard and REST API backup imports preserve the current policy. To restore the policy as part of a backup import, use `emqx ctl data import <File>`. Check chains of republish actions that rely on more than five steps. EMQX now discards the next republish at that limit or when the same rule would repeat in a chain ([#20388](https://github.com/emqx/emqx/pull/20388), [#20345](https://github.com/emqx/emqx/pull/20345)).
 
-- **Management API clients.** Restart paginated reads of `GET /clients_v2` and trace logs after upgrading. Their previous cursors and log positions return HTTP 400. Restart inflight-message listings too if they use a saved position other than a plain integer ([#20225](https://github.com/emqx/emqx/pull/20225), [#20226](https://github.com/emqx/emqx/pull/20226)).
+- **Management API clients.** After upgrading, restart paginated reads of the client list (`GET /api/v5/clients_v2`) and trace logs (`GET /api/v5/trace/{name}/log`) without the saved cursor or position. Requests that reuse pre-upgrade values return HTTP 400. Restart inflight-message listings (`GET /api/v5/clients/{clientid}/inflight_messages`) if the saved position is not a plain integer ([#20225](https://github.com/emqx/emqx/pull/20225), [#20226](https://github.com/emqx/emqx/pull/20226)).
 
 - **Client statistics and monitoring.** If you customized `mqtt.idle_timeout` to control how often client statistics refresh, set `mqtt.stats_emit_interval` to the desired interval. The default is 15 seconds. The interval controls updates to byte counters, send queue size and session gauges, checks for congestion and session buffer high watermarks, and limiter updates on existing connections. `mqtt.idle_timeout` now controls how long a new connection can wait for CONNECT. Packet and message counters still update per packet. Remove `erlang_vm_ets_limit` from custom dashboards ([#19792](https://github.com/emqx/emqx/pull/19792), [#20051](https://github.com/emqx/emqx/pull/20051)).
 
@@ -42,7 +42,7 @@ The following changes can alter the behavior of an existing deployment.
 
   Starting or stopping monitoring restarts the listener's acceptors and resets connections held in its rate-limit tarpit.
 
-- [#19947](https://github.com/emqx/emqx/pull/19947) [#20498](https://github.com/emqx/emqx/pull/20498) TLS listeners distribute connection setup work during concurrent handshakes. On systems with OpenSSL 3.5 or later, TLS 1.3 listeners and outbound clients accept SLH-DSA certificates by default.
+- [#19947](https://github.com/emqx/emqx/pull/19947) [#20498](https://github.com/emqx/emqx/pull/20498) TLS listeners distribute connection setup work during concurrent handshakes. When EMQX uses OpenSSL 3.5 or later, TLS 1.3 listeners and outbound clients accept SLH-DSA certificates by default.
 
 - [#20005](https://github.com/emqx/emqx/pull/20005) [#20584](https://github.com/emqx/emqx/pull/20584) [#19787](https://github.com/emqx/emqx/pull/19787) Use `mqtt.min_heap_size` to set the minimum heap size for new TCP and TLS MQTT connection processes globally or per zone. The default is 233 words. Smaller cache keys for translated configuration and API descriptions save about 1.5 MB per node at startup.
 

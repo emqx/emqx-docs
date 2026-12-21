@@ -10,7 +10,7 @@ The release notes page for EMQX Enterprise provides a comprehensive, detailed re
 
 ## v6.3
 
-- [6.3.4](./changes-ee-v6.md#_6-3-4): 2026-12-18
+- [6.3.4](./changes-ee-v6.md#_6-3-4): 2026-12-21
 - [6.3.3](./changes-ee-v6.md#_6-3-3): 2026-11-11
 - [6.3.2](./changes-ee-v6.md#_6-3-2): 2026-10-16
 - [6.3.1](./changes-ee-v6.md#_6-3-1): 2026-09-17
