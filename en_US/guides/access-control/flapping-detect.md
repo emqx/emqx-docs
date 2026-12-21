@@ -8,16 +8,16 @@ Starting from EMQX 6.3.0, flapping detection can independently evaluate any comb
 - Username: Counts connection attempts from clients that share the same username. Connections without a username are not counted for this dimension.
 - Source IP address: Counts connection attempts from the same source IP address.
 
-Each enabled dimension has its own detection time window, connection count threshold, and ban duration. When a client ID, username, or source IP address reaches its threshold, EMQX rejects new connection attempts that match that identifier or address before authentication. A client ID ban also disconnects the client that is currently connected with that client ID. Username and source IP address bans do not disconnect existing connections.
+Each enabled dimension has its own detection time window, connection count threshold, and ban duration. When a client ID, username, or source IP address reaches its threshold, EMQX rejects new connection attempts that match that identifier or address before authentication. A client ID ban also disconnects any client using that ID. Bans by username or source IP address do not affect existing connections.
 
-::: warning Lockout Trade-off
+::: warning Client Lockout Risk
 
-EMQX counts connection attempts before authentication, so that flapping detection also limits password guessing against a client ID or username. As with any account lockout, anyone who knows a client ID or username can make enough failed connection attempts to trigger its ban. While the ban lasts, the legitimate client cannot connect, and a client ID ban also disconnects it.
+EMQX counts connection attempts before authentication, which helps limit password guessing. However, anyone who knows a client ID or username can trigger a ban through repeated failed connection attempts. During the ban, legitimate clients using that ID or username cannot connect. A client ID ban also disconnects the affected client.
 
 To reduce this risk on untrusted networks:
 
-- Enable detection by source IP address together with detection by client ID or username, and give it a lower threshold. A single source that keeps connecting is then banned before it can trigger the client ID or username ban. Many clients behind NAT can share one address, so choose the threshold accordingly.
-- Require mutual TLS on the listener. A client without a valid certificate fails the TLS handshake, never sends a `CONNECT` packet, and is not counted. See [Enable SSL/TLS Connection](../network/emqx-mqtt-tls.md).
+- Enable source IP detection alongside client ID or username detection. Set a lower threshold for source IP addresses to reduce the risk of a single source triggering a client ID or username ban. When setting the threshold, consider that multiple clients behind NAT may share the same IP address.
+- Require mutual TLS on the listener. Clients without a valid certificate cannot complete the TLS handshake, so their connection attempts are not counted. See [Enable SSL/TLS Connections](../network/emqx-mqtt-tls.md).
 - Use client IDs and usernames that are hard to guess.
 - Keep the ban duration short.
 
