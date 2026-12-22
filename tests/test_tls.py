@@ -142,7 +142,7 @@ class TLSTests(unittest.TestCase):
         self.assertNotIn("next: false", task)
 
     def test_ci_triggers_include_tls_sources_and_dependencies(self):
-        config = yaml.load((REPO / ".github/workflows/migration-pilot.yaml").read_text(), Loader=yaml.BaseLoader)
+        config = yaml.load((REPO / ".github/workflows/docs-regression.yaml").read_text(), Loader=yaml.BaseLoader)
         paths = config["on"]["pull_request"]["paths"]
         for value in ("en_US/develop/tls/**", "en_US/get-started/connect-over-tls.md",
                       "en_US/guides/network/**", "en_US/guides/configuration/listener.md",
