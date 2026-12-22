@@ -18,7 +18,7 @@ EMQX 企业版 6.3.4 改进了高负载下的保留消息投递、持久会话�
 
 - **托管证书。** 请检查 TLS 配置引用的证书包名称。名称必须以字母或数字开头，且只能包含字母、数字、下划线和连字符。升级时会沿用已有私钥等文件的权限。如需将这些文件的权限设为 `0600`，请在每个节点运行 `emqx eval 'emqx_managed_certs:ensure_private_file_modes().'`（[#20406](https://github.com/emqx/emqx/pull/20406)、[#20307](https://github.com/emqx/emqx/pull/20307)）。
 
-- **规则和配置。** `rule_engine.ssrf` 在 Dashboard 和 REST API 中为只读。如需修改该策略，请编辑配置文件，在每个节点运行 `emqx ctl conf reload`，或运行 `emqx ctl conf load --merge <path>` 更新整个集群。通过 Dashboard 或 REST API 导入备份会保留当前策略。如需在导入备份时一并恢复该策略，请使用 `emqx ctl data import <File>`。请检查是否有依赖五步以上消息重发布的规则链。达到五步上限，或同一条规则已在链中重发布过该消息时，EMQX 会跳过本次重发布（[#20388](https://github.com/emqx/emqx/pull/20388)、[#20345](https://github.com/emqx/emqx/pull/20345)）。
+- **规则和配置。** `rule_engine.ssrf` 在 Dashboard 和 REST API 中为只读。如需修改该策略，请编辑配置文件，在每个节点运行 `emqx ctl conf reload`，或运行 `emqx ctl conf load --merge <path>` 更新整个集群。通过 Dashboard 或 REST API 导入备份会保留当前策略。如需在导入备份时一并恢复该策略，请使用 `emqx ctl data import <File>`。请检查会触发嵌套重新发布动作的规则。规则重新发布的最大嵌套深度为 5 层（包括首次重新发布）。如果新的嵌套动作超出该深度，或同一条链路中该规则的重新发布动作仍在执行，EMQX 会跳过该动作。已执行完毕的动作不再计入深度限制，Sink 的备选重新发布动作也不计入该上限（[#20388](https://github.com/emqx/emqx/pull/20388)、[#20345](https://github.com/emqx/emqx/pull/20345)）。
 
 - **管理 API 客户端。** 升级后，请从头读取客户端列表（`GET /api/v5/clients_v2`）和追踪日志（`GET /api/v5/trace/{name}/log`）。复用升级前的游标或分页位置会收到 HTTP 400。读取飞行窗口消息列表（`GET /api/v5/clients/{clientid}/inflight_messages`）时，如果此前保存的分页位置不是纯整数，也请从头读取（[#20225](https://github.com/emqx/emqx/pull/20225)、[#20226](https://github.com/emqx/emqx/pull/20226)）。
 
