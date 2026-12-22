@@ -2268,8 +2268,8 @@
               "type": "Integer(200..inf)"
             },
             {
-              "default": "\"10ms\"",
-              "doc": "Run a minor garbage collection after this period of mailbox inactivity on TCP connections using the `socket` backend, or set to `infinity` to disable it.\nFor finite values, the connection then starts waiting for the `hibernate_after` timeout.\nThis option exposes a CPU-vs-memory tradeoff: setting this delay to lower values generally leads to smaller VM memory footprints under a range of synthetic workloads at the cost of minor increase in CPU usage.\nIt does not affect the `gen_tcp` backend.",
+              "default": "\"50ms\"",
+              "doc": "Run a minor garbage collection after this period of mailbox inactivity on TCP, TLS and QUIC connections, or set to `infinity` to disable it.\nFor finite values, the connection then starts waiting for the `hibernate_after` timeout.\nThis option exposes a CPU-vs-memory tradeoff: setting this delay to lower values generally leads to smaller VM memory footprints under a range of synthetic workloads at the cost of minor increase in CPU usage.\nIt does not affect WebSocket connections.",
               "hash": "V-mqtt-S-mqtt-minor_gc_after",
               "text": "minor_gc_after",
               "type": "OneOf(String(\"infinity\"),Duration)"

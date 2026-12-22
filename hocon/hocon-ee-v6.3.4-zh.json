@@ -2268,7 +2268,7 @@
               "type": "Integer(200..inf)"
             },
             {
-              "default": "\"10ms\"",
+              "default": "\"50ms\"",
               "doc": "在使用 `socket` 后端的 TCP 连接上，当进程邮箱在此时间内没有活动后执行一次 Minor GC；设置为 `infinity` 可禁用该行为。\n对于有限取值，连接随后开始等待 `hibernate_after` 超时。\n此选项体现了 CPU 与内存之间的权衡：在多种合成负载下，将该延迟设置为较小的值通常可降低 VM 的内存占用，代价是 CPU 使用率略有上升。\n此选项对 `gen_tcp` 后端无效。",
               "hash": "V-mqtt-S-mqtt-minor_gc_after",
               "text": "minor_gc_after",
