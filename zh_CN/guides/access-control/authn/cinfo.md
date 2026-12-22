@@ -62,3 +62,37 @@ authentication = [
 - 匹配密码为环境变量 `EMQXVAR_SECRET` 与客户端 ID 连接后的 `sha1` 哈希值的客户端：`str_eq(password, hash(sha1, concat([clientid, getenv('SECRET')])))`
 - 匹配客户端属性 `client_attrs.group` 不为 `g0` 的客户端：`str_neq(client_attrs.group, 'g0')`
 - 匹配客户端 ID 以 zone 名称开头的客户端：`regex_match(clientid, concat(['^', zone, '.+$']))`
+
+## 校验客户端 ID 和用户名格式
+
+在校验密码之前，可通过 Client-Info 认证器限制客户端 ID 和用户名的格式。关闭 MQTT 严格模式时，此项校验尤为重要。详见[安全检查清单](../security-checklist.md)。
+
+本示例要求客户端 ID 和用户名均非空，且仅包含 ASCII 字母（A-Z、a-z）、数字、下划线和连字符。将以下认证器添加到适用的 MQTT 认证链的 `authentication` 数组首位，紧接着配置基于密码的认证器。
+
+```hocon
+{
+  mechanism = cinfo
+  checks = [
+    {
+      is_match = [
+        "regex_match(clientid, '^[A-Za-z0-9_-]+\\z')",
+        "regex_match(username, '^[A-Za-z0-9_-]+\\z')"
+      ]
+      result = ignore
+    },
+    {
+      is_match = "true"
+      result = deny
+    }
+  ]
+}
+```
+
+EMQX 按顺序执行检查：
+
+- 如果两个字段均匹配正则表达式，第一条检查返回 `ignore`，EMQX 继续执行基于密码的认证器。
+- 如果任一字段不符合格式要求，第二条检查匹配并返回 `deny`，EMQX 拒绝连接。
+
+本示例使用 `\z` 将匹配限定在字符串的实际末尾，因此末尾带有换行符的值也无法通过校验。在 HOCON 双引号字符串中使用 `\\z`，在 Dashboard 匹配条件中使用 `\z`。
+
+Client-Info 校验其执行时的客户端 ID 和用户名，包括认证前分配的客户端 ID。如果后续认证器覆盖客户端 ID，仍需确保覆盖后的 ID 符合相同的格式要求。详见[身份字段的来源](./authn.md#身份字段的来源)。
