@@ -23,6 +23,8 @@ EMQXのノードは名前で識別されます。すべてのノードは`name@h
 EMQXのノード名はデータベーススキーマとデータファイルに組み込まれているため変更不可です。そのため、EMQXノード名には静的なFQDNの使用を推奨します。
 :::
 
+<a id="node-discovery"></a>
+
 ### ノードディスカバリー
 
 ノードディスカバリーはクラスター作成に必要なプロセスで、個々のEMQXノードが互いに検出し通信できるようにします。場所やIPアドレスに関係なくノード同士が認識し合うことが可能です。
@@ -88,6 +90,8 @@ node.cookie = "file:///run/secrets/emqx-cookie"
 ```
 
 `EMQX_NODE__COOKIE`環境変数も`file://` URLを受け付けます。通常のファイル、FIFO、起動時読み込みの詳細は[Load the Node Cookie from a File](../configuration/secret-from-file.md#load-the-node-cookie-from-a-file)を参照してください。マジッククッキーの詳細は[Distributed Erlang - Security](https://www.erlang.org/doc/reference_manual/distributed.html#security)をご覧ください。
+
+<a id="configure-network-environment"></a>
 
 ### ネットワーク環境の設定
 
@@ -237,6 +241,8 @@ Cluster status: #{running_nodes =>
 
 これで簡単なクラスター作成が完了しました。次に、以下のセクションの手順に従い、必要なクラスター作成方法を選択して設定・デプロイを行ってください。
 
+<a id="manual-clustering"></a>
+
 ## 手動クラスタリング
 
 このセクションでは、手動でクラスターを作成する手順を説明します。手動クラスタリングでは、クラスター内の各ノードを手動で設定し、ノード間のネットワーク接続も構築する必要があります。自動クラスタリングと比べて、カスタムネットワークトポロジーを細かく調整できるため、自動クラスタリングが利用できないまたは適さない状況に適しています。
@@ -287,9 +293,13 @@ Cluster status: #{running_nodes =>
 
 EMQX v5.9.0以降はダッシュボードからノードの招待や管理も可能で、より直感的で使いやすい操作ができます。詳細は[Cluster Settings](../dashboard/cluster_settings.md#cluster)をご覧ください。
 
+<a id="auto-clustering"></a>
+
 ## 自動クラスタリング
 
 このセクションでは、さまざまな自動クラスタリング方法でクラスターを自動的に作成する方法を説明します。
+
+<a id="autocluster-by-static-node-list"></a>
 
 ### 静的ノードリストによる自動クラスタリング
 
@@ -425,9 +435,13 @@ KubernetesでEMQX自動クラスタリングを利用する場合、Fannelプラ
 
 :::
 
+<a id="manage-cluster-nodes"></a>
+
 ## クラスターの管理
 
 クラスター作成後は、クラスターの状態を監視し、クラスター内のノードを管理できます。
+
+<a id="query-cluster-status"></a>
 
 ### クラスター状態の照会
 
@@ -438,6 +452,8 @@ $ ./bin/emqx ctl cluster status
 
 Cluster status: [{running_nodes,['emqx@s1.emqx.io','emqx@s2.emqx.io']}]
 ```
+
+<a id="leave-cluster"></a>
 
 ### クラスターからの離脱
 
@@ -457,6 +473,8 @@ Cluster status: [{running_nodes,['emqx@s1.emqx.io','emqx@s2.emqx.io']}]
 ```bash
 ./bin/emqx ctl cluster force-leave emqx@s2.emqx.io
 ```
+
+<a id="configure-network-protocols"></a>
 
 ### ネットワークプロトコルの設定
 

@@ -1,29 +1,33 @@
 ---
-description: "Write an MQTT metric to OpenTSDB and query its data point."
+description: "MQTT のメトリックを OpenTSDB に書き込み、そのデータポイントをクエリします。"
 ---
 
-# Send MQTT Data to OpenTSDB
+# MQTT データを OpenTSDB に送信する
 
-Write an MQTT metric to OpenTSDB and query its data point.
+MQTT のメトリックを OpenTSDB に書き込み、そのデータポイントをクエリします。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-Applies to EMQX Enterprise 6.3.1. The write and query below were verified with OpenTSDB 2.4.0. The local backend ran in an x86 container under emulation; this validates the example's data path, not a production platform or capacity recommendation.
+EMQX Enterprise 6.3.1 が対象です。以下の書き込みとクエリは OpenTSDB 2.4.0 で検証済みです。ローカルのバックエンドはエミュレーション環境の x86 コンテナで動作させました。この検証はサンプルのデータ経路を対象としています。本番プラットフォームや容量の推奨を示すものではありません。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+## 前提条件
+
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+<a id="prepare-the-destination"></a>
 
-Use an OpenTSDB HTTP endpoint reachable from EMQX. Ensure the `cpu` metric and tag policy allow writes. This example maps the EMQX publish timestamp, in milliseconds, explicitly rather than relying on a timestamp omitted from the payload.
+## 送信先の準備
 
-If automatic metric creation is disabled and `cpu` does not exist, have the OpenTSDB administrator create it first. For a test instance with the UID API enabled, send this request from a machine that can reach OpenTSDB, adding its required authentication/TLS options:
+EMQX からアクセス可能な OpenTSDB の HTTP エンドポイントを使用します。`cpu` メトリックとタグポリシーで書き込みが許可されていることを確認します。この例ではペイロードからタイムスタンプを省略する方法に依存せず、ミリ秒単位の EMQX パブリッシュタイムスタンプを明示的にマッピングします。
+
+メトリックの自動作成が無効で `cpu` が存在しない場合は、OpenTSDB の管理者に依頼して事前に作成してください。UID API が有効なテストインスタンスでは、OpenTSDB にアクセス可能なマシンから以下のリクエストを送信します。必要な認証および TLS のオプションを追加してください。
 
 ```bash
 OPENTSDB_URL=http://127.0.0.1:4242
@@ -32,79 +36,91 @@ curl --fail-with-body -X POST "$OPENTSDB_URL/api/uid/assign" \
   -d '{"metric":["cpu"],"tagk":["host"]}'
 ```
 
-Successful assignments return the metric and tag UIDs. An already assigned name can return HTTP 400 with a `Name already exists` entry; check that specific response instead of treating every 400 as success. Your tag policy must also permit the test's `host` value. See the [OpenTSDB UID API](https://opentsdb.net/docs/build/html/api_http/uid/assign.html).
+割り当てに成功するとメトリックとタグの UID が返されます。すでに割り当て済みの名前の場合、`Name already exists` エントリーを含む HTTP 400 が返されることがあります。この具体的なレスポンスを確認してください。HTTP 400 のすべてを成功として扱わないでください。タグポリシーはテストの `host` の値も許可する必要があります。[OpenTSDB UID API](https://opentsdb.net/docs/build/html/api_http/uid/assign.html) を参照してください。
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+<a id="create-the-connector"></a>
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **OpenTSDB** and name the Connector `docs_opentsdb`.
-3. Configure the connection settings.
+## コネクターの作成
 
-   | Field | Value for this task |
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **OpenTSDB** を選択し、コネクター名を `docs_opentsdb` に設定します。
+3. 接続設定を入力します。
+
+   | フィールド | この手順での値 |
    | --- | --- |
-   | Server | Your OpenTSDB HTTP endpoint; local example `http://127.0.0.1:4242` |
+   | Server | OpenTSDB の HTTP エンドポイント。ローカルの例は `http://127.0.0.1:4242` |
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. Wait for the Connector to become **Connected** before publishing. This checks the connection; the later destination query checks the write.
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストが成功したら **Create** をクリックします。パブリッシュする前にコネクターが **Connected** 状態になるまで待ちます。この手順では接続を確認し、後続の送信先クエリで書き込みを確認します。
 
-For HTTPS connections to OpenTSDB, **Enable TLS** lets you configure outbound TLS starting in EMQX 6.3.3. Server certificate verification is enabled by default. Supply the issuing CA if your endpoint uses a private CA. See [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
+OpenTSDB への HTTPS 接続では、EMQX 6.3.3 以降 **Enable TLS** によりアウトバウンド TLS を設定できます。サーバー証明書の検証はデフォルトで有効です。エンドポイントがプライベート CA を使用している場合は発行元の CA を指定してください。[外部リソースへのアクセス用 TLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+<a id="create-the-rule-and-sink"></a>
 
-1. Go to **Integration -> Rules -> Create** and use `docs_opentsdb_send` as the rule ID.
-2. Enter this rule SQL:
+## ルールとSinkの作成
+
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_opentsdb_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
    SELECT timestamp, payload.metric AS metric, payload.tags AS tags, payload.value AS value
    FROM "t/#"
    ```
 
-3. Click **Add Action**, choose **OpenTSDB**, and create a new Action (Sink). Name it `docs_opentsdb_sink` and select the Connector created above.
-4. In **Write Data**, add one entry: **Timestamp** `${timestamp}`, **Metric** `${metric}`, **Tags** `${tags}`, and **Value** `${value}`. Keep Tags as the selected map, not as a literal string containing JSON.
+3. **Add Action** をクリックし、**OpenTSDB** を選択して新しいアクション (Sink) を作成します。名前を `docs_opentsdb_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **Write Data** に 1 件のエントリーを追加します。**Timestamp** を `${timestamp}`、**Metric** を `${metric}`、**Tags** を `${tags}`、**Value** を `${value}` に設定します。Tags には選択されたマップを使用し、JSON を含むリテラル文字列にしないでください。
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+<a id="publish-and-verify"></a>
 
-1. Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+## パブリッシュと検証
+
+1. MQTT クライアントマシンから以下を実行します。`MQTT_HOST` をブローカーのアクセス可能なアドレスに設定し、必要に応じてリスナーの認証および TLS オプションを追加します。
 
    ```bash
    MQTT_HOST=127.0.0.1
    mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-opentsdb-001 -t t/opents -m '{"metric":"cpu","tags":{"host":"docs-opentsdb-001"},"value":12}'
    ```
 
-2. Query the OpenTSDB `/api/query` endpoint with this JSON body, using the authentication and TLS settings required by your deployment:
+2. デプロイメントに必要な認証設定と TLS 設定を使用し、以下の JSON ボディで OpenTSDB の `/api/query` エンドポイントをクエリします。
 
    ```json
    {"start":"1h-ago","queries":[{"aggregator":"last","metric":"cpu","tags":{"host":"docs-opentsdb-001"}}]}
    ```
 
-   In the response, confirm `metric=cpu`, `host=docs-opentsdb-001`, and a recent data point with value `12`.
+   レスポンスに `metric=cpu`、`host=docs-opentsdb-001`、値が `12` の直近のデータポイントが含まれていることを確認します。
 
-   Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+   テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
 
-## If the Data Is Missing
+<a id="if-the-data-is-missing"></a>
 
-| Symptom | What to check |
+## データが見つからない場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
-| Destination-specific check | Check numeric value and timestamp units, and use the `cpu` metric and matching host tag in the query. |
-| Query reports `No such name for 'metrics': 'cpu'` | Create the metric if required by your policy, confirm the Sink delivered a point, then repeat the query. |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラーを確認し、SQLで選択したフィールドをテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限と照合します。 |
+| 送信先固有の確認事項 | 数値とタイムスタンプの単位を確認し、クエリで `cpu` メトリックと一致する host タグを使用します。 |
+| クエリが `No such name for 'metrics': 'cpu'` を報告する | ポリシー上必要であればメトリックを作成し、Sink がデータポイントを配信したことを確認してクエリを繰り返します。 |
 
-## Clean Up
+<a id="clean-up"></a>
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+## クリーンアップ
 
-## Options and Behavior
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
 
-The timestamp unit must be accepted by your OpenTSDB endpoint. EMQX `timestamp` is milliseconds. Keep the metric name, tag map, and numeric value aligned across the rule output and **Write Data** configuration. Use an explicitly installed OpenTSDB service; the original third-party Docker image is not required for this task.
+<a id="options-and-behavior"></a>
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+## オプションと動作
+
+タイムスタンプの単位は OpenTSDB エンドポイントで受け入れられる必要があります。EMQX の `timestamp` はミリ秒単位です。ルール出力と **Write Data** 設定でメトリック名、タグマップ、数値が一致するようにしてください。明示的にインストールされた OpenTSDB サービスを使用します。このタスクでは従来のサードパーティー Docker イメージは不要です。
+
+アックの境界、再試行、重複、バッファー、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。サンプル手順が成功したからといって配信が保証されるわけではありません。本番環境の設定は測定した要件に基づいて選択してください。

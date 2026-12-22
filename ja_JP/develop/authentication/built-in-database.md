@@ -1,100 +1,112 @@
 ---
-description: "Configure built-in database authentication in EMQX, manage MQTT user credentials, and verify accepted and rejected connections."
+description: "EMQX の組み込みデータベース認証を設定し、MQTT ユーザーの認証情報を管理して、接続の許可と拒否を検証します。"
 ---
 
-# Authenticate Clients with the Built-in Database
+# 組み込みデータベースでクライアントを認証する
 
-Create an MQTT user in EMQX, then confirm that its password permits a connection and an incorrect password is rejected. The built-in database stores client credentials and supports EMQX Dashboard and REST API user management.
+EMQX に MQTT ユーザーを作成し、そのパスワードで接続でき、誤ったパスワードでは接続が拒否されることを確認します。組み込みデータベースにはクライアントの認証情報が保存され、EMQX ダッシュボードおよび REST API でユーザーを管理できます。
 
-These are MQTT client accounts, separate from Dashboard administrators and API keys.
+ここで扱うのは MQTT クライアントアカウントであり、ダッシュボード管理者や API キーとは別のものです。
 
-## Prerequisites
+<a id="prerequisites"></a>
 
-- Use a test instance or listener and retain administrative access to Dashboard.
-- Have an MQTT client such as MQTTX available. Use TLS for remote connections carrying credentials.
-- Review the [authentication chain](../../guides/access-control/authn/authn.md#authentication-chain). For this test, ensure another authenticator cannot accept the same test user before this one runs.
-- Decide whether users are identified by `username` or `clientid`. This walkthrough uses `username`.
+## 前提条件
 
-An enabled authenticator with no users cannot authenticate your test client. Provision and verify the user before switching existing clients to this authentication chain.
+- テストインスタンスまたはリスナーを使用し、ダッシュボードへの管理者アクセスを維持してください。
+- MQTTX などの MQTT クライアントを用意してください。認証情報を送信するリモート接続には TLS を使用します。
+- [認証チェーン](../../guides/access-control/authn/authn.md#authentication-chain)を確認します。このテストでは、この認証器が実行される前に別の認証器が同じテストユーザーを許可しないことを確認してください。
+- ユーザーを `username` と `clientid` のどちらで識別するか決定します。この手順では `username` を使用します。
 
-## Create the Authenticator
+ユーザーが存在しない有効な認証器ではテストクライアントを認証できません。既存クライアントをこの認証チェーンに切り替える前に、ユーザーを登録して検証してください。
 
-Use an isolated test deployment. Enabling an authenticator with no users can reject new connections; add and verify the test user before switching other clients to this chain.
+<a id="create-the-authenticator"></a>
 
-1. Open **Access Control** -> **Authentication** -> **Create** in Dashboard.
-2. Select **Password-Based** -> **Next** -> **Built-in Database** -> **Next**.
-3. Set **UserID Type** to `username`.
-4. Set **Password Hash** to `bcrypt` and **Salt Rounds** to `10` for this example.
-5. Leave **Precondition** empty for the isolated test, then click **Create**.
+## 認証器を作成する
 
-If this authenticator already exists, open its **Settings** instead of creating it again. For this exercise, confirm the settings above before using its **Users** view.
+隔離されたテスト環境を使用します。ユーザーが存在しない認証器を有効にすると、新規接続が拒否される可能性があります。他のクライアントをこのチェーンに切り替える前にテストユーザーを追加して検証してください。
 
-The authenticator hashes passwords supplied through user management before storing them. Hash creation and verification settings must remain consistent with existing users; changing the algorithm is not a password migration. See [password formats](../../guides/access-control/authn/authn.md#password-hashing) for supported algorithms and migration constraints.
+1. ダッシュボードで **Access Control** -> **Authentication** -> **Create** を開きます。
+2. **Password-Based** -> **Next** -> **Built-in Database** -> **Next** を選択します。
+3. **UserID Type** に `username` を設定します。
+4. この例では **Password Hash** に `bcrypt`、**Salt Rounds** に `10` を設定します。
+5. 隔離されたテストでは **Precondition** を空欄のままにして、**Create** をクリックします。
 
-A precondition only selects whether an authenticator runs. If you later add one, an expression that does not return the string `"true"` skips this authenticator; it does not reject the client by itself.
+この認証器がすでに存在する場合は、再度作成せずに **Settings** を開いてください。このテストでは、**Users** を使用する前に上記の設定を確認します。
 
-## Add an MQTT User
+認証器はユーザー管理機能で指定されたパスワードを、ハッシュ化してから保存します。ハッシュの生成と検証の設定は既存ユーザーとの整合性を維持する必要があります。アルゴリズムを変更してもパスワードが移行されるわけではありません。対応アルゴリズムと移行の制約については、[パスワード形式](../../guides/access-control/authn/authn.md#password-hashing)を参照してください。
 
-Open **Users** in the authenticator's **Actions** column, then select **Add**. Leave **Namespace** off for this global test account and add:
+事前条件は認証器を実行するかどうかのみを決定します。後で事前条件を追加した場合、式が文字列 `"true"` を返さなければこの認証器はスキップされます。事前条件自体がクライアントを拒否するわけではありません。
 
-| Field | Test Value |
+<a id="add-an-mqtt-user"></a>
+
+## MQTT ユーザーを追加する
+
+認証器の **Actions** 列から **Users** を開き、**Add** を選択します。このグローバルテストアカウントでは **Namespace** をオフのままにして、次のユーザーを追加します。
+
+| フィールド | テスト値 |
 | --- | --- |
 | Username | `mqtt-user` |
 | Password | `Example-only-password!` |
-| Is superuser | Unchecked / `false` |
+| Is superuser | チェックなし / `false` |
 
-Click **Save**. In **User Management**, confirm that `mqtt-user` appears with **Is superuser** set to **No**.
+**Save** をクリックします。**User Management** で `mqtt-user` が表示され、**Is superuser** が **No** に設定されていることを確認します。
 
-This password is a disposable example. Use a separate generated secret for each production identity. `is_superuser` grants an authorization bypass, so leave it disabled for ordinary users.
+このパスワードは一時的な例です。本番環境の ID ごとに個別に生成したシークレットを使用してください。`is_superuser` は認可のバイパスを許可するため、通常のユーザーでは無効のままにします。
 
-For repeatable provisioning, use [Manage built-in users through the REST API](../../guides/access-control/authn/user_management.md).
+再現可能なユーザー登録には、[REST API による組み込みユーザーの管理](../../guides/access-control/authn/user_management.md)を使用してください。
 
-## Verify Accepted and Rejected Connections
+<a id="verify-accepted-and-rejected-connections"></a>
 
-Use MQTTX CLI from Quick Start. Run the following command on your computer against the disposable broker. If you changed the MQTT host port, replace `1883`. For another deployment, use its endpoint, TLS settings, and the account you created.
+## 接続の許可と拒否を検証する
+
+クイックスタートの MQTTX CLI を使用します。コンピューターで以下のコマンドを一時的なブローカーに対して実行します。MQTT のホストポートを変更した場合は `1883` を置き換えてください。別の環境では、そのエンドポイント、TLS 設定、作成したアカウントを使用します。
 
 ```bash
 mqttx conn -h 127.0.0.1 -p 1883 -V 5.0 -i docs-authn-good \
   -u mqtt-user -P 'Example-only-password!' --reconnect-period 0
 ```
 
-1. Wait for `Connected`, then press Ctrl+C to disconnect.
-2. Repeat the command for each row below, using a different Client ID each time. For the missing-password test, remove `-P` and its value. For the no-credentials test, remove both `-u` and `-P` with their values.
+1. `Connected` が表示されるまで待ち、Ctrl+C を押して切断します。
+2. 以下の表の各行について、毎回異なるクライアント ID を使ってコマンドを繰り返します。パスワードなしのテストでは `-P` とその値を削除します。認証情報なしのテストでは、`-u` と `-P` の両方とそれぞれの値を削除します。
 
-   | Credentials | Expected Result in This Isolated Chain |
+   | 認証情報 | この隔離されたチェーンでの想定結果 |
    | --- | --- |
-   | `mqtt-user` / `Example-only-password!` | Connection accepted. |
-   | `mqtt-user` / `wrong-password` | Connection rejected. |
-   | `mqtt-user` / no password | Connection rejected. |
-   | `docs-missing` / any password | No matching user in this authenticator; another backend must not accept the client. |
-   | No credentials | Connection rejected under the isolated listener and chain configuration. |
+   | `mqtt-user` / `Example-only-password!` | 接続が許可されます。 |
+   | `mqtt-user` / `wrong-password` | 接続が拒否されます。 |
+   | `mqtt-user` / パスワードなし | 接続が拒否されます。 |
+   | `docs-missing` / 任意のパスワード | この認証器で一致するユーザーが見つかりません。他のバックエンドでもクライアントが許可されない必要があります。 |
+   | 認証情報なし | 隔離されたリスナーとチェーンの設定により接続が拒否されます。 |
 
-3. Check the client message for each rejected attempt: it must report `Connection refused`, without `Connected`. In MQTTX CLI 1.13.0, `conn` can exit with code `0` after a refusal; the exit code alone does not prove authentication succeeded.
-4. Restore the correct credentials, reconnect, and confirm `Connected` again. Then press Ctrl+C.
+3. 拒否された各接続のクライアントメッセージを確認します。`Connected` が表示されず、`Connection refused` が報告される必要があります。MQTTX CLI 1.13.0 では、接続拒否後に `conn` が終了コード `0` で終了する場合があります。終了コード単独では認証成功を確認できません。
+4. 正しい認証情報に戻して再接続し、再度 `Connected` を確認します。その後 Ctrl+C を押します。
 
-A successful connection verifies authentication only; it does not verify permission to publish or subscribe.
+接続の成功で認証を検証できます。パブリッシュまたはサブスクライブ権限は別途検証する必要があります。
 
-## Optional: Verify with MQTTX Desktop
+<a id="optional-verify-with-mqttx-desktop"></a>
 
-Create a connection to the test listener with MQTT 5, Client ID `docs-authn-good`, username `mqtt-user`, and the test password. Confirm that it connects and appears in the Dashboard client list. Turn **Auto Reconnect** off; disconnect before editing the credentials or Client ID with the pencil icon or disconnected connection form.
+## オプション: MQTTX Desktop で検証する
 
-Repeat the credential cases in [Verify Accepted and Rejected Connections](#verify-accepted-and-rejected-connections), using a different Client ID each time. The following messages apply to MQTTX Desktop 1.13.0 with this isolated chain:
+MQTT 5、クライアント ID `docs-authn-good`、ユーザー名 `mqtt-user`、テストパスワードを使用して、テストリスナーへの接続を作成します。接続し、ダッシュボードのクライアント一覧に表示されることを確認します。**Auto Reconnect** を無効にします。鉛筆アイコンまたは切断状態の接続フォームで認証情報やクライアント ID を編集する前に、切断してください。
 
-| Credentials | Desktop Result |
+[接続の許可と拒否を検証する](#verify-accepted-and-rejected-connections)の認証情報の各ケースを、毎回異なるクライアント ID で繰り返します。以下のメッセージは、この隔離されたチェーンを使用する MQTTX Desktop 1.13.0 の場合に該当します。
+
+| 認証情報 | Desktop の結果 |
 | --- | --- |
-| Correct username and password | Connection accepted. |
-| Wrong password | `Connection refused: Bad User Name or Password`. |
-| Missing password | `Connection refused: Not authorized`. |
-| Unknown username | `Connection refused: Not authorized`. |
-| No credentials | `Connection refused: Not authorized`. |
+| 正しいユーザー名とパスワード | 接続が許可されます。 |
+| 誤ったパスワード | `Connection refused: Bad User Name or Password`。 |
+| パスワードなし | `Connection refused: Not authorized`。 |
+| 不明なユーザー名 | `Connection refused: Not authorized`。 |
+| 認証情報なし | `Connection refused: Not authorized`。 |
 
-Restore the correct credentials and verify that the account still connects. Disconnect when finished. For general Desktop connection steps, see [Test MQTT Connections and Messaging](../clients/test-clients.md#test-with-mqttx-desktop).
+正しい認証情報に戻し、引き続きアカウントが接続できることを確認します。完了したら切断してください。Desktop 接続の一般的な手順は、[MQTT 接続とメッセージングのテスト](../clients/test-clients.md#test-with-mqttx-desktop)を参照してください。
 
-## Bootstrap Users During Deployment
+<a id="bootstrap-users-during-deployment"></a>
 
-Use a bootstrap file to seed users when the authenticator is created. Use the runtime import API for subsequent bulk changes.
+## デプロイ時にユーザーを初期登録する
 
-The following HOCON object is one item in the `authentication` array. Merge it into your managed configuration; do not replace an existing chain unintentionally. See [configuration management](../../guides/configuration/configuration.md) for file precedence and applying changes.
+認証器の作成時にユーザーを初期登録するには、ブートストラップファイルを使用します。以降の一括変更には実行時のインポート API を使用してください。
+
+以下の HOCON オブジェクトは `authentication` 配列の 1 つの要素です。管理している設定にマージし、既存のチェーンを意図せず置き換えないようにしてください。ファイルの優先順位と変更の適用については、[設定管理](../../guides/configuration/configuration.md)を参照してください。
 
 ```hocon
 {
@@ -110,35 +122,39 @@ The following HOCON object is one item in the `authentication` array. Merge it i
 }
 ```
 
-For `bootstrap_type = plain`, create a protected CSV file on the EMQX host:
+`bootstrap_type = plain` の場合、EMQX ホストに保護された CSV ファイルを作成します。
 
 ```csv
 user_id,password,is_superuser
 mqtt-user,Example-only-password!,false
 ```
 
-| Bootstrap Type | Required Fields | Optional Fields |
+| ブートストラップタイプ | 必須フィールド | オプションフィールド |
 | --- | --- | --- |
-| `plain` | `user_id`, `password` | `is_superuser`, default `false` |
-| `hash` | `user_id`, `password_hash` | `salt`, default empty; `is_superuser`, default `false` |
+| `plain` | `user_id`、`password` | `is_superuser`（デフォルト `false`） |
+| `hash` | `user_id`、`password_hash` | `salt`（デフォルトは空）、`is_superuser`（デフォルト `false`） |
 
-A `.json` file contains an array of objects with the same fields. `plain` means EMQX hashes the supplied password; `hash` means the supplied hash must already match the configured algorithm and parameters. It does not mean the stored password should be plaintext.
+`.json` ファイルには同じフィールドを持つオブジェクトの配列が含まれます。`plain` は EMQX が指定されたパスワードをハッシュ化することを意味します。`hash` では指定したハッシュが設定済みのアルゴリズムとパラメーターにすでに一致している必要があります。`plain` はパスワードを平文で保存することを意味するものではありません。
 
-Bootstrap skips existing user IDs. It is not a continuous synchronization mechanism. A missing or invalid file can leave the authenticator created without the intended users: inspect its user list and logs, then perform the positive and negative connection tests. Protect and remove disposable plaintext seed files according to your deployment process.
+ブートストラップでは既存のユーザー ID はスキップされ、継続的な同期は行われません。ファイルが存在しない場合や無効な場合、意図したユーザーがないまま認証器が作成されることがあります。ユーザー一覧とログを確認して、正常系と異常系の接続テストを実施してください。デプロイ手順に従って一時的な平文の初期登録用ファイルを保護・削除してください。
 
-## Migrate Existing Credentials
+<a id="migrate-existing-credentials"></a>
 
-Export user IDs, password hashes, salts, and superuser flags from the old system. Configure the matching hash algorithm in the target authenticator, then [import users](../../guides/access-control/authn/user_management.md#import-users). Do not import unsupported hash formats as if they were plaintext passwords. Runtime import can replace existing records; validate the export and target user IDs before importing.
+## 既存の認証情報を移行する
 
-For namespaced deployments, verify the intended namespace as well as the user ID. The global user-management example is not a tenant-isolation policy.
+旧システムからユーザー ID、パスワードハッシュ、ソルト、スーパーユーザーフラグをエクスポートします。移行先の認証器で一致するハッシュアルゴリズムを設定してから、[ユーザーをインポート](../../guides/access-control/authn/user_management.md#import-users)します。サポートされていないハッシュ形式を平文パスワードとしてインポートしないでください。実行時のインポートは既存レコードを置き換える場合があるため、インポート前にエクスポートしたデータと対象のユーザー ID を検証します。
 
-## Troubleshoot and Clean Up
+ネームスペースを使用する環境では、ユーザー ID に加えて意図したネームスペースも確認してください。グローバルユーザー管理の例はテナント分離ポリシーとしては使用できません。
 
-| Symptom | Check |
+<a id="troubleshoot-and-clean-up"></a>
+
+## トラブルシューティングとクリーンアップ
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Correct password is rejected | User ID type, exact user ID, selected namespace, hash algorithm, and whether a preceding authenticator rejects the attempt. |
-| Unknown user connects | Whether the listener bypasses authentication, the authenticator is disabled or skipped, or another authenticator accepts the client. |
-| User connects but publish/subscribe fails | Authorization rules; keep the user non-superuser while testing them. |
-| Bootstrap reports no users | File path inside the EMQX host/container, file permissions, format, and bootstrap warnings. Creating the authenticator alone does not prove import success. |
+| 正しいパスワードが拒否される | ユーザー ID タイプ、正確なユーザー ID、選択したネームスペース、ハッシュアルゴリズム、前の認証器が接続を拒否していないか。 |
+| 不明なユーザーが接続する | リスナーが認証をバイパスしているか、認証器が無効またはスキップされているか、別の認証器がクライアントを許可しているか。 |
+| ユーザーは接続できるがパブリッシュ・サブスクライブに失敗する | 認可ルールを確認します。認可テスト中はユーザーをスーパーユーザーにしないでください。 |
+| ブートストラップでユーザーが登録されない | EMQX ホスト・コンテナ内のファイルパス、ファイル権限、形式、ブートストラップの警告。認証器の作成だけではインポートの成功を確認できません。 |
 
-After the test, delete `mqtt-user` through user management and remove the disposable bootstrap entry. Reconnect to verify it can no longer authenticate through this backend. Credential deletion does not substitute for disconnecting an already connected client when immediate revocation is required.
+テスト後はユーザー管理機能で `mqtt-user` を削除し、一時的なブートストラップのエントリも削除します。再接続して、このバックエンドで認証できなくなったことを確認します。直ちに権限を取り消す必要がある場合、認証情報の削除だけではすでに接続しているクライアントの切断の代わりにはなりません。

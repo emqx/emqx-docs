@@ -46,6 +46,8 @@ EMQX 6.3.0以降、RPMおよびDEBインストールでは`/opt/emqx/data`が`/v
 - RPMまたはDEBパッケージでEMQXをインストールした場合、`etc/emqx/examples`ディレクトリに設定例があります。
 - DockerコンテナでEMQXを実行している場合、`opt/emqx/etc/examples`ディレクトリに設定例があります。
 
+<a id="base-configuration-file"></a>
+
 ## ベース設定ファイル
 
 EMQX 5.8.4以降、`etc`ディレクトリに`base.hocon`というベース設定ファイルが存在します。このファイルはデフォルト設定を含み、ランタイム中により上位の設定ファイルで上書き可能です。
@@ -58,6 +60,8 @@ EMQX 5.8.4以降、`etc`ディレクトリに`base.hocon`というベース設�
 `base.hocon`ファイルはクラスター間で同期されず、そのノードにのみ適用されます。
 :::
 
+<a id="configuration-rewrite-file"></a>
+
 ## 設定書き換えファイル
 
 `data/configs`ディレクトリの`cluster.hocon`ファイルはクラスター全体の設定項目を含みます。ダッシュボード、REST API、CLIからの設定変更はこのファイルに永続化されます。
@@ -67,6 +71,8 @@ EMQX 5.8.4以降、`etc`ディレクトリに`base.hocon`というベース設�
 このファイルの設定は`base.hocon`の設定の上に適用されます。設定の上書き階層の詳細は[Config Override Rules](#config-override-rules)をご覧ください。
 
 EMQX 5.1以降、クラスター設定の変更時に`cluster.hocon`ファイルのバックアップが作成されます。バックアップはノードのローカル時間でタイムスタンプが付けられ、最大10個まで保持されます。
+
+<a id="immutable-configuration-file"></a>
 
 ## 不変設定ファイル
 
@@ -207,6 +213,8 @@ EMQXは未定義のルートパス（例：`EMQX_UNKNOWN_ROOT__FOOBAR`）を無�
 ::: tip
 EMQX 6.3.0以降、`EMQX_FEATURES`は[feature gates](../../get-started/deploy/feature-gates.md)用の特別な起動環境変数です。HOCON設定パスにはマッピングされず、`cluster.hocon`にも保存されず、EMQX起動時のみ解決されます。
 :::
+
+<a id="boot-time-environment-variables"></a>
 
 ### 起動時環境変数
 
@@ -434,6 +442,8 @@ export EMQX_CLUSTER__STATIC__SEEDS='["emqx@node1.example.net", "emqx@node2.examp
 
 環境変数はすべての設定ファイルを上書きするため、運用者が後からダッシュボード、API、CLIで調整する設定には使わないでください。
 
+<a id="schema"></a>
+
 ## スキーマ
 
 HOCONオブジェクトの型安全性を高めるため、EMQXはスキーマを導入しています。このスキーマはデータ型、フィールド名、メタデータを定義し、設定値の検証などに利用されます。
@@ -626,6 +636,8 @@ mqtt {
 expression = """nth(1, tokens(clientid, unescape('\n')))"""
 ```
 :::
+
+<a id="pre-defined-functions"></a>
 
 #### 事前定義関数
 

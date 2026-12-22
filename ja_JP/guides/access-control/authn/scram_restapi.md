@@ -22,7 +22,7 @@ EMQX 6.3.4以降、SCRAM交換からデコードされた認証済みのユー�
 
 EMQXは外部サービスへHTTPリクエストを送信します。リクエストテンプレートに`${username}`が含まれる場合、EMQXはデコード済みのSCRAMユーザー名に置換します。サービスはそのユーザーの認証データを返します。
 
-EMQX 6.3.4以降、HTTP SCRAMはHTTPパスワード認証と同様の[URLパス検証ルール](./http.md#url-path-validation)を適用します。検証に失敗した場合、EMQXはHTTPリクエストを送信せず、認証チェーンの次の認証機構へ進みます。次の認証機構がなければ認証は失敗します。
+EMQX 6.3.4以降、HTTP SCRAMはHTTPパスワード認証と同様の[URLパス検証ルール](./http.md#urlパスの検証)を適用します。検証に失敗した場合、EMQXはHTTPリクエストを送信せず、認証チェーンの次の認証機構へ進みます。次の認証機構がなければ認証は失敗します。
 
 ### レスポンスフォーマット要件
 
@@ -32,7 +32,7 @@ EMQX 6.3.4以降、HTTP SCRAMはHTTPパスワード認証と同様の[URLパス�
 - **認証データ**: `stored_key`、`server_key`、`salt`を含み、すべて16進数でエンコードされていること。
 - **スーパーユーザー指標**: `is_superuser`フィールドを使用し、値は`true`または`false`。
 - **クライアント属性**: 任意で`client_attrs`フィールドに[クライアント属性](../../../develop/client-attributes/client-attributes.md)を指定可能。キーと値は文字列である必要があります。
-- **アクセス制御リスト（ACL）**: 任意で`acl`フィールドにクライアントの権限を定義可能です。詳細は[アクセス制御リスト](./jwt.md#access-control-list-optional)を参照してください。
+- **アクセス制御リスト（ACL）**: 任意で`acl`フィールドにクライアントの権限を定義可能です。詳細は[アクセス制御リスト](./jwt.md#アクセス制御リスト-オプション)を参照してください。
 - **有効期限**: 任意で`expire_at`フィールドにクライアント認証の有効期限（Unixタイムスタンプ秒単位）を設定可能です。有効期限切れ後はクライアントは切断され、再認証が必要です。
 - **HTTPステータスコード**: HTTPレスポンスは`200 OK`であるべきです。`4xx`または`5xx`のステータスコードは`ignore`として解釈され、この認証機構をスキップして認証チェーンが継続されます。
 
@@ -98,7 +98,7 @@ EMQXダッシュボードからSCRAM認証機構を設定できます。
 
    - **URL**: HTTPサービスのURLを入力します。URLのホスト部分はプレースホルダーをサポートしていません。固定のホスト名またはIPアドレスを使用してください。
 
-   - **Precondition**: [Variform式](../../configuration/configuration.md#variform-expressions)で、このHTTP Server認証機構をクライアント接続に適用するか制御します。式はクライアントの属性（`username`、`clientid`、`listener`など）に対して評価され、結果が文字列の`"true"`の場合のみ認証機構が呼び出されます。そうでなければスキップされます。詳細は[認証の前提条件](./authn.md#authentication-preconditions)を参照してください。
+   - **Precondition**: [Variform式](../../configuration/configuration.md#variform-expressions)で、このHTTP Server認証機構をクライアント接続に適用するか制御します。式はクライアントの属性（`username`、`clientid`、`listener`など）に対して評価され、結果が文字列の`"true"`の場合のみ認証機構が呼び出されます。そうでなければスキップされます。詳細は[認証の前提条件](./authn.md#認証器の前提条件)を参照してください。
 
    - **Headers**（任意）: 追加のHTTPリクエストヘッダーを指定します。
 

@@ -1,7 +1,7 @@
 # APIリファレンス (v2)
 
 ## パッケージ
-- [apps.emqx.io/v2](#appsemqxiov2)
+- [apps.emqx.io/v2](#apps-emqx-io-v2)
 
 
 ## apps.emqx.io/v2

@@ -1,45 +1,53 @@
 ---
-description: "Write selected MQTT messages as JSON entries to rotating files on the EMQX node. Read the resulting file to verify the record."
+description: "選択した MQTT メッセージを JSON エントリーとして EMQX ノードのローテーション対象ファイルに書き込みます。生成されたファイルを読み取ってレコードを確認します。"
 ---
 
-# Store MQTT Messages in a Local Disk Log
+# MQTT メッセージをローカル Disk Log に保存する
 
-Write selected MQTT messages as JSON entries to rotating files on the EMQX node. Read the resulting file to verify the record.
+選択した MQTT メッセージを JSON エントリーとして EMQX ノードのローテーション対象ファイルに書き込みます。生成されたファイルを読み取ってレコードを確認します。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Prepare a directory writable by the EMQX service user on each participating node. Use a separate test destination and credentials with access to it.
-- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
-- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
+## 前提条件
 
-## Prepare the Log Directory
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- 参加する各ノードで、EMQX サービスユーザーが書き込めるディレクトリを用意します。専用のテスト送信先と、そのアクセス権を持つ認証情報を使用します。
+- このデータ統合を実行するすべての EMQX ノードから接続できるようにします。コネクター内の `127.0.0.1` は、その EMQX ノードまたはコンテナを指します。別々のコンテナの場合は共有ネットワークとサービス名を使用し、ホスト上のサービスの場合はコンテナからアクセスできるアドレスを使用します。
+- テストコマンドを実行するマシンに [MQTTX CLI](https://mqttx.app/cli) をインストールします。以下のコマンドは、そのマシンから EMQX の MQTT リスナーに `127.0.0.1:1883` でアクセスできることを前提としています。異なる場合は、使用するリスナーのアドレス、TLS 設定、認証情報を指定してください。
 
-Create a dedicated directory on every EMQX node that runs the connector. Grant the EMQX service user read/write access. If EMQX runs in a container, the path is inside that container; mount persistent storage if records must remain after container removal. Do not point this test at an existing production log.
+<a id="prepare-the-log-directory"></a>
 
-## Create a Connector
+## ログディレクトリを準備する
 
-1. In the EMQX Dashboard, click **Integration** -> **Connectors** in the left navigation menu.
-2. Click the **Create** button in the top right corner.
-3. Select **Disk Log** as the connector type and click **Next**.
-4. Enter the connector name, a combination of upper and lowercase letters and numbers. Here, enter `my-disk-log`.
-5. Enter the connector parameters.
-   - **Log Filepath**: Base path of the log files, for example, `/var/log/emqx/mqtt-trace.log`. The directory that contains the file must be writable by the EMQX system user.
-   - **Maximum File Size**: Maximum file size for each file before rotation. Note: At least one entry is written to each log, so the final file size may exceed this maximum if a single log entry exceeds this value.
-   - **Maximum Number of Files**: Maximum number of files in each file set. When time-based rotation is enabled, the limit applies separately to each hour or day.
-   - **Rotation Period**: Select `hour` or `day` to start a file set at each period boundary. Select `None` to use only size-based rotation.
-   - **Retention Period**: Specify how long to keep file sets from previous periods. The default value is `infinity`.
-   - **Rotation Timezone**: Specify `UTC`, `local`, or a fixed UTC offset such as `+02:00` for determining period boundaries and filename timestamps. For details about these rotation settings, see [Log Rotation](disk-log.md#rotation-and-retention).
-6. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can write logs to the configured path.
-7. Click the **Create** button at the bottom to complete the connector creation.
+コネクターを実行するすべての EMQX ノードに専用のディレクトリを作成します。EMQX サービスユーザーに読み取りと書き込みの権限を付与します。EMQX がコンテナ内で実行されている場合、パスはそのコンテナ内のものです。コンテナを削除した後もレコードを保持する必要がある場合は永続ストレージをマウントします。既存の本番ログをこのテストの対象に指定しないでください。
 
-## Create a Rule with Disk Log Sink
+<a id="create-a-connector"></a>
 
-1. Go to the Dashboard **Integration** -> **Rules** page.
+## コネクターの作成
 
-2. Click the **Create** button in the top right corner.
+1. EMQX ダッシュボードの左側のナビゲーションメニューで **Integration** -> **Connectors** をクリックします。
+2. ページ右上の **Create** ボタンをクリックします。
+3. コネクターの種類として **Disk Log** を選択し、**Next** をクリックします。
+4. 大文字、小文字、数字を組み合わせたコネクター名を入力します。ここでは `my-disk-log` を入力します。
+5. コネクターのパラメーターを入力します。
+   - **Log Filepath**: ログファイルのベースパス。例: `/var/log/emqx/mqtt-trace.log`。ファイルを格納するディレクトリは EMQX のシステムユーザーが書き込める必要があります。
+   - **Maximum File Size**: ローテーション前の各ファイルの最大サイズ。各ログには少なくとも 1 件のエントリーが書き込まれるため、単一のログエントリーがこの値を超える場合は最終的なファイルサイズが上限を超えることがあります。
+   - **Maximum Number of Files**: 各ファイルセット内の最大ファイル数。時間ベースのローテーションが有効な場合、制限は各時間または各日に個別に適用されます。
+   - **Rotation Period**: 各期間の境界で新しいファイルセットを開始するには `hour` または `day` を選択します。サイズベースのローテーションのみを使用する場合は `None` を選択します。
+   - **Retention Period**: 過去の期間のファイルセットを保持する期間を指定します。デフォルト値は `infinity` です。
+   - **Rotation Timezone**: 期間の境界とファイル名のタイムスタンプを決定するため、`UTC`、`local`、または `+02:00` などの固定 UTC オフセットを指定します。これらのローテーション設定の詳細は[ログのローテーション](disk-log.md#rotation-and-retention)を参照してください。
+6. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターが設定したパスにログを書き込めるか確認できます。
+7. 下部の **Create** ボタンをクリックしてコネクターの作成を完了します。
 
-3. Enter the rule ID `my_rule`, and input the following rule SQL in the SQL editor:
+<a id="create-a-rule-with-disk-log-sink"></a>
+
+## Disk Log Sink を使用したルールの作成
+
+1. ダッシュボードの **Integration** -> **Rules** ページに移動します。
+
+2. ページ右上の **Create** ボタンをクリックします。
+
+3. ルール ID `my_rule` を入力し、SQL エディターに以下のルール SQL を入力します。
 
    ```sql
    SELECT
@@ -48,61 +56,65 @@ Create a dedicated directory on every EMQX node that runs the connector. Grant t
        "t/#"
    ```
 
-   Use [the Dashboard SQL test](rule-get-started.md#test-the-sql-before-adding-an-action) to check the rule with sample data.
+   [ダッシュボードの SQL テスト](rule-get-started.md#test-the-sql-before-adding-an-action)でサンプルデータを使用してルールを確認します。
 
-4. Add an action, select `Disk Log` from the **Action Type** dropdown list, keep the action dropdown as the default `create action` option, or choose a previously created Disk Log action from the action dropdown. Here, create a new Sink and add it to the rule.
+4. アクションを追加し、**Action Type** ドロップダウンから `Disk Log` を選択します。アクションのドロップダウンはデフォルトの `create action` のままにするか、作成済みの Disk Log アクションを選択します。ここでは新しい Sink を作成してルールに追加します。
 
-5. Enter the Sink's name and description.
+5. Sink の名前と説明を入力します。
 
-6. Select the `my-disk-log` connector created earlier from the connector dropdown. You can also click the create button next to the dropdown to quickly create a new connector in the pop-up box. The required configuration parameters can be found in [Create a Connector](#create-a-connector).
+6. コネクターのドロップダウンから先ほど作成した `my-disk-log` を選択します。ドロップダウンの隣の作成ボタンをクリックしてポップアップボックスで新しいコネクターを作成することもできます。必要な設定パラメーターは[コネクターの作成](#create-a-connector)を参照してください。
 
-7. Select the desired **Write Mode** (async or sync).
+7. 使用する **Write Mode** (async または sync) を選択します。
 
-8. Set **Message Template** to `${.}` for this example, so the selected rule output is written as a JSON object.
+8. この例では **Message Template** を `${.}` に設定して、選択されたルール結果を JSON オブジェクトとして書き込みます。
 
-9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
+9. **Fallback Actions (任意)**: メッセージ配信の失敗時の信頼性を向上させるため、1 つ以上のフォールバックアクションを定義できます。メイン Sink がメッセージの処理に失敗すると、これらのアクションがトリガーされます。詳細は [フォールバックアクション](delivery.md#fallback-actions)を参照してください。
 
-10. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
+10. **Advanced Settings** を展開し、必要に応じて詳細設定のオプションを設定します (任意)。詳細は[詳細設定](#advanced-settings)を参照してください。
 
-11. Use the default values for the remaining settings. Click the **Create** button to complete the Sink creation. After successful creation, the page will return to the rule creation, and the new Sink will be added to the rule actions.
+11. 残りの設定にはデフォルト値を使用します。**Create** ボタンをクリックして Sink の作成を完了します。作成に成功するとルール作成ページに戻り、新しい Sink がルールアクションに追加されます。
 
-12. Back on the rule creation page, confirm that the Sink appears in **Action Outputs**, then click **Save**.
+12. ルール作成ページに戻り、**Action Outputs** に Sink が表示されていることを確認して **Save** をクリックします。
 
-## Verify Delivery
+<a id="verify-delivery"></a>
 
-On the MQTT client machine, publish:
+## 配信を確認する
+
+MQTT クライアントマシンでパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"disk-log-001","temperature":25.6}'
 ```
 
-On the EMQX node that processed the message, inspect files matching the configured base name (for example, `/var/log/emqx/mqtt-trace.log.*`). Open the newest data file and confirm the JSON entry contains `disk-log-001`. Ignore `.idx` and `.siz` bookkeeping files. In a cluster, the record is written locally on the node that handles it; inspecting only another node is not a delivery check.
+メッセージを処理した EMQX ノードで、設定されたベース名に一致するファイル (例: `/var/log/emqx/mqtt-trace.log.*`) を確認します。最新のデータファイルを開き、JSON エントリーに `disk-log-001` が含まれていることを確認します。管理用ファイル `.idx` と `.siz` は無視します。クラスターでは、レコードは処理を担当したノードのローカルに書き込まれます。対象ノードのファイルで配信を確認してください。
 
-## Rotation and Retention
+<a id="rotation-and-retention"></a>
 
-The Disk Log integration writes messages to a set of rotating files on the local file system. The configured **Log Filepath** is the base file path, not a directory. For example, if the base path is `/var/log/emqx/mqtt-trace.log`, the actual log files use a numeric suffix such as `mqtt-trace.log.1`.
+## ローテーションと保持期間
 
-Disk Log supports size-based and time-based rotation. Size-based rotation is always active:
+Disk Log データ統合は、ローカルファイルシステム上のローテーション対象ファイルのセットにメッセージを書き込みます。**Log Filepath** に指定するのはベースファイルパスです。例えば、ベースパスが `/var/log/emqx/mqtt-trace.log` の場合、実際のログファイルには `mqtt-trace.log.1` のような数値のサフィックスが付きます。
 
-- EMQX opens a new file and continues writing when the configured maximum file size is reached.
-- When the configured maximum number of files is reached, EMQX discards the contents of the oldest file and reuses the file for new entries.
-- Each log file is guaranteed to contain at least one complete entry, even if that entry exceeds the specified file size limit.
+Disk Log はサイズベースと時間ベースのローテーションをサポートします。サイズベースのローテーションは常に有効です。
 
-Time-based rotation starts a separate file set at each hour or day boundary. Configure the following connector fields:
+- 設定した最大ファイルサイズに達すると、EMQX は新しいファイルを開いて書き込みを続行します。
+- 最大ファイル数に達すると、EMQX は最も古いファイルの内容を破棄し、新しいエントリーのために再利用します。
+- 各ログファイルには、エントリーが指定されたファイルサイズ制限を超える場合でも、少なくとも 1 件の完全なエントリーが含まれます。
 
-| Field | Configuration Key | Description | Default |
+時間ベースのローテーションでは、各時間または日の境界で別個のファイルセットを開始します。以下のコネクターフィールドを設定します。
+
+| フィールド | 設定キー | 説明 | デフォルト |
 | --- | --- | --- | --- |
-| **Rotation Period** | `rotation.period` | Select `hour` or `day` to start a file set at each period boundary. Select `None` (`none`) to use only size-based rotation. | `None` (`none`) |
-| **Retention Period** | `rotation.retention_period` | Specify how long EMQX keeps file sets from previous periods. EMQX removes expired file sets when the connector starts and after each period rotation. This option has no effect when `rotation.period` is `none`. | `infinity` |
-| **Rotation Timezone** | `rotation.timezone` | Specify the timezone used to determine period boundaries and filename timestamps. Supported values are `UTC`, `local`, or a fixed UTC offset such as `+02:00`. | `UTC` |
+| **Rotation Period** | `rotation.period` | 各期間の境界でファイルセットを開始するには `hour` または `day` を選択します。サイズベースのみの場合は `None` (`none`) を選択します。 | `None` (`none`) |
+| **Retention Period** | `rotation.retention_period` | EMQX が過去の期間のファイルセットを保持する期間を指定します。コネクターの起動時と各期間のローテーション後に、期限切れのファイルセットが削除されます。`rotation.period` が `none` の場合、このオプションは無効です。 | `infinity` |
+| **Rotation Timezone** | `rotation.timezone` | 期間の境界とファイル名のタイムスタンプを決定するタイムゾーンを指定します。サポートされる値は `UTC`、`local`、または `+02:00` などの固定 UTC オフセットです。 | `UTC` |
 
-When time-based rotation is enabled, EMQX inserts a hyphen (`-`) followed by a `YYYYMMDDHH` timestamp before the file extension. Hourly files use the hour of the period, for example, `mqtt-trace-2026062413.log.1`. Daily files use `00` as the hour, for example, `mqtt-trace-2026062400.log.1`. The `.N` suffix is always present. Each period's file set also includes `.idx` and `.siz` bookkeeping files.
+時間ベースのローテーションが有効な場合、EMQX はファイルの拡張子の前にハイフン (`-`) と `YYYYMMDDHH` 形式のタイムスタンプを挿入します。1 時間ごとのファイルは期間の時を使用します (例: `mqtt-trace-2026062413.log.1`)。日単位のファイルでは時に `00` を使用します (例: `mqtt-trace-2026062400.log.1`)。`.N` サフィックスは常に付きます。各期間のファイルセットには管理用ファイル `.idx` と `.siz` も含まれます。
 
-The **Maximum File Size** and **Maximum Number of Files** settings apply separately to each period. To prevent files from being overwritten within a period, configure enough capacity for the maximum expected data volume during one hour or day. The approximate capacity of each period is **Maximum File Size** multiplied by **Maximum Number of Files**.
+**Maximum File Size** と **Maximum Number of Files** は各期間に個別に適用されます。期間内でファイルが上書きされないように、1 時間または 1 日に予想される最大データ量に十分な容量を設定してください。各期間のおおよその容量は **Maximum File Size** と **Maximum Number of Files** の積です。
 
-EMQX detects period boundaries during connector health checks. Therefore, the new period's file appears within the configured `resource_opts.health_check_interval` after the boundary.
+EMQX はコネクターのヘルスチェック時に期間の境界を検出します。そのため、新しい期間のファイルは境界から設定された `resource_opts.health_check_interval` 以内に表示されます。
 
-The following example defines daily rotation with a 30-day retention period in `base.hocon`:
+以下の例では `base.hocon` で日単位のローテーションと 30 日間の保持期間を定義します。
 
 ```hocon
 connectors.disk_log.my_disk_log {
@@ -117,36 +129,44 @@ connectors.disk_log.my_disk_log {
 }
 ```
 
-**Important Notice**
+**重要なお知らせ**
 
-Do not use an external `logrotate` rule with `copytruncate` on active Disk Log files. External truncation does not reset the size tracked in the `.siz` file and can cause unexpected rotations. Use the built-in time-based rotation for hourly or daily files.
+アクティブな Disk Log ファイルに対し、外部の `logrotate` ルールと `copytruncate` を使用しないでください。外部からの切り詰めでは `.siz` ファイルで管理されるサイズがリセットされないため、予期しないローテーションが発生する可能性があります。時間単位や日単位のファイルには組み込みの時間ベースのローテーションを使用してください。
 
-## If the Record Does Not Arrive
+<a id="if-the-record-does-not-arrive"></a>
 
-Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at disk-log. A Connected status alone does not prove delivery.
+## レコードが届かない場合
 
-Do not use external `logrotate` with `copytruncate` on active Disk Log files. The built-in bookkeeping will not track that truncation. Rotation can overwrite older records; choose capacity and retention for the expected data volume.
+ルールのマッチ数と失敗数のカウンターを確認し、次にアクションの状態とエラー詳細を確認します。マッチしない場合は通常、MQTT トピックと SQL フィルターが一致していません。マッチしても配信されない場合は送信先名、認証情報、ネットワークアクセス、ペイロードやスキーマのエラーを確認します。原因を修正した後、**新しい**テスト ID をパブリッシュし、Disk Log で確認してください。Connected 状態だけでは配信を確認できません。
 
-## Clean Up
+アクティブな Disk Log ファイルに対して外部の `logrotate` を `copytruncate` とともに使用しないでください。組み込みの管理機能はその切り詰めを追跡しません。ローテーションにより古いレコードが上書きされる可能性があります。予想データ量に応じて容量と保持期間を選択してください。
 
-Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+<a id="clean-up"></a>
 
-## Delivery and Failure Behavior
+## クリーンアップ
 
-Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.
+まずテストルールを無効にし、次にアクションと、このテスト専用のコネクターを削除します。作成したテストレコードやリソースのみを削除し、他のアプリケーションで使用する共有の送信先と認証情報は保持します。検証後にローカルのテストコンテナを停止します。クラウドリソースは削除されるまで課金が続く場合があります。
 
-## Advanced Settings
+<a id="delivery-and-failure-behavior"></a>
 
-Use the Sink’s **Advanced Settings** to adjust these options. In a configuration file, they are under `resource_opts`.
+## 配信と失敗時の動作
 
-| Setting | Configuration key | Default | What it controls |
+[配信、バッファリング、再試行、フォールバックアクション](delivery.md)を参照してください。MQTT のパブリッシュ成功、送信先による受け入れ、アプリケーションによる消費はそれぞれ別の確認ポイントです。これらの境界における再試行、重複、容量制限、復旧を考慮してください。
+
+<a id="advanced-settings"></a>
+
+## 詳細設定
+
+Sink の **Advanced Settings** を使用して以下のオプションを調整します。設定ファイルでは `resource_opts` の下にあります。
+
+| 設定 | 設定キー | デフォルト | 制御対象 |
 | --- | --- | --- | --- |
-| Buffer Pool Size | `worker_pool_size` | `16` | Number of workers that buffer writes. |
-| Request TTL | `request_ttl` | `45s` | Maximum time a request may remain valid after entering the buffer. |
-| Health Check Interval | `health_check_interval` | `15s` | Time between checks. |
-| Max Buffer Queue Size | `max_buffer_bytes` | `256MB` | Maximum buffered data per worker. |
-| Batch Size | `batch_size` | `1000` | Maximum records per batch. Set to `1` to send records individually. |
-| Query Mode | `query_mode` | `async` | Synchronous (`sync`) or asynchronous (`async`) requests. |
-| Inflight Window | `inflight_window` | `100` | Maximum outstanding requests in asynchronous mode. |
+| Buffer Pool Size | `worker_pool_size` | `16` | 書き込みをバッファリングするワーカーの数。 |
+| Request TTL | `request_ttl` | `45s` | バッファに入ったリクエストの最大有効期間。 |
+| Health Check Interval | `health_check_interval` | `15s` | チェックの間隔。 |
+| Max Buffer Queue Size | `max_buffer_bytes` | `256MB` | ワーカーごとの最大バッファ容量。 |
+| Batch Size | `batch_size` | `1000` | バッチあたりの最大レコード数。個別に送信するには `1` に設定します。 |
+| Query Mode | `query_mode` | `async` | 同期 (`sync`) または非同期 (`async`) リクエスト。 |
+| Inflight Window | `inflight_window` | `100` | 非同期モードでの未完了リクエストの最大数。 |
 
-Set `inflight_window` to `1` to limit each buffer worker to one outstanding asynchronous batch. This setting does not establish a global write order across workers or nodes.
+`inflight_window` を `1` に設定すると、各バッファワーカーの未完了の非同期バッチを 1 つに制限できます。この設定ではワーカー間やノード間のグローバルな書き込み順序は保証されません。

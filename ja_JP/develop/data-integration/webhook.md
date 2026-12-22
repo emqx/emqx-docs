@@ -1,81 +1,95 @@
 ---
-description: "Send MQTT messages and client events to an HTTP endpoint without writing rule SQL. Use an HTTP Sink when you need explicit filtering, transformation, or a custom request body."
+description: "ルール SQL を記述せずに MQTT メッセージとクライアントイベントを HTTP エンドポイントに送信します。明示的なフィルタリング、変換、カスタムリクエストボディが必要な場合は HTTP Sink を使用します。"
 ---
 
-# Forward Messages and Events with a Webhook
+# Webhook でメッセージとイベントを転送する
 
-Send MQTT messages and client events to an HTTP endpoint without writing rule SQL. Use an [HTTP Sink](data-bridge-webhook.md) when you need explicit filtering, transformation, or a custom request body.
+ルール SQL を記述せずに MQTT メッセージやクライアントイベントを HTTP エンドポイントに送信します。明示的なフィルタリング、変換、カスタムリクエストボディが必要な場合は [HTTP Sink](data-bridge-webhook.md) を使用します。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- An EMQX instance with Dashboard access.
-- An HTTP endpoint reachable from EMQX that accepts JSON `POST` requests. For a disposable receiver, follow [Start a receiving service](data-bridge-webhook.md#1-start-a-receiving-service).
-- MQTTX CLI or another MQTT client connected to that EMQX instance.
+## 前提条件
 
-The example below uses the isolated Docker lab from the HTTP tutorial. Its endpoint is `http://http-receiver:8080/events`; MQTT clients on the host use `127.0.0.1:1883`. For another deployment, replace both addresses. `localhost` in a Webhook URL refers to the EMQX node, not a separate receiver.
+- Dashboard にアクセスできる EMQX インスタンス。
+- EMQX からアクセスでき、JSON の `POST` リクエストを受け付ける HTTP エンドポイント。一時的な受信サービスを使用する場合は[受信サービスの起動](data-bridge-webhook.md#1-start-a-receiving-service)を参照してください。
+- その EMQX インスタンスに接続済みの MQTTX CLI またはその他の MQTT クライアント。
+
+以下の例では HTTP チュートリアルの独立した Docker テスト環境を使用します。エンドポイントは `http://http-receiver:8080/events` で、ホスト上の MQTT クライアントは `127.0.0.1:1883` を使用します。別の環境では両方のアドレスを変更してください。Webhook URL の `localhost` は EMQX ノード自体を指します。
 
 <a id="1-create-a-webhook"></a>
 
-## Create a Webhook
+<a id="create-a-webhook"></a>
 
-In Dashboard, open **Integration -> Webhooks -> Create Webhook**:
+## Webhook を作成する
 
-1. Set **Name** to `docs_webhook`.
-2. Set **Method** to `POST` and **URL** to `http://http-receiver:8080/events`.
-3. Select **All Messages and Events** for this isolated test. In a real deployment, select only the message/event types you need and set message topic filters to limit traffic.
-4. Add required query parameters or headers for your endpoint. The disposable receiver needs neither authentication nor custom query parameters.
-5. Select **Test** next to the URL to check connectivity, then **Save**.
+Dashboard で **Integration -> Webhooks -> Create Webhook** を開きます。
 
-This workflow configures event forwarding. A successful connectivity test alone does not prove that the intended event reached the endpoint.
+1. **Name** を `docs_webhook` に設定します。
+2. **Method** を `POST`、**URL** を `http://http-receiver:8080/events` に設定します。
+3. この独立したテストでは **All Messages and Events** を選択します。実際の環境では必要なメッセージやイベントの種類のみを選択し、メッセージのトピックフィルターを設定してトラフィックを制限してください。
+4. エンドポイントに必要なクエリパラメーターやヘッダーを追加します。一時的な受信サービスでは認証やカスタムクエリパラメーターは不要です。
+5. URL の横にある **Test** を選択して接続を確認し、**Save** を選択します。
+
+これらの手順でイベント転送を設定します。目的のイベントがエンドポイントに到達したことは、接続テストの成功だけでは確認できません。
 
 <a id="2-trigger-and-verify-an-event"></a>
 
-## Trigger and Verify an Event
+<a id="trigger-and-verify-an-event"></a>
 
-Run on your computer:
+## イベントを発生させて確認する
+
+手元のコンピューターで次のコマンドを実行します。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-webhook-pub -t docs/webhook -m '{"event_id":"webhook-001"}'
 docker logs docs-di-http
 ```
 
-Find a request at `/events` whose body contains:
+ボディに次の内容を含む `/events` へのリクエストを探します。
 
 - `event`: `message.publish`
 - `clientid`: `docs-webhook-pub`
 - `topic`: `docs/webhook`
-- `payload`: the MQTT payload containing `webhook-001`
+- `payload`: `webhook-001` を含む MQTT ペイロード
 
-The forwarded event's `payload` field can be a JSON **string** containing the original MQTT payload, rather than a nested object. Decode it at the receiver if needed. Other selected client or message events can produce additional requests; their number depends on the client activity and subscriptions. Confirm the named event and event ID rather than counting all requests.
+転送されたイベントの `payload` フィールドには、元の MQTT ペイロードがネストされたオブジェクトではなく JSON **文字列**として格納される場合があります。必要に応じて受信側でデコードしてください。選択した他のクライアントイベントやメッセージイベントによって追加のリクエストが生成される場合があります。その数はクライアントの動作とサブスクリプションによって異なります。リクエストの総数よりも、指定したイベントとイベント ID を確認してください。
 
-## Select Which Events to Forward
+<a id="select-which-events-to-forward"></a>
 
-| Event group | Examples | Selection consideration |
+## 転送するイベントを選択する
+
+| イベントグループ | 例 | 選択時の考慮事項 |
 | --- | --- | --- |
-| Message lifecycle | Published, delivered, acknowledged, forwarded/dropped, delivery dropped | Use message topic filters. These events describe different points in MQTT delivery. |
-| Client connection | Connected, disconnected, connection acknowledgement | A publish command can also connect and disconnect its client. |
-| Authorization | Authorization result | An authorization result is distinct from a connection event. |
-| Session | Subscription and unsubscription completion | Trigger with a client that subscribes or unsubscribes. |
+| メッセージのライフサイクル | パブリッシュ、配信、確認応答、転送／破棄、配信時の破棄 | メッセージのトピックフィルターを使用します。各イベントは MQTT 配信の異なる段階を表します。 |
+| クライアント接続 | 接続、切断、接続確認応答 | パブリッシュコマンドによってクライアントの接続と切断も発生する場合があります。 |
+| 認可 | 認可結果 | 認可結果は接続イベントと区別されます。 |
+| セッション | サブスクリプションおよびサブスクリプションの解除の完了 | クライアントでサブスクライブまたはアンサブスクライブして発生させます。 |
 
-Use the [event and field reference](rule-sql-events-and-fields.md) for the selected event's schema. Do not assume that every event has `topic`, `payload`, or the same timestamp fields.
+選択したイベントのスキーマについては[イベントとフィールドのリファレンス](rule-sql-events-and-fields.md)を参照してください。イベントごとに `topic`、`payload`、タイムスタンプの各フィールドの有無や内容が異なります。
 
-## Authenticate the HTTP Request
+<a id="authenticate-the-http-request"></a>
 
-From EMQX 6.0.4, Webhooks support OAuth2 Client Credentials. Obtain the token URL, client credentials, and permitted scope from the target service or authorization server, then enable **OAuth2 Client Credentials** in the Webhook.
+## HTTP リクエストを認証する
 
-The [HTTP OAuth2 contract](data-bridge-webhook.md#secure-requests-with-oauth2) also explains the token request/response, timeout, and TLS settings used here. For multiple scopes, use the authorization server's space-separated scope string. Do not configure a separate `Authorization` header while OAuth2 is enabled. Token-endpoint authentication must accept credentials as form fields; HTTP Basic client authentication is not supported by this flow.
+EMQX 6.0.4 から Webhook は OAuth2 Client Credentials に対応しています。対象サービスまたは認可サーバーからトークン URL、クライアント認証情報、許可されたスコープを取得し、Webhook で **OAuth2 Client Credentials** を有効にします。
 
-Configure TLS for the target endpoint and, independently, for its token endpoint. Keep secrets in the appropriate credential fields rather than URLs or payload templates.
+[HTTP OAuth2 の仕様](data-bridge-webhook.md#secure-requests-with-oauth2)には、ここで使用するトークンのリクエストとレスポンス、タイムアウト、および TLS 設定についても記載されています。複数のスコープを使用する場合は、認可サーバーのスペース区切りのスコープ文字列を使用してください。OAuth2 が有効な間は `Authorization` ヘッダーを別途設定しないでください。トークンエンドポイントの認証では認証情報をフォームフィールドとして受け付ける必要があります。このフローは HTTP Basic クライアント認証に対応していません。
 
-## Troubleshoot
+対象エンドポイントとそのトークンエンドポイントの TLS は個別に設定します。シークレットは URL やペイロードテンプレートに含めず、適切な認証情報フィールドに設定してください。
 
-| Symptom | Next check |
+<a id="troubleshoot"></a>
+
+## トラブルシューティング
+
+| 症状 | 次の確認事項 |
 | --- | --- |
-| Connectivity test fails | Address as seen from EMQX, DNS, port, network access, TLS, and credentials. |
-| Test passes, expected event missing | Webhook enabled state, selected event types, topic filters, and which EMQX instance the client uses. |
-| More requests than expected | Inspect each request's `event`; narrow the selection instead of assuming duplicate delivery. |
-| Target rejects or processes a request twice | Inspect target status/body and [delivery boundaries](delivery.md); use a business event ID where duplicate handling matters. |
+| 接続テストが失敗する | EMQX から見たアドレス、DNS、ポート、ネットワークアクセス、TLS、認証情報。 |
+| テストが成功しても目的のイベントが届かない | Webhook の有効状態、選択したイベントの種類、トピックフィルター、およびクライアントが使用する EMQX インスタンス。 |
+| リクエストが想定より多い | 各リクエストの `event` を確認し、重複配信と判断する前に対象イベントを絞り込みます。 |
+| 対象がリクエストを拒否する、または同じリクエストを二度処理する | 対象からのステータスとボディ、および[配信の制約](delivery.md)を確認します。重複処理への対処が必要な場合は、業務上のイベント ID を使用します。 |
 
-## Clean Up
+<a id="clean-up"></a>
 
-Delete `docs_webhook` from **Integration -> Webhooks**. Remove the disposable receiver only when no other lab flow uses it; see [HTTP tutorial cleanup](data-bridge-webhook.md#clean-up).
+## クリーンアップ
+
+**Integration -> Webhooks** で `docs_webhook` を削除します。他のテストフローで使用していない場合にのみ一時的な受信サービスを削除してください。[HTTP チュートリアルのクリーンアップ](data-bridge-webhook.md#clean-up)を参照してください。

@@ -26,7 +26,7 @@
 
   注意：デフォルトが60秒のため、以前は60秒以上かかって正常応答を返していた場合でも、今回の変更によりその状況では切断と判定されるようになります。
 
-- [#15286](https://github.com/emqx/emqx/pull/15286) 設定オプション `broker.routing.storage_schema` は非推奨となり無視されます。レガシーな `v1` ルーティングストレージスキーマはサポート対象外となり、これを使用しているクラスターではEMQXの起動が拒否されます。`v1` ルーティングスキーマを使用しているクラスターのアップグレード手順については、[EMQX 5.10以降のローリングアップグレードに関する考慮事項](../get-started/deploy/rolling-upgrades.md#rolling-upgrade-considerations-for-emqx-5.10-or-later)を参照してください。
+- [#15286](https://github.com/emqx/emqx/pull/15286) 設定オプション `broker.routing.storage_schema` は非推奨となり無視されます。レガシーな `v1` ルーティングストレージスキーマはサポート対象外となり、これを使用しているクラスターではEMQXの起動が拒否されます。`v1` ルーティングスキーマを使用しているクラスターのアップグレード手順については、[EMQX 5.10以降のローリングアップグレードに関する考慮事項](../get-started/deploy/rolling-upgrades.md#emqx-5-10以降のローリングアップグレードに関する注意点)を参照してください。
 
 - [#15239](https://github.com/emqx/emqx/pull/15239) `multi_tenancy.default_max_sessions` の型は、これまで受け入れられていた `0` から、`infinity` または正の整数のみとなりました。
 

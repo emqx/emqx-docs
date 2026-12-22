@@ -130,6 +130,8 @@ node.default_listener_address = "all"
 
 この保護を上書きする前にプロファイル間の違いを確認してください。互換性ルールと上書き方法は[Backup and Restore](../backup-restore.md#security-profile-compatibility)を参照してください。
 
+<a id="rolling-upgrade"></a>
+
 ## ローリングアップグレード
 
 クラスター内のすべてのノードは同じセキュリティプロファイルを使用する必要があります。ノード間でプロファイルが異なると、アクセス制御の判断がクライアントが接続したノードに依存します。6.3未満のバージョンを実行するノードは常に`legacy`として動作します。

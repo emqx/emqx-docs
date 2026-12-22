@@ -7,7 +7,7 @@ EMQX は MQTT のリテインドメッセージ機能を実装しています。
 :::tip 前提条件
 
 - MQTT の [リテインドメッセージ](./mqtt-concepts.md) に関する知識
-- [MQTTX](./publish-and-subscribe.md) を使った基本的なパブリッシュおよびサブスクライブ操作
+- [MQTTX](../../develop/clients/test-clients.md) を使った基本的なパブリッシュおよびサブスクライブ操作
 
 :::
 
@@ -21,7 +21,7 @@ EMQX は MQTT のリテインドメッセージ機能を実装しています。
 
    ::: tip
 
-   MQTT 接続の詳細な作成手順は [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop) を参照してください。
+   MQTT 接続の詳細な作成手順は [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop) を参照してください。
 
    :::
 

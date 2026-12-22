@@ -1,23 +1,27 @@
 ---
-description: "Write MQTT payloads to a Confluent Cloud Kafka topic and consume the record from that topic."
+description: "MQTT ペイロードを Confluent Cloud の Kafka トピックに書き込み、そのトピックからレコードをコンシュームします。"
 ---
 
-# Send MQTT Messages to Confluent
+# MQTT メッセージを Confluent に送信する
 
-Write MQTT payloads to a Confluent Cloud Kafka topic and consume the record from that topic.
+MQTT ペイロードを Confluent Cloud の Kafka トピックに書き込み、そのトピックからレコードをコンシュームします。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Prepare a Confluent Cloud cluster, topic, bootstrap address, and authorized API key or OAuth identity. Use a separate test destination and credentials with access to it.
-- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
-- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
+## 前提条件
 
-## Prepare Confluent Cloud
+- 稼働中の EMQX Enterprise と、コネクター、ルール、およびアクション（Sink）を作成できるダッシュボードアカウント。
+- Confluent Cloud クラスター、トピック、ブートストラップアドレス、権限を付与した API キーまたは OAuth ID を準備します。専用のテスト用システムとそのアクセス権限を持つ認証情報を使用してください。
+- この統合が稼働するすべての EMQX ノードからの接続を許可します。コネクターの `127.0.0.1` は EMQX ノードまたはコンテナ自身を指します。別々のコンテナでは共有ネットワークとサービス名を使用し、ホスト上のサービスにはコンテナからアクセス可能なアドレスを使用してください。
+- テストコマンドを実行するマシンに [MQTTX CLI](https://mqttx.app/cli) をインストールします。以下のコマンドは、そのマシンから EMQX の MQTT リスナーに `127.0.0.1:1883` でアクセスできることを前提としています。異なる場合はリスナーのアドレス、TLS 設定、認証情報を指定します。
 
-Use an existing cluster and create `testtopic-in`. In **Cluster settings**, copy the bootstrap endpoint. Create a service-account API key with permission to write the topic; create or use a separate identity authorized to consume it for verification. An API key for the Cloud management API is not interchangeable with a Kafka cluster API key.
+<a id="prepare-confluent-cloud"></a>
 
-Install the [Confluent CLI](https://docs.confluent.io/confluent-cli/current/install.html), log in, and select your environment and Kafka cluster. Store the cluster API key interactively:
+## Confluent Cloud を準備する
+
+既存のクラスターで `testtopic-in` を作成します。**Cluster settings** でブートストラップエンドポイントをコピーします。トピックへの書き込み権限を持つサービスアカウントの API キーを作成します。検証用に、そのトピックのコンシューム権限を持つ別の ID を作成または使用してください。Cloud 管理 API の API キーと Kafka クラスターの API キーは互換性がありません。
+
+[Confluent CLI](https://docs.confluent.io/confluent-cli/current/install.html) をインストールしてログインし、環境と Kafka クラスターを選択します。クラスターの API キーを対話形式で保存します。
 
 ```bash
 confluent login
@@ -30,48 +34,52 @@ confluent api-key use '<api-key>' --resource '<cluster-id>'
 confluent kafka topic create testtopic-in
 ```
 
-Replace angle-bracketed values with your cluster details. The key-store command prompts for its key and secret. Skip topic creation when `testtopic-in` already exists.
+山括弧で囲まれた値をクラスターの情報に置き換えてください。キーの保存コマンドではキーとシークレットの入力が求められます。`testtopic-in` がすでに存在する場合、トピック作成はスキップしてください。
 
-## Create a Connector
+<a id="create-a-connector"></a>
 
-1. Go to the EMQX Dashboard and click **Integration** -> **Connectors**.
+## コネクターを作成する
 
-2. Click **Create** in the top right corner of the page, select **Confluent Producer** on the connector selection page, and click **Next**.
+1. EMQX ダッシュボードで **Integration** -> **Connectors** をクリックします。
 
-3. Enter a name and description, such as `my-confluent`. The name is used to associate the Confluent Sink with the connector and must be unique within the cluster.
+2. ページ右上の **Create** をクリックし、コネクター選択ページで **Confluent Producer** を選択して **Next** をクリックします。
 
-4. Configure the parameters required to connect to Confluent Cloud:
-   - **Bootstrap Hosts**: Enter the endpoint information from the **Endpoints** section on the Confluent Cloud cluster settings page. Starting in EMQX 6.3.3, the Connector supports IPv6-only broker hostnames and brokers that advertise IPv6 addresses. If you supply an IPv6 literal in `bootstrap_hosts`, enclose it in brackets, for example `[2001:db8::5]:9092`.
-   - **IP Family** (`socket_opts.ip_family`): Available starting in EMQX 6.3.3.
-     - **Auto** (`auto`, default): For an IP address, use its address family. For a hostname, try IPv4 first and fall back to IPv6 if the IPv4 connection fails.
-     - **IPv4** (`ipv4`): Connect over IPv4 only.
-     - **IPv6** (`ipv6`): Connect over IPv6 only.
+3. `my-confluent` などの名前と説明を入力します。この名前は Confluent Sink とコネクターの関連付けに使用され、クラスター内で一意である必要があります。
 
-   - **Authentication**: Select the authentication method required by your Confluent Cloud cluster:
-     - **Basic auth**: Enter the **Username** and **Password**, which correspond to the API Key and API Secret created in Confluent Cloud.
+4. Confluent Cloud への接続に必要なパラメーターを設定します。
+   - **Bootstrap Hosts**: Confluent Cloud のクラスター設定ページの **Endpoints** セクションにあるエンドポイント情報を入力します。EMQX 6.3.3 以降、コネクターは IPv6 のみに解決されるブローカーのホスト名と IPv6 アドレスをアドバタイズするブローカーをサポートします。`bootstrap_hosts` に IPv6 アドレスを直接入力する場合は、`[2001:db8::5]:9092` のように角括弧で囲んでください。
+   - **IP Family**（`socket_opts.ip_family`）: EMQX 6.3.3 以降で利用できます。
+     - **Auto**（`auto`、デフォルト）: IP アドレスを入力した場合はそのアドレスファミリーを使用します。ホスト名の場合は IPv4 を先に試し、接続に失敗したら IPv6 にフォールバックします。
+     - **IPv4**（`ipv4`）: IPv4 のみで接続します。
+     - **IPv6**（`ipv6`）: IPv6 のみで接続します。
 
-     - **OAuth**: Configure the OAuth parameters according to your Confluent Cloud OAuth/OIDC settings, including the token endpoint, client ID, and client secret.
+   - **Authentication**: Confluent Cloud クラスターで必要な認証方式を選択します。
+     - **Basic auth**: Confluent Cloud で作成した API Key と API Secret に対応する **Username** と **Password** を入力します。
 
-       The OAuth configuration is the same as for Kafka connectors; see [Authentication Method](data-bridge-kafka-reference.md#authentication-method) for details on each parameter.
+     - **OAuth**: Confluent Cloud の OAuth/OIDC 設定に合わせて、トークンエンドポイント、クライアント ID、クライアントシークレットなどの OAuth パラメーターを設定します。
 
-   - **Request Timeout**: Specify how long EMQX waits for a reply from Confluent for a pending request. The default is `30` seconds. When the timeout is exceeded, EMQX considers the connection stale and re-establishes it. If this value is too small, Confluent may accept a produce request but delay its acknowledgment. EMQX may then resend the accepted batch after reconnecting, resulting in duplicate messages and excessive downstream data volume.
-   - Keep TLS enabled for Confluent Cloud and verify the server certificate.
+       OAuth の設定は Kafka コネクターと同じです。各パラメーターについては[認証方式](data-bridge-kafka-reference.md#authentication-method)を参照してください。
 
-5. Click the **Create** button to complete the creation of the connector.
+   - **Request Timeout**: 保留中のリクエストに対する Confluent からの応答を EMQX が待機する時間を指定します。デフォルトは `30` 秒です。タイムアウトすると、EMQX は接続が無効になったと判断して接続を再確立します。この値が小さすぎると、Confluent がプロデュースリクエストを受け付けても、確認応答が遅れる場合があります。再接続後に EMQX が受け付け済みのバッチを再送し、メッセージの重複や下流のデータ量の増加につながる可能性があります。
+   - Confluent Cloud では TLS を有効にしたまま、サーバー証明書を検証してください。
 
-Once created, the connector will automatically connect to Confluent Cloud. Next, you need to create a rule based on this connector to forward data to the Confluent cluster configured in the connector.
+5. **Create** ボタンをクリックし、コネクターの作成を完了します。
 
-## Create a Rule with Confluent Sink
+作成したコネクターは Confluent Cloud に自動的に接続します。次に、このコネクターを使用してルールを作成し、コネクターに設定した Confluent クラスターへデータを転送します。
 
-1. Enter the EMQX Dashboard and click **Integration** -> **Rules**.
+<a id="create-a-rule-with-confluent-sink"></a>
 
-2. Click **Create** in the top right corner.
+## Confluent Sink を使用するルールを作成する
 
-3. Enter a rule ID, such as `my_rule`.
+1. EMQX ダッシュボードで **Integration** -> **Rules** をクリックします。
 
-4. If you want to forward MQTT messages from topic `t/#` to Confluent, enter the following statement in the **SQL Editor**.
+2. 右上の **Create** をクリックします。
 
-   Note: If you want to specify your own SQL syntax, ensure that the `SELECT` section contains all the fields required by the Sink.
+3. `my_rule` などのルール ID を入力します。
+
+4. トピック `t/#` から Confluent に MQTT メッセージを転送するには、**SQL Editor** に次の文を入力します。
+
+   注: 独自の SQL 構文を指定する場合は、Sink に必要なすべてのフィールドが `SELECT` 句に含まれていることを確認してください。
 
    ```sql
    SELECT
@@ -80,61 +88,71 @@ Once created, the connector will automatically connect to Confluent Cloud. Next,
      "t/#"
    ```
 
-5. Click the + **Add Action** button to define the action to be triggered by the rule. From the **Type of Action** dropdown list, select `Confluent Producer`, keep the **Action** dropdown box to the default `Create Action` option, or choose a previously created Confluent Producer action from the **Action** dropdown box. This demonstration creates a new rule and adds it to the rule.
+5. + **Add Action** ボタンをクリックして、ルールによってトリガーされるアクションを定義します。**Type of Action** のドロップダウンリストから `Confluent Producer` を選択し、**Action** のドロップダウンリストをデフォルトの `Create Action` のままにするか、作成済みの Confluent Producer アクションを選択します。この例では新しいアクションを作成してルールに追加します。
 
-6. Enter the name and description of the Sink in the corresponding text boxes below.
+6. 以下の対応するテキストボックスに Sink の名前と説明を入力します。
 
-7. In the **Connector** dropdown box, select the `my-confluent` connector you just created. You can also click the button next to the dropdown box to quickly create a new connector in the pop-up box, with the required configuration parameters referring to [Create a Connector](#create-a-connector).
+7. **Connector** のドロップダウンリストで、先ほど作成した `my-confluent` コネクターを選択します。ドロップダウンリストの横にあるボタンをクリックすると、ポップアップで新しいコネクターをすばやく作成することもできます。必要な設定パラメーターは[コネクターを作成する](#create-a-connector)を参照してください。
 
-8. Configure the data sending method for the Sink, including:
+8. Sink のデータ送信方法を設定します。
 
-   - **Kafka Topic**: Enter `testtopic-in`. Starting from EMQX v5.7.2, this field also supports dynamic topics configuration. Refer to [Configure Kafka Dynamic Topics](data-bridge-kafka-reference.md#configure-kafka-dynamic-topics) for details.
-   - **Kafka Headers**: Enter metadata or context information related to Kafka messages (optional). The value of the placeholder must be an object. You can choose the encoding type for the header value from the **Kafka Header Value Encod Type** dropdown list. You can also add more key-value pairs by clicking **Add**.
-   - **Message Key**: The key of the Kafka message. Enter a string here, which can be a pure string or a string containing placeholders (${var}).
-   - **Message Value**: Enter `${payload}` for this example.
-   - **Partition Strategy**: Select how the producer distributes messages to Kafka partitions.
-   - **Compression**: Specify whether to use compression algorithms to compress/decompress records in Kafka messages.
+   - **Kafka Topic**: `testtopic-in` を入力します。EMQX v5.7.2 以降、このフィールドでは動的トピックの設定もサポートされます。詳細は [Kafka の動的トピックを設定する](data-bridge-kafka-reference.md#configure-kafka-dynamic-topics)を参照してください。
+   - **Kafka Headers**: Kafka メッセージに関連するメタデータやコンテキスト情報を入力します（オプション）。プレースホルダーの値はオブジェクトである必要があります。**Kafka Header Value Encod Type** のドロップダウンリストからヘッダー値のエンコードタイプを選択できます。**Add** をクリックしてキーと値のペアを追加することもできます。
+   - **Message Key**: Kafka メッセージのキー。文字列を入力します。固定文字列またはプレースホルダー（${var}）を含む文字列を使用できます。
+   - **Message Value**: この例では `${payload}` を入力します。
+   - **Partition Strategy**: プロデューサーが Kafka パーティションにメッセージを分散する方法を選択します。
+   - **Compression**: Kafka メッセージ内のレコードを圧縮・展開するために圧縮アルゴリズムを使用するかどうかを指定します。
 
-9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
+9. **Fallback Actions（オプション）**: メッセージ配信に失敗した場合の信頼性を向上させるため、1 つ以上のフォールバックアクションを定義できます。プライマリ Sink がメッセージの処理に失敗した場合に、これらのアクションがトリガーされます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
 
-10. **Advanced Settings (Optional)**: Refer to [Advanced Configuration](confluent-sink.md#advanced-settings).
+10. **Advanced Settings（オプション）**: [詳細設定](confluent-sink.md#advanced-settings)を参照してください。
 
-11. Click the **Create** button to complete the creation of the Sink. Once created, the page will return to **Create Rule**, and the new Sink will be added to the rule actions.
+11. **Create** ボタンをクリックして Sink の作成を完了します。作成後、ページは **Create Rule** に戻り、新しい Sink がルールのアクションに追加されます。
 
-12. Back on the rule creation page, confirm that the Sink appears in **Action Outputs**, then click **Save**.
+12. ルール作成ページで、**Action Outputs** に Sink が表示されることを確認し、**Save** をクリックします。
 
-## Verify Delivery
+<a id="verify-delivery"></a>
 
-1. Start the Confluent consumer on the CLI machine:
+## 配信を検証する
+
+1. CLI を使用するマシンで Confluent コンシューマーを起動します。
 
    ```bash
    confluent kafka topic consume -b testtopic-in
    ```
 
-2. On the MQTT client machine, publish:
+2. MQTT クライアントのマシンからパブリッシュします。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"confluent-001","temperature":25.6}'
    ```
 
-   Confirm a consumed record contains `confluent-001`. Historical records may appear because `-b` reads from the beginning.
+   コンシュームしたレコードに `confluent-001` が含まれることを確認します。`-b` は先頭から読み取るため、過去のレコードも表示される場合があります。
 
-## Advanced Settings
+<a id="advanced-settings"></a>
 
-Confluent uses Kafka producer controls for partition selection, acknowledgments, retries, batching, and buffering. See the [Kafka reference](data-bridge-kafka-reference.md#producer-parameters) for the shared parameter contract, including the [producer buffer](data-bridge-kafka-reference.md#producer-buffer).
+## 詳細設定
 
-The Confluent connector also exposes **Allow Auto Topic Creation**, **Connect Timeout**, **Start Timeout**, **Health Check Interval**, **Min Metadata Refresh Interval**, **Metadata Request Timeout**, socket send/receive buffer sizes, **No Delay**, and **TCP Keepalive**. Configure these for your cluster and network; pre-create the topic for the tutorial.
+Confluent では Kafka プロデューサーのパーティション選択、確認応答、再試行、バッチ処理、バッファリングの設定を使用します。[プロデューサーバッファ](data-bridge-kafka-reference.md#producer-buffer)を含む共通パラメーターの仕様については、[Kafka リファレンス](data-bridge-kafka-reference.md#producer-parameters)を参照してください。
 
-**Request Timeout** is independent of retry limits. If it expires after Confluent accepted a batch but before EMQX received the response, the batch can be resent. Increasing throughput by allowing more inflight requests can affect ordering. The shared buffer is finite and can discard older records when full.
+Confluent コネクターには、**Allow Auto Topic Creation**、**Connect Timeout**、**Start Timeout**、**Health Check Interval**、**Min Metadata Refresh Interval**、**Metadata Request Timeout**、ソケットの送受信バッファサイズ、**No Delay**、**TCP Keepalive** の設定もあります。クラスターとネットワークに合わせて設定してください。このチュートリアルでは事前にトピックを作成します。
 
-## If the Record Does Not Arrive
+**Request Timeout** は再試行上限とは独立しています。Confluent がバッチを受け付けた後、EMQX が応答を受信する前にタイムアウトした場合、バッチが再送される可能性があります。インフライトリクエスト数を増やすことでスループットを向上させると、メッセージの順序に影響する場合があります。共有バッファには容量制限があり、満杯になると古いレコードが破棄されることがあります。
 
-Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at confluent. A Connected status alone does not prove delivery.
+<a id="if-the-record-does-not-arrive"></a>
 
-## Clean Up
+## レコードが届かない場合
 
-Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+ルールのマッチ件数と失敗件数のカウンターを確認し、続いてアクションのステータスとエラーの詳細を確認します。ルールがマッチしない場合は、多くの場合、MQTT トピックと SQL フィルターが一致していません。マッチするにもかかわらず配信されない場合は、対象名、認証情報、ネットワークアクセス、ペイロードまたはスキーマのエラーを確認してください。原因を修正したら、**新しい**テスト ID でパブリッシュして Confluent 側で確認します。Connected ステータスだけでは配信を確認できません。
 
-## Delivery and Failure Behavior
+<a id="clean-up"></a>
 
-Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.
+## クリーンアップ
+
+最初にテストルールを無効化し、そのアクションと、このテストだけで使用したコネクターを削除します。作成したテストレコードやリソースのみを削除してください。他のアプリケーションが使用する共有の対象システムや認証情報は保持します。検証後にローカルのテストコンテナを停止します。クラウドリソースは削除するまで料金が発生し続ける場合があります。
+
+<a id="delivery-and-failure-behavior"></a>
+
+## 配信と障害時の動作
+
+[配信、バッファリング、再試行、フォールバックアクション](delivery.md)を確認してください。MQTT パブリッシュの成功、対象システムでの受け付け、アプリケーションによるコンシュームは、それぞれ異なる確認ポイントです。各境界での再試行、重複、容量制限、復旧を計画してください。

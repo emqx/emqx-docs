@@ -147,7 +147,7 @@ STOMPゲートウェイはTCPおよびSSLタイプのリスナーのみをサポ
 
 **SSL設定**（SSLリスナーのみ）
 
-TLS Verifyの有効化はトグルスイッチで設定可能です。ただし、その前に**TLS Cert**、**TLS Key**、**CA Cert**の情報をファイルの内容を入力するか、**Select File**ボタンでアップロードして設定する必要があります。詳細は[SSL/TLS接続の有効化](../../guides/network/emqx-mqtt-tls.md)をご参照ください。
+TLS Verifyの有効化はトグルスイッチで設定可能です。ただし、その前に**TLS Cert**、**TLS Key**、**CA Cert**の情報をファイルの内容を入力するか、**Select File**ボタンでアップロードして設定する必要があります。詳細は[SSL/TLS接続の有効化](../tls/enable.md)をご参照ください。
 
 続いて以下の設定が可能です。
 

@@ -1,31 +1,35 @@
 ---
-description: "Insert MQTT temperature and humidity readings into a QuasarDB time-series table."
+description: "MQTT の温度と湿度の測定値を QuasarDB の時系列テーブルに挿入します。"
 ---
 
-# Send MQTT Data to QuasarDB
+# MQTT データを QuasarDB に送信する
 
-Insert MQTT temperature and humidity readings into a QuasarDB time-series table.
+MQTT の温度と湿度の測定値を QuasarDB の時系列テーブルに挿入します。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
 <!-- Draft: The QuasarDB server was started. End-to-end acceptance requires a compatible ODBC runtime on the EMQX host. Run Publish and Verify and confirm the expected row in QuasarDB. Connector-to-destination delivery has not been verified. -->
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+## 前提条件
+
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+<a id="prepare-the-destination"></a>
 
-Use a QuasarDB deployment and install/register its ODBC driver and C API library in the EMQX runtime on every node. The driver's CPU architecture and shared-library dependencies must match that runtime; an ARM64 database server does not make an x86 ODBC driver usable inside an ARM64 EMQX container. Define the `qdb` DSN in `odbc.ini`, pointing to the registered driver. Supply the cluster IP address and credentials/public key required by your deployment. The documented connector URI uses an **IP address**, for example `qdb://127.0.0.1:2836`, rather than a hostname.
+## 送信先の準備
 
-On every EMQX node, install the QuasarDB C API library and the matching ODBC driver for the runtime architecture. Extract the driver to a persistent directory readable by EMQX. Register it under `[qdb_odbc_driver]` in `odbcinst.ini` and point `Driver` and `Setup` to the extracted `libqdb_odbc_driver.so`. In `odbc.ini`, add a DSN section such as `[qdb]` with `Driver = qdb_odbc_driver`. Enter `qdb` in the Connector’s **ODBC Data Source Name**. For installation packages and platform instructions, see the [QuasarDB ODBC documentation](https://doc.quasar.ai/master/user-guide/integration/odbc.html).
+QuasarDB のデプロイメントを用意し、各ノードの EMQX 実行環境で ODBC ドライバーと C API ライブラリをインストールおよび登録します。ドライバーの CPU アーキテクチャと共有ライブラリの依存関係は実行環境に一致する必要があります。ARM64 データベースサーバーでも、ARM64 EMQX コンテナ内で x86 ODBC ドライバーを使用できるわけではありません。`odbc.ini` で登録済みドライバーを参照する `qdb` DSN を定義します。デプロイメントに必要なクラスターの IP アドレス、認証情報または公開鍵を指定します。ここで説明するコネクター URI には、ホスト名ではなく `qdb://127.0.0.1:2836` などの **IP アドレス**を使用します。
 
-In the QuasarDB shell, create the test table.
+すべての EMQX ノードに QuasarDB C API ライブラリと、実行環境のアーキテクチャに適合する ODBC ドライバーをインストールします。ドライバーを EMQX が読み取れる永続ディレクトリに展開します。`odbcinst.ini` の `[qdb_odbc_driver]` に登録し、`Driver` と `Setup` を展開した `libqdb_odbc_driver.so` に設定します。`odbc.ini` に `[qdb]` などの DSN セクションを追加し、`Driver = qdb_odbc_driver` を指定します。コネクターの **ODBC Data Source Name** に `qdb` を入力します。インストールパッケージやプラットフォーム別の手順は [QuasarDB ODBC ドキュメント](https://doc.quasar.ai/master/user-guide/integration/odbc.html)を参照してください。
+
+QuasarDB シェルでテスト用テーブルを作成します。
 
 ```sql
 CREATE TABLE temp_hum (temp DOUBLE, hum DOUBLE);
@@ -33,84 +37,96 @@ CREATE TABLE temp_hum (temp DOUBLE, hum DOUBLE);
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+<a id="create-the-connector"></a>
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **QuasarDB** and name the Connector `docs_quasardb`.
-3. Configure the connection settings.
+## コネクターの作成
 
-   | Field | Value for this task |
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **QuasarDB** を選択し、コネクター名を `docs_quasardb` に設定します。
+3. 接続設定を入力します。
+
+   | フィールド | この手順での値 |
    | --- | --- |
-   | Server URI | `qdb://<IP-address>:2836`, using your actual address |
+   | Server URI | `qdb://<IP-address>:2836` に実際のアドレスを指定します |
    | ODBC Data Source Name | `qdb` |
-   | Username / Password | User name and secret key, if configured |
-   | Cluster Public Key | The cluster public key, if configured |
+   | Username / Password | 設定されている場合はユーザー名とシークレットキー |
+   | Cluster Public Key | 設定されている場合はクラスターの公開鍵 |
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストに成功したら **Create** をクリックします。ここでは接続を確認し、書き込みは後で送信先をクエリして確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+<a id="create-the-rule-and-sink"></a>
 
-1. Go to **Integration -> Rules -> Create** and use `docs_quasardb_send` as the rule ID.
-2. Enter this rule SQL:
+## ルールとSinkの作成
+
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_quasardb_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
    SELECT payload.temp AS temp, payload.hum AS hum
    FROM "t/#"
    ```
 
-3. Click **Add Action**, choose **QuasarDB**, and create a new Action (Sink). Name it `docs_quasardb_sink` and select the Connector created above.
-4. Set **SQL Template** to the INSERT below. Set **Health Check Table** to `temp_hum`; EMQX 6.3.1 exposes this Action parameter and uses it to probe the table.
+3. **Add Action** をクリックし、**QuasarDB** を選択して新しいアクション (Sink) を作成します。名前を `docs_quasardb_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **SQL Template** に以下の INSERT 文を設定します。**Health Check Table** を `temp_hum` に設定します。EMQX 6.3.1 ではこのアクションパラメーターを使用してテーブルの状態を確認します。
 
    ```sql
    INSERT INTO temp_hum($timestamp, temp, hum)
    VALUES (now(), ${temp}, ${hum})
    ```
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+<a id="publish-and-verify"></a>
 
-Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+## パブリッシュと検証
+
+MQTTクライアントが稼働するマシンから次のコマンドを実行します。`MQTT_HOST` にアクセス可能なブローカーアドレスを設定し、必要に応じてリスナーの認証やTLSオプションを追加してください。
 
 ```bash
 MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-quasardb-001 -t t/1 -m '{"temp":27.51,"hum":41.81}'
 ```
 
-In the QuasarDB shell, run:
+QuasarDB シェルで以下を実行します。
 
 ```sql
 SELECT * FROM temp_hum;
 ```
 
-Find a new row with `temp=27.51` and `hum=41.81`. Match its time to this test and use different values for later test runs.
+`temp=27.51` と `hum=41.81` を含む新しい行を探します。その時刻が今回のテストに対応することを確認し、以降のテストでは異なる値を使用します。
 
-Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
 
-## If the Data Is Missing
+<a id="if-the-data-is-missing"></a>
 
-| Symptom | What to check |
+## データが見つからない場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
-| Destination-specific check | Check the ODBC DSN, driver path, cluster IP address, and explicit `temp`/`hum` aliases. |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラーを確認し、SQLで選択したフィールドをテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限と照合します。 |
+| 送信先固有の確認事項 | ODBC DSN、ドライバーのパス、クラスターの IP アドレス、明示的な `temp` と `hum` の別名を確認します。 |
 
-## Clean Up
+<a id="clean-up"></a>
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+## クリーンアップ
 
-## Options and Behavior
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
 
-For **EMQX 6.3.1**, the action validates the `INSERT INTO ... VALUES (...)` structure and escapes values according to their SQL context. Numeric placeholders remain unquoted; text is quoted automatically, or can be explicitly single-quoted to force text. NUL values are unsupported by the QuasarDB query API. Do not infer SQL preparation behavior from another database connector. This Sink supports INSERT templates; UPDATE and DELETE templates are not supported. **Health Check Table** uses `SHOW TABLE temp_hum` to probe table existence; a healthy probe does not prove that a message was inserted.
+<a id="options-and-behavior"></a>
 
-The connector defaults to a connection pool of `8`, a connection timeout of `5s`, and a startup timeout of `5s`. The connector and Sink both default to a health check interval of `15s` and a health check timeout of `60s`. The Sink's health check jitter defaults to `0ms`.
+## オプションと動作
 
-The Sink defaults to `16` buffer workers, up to `256MB` of buffered data per worker, and a request TTL of `45s`. It uses asynchronous requests by default, with up to `100` requests in flight. The default batch size is `100` records and the default batch time is `100ms`. Set **Batch Size** to `1` to send records individually.
+**EMQX 6.3.1** の場合、アクションは `INSERT INTO ... VALUES (...)` の構造を検証し、SQL のコンテキストに従って値をエスケープします。数値のプレースホルダーは引用符で囲まれません。テキストは自動的に引用符で囲まれます。また、一重引用符で明示的に囲むとテキストとして扱えます。QuasarDB のクエリ API は NUL 値をサポートしません。SQL の準備処理の動作はデータベースコネクターごとに異なります。この Sink は INSERT テンプレートをサポートし、UPDATE と DELETE のテンプレートはサポートしません。**Health Check Table** は `SHOW TABLE temp_hum` を使用してテーブルの存在を確認します。ヘルスチェックの成功後、メッセージが挿入されたことを別途確認する必要があります。
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+コネクターのデフォルトの接続プールサイズは `8`、接続タイムアウトは `5s`、起動タイムアウトは `5s` です。コネクターと Sink のヘルスチェック間隔はデフォルトで `15s`、ヘルスチェックタイムアウトは `60s` です。Sink のヘルスチェックジッターのデフォルトは `0ms` です。
+
+Sink のデフォルトはバッファワーカー `16`、ワーカーごとの最大バッファ容量 `256MB`、リクエスト TTL `45s` です。デフォルトで非同期リクエストを使用し、最大 `100` 件のリクエストを処理中にできます。デフォルトのバッチサイズは `100` レコード、バッチ時間は `100ms` です。レコードを個別に送信するには **Batch Size** を `1` に設定します。
+
+アックの境界、再試行、重複、バッファー、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。サンプル手順が成功したからといって配信が保証されるわけではありません。本番環境の設定は測定した要件に基づいて選択してください。

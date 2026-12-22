@@ -1,114 +1,132 @@
 ---
-description: "Consume a RabbitMQ queue and republish each message body to an MQTT topic. Subscribe first, publish two queue messages, and confirm both arrive at the MQTT client."
+description: "RabbitMQ キューからメッセージを受信し、各メッセージのボディを MQTT トピックに再パブリッシュします。先にサブスクライブしてからキューに2件のメッセージをパブリッシュし、両方が MQTT クライアントに到達することを確認します。"
 ---
 
-# Receive RabbitMQ Messages in MQTT
+# RabbitMQ メッセージを MQTT で受信する
 
-Consume a RabbitMQ queue and republish each message body to an MQTT topic. Subscribe first, publish two queue messages, and confirm both arrive at the MQTT client.
+RabbitMQ キューからメッセージを受信し、各メッセージのボディを MQTT トピックに再パブリッシュします。先にサブスクライブしてからキューに2件のメッセージをパブリッシュし、両方が MQTT クライアントに到達することを確認します。
 
-**Tested environment:** EMQX 6.3.1, RabbitMQ 4.1.8, and MQTTX CLI 1.13.0 on a macOS ARM64 Docker host. The Source and rule were created in Dashboard using the shared Connector, with No Ack off. A subscriber connected before publication received both expected JSON bodies on the configured topic at QoS `1`.
+**テスト済み環境:** macOS ARM64 の Docker ホスト上の EMQX 6.3.1、RabbitMQ 4.1.8、および MQTTX CLI 1.13.0。共有コネクターを使用し、No Ack をオフにしてダッシュボードで Source とルールを作成しました。パブリッシュ前に接続したサブスクライバーは、設定済みのトピックで想定された2件の JSON ボディを QoS `1` で受信しました。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-Use the disposable EMQX Enterprise 6.3.1 and RabbitMQ 4.1.8 lab from [Send MQTT messages to RabbitMQ](data-bridge-rabbitmq.md). You need Docker, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), `curl`, and EMQX Dashboard access.
+## 前提条件
 
-If starting here, complete [Before you begin](data-bridge-rabbitmq.md#before-you-begin), [Prepare RabbitMQ](data-bridge-rabbitmq.md#prepare-rabbitmq), and [Create the connector](data-bridge-rabbitmq.md#create-the-connector) in the send tutorial, then return here. You do not need the outgoing exchange, queue, Sink, or rule for this receive task. The application account prepared there already has read permission on the incoming queue used below.
+[MQTT メッセージを RabbitMQ に送信する](data-bridge-rabbitmq.md) の使い捨て検証環境（EMQX Enterprise 6.3.1 と RabbitMQ 4.1.8）を使用します。Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、`curl`、および EMQX ダッシュボードへのアクセスが必要です。
 
-For an existing deployment, use its reachable AMQP address, virtual host, queue, credentials, and TLS settings. The EMQX nodes must be able to reach RabbitMQ. Do not rely on remote access with RabbitMQ's default `guest` account.
+ここから始める場合は、送信チュートリアルの [前提条件](data-bridge-rabbitmq.md#before-you-begin)、[RabbitMQ を準備する](data-bridge-rabbitmq.md#prepare-rabbitmq)、[コネクターを作成する](data-bridge-rabbitmq.md#create-the-connector) の手順を完了してからここに戻ってください。この受信タスクには送信用のエクスチェンジ、キュー、Sink、ルールは必要ありません。そこで準備したアプリケーションアカウントには、以下で使用する受信用キューに対する読み取り権限がすでに付与されています。
 
-## Create the Connector
+既存の環境では、アクセス可能な AMQP アドレス、仮想ホスト、キュー、認証情報、および TLS 設定を使用します。EMQX ノードから RabbitMQ へのアクセスが可能である必要があります。RabbitMQ のデフォルトの `guest` アカウントによるリモートアクセスに依存しないでください。
 
-Reuse `docs_rabbitmq` if it is already connected. Otherwise, follow [Create the connector](data-bridge-rabbitmq.md#create-the-connector) before continuing. It uses server `rabbitmq`, port `5672`, virtual host `docs-di`, and the application account `emqx` / `emqx-local-demo` in the local lab.
+<a id="create-the-connector"></a>
 
-You can use one Connector for both directions. Source and Sink use separate queues in this example to avoid feeding messages back into the sending route. See the [RabbitMQ reference](data-bridge-rabbitmq-reference.md) for multiple-node settings and message properties.
+## コネクターを作成する
+
+`docs_rabbitmq` がすでに接続されている場合は再利用します。それ以外の場合は、[コネクターを作成する](data-bridge-rabbitmq.md#create-the-connector) の手順に従ってから続行します。ローカル検証環境では、サーバー `rabbitmq`、ポート `5672`、仮想ホスト `docs-di`、およびアプリケーションアカウント `emqx` / `emqx-local-demo` を使用します。
+
+1つのコネクターを双方向で使用できます。この例では、メッセージが送信ルートに戻らないよう、Source と Sink に別々のキューを使用します。複数ノードの設定およびメッセージプロパティについては、[RabbitMQ リファレンス](data-bridge-rabbitmq-reference.md) を参照してください。
 
 <a id="1-create-the-incoming-queue"></a>
 
-## Create the Incoming Queue
+<a id="create-the-incoming-queue"></a>
 
-Run on your computer, using the lab setup account:
+## 受信用キューを作成する
+
+コンピューター上で検証環境のセットアップ用アカウントを使用して、次を実行します。
 
 ```bash
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X PUT http://127.0.0.1:15672/api/queues/docs-di/docs_incoming -d '{"durable":true,"auto_delete":false,"arguments":{"x-queue-type":"classic"}}'
 curl -fsS -u setup:emqx-root-local-demo http://127.0.0.1:15672/api/queues/docs-di/docs_incoming
 ```
 
-Confirm the queue is named `docs_incoming` in virtual host `docs-di`. It is separate from `docs_outgoing` in the sending task. The Source consumes an existing queue; it does not create one.
+仮想ホスト `docs-di` で、キュー名が `docs_incoming` であることを確認します。これは送信タスクで使用する `docs_outgoing` とは別のキューです。Source は既存のキューからメッセージを取得します。キューを作成することはありません。
 
 <a id="2-create-the-source-and-rule"></a>
 
-## Create the Source and Rule
+<a id="create-the-source-and-rule"></a>
 
-1. Open **Integration -> Rules -> Create** and set **ID** to `docs_rabbitmq_receive`.
-2. Under **Data Inputs**, select the default **Message** input card, select **Delete**, and confirm its removal. Then select **Add Input**, set **Input Type** to **RabbitMQ**, and leave **Source** at **Create Source**.
-3. Set **Name** to `docs_rabbitmq_source` and select `docs_rabbitmq` in **Connectors**.
-4. Set **Queue** to `docs_incoming`. Set **No Ack** to **off** for this example; it is on by default in this EMQX 6.3.1 form.
-5. Create the Source and confirm the SQL reads:
+## Source とルールを作成する
+
+1. **Integration -> Rules -> Create** を開き、**ID** を `docs_rabbitmq_receive` に設定します。
+2. **Data Inputs** でデフォルトの **Message** 入力カードを選択し、**Delete** を選択して削除を確定します。続いて **Add Input** を選択し、**Input Type** を **RabbitMQ** に設定します。**Source** は **Create Source** のままにします。
+3. **Name** を `docs_rabbitmq_source` に設定し、**Connectors** で `docs_rabbitmq` を選択します。
+4. **Queue** を `docs_incoming` に設定します。この例では **No Ack** を **off** に設定します。この EMQX 6.3.1 のフォームではデフォルトでオンになっています。
+5. Source を作成し、SQL が次のとおりであることを確認します。
 
 ```sql
 SELECT * FROM "$sources/rabbitmq:docs_rabbitmq_source"
 ```
 
-With No Ack on, RabbitMQ does not wait for a consumer acknowledgment before considering a message delivered. With it off, EMQX sends an acknowledgment after running the rule hooks; this does not wait for the eventual MQTT subscriber or create an end-to-end transaction.
+No Ack がオンの場合、RabbitMQ はコンシューマーの確認応答を待たずにメッセージを配信済みと見なします。オフの場合、EMQX はルールフックを実行した後に確認応答を送信します。最終的な MQTT サブスクライバーを待つことや、エンドツーエンドのトランザクションを作成することはありません。
 
 <a id="3-republish-the-body"></a>
 
-## Republish the Body
+<a id="republish-the-body"></a>
 
-Select **Add Action** and choose **Republish**. Configure:
+## ボディを再パブリッシュする
 
-| Field | Value |
+**Add Action** を選択して **Republish** を選択します。次のように設定します。
+
+| フィールド | 値 |
 | --- | --- |
 | Topic | `docs/rabbitmq/incoming` |
 | QoS | `1` |
 | Retain | `false` |
 | Payload | `${payload}` |
 
-Select **Add** in the Republish form, confirm the Action appears in **Action Outputs**, then select **Save** on the main rule page. Creating the Source or Action alone does not save the rule.
+Republish フォームで **Add** を選択して、アクションが **Action Outputs** に表示されることを確認します。その後、メインルールページで **Save** を選択します。Source やアクションを作成するだけではルールは保存されません。
 
-A RabbitMQ message has no incoming MQTT QoS to substitute into `${qos}`; choose the QoS for the new MQTT publication. `${payload}` forwards the message body. An empty or whole-record template can include metadata that the MQTT application does not expect.
+RabbitMQ メッセージには `${qos}` に代入できる受信 MQTT QoS がないため、新しい MQTT パブリッシュの QoS を選択してください。`${payload}` はメッセージボディを転送します。空のテンプレートやレコード全体を指定するテンプレートには、MQTT アプリケーションが想定していないメタデータが含まれる可能性があります。
 
 <a id="4-verify-the-mqtt-message"></a>
 
-## Verify the MQTT Message
+<a id="verify-the-mqtt-message"></a>
 
-In a terminal on your computer, subscribe first:
+## MQTT メッセージを検証する
+
+コンピューターのターミナルで、まずサブスクライブします。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-rabbitmq-sub -t docs/rabbitmq/incoming -q 1
 ```
 
-Wait for the subscription to succeed and confirm the Source is connected in Dashboard. Keep the subscriber running. In another terminal, publish two messages using RabbitMQ's management API:
+サブスクライブが成功するまで待ち、ダッシュボードで Source が接続されていることを確認します。サブスクライバーを実行したまま、別のターミナルで RabbitMQ の管理 API を使用してメッセージを2件パブリッシュします。
 
 ```bash
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X POST http://127.0.0.1:15672/api/exchanges/docs-di/amq.default/publish -d '{"properties":{"delivery_mode":2},"routing_key":"docs_incoming","payload":"{\"event_id\":\"rabbitmq-in-001\",\"temperature\":23.5}","payload_encoding":"string"}'
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X POST http://127.0.0.1:15672/api/exchanges/docs-di/amq.default/publish -d '{"properties":{"delivery_mode":2},"routing_key":"docs_incoming","payload":"{\"event_id\":\"rabbitmq-in-002\",\"temperature\":24.5}","payload_encoding":"string"}'
 ```
 
-Each request must return `{"routed":true}`. The default exchange routes the message to the queue named by `routing_key`. This HTTP API is convenient for a small test; use an AMQP publisher for application traffic. Alternatively, open **Queues and Streams -> docs_incoming -> Publish message** in the RabbitMQ management UI and publish the same JSON bodies through the default exchange.
+各リクエストは `{"routed":true}` を返す必要があります。デフォルトのエクスチェンジは、`routing_key` で指定されたキューにメッセージをルーティングします。この HTTP API は小規模なテストに便利です。アプリケーションのトラフィックには AMQP パブリッシャーを使用してください。あるいは、RabbitMQ の管理 UI で **Queues and Streams -> docs_incoming -> Publish message** を開き、デフォルトのエクスチェンジを介して同じ JSON ボディをパブリッシュします。
 
-Confirm the MQTT subscriber receives both event IDs with temperatures `23.5` and `24.5` on `docs/rabbitmq/incoming`. JSON field order can change. Match the field values, and confirm the body is not a wrapper containing rule metadata. Use new event IDs when repeating the test.
+MQTT サブスクライバーが `docs/rabbitmq/incoming` で2件のイベント ID と、温度 `23.5` および `24.5` を受信することを確認します。JSON のフィールド順序は変わる可能性があります。フィールドの値を照合し、ボディがルールのメタデータを含むラッパーになっていないことを確認します。テストを繰り返す場合は新しいイベント ID を使用してください。
 
-In Dashboard, inspect `docs_rabbitmq_receive` and its Source statistics if a message is missing. A drained queue or successful HTTP request alone does not prove the MQTT subscriber received the data.
+メッセージが見つからない場合は、ダッシュボードで `docs_rabbitmq_receive` とその Source の統計を確認します。キューが空になったことや HTTP リクエストの成功だけでは、MQTT サブスクライバーがデータを受信したことは証明できません。
 
-## If the MQTT Message Is Missing
+<a id="if-the-mqtt-message-is-missing"></a>
 
-| Symptom | What to check |
+## MQTT メッセージが見つからない場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Source disconnected | Connected Connector, existing queue `docs_incoming`, matching virtual host, and read permission for the application account. |
-| Publish returns HTTP 405 | Use `POST` for the publish endpoint in this RabbitMQ 4.1.8 lab. |
-| Publish returns `routed:false` | Queue name and virtual host in the publish request. Do not proceed until RabbitMQ routes the message. |
-| Messages remain queued | Source enabled state and connection, queue consumers, and Source errors. |
-| Queue drains but no MQTT message arrives | Rule matches and Republish errors, exact destination topic, and a subscriber connected before publication. In a secured deployment, check the subscriber's topic permission. |
-| MQTT body contains metadata | Republish Payload must be `${payload}`. |
+| Source が切断されている | コネクターの接続、既存のキュー `docs_incoming`、仮想ホストの一致、およびアプリケーションアカウントの読み取り権限を確認します。 |
+| パブリッシュで HTTP 405 が返される | この RabbitMQ 4.1.8 検証環境では、パブリッシュエンドポイントに `POST` を使用します。 |
+| パブリッシュで `routed:false` が返される | パブリッシュリクエストのキュー名と仮想ホストを確認します。RabbitMQ がメッセージをルーティングするまで続行しないでください。 |
+| メッセージがキューに残る | Source が有効で接続されていること、キューのコンシューマー、および Source のエラーを確認します。 |
+| キューが空になるが MQTT メッセージが届かない | ルールのマッチ回数と Republish のエラー、正確な宛先トピック、パブリッシュ前にサブスクライバーが接続済みであることを確認します。セキュリティが設定された環境では、サブスクライバーのトピック権限を確認します。 |
+| MQTT ボディにメタデータが含まれる | Republish の Payload は `${payload}` に設定する必要があります。 |
 
-## Clean Up
+<a id="clean-up"></a>
 
-Stop the subscriber with **Ctrl+C**. Delete rule `docs_rabbitmq_receive`, then Source `docs_rabbitmq_source`. Keep the shared Connector while a Sink still uses it.
+## クリーンアップ
 
-When both RabbitMQ tasks are finished, remove their remaining integration objects and follow [RabbitMQ lab cleanup](data-bridge-rabbitmq.md#clean-up). Removing the lab container deletes its queues and remaining messages. Keep the shared EMQX broker and network when continuing to another integration.
+**Ctrl+C** でサブスクライバーを停止します。ルール `docs_rabbitmq_receive` を削除し、その後 Source `docs_rabbitmq_source` を削除します。Sink が使用している間は共有コネクターを保持してください。
 
-## Next Steps
+両方の RabbitMQ タスクが終了したら、残りのデータ統合オブジェクトを削除し、[RabbitMQ 検証環境のクリーンアップ](data-bridge-rabbitmq.md#clean-up) の手順に従います。検証用コンテナを削除すると、キューと残りのメッセージが削除されます。別のデータ統合を続行する場合は共有 EMQX ブローカーとネットワークを保持してください。
 
-- [Review RabbitMQ settings](data-bridge-rabbitmq-reference.md).
-- [Understand delivery and failure handling](delivery.md).
+<a id="next-steps"></a>
+
+## 次のステップ
+
+- [RabbitMQ 設定を確認する](data-bridge-rabbitmq-reference.md)。
+- [配信と障害処理を理解する](delivery.md)。

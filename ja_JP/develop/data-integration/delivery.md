@@ -1,92 +1,108 @@
 ---
-description: "Understand EMQX integration delivery boundaries, buffering, expiry, retries, fallback actions, and diagnostic metrics."
+description: "EMQX データ統合の配信の確認ポイント、バッファリング、有効期限、再試行、フォールバックアクション、診断用メトリクスについて説明します。"
 ---
 
-# Data Integration: Delivery and Failure Behavior
+# データ統合の配信と障害処理
 
-Use this reference to decide what a successful action proves, how buffered requests can fail, and what to check when the destination has no record. Connector-specific settings and limitations take precedence over a general pattern.
+このリファレンスでは、アクションの成功が何を示すのか、バッファ内のリクエストがどのような場合に失敗するのか、対象システムにレコードが存在しないときに何を確認すべきかを説明します。コネクター固有の設定や制限がある場合は、それらが一般的な動作より優先されます。
 
-## Objects in a Data Flow
+<a id="objects-in-a-data-flow"></a>
 
-| Object | Responsibility |
+## データフローの構成要素
+
+| オブジェクト | 役割 |
 | --- | --- |
-| Connector | Connection and authentication settings for an external system. A Connector can be shared by associated Sinks or Sources. |
-| Rule | Selects messages/events, filters or transforms fields, and invokes configured actions. |
-| Action | An output of a rule. It can be a Sink or a built-in operation such as republishing an MQTT message. |
-| Sink | Sends rule output to an external system through a Connector. |
-| Source | Consumes data from an external system and exposes it to a rule. Add a republish action when that data must reach MQTT clients. |
+| コネクター | 外部システムへの接続と認証の設定。関連する Sink または Source で 1 つのコネクターを共有できます。 |
+| ルール | メッセージやイベントを選択し、フィールドをフィルタリングまたは変換して、設定済みのアクションを呼び出します。 |
+| アクション | ルールの出力。Sink や MQTT メッセージの再パブリッシュなどの組み込み操作を指定できます。 |
+| Sink | コネクターを経由してルール出力を外部システムに送信します。 |
+| Source | 外部システムからデータをコンシュームしてルールに渡します。そのデータを MQTT クライアントに配信する必要がある場合は、再パブリッシュアクションを追加します。 |
 
-Earlier EMQX documentation calls these integrations **data bridges**. From 5.4.0, documentation distinguishes Sink and Source by data direction. Historical identifiers can still contain `bridge`; do not rename an API/configuration field solely to match a UI term.
+以前の EMQX ドキュメントではこれらの統合を**データブリッジ**と呼んでいました。5.4.0 以降は、データの方向に応じて Sink と Source を区別しています。従来の識別子には引き続き `bridge` が含まれる場合があります。UI の用語に合わせることだけを目的として API や設定フィールドの名前を変更しないでください。
 
-## Delivery Boundaries
+<a id="delivery-boundaries"></a>
 
-For an outgoing flow, distinguish these checkpoints:
+## 配信の確認ポイント
 
-1. **EMQX receives an MQTT publication.** MQTT QoS governs the relevant MQTT exchange; it is not a database transaction or a Kafka consumer acknowledgement.
-2. **The rule matches and runs.** Rule success does not establish that every external action committed its data.
-3. **The Sink sends a request and observes its result.** The meaning of success depends on the connector, its request mode, and the downstream protocol.
-4. **The destination application observes or commits the result.** Query the row, consume the target record, inspect the object, or find the endpoint's received event ID.
+送信フローでは、次の各確認ポイントを区別してください。
 
-For an incoming Source, verify both its external consumption and the rule's output. If the output is republished to MQTT, subscribe before producing the external test record and compare the received payload.
+1. **EMQX が MQTT のパブリッシュを受信する。** MQTT QoS は該当する MQTT の通信に適用されます。データベースのトランザクションや Kafka コンシューマーの確認応答とは異なります。
+2. **ルールがマッチして実行される。** ルールの成功だけでは、すべての外部アクションがデータをコミットしたことを確認できません。
+3. **Sink がリクエストを送信して結果を取得する。** 成功の意味は、コネクター、リクエストモード、下流システムのプロトコルによって異なります。
+4. **対象アプリケーションが結果を取得またはコミットする。** 行をクエリする、対象レコードをコンシュームする、オブジェクトを調べる、またはエンドポイントが受信したイベント ID を確認します。
 
-Do not infer exactly-once delivery from MQTT QoS, a successful publish command, or a disk buffer. If a request may have reached the destination before the response was lost or expired, an application-level event ID and a destination-specific deduplication strategy may be necessary.
+受信側の Source では、外部システムからのコンシュームとルールの出力の両方を検証します。出力を MQTT に再パブリッシュする場合、外部テストレコードをプロデュースする前にサブスクライブして、受信ペイロードを比較してください。
 
-## Synchronous and Asynchronous Requests
+MQTT QoS、パブリッシュコマンドの成功、ディスクバッファだけで Exactly Once の配信を判断しないでください。応答が失われるか期限切れになる前にリクエストが対象システムに到達している可能性がある場合、アプリケーションレベルのイベント ID と対象システムに適した重複排除の方針が必要になることがあります。
 
-| Mode | What to plan for |
+<a id="synchronous-and-asynchronous-requests"></a>
+
+## 同期および非同期リクエスト
+
+| モード | 考慮事項 |
 | --- | --- |
-| Synchronous | The Sink caller waits for the connector request result. This can add downstream latency to the processing path; it does not turn the flow into an atomic MQTT-plus-database transaction. |
-| Asynchronous | The request proceeds separately from the originating processing path. An MQTT subscriber may receive a message before the external write completes. |
+| 同期 | Sink の呼び出し元はコネクターのリクエスト結果を待機します。下流の処理による遅延が処理フローに加わる可能性がありますが、MQTT とデータベースを一体化したアトミックなトランザクションにはなりません。 |
+| 非同期 | リクエストは呼び出し元の処理フローとは独立して進みます。外部システムへの書き込みが完了する前に、MQTT サブスクライバーがメッセージを受信する場合があります。 |
 
-Supported modes and defaults vary by connector. Check the specific Sink's settings. Concurrent requests, partitions, retries, and destination behavior can affect ordering. For actions using the shared buffer workers, **Inflight Window** is configured as `resource_opts.inflight_window`; MQTT, Kafka, and Pulsar also have their own scoped `max_inflight` settings. A value of `1` constrains the applicable requests; it is not a universal ordering guarantee across a cluster or all clients.
+サポートされるモードとデフォルト値はコネクターによって異なります。該当する Sink の設定を確認してください。同時リクエスト、パーティション、再試行、対象システムの動作は順序に影響する可能性があります。共通バッファワーカーを使用するアクションでは、**Inflight Window** を `resource_opts.inflight_window` で設定します。MQTT、Kafka、Pulsar にはそれぞれ固有の適用範囲を持つ `max_inflight` 設定もあります。`1` に設定すると該当するリクエストが制限されますが、クラスターやすべてのクライアントにまたがる順序は保証されません。
 
-## Batching
+<a id="batching"></a>
 
-A batching Sink collects records until its size or time condition is met. This can improve write efficiency at the cost of latency. Size, time, SQL support, and per-record failure behavior are connector-specific. When testing, allow for the configured batch delay and inspect the destination rather than treating immediate absence as proof of a failed write.
+## バッチ処理
 
-## Buffers and Expiry
+バッチ処理を行う Sink は、サイズまたは時間の条件を満たすまでレコードを収集します。これによって書き込み効率を向上させることができますが、遅延が増加します。サイズ、時間、SQL のサポート、レコードごとの失敗時の動作はコネクターごとに異なります。テスト時には設定済みのバッチ遅延を考慮し、直ちに結果が見つからないことを理由に書き込みが失敗したと判断せず、対象システムを確認してください。
 
-Buffering absorbs temporary downstream delays within configured limits. Record these choices before relying on a queue during an outage:
+<a id="buffers-and-expiry"></a>
 
-- The connector's supported memory/disk modes and where the buffered data lives.
-- Queue capacity, request TTL, overflow behavior, and retryable/non-retryable errors.
-- The effect of container replacement, node loss, storage loss, or cluster changes on that buffer.
-- How you will detect growth and drain the backlog after recovery.
+## バッファと有効期限
 
-The documented disk locations are `data/kafka` for Kafka Sink and `data/bufs` for other Sinks that use that buffering layer. Mount persistent storage deliberately where required. A mounted buffer directory alone does not establish recovery guarantees for every connector and failure mode.
+バッファリングは設定された範囲で下流システムの一時的な遅延を吸収します。障害時にキューを利用する前に、次の項目を記録しておいてください。
 
-When a request expires, the destination may still have processed it. A late response is therefore different from confirmed non-delivery. For overflow policy and retry conditions, use the connector-specific reference; do not assume that all Sinks have identical queue implementations.
+- コネクターがサポートするメモリ・ディスクモードと、バッファ内のデータの保存場所。
+- キュー容量、リクエスト TTL、オーバーフロー時の動作、再試行可能・再試行不可のエラー。
+- コンテナの置き換え、ノードの喪失、ストレージの喪失、クラスターの変更がバッファに与える影響。
+- 復旧後にキューの増加を検出し、滞留したリクエストを処理する方法。
 
-## Prepared Statements
+ドキュメントに記載されているディスク上の保存場所は、Kafka Sink の場合は `data/kafka`、共通のバッファリング機能を使用するその他の Sink の場合は `data/bufs` です。必要に応じて永続ストレージを適切にマウントしてください。バッファディレクトリのマウントだけでは、すべてのコネクターや障害モードで復旧を保証できません。
 
-For Sinks that support prepared statements, template placeholders are bound as parameters. Use the selected rule fields without SQL string quotes around placeholders:
+リクエストが期限切れになっても、対象システムではすでに処理されている場合があります。そのため、遅延応答と配信されなかったことが確認済みの状態とは異なります。オーバーフローポリシーと再試行条件については、コネクター固有のリファレンスを参照してください。すべての Sink が同じキュー実装を使用しているとは限りません。
+
+<a id="prepared-statements"></a>
+
+## プリペアドステートメント
+
+プリペアドステートメントに対応する Sink では、テンプレートのプレースホルダーはパラメーターとしてバインドされます。プレースホルダーを SQL 文字列の引用符で囲まずに、ルールで選択したフィールドを使用してください。
 
 ```sql
 INSERT INTO mqtt_messages(event_id, temperature)
 VALUES (${event_id}, ${temperature})
 ```
 
-This is a **Sink SQL template**, not a statement to paste into a database shell. The PostgreSQL Sink also requires omitting the trailing semicolon. Other SQL integrations may perform SQL templating differently; follow their escaping and supported-statement rules rather than applying PostgreSQL conventions universally.
+これは **Sink の SQL テンプレート**であり、データベースシェルに入力する SQL 文ではありません。PostgreSQL Sink では末尾のセミコロンも省略する必要があります。その他の SQL 統合ではテンプレート処理が異なる場合があります。各統合のエスケープとサポートされる SQL 文のルールに従ってください。
 
-For JSON/string templates, `${var}` selects a rule output field, `${payload.temp}` selects a nested field, `${.}` serializes the output object, and `${.var}` is another field-reference form. Select every field your template needs. Missing-field behavior can vary by template and connector settings; do not rely on the literal string `undefined` as a valid application value.
+JSON・文字列テンプレートでは、`${var}` がルール出力のフィールドを、`${payload.temp}` がネストされたフィールドを選択し、`${.}` は出力オブジェクトをシリアライズします。`${.var}` もフィールドの参照形式です。テンプレートに必要なすべてのフィールドを選択してください。フィールド欠落時の動作はテンプレートやコネクターの設定により異なるため、リテラル文字列 `undefined` が有効なアプリケーションの値になることを前提としないでください。
 
-## Fallback Actions
+<a id="fallback-actions"></a>
 
-From EMQX 5.9.0, an action can define fallback actions for failures such as delivery errors, buffer overflow, or request TTL expiry.
+## フォールバックアクション
 
-| Behavior | Consequence |
+EMQX 5.9.0 以降、アクションに配信エラー、バッファオーバーフロー、リクエスト TTL の期限切れなどの障害に備えたフォールバックアクションを定義できます。
+
+| 動作 | 影響 |
 | --- | --- |
-| All configured fallbacks are triggered concurrently | They are not an ordered failover list that stops after the first success. |
-| Fallback execution is asynchronous | Its configured primary request mode does not make fallback processing synchronous. |
-| Fallbacks also use buffering and expiry | Retryable failures follow the fallback action's retry behavior, subject to its request TTL and buffer capacity. Verify delivery at the fallback destination. |
-| A fallback does not recursively trigger its own fallbacks | Design and monitor the complete recovery path explicitly. |
-| Fallback processing does not alter the original rule/primary action's metrics | Monitor the fallback separately. |
+| 設定したすべてのフォールバックが同時にトリガーされる | 最初の成功で停止する順序付きのフェイルオーバーリストとは異なります。 |
+| フォールバックの実行は非同期である | プライマリリクエストモードの設定によってフォールバックの処理が同期になることはありません。 |
+| フォールバックでもバッファリングと有効期限が適用される | 再試行可能なエラーは、リクエスト TTL とバッファ容量の制約下でフォールバックアクションの再試行動作に従います。フォールバック先で配信を検証してください。 |
+| フォールバックが自身のフォールバックを再帰的にトリガーすることはない | 復旧経路全体を明示的に設計して監視してください。 |
+| フォールバック処理は元のルールやプライマリアクションのメトリクスを変更しない | フォールバックを個別に監視してください。 |
 
-For example, an HTTP Sink can reference a second Sink and a republish action. A primary failure triggers both. If that referenced Sink then fails as a fallback, its own fallback list is not followed. If the same Sink is invoked as a primary action by a different rule, its own fallback list can apply.
+たとえば、HTTP Sink は別の Sink と再パブリッシュアクションを参照できます。プライマリアクションの失敗によって両方がトリガーされます。参照された Sink がフォールバックとして失敗した場合、その Sink 自身のフォールバックリストは実行されません。同じ Sink が別のルールのプライマリアクションとして呼び出された場合は、そのフォールバックリストが適用されます。
 
-### Define a Fallback Action
+<a id="define-a-fallback-action"></a>
 
-In this configuration excerpt, `kind = reference` invokes an existing MQTT action and `kind = republish` republishes rule output to a topic. Add `fallback_actions` to existing action definitions and make sure all referenced actions exist.
+### フォールバックアクションを定義する
+
+この設定例では、`kind = reference` は既存の MQTT アクションを呼び出し、`kind = republish` はルール出力をトピックに再パブリッシュします。既存のアクション定義に `fallback_actions` を追加し、参照するすべてのアクションが存在することを確認してください。
 
 ```hcl
 actions {
@@ -117,48 +133,54 @@ actions {
 }
 ```
 
-Configure observability and downstream duplicate handling before enabling a fallback on production traffic.
+本番トラフィックでフォールバックを有効にする前に、オブザーバビリティと下流システムでの重複処理を設定してください。
 
-## Metrics and Health
+<a id="metrics-and-health"></a>
 
-Read the rule's matched/failed counters, the Sink/Source metrics, and the destination result together.
+## メトリクスとヘルスチェック
 
-| State | Meaning and next check |
+ルールのマッチ・失敗カウンター、Sink・Source のメトリクス、対象システムでの結果を併せて確認してください。
+
+| 状態 | 意味と次の確認事項 |
 | --- | --- |
-| `connecting` | Connection/probing is in progress. Check the endpoint and authentication. |
-| `connected` | Health checks currently succeed. Publish a traceable test record to check delivery. |
-| `disconnected` | A health check failed. Inspect its reason, endpoint availability, and credentials. |
-| `stopped` | The integration is disabled. Confirm whether this was intentional. |
-| `inconsistent` | Cluster nodes report different states. Check each node's network and configuration. |
+| `connecting` | 接続または接続確認が進行中。エンドポイントと認証を確認します。 |
+| `connected` | 現在ヘルスチェックが成功しています。追跡可能なテストレコードをパブリッシュして配信を確認します。 |
+| `disconnected` | ヘルスチェックに失敗しました。原因、エンドポイントの可用性、認証情報を確認します。 |
+| `stopped` | 統合が無効です。意図した状態であるか確認します。 |
+| `inconsistent` | クラスターのノードで状態が異なります。各ノードのネットワークと設定を確認します。 |
 
-| Metric | Diagnostic use |
+| メトリクス | 診断での用途 |
 | --- | --- |
-| `matched` | Requests routed to the Sink. A rising value locates progress beyond rule selection. |
-| `success` | Connector-reported successful sends. Interpret the acknowledgement according to that connector. |
-| `failed` | Failed delivery requests; inspect the error and retry policy. |
-| `retried.success`, `retried.failed` | Successful/failed outcomes involving a retry, where exposed. |
-| `dropped` | Requests discarded by the resource/buffering path. Inspect the reason counters. |
-| `dropped.expired` | Request TTL was reached. |
-| `dropped.queue_full` | Buffer capacity was reached. |
-| `dropped.resource_stopped` | The resource was stopped. |
-| `dropped.resource_not_found` | The resource was absent, for example during a removal race. |
-| `late_reply` | A response arrived after request TTL. This is an unknown delivery result, not proof that the destination rejected the request. |
-| `inflight` | Requests sent and awaiting a result. |
-| `queuing` | Requests waiting in the buffer. |
+| `matched` | Sink にルーティングされたリクエスト。値の増加によりルール選択以降の処理が進んでいることを確認できます。 |
+| `success` | コネクターが成功と報告した送信。確認応答の意味はコネクターに応じて判断してください。 |
+| `failed` | 配信に失敗したリクエスト。エラーと再試行ポリシーを確認します。 |
+| `retried.success`、`retried.failed` | 再試行を伴う成功・失敗の結果（これらの指標が提供される場合）。 |
+| `dropped` | リソースやバッファリングの処理で破棄されたリクエスト。理由別のカウンターを確認します。 |
+| `dropped.expired` | リクエスト TTL に達しました。 |
+| `dropped.queue_full` | バッファ容量の上限に達しました。 |
+| `dropped.resource_stopped` | リソースが停止していました。 |
+| `dropped.resource_not_found` | リソースが存在しませんでした。たとえば削除処理と競合した場合に発生します。 |
+| `late_reply` | リクエスト TTL の経過後に応答が到着しました。配信結果は不明であり、対象システムがリクエストを拒否したことを示すものではありません。 |
+| `inflight` | 送信済みで結果を待機しているリクエスト。 |
+| `queuing` | バッファで待機しているリクエスト。 |
 
-Metric availability and labels vary by integration/version. Use a consistent node and time window when comparing counts; asynchronous updates and concurrent traffic can make independently sampled totals misleading.
+使用できるメトリクスとラベルは統合先やバージョンによって異なります。件数を比較する際は同じノードと時間範囲を使用してください。非同期更新と同時進行のトラフィックにより、異なるタイミングで取得した合計値が誤解を招く場合があります。
 
-## Diagnose a Missing Result
+<a id="diagnose-a-missing-result"></a>
 
-1. **No rule matches:** check the EMQX instance, input topic/event, SQL condition, and enabled state.
-2. **Rule matches, no output:** check its action binding and selected fields against the Sink template.
-3. **Output queued or failed:** inspect per-node Connector health, destination authentication, network reachability, request TTL, and destination errors.
-4. **Reported success, application sees nothing:** check the exact table/topic/path, consumer position or query filter, transaction/processing boundary, and event ID.
+## 結果が見つからない場合の診断
 
-Preserve the rule/action IDs, EMQX version, timestamps, relevant error reason, and a non-sensitive test event ID when requesting support. Avoid copying credentials or production payloads into diagnostics.
+1. **ルールがマッチしない:** EMQX インスタンス、入力トピックやイベント、SQL 条件、有効状態を確認します。
+2. **ルールはマッチするが出力がない:** アクションの関連付けと選択フィールドを Sink テンプレートと照合します。
+3. **出力がキューに入っているか失敗している:** ノードごとのコネクターのヘルス状態、対象システムの認証、ネットワークの到達性、リクエスト TTL、対象システムのエラーを確認します。
+4. **成功と報告されるがアプリケーションで結果が見つからない:** 正確なテーブル、トピック、パス、コンシューマーの読み取り位置やクエリフィルター、トランザクションや処理の境界、イベント ID を確認します。
 
-## Related Tasks
+サポートに問い合わせる際は、ルール・アクションの ID、EMQX バージョン、タイムスタンプ、関連するエラーの理由、機密情報を含まないテストイベント ID を保存してください。診断情報に認証情報や本番のペイロードをコピーしないでください。
 
-- [Choose an integration](data-bridges.md).
-- [Manage shared Connectors](connector.md).
-- [Create a rule](rule-get-started.md).
+<a id="related-tasks"></a>
+
+## 関連タスク
+
+- [統合先を選択する](data-bridges.md)。
+- [共有コネクターを管理する](connector.md)。
+- [ルールを作成する](rule-get-started.md)。

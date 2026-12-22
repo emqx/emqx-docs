@@ -1,23 +1,27 @@
 ---
-description: "Compare MQTT QoS levels and understand what delivery acknowledgments do and do not guarantee for application processing."
+description: "MQTT の QoS レベルを比較し、配信の確認応答がアプリケーションのメッセージ処理に対してどのような保証を提供するかを理解します。"
 ---
 
-# Understand QoS
+# QoS を理解する
 
-Choose a Quality of Service (QoS) level for each message exchange. [Publish and Subscribe](publish-subscribe.md) used QoS 1 for both clients; use the comparison below to understand that choice.
+メッセージの送受信ごとにサービス品質（QoS）レベルを選択します。[パブリッシュとサブスクライブ](publish-subscribe.md)では両方のクライアントで QoS 1 を使用しました。以下の比較を通じてその選択の理由を理解してください。
 
 <!-- include: ../develop/mqtt/basics.md#quality-of-service-qos -->
 
-## Read the Result Correctly
+<a id="read-the-result-correctly"></a>
 
-In the earlier task, receiving the exact payload was the success check. Keep that check when choosing another QoS: a publisher acknowledgment alone does not show that the receiving application processed the message.
+## 結果を正しく理解する
 
-## Continue Learning
+以前の手順では、送信したペイロードと完全に一致する内容を受信したことが成功の確認でした。別の QoS を選択した場合も同様に確認してください。パブリッシャーへの確認応答だけでは、受信側のアプリケーションがメッセージを処理したことを確認できません。
 
-Next, [authenticate with a username and password](password-authentication.md) so that your local broker can identify clients.
+<a id="continue-learning"></a>
+
+## 学習を続ける
+
+次に、ローカルブローカーがクライアントを識別できるように、[ユーザー名とパスワードで認証する](password-authentication.md)に進みます。
 
 <!-- Migration follow-up: Update the messaging overview link after its rebuilt destination is migrated. -->
 
-For delivery behavior, session settings, and related MQTT features, see [Messaging Features](messaging/introduction.md).
+配信動作、セッション設定、関連する MQTT の機能については[メッセージング機能](messaging/introduction.md)を参照してください。
 
-When you finish using the test broker, follow [Quick Start: Clean Up](quick-start.md#clean-up).
+テスト用ブローカーの使用を終えたら、[クイックスタート：クリーンアップ](quick-start.md#clean-up)に従ってください。

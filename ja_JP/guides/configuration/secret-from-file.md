@@ -42,7 +42,7 @@ EMQXをクラスターで運用する場合、設定を読み込むすべての�
 
 グローバル設定のシークレット型フィールドは `file://` 参照をサポートします。例：
 
-- **SSL/TLSリスナー**：`listeners.<type>.<name>.ssl_options.password`（キーのパスフレーズ）。詳細は[Enable SSL/TLS](../network/emqx-mqtt-tls.md)を参照してください。
+- **SSL/TLSリスナー**：`listeners.<type>.<name>.ssl_options.password`（キーのパスフレーズ）。詳細は[Enable SSL/TLS](../../develop/tls/enable.md)を参照してください。
 - **ブリッジおよびコネクター**：パスワード、APIキー、シークレットアクセスキー、JWTトークン、サービスアカウントのJSON認証情報（例：`service_account_json`）。
 - **クラスターリンク**：`cluster.links[].password`。
 - **ダッシュボードSSO（OIDC）**：`dashboard.sso.oidc.secret`。
@@ -64,6 +64,8 @@ EMQXは更新対象の設定セクション全体を検証します。例えば�
 - **バックアップをインポートする前に**、バックアップ内のシークレットフィールドのファイル参照を置き換え、マージ後にターゲットネームスペースに残る参照がないか確認してください。
 
 EMQXはグローバル管理者がインポートを実行しても、`file://` シークレットを含むマージ済みセクションを拒否します。インポートAPIは `400 BAD_REQUEST` を返しますが、他の設定セクションは有効になる場合があります。
+
+<a id="load-the-node-cookie-from-a-file"></a>
 
 ## ノードクッキーをファイルから読み込む
 

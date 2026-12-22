@@ -62,13 +62,19 @@ EMQX 6.3.0以降、認証はデフォルトで有効です。認証情報なし�
 
 これらの値はプルモード・プッシュモード両方のレイテンシーヒストグラムのバケット境界を定義します。バケット数が多いほど粒度は細かくなりますが、メトリクスのカーディナリティとストレージ使用量が増加する可能性があります。
 
+<a id="limit-requests-that-scrape-all-namespaces"></a>
+
 ### すべてのネームスペースをスクレイプするリクエストの制限
 
 **Namespace Data Scraping Rate Limit**は、すべてのネームスペースにまたがるメトリクススクレイプリクエストの最大レートを設定します。特定のネームスペースを指定したリクエストは制限されません。`<requests>/<duration>`形式で値を入力します。デフォルトの`1/5s`は5秒ごとに1リクエストを許可し、それ以外のリクエストは拒否されます。
 
+<a id="configure-pull-mode-integration"></a>
+
 ## PrometheusでEMQXメトリクスをスクレイプする設定
 
 プルモードでは、PrometheusがEMQX Dashboardリスナーに接続し、1つ以上のREST APIエンドポイントをスクレイプします。
+
+<a id="select-metrics-endpoints-to-scrape"></a>
 
 ### スクレイプするメトリクスエンドポイントの選択
 
@@ -85,6 +91,8 @@ EMQX 6.3.0以降、認証はデフォルトで有効です。認証情報なし�
 | `/api/v5/prometheus/topic_metrics` | トピックメトリクス収集のカウンター |
 
 完全なAPIリファレンスは[EMQX Enterprise APIドキュメント](https://docs.emqx.com/en/enterprise/v@EE_MINOR_VERSION@/admin/api-docs.html)をご覧ください。
+
+<a id="scrape-data-integration-metrics-by-namespace"></a>
 
 ### ネームスペースごとのデータ統合メトリクスのスクレイプ
 
@@ -166,6 +174,8 @@ emqx_retained_count 3
 
 ::::
 
+<a id="topic-metrics"></a>
+
 ### トピックメトリクス
 
 EMQX 6.3以降、`GET /api/v5/prometheus/topic_metrics`はトピックメトリクスREST APIで作成された名前付きコレクションのカウンターを公開します。このエンドポイントをスクレイプする前に、少なくとも1つのコレクションを作成してください。作成手順は[REST APIによるトピックメトリクスコレクションの管理](./topic-metrics.md#manage-topic-metric-collections-with-the-rest-api)をご覧ください。
@@ -210,6 +220,8 @@ EMQX 6.3.0以降、PrometheusスクレイプAPIはデフォルトで認証を要
    ```
 
 PrometheusはDashboardのBearerトークンでも認証可能です。`dashboard.password_login`が`both`の場合は`POST /api/v5/login`でトークンを取得します。`scram_only`モードでは[SCRAMチャレンジレスポンス認証](../api.md#bearer-token-authentication)で取得します。Dashboardログイントークンは期限切れになるため、長期間稼働するPrometheusスクレイパーにはAPIキーを推奨します。
+
+<a id="prometheus-server-configuration-example"></a>
 
 ### PrometheusにEMQXスクレイプジョブを追加する
 
@@ -290,6 +302,8 @@ prometheus {
   }
 }
 ```
+
+<a id="visualize-emqx-metrics-in-grafana"></a>
 
 ## GrafanaでEMQXメトリクスを可視化する
 

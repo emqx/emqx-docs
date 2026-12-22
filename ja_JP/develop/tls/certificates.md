@@ -1,20 +1,24 @@
 ---
-description: "Create test certificates, manage certificate bundles in EMQX, and rotate certificates with new-connection verification."
+description: "テスト用証明書を作成し、EMQX で証明書バンドルを管理し、新規接続で確認しながら証明書をローテーションします。"
 ---
 
-# Create, Manage, and Rotate TLS Certificates
+# TLS 証明書の作成、管理、ローテーション
 
-Prepare certificates for MQTT TLS, WSS, Dashboard HTTPS, or outbound services. EMQX supports PEM file paths and, from version 6.1, reusable managed bundles.
+MQTT TLS、WSS、ダッシュボード HTTPS、アウトバウンドサービス用の証明書を準備します。EMQX は PEM ファイルのパスをサポートし、バージョン 6.1 以降では再利用可能なマネージド証明書バンドルもサポートします。
 
-## Choose a Certificate Source
+<a id="choose-a-certificate-source"></a>
 
-Use a public CA when clients should trust a public hostname through their existing trust stores. Use an enterprise/private CA when you control trust distribution to devices and services. A private CA can support production deployments when its issuance, key protection, revocation, and renewal processes meet your requirements.
+## 証明書の取得元を選択する
 
-The certificates shipped in `etc/certs` are test material. Replace them before exposing a production endpoint. A certificate's SAN, intended usage, trust chain, and private key matter to TLS interoperability; organization validation alone does not establish these properties.
+クライアントに既存のトラストストアを通じてパブリックホスト名を信頼させる場合は、パブリック CA を使用します。デバイスやサービスへの信頼設定の配布を管理する場合は、企業内 CA やプライベート CA を使用します。プライベート CA は、証明書発行、鍵の保護、失効、更新のプロセスが要件を満たしていれば本番環境でも使用できます。
 
-## Create a Private Test CA
+`etc/certs` に同梱される証明書はテスト用です。本番のエンドポイントを公開する前に置き換えてください。TLS の相互運用性には証明書の SAN、使用目的、信頼チェーン、秘密鍵が重要です。組織の実在性確認のみではこれらの特性は保証されません。
 
-These OpenSSL 3 commands create a disposable local CA and a server certificate for `localhost` and `127.0.0.1`. Run them in a new private directory. The CA private key stays with the issuer; do not copy it to EMQX or clients.
+<a id="create-a-private-test-ca"></a>
+
+## プライベートテスト用 CA を作成する
+
+以下の OpenSSL 3 コマンドは、一時的なローカル CA と `localhost` および `127.0.0.1` 用のサーバー証明書を作成します。新しい非公開ディレクトリで実行してください。CA の秘密鍵は発行者が保持し、EMQX やクライアントにはコピーしないでください。
 
 ```bash
 umask 077
@@ -27,11 +31,13 @@ openssl req -x509 -new -sha256 -days 3650 \
   -addext 'keyUsage=critical,keyCertSign,cRLSign'
 ```
 
-OpenSSL prompts for the CA key's passphrase. This CA certificate is self-signed; the leaf certificates below are signed by that CA.
+OpenSSL が CA 鍵のパスフレーズの入力を求めます。この CA 証明書は自己署名されています。以下のリーフ証明書はこの CA によって署名されます。
 
-## Issue a Server Certificate
+<a id="issue-a-server-certificate"></a>
 
-Replace the SAN values when using a real hostname. The Common Name identifies the subject; it is not a substitute for the hostname/IP SAN.
+## サーバー証明書を発行する
+
+実際のホスト名を使用する場合は SAN の値を置き換えてください。Common Name はサブジェクトを識別するものであり、ホスト名や IP の SAN の代わりにはなりません。
 
 ```bash
 openssl genrsa -out server.key 2048
@@ -47,11 +53,13 @@ openssl x509 -req -in server.csr -CA rootCA.crt -CAkey rootCA.key \
 openssl verify -CAfile rootCA.crt -verify_hostname localhost server.crt
 ```
 
-Expect `server.crt: OK`. If an intermediate CA issues the server certificate, put the leaf first and intermediate certificates after it in the server chain file. Clients retain the trusted root separately.
+`server.crt: OK` が表示されることを確認します。中間 CA がサーバー証明書を発行する場合は、サーバー証明書チェーンファイルの先頭にリーフ証明書を配置し、その後に中間証明書を配置します。クライアントは信頼済みルート証明書を別途保持します。
 
-## Issue a Client Certificate
+<a id="issue-a-client-certificate"></a>
 
-For mutual TLS, issue a unique client identity with the `clientAuth` extended key usage:
+## クライアント証明書を発行する
+
+双方向 TLS では、拡張鍵用途 `clientAuth` を持つ一意のクライアント証明書を発行します。
 
 ```bash
 openssl genrsa -out client.key 2048
@@ -66,66 +74,76 @@ openssl x509 -req -in client.csr -CA rootCA.crt -CAkey rootCA.key \
 openssl verify -CAfile rootCA.crt -purpose sslclient client.crt
 ```
 
-Give the client its own certificate/key and the server CA trust bundle. Give EMQX the server certificate/key and the CA bundle for validating clients. Mapping a certificate subject to an MQTT identity is a separate [X.509 configuration](../../guides/access-control/authn/x509.md).
+クライアントには自身の証明書と鍵、サーバー CA の信頼済み証明書バンドルを配布します。EMQX にはサーバー証明書と鍵、クライアントを検証するための CA バンドルを配布します。証明書のサブジェクトと MQTT 識別情報のマッピングは、別途 [X.509 設定](../../guides/access-control/authn/x509.md)で行います。
 
-## Path-Based Certificates
+<a id="path-based-certificates"></a>
 
-Reference files through `certfile`, `keyfile`, and, when peer verification is required, `cacertfile`. Files must be readable by EMQX at the configured path on each relevant node. Mount them into containers explicitly.
+## パスベースの証明書
 
-| File | Purpose |
+`certfile`、`keyfile`、ピア検証が必要な場合は `cacertfile` でファイルを参照します。関連する各ノードで、EMQX が指定されたパスのファイルを読み取れる必要があります。コンテナには明示的にマウントしてください。
+
+| ファイル | 用途 |
 | --- | --- |
-| Server chain | Leaf certificate followed by intermediate certificates. |
-| Server key | Private key matching the leaf; restrict read access. |
-| CA bundle | Trust anchors for verifying peers, not a replacement for the server chain. |
+| サーバー証明書チェーン | リーフ証明書の後に中間証明書が続きます。 |
+| サーバー鍵 | リーフ証明書と一致する秘密鍵。読み取りアクセスを制限してください。 |
+| CA バンドル | ピアを検証するための信頼アンカー。サーバー証明書チェーンの代替ではありません。 |
 
-Use [the TLS listener example](enable.md#enable-server-authentication) to apply them. Manage file deployment and renewal through your own certificate tooling.
+[ TLS リスナーの例](enable.md#enable-server-authentication)に従って適用します。ファイルの配布と更新は独自の証明書管理ツールで行ってください。
 
-## Managed Certificates
+<a id="managed-certificates"></a>
 
-For automatic certificate issuance and renewal, see [EMQX ACME Plugin](../../guides/extensions/plugin-catalog/6.3/emqx-acme.md). For certificates trusted by outbound TLS clients, see [Trusted CA Certificates for Outbound TLS](../../guides/network/tls-certificate.md#trusted-ca-certificates-for-outbound-tls).
+## マネージド証明書
 
-A bundle has a name and an optional tenant namespace. It can be reused by MQTT SSL/WSS listeners, Dashboard HTTPS, and supported TLS connectors. EMQX stores bundle material under `data/certs2/`; manage it through the Dashboard/API rather than modifying internal files.
+証明書の自動発行と更新については [EMQX ACME プラグイン](../../guides/extensions/plugin-catalog/6.3/emqx-acme.md)を参照してください。アウトバウンド TLS クライアントが信頼する証明書については[アウトバウンド TLS 用の信頼済み CA 証明書](../../guides/network/tls-certificate.md#trusted-ca-certificates-for-outbound-tls)を参照してください。
 
-| File in a Bundle | API Field | Purpose |
+バンドルには名前と、任意のテナントネームスペースがあります。MQTT SSL/WSS リスナー、ダッシュボード HTTPS、対応する TLS コネクターで再利用できます。EMQX はバンドルの内容を `data/certs2/` に保存します。内部ファイルを直接変更せずにダッシュボードまたは API で管理してください。
+
+| バンドル内のファイル | API フィールド | 用途 |
 | --- | --- | --- |
-| `key.pem` | `key` | Private key. |
-| `chain.pem` | `chain` | Leaf and intermediate certificate chain. |
-| `ca.pem` | `ca` | Optional CA trust bundle for peer verification. |
-| `key-password` | `key_password` | Optional passphrase for an encrypted private key. |
+| `key.pem` | `key` | 秘密鍵。 |
+| `chain.pem` | `chain` | リーフ証明書と中間証明書のチェーン。 |
+| `ca.pem` | `ca` | ピア検証用の任意の CA 信頼済み証明書バンドル。 |
+| `key-password` | `key_password` | 暗号化された秘密鍵の任意のパスフレーズ。 |
 
-### Private File Permissions
+<a id="private-file-permissions"></a>
 
-Starting in EMQX 6.3.4, when you upload or replace `key.pem` or `key-password` in a managed certificate bundle through the REST API, EMQX sets the file mode to `0600` before writing the contents. Only the file owner can read or write the file. If EMQX cannot set the mode, the upload of that file fails. The default permission handling for `chain.pem` and `ca.pem` remains in effect.
+### 秘密情報を含むファイルの権限
 
-EMQX does not automatically correct permissions on files written by earlier releases or copied to a node when it joins a cluster. Run the following command on each affected node after it finishes upgrading or copying managed certificate bundles. The node must be running EMQX 6.3.4 or later.
+EMQX 6.3.4 以降、REST API を使用してマネージド証明書バンドル内の `key.pem` または `key-password` をアップロードまたは置換すると、EMQX は内容を書き込む前にファイルモードを `0600` に設定します。ファイルの所有者のみが読み書きできます。EMQX がモードを設定できない場合、そのファイルのアップロードは失敗します。`chain.pem` と `ca.pem` のデフォルトの権限処理は引き続き適用されます。
+
+以前のリリースで書き込まれたファイルや、ノードのクラスター参加時にコピーされたファイルの権限は EMQX によって自動修正されません。アップグレードやマネージド証明書バンドルのコピーが完了した後、影響を受ける各ノードで以下のコマンドを実行してください。ノードは EMQX 6.3.4 以降を実行している必要があります。
 
 ```bash
 emqx eval 'emqx_managed_certs:ensure_private_file_modes().'
 ```
 
-The command checks global and namespaced managed certificate bundles on the local node and corrects permissions on private files only. It skips non-regular files and paths whose metadata it cannot read. A result of `ok` means no attempted permission changes failed. Some files may have been skipped. A result of `{error, ...}` lists the files whose permissions could not be changed and the reason for each failure.
+このコマンドはローカルノード上のグローバルおよびネームスペースのマネージド証明書バンドルを確認し、秘密情報を含むファイルの権限のみを修正します。通常のファイルではないものや、メタデータを読み取れないパスはスキップします。結果が `ok` の場合、実行を試みた権限変更に失敗はありませんが、一部のファイルがスキップされた可能性があります。`{error, ...}` の場合は、権限を変更できなかったファイルとそれぞれの失敗理由が表示されます。
 
-### Create a Bundle in the Dashboard
+<a id="create-a-bundle-in-the-dashboard"></a>
 
-1. Open **Management** -> **Certificates** and select **Create**.
-2. Enter a name. Leave the namespace switch off for a global bundle, or select a tenant namespace you are authorized to manage.
-3. Provide the TLS certificate chain and matching key. Add the CA bundle for mutual TLS or an outbound connection that validates peers, and the key passphrase if needed.
-4. Save, then select the bundle in the listener or connector.
+### ダッシュボードでバンドルを作成する
 
-Global administrators can manage global and tenant bundles. Namespace-scoped users can manage bundles within their own namespace. Use the namespace selector to find an existing bundle, edit it, or inspect dependencies before deletion.
+1. **Management** -> **Certificates** を開き、**Create** を選択します。
+2. 名前を入力します。グローバルバンドルの場合はネームスペースのスイッチをオフにしたままにするか、管理権限のあるテナントネームスペースを選択します。
+3. TLS 証明書チェーンと対応する鍵を指定します。双方向 TLS またはピアを検証するアウトバウンド接続の場合は CA バンドルを追加し、必要に応じて鍵のパスフレーズを指定します。
+4. 保存し、リスナーまたはコネクターでバンドルを選択します。
 
-### Manage Bundles Through the API
+グローバル管理者はグローバルバンドルとテナントバンドルを管理できます。ネームスペースに限定されたユーザーは自身のネームスペース内のバンドルを管理できます。ネームスペースセレクターで既存のバンドルを探し、編集したり、削除前に依存関係を確認したりできます。
 
-The API accepts **JSON fields containing PEM strings**. Prefix these routes with `/api/v5` and authenticate with an API key authorized for the operation.
+<a id="manage-bundles-through-the-api"></a>
 
-| Operation | Global Route | Tenant Route |
+### API でバンドルを管理する
+
+API は **PEM 文字列を含む JSON フィールド**を受け付けます。以下のルートに `/api/v5` をプレフィックスとして付け、操作の権限を持つ API キーで認証してください。
+
+| 操作 | グローバルルート | テナントルート |
 | --- | --- | --- |
-| Create or update | `POST /certs/global/name/{name}` | `POST /certs/ns/{namespace}/name/{name}` |
-| List bundles | `GET /certs/global/list` | `GET /certs/ns/{namespace}/list` |
-| List available file kinds | `GET /certs/global/name/{name}` | `GET /certs/ns/{namespace}/name/{name}` |
-| Delete bundle or file | `DELETE /certs/global/name/{name}` | `DELETE /certs/ns/{namespace}/name/{name}` |
+| 作成または更新 | `POST /certs/global/name/{name}` | `POST /certs/ns/{namespace}/name/{name}` |
+| バンドルの一覧 | `GET /certs/global/list` | `GET /certs/ns/{namespace}/list` |
+| 利用可能なファイルの種類の一覧 | `GET /certs/global/name/{name}` | `GET /certs/ns/{namespace}/name/{name}` |
+| バンドルまたはファイルの削除 | `DELETE /certs/global/name/{name}` | `DELETE /certs/ns/{namespace}/name/{name}` |
 
-Install Python 3 if it is not available. In the directory containing `server.key`, `server.crt`, and `rootCA.crt` from the examples above (`emqx-tls-test`), run the following command to create `bundle.json` without placing the private key in a command argument:
+Python 3 がない場合はインストールします。上記の例で作成した `server.key`、`server.crt`、`rootCA.crt` を含むディレクトリ (`emqx-tls-test`) で以下のコマンドを実行し、コマンド引数に秘密鍵を渡さずに `bundle.json` を作成します。
 
 ```bash
 python3 <<'PY'
@@ -141,7 +159,7 @@ Path("bundle.json").write_text(json.dumps({
 PY
 ```
 
-Stay in the same directory and set `EMQX_API_KEY` to your API key identifier. Curl prompts for the API secret:
+同じディレクトリで `EMQX_API_KEY` に API キーの識別子を設定します。Curl は API シークレットの入力を求めます。
 
 ```bash
 curl --fail-with-body --user "$EMQX_API_KEY" \
@@ -151,13 +169,15 @@ curl --fail-with-body --user "$EMQX_API_KEY" \
   http://127.0.0.1:18083/api/v5/certs/global/name/mqtt-server
 ```
 
-Expect `HTTP 204`. Use HTTPS for a remote management endpoint. Remove `bundle.json` after the request because it contains private key material. For an encrypted key, include `key_password` in the JSON. The API also accepts `acc_key` for account-key material; it is not required for this manually issued TLS bundle.
+`HTTP 204` が返ることを確認します。リモート管理エンドポイントには HTTPS を使用してください。`bundle.json` には秘密鍵の内容が含まれるため、リクエスト後に削除します。暗号化された鍵の場合は JSON に `key_password` を含めてください。API はアカウント鍵用の `acc_key` も受け付けますが、この手動発行の TLS バンドルには不要です。
 
-To delete one file, append `?kind=key`, `chain`, `ca`, `key_password`, or `acc_key` to the DELETE route. Since EMQX 6.1.4, deletion is refused while any configuration references the bundle, including when deleting an individual file. A `400` response contains `referencing_configs` grouped by namespace. Update every listed dependency and retry; `force_delete=true` does not bypass this check.
+1 つのファイルを削除するには、DELETE ルートに `?kind=key`、`chain`、`ca`、`key_password`、`acc_key` のいずれかを追加します。EMQX 6.1.4 以降、いずれかの設定がバンドルを参照している場合は個別ファイルの削除も含めて削除が拒否されます。`400` レスポンスにはネームスペースごとにグループ化された `referencing_configs` が含まれます。表示されたすべての依存関係を更新して再試行してください。`force_delete=true` ではこのチェックを回避できません。
 
-## Multiple Certificates with SNI
+<a id="multiple-certificates-with-sni"></a>
 
-Create both bundles first, then configure the listener:
+## SNI による複数証明書の使用
+
+まず両方のバンドルを作成し、リスナーを設定します。
 
 ```hocon
 listeners.ssl.default.ssl_options {
@@ -170,16 +190,18 @@ listeners.ssl.default.ssl_options {
 }
 ```
 
-EMQX selects the entry matching the client's SNI; if there is no match, it uses the first entry. Omit `namespace` for a global bundle. Configure each certificate's SAN for its hostname, and test both matching names and a client that sends no SNI. This is certificate selection, not tenant authorization. OCSP stapling cannot be combined with a managed-certificate selection list.
+EMQX はクライアントの SNI に一致するエントリーを選択し、一致するものがない場合は最初のエントリーを使用します。グローバルバンドルの場合は `namespace` を省略します。各証明書の SAN をホスト名に合わせて設定し、一致する名前を使用する場合と SNI を送信しないクライアントの両方をテストしてください。これは証明書の選択であり、テナントの認可を設定するものではありません。OCSP Stapling とマネージド証明書の選択リストは併用できません。
 
-## Rotate and Verify
+<a id="rotate-and-verify"></a>
 
-1. Inventory all listeners and connectors that use the paths or bundle. Record the current certificate fingerprint and expiry, and retain the previous material securely for rollback.
-2. Validate the replacement chain, SANs, key match, and client trust before applying it. For a CA change, distribute compatible trust anchors before switching the server certificate.
-3. For file-based certificates, replace the referenced files consistently on each node. For a managed bundle, update its contents through the Dashboard/API; the update affects every resource that references that bundle.
-4. Establish **new** TLS connections to each node and hostname. Inspect the presented certificate and verify an application message. Certificate caches and existing outbound connections can delay when a replacement is observed; an existing MQTT connection does not repeat its handshake just because files changed.
-5. If verification fails, restore the previous matching certificate/key and recheck new connections. Remove old material only after the rollout and rollback window are complete.
+## ローテーションと確認
 
-EMQX can reload certificate files without a broker restart. Do not treat a nominal cache interval as a guarantee that every existing connection has adopted a replacement. Test the behavior of the specific listener or connector during your rotation procedure.
+1. パスまたはバンドルを使用しているすべてのリスナーとコネクターを一覧化します。現在の証明書のフィンガープリントと有効期限を記録し、ロールバックに備えて以前の証明書と鍵を安全に保持します。
+2. 適用前に、置換用の証明書チェーン、SAN、鍵の一致、クライアント側の信頼設定を検証します。CA を変更する場合はサーバー証明書を切り替える前に互換性のある信頼アンカーを配布します。
+3. ファイルベースの証明書の場合は各ノードで参照されるファイルを一貫して置き換えます。マネージドバンドルの場合はダッシュボードまたは API で内容を更新します。更新はそのバンドルを参照するすべてのリソースに影響します。
+4. 各ノードとホスト名に対して**新しい** TLS 接続を確立します。提示された証明書を確認し、アプリケーションのメッセージを検証します。証明書のキャッシュや既存のアウトバウンド接続によって、置換が反映されるタイミングが遅れることがあります。既存の MQTT 接続はファイルが変更されただけではハンドシェイクをやり直しません。
+5. 検証に失敗した場合は以前の一致する証明書と鍵を復元し、新しい接続を再確認します。ロールアウトとロールバックの期間が終了してから古い証明書と鍵を削除します。
 
-Continue with [TLS listener setup](enable.md), [client revocation](crl.md), or [server OCSP stapling](ocsp.md).
+EMQX はブローカーを再起動せずに証明書ファイルを再読み込みできます。公称キャッシュ間隔を経過しても、すべての既存接続で証明書が置換されたとは限りません。ローテーション手順で使用するリスナーやコネクターの動作をテストしてください。
+
+[TLS リスナー設定](enable.md)、[クライアント証明書の失効確認](crl.md)、または[サーバーの OCSP Stapling](ocsp.md)に進みます。

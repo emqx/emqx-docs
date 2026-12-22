@@ -1,70 +1,82 @@
 ---
-description: "Use MQTTX CLI to publish and subscribe with distinct Client IDs, QoS 1, and a JSON payload on a local EMQX broker."
+description: "MQTTX CLI を使用し、異なるクライアント ID、QoS 1、JSON ペイロードでローカルの EMQX ブローカーにパブリッシュおよびサブスクライブします。"
 ---
 
-# Publish and Subscribe
+# パブリッシュとサブスクライブ
 
-Build on the first message exchange in [Quick Start](quick-start.md) by using a new topic, distinct Client IDs, QoS 1, and a JSON payload. This task explains the command options and shows how to change the payload and verify the result. Use the local broker connection verified in [Connect a Client](connect-client.md).
+[クイックスタート](quick-start.md)での最初のメッセージ送受信に続いて、新しいトピック、異なるクライアント ID、QoS 1、JSON ペイロードを使用します。この手順ではコマンドのオプション、ペイロードの変更方法、結果の確認方法を説明します。[クライアントを接続する](connect-client.md)で確認したローカルブローカーへの接続を使用します。
 
-## Prerequisites
+<a id="prerequisites"></a>
 
-- Complete [Connect a Client](connect-client.md) and keep the local Quick Start broker running. Press Ctrl+C to disconnect the `docs-connect` client if it is still running.
-- Have two terminal windows available and use the MQTTX CLI installed for Quick Start. Run the commands on your computer, not inside the broker container.
+## 前提条件
 
-Use the same broker address and MQTT host port as in Connect a Client. The commands below use `127.0.0.1:1883`; if you changed the MQTT host port, replace `1883` in both commands. This local broker accepts connections without credentials. Complete these basic exercises before enabling authentication and topic permissions.
+- [クライアントを接続する](connect-client.md)を完了し、ローカルのクイックスタート用ブローカーを起動したままにします。`docs-connect` クライアントがまだ実行されている場合は Ctrl+C で切断します。
+- 2 つのターミナルウィンドウを用意し、クイックスタートでインストールした MQTTX CLI を使用します。コマンドはブローカーのコンテナ内ではなく、手元のコンピューターで実行してください。
 
-## Subscribe to a Topic
+「クライアントを接続する」と同じブローカーアドレスと MQTT ホストポートを使用します。以下のコマンドは `127.0.0.1:1883` を使用します。MQTT ホストポートを変更した場合は両方のコマンドの `1883` を置き換えてください。このローカルブローカーは認証情報なしで接続を受け付けます。認証とトピックへのアクセス権限を有効にする前に基本的な練習を完了してください。
 
-Both clients use MQTT 5.0 (`-V 5.0`) over TCP (`-l mqtt`). The `-t` option specifies the topic, and `-i` gives each client a distinct Client ID so they do not disconnect one another.
+<a id="subscribe-to-a-topic"></a>
 
-1. In Terminal 1, subscribe to `docs/test`:
+## トピックをサブスクライブする
+
+両方のクライアントは TCP（`-l mqtt`）経由の MQTT 5.0（`-V 5.0`）を使用します。`-t` オプションはトピックを指定し、`-i` でクライアントごとに異なるクライアント ID を指定して互いに切断しないようにします。
+
+1. ターミナル 1 で `docs/test` をサブスクライブします。
 
    ```bash
    mqttx sub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-reader -t docs/test -q 1 -v
    ```
 
-   The `-q 1` option requests a subscription QoS of 1. The `-v` option includes the topic in the received-message output.
+   `-q 1` オプションはサブスクリプションの QoS 1 を要求します。`-v` オプションは受信メッセージの出力にトピックを含めます。
 
-2. Wait until MQTTX reports that the client is connected and the subscription succeeds. Keep Terminal 1 running before publishing.
+2. MQTTX がクライアントの接続とサブスクリプションの成功を報告するまで待ちます。パブリッシュする前にターミナル 1 を実行したままにしてください。
 
-## Publish a Message
+<a id="publish-a-message"></a>
 
-1. In Terminal 2, publish a message to the same topic:
+## メッセージをパブリッシュする
+
+1. ターミナル 2 で同じトピックにメッセージをパブリッシュします。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-writer -t docs/test -q 1 -m '{"message":"hello-001"}'
    ```
 
-   The `-q 1` option publishes at QoS 1, and `-m` specifies the payload.
+   `-q 1` オプションは QoS 1 でパブリッシュし、`-m` はペイロードを指定します。
 
-2. Return to Terminal 1 to verify receipt. A successful connection or a completed publish command alone does not confirm that the subscriber received the message.
+2. ターミナル 1 に戻って受信を確認します。接続の成功やパブリッシュコマンドの完了だけでは、サブスクライバーがメッセージを受信したことは確認できません。
 
-## Verify Message Delivery
+<a id="verify-message-delivery"></a>
 
-1. Confirm that Terminal 1 displays topic `docs/test` and this payload:
+## メッセージの配信を確認する
+
+1. ターミナル 1 にトピック `docs/test` と以下のペイロードが表示されることを確認します。
 
    ```json
    {"message":"hello-001"}
    ```
 
-2. To repeat the test, publish a different value, such as `{"message":"hello-002"}`, from Terminal 2 and check for that value in Terminal 1. Keep the subscriber running throughout the test.
-3. After verification, press Ctrl+C in Terminal 1 to stop the subscriber. Keep the broker running for the next task. When you finish the learning path, follow [Quick Start: Clean Up](quick-start.md#clean-up).
+2. テストを繰り返すには、ターミナル 2 から `{"message":"hello-002"}` などの異なる値をパブリッシュし、その値がターミナル 1 に表示されることを確認します。テスト中はサブスクライバーを起動したままにしてください。
+3. 確認後、ターミナル 1 で Ctrl+C を押してサブスクライバーを停止します。次の手順のためにブローカーを起動したままにします。学習を終えたら、[クイックスタート：クリーンアップ](quick-start.md#clean-up)に従ってください。
 
-These commands do not request session retention or retained publishing, so they do not deliberately leave an offline session or retained value.
+これらのコマンドではセッションの保持や Retain 付きのパブリッシュを要求しないため、オフラインセッションや保持メッセージを意図的に残すことはありません。
 
-## If the Message Does Not Arrive
+<a id="if-the-message-does-not-arrive"></a>
 
-| What You See | What to Check |
+## メッセージが届かない場合
+
+| 状況 | 確認事項 |
 | --- | --- |
-| Connection fails | Use the same host and MQTT port as in Connect a Client. Check that the broker is running; see the [Quick Start checks](quick-start.md#if-the-message-does-not-arrive). |
-| One client disconnects when the other connects | Use different Client IDs: `docs-reader` for the subscriber and `docs-writer` for the publisher. Restart the subscriber and wait for subscription confirmation before publishing again. |
-| Subscription fails | Read the reported subscription error. If you enabled topic permissions after Quick Start, check that the subscriber can subscribe to `docs/test`; see [authorization](../develop/authorization/index.md). |
-| Connected, but no message | Keep Terminal 1 running, confirm the subscription succeeds, and publish again. Both commands must use the same host, port, and exact topic `docs/test`. Check for the payload you just sent. |
+| 接続に失敗する | 「クライアントを接続する」と同じホストと MQTT ポートを使用します。ブローカーが起動していることを確認し、[クイックスタートの確認事項](quick-start.md#if-the-message-does-not-arrive)を参照してください。 |
+| 一方のクライアントが接続すると他方が切断される | サブスクライバーには `docs-reader`、パブリッシャーには `docs-writer` の異なるクライアント ID を使用します。サブスクライバーを再起動し、サブスクリプションの確認を待ってから再度パブリッシュしてください。 |
+| サブスクリプションに失敗する | 報告されたサブスクリプションのエラーを確認します。クイックスタート後にトピックへのアクセス権限を有効にした場合は、サブスクライバーが `docs/test` をサブスクライブできることを確認します。[認可](../develop/authorization/index.md)を参照してください。 |
+| 接続済みだがメッセージが届かない | ターミナル 1 を実行したままにし、サブスクリプションの成功を確認してから再度パブリッシュします。両方のコマンドで同じホスト、ポート、まったく同じトピック `docs/test` を使用する必要があります。直前に送信したペイロードを確認してください。 |
 
-For other failures, see the [client testing checks](../develop/clients/test-clients.md#if-the-message-does-not-arrive).
+ほかの障害については、[クライアントテストの確認事項](../develop/clients/test-clients.md#if-the-message-does-not-arrive)を参照してください。
 
-## Continue Learning
+<a id="continue-learning"></a>
 
-Next, [use topics and wildcards](topics-and-wildcards.md) to receive several related topics with one subscription.
+## 学習を続ける
 
-For graphical or browser-based testing, see [MQTTX Desktop](../develop/clients/test-clients.md#test-with-mqttx-desktop) or [MQTTX Web](../develop/clients/test-clients.md#test-with-mqttx-web). For testing through the Dashboard, see [Dashboard WebSocket Client](../develop/clients/test-clients.md#test-with-the-dashboard-websocket-client).
+次に、[トピックとワイルドカードを使用する](topics-and-wildcards.md)で 1 つのサブスクリプションから複数の関連トピックを受信します。
+
+GUI やブラウザーでテストする場合は [MQTTX Desktop](../develop/clients/test-clients.md#test-with-mqttx-desktop) または [MQTTX Web](../develop/clients/test-clients.md#test-with-mqttx-web) を参照してください。Dashboard でのテストについては [Dashboard WebSocket クライアント](../develop/clients/test-clients.md#test-with-the-dashboard-websocket-client)を参照してください。

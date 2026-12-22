@@ -1,47 +1,53 @@
 ---
-description: "Publish local MQTT payloads to devices/emqx-docs/messages in an Event Grid MQTT namespace."
+description: "ローカルの MQTT ペイロードを Event Grid の MQTT 名前空間の devices/emqx-docs/messages にパブリッシュします。"
 ---
 
-# Send MQTT Messages to Azure Event Grid
+# MQTT メッセージを Azure Event Grid に送信する
 
-Publish local MQTT payloads to `devices/emqx-docs/messages` in an Event Grid MQTT namespace.
+ローカルの MQTT ペイロードを Event Grid の MQTT 名前空間の `devices/emqx-docs/messages` にパブリッシュします。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- Prepare an Azure Event Grid namespace with MQTT enabled. Copy its actual MQTT endpoint from the Azure portal; do not construct it from an assumed naming pattern.
-- This task uses **X.509 client authentication**. Provision a client certificate/private key, register the client identity or CA chain according to your namespace authentication configuration, and configure topic spaces plus publisher/subscriber permission bindings. See [Microsoft's certificate authentication setup](https://learn.microsoft.com/en-us/azure/event-grid/mqtt-certificate-chain-client-authentication).
-- Prepare a separate authenticated test client so it does not replace the EMQX connection's session. Use the namespace's client authentication names and distinct client IDs.
-- Use EMQX Enterprise 6.3. Allow its nodes to reach the Event Grid MQTT endpoint on TCP port `8883`. MQTTX local commands below assume EMQX at `127.0.0.1:1883`; supply your local listener's credentials/TLS if required.
+## 前提条件
 
-## Create the Connector
+- MQTT が有効な Azure Event Grid 名前空間を用意します。Azure ポータルから実際の MQTT エンドポイントをコピーしてください。名前のパターンを推測して作成しないでください。
+- この手順では **X.509 クライアント認証**を使用します。クライアント証明書と秘密鍵を用意し、名前空間の認証設定に従ってクライアント ID または CA チェーンを登録し、トピック空間とパブリッシャー／サブスクライバーのアクセス許可バインドを設定します。[Microsoft の証明書認証の設定](https://learn.microsoft.com/en-us/azure/event-grid/mqtt-certificate-chain-client-authentication)を参照してください。
+- EMQX の接続セッションを置き換えないよう、認証済みのテストクライアントを別途用意します。名前空間のクライアント認証名と、互いに異なるクライアント ID を使用します。
+- EMQX Enterprise 6.3 を使用します。EMQX ノードから TCP ポート `8883` で Event Grid の MQTT エンドポイントにアクセスできるようにします。以下の MQTTX のローカルコマンドでは EMQX のアドレスを `127.0.0.1:1883` としています。必要に応じてローカルリスナーの認証情報と TLS 設定を指定してください。
 
-In **Integration -> Connectors**, create an **Azure Event Grid** connector named `my-event-grid`:
+<a id="create-the-connector"></a>
 
-| Field | Value |
+## コネクターを作成する
+
+**Integration -> Connectors** で、`my-event-grid` という名前の **Azure Event Grid** コネクターを作成します。
+
+| フィールド | 値 |
 | --- | --- |
-| Server Host | Your namespace MQTT endpoint with port `8883` |
-| MQTT Version | `5.0` for this example |
-| Username | The registered client authentication name, unless an alternative authentication-name source is configured |
-| Password | Leave empty for this X.509 flow |
-| Enable TLS | Enabled; configure server trust, client certificate, and its private key |
-| Clean Start | Enabled for the isolated test |
-| Connection Pool Size | `1` for the first test |
+| Server Host | 名前空間の MQTT エンドポイントとポート `8883` |
+| MQTT Version | この例では `5.0` |
+| Username | 別の認証名の取得元を設定している場合を除き、登録済みのクライアント認証名 |
+| Password | この X.509 認証では空欄のままにする |
+| Enable TLS | 有効。サーバーの信頼設定、クライアント証明書およびその秘密鍵を設定する |
+| Clean Start | 独立したテストのため有効にする |
+| Connection Pool Size | 初回のテストでは `1` |
 
-Use **Static ClientId Entries** when a stable session name is needed: assign the entry to the actual EMQX node, choose a distinct client ID, and set that entry's username to the authentication name. Only explicitly assigned nodes connect when static entries are present. Keep session counts within the namespace limit.
+固定のセッション名が必要な場合は **Static ClientId Entries** を使用します。実際の EMQX ノードを割り当て、一意のクライアント ID を選択し、そのエントリーのユーザー名に認証名を設定します。静的エントリーが存在する場合は明示的に割り当てられたノードのみが接続します。セッション数が名前空間の上限を超えないようにしてください。
 
-Use **Test Connectivity**, then **Create**. [The reference](azure-event-grid-reference.md) explains authentication, session limits, and supported MQTT features.
+**Test Connectivity** をクリックし、続いて **Create** をクリックします。認証、セッションの上限、対応する MQTT 機能については[設定リファレンス](azure-event-grid-reference.md)を参照してください。
 
-## Create the Sending Rule
+<a id="create-the-sending-rule"></a>
 
-In **Integration -> Rules**, create `mqtt-to-event-grid`:
+## 送信用のルールを作成する
+
+**Integration -> Rules** で `mqtt-to-event-grid` を作成します。
 
 ```sql
 SELECT * FROM "t/#"
 ```
 
-Add **Action Outputs -> Azure Event Grid -> Create Action**, name it `event-grid-send`, and set:
+**Action Outputs -> Azure Event Grid -> Create Action** を選択してアクションを追加し、`event-grid-send` という名前を付けて次のように設定します。
 
-| Field | Value |
+| フィールド | 値 |
 | --- | --- |
 | Connector | `my-event-grid` |
 | Topic | `devices/emqx-docs/messages` |
@@ -49,22 +55,26 @@ Add **Action Outputs -> Azure Event Grid -> Create Action**, name it `event-grid
 | Retain | `false` |
 | Payload | `${payload}` |
 
-Create the Action and save the rule. Event Grid supports QoS 0 and 1; do not forward an incoming QoS 2 unchanged. The remote topic must be covered by the EMQX identity's publisher permission binding.
+アクションを作成してルールを保存します。Event Grid は QoS 0 と 1 に対応しています。受信した QoS 2 のメッセージをそのまま転送しないでください。リモートのトピックは EMQX のクライアント ID に対応するパブリッシャーのアクセス許可バインドの対象である必要があります。
 
-## Verify the Remote Message
+<a id="verify-the-remote-message"></a>
 
-Configure MQTTX Desktop as the separate Event Grid test client: endpoint port `8883`, MQTT over TLS, client authentication name as username when required, distinct client ID, and that client's certificate/private key. Subscribe to `devices/emqx-docs/messages` at QoS 1 and wait for subscription confirmation.
+## リモートメッセージを確認する
 
-On the **local EMQX client machine**, publish:
+MQTTX Desktop を Event Grid の別個のテストクライアントとして設定します。エンドポイントのポートを `8883` に設定し、MQTT over TLS を使用します。また、必要な場合はユーザー名にクライアント認証名を指定し、異なるクライアント ID と、そのクライアントの証明書および秘密鍵を使用します。QoS 1 で `devices/emqx-docs/messages` をサブスクライブし、サブスクリプションの確認を待ちます。
+
+**ローカルの EMQX クライアントマシン**でパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"event-grid-out-001","temperature":25.6}'
 ```
 
-Confirm the Event Grid test client receives this payload. The Azure portal's counters alone do not establish payload delivery. If the connection succeeds but no message arrives, inspect topic-space permission bindings for both clients and the Sink's actual topic.
+Event Grid のテストクライアントがこのペイロードを受信したことを確認します。Azure ポータルのカウンターだけでは、ペイロードが配信されたことを確認できません。接続できてもメッセージが届かない場合は、両方のクライアントのトピック空間のアクセス許可バインドと Sink の実際のトピックを確認してください。
 
-## Clean Up
+<a id="clean-up"></a>
 
-Disconnect the test client, disable the rule, and remove the test Action. Keep the connector if the receiving route uses it. Remove test-only clients, certificates, topic permissions, and namespace resources through your normal Azure process.
+## クリーンアップ
 
-Next: [Receive Event Grid MQTT messages](azure-event-grid-receive.md) or [delivery behavior](delivery.md).
+テストクライアントを切断し、ルールを無効にしてテスト用のアクションを削除します。受信経路でも使用する場合はコネクターを保持します。テスト専用のクライアント、証明書、トピックのアクセス許可、名前空間リソースは通常の Azure の手順に従って削除します。
+
+次のステップ：[Event Grid の MQTT メッセージを受信する](azure-event-grid-receive.md)、または[配信動作](delivery.md)を参照してください。

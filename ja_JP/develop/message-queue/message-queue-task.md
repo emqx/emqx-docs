@@ -135,6 +135,9 @@ message.headers.properties.User-Property.user-prop
 | 3  | `client1` | `t/1` | `keyB` | `keyB-t/1` |
 | 4  | `client1` | `t/2` | `keyA` | `keyA-t/2` |
 
+<a id="automatically-create-message-queues-via-dashboard"></a>
+<a id="automatically-create-queues-via-dashboard"></a>
+
 ## ダッシュボードからキューを自動作成する
 
 クライアントが `$queue/` プレフィックス付きのトピックにサブスクライブすると、メッセージキューを自動的に作成できます。これにより手動設定なしで動的にキューをプロビジョニング可能です。
@@ -151,6 +154,8 @@ message.headers.properties.User-Property.user-prop
 適切なキュー動作を保証するために、**Auto Create Regular Queue** または **Auto Create Last Value Semantics Queue** のいずれか一方のみを有効にしてください。両方同時に有効にはできません。
 
 :::
+
+<a id="auto-create-last-value-semantics-queues"></a>
 
 ### Last Value Semanticsキューの自動作成
 
@@ -169,6 +174,8 @@ message.headers.properties.User-Property.user-prop
 3. **Save Changes** をクリックします。
 
 クライアントが `$queue/my_queue/test` のようなトピックにサブスクライブすると、`my_queue` が存在しなければEMQXは `test` をトピックフィルターとしてLast Value Semanticsキューを自動作成します。キューは **Queues** リストに表示されます。
+
+<a id="auto-create-regular-queues"></a>
 
 ### 通常キューの自動作成
 

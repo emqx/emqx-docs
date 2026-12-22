@@ -109,13 +109,13 @@ EMQXダッシュボードを使って、MySQLをパスワード認証に利用�
             - **導出鍵長**（任意）：生成される鍵のバイト長。空欄の場合は選択した疑似乱数関数のデフォルト長になります。
             - ハッシュ結果は16進数文字列として表現され、大文字小文字を区別せずに保存された認証情報と比較されます。
    
-      - **前提条件**：[Variform式](../../configuration/configuration.md#variform-expressions)を使って、このMySQL認証機能をクライアント接続に適用するかどうかを制御します。式はクライアントの属性（`username`、`clientid`、`listener`など）に対して評価され、結果が文字列 `"true"` の場合のみ認証機能が呼び出されます。それ以外の場合はスキップされます。詳細は[認証機能の前提条件](./authn.md#authenticator-preconditions)を参照してください。
+      - **前提条件**：[Variform式](../../configuration/configuration.md#variform-expressions)を使って、このMySQL認証機能をクライアント接続に適用するかどうかを制御します。式はクライアントの属性（`username`、`clientid`、`listener`など）に対して評価され、結果が文字列 `"true"` の場合のみ認証機能が呼び出されます。それ以外の場合はスキップされます。詳細は[認証機能の前提条件](./authn.md#認証器の前提条件)を参照してください。
    
    
       - **TLSを有効化**：TLSを有効にする場合はトグルスイッチをオンにします。TLS有効化の詳細は[ネットワークとTLS](../../network/overview.md#tls-for-external-resource-access)を参照してください。
    
    
-      - **SQL**：データスキーマに従ってクエリ文を入力します。詳細は[SQLデータスキーマとクエリ文](#sql-table-structure-and-query-statement)を参照してください。
+      - **SQL**：データスキーマに従ってクエリ文を入力します。詳細は[SQLデータスキーマとクエリ文](#データスキーマとクエリ文)を参照してください。
    
    
       - **詳細設定**：接続プール、タイムアウト、プリペアドステートメントの動作を設定します。

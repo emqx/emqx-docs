@@ -1,74 +1,86 @@
 ---
-description: "Read messages from my-iot-core and republish their data to gcp/incoming in EMQX."
+description: "my-iot-coreからメッセージを取得し、そのデータをEMQXのgcp/incomingへ再パブリッシュします。"
 ---
 
-# Receive Google Cloud Pub/Sub Messages in MQTT
+# Google Cloud Pub/SubメッセージをMQTTで受信する
 
-Read messages from `my-iot-core` and republish their data to `gcp/incoming` in EMQX.
+`my-iot-core` からメッセージを取得し、そのデータをEMQXの `gcp/incoming` へ再パブリッシュします。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- In Google Cloud, create a Pub/Sub topic named `my-iot-core` in your test project. The publishing identity must be able to publish to it; the consuming identity must be able to inspect the topic and create/consume the subscription used by EMQX.
-- Choose [Service Account JSON, Workload Identity Federation, or an attached service account](data-bridge-gcp-pubsub-reference.md#authentication). Configure IAM for the target resources and allow outbound HTTPS from each EMQX node.
-- Use an existing EMQX Enterprise deployment and a Dashboard account that can manage integrations. Install [MQTTX CLI](https://mqttx.app/cli). The local test commands assume the MQTT listener is `127.0.0.1:1883`; change the host, TLS, and credentials for your deployment.
+## はじめる前に
+
+- Google Cloudのテストプロジェクトに `my-iot-core` というPub/Subトピックを作成します。パブリッシャーのIDにはこのトピックへのパブリッシュ権限、コンシューマーのIDにはトピックを確認し、EMQXが使用するサブスクリプションを作成してそこからメッセージを取得する権限が必要です。
+- [サービスアカウントJSON、Workload Identity Federation、またはアタッチされたサービスアカウント](data-bridge-gcp-pubsub-reference.md#authentication)のいずれかを選択します。対象リソースのIAMを設定し、各EMQXノードからのアウトバウンドHTTPS通信を許可します。
+- 既存のEMQX Enterprise環境と、データ統合を管理できるDashboardアカウントを使用します。[MQTTX CLI](https://mqttx.app/cli)をインストールします。ローカルテスト用コマンドではMQTTリスナーを `127.0.0.1:1883` としています。環境に合わせてホスト、TLSおよび認証情報を変更してください。
 
 <a id="1-create-the-consumer-connector"></a>
 
-## Create the Consumer Connector
+<a id="create-the-consumer-connector"></a>
 
-In **Integration -> Connectors**, create a **Google PubSub Consumer** connector named `my-pubsub-consumer`. Select your authentication method and enter the [authentication fields](data-bridge-gcp-pubsub-reference.md#authentication). Use **Test Connectivity** and **Create**.
+## コンシューマーコネクターの作成
+
+**Integration -> Connectors** で、`my-pubsub-consumer` という **Google PubSub Consumer** コネクターを作成します。認証方法を選択し、[認証フィールド](data-bridge-gcp-pubsub-reference.md#authentication)を入力します。**Test Connectivity** を実行し、**Create** をクリックします。
 
 <a id="2-add-the-source-to-a-rule"></a>
 
-## Add the Source to a Rule
+<a id="add-the-source-to-a-rule"></a>
 
-1. In **Integration -> Rules**, create `pubsub-to-mqtt`.
-2. In **Data Inputs**, remove the default MQTT Message input, then choose **Add Input -> Google PubSub Consumer -> Create Source**.
-3. Name the Source `pubsub-in` and select `my-pubsub-consumer`.
-4. Set **GCP PubSub Topic** to `my-iot-core`. Leave **Maximum Messages to Pull** at its configured value for the first test.
-5. Create the Source and confirm the SQL reads:
+## ルールへのSourceの追加
+
+1. **Integration -> Rules** で `pubsub-to-mqtt` を作成します。
+2. **Data Inputs** でデフォルトのMQTT Message入力を削除し、**Add Input -> Google PubSub Consumer -> Create Source** を選択します。
+3. Sourceの名前を `pubsub-in` とし、`my-pubsub-consumer` を選択します。
+4. **GCP PubSub Topic** を `my-iot-core` に設定します。最初のテストでは **Maximum Messages to Pull** を設定済みの値のままにします。
+5. Sourceを作成し、SQLが次のとおりになっていることを確認します。
 
 ```sql
 SELECT * FROM "$bridges/gcppubsub:pubsub-in"
 ```
 
-Each Pub/Sub topic can appear only once in the configured topic mappings. For a cross-project topic, use its fully qualified path. The consumer subscription remains in the service account's project; grant permission for both the referenced topic and subscription operations.
+設定したトピックマッピング内で、各Pub/Subトピックは1回のみ指定できます。別プロジェクトのトピックでは完全修飾パスを使用してください。コンシューマーのサブスクリプションはサービスアカウントのプロジェクト内に作成されるため、参照先トピックとサブスクリプションの操作の両方に権限を付与してください。
 
 <a id="3-add-republish"></a>
 
-## Add Republish
+<a id="add-republish"></a>
 
-Under **Action Outputs**, add a **Republish** action:
+## 再パブリッシュの追加
 
-| Field | Value |
+**Action Outputs** で **Republish** アクションを追加します。
+
+| フィールド | 値 |
 | --- | --- |
 | Topic | `gcp/incoming` |
 | QoS | `1` |
 | Retain | `false` |
 | Payload | `${value}` |
 
-Save the rule. Pub/Sub has no incoming MQTT QoS field; use a fixed QoS for the newly published MQTT message. Use `${.}` instead of `${value}` only when you want the complete Source record.
+ルールを保存します。Pub/Subの受信メッセージにはMQTTのQoSフィールドがありません。新たにパブリッシュするMQTTメッセージに固定のQoSを指定します。Sourceのレコード全体が必要な場合に限り、`${value}` の代わりに `${.}` を使用してください。
 
 <a id="4-verify-the-mqtt-message"></a>
 
-## Verify the MQTT Message
+<a id="verify-the-mqtt-message"></a>
 
-On the MQTT client machine, subscribe first:
+## MQTTメッセージの検証
+
+MQTTクライアントを実行するマシンで、まずサブスクライブします。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -i gcp-check-sub -t gcp/incoming -q 1
 ```
 
-Wait for the Source and subscription to be connected. In Google Cloud **Pub/Sub -> Topics -> my-iot-core**, publish:
+Sourceとサブスクリプションの接続が完了するのを待ちます。Google Cloudの **Pub/Sub -> Topics -> my-iot-core** で、次のデータをパブリッシュします。
 
 ```json
 {"test_id":"pubsub-in-001","temperature":25.6}
 ```
 
-Confirm the MQTT client receives that exact data on `gcp/incoming`. If not, inspect Source errors, service-account permissions, the subscription's backlog, and the Republish template. Do not pull from EMQX's consumer subscription with a separate client while testing.
+MQTTクライアントが `gcp/incoming` でこのデータをそのまま受信することを確認します。受信できない場合は、Sourceのエラー、サービスアカウントの権限、サブスクリプションのバックログ、再パブリッシュテンプレートを確認してください。テスト中に別のクライアントからEMQXのコンシューマーサブスクリプションのメッセージを取得しないでください。
 
-## Clean Up
+<a id="clean-up"></a>
 
-Stop the MQTT client and disable `pubsub-to-mqtt` before removing its Source and unused connector. Inspect the Google Cloud project for the test consumer subscription before deleting resources; do not assume deleting an EMQX object also removes its remote resources.
+## クリーンアップ
 
-Review [Source acknowledgments and parameters](data-bridge-gcp-pubsub-reference.md) and [delivery behavior](delivery.md).
+MQTTクライアントを停止し、`pubsub-to-mqtt` を無効にしてからSourceと未使用のコネクターを削除します。リソース削除前にGoogle Cloudプロジェクト内のテスト用コンシューマーサブスクリプションを確認してください。EMQX側のオブジェクトを削除してもリモートリソースが削除されるとは限りません。
+
+[SourceのACKとパラメーター](data-bridge-gcp-pubsub-reference.md)および[配信動作](delivery.md)を参照してください。

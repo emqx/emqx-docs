@@ -1,40 +1,46 @@
 ---
-description: "Configure an MQTT TLS or mutual TLS listener in EMQX and verify certificate trust and message delivery."
+description: "EMQX の MQTT TLS または双方向 TLS リスナーを設定し、証明書の信頼性とメッセージ配信を確認します。"
 ---
 
-# Enable TLS and Mutual TLS
+# TLS と双方向 TLS を有効にする
 
-Configure an MQTT TLS listener and verify a message exchange with certificate validation enabled.
+MQTT TLS リスナーを設定し、証明書検証を有効にした状態でメッセージの送受信を確認します。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-Prepare a server certificate chain, its private key, and a client trust bundle. The server certificate's Subject Alternative Name (SAN) must include the DNS name or IP address clients use. For local testing, follow [Create a private test CA](certificates.md#create-a-private-test-ca); its certificate includes `localhost` and `127.0.0.1`.
+## 前提条件
 
-Use paths readable by the EMQX process on every node that uses the listener. A host path is not automatically available inside a container. Map the TLS port through Docker or expose it through your load balancer and permit it through the firewall. The usual MQTT TLS port is `8883`; confirm the effective [listener configuration](../../guides/configuration/listener.md).
+サーバー証明書チェーン、対応する秘密鍵、クライアントの信頼済み証明書バンドルを用意します。サーバー証明書の Subject Alternative Name (SAN) に、クライアントが使用する DNS 名または IP アドレスが含まれている必要があります。ローカルテストの場合は[プライベートテスト用 CA の作成](certificates.md#create-a-private-test-ca)に従ってください。その証明書には `localhost` と `127.0.0.1` が含まれます。
 
-## Choose a Termination Point
+リスナーを使用するすべてのノードで EMQX プロセスが読み取れるパスを使用します。ホストのパスはコンテナ内で自動的に利用できるわけではありません。Docker で TLS ポートをマッピングするか、ロードバランサー経由で公開し、ファイアウォールで許可します。MQTT TLS の一般的なポートは `8883` です。実際に適用されている[リスナー設定](../../guides/configuration/listener.md)を確認してください。
 
-| Deployment | Configure |
+<a id="choose-a-termination-point"></a>
+
+## TLS 終端ポイントを選択する
+
+| デプロイメント | 設定 |
 | --- | --- |
-| Client connects directly to EMQX | EMQX presents the server certificate and handles TLS. Size and measure handshake load on the broker. |
-| Load balancer terminates TLS | The load balancer presents the certificate. Decide whether its backend connection to EMQX also uses TLS, and configure trusted identity forwarding separately. |
+| クライアントが EMQX に直接接続する | EMQX がサーバー証明書を提示して TLS を処理します。ブローカーのハンドシェイク負荷を測定し、必要な容量を確保します。 |
+| ロードバランサーが TLS を終端する | ロードバランサーが証明書を提示します。EMQX へのバックエンド接続にも TLS を使用するかを決め、信頼できる識別情報の転送を別途設定します。 |
 
-Terminating TLS at a proxy does not automatically encrypt the backend hop or make the original client certificate available to EMQX. See [load balancing](../../guides/cluster/lb.md).
+プロキシで TLS を終端しても、バックエンド接続が自動的に暗号化されたり、元のクライアント証明書が EMQX で利用可能になったりするわけではありません。[ロードバランシング](../../guides/cluster/lb.md)を参照してください。
 
-## Enable Server Authentication
+<a id="enable-server-authentication"></a>
 
-With server authentication, clients verify EMQX's certificate. EMQX does not require a client certificate; use [MQTT authentication](../authentication/index.md) when clients must supply credentials.
+## サーバー認証を有効にする
 
-EMQX provides a default SSL listener on port `8883`. Replace its bundled test certificate before exposing the listener outside an isolated test deployment.
+サーバー認証ではクライアントが EMQX の証明書を検証します。EMQX はクライアント証明書を要求しません。クライアントに認証情報の指定が必要な場合は [MQTT 認証](../authentication/index.md)を使用します。
 
-1. In the EMQX Dashboard, open **Management** -> **Listeners** and edit the SSL listener.
-2. Under **Certificate Source**, choose how to provide the server certificate:
-   - **Enter Manually**: Set **TLS Cert** to the server certificate chain file path and **TLS Key** to its private key file path. Both files must be readable by EMQX on each relevant node.
-   - **Select from Managed Certs**: Select the bundle's **Namespace** (`global` for a global bundle) and **Managed Cert Bundle Name**. If needed, click **Create Managed Certs** and follow [Create a Bundle in the Dashboard](certificates.md#create-a-bundle-in-the-dashboard). For multiple certificates, see [SNI selection](certificates.md#multiple-certificates-with-sni).
-3. Leave **Verify Peer** and **Force Verify Peer Certificate** disabled for server-only authentication.
-4. Click **Update** to save the listener configuration. Then [verify a message exchange](#verify-a-message-exchange).
+EMQX はポート `8883` にデフォルトの SSL リスナーを提供します。隔離されたテスト環境の外にリスナーを公開する前に、同梱のテスト用証明書を置き換えてください。
 
-The equivalent path-based configuration is:
+1. EMQX ダッシュボードで **Management** -> **Listeners** を開き、SSL リスナーを編集します。
+2. **Certificate Source** でサーバー証明書の指定方法を選択します。
+   - **Enter Manually**: **TLS Cert** にサーバー証明書チェーンのファイルパス、**TLS Key** に対応する秘密鍵のファイルパスを設定します。関連する各ノードで EMQX が両方のファイルを読み取れる必要があります。
+   - **Select from Managed Certs**: バンドルの **Namespace** (グローバルバンドルの場合は `global`) と **Managed Cert Bundle Name** を選択します。必要に応じて **Create Managed Certs** をクリックし、[ダッシュボードでバンドルを作成する](certificates.md#create-a-bundle-in-the-dashboard)に従ってください。複数の証明書については [SNI による選択](certificates.md#multiple-certificates-with-sni)を参照してください。
+3. サーバー認証のみを使用する場合、**Verify Peer** と **Force Verify Peer Certificate** は無効のままにします。
+4. **Update** をクリックしてリスナー設定を保存します。その後、[メッセージの送受信を確認](#verify-a-message-exchange)します。
+
+ファイルパスを使用する同等の設定は以下のとおりです。
 
 ```hocon
 listeners.ssl.default {
@@ -48,37 +54,41 @@ listeners.ssl.default {
 }
 ```
 
-`verify_none` here controls whether **EMQX verifies the client**. The client must still verify EMQX. Do not combine it with `fail_if_no_peer_cert = true`; EMQX rejects that combination.
+ここでの `verify_none` は **EMQX がクライアントを検証するかどうか**を制御します。クライアント側では引き続き EMQX を検証する必要があります。`fail_if_no_peer_cert = true` と組み合わせると EMQX が設定を拒否するため、併用しないでください。
 
-For file-managed deployments, place the settings in `base.hocon` and apply the [configuration workflow](../../guides/configuration/configuration.md). Dashboard/API overrides can take precedence over that file. Plan any required restart and check the effective listener afterward.
+設定ファイルで管理するデプロイメントの場合は、`base.hocon` に設定を記載し、[設定手順](../../guides/configuration/configuration.md)に従って適用します。ダッシュボードや API の設定がこのファイルの設定よりも優先される場合があります。必要な再起動を計画し、その後に有効なリスナー設定を確認してください。
 
-## Verify a Message Exchange
+<a id="verify-a-message-exchange"></a>
 
-Install [MQTTX CLI](https://mqttx.app/cli). On your computer, start a subscriber and wait for its subscription to succeed:
+## メッセージの送受信を確認する
+
+[MQTTX CLI](https://mqttx.app/cli) をインストールします。作業用マシンでサブスクライバーを起動し、サブスクリプションが成功するまで待ちます。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 8883 -l mqtts -V 5.0 -i tls-sub --reconnect-period 0 \
   --ca rootCA.crt -t docs/tls -q 1
 ```
 
-In another terminal, publish through the same TLS endpoint:
+別のターミナルで同じ TLS エンドポイントを経由してパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 8883 -l mqtts -V 5.0 -i tls-pub --reconnect-period 0 \
   --ca rootCA.crt -t docs/tls -q 1 -m 'hello over TLS'
 ```
 
-Expect the subscriber to print topic `docs/tls` and payload `hello over TLS`. Add your configured MQTT credentials to both clients when authentication is enabled. Use the actual hostname and trust bundle outside this local example.
+サブスクライバーにトピック `docs/tls` とペイロード `hello over TLS` が表示されることを確認します。認証が有効な場合は、両方のクライアントに設定済みの MQTT 認証情報を追加します。このローカルの例以外では、実際のホスト名と信頼済み証明書バンドルを使用してください。
 
-## Require Mutual TLS
+<a id="require-mutual-tls"></a>
 
-Issue a client certificate and key, and provide EMQX with the CA that signs client certificates. In the Dashboard, edit the same SSL listener:
+## 双方向 TLS を必須にする
 
-1. For **Enter Manually**, set **CA Cert** to the trusted client CA bundle file path. For **Select from Managed Certs**, select a bundle that includes the client CA in addition to the server chain and key; see [Create a Bundle in the Dashboard](certificates.md#create-a-bundle-in-the-dashboard).
-2. Enable **Verify Peer** and **Force Verify Peer Certificate**.
-3. Click **Update** to save the listener configuration.
+クライアント証明書と鍵を発行し、クライアント証明書に署名する CA を EMQX に指定します。ダッシュボードで同じ SSL リスナーを編集します。
 
-The equivalent path-based configuration is:
+1. **Enter Manually** の場合は **CA Cert** に信頼済みクライアント CA バンドルのファイルパスを設定します。**Select from Managed Certs** の場合は、サーバー証明書チェーンと鍵に加えてクライアント CA を含むバンドルを選択します。[ダッシュボードでバンドルを作成する](certificates.md#create-a-bundle-in-the-dashboard)を参照してください。
+2. **Verify Peer** と **Force Verify Peer Certificate** を有効にします。
+3. **Update** をクリックしてリスナー設定を保存します。
+
+ファイルパスを使用する同等の設定は以下のとおりです。
 
 ```hocon
 listeners.ssl.default {
@@ -93,7 +103,7 @@ listeners.ssl.default {
 }
 ```
 
-Both clients now need their certificate and key. Start this subscriber, then run the publisher below in another terminal:
+両方のクライアントに証明書と鍵が必要になります。以下のサブスクライバーを起動し、その後別のターミナルでパブリッシャーを実行します。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 8883 -l mqtts -V 5.0 -i tls-sub --reconnect-period 0 \
@@ -107,11 +117,13 @@ mqttx pub -h 127.0.0.1 -p 8883 -l mqtts -V 5.0 -i tls-pub --reconnect-period 0 \
   -t docs/tls -q 1 -m 'hello with mTLS'
 ```
 
-Expect `hello with mTLS`. Repeat without `--cert` and `--key`: the TLS connection must fail. A valid client certificate does not by itself define its MQTT username, Client ID, or topic permissions; see [X.509 authentication](../../guides/access-control/authn/x509.md).
+`hello with mTLS` が受信されることを確認します。`--cert` と `--key` を省略して再試行すると TLS 接続は失敗する必要があります。有効なクライアント証明書だけで MQTT のユーザー名、Client ID、トピック権限が決まるわけではありません。[X.509 認証](../../guides/access-control/authn/x509.md)を参照してください。
 
-## Use Managed Certificates
+<a id="use-managed-certificates"></a>
 
-Create a bundle before referencing it. This global bundle replaces the three path fields above and must contain the server chain, key, and client CA for mutual TLS:
+## マネージド証明書を使用する
+
+バンドルを参照する前に作成してください。このグローバルバンドルは上記の 3 つのパスフィールドを置き換えます。双方向 TLS の場合はサーバー証明書チェーン、鍵、クライアント CA を含める必要があります。
 
 ```hocon
 listeners.ssl.default.ssl_options {
@@ -121,36 +133,42 @@ listeners.ssl.default.ssl_options {
 }
 ```
 
-Omit `namespace` for a global bundle. For a tenant bundle, add its explicit `namespace`, such as `tenant-a`. See [managed certificates and SNI](certificates.md#multiple-certificates-with-sni) for selection among multiple domains.
+グローバルバンドルの場合は `namespace` を省略します。テナントのバンドルの場合は `tenant-a` などの `namespace` を明示的に追加します。複数のドメインからの選択については[マネージド証明書と SNI](certificates.md#multiple-certificates-with-sni)を参照してください。
 
-## TLS Settings Reference
+<a id="tls-settings-reference"></a>
 
-| Setting Under `ssl_options` | Behavior |
+## TLS 設定リファレンス
+
+| `ssl_options` 以下の設定 | 動作 |
 | --- | --- |
-| `verify` | `verify_peer` validates client certificates; `verify_none` does not. |
-| `fail_if_no_peer_cert` | `true` requires a client certificate and must be paired with `verify_peer`. With `verify_peer` and `false`, a certificate is optional, but a supplied certificate is validated. |
-| `versions` | Default TLS versions are `tlsv1.3` and `tlsv1.2`. MQTT SSL listeners use TLS; DTLS belongs to supported UDP gateways. |
-| `ciphers` | Optional allowed cipher suites; select suites compatible with your TLS version and certificate. See [PSK](psk.md) for its separate requirements. |
-| `depth` | Maximum certificate chain depth; default `10`. |
-| `password` | Passphrase for an encrypted key. A `file://` secret reference avoids an inline passphrase; the file must exist on each relevant node. See [Load Secrets from a File](../../guides/configuration/secret-from-file.md) for file handling and trailing whitespace rules. |
-| `handshake_timeout` | Default `15s`. Check network and certificate errors before increasing it. |
-| `enable_crl_check` | Client certificate [revocation checks](crl.md), disabled by default. |
-| `ocsp` | Server certificate [OCSP stapling](ocsp.md), disabled by default. |
+| `verify` | `verify_peer` はクライアント証明書を検証し、`verify_none` は検証しません。 |
+| `fail_if_no_peer_cert` | `true` の場合はクライアント証明書が必須であり、`verify_peer` と組み合わせる必要があります。`verify_peer` と `false` の組み合わせでは証明書は任意ですが、提示された場合は検証されます。 |
+| `versions` | デフォルトの TLS バージョンは `tlsv1.3` と `tlsv1.2` です。MQTT SSL リスナーでは TLS を使用します。DTLS は対応する UDP ゲートウェイで使用します。 |
+| `ciphers` | 許可する暗号スイート (任意)。使用する TLS バージョンと証明書に適合するスイートを選択します。別途必要な要件については [PSK](psk.md) を参照してください。 |
+| `depth` | 証明書チェーンの最大深度。デフォルトは `10` です。 |
+| `password` | 暗号化された鍵のパスフレーズ。`file://` のシークレット参照を使用するとパスフレーズの直接入力を避けられます。関連する各ノードにファイルが存在する必要があります。ファイルの処理と末尾の空白に関するルールは[ファイルからシークレットを読み込む](../../guides/configuration/secret-from-file.md)を参照してください。 |
+| `handshake_timeout` | デフォルトは `15s` です。値を増やす前にネットワークと証明書のエラーを確認してください。 |
+| `enable_crl_check` | クライアント証明書の[失効チェック](crl.md)。デフォルトは無効です。 |
+| `ocsp` | サーバー証明書の [OCSP Stapling](ocsp.md)。デフォルトは無効です。 |
 
-### TLS Session Tickets
+<a id="tls-session-tickets"></a>
 
-`session_tickets` defaults to `disabled`. `stateless` enables TLS 1.3 tickets without retaining client certificate information in the resumed connection; `stateless_with_cert` retains that information for certificate-dependent authentication. Configure a non-empty secret in `node.tls_stateless_tickets_seed` before enabling either mode, and manage the seed consistently for nodes intended to accept the same tickets. These ticket modes apply only to TLS 1.3. TLS 1.2 session reuse is controlled separately by `ssl_options.reuse_sessions` and is disabled by default (`false`).
+### TLS セッションチケット
 
-These modes do not enable client early data (0-RTT). Send MQTT packets after the TLS handshake completes. Validate reconnects and certificate-dependent identity handling before enabling resumption in production.
+`session_tickets` のデフォルトは `disabled` です。`stateless` は再開した接続にクライアント証明書の情報を保持せず TLS 1.3 チケットを有効にします。`stateless_with_cert` は証明書に依存する認証のためにその情報を保持します。どちらのモードを有効にする場合も、事前に `node.tls_stateless_tickets_seed` に空でないシークレットを設定し、同じチケットを受け入れる予定のノード間でシードを一貫して管理してください。これらのチケットモードは TLS 1.3 のみに適用されます。TLS 1.2 セッションの再利用は `ssl_options.reuse_sessions` で個別に制御され、デフォルトでは無効 (`false`) です。
 
-## Troubleshoot and Clean Up
+これらのモードはクライアントの早期データ (0-RTT) を有効にはしません。TLS ハンドシェイクが完了してから MQTT パケットを送信してください。本番環境で再開を有効にする前に、再接続と証明書に依存する識別情報の処理を検証します。
 
-| Symptom | Action |
+<a id="troubleshoot-and-clean-up"></a>
+
+## トラブルシューティングとクリーンアップ
+
+| 症状 | 対処方法 |
 | --- | --- |
-| Hostname or IP does not match | Connect with a name in the SAN or reissue the certificate with the correct SAN. Keep hostname verification enabled. |
-| Unknown CA / incomplete chain | Give the client the correct root trust bundle and include intermediate certificates after the server leaf certificate. |
-| Client certificate required | Present a valid client certificate and key, or deliberately change the listener's client-certificate policy. |
-| TLS succeeds, MQTT is rejected | Check MQTT credentials, Client ID policy, and topic authorization. |
-| File cannot be read | Check container mounts, ownership, permissions, and paths on each node. |
+| ホスト名または IP が一致しない | SAN の名前で接続するか、正しい SAN を含む証明書を再発行します。ホスト名検証を有効にしたままにしてください。 |
+| 不明な CA / 不完全な証明書チェーン | クライアントに正しいルート信頼済みバンドルを指定し、サーバーのリーフ証明書の後に中間証明書を含めます。 |
+| クライアント証明書が必要 | 有効なクライアント証明書と鍵を提示するか、リスナーのクライアント証明書ポリシーを意図的に変更します。 |
+| TLS は成功するが MQTT が拒否される | MQTT 認証情報、Client ID ポリシー、トピックの認可を確認します。 |
+| ファイルを読み取れない | コンテナのマウント、所有者、権限、各ノードのパスを確認します。 |
 
-Stop the test subscribers with Ctrl-C. Keep production private keys out of example directories and remove disposable test certificates when the test listener no longer references them.
+Ctrl-C でテスト用サブスクライバーを停止します。本番用の秘密鍵をサンプルディレクトリに置かず、一時的なテスト証明書はテストリスナーから参照されなくなった後で削除してください。

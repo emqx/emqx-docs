@@ -50,6 +50,8 @@ try {
 }
 ```
 
+<a id="require-hybrid-key-exchange-at-a-load-balancer"></a>
+
 ## ロードバランサーでハイブリッド鍵交換を必須にする
 
 TLSパススルーの場合、クライアントはEMQXとグループをネゴシエートします。ロードバランサーでハイブリッド鍵交換を必須にするには、そこでTLSを終端してください。例えば、OpenSSL 3.5以降を使用したNGINXビルドで、ポート `8883` をリッスンする `stream` サーバーに以下のディレクティブを設定し、既存の `ssl_protocols` を置き換えます。証明書とアップストリーム設定は[MQTT SSLのリバースプロキシ設定](../cluster/lb-nginx.md#configure-reverse-proxy-for-mqtt-ssl)を参照してください。
@@ -96,7 +98,9 @@ ML-DSA-65サーバー証明書のみを提示するリスナーに接続する�
 
 ML-DSA-65サーバー証明書と、ML-DSA鍵と署名を通じて使用するCAチェーンを取得してください。ML-DSA-65をサポートするEMQXノードで、リスナーの `ssl_options.certfile` にPEM証明書チェーンを、`ssl_options.keyfile` に対応する秘密鍵を設定します。クライアントはルートCA証明書を信頼するように設定してください。詳細は[FIPS 204、ML-DSA標準](https://csrc.nist.gov/pubs/fips/204/final)を参照してください。
 
-EMQXリスナーで相互TLSを設定するには、各デバイスにML-DSA-65証明書を発行します。MQTT.jsの `cert` と `key` オプションにデバイス証明書と秘密鍵を設定してください。リスナー側ではクライアント証明書用のCAバンドルを `ssl_options.cacertfile` に設定し、必須のクライアント検証を有効にします。[双方向認証でのSSL/TLS有効化](./emqx-mqtt-tls.md#enable-ssl-tls-with-two-way-authentication)を参照してください。
+EMQXリスナーで相互TLSを設定するには、各デバイスにML-DSA-65証明書を発行します。MQTT.jsの `cert` と `key` オプションにデバイス証明書と秘密鍵を設定してください。リスナー側ではクライアント証明書用のCAバンドルを `ssl_options.cacertfile` に設定し、必須のクライアント検証を有効にします。[双方向認証でのSSL/TLS有効化](../../develop/tls/enable.md#require-mutual-tls)を参照してください。
+
+<a id="verify-the-tls-handshake"></a>
 
 ## TLSハンドシェイクを検証する
 

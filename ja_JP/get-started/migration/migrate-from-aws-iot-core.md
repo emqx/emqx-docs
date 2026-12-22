@@ -56,7 +56,7 @@ CA 証明書が特定できたら、次は EMQX ブローカーを設定し、CA
 
 移行の核心は、EMQX リスナーで双方向 SSL/TLS 認証（mTLS）を有効にすることです。この設定により、EMQX は接続してくるクライアントに証明書の提示を要求し、その証明書の正当性をあなたの CA に対して検証します。
 
-SSL/TLS 設定の詳細は [Enable SSL/TLS Connections](../../guides/network/emqx-mqtt-tls.md) を、証明書管理は [TLS Certificates](../../guides/network/tls-certificate.md) を参照してください。
+SSL/TLS 設定の詳細は [Enable SSL/TLS Connections](../../develop/tls/enable.md) を、証明書管理は [TLS Certificates](../../guides/network/tls-certificate.md) を参照してください。
 
 **操作**：EMQX の設定ファイル（例：`emqx.conf`）を開き、SSL/TLS リスナーを設定するか、ダッシュボードの **Management** -> **Listeners** から設定してください。
 

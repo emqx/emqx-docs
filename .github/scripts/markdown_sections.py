@@ -160,23 +160,32 @@ def _headings(text: str) -> list[Heading]:
 def _select(text: str, selector: str, path: Path) -> tuple[str, set[str]]:
     text = FRONT_MATTER.sub("", text, count=1)
     headings = _headings(text)
+
+    def section_start(heading):
+        # Treat explicit anchors immediately before a heading as part of that section.
+        prefix = text[:heading.start]
+        match = re.search(r'(?:^|\n)((?:[ \t]*<a id=["\'][^"\']+["\']></a>[ \t]*\n+)+)$', prefix)
+        return match.start(1) if match else heading.start
+
     if selector == "intro":
         title = next((h for h in headings if h.level == 1), None)
         start = title.end if title else 0
-        end = next((h.start for h in headings if h.level <= 2 and h.start >= start), len(text))
+        end = next((section_start(h) for h in headings if h.level <= 2 and h.start >= start), len(text))
         selected = text[start:end].strip("\r\n")
     elif selector == "body":
         title = next((h for h in headings if h.level == 1), None)
         selected = (text[:title.start] + text[title.end:]) if title else text
         selected = selected.strip("\r\n")
     else:
-        matches = [h for h in headings if h.slug == selector]
+        matches = [h for h in headings if h.slug == selector or selector in re.findall(
+            r'id=["\']([^"\']+)["\']', text[section_start(h):h.start]
+        )]
         if len(matches) != 1:
             reason = "missing" if not matches else "ambiguous"
             raise IncludeError(f"{reason.capitalize()} section #{selector} in {path}")
         heading = matches[0]
-        end = next((h.start for h in headings if h.start > heading.start and h.level <= heading.level), len(text))
-        selected = text[heading.start:end].rstrip("\r\n")
+        end = next((section_start(h) for h in headings if h.start > heading.start and h.level <= heading.level), len(text))
+        selected = text[section_start(heading):end].rstrip("\r\n")
     anchors = {h.slug for h in _headings(selected)}
     anchors.update(re.findall(r'\bid=["\']([^"\']+)["\']', _visible_markup(selected)))
     return selected, anchors

@@ -5,6 +5,8 @@ description: このページでは、公式Dockerイメージを使用してEMQX
 # Dockerを使用したEMQXのインストール
 このページでは、公式Dockerイメージを使用してEMQX Enterpriseをインストールおよび実行する方法と、Docker Composeを使用してEMQXクラスターを構築する方法を紹介します。
 
+<a id="はじめに"></a>
+
 ## はじめに
 
 DockerでEMQXを起動する前に、以下のデプロイメントに関する注意点を確認してください。
@@ -39,6 +41,8 @@ EMQX Enterprise 6.3.1以降の公式DockerリリースイメージはDocker Hard
 追加のツールやランタイム依存関係が必要な場合は、カスタムイメージに含めて検証した上でデプロイしてください。公式コンテナの実行中にパッケージをインストールすることに依存しないでください。
 
 リリースイメージにはビルドの由来情報やソフトウェア部品表（SBOM）も含まれています。Docker Scoutはこれらの情報を利用して、ハードニングされたベースイメージの脆弱性評価（VEXステートメント）を適用できます。
+
+<a id="trusted-ca-bundle"></a>
 
 #### 信頼されたCAバンドル <Badge text="6.3.3" />
 
@@ -227,7 +231,7 @@ Docker ComposeはDocker Desktopに含まれています。まだインストー�
 
 ## 次のステップ
 
-MQTTクライアントを使ってEMQXに接続し、メッセージのパブリッシュ／サブスクライブを行ってください。詳細は[パブリッシュとサブスクライブ](../messaging/publish-and-subscribe.md)を参照してください。
+MQTTクライアントを使ってEMQXに接続し、メッセージのパブリッシュ／サブスクライブを行ってください。詳細は[パブリッシュとサブスクライブ](../../develop/clients/test-clients.md)を参照してください。
 
 - EMQXのパラメータ設定やその他機能については[設定](../../guides/configuration/configuration.md)をご覧ください。
 

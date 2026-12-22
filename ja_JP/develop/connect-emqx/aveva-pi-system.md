@@ -1,28 +1,36 @@
-# Connect PI Connector for MQTT to EMQX
+# PI Connector for MQTT を EMQX に接続する
 
-Use EMQX as the broker for an existing AVEVA PI Connector for MQTT deployment. The PI Connector subscribes as an MQTT client and ingests supported Sparkplug messages into PI System.
+既存の AVEVA PI Connector for MQTT 環境のブローカーとして EMQX を使用します。PI Connector は MQTT クライアントとしてサブスクライブし、サポートされる Sparkplug メッセージを PI System に取り込みます。
 
-For devices that publish plain JSON, use [an HTTP Server Sink to send OMF data to PI Web API](../data-integration/aveva-pi-system.md). For AVEVA Adapter for MQTT deployments, use the payload format and data selection settings documented for the installed adapter.
+プレーン JSON をパブリッシュするデバイスの場合は、[HTTP Server Sink を使用して OMF データを PI Web API に送信する](../data-integration/aveva-pi-system.md)を参照してください。AVEVA Adapter for MQTT 環境の場合は、インストール済みのアダプターのドキュメントに記載されているペイロード形式とデータ選択設定を使用します。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- Prepare a running PI Connector for MQTT with its PI System destination configured. Consult the documentation for your installed version for supported Sparkplug messages and data source settings.
-- Prepare a Sparkplug publisher with a known metric and verify that the PI Connector host can reach the EMQX MQTT listener.
+## 前提条件
 
-## Configure EMQX
+- PI System のデータ送信先が設定された稼働中の PI Connector for MQTT を準備します。サポートされる Sparkplug メッセージとデータソース設定については、インストール済みのバージョンのドキュメントを参照してください。
+- 既知のメトリクスを持つ Sparkplug パブリッシャーを準備し、PI Connector のホストから EMQX の MQTT リスナーにアクセスできることを確認します。
 
-1. In the Dashboard, go to **Management** -> **Listeners**. Verify the listener address and port. For production, use an [MQTT over TLS listener](../tls/enable.md) and configure the PI Connector to trust the broker certificate.
-2. In **Access Control** -> **Authentication**, create a dedicated user such as `pi-connector` in your password authentication backend.
-3. In **Access Control** -> **Authorization**, allow this identity to subscribe to the required Sparkplug topic filters. For a test group named `FactoryA`, use `spBv1.0/FactoryA/#`. Restrict other access to the operations required by your deployment.
+<a id="configure-emqx"></a>
 
-## Configure the PI Connector
+## EMQX を設定する
 
-In PI Data Collection Manager, configure the PI Connector's MQTT data source with the EMQX host, listener port, and dedicated user credentials. Follow the [AVEVA data source configuration guide](https://docs.aveva.com/bundle/pi-connector-administration/page/1011362.html) and the instructions for your installed connector version to select the Sparkplug data to collect. Use `spBv1.0/FactoryA/#` in the EMQX authorization rule to grant subscription access for the test group. If your connector version exposes a Client ID setting, use a unique value such as `pi-connector-01`. For TLS, configure trust for the CA that signed the EMQX server certificate.
+1. ダッシュボードで **Management** -> **Listeners** に移動します。リスナーのアドレスとポートを確認します。本番環境では [MQTT over TLS リスナー](../tls/enable.md)を使用し、ブローカーの証明書を信頼するよう PI Connector を設定してください。
+2. **Access Control** -> **Authentication** で、パスワード認証バックエンドに `pi-connector` などの専用ユーザーを作成します。
+3. **Access Control** -> **Authorization** で、この ID に必要な Sparkplug トピックフィルターをサブスクライブする権限を付与します。テストグループ名が `FactoryA` の場合は `spBv1.0/FactoryA/#` を使用します。その他のアクセスは環境で必要な操作に制限してください。
 
-## Verify Data Collection
+<a id="configure-the-pi-connector"></a>
 
-1. Start the PI Connector. In the EMQX Dashboard, go to **Monitoring** -> **Clients** and confirm that the PI Connector is connected with the expected identity.
-2. Start or restart the test Sparkplug publisher so it sends the applicable birth messages, then publish a changed reading on the configured data topic.
-3. In PI System Explorer, PI Vision, or PI DataLink, locate the PI point using the configured point prefix, connector name, data source name, Sparkplug namespace, group ID, node ID, device ID for device metrics, and metric name. Confirm the expected value and timestamp. If data is missing, check the client's subscription, the publisher's group and identity, and the PI Connector's data source and destination configuration. See [AVEVA's PI point naming rules](https://docs.aveva.com/bundle/pi-connector-for-mqtt-sparkplug/page/1010371.html).
+## PI Connector を設定する
 
-See [Sparkplug B](../data-integration/sparkplug.md) for how EMQX handles Sparkplug messages. See [AVEVA's PI Connector for MQTT format guidance](https://pisystem.feedback.aveva.com/ideas/PICNCTRS-I-158) for the distinction between PI Connector and Adapter input support.
+PI Data Collection Manager で、EMQX のホスト、リスナーポート、専用ユーザーの認証情報を使用して PI Connector の MQTT データソースを設定します。[AVEVA のデータソース設定ガイド](https://docs.aveva.com/bundle/pi-connector-administration/page/1011362.html)とインストール済みのコネクターバージョンの手順に従い、収集する Sparkplug データを選択してください。EMQX の認可ルールに `spBv1.0/FactoryA/#` を使用してテストグループのサブスクリプションアクセスを許可します。コネクターのバージョンで Client ID を設定できる場合は、`pi-connector-01` などの一意の値を使用します。TLS では、EMQX サーバー証明書に署名した CA を信頼するよう設定します。
+
+<a id="verify-data-collection"></a>
+
+## データ収集を検証する
+
+1. PI Connector を起動します。EMQX ダッシュボードで **Monitoring** -> **Clients** に移動し、PI Connector が想定した ID で接続されていることを確認します。
+2. テスト用 Sparkplug パブリッシャーを起動または再起動し、該当する Birth メッセージを送信してから、値が変化した測定データを設定済みの Data トピックにパブリッシュします。
+3. PI System Explorer、PI Vision、または PI DataLink で、設定済みのポイントプレフィックス、コネクター名、データソース名、Sparkplug ネームスペース、グループ ID、ノード ID、デバイスメトリクスの場合はデバイス ID、およびメトリクス名を使用して PI ポイントを特定します。想定した値とタイムスタンプを確認してください。データが存在しない場合は、クライアントのサブスクリプション、パブリッシャーのグループと ID、PI Connector のデータソースと送信先の設定を確認します。[AVEVA の PI ポイント命名規則](https://docs.aveva.com/bundle/pi-connector-for-mqtt-sparkplug/page/1010371.html)を参照してください。
+
+EMQX が Sparkplug メッセージを処理する方法は [Sparkplug B](../data-integration/sparkplug.md) を参照してください。PI Connector と Adapter がサポートする入力形式の違いについては、[AVEVA の PI Connector for MQTT の形式ガイダンス](https://pisystem.feedback.aveva.com/ideas/PICNCTRS-I-158)を参照してください。

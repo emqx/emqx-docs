@@ -1,41 +1,45 @@
 ---
-description: "Store MQTT messages in PostgreSQL with an EMQX rule and Sink, then query the destination rows to verify delivery."
+description: "EMQX のルールと Sink で MQTT メッセージを PostgreSQL に保存し、対象テーブルの行をクエリして配信を検証します。"
 ---
 
-# Store MQTT Messages in PostgreSQL
+# MQTT メッセージを PostgreSQL に保存する
 
-Create a rule that writes JSON telemetry to a PostgreSQL table. Publish a message, then query the table to confirm its arrival.
+JSON 形式のテレメトリデータを PostgreSQL テーブルに書き込むルールを作成します。メッセージをパブリッシュしてテーブルをクエリし、到達を確認します。
 
-**Tested environment:** EMQX Enterprise 6.3.1, PostgreSQL 17.9, and MQTTX CLI 1.13.0 on a macOS ARM64 host with Docker Engine 29.8.2. The Connector, Sink, and rule were created in Dashboard. Both test messages were queried from PostgreSQL with the expected fields and timestamps.
+**テスト環境:** Docker Engine 29.8.2 を使用する macOS ARM64 ホスト上の EMQX Enterprise 6.3.1、PostgreSQL 17.9、MQTTX CLI 1.13.0。コネクター、Sink、ルールはダッシュボードで作成しました。PostgreSQL から 2 件のテストメッセージをクエリし、想定したフィールドとタイムスタンプを確認しました。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and access to EMQX Dashboard. This tutorial uses a disposable local network and sample credentials. For an existing deployment, use a database address reachable **from EMQX**, a database account with the required table privileges, and TLS as appropriate.
+## 前提条件
 
-If `docs-di-lab` and `docs-di-emqx` are already running from another integration tutorial, reuse them and continue to **Prepare PostgreSQL** below.
+Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセスが必要です。このチュートリアルでは一時的なローカルネットワークとサンプルの認証情報を使用します。既存の環境では、**EMQX から**アクセス可能なデータベースのアドレス、必要なテーブル権限を持つデータベースアカウントを使用し、必要に応じて TLS を設定してください。
 
-For a new lab, complete only [Before you begin in the HTTP tutorial](data-bridge-webhook.md#before-you-begin), then return here. That section starts the shared EMQX broker and handles an existing Quick Start container without removing its data. You do not need to start the HTTP receiver or create an HTTP integration.
+別の統合チュートリアルで `docs-di-lab` と `docs-di-emqx` がすでに起動している場合は、それらを再利用し、以下の **PostgreSQL を準備する** に進んでください。
 
-Use [Dashboard](http://127.0.0.1:18083) for this integration lab. This separate node accepts MQTT clients without credentials; it does not inherit authentication or authorization settings from Quick Start. Keep it local and review the [security guide](../../guides/security-guide.md) before exposing a deployment to other computers.
+新しいテスト環境では、[HTTP チュートリアルの前提条件](data-bridge-webhook.md#before-you-begin)のみを完了して、このページに戻ります。そのセクションでは共有 EMQX ブローカーを起動し、既存のクイックスタートのコンテナをデータを削除せずに処理します。HTTP レシーバーの起動や HTTP 統合の作成は不要です。
+
+この統合テスト環境では[ダッシュボード](http://127.0.0.1:18083)を使用します。独立したノードは認証情報なしの MQTT クライアントを受け入れ、クイックスタートの認証・認可設定を継承しません。ローカル環境で使用し、別のマシンからアクセス可能にする前に[セキュリティガイド](../../guides/security-guide.md)を確認してください。
 
 <a id="1-prepare-postgresql"></a>
 
-## Prepare PostgreSQL
+<a id="prepare-postgresql"></a>
 
-Run on your computer. PostgreSQL is reachable by other containers on `docs-di-lab`; this command does not publish its port to the host.
+## PostgreSQL を準備する
+
+コンピューターで次を実行します。PostgreSQL には `docs-di-lab` 上の他のコンテナからアクセスできます。このコマンドではホストへのポート公開は行いません。
 
 ```bash
 docker run -d --name docs-di-postgres --network docs-di-lab --network-alias postgres -e POSTGRES_USER=emqx -e POSTGRES_PASSWORD=emqx-local-demo -e POSTGRES_DB=emqx_data postgres:17.9
 docker exec docs-di-postgres pg_isready -U emqx -d emqx_data
 ```
 
-Wait for **accepting connections**, then open the database shell:
+**accepting connections** が表示されるまで待ち、データベースシェルを開きます。
 
 ```bash
 docker exec -it docs-di-postgres psql -U emqx -d emqx_data
 ```
 
-In `psql`, create the table:
+`psql` でテーブルを作成します。
 
 ```sql
 CREATE TABLE mqtt_messages (
@@ -48,32 +52,36 @@ CREATE TABLE mqtt_messages (
 );
 ```
 
-Enter `\q` to leave `psql`. The application-level `event_id` makes the test message easy to find; this example does not implement deduplication.
+`\q` を入力して `psql` を終了します。アプリケーションレベルの `event_id` を使用するとテストメッセージを簡単に見つけられます。この例では重複排除は実装していません。
 
 <a id="2-connect-emqx-to-postgresql"></a>
 
-## Connect EMQX to PostgreSQL
+<a id="connect-emqx-to-postgresql"></a>
 
-1. In Dashboard, open **Integration -> Connectors**. On an empty list, select the **PostgreSQL** card. If Connectors already exist, select **Create -> PostgreSQL -> Next**. Enter:
+## EMQX を PostgreSQL に接続する
 
-   | Setting | Value |
+1. ダッシュボードで **Integration -> Connectors** を開きます。一覧が空の場合は **PostgreSQL** カードを選択します。既存のコネクターがある場合は **Create -> PostgreSQL -> Next** を選択します。次の値を入力します。
+
+   | 設定 | 値 |
    | --- | --- |
    | Connector Name | `docs_postgres` |
    | Server Host | `postgres:5432` |
    | Database Name | `emqx_data` |
    | Username | `emqx` |
    | Password | `emqx-local-demo` |
-   | Enable TLS | Off for this isolated local lab |
+   | Enable TLS | この隔離されたローカルテスト環境では無効 |
 
-2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_postgres` is connected before continuing.
+2. **Test Connectivity** を選択して成功を確認し、**Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択します。続行する前に `docs_postgres` が接続されていることを確認してください。
 
-`127.0.0.1` inside the EMQX container refers to that container, not PostgreSQL; use the network alias `postgres` in this lab.
+EMQX コンテナ内の `127.0.0.1` は、そのコンテナ自身を指します。このテスト環境ではネットワークエイリアス `postgres` を使用してください。
 
 <a id="3-route-messages-to-the-table"></a>
 
-## Route Messages to the Table
+<a id="route-messages-to-the-table"></a>
 
-Open **Integration -> Rules -> Create**. Set **ID** to `docs_postgres_rule` and replace the SQL with:
+## メッセージをテーブルにルーティングする
+
+**Integration -> Rules -> Create** を開きます。**ID** に `docs_postgres_rule` を設定し、SQL を以下に置き換えます。
 
 ```sql
 SELECT
@@ -85,56 +93,62 @@ SELECT
 FROM "docs/postgresql"
 ```
 
-Select **Add Action**. Set **Type of Action** to **PostgreSQL** and leave **Action** at **Create Action**. Set **Name** to `docs_postgres_sink` and select `docs_postgres` in **Connectors**. Set **SQL Template** to:
+**Add Action** を選択します。**Type of Action** に **PostgreSQL** を設定し、**Action** は **Create Action** のままにします。**Name** に `docs_postgres_sink` を設定し、**Connectors** で `docs_postgres` を選択します。**SQL Template** を以下のように設定します。
 
 ```sql
 INSERT INTO mqtt_messages(event_id, client_id, topic, temperature, received_at)
 VALUES (${event_id}, ${clientid}, ${topic}, ${temperature}, TO_TIMESTAMP((${timestamp}::double precision)/1000))
 ```
 
-These placeholders are bound as prepared-statement parameters. Do not put quotes around them or add a trailing semicolon. Every placeholder must be selected by the rule.
+これらのプレースホルダーはプリペアドステートメントのパラメーターとしてバインドされます。引用符で囲んだり、末尾にセミコロンを追加したりしないでください。すべてのプレースホルダーをルールで選択する必要があります。
 
-Select **Create** in the Action form. Confirm `docs_postgres_sink` appears in **Action Outputs**, then select **Save** on the main rule page.
+アクションフォームで **Create** を選択します。**Action Outputs** に `docs_postgres_sink` が表示されることを確認し、メインのルールページで **Save** を選択します。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+<a id="publish-and-verify"></a>
 
-1. Run on your computer:
+## パブリッシュして検証する
+
+1. コンピューターで次を実行します。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/postgresql -m '{"event_id":"pg-001","temperature":21.5}'
    ```
 
-2. Query the target table:
+2. 対象テーブルをクエリします。
 
    ```bash
    docker exec docs-di-postgres psql -U emqx -d emqx_data -c "SELECT event_id, client_id, topic, temperature FROM mqtt_messages WHERE event_id = 'pg-001';"
    ```
 
-   The result must contain `pg-001`, `docs-integration-pub`, `docs/postgresql`, and `21.5`. Writes in this lab are asynchronous. If the row is not visible immediately, wait a few seconds and repeat the query. Allow for any batching delay you configure.
+   結果に `pg-001`、`docs-integration-pub`、`docs/postgresql`、`21.5` が含まれることを確認します。このテスト環境では書き込みは非同期で行われます。行がすぐに表示されない場合は、数秒待ってからクエリを繰り返してください。バッチ処理を設定している場合は、その遅延も考慮してください。
 
-3. Publish a second event and query both IDs to distinguish a new receipt from the first row:
+3. 2 件目のイベントをパブリッシュし、両方の ID をクエリして、新しい受信結果を最初の行と区別します。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/postgresql -m '{"event_id":"pg-002","temperature":21.5}'
    docker exec docs-di-postgres psql -U emqx -d emqx_data -c "SELECT event_id, client_id, topic, temperature FROM mqtt_messages WHERE event_id IN ('pg-001', 'pg-002') ORDER BY id;"
    ```
 
-   Both event IDs must appear with the expected client ID, topic, and temperature. Connector status and rule metrics help diagnose delivery; the database rows confirm this task's result.
+   両方のイベント ID が、想定したクライアント ID、トピック、温度とともに表示されることを確認します。コネクターのステータスとルールのメトリクスは配信の診断に役立ちます。データベースの行によってこのタスクの結果を確認します。
 
-## If the Row Is Missing
+<a id="if-the-row-is-missing"></a>
 
-| Symptom | Check |
+## 行が見つからない場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector is disconnected | Database readiness, `postgres:5432`, shared Docker network, database name, credentials, and TLS settings. |
-| Rule matched count does not increase | Exact topic `docs/postgresql`, rule enabled state, and the EMQX instance receiving the publication. |
-| Rule matches but Sink fails | Table/column names, account privileges, selected aliases, prepared-statement support, and Sink error details. |
-| Duplicate rows | Inspect retries and application retransmission. Use a stable business event ID and a deliberate uniqueness/upsert strategy if deduplication is required. |
+| コネクターが切断されている | データベースの起動状態、`postgres:5432`、共有 Docker ネットワーク、データベース名、認証情報、TLS 設定。 |
+| ルールのマッチ件数が増加しない | 正確なトピック `docs/postgresql`、ルールの有効状態、パブリッシュを受信する EMQX インスタンス。 |
+| ルールがマッチするが Sink が失敗する | テーブル名と列名、アカウント権限、選択したエイリアス、プリペアドステートメントのサポート、および Sink のエラー詳細。 |
+| 行が重複する | 再試行とアプリケーションによる再送を確認します。重複排除が必要な場合は、固定のビジネスイベント ID と適切な一意性制約または upsert の方針を使用してください。 |
 
-## Record Connection Events
+<a id="record-connection-events"></a>
 
-Use a separate rule and Sink to keep event fields distinct from message fields. In `emqx_data`, create:
+## 接続イベントを記録する
+
+イベントフィールドとメッセージフィールドを分離するため、別のルールと Sink を使用します。`emqx_data` で次を作成します。
 
 ```sql
 CREATE TABLE emqx_client_events (
@@ -145,46 +159,52 @@ CREATE TABLE emqx_client_events (
 );
 ```
 
-Rule SQL:
+ルール SQL は以下のとおりです。
 
 ```sql
 SELECT clientid, event, timestamp
 FROM "$events/client/connected", "$events/client/disconnected"
 ```
 
-Sink SQL template, reusing the same Connector:
+同じコネクターを再利用して、次の Sink SQL テンプレートを使用します。
 
 ```sql
 INSERT INTO emqx_client_events(client_id, event, occurred_at)
 VALUES (${clientid}, ${event}, TO_TIMESTAMP((${timestamp}::double precision)/1000))
 ```
 
-Connect and disconnect a client with an identifiable client ID, then query that ID in `emqx_client_events`. Older event-topic aliases remain supported; use the current names above for new rules. See the [event field reference](rule-sql-events-and-fields.md).
+識別可能なクライアント ID を持つクライアントを接続および切断し、`emqx_client_events` でその ID をクエリします。以前のイベントトピックのエイリアスも引き続きサポートされていますが、新しいルールでは上記の現在の名前を使用してください。[イベントフィールドのリファレンス](rule-sql-events-and-fields.md)を参照してください。
 
-## Production Settings
+<a id="production-settings"></a>
 
-- Use a database account with only the permissions your SQL requires. Configure [TLS for external resources](../../guides/network/overview.md#tls-for-external-resource-access).
-- **Disable Prepared Statements** is available from EMQX 5.7.1. Enable it only when your database service or pooler requires that mode; confirm support for your service and pooler version. Do not assume every PgBouncer transaction-pooling deployment has the same capabilities.
-- The PostgreSQL integration also covers MatrixDB in the source documentation; verify its SQL and service compatibility for your deployment.
-- Configure [buffering, expiry, retries, and fallback actions](delivery.md) for the required failure behavior. MQTT acknowledgement does not prove a committed database row.
+## 本番環境の設定
 
-## Clean Up
+- SQL の実行に必要な権限のみを持つデータベースアカウントを使用します。[外部リソース用の TLS](../../guides/network/overview.md#tls-for-external-resource-access)を設定してください。
+- **Disable Prepared Statements** は EMQX 5.7.1 以降で利用できます。データベースサービスまたはコネクションプーラーでこのモードが必要な場合にのみ有効にし、サービスやプーラーのバージョンでの対応状況を確認してください。PgBouncer のトランザクションプーリングを使用するすべての環境が同じ機能に対応しているとは限りません。
+- 元のドキュメントでは PostgreSQL 統合で MatrixDB も対象としています。環境に合わせて SQL とサービスの互換性を確認してください。
+- 必要な障害時の動作に合わせて、[バッファリング、有効期限、再試行、フォールバックアクション](delivery.md)を設定します。MQTT の確認応答だけではデータベースの行がコミットされたことを確認できません。
 
-Delete this tutorial's rules, then their Sinks, then Connector `docs_postgres` in Dashboard. Removing a Connector used elsewhere affects those integrations, so check its linked resources first.
+<a id="clean-up"></a>
 
-The following command removes this lab database and its data. Run it only for the container created above:
+## クリーンアップ
+
+ダッシュボードでこのチュートリアルのルール、Sink、コネクター `docs_postgres` の順に削除します。他で使用されているコネクターを削除すると関連する統合に影響するため、最初に関連リソースを確認してください。
+
+次のコマンドはテスト用データベースとそのデータを削除します。上記で作成したコンテナに対してのみ実行してください。
 
 ```bash
 docker stop docs-di-postgres
 docker rm -v docs-di-postgres
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with [Kafka](data-bridge-kafka.md) or another integration. When all integration tutorials are finished, follow the [shared-lab cleanup at the end of the HTTP tutorial](data-bridge-webhook.md#clean-up) to remove the lab broker and network and restart a preserved Quick Start container. Skip the HTTP-specific cleanup commands if you did not create that integration.
+[Kafka](data-bridge-kafka.md) や別の統合を続ける場合は、`docs-di-emqx` と `docs-di-lab` を維持します。すべての統合チュートリアルが完了したら、[HTTP チュートリアル末尾の共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従い、テストブローカーとネットワークを削除して、保持していたクイックスタートコンテナを再起動します。HTTP 統合を作成していない場合は、HTTP 固有のクリーンアップコマンドをスキップします。
 
-## Next Steps
+<a id="next-steps"></a>
 
-- [Send messages to Kafka](data-bridge-kafka.md), then [receive Kafka messages in MQTT](data-bridge-kafka-receive.md), reusing the integration lab.
-- [Send messages to HTTP](data-bridge-webhook.md) if you started here and want to try an endpoint next.
-- [Transform or filter rule output](rule-get-started.md).
-- [Inspect delivery failures and metrics](delivery.md#metrics-and-health).
-- [Choose another integration](data-bridges.md).
+## 次のステップ
+
+- 統合テスト環境を再利用して、[Kafka にメッセージを送信する](data-bridge-kafka.md)、続いて[Kafka メッセージを MQTT で受信する](data-bridge-kafka-receive.md)。
+- このページから始めて次にエンドポイントを試したい場合は、[HTTP にメッセージを送信する](data-bridge-webhook.md)。
+- [ルール出力を変換またはフィルタリングする](rule-get-started.md)。
+- [配信の失敗とメトリクスを確認する](delivery.md#metrics-and-health)。
+- [別の統合先を選択する](data-bridges.md)。

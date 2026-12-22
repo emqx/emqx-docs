@@ -13,7 +13,7 @@ MQTT 5.0では、Will Delay Intervalが満了する前にクライアントが�
 :::tip 前提条件
 
 - MQTTの[Will Message](./mqtt-concepts.md#will-message)に関する知識
-- [MQTTX](./publish-and-subscribe.md)を使った基本的なパブリッシュおよびサブスクライブ操作
+- [MQTTX](../../develop/clients/test-clients.md)を使った基本的なパブリッシュおよびサブスクライブ操作
 
 :::
 
@@ -27,7 +27,7 @@ MQTT 5.0では、Will Delay Intervalが満了する前にクライアントが�
 
    ::: tip
 
-   MQTT接続の詳細な作成手順は[MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop)で紹介しています。
+   MQTT接続の詳細な作成手順は[MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop)で紹介しています。
 
    :::
 

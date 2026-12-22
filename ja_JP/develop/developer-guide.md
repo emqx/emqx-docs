@@ -6,27 +6,25 @@ prev:
 
 # Developer Guides
 
-Developer Guidesは、クライアントをEMQXに接続し、MQTTデータを処理し、外部システムと統合し、高度なEMQX機能を利用するための開発者向けガイドです。本章の主な内容は以下の通りです。
+Developer Guides は、クライアントを EMQX に接続し、MQTT メッセージを処理し、外部システムと連携して高度な機能を利用するためのガイドです。
 
-- [Client SDK](./connect-emqx/introduction.md) は、C、Java、Go、Python、JavaScriptのMQTTクライアントでEMQXに接続するためのSDK例を提供します。
+- [クライアント接続](./clients/overview.md)では、接続方式の選択、MQTT 接続とメッセージ配信のテスト、TLS と相互 TLS の設定を説明します。
 
-- [Use curl with EMQX](./connect-emqx/curl.md) は、コマンドラインからMQTTトピックのパブリッシュおよびサブスクライブを行う方法を示します。
+- [Client SDK](./connect-emqx/introduction.md)では、C、Java、Go、Python、JavaScript の MQTT クライアントの接続例を紹介します。
 
-- [Use Node-RED with EMQX](./connect-emqx/node-red.md) は、Node-REDをEMQXに接続し、MQTTメッセージのフローを構築する方法を説明します。
+- **クライアントツールとアプリケーション**では、[curl](./connect-emqx/curl.md)、[Node-RED](./connect-emqx/node-red.md)、[Apache Airflow](./connect-emqx/apache-airflow.md)、[Apache NiFi](./connect-emqx/apache-nifi.md)、[PI Connector for MQTT](./connect-emqx/aveva-pi-system.md) を使用した EMQX への接続と MQTT データの活用方法を説明します。
 
-- [Tutorials](./tutorial/tutorial.md) は、MQTTプログラミングや一般的なEMQX開発シナリオの実践的なガイドを提供します。
+- **MQTT メッセージングの基礎**では、[MQTT の基本概念](./mqtt/basics.md)と[ワイルドカードによる複数トピックのサブスクライブ](./mqtt/wildcard-subscriptions.md)を説明します。
 
-- [Rule Engine](./data-integration/rules.md) は、IoTデータをリアルタイムに抽出、フィルタリング、強化、変換するための組み込みデータ処理エンジンを紹介し、データ統合と連携して動作します。
+- **ルールと変換**では、[ルールの仕組み](data-integration/rules.md)、[メッセージのフィルタリングと再パブリッシュ](data-integration/rule-get-started.md)、Flow Designer（EMQX Enterprise の機能）を使用した[データフローの作成](flow-designer/introduction.md)、[データの検証と変換](data-integration/smart-data-hub.md)を説明します。また、[ルールの管理](data-integration/manage-rules.md)、[配信と障害処理](data-integration/delivery.md)、[ルール SQL](data-integration/rule-sql-syntax.md)についても説明します。
 
-- [Smart Data Hub](./data-integration/smart-data-hub.md) は、スキーマ管理、データ検証、MQTTメッセージのリアルタイム変換を一元的に行うソリューションを提供します。
+- [コネクター](data-integration/data-bridges.md#choose-an-integration)では、Sink と Source を使用して、データベース、メッセージキュー、クラウドサービスなどの外部システムに EMQX を接続できます。
 
-- [Data Integration](./data-integration/data-bridges.md) は、SinkおよびSourceコンポーネントを使って、EMQXをデータベース、メッセージキュー、クラウドサービスなどの外部データシステムと接続する方法を解説します。
+- [実用的なチュートリアル](./tutorial/tutorial.md)では、MQTT プログラミングと一般的な EMQX 開発シナリオを紹介します。
 
-- [Flow Designer](./flow-designer/introduction.md)（EMQX Enterprise機能）は、ルール、アクション、統合をグラフィカルインターフェースで接続し、ノーコードでデータ処理パイプラインを構築するビジュアルツールです。
+- [高度な機能](./advanced-features.md)では、サブスクリプションフィルター、メッセージキュー、MQTT Streams、MQTT over WebSocket、MQTT over QUIC、クラスターリンク、MQTT によるファイル転送、マルチプロトコルゲートウェイ、クライアント属性を紹介します。
 
-- [Advanced Features](./advanced-features.md) は、メッセージキュー、MQTT over WebSocket、MQTT over QUIC、クラスターリンク、MQTTによるファイル転送、マルチプロトコルゲートウェイ、クライアント属性などの高度な機能を紹介します。
-
-- [EMQX AI](./emqx-ai/overview.md) は、MQTT上のMCP、MCPブリッジ、SDK、リアルタイム音声・映像AIサービスなどのAI関連機能を紹介します。
+- [EMQX AI](./emqx-ai/overview.md)では、A2A over MQTT、MCP over MQTT、MCP Bridge、SDK、リアルタイム音声・映像 AI サービスを紹介します。
 
 - [Architecture](./architecture-introduction.md) は、EMQXのクラスタリング、耐久性ストレージ、インフライトウィンドウとメッセージキュー、メッセージ再送機能について解説します。
 

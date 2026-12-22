@@ -154,6 +154,8 @@ EMQXはテスト用に`etc/certs`ディレクトリにサンプル証明書を�
 
 パスベース証明書は引き続き完全にサポートされ、すべてのEMQXバージョンと互換性があります。
 
+<a id="managed-certificates"></a>
+
 ### 管理証明書
 
 EMQX 6.1以降、管理証明書という集中管理機構が導入され、TLS証明書ファイルを複数コンポーネント間で再利用可能なリソースとして管理できます。
@@ -567,4 +569,4 @@ node.trusted_certs = "file:///absolute/path/to/ca-bundle.pem"
 
 SSL/TLS証明書を取得したら、クライアントのSSL/TLS接続を有効化できます。
 
-- [SSL/TLS接続の有効化](./emqx-mqtt-tls.md)
+- [SSL/TLS接続の有効化](../../develop/tls/enable.md)

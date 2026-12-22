@@ -1,19 +1,23 @@
-# Send MQTT Data to AVEVA PI System
+# MQTTデータをAVEVA PI Systemに送信する
 
-Use an HTTP Server Sink to send MQTT telemetry to PI Web API as Open Message Format (OMF) data. A rule extracts the measurement and formats its timestamp. PI Web API writes the value to PI Data Archive.
+HTTP Server Sinkを使用してMQTTテレメトリをOpen Message Format（OMF）データとしてPI Web APIに送信します。ルールで測定値を抽出し、タイムスタンプの形式を整えます。PI Web APIは値をPI Data Archiveに書き込みます。
 
-If you already use a PI Connector for MQTT to collect Sparkplug data, see [Connect PI Connector for MQTT to EMQX](../connect-emqx/aveva-pi-system.md).
+既にPI Connector for MQTTを使用してSparkplugデータを収集している場合は、[PI Connector for MQTTをEMQXに接続する](../connect-emqx/aveva-pi-system.md)を参照してください。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- Prepare a PI Web API instance with OMF Services enabled and configured for the target AF database and PI Data Archive. This example uses OMF 1.2 and Basic authentication over HTTPS. Confirm both are enabled for your deployment.
-- Use a PI Web API account with permission to register OMF types and containers and write values. In production, grant the account used by the Sink only the permissions it needs for ongoing writes.
-- Confirm all EMQX nodes can reach PI Web API and trust its TLS certificate.
-- Prepare an MQTT client such as MQTTX CLI and permission to publish to `sensors/pi`.
+## 前提条件
 
-## Register the OMF Type and Container
+- OMF Servicesが有効になっており、対象のAFデータベースとPI Data Archiveが設定されているPI Web APIインスタンスを準備します。この例ではOMF 1.2とHTTPS経由のBasic認証を使用します。実際の環境で両方が有効であることを確認してください。
+- OMFのタイプとコンテナを登録し、値を書き込む権限を持つPI Web APIアカウントを使用します。本番環境では、Sinkが使用するアカウントに継続的な書き込みに必要な権限のみを付与してください。
+- すべてのEMQXノードからPI Web APIにアクセス可能であり、そのTLS証明書を信頼していることを確認してください。
+- MQTTX CLIなどのMQTTクライアントと、`sensors/pi` にパブリッシュする権限を準備します。
 
-Send a Type message to define a numeric measurement with a timestamp, then send a Container message to register the destination for that measurement. Register them once before sending Data messages. Replace the example host and username. Curl prompts for the account password. If PI Web API uses a private CA, add `--cacert /path/to/ca.pem` to the curl command.
+<a id="register-the-omf-type-and-container"></a>
+
+## OMFタイプとコンテナの登録
+
+Typeメッセージを送信してタイムスタンプ付きの数値測定値を定義し、Containerメッセージを送信してその測定値の書き込み先を登録します。Dataメッセージの送信前に一度登録してください。例のホスト名とユーザー名を実際の値に置き換えます。Curlからアカウントのパスワードの入力を求められます。PI Web APIがプライベートCAを使用する場合は、curlコマンドに `--cacert /path/to/ca.pem` を追加します。
 
 ```bash
 PI_OMF_URL='https://pi-web-api.example.com/piwebapi/omf'
@@ -34,18 +38,22 @@ send_omf type '[{"id":"emqx-sensor-type","classification":"dynamic","type":"obje
 send_omf container '[{"id":"sensor-001-temperature","typeid":"emqx-sensor-type"}]'
 ```
 
-Before continuing, check the HTTP status and response body for each request. If PI Web API reports an OMF processing error, resolve it before sending Data messages. In PI System Explorer, confirm that the type and the destination for `sensor-001-temperature` were created. See [AVEVA's OMF Type example](https://docs.aveva.com/bundle/omf-with-pi-web-api/page/1017370.html) and [OMF event responses](https://docs.aveva.com/bundle/omf-with-pi-web-api/page/1016901.html).
+続行する前に、各リクエストのHTTPステータスとレスポンスボディを確認してください。PI Web APIがOMF処理エラーを報告した場合は、Dataメッセージを送信する前に解消します。PI System Explorerで、タイプと `sensor-001-temperature` の書き込み先が作成されていることを確認してください。[AVEVAのOMF Typeの例](https://docs.aveva.com/bundle/omf-with-pi-web-api/page/1017370.html)および[OMFイベントの応答](https://docs.aveva.com/bundle/omf-with-pi-web-api/page/1016901.html)を参照してください。
 
-## Create the HTTP Connector
+<a id="create-the-http-connector"></a>
 
-1. In the EMQX Dashboard, go to **Integration** -> **Connectors**, click **Create**, and select **HTTP Server**.
-2. Name the connector `aveva_pi_connector`. Set **URL** to the PI Web API base address, such as `https://pi-web-api.example.com`.
-3. Enable TLS and configure the trusted CA if needed. Under **Headers**, add `Authorization` with the value `Basic <base64-encoded-credentials>`, where the encoded value is the PI Web API account's `username:password`.
-4. Test the connection, then create the connector.
+## HTTPコネクターの作成
 
-## Create the Rule and Sink
+1. EMQXダッシュボードで **Integration** -> **Connectors** に移動し、**Create** をクリックして **HTTP Server** を選択します。
+2. コネクター名を `aveva_pi_connector` に設定します。**URL** には `https://pi-web-api.example.com` などのPI Web APIのベースアドレスを設定します。
+3. TLSを有効にし、必要に応じて信頼済みCAを設定します。**Headers** で `Authorization` を追加し、値に `Basic <base64-encoded-credentials>` を指定します。エンコードする値はPI Web APIアカウントの `username:password` です。
+4. 接続をテストし、コネクターを作成します。
 
-1. Go to **Integration** -> **Rules** and create a rule with the following SQL. It converts EMQX's millisecond timestamp to a UTC date-time string and limits the example to the registered container.
+<a id="create-the-rule-and-sink"></a>
+
+## ルールとSinkの作成
+
+1. **Integration** -> **Rules** に移動し、以下のSQLを使用してルールを作成します。このSQLはEMQXのミリ秒単位のタイムスタンプをUTCの日付時刻文字列に変換し、この例の対象を登録済みコンテナに限定します。
 
    ```sql
    SELECT
@@ -56,10 +64,10 @@ Before continuing, check the HTTP status and response body for each request. If 
    WHERE payload.sensor_id = 'sensor-001-temperature' AND is_num(payload.value)
    ```
 
-2. Add an **HTTP Server** action and select `aveva_pi_connector`. Set **Method** to `POST` and **URL Path** to `/piwebapi/omf`.
-3. Set the request headers.
+2. **HTTP Server** アクションを追加し、`aveva_pi_connector` を選択します。**Method** を `POST`、**URL Path** を `/piwebapi/omf` に設定します。
+3. リクエストヘッダーを設定します。
 
-   | Header | Value |
+   | ヘッダー | 値 |
    | --- | --- |
    | `Content-Type` | `application/json` |
    | `X-Requested-With` | `XMLHttpRequest` |
@@ -68,25 +76,29 @@ Before continuing, check the HTTP status and response body for each request. If 
    | `messageformat` | `json` |
    | `messagetype` | `data` |
 
-4. Set **Body** to the following template, then create the Sink and save the rule.
+4. **Body** に以下のテンプレートを設定し、Sinkを作成してルールを保存します。
 
    ```json
    [{"containerid":"${container_id}","values":[{"timestamp":"${observed_at}","value":${value}}]}]
    ```
 
-## Publish and Verify
+<a id="publish-and-verify"></a>
 
-Publish a sample message. Adjust the broker address, port, TLS, and authentication options for your deployment.
+## パブリッシュと検証
+
+サンプルメッセージをパブリッシュします。環境に合わせてブローカーのアドレス、ポート、TLS、認証オプションを調整してください。
 
 ```bash
 mqttx pub -h localhost -p 1883 -t sensors/pi \
   -m '{"sensor_id":"sensor-001-temperature","value":23.5}'
 ```
 
-In PI System Explorer, PI Vision, or PI DataLink, confirm that the PI point associated with `sensor-001-temperature` has a new value of `23.5` with the expected UTC timestamp. If the value is missing, check the rule and Sink statistics, the OMF response, and the container ID registered in PI Web API.
+PI System Explorer、PI Vision、またはPI DataLinkで、`sensor-001-temperature` に関連付けられたPIポイントに期待されるUTCタイムスタンプと新しい値 `23.5` が記録されていることを確認します。値がない場合はルールとSinkの統計、OMFレスポンス、PI Web APIに登録されたコンテナIDを確認してください。
 
-## Adapt the Integration
+<a id="adapt-the-integration"></a>
 
-- To route additional sensors, register their containers and adjust the rule to select the corresponding container IDs and numeric values. For multiple readings per message, use separate rules or build a Data message containing multiple entries.
-- For measurement time from the device, use a validated ISO 8601 timestamp from the payload in place of the broker timestamp.
-- See [HTTP request templates](data-bridge-webhook.md#build-requests-from-rule-results) for request construction and [Delivery and failure handling](delivery.md) for retries, buffering, and fallback actions.
+## データ統合の応用
+
+- センサーを追加してデータをルーティングするには、対応するコンテナを登録し、コンテナIDと数値を選択するようルールを調整します。1つのメッセージに複数の測定値がある場合は、ルールを分けるか、複数のエントリを含むDataメッセージを作成します。
+- デバイスで測定した時刻を使用する場合は、ブローカーのタイムスタンプの代わりにペイロード内の検証済みISO 8601タイムスタンプを使用します。
+- リクエストの構築については[HTTPリクエストテンプレート](data-bridge-webhook.md#build-requests-from-rule-results)、再試行、バッファリング、フォールバックアクションについては[配信と障害処理](delivery.md)を参照してください。

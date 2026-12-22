@@ -60,6 +60,8 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 
 <img src="./assets/dashboard-event-metrics-ee.png" alt="ダッシュボードイベントメトリクス" style="zoom:50%;" />
 
+<a id="connections"></a>
+
 #### Connections（接続）
 
 | メトリクス             | 説明                                                         |
@@ -71,6 +73,8 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 | client.subscribe       | 成功したサブスクライブ数                                     |
 | client.unsubscribe     | 成功したサブスクリプション解除数                             |
 
+<a id="sessions"></a>
+
 #### Sessions（セッション）
 
 | メトリクス            | 説明                                                         |
@@ -80,6 +84,9 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 | session.resumed       | 再開されたセッション数                                       |
 | session.takenover     | 引き継がれたセッション数                                     |
 | session.terminated    | 終了したセッション数                                         |
+
+<a id="Metrics+-+Authentication+&amp;+Authorization"></a>
+<a id="access"></a>
 
 #### Access（アクセス）
 
@@ -136,12 +143,16 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 
 <img src="./assets/dashboard-messaging-metrics-ee.png" alt="ダッシュボードメッセージングメトリクス" style="zoom:50%;" />
 
+<a id="bytes"></a>
+
 #### バイト数
 
 | メトリクス          | 説明                           |
 | ------------------- | ------------------------------ |
 | bytes.received      | 受信したバイト数               |
 | bytes.sent          | 送信したバイト数               |
+
+<a id="packets"></a>
 
 #### パケット数
 
@@ -187,6 +198,8 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 | packets.auth.received          | 受信したAUTHパケット数                                      |
 | packets.auth.sent              | 送信したAUTHパケット数                                      |
 
+<a id="message-publish-packet"></a>
+
 #### メッセージ（PUBLISHパケット）
 
 | メトリクス                      | 説明                                                         |
@@ -217,6 +230,8 @@ EMQX 6.3.4以降、[遅延パブリッシュ](../../get-started/messaging/mqtt-d
 
 RepublishアクションでキューイングされたメッセージはダッシュボードおよびライセンスのTPSメトリクスに寄与し、TPSアラームに影響を与える可能性があります。
 
+<a id="delivery"></a>
+
 #### 配信
 
 | メトリクス                      | 説明                                                         |
@@ -228,11 +243,15 @@ Republishアクションでキューイングされたメッセージはダッ�
 | delivery.dropped.queue_full    | 配信キューが満杯のため配信中に破棄されたメッセージ数         |
 | delivery.dropped.too_large     | 長さ制限超過により配信中に破棄されたメッセージ数             |
 
+<a id="request-monitoring-status-via-rest-api"></a>
+
 ## REST APIによる監視状態の取得
 
 APIを通じてメトリクスや統計情報を取得することも可能です。UIの左側ナビゲーションメニューから **Metrics** をクリックすると、このAPIリクエストを実行できます。EMQX APIの利用方法については[REST API](../api.md)をご参照ください。
 
 <img src="./assets/metrics-api-doc.png" alt="メトリクスAPIドキュメント" style="zoom:35%;" />
+
+<a id="get-monitoring-status-via-system-topics"></a>
 
 ## システムトピック経由で監視状態を取得
 

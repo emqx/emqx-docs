@@ -1,20 +1,24 @@
 ---
-description: "Enable CRL checking on EMQX MQTT TLS listeners and verify that revoked client certificates are rejected."
+description: "EMQX の MQTT TLS リスナーで CRL チェックを有効にし、失効したクライアント証明書が拒否されることを確認します。"
 ---
 
-# Reject Revoked Client Certificates
+# 失効したクライアント証明書を拒否する
 
-Enable Certificate Revocation List (CRL) checking when an MQTT TLS listener must reject client certificates revoked by their issuer.
+MQTT TLS リスナーで発行者によって失効されたクライアント証明書を拒否する必要がある場合は、証明書失効リスト (CRL) のチェックを有効にします。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-CRL checking is available for MQTT `ssl` listeners from EMQX 5.0.3. It does not apply to WSS or QUIC listeners. First configure and verify [mutual TLS](enable.md#require-mutual-tls).
+## 前提条件
 
-Prepare a client certificate with an HTTP or HTTPS CRL Distribution Point (CDP), and a CRL from its issuer containing the **Issuing Distribution Point** extension. EMQX reads the CDP from the client certificate; the CRL is not an arbitrary local denylist. Ensure every accepting node can fetch the CRL through its HTTP/HTTPS URL; other CDP protocols are not supported.
+CRL チェックは EMQX 5.0.3 以降の MQTT `ssl` リスナーで利用できます。WSS リスナーや QUIC リスナーには適用されません。まず[双方向 TLS](enable.md#require-mutual-tls)を設定して検証します。
 
-## Enable Checking
+HTTP または HTTPS の CRL Distribution Point (CDP) を含むクライアント証明書と、**Issuing Distribution Point**（[RFC 3280、セクション 5.2.5](https://www.rfc-editor.org/rfc/rfc3280#section-5.2.5)） 拡張を含む発行者の CRL を用意します。EMQX はクライアント証明書から CDP を読み取ります。独自のローカル拒否リストを CRL として指定することはできません。接続を受け入れるすべてのノードが HTTP/HTTPS URL 経由で CRL を取得できることを確認してください。他の CDP プロトコルはサポートされません。
 
-In **Management** -> **Listeners**, edit the SSL listener, enable peer verification, require a peer certificate, and enable CRL checking. For a file-managed deployment, apply this configuration through the [configuration workflow](../../guides/configuration/configuration.md):
+<a id="enable-checking"></a>
+
+## チェックを有効にする
+
+**Management** -> **Listeners** で SSL リスナーを編集し、ピア検証とピア証明書の必須設定を有効にして CRL チェックを有効にします。設定ファイルで管理するデプロイメントでは、[設定手順](../../guides/configuration/configuration.md)に従って以下を適用します。
 
 ```hocon
 listeners.ssl.default {
@@ -30,36 +34,40 @@ listeners.ssl.default {
 }
 ```
 
-Replace the example paths with the paths to your server certificate, private key, and trusted client CA bundle. The basic local CA example in [certificate management](certificates.md) does not create a CRL distribution service or issue CDP-enabled certificates.
+サンプルのパスをサーバー証明書、秘密鍵、信頼済みクライアント CA バンドルのパスに置き換えてください。[証明書管理](certificates.md)の基本的なローカル CA の例では CRL 配布サービスの作成や CDP を含む証明書の発行は行いません。
 
-## Caching and Refresh
+<a id="caching-and-refresh"></a>
 
-EMQX fetches a CRL when it encounters a new distribution-point URL and caches it locally. The default cache refresh interval is `15m` and the HTTP fetch timeout is `15s`. A revocation added by the issuer is not necessarily visible until the relevant cache refreshes.
+## キャッシュと更新
 
-A failed refresh does not immediately invalidate a still-valid cached CRL. EMQX retries failed refreshes and evicts the cached entry after the configured `crl_cache.failure_threshold` is reached. A subsequent connection must fetch the CRL again. Without a usable cached CRL or a successfully fetched valid CRL, the TLS handshake is rejected. CRL expiry and cache refresh timing are separate conditions: a cached CRL must still be valid when used.
+EMQX は新しい配布ポイント URL に遭遇すると CRL を取得し、ローカルにキャッシュします。キャッシュの更新間隔のデフォルトは `15m`、HTTP 取得タイムアウトは `15s` です。発行者が追加した失効情報は、該当するキャッシュが更新されるまで反映されない場合があります。
 
-Inspect the certificate's distribution point and issuer before diagnosing a connection failure:
+更新に失敗しても、有効期限内のキャッシュ済み CRL が直ちに無効になるわけではありません。EMQX は更新を再試行し、設定された `crl_cache.failure_threshold` に達するとキャッシュエントリーを削除します。その後の接続では CRL を再取得する必要があります。使用可能なキャッシュ済み CRL がなく、有効な CRL を取得できない場合は TLS ハンドシェイクが拒否されます。CRL の有効期限とキャッシュの更新時期は個別の条件です。キャッシュ済み CRL も使用時点で有効である必要があります。
+
+接続障害を調査する前に、証明書の配布ポイントと発行者を確認します。
 
 ```bash
 openssl x509 -in client.crt -noout -issuer -serial -text
 ```
 
-Check CRL signatures, validity times, extensions, and endpoint reachability using your CA tooling. Do not confuse the certificate's CDP with the CRL's Issuing Distribution Point extension.
+CA ツールを使用して CRL の署名、有効期間、拡張、エンドポイントへのアクセス可否を確認してください。証明書の CDP と CRL の Issuing Distribution Point 拡張は異なるものです。
 
-## Verify Enforcement
+<a id="verify-enforcement"></a>
 
-Use fresh connections for each case, on every node that accepts clients:
+## 動作を確認する
 
-| Test | Required Result |
+クライアントを受け入れるすべてのノードで、各ケースについて新しい接続を使用します。
+
+| テスト | 必要な結果 |
 | --- | --- |
-| Valid client certificate, current CRL | TLS and the authorized MQTT exchange succeed. |
-| Revoked client certificate after the CRL is refreshed | TLS handshake is rejected. |
-| No client certificate | TLS handshake is rejected. |
-| No cached CRL and the HTTP/HTTPS endpoint is unreachable | TLS handshake is rejected because EMQX cannot obtain a CRL. |
-| Valid, non-revoked client certificate and a still-valid cached CRL; endpoint becomes unreachable, but the cache entry has not been evicted | TLS can still succeed using the cached CRL. Endpoint failure alone does not immediately reject connections. |
-| Refreshes keep failing until the cache entry is evicted; endpoint remains unreachable | A new connection cannot fetch the CRL, so the TLS handshake is rejected. |
-| Cached CRL has expired and no valid replacement can be fetched | TLS handshake is rejected; an expired CRL is not sufficient to validate revocation status. |
+| 有効なクライアント証明書と最新の CRL | TLS と認可された MQTT メッセージ交換が成功します。 |
+| CRL 更新後の失効したクライアント証明書 | TLS ハンドシェイクが拒否されます。 |
+| クライアント証明書なし | TLS ハンドシェイクが拒否されます。 |
+| キャッシュ済み CRL がなく、HTTP/HTTPS エンドポイントにアクセスできない | EMQX が CRL を取得できないため TLS ハンドシェイクが拒否されます。 |
+| 有効で失効していないクライアント証明書と有効期限内のキャッシュ済み CRL がある。エンドポイントにアクセスできなくなったが、キャッシュエントリーはまだ削除されていない | キャッシュ済み CRL を使用して TLS 接続が成功する場合があります。エンドポイントの障害だけでは直ちに接続が拒否されません。 |
+| キャッシュエントリーが削除されるまで更新が失敗し続け、エンドポイントにアクセスできない | 新しい接続で CRL を取得できないため、TLS ハンドシェイクが拒否されます。 |
+| キャッシュ済み CRL の有効期限が切れ、有効な CRL を新たに取得できない | TLS ハンドシェイクが拒否されます。有効期限切れの CRL では失効状態を検証できません。 |
 
-Check TLS and CRL-related broker logs for rejected handshakes. Refresh timing and endpoint availability are part of the operational acceptance test; connecting once with a valid certificate does not demonstrate revocation enforcement.
+ハンドシェイクが拒否された場合は、ブローカーの TLS および CRL 関連ログを確認してください。更新時期とエンドポイントの可用性も運用上の受け入れテストの一部です。有効な証明書で一度接続できても、失効チェックの動作を確認したことにはなりません。
 
-To roll back a newly enabled check, restore the listener's previous CRL setting while retaining the intended peer-verification policy. Revocation checks occur during connection establishment; they do not automatically disconnect every already-connected device.
+新たに有効にしたチェックを元に戻すには、目的のピア検証ポリシーを保持しながら、リスナーの以前の CRL 設定を復元します。失効チェックは接続確立時に行われます。すでに接続しているすべてのデバイスを自動的に切断するものではありません。

@@ -8,7 +8,7 @@ EMQX クラスタリングとは、複数の EMQX ノードが連携して統一
 
 :::
 
-本章では、[クラスタリングの利点](#why-use-emqx-clustering)、新しい[Mria と RLOG](./mria-introduction.md)アーキテクチャ、[クラスタの手動・自動作成方法](../../guides/cluster/create-cluster.md)、[ロードバランシングの実装方法](../../guides/cluster/lb.md)、およびクラスタ内の[通信セキュリティ確保方法](../../guides/cluster/security.md)について紹介します。
+本章では、[クラスタリングの利点](#なぜ-emqx-クラスタリングを使うのか)、新しい[Mria と RLOG](./mria-introduction.md)アーキテクチャ、[クラスタの手動・自動作成方法](../../guides/cluster/create-cluster.md)、[ロードバランシングの実装方法](../../guides/cluster/lb.md)、およびクラスタ内の[通信セキュリティ確保方法](../../guides/cluster/security.md)について紹介します。
 
 このアーキテクチャは、MQTT をベースにした大規模かつミッションクリティカルな IoT およびメッセージングプラットフォームに最適です。
 
@@ -16,8 +16,8 @@ EMQX クラスタリングとは、複数の EMQX ノードが連携して統一
 
 本章では、EMQX クラスタリングの包括的な概要と実際のデプロイへの適用方法を解説します。以下の内容を学べます：
 
-- [クラスタリングの利点](#why-use-emqx-clustering)
-- [EMQX クラスタリングの動作原理](#how-clustering-in-emqx-works)
+- [クラスタリングの利点](#なぜ-emqx-クラスタリングを使うのか)
+- [EMQX クラスタリングの動作原理](#emqx-クラスタリングの仕組み)
 - [Mria と RLOG アーキテクチャ](./mria-introduction.md)
 - [クラスタの手動・自動作成方法](../../guides/cluster/create-cluster.md)
 - [ノード間通信のセキュリティ確保方法](../../guides/cluster/security.md)
@@ -77,7 +77,7 @@ EMQX クラスターは複数のノードで構成され、各ノードは EMQX 
 
 :::
 
-このアーキテクチャを支えるため、EMQX は Erlang/OTP とルーティング・配信のための内部データ構造群を利用しています。[Erlang/OTP の基礎](#erlang/otp-foundation)および[クラスタデータ構造](#cluster-data-structures)のセクションで、ランタイムの基盤とこれらの構造のクラスタ内での動作を解説します。
+このアーキテクチャを支えるため、EMQX は Erlang/OTP とルーティング・配信のための内部データ構造群を利用しています。[Erlang/OTP の基礎](#erlang-otp-の基礎)および[クラスタデータ構造](#クラスタデータ構造)のセクションで、ランタイムの基盤とこれらの構造のクラスタ内での動作を解説します。
 
 ### Erlang/OTP の基礎
 
@@ -124,7 +124,7 @@ topic3 -> node2, node4
 
 #### トピックツリー（Core から複製）
 
-トピックツリーは階層構造で、パブリッシュされたトピックとサブスクリプションパターン（[MQTT ワイルドカード](../../get-started/mqtt-basics.md#mqtt-topics-and-wildcards)の `+` と `#` を含む）を照合するために使われます。これにより複雑なトピックフィルターを高速に解決可能です。
+トピックツリーは階層構造で、パブリッシュされたトピックとサブスクリプションパターン（[MQTT ワイルドカード](../mqtt/basics.md#topics-and-subscription-filters)の `+` と `#` を含む）を照合するために使われます。これにより複雑なトピックフィルターを高速に解決可能です。
 
 ルーティングテーブル同様、トピックツリーは Core ノードで複製され Replicant ノードと共有されます。新しいサブスクリプション（例：`client1` が `t/+/x` をサブスクライブ）を受けると、トピックツリーは全ノードで更新されます。更新は Core ノードが処理し複製します。
 

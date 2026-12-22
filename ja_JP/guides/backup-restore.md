@@ -78,6 +78,9 @@ EMQXはスキップしたルートを列挙した`data_import_skipped_global_roo
 
 :::
 
+<a id="security-profile-compatibility"></a>
+<a id="セキュリティプロファイルの互換性"></a>
+
 #### セキュリティプロファイルの互換性
 
 [セキュリティプロファイル](access-control/security-profile.md)はノードのセキュリティ関連のデフォルト動作セットを選択します。EMQXは`legacy`と`hardened`のプロファイルを提供しています。EMQX 6.3.0以降、インポート時にバックアップに記録されたセキュリティプロファイルをチェックします。バックアップファイルのアップロードはこのチェックやデータの復元を実行しません。

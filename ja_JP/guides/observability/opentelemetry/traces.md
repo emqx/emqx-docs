@@ -20,6 +20,8 @@ OpenTelemetry分散トレーシングを利用することで、EMQXのシステ
 
 OpenTelemetryトレースを直接Dynatraceにエクスポートする方法は、[Integrate OpenTelemetry with Dynatrace](./dynatrace.md)をご覧ください。
 
+<a id="setting-up-opentelemetry-collector"></a>
+
 ## OpenTelemetry Collectorのセットアップ
 
 EMQXとOpenTelemetryトレースを統合する前に、[OpenTelemetry Collector](https://opentelemetry.io/docs/collector/getting-started)をデプロイ・設定し、可能であればOpenTelemetry対応のオブザーバビリティプラットフォーム（例：[Jaeger](https://www.jaegertracing.io/docs/latest/deployment/)）を用意します。以下はデプロイと設定の手順です。

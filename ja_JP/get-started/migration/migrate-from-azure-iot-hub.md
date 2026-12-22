@@ -84,7 +84,7 @@ EMQX を Azure IoT Hub と同じ CA と ID マッピングルールでデバイ�
 
 ### mTLS リスナーの有効化と設定
 
-EMQX の SSL リスナーで双方向 SSL/TLS 認証（mTLS）を有効にします。SSL/TLS 設定の詳細は [Enable SSL/TLS Connections](../../guides/network/emqx-mqtt-tls.md) を参照してください。
+EMQX の SSL リスナーで双方向 SSL/TLS 認証（mTLS）を有効にします。SSL/TLS 設定の詳細は [Enable SSL/TLS Connections](../../develop/tls/enable.md) を参照してください。
 
 EMQX 設定ファイル（`emqx.conf`）を開き、SSL/TLS リスナーを設定するか、ダッシュボードの **Management** -> **Listeners** から設定します。
 

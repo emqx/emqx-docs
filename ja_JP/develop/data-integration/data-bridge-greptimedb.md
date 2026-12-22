@@ -1,50 +1,58 @@
 ---
-description: "Write MQTT temperature readings into GreptimeDB and query the measurement table."
+description: "MQTT の温度測定値を GreptimeDB に書き込み、測定値のテーブルをクエリします。"
 ---
 
-# Send MQTT Data to GreptimeDB
+# MQTT データを GreptimeDB に送信する
 
-Write MQTT temperature readings into GreptimeDB and query the measurement table.
+MQTT の温度測定値を GreptimeDB に書き込み、測定値のテーブルをクエリします。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+## 前提条件
+
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+<a id="prepare-the-destination"></a>
 
-Use a GreptimeDB deployment with its gRPC endpoint reachable from EMQX and credentials for the target database. The local example uses port `4001` and database `public`; GreptimeCloud uses its service endpoint, port `443`, service database name, and TLS. Obtain the values for your deployment.
+## 送信先の準備
+
+EMQX からアクセス可能な gRPC エンドポイントを備えた GreptimeDB デプロイメントと、対象データベースの認証情報を用意します。ローカルの例ではポート `4001` とデータベース `public` を使用します。GreptimeCloud の場合はサービスエンドポイント、ポート `443`、サービスのデータベース名、TLS を使用します。デプロイメントに応じた値を取得してください。
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+<a id="create-the-connector"></a>
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **GreptimeDB** and name the Connector `docs_greptimedb`.
-3. Configure the connection settings.
+## コネクターの作成
 
-   | Field | Value for this task |
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **GreptimeDB** を選択し、コネクター名を `docs_greptimedb` に設定します。
+3. 接続設定を入力します。
+
+   | フィールド | この手順での値 |
    | --- | --- |
-   | Server Host | GreptimeDB gRPC endpoint; local example `127.0.0.1:4001` |
-   | Database | Your database; local example `public` |
-   | Username / Password | Your GreptimeDB credentials |
-   | TLS | Enable for a GreptimeCloud secure endpoint |
+   | Server Host | GreptimeDB の gRPC エンドポイント。ローカルの例は `127.0.0.1:4001` |
+   | Database | 使用するデータベース。ローカルの例は `public` |
+   | Username / Password | GreptimeDB の認証情報 |
+   | TLS | GreptimeCloud の安全なエンドポイントを使用する場合は有効にします |
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストに成功したら **Create** をクリックします。ここでは接続を確認し、書き込みは後で送信先をクエリして確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+<a id="create-the-rule-and-sink"></a>
 
-1. Go to **Integration -> Rules -> Create** and use `docs_greptimedb_send` as the rule ID.
-2. Enter this rule SQL:
+## ルールとSinkの作成
+
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_greptimedb_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -53,68 +61,84 @@ Use a GreptimeDB deployment with its gRPC endpoint reachable from EMQX and crede
      "t/#"
    ```
 
-3. Click **Add Action**, choose **GreptimeDB**, and create a new Action (Sink). Name it `docs_greptimedb_sink` and select the Connector created above.
-4. Set **Write Syntax** to the Line Protocol template below and **Time Precision** to `millisecond`.
+3. **Add Action** をクリックし、**GreptimeDB** を選択して新しいアクション (Sink) を作成します。名前を `docs_greptimedb_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **Write Syntax** を以下のLine Protocolテンプレートに設定し、**Time Precision** を `millisecond` に設定します。
 
    ```text
    mqtt_readings,clientid=${clientid} temp=${payload.temp},hum=${payload.hum} ${timestamp}
    ```
 
-   For field and tag types, see [Write syntax](#write-syntax).
+   フィールドとタグの型については[書き込み構文](#write-syntax)を参照してください。
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+<a id="publish-and-verify"></a>
 
-Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+## パブリッシュと検証
+
+MQTTクライアントが稼働するマシンから次のコマンドを実行します。`MQTT_HOST` にアクセス可能なブローカーアドレスを設定し、必要に応じてリスナーの認証やTLSオプションを追加してください。
 
 ```bash
 MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-greptimedb-001 -t t/1 -m '{"temp":27.5,"hum":41.8}'
 ```
 
-In GreptimeDB Dashboard, select the connector database and run:
+GreptimeDB ダッシュボードでコネクターに設定したデータベースを選択し、以下を実行します。
 
 ```sql
 SELECT * FROM mqtt_readings WHERE clientid = 'docs-greptimedb-001';
 ```
 
-Confirm the new row contains `temp=27.5` and `hum=41.8`.
+新しい行に `temp=27.5` と `hum=41.8` が含まれていることを確認します。
 
-Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
 
-## If the Data Is Missing
+<a id="if-the-data-is-missing"></a>
 
-| Symptom | What to check |
+## データが見つからない場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Check the Sink error. Compare the fields selected by the rule SQL with the template variables, then check the destination object names, field types, and account permissions. If a tag type conflict occurs after an upgrade, see [Upgrade compatibility](#upgrade-compatibility). |
-| Destination-specific check | Confirm the Line Protocol fields exist in the payload and query the `mqtt_readings` table in the connector database. |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sink のエラーを確認します。ルール SQL で選択されたフィールドとテンプレートの変数を比較し、送信先のオブジェクト名、フィールド型、アカウント権限を確認します。アップグレード後にタグ型の不一致が発生した場合は、[アップグレード時の互換性](#upgrade-compatibility)を参照してください。 |
+| 送信先固有の確認事項 | Line Protocol のフィールドがペイロードに存在することを確認し、コネクターに設定したデータベースで `mqtt_readings` テーブルをクエリします。 |
 
-## Clean Up
+<a id="clean-up"></a>
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+## クリーンアップ
 
-## Options and Behavior
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
 
-### Write Syntax
+<a id="options-and-behavior"></a>
 
-Set **Time Precision** to `millisecond` for `${timestamp}`. Starting in EMQX 6.3.3, EMQX validates signed integer, unsigned integer, and timestamp ranges before writing.
+## オプションと動作
 
-- **Field values.** Follow the Line Protocol quoting rules for string field values. Use `i` for signed integers and `u` for unsigned integers. EMQX writes an unquoted field value as `float64` if it consists of a single integer without an `i` or `u` type suffix. Make sure the published message includes the fields referenced by the template.
-- **Tag values.** Starting in EMQX 6.3.4, EMQX writes tag values as strings by default. A tag whose entire value is a single placeholder that resolves to a boolean keeps its boolean type. To write an integer tag, place a literal `i` (signed) or `u` (unsigned) immediately after a single value placeholder. For example, `tag=${payload.n}i` writes the integer `65` when `payload.n` is `65`. With `tag=${payload.n}${payload.suffix}`, EMQX writes the string `65i` when `payload.n` is `65` and `payload.suffix` is `i`.
+<a id="write-syntax"></a>
 
-#### Upgrade Compatibility
+### 書き込み構文
 
-After an upgrade, an existing numeric or boolean tag column keeps its type. If GreptimeDB rejects a write because the template now produces a string for that column, change the measurement name in **Write Syntax**. On the first successful write to the new measurement, GreptimeDB creates the tag column with the type supplied by the template. Existing rows are not rewritten.
+`${timestamp}` を使用する場合は **Time Precision** を `millisecond` に設定します。EMQX 6.3.3 以降、書き込み前に符号付き整数、符号なし整数、タイムスタンプの範囲が検証されます。
 
-### Automatic Table Creation
+- **フィールド値。** 文字列のフィールド値については Line Protocol の引用符のルールに従います。符号付き整数には `i`、符号なし整数には `u` を使用します。引用符で囲まれていないフィールド値が型のサフィックス `i` または `u` のない単一の整数で構成される場合、EMQX は `float64` として書き込みます。パブリッシュするメッセージにテンプレートが参照するフィールドが含まれていることを確認してください。
+- **タグ値。** EMQX 6.3.4 以降、EMQX はデフォルトでタグ値を文字列として書き込みます。タグ値全体が単一のプレースホルダーで構成され、その評価結果がブール値である場合は、ブール型が保持されます。整数のタグを書き込むには、単一の値のプレースホルダーの直後にリテラル `i` (符号付き) または `u` (符号なし) を付けます。例えば、`tag=${payload.n}i` では `payload.n` が `65` の場合、整数 `65` が書き込まれます。`tag=${payload.n}${payload.suffix}` の場合、`payload.n` が `65`、`payload.suffix` が `i` であれば、EMQX は文字列 `65i` を書き込みます。
 
-In the Connector’s **Advanced Settings**, use **Time-To-Live (TTL)** to set retention for tables created automatically by GreptimeDB. Set **Custom Timestamp Column Name** if queries need a specific name for the time index column.
+<a id="upgrade-compatibility"></a>
 
-### Delivery and Failure Handling
+#### アップグレード時の互換性
 
-Invalid messages count as write failures, while valid messages in the same batch can still be written. For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+アップグレード後も既存の数値型またはブール型のタグ列は型を保持します。テンプレートがその列に対して文字列を生成するようになり、GreptimeDB が書き込みを拒否する場合は、**Write Syntax** でメジャーメント名を変更します。新しいメジャーメントへの最初の書き込みに成功した時点で、GreptimeDB はテンプレートが指定した型のタグ列を作成します。既存の行は書き換えられません。
+
+<a id="automatic-table-creation"></a>
+
+### テーブルの自動作成
+
+コネクターの **Advanced Settings** にある **Time-To-Live (TTL)** で、GreptimeDB が自動作成するテーブルの保持期間を設定します。クエリでタイムインデックス列の特定の名前が必要な場合は、**Custom Timestamp Column Name** を設定します。
+
+<a id="delivery-and-failure-handling"></a>
+
+### 配信と障害処理
+
+無効なメッセージは書き込み失敗としてカウントされますが、同じバッチ内の有効なメッセージは書き込まれる場合があります。確認応答の範囲、再試行、重複、バッファ、フォールバックの動作については、[配信と障害処理](delivery.md)を参照してください。本番環境の設定は実測した要件に基づいて選択してください。サンプルの書き込み成功だけでは配信は保証されません。

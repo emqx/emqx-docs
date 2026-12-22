@@ -10,7 +10,7 @@
 
 ### プラグインのインストールと起動
 
-ご利用のEMQXリリースに対応した`emqx_rule_udf`パッケージを[Download](#download)セクションからダウンロードしてください。[プラグインのインストールと管理](../../plugin-management.md#install-and-manage-plugins)に従い、クラスター管理プラグインとしてインストールおよび起動します。カスタムの`EMQX_FEATURES`リストを使用する場合は、`plugins`と`data_integration`を含めてください。
+ご利用の EMQX リリースに対応した `emqx_rule_udf` パッケージを入手してください。[プラグインのインストールと管理](../../plugin-management.md#install-and-manage-plugins)に従い、クラスター管理プラグインとしてインストールおよび起動します。カスタムの`EMQX_FEATURES`リストを使用する場合は、`plugins`と`data_integration`を含めてください。
 
 ### 関数サーバーの起動
 
@@ -55,6 +55,8 @@ SELECT udf('temp-convert.py', json_decode(payload)) AS out FROM "sensors/#"
 
 トピック `sensors/1`、ペイロード `{"temp_c":30}` で[ルールテスト](../../../../develop/data-integration/rule-get-started.md#test-the-sql-before-adding-an-action)を行います。期待される結果は `{"out":{"temp_f":86.0}}` です。ルールアクションは変換後の温度を `${out.temp_f}` として参照できます。
 
+<a id="configuration-reference"></a>
+
 ## 設定リファレンス
 
 ### API経由で設定を保存する
@@ -87,6 +89,8 @@ API経由で設定を保存するには、`PUT /api/v5/plugins/emqx_rule_udf-<ve
 クラスター全体が停止し、最初に再起動したノードが最後の設定更新を受け取れなかった場合、全ノードがオンラインになった後に設定を再保存してください。最初のノードは古い設定を保持し、他のノードがそれをコピーします。
 
 EMQXはプラグインバージョンを報告する稼働中ノードに設定更新を送信します。起動時、ノードは稼働中のピアから該当プラグインバージョンの設定を取得しようとします。取得できない場合はローカル設定を使い、ローカル設定もなければプラグインパッケージの初期設定を使用します。
+
+<a id="deploy-the-function-server-in-a-cluster"></a>
 
 ## クラスターでの関数サーバーのデプロイ
 

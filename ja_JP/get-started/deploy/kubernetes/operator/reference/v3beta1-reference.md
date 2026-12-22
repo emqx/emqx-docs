@@ -1,7 +1,7 @@
 # APIリファレンス (v3beta1)
 
 ## パッケージ
-- [apps.emqx.io/v3beta1](#appsemqxiov3beta1)
+- [apps.emqx.io/v3beta1](#apps-emqx-io-v3beta1)
 
 
 ## apps.emqx.io/v3beta1

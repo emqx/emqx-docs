@@ -1,29 +1,33 @@
 ---
-description: "Understand MQTT topic filter rules, design wildcard subscriptions, and troubleshoot unexpected matching results."
+description: "MQTT のトピックフィルターのルールを理解し、ワイルドカードサブスクリプションを設計して予期しないマッチング結果に対処します。"
 ---
 
-# Subscribe to Multiple Topics
+# 複数の MQTT トピックをサブスクライブする
 
-Use `+` to match one topic level or `#` to match a topic and its descendants. Publish to concrete topic names; wildcards belong in subscription filters.
+`+` はトピックの 1 レベルにマッチし、`#` はトピックとそれに続くすべての階層にマッチします。パブリッシュでは具体的なトピック名を使用し、ワイルドカードはサブスクリプションフィルターに使用します。
 
-Use this guide to check matching rules, design topic filters, and troubleshoot subscriptions. For step-by-step CLI exercises with expected results, see [single-level matching](../../get-started/topics-and-wildcards.md#verify-single-level-matching) and [multi-level matching](../../get-started/topics-and-wildcards.md#verify-multi-level-matching) in [Use Topics and Wildcards](../../get-started/topics-and-wildcards.md). Your client needs subscribe permission for the filter, and the publisher needs permission for each topic.
+このガイドでは、マッチングルールの確認、トピックフィルターの設計、サブスクリプションのトラブルシューティングを説明します。CLI を使用して手順ごとに実行し、想定される結果を確認するには、[トピックとワイルドカードを使用する](../../get-started/topics-and-wildcards.md)の[単一レベルのマッチング](../../get-started/topics-and-wildcards.md#verify-single-level-matching)と[複数レベルのマッチング](../../get-started/topics-and-wildcards.md#verify-multi-level-matching)を参照してください。クライアントにはフィルターに対するサブスクライブ権限が必要で、パブリッシャーには各トピックへのパブリッシュ権限が必要です。
 
-To try wildcard subscriptions in MQTTX Desktop, see [Wildcard Subscription](../../get-started/messaging/mqtt-wildcard-subscription.md).
+MQTTX Desktop でワイルドカードサブスクリプションを試すには、[ワイルドカードサブスクリプション](../../get-started/messaging/mqtt-wildcard-subscription.md)を参照してください。
 
-## Choose a Filter
+<a id="choose-a-filter"></a>
 
-| Filter | Matches | Does Not Match |
+## フィルターを選択する
+
+| フィルター | マッチするもの | マッチしないもの |
 | --- | --- | --- |
-| `factory/+/temperature` | `factory/line1/temperature`, `factory/line2/temperature`, `factory//temperature` | `factory/temperature`, `factory/line1/device1/temperature` |
-| `factory/#` | `factory`, `factory/temperature`, `factory/line1/device1/temperature` | `factory2/temperature` |
-| `+` | One-level names such as `factory` | `factory/temperature`, names beginning with `$` |
-| `#` | Ordinary topic names at any depth | Names beginning with `$`, such as `$SYS/brokers` |
-| `$SYS/#` | Topics beneath the explicit `$SYS` prefix | Ordinary application topics |
+| `factory/+/temperature` | `factory/line1/temperature`、`factory/line2/temperature`、`factory//temperature` | `factory/temperature`、`factory/line1/device1/temperature` |
+| `factory/#` | `factory`、`factory/temperature`、`factory/line1/device1/temperature` | `factory2/temperature` |
+| `+` | `factory` などの 1 レベルの名前 | `factory/temperature`、`$` で始まる名前 |
+| `#` | 任意の階層の通常のトピック名 | `$SYS/brokers` など、`$` で始まる名前 |
+| `$SYS/#` | 明示的な `$SYS` プレフィックス配下のトピック | 通常のアプリケーショントピック |
 
-`+` must occupy a whole level; `sensor+` is invalid. `#` must be the last, whole level; `sensor/#/temperature` and `sensor/bedroom#` are invalid. Empty levels are significant: `factory//temperature` contains an empty second level. Topic matching is case-sensitive, and a trailing slash changes the topic name. See the [MQTT 5 topic rules](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html#_Topic_Names_and).
+`+` はレベル全体を占める必要があり、`sensor+` は無効です。`#` は末尾のレベル全体を占める必要があり、`sensor/#/temperature` と `sensor/bedroom#` は無効です。空のレベルもマッチングに影響します。`factory//temperature` の 2 番目のレベルは空です。トピックのマッチングでは大文字と小文字が区別され、末尾のスラッシュによってもトピック名が変わります。[MQTT 5 のトピックルール](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html#_Topic_Names_and)を参照してください。
 
-## Design and Troubleshoot Filters
+<a id="design-and-troubleshoot-filters"></a>
 
-Use the narrowest filter that meets the consumer's job. A broad filter can increase fan-out, network traffic, and client queue pressure; size the workload using the [benchmark guide](../../guides/performance/benchmark-emqtt-bench.md), rather than treating wildcards as inherently unsuitable for production.
+## フィルターの設計とトラブルシューティング
 
-If a message is missing, check filter levels and case, subscribe acknowledgment, topic permissions, and [wildcard enablement](../../guides/configuration/mqtt.md#subscription-settings). `#` does not grant access to `$SYS` or bypass authorization. Overlapping subscriptions can change the number of deliveries depending on broker behavior and subscription options; do not use overlap as an application deduplication strategy. When comparing filters, use separate Client IDs for concurrent test subscribers.
+コンシューマーの用途を満たす範囲で最も限定的なフィルターを使用します。対象範囲の広いフィルターではファンアウト、ネットワークトラフィック、クライアントキューへの負荷が増加する場合があります。ワイルドカードが本番環境に適さないと一律に判断せず、[ベンチマークガイド](../../guides/performance/benchmark-emqtt-bench.md)を使用してワークロードの規模を見積もってください。
+
+メッセージが届かない場合は、フィルターの階層や大文字小文字、サブスクライブの確認応答、トピックへのアクセス権限、[ワイルドカードの有効化設定](../../guides/configuration/mqtt.md#subscription-settings)を確認します。`#` によって `$SYS` へのアクセス権が付与されたり、認可が回避されたりすることはありません。重複するサブスクリプションはブローカーの動作やサブスクリプションオプションに応じて配信数に影響する可能性があります。アプリケーションでの重複排除にサブスクリプションの重複を使用しないでください。フィルターを比較する場合は、同時に実行するテストサブスクライバーに別々のクライアント ID を使用してください。

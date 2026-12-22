@@ -99,7 +99,7 @@
 | **JWT**                        | ✅                        | ❌                              | ✅                                  | [JWT認証](../guides/access-control/authn/jwt.md)             |
 | **MQTT 5.0 強化認証**            | ✅                        | N/A                            | N/A                                | [MQTT 5.0 強化認証](../guides/access-control/authn/scram.md)  |
 | **LDAP認証**                   | ✅                        | ❌                              | ✅ 製品ロードマップにあり           |                                                              |
-| **PSK認証**                    | ✅                        | ❌                              | ✅                                  | [PSK認証の有効化](../guides/network/psk-authentication.md#enable-psk-authentication) |
+| **PSK認証**                    | ✅                        | ❌                              | ✅                                  | [PSK認証の有効化](../develop/tls/psk.md) |
 | **X.509証明書**                | ✅                        | ✅ EMQX Cloud管理               | ✅                                  |                                                              |
 | **細粒度アクセス制御**           | ✅                        | ✅                              | ✅                                  |                                                              |
 | **認証データベースバックエンド** | ✅                        | ❌                              | ✅                                  |                                                              |

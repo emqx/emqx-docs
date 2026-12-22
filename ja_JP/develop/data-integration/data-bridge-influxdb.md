@@ -1,138 +1,152 @@
 ---
-description: "Write MQTT readings into an InfluxDB v2 bucket. Publish two identifiable readings, then query their values and timestamps to confirm delivery."
+description: "MQTT の測定データを InfluxDB v2 バケットに書き込みます。識別可能な 2 件の測定データをパブリッシュし、値とタイムスタンプをクエリして配信を確認します。"
 ---
 
-# Send MQTT Data to InfluxDB
+# MQTT データを InfluxDB に送信する
 
-Write MQTT readings into an InfluxDB v2 bucket. Publish two identifiable readings, then query their values and timestamps to confirm delivery.
+MQTT の測定データを InfluxDB v2 バケットに書き込みます。識別可能な 2 件の測定データをパブリッシュし、値とタイムスタンプをクエリして配信を確認します。
 
-**Tested environment:** EMQX Enterprise 6.3.1, InfluxDB OSS 2.7.12, and MQTTX CLI 1.13.0 on a macOS ARM64 Docker host. The Connector, Sink, and rule were created in Dashboard. Two readings reached the bucket with matching event IDs, field values, types, and millisecond timestamps.
+**検証済みの環境:** macOS ARM64 の Docker ホスト上の EMQX Enterprise 6.3.1、InfluxDB OSS 2.7.12、MQTTX CLI 1.13.0。コネクター、Sink、ルールは Dashboard で作成しました。2 件の測定データがバケットに到達し、イベント ID、フィールド値、型、ミリ秒単位のタイムスタンプが一致しました。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses InfluxDB OSS 2.7.12 and EMQX Enterprise 6.3.1 in a disposable local lab.
+## 前提条件
 
-Reuse `docs-di-lab` and `docs-di-emqx` from [the HTTP lab setup](data-bridge-webhook.md#before-you-begin). If they do not exist, complete only that setup section, then return here. You do not need the HTTP receiver. You can also continue from [MongoDB](data-bridge-mongodb.md) using the same lab broker.
+Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX Dashboard へのアクセスが必要です。このチュートリアルでは、一時的なローカルテスト環境で InfluxDB OSS 2.7.12 と EMQX Enterprise 6.3.1 を使用します。
 
-The database below has no published host port. EMQX reaches it through the shared Docker network. For an existing deployment, use an endpoint reachable from every EMQX node, a bucket-scoped token, and the required TLS settings.
+[HTTP テスト環境のセットアップ](data-bridge-webhook.md#before-you-begin)で作成した `docs-di-lab` と `docs-di-emqx` を再利用します。存在しない場合は、そのセットアップセクションのみを実施してから戻ってきてください。HTTP 受信サービスは不要です。同じテスト用ブローカーを使用して [MongoDB](data-bridge-mongodb.md) から続けることもできます。
+
+以下のデータベースはホストポートを公開しません。EMQX は共有 Docker ネットワーク経由でアクセスします。既存の環境を使用する場合は、すべての EMQX ノードからアクセス可能なエンドポイント、対象バケットにスコープを限定したトークン、必要な TLS 設定を使用してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+<a id="prepare-the-destination"></a>
 
-Run on your computer to create the local InfluxDB v2 instance:
+## 転送先を準備する
+
+手元のコンピューターで以下を実行し、ローカルの InfluxDB v2 インスタンスを作成します。
 
 ```bash
 docker run -d --name docs-di-influxdb --network docs-di-lab --network-alias influxdb -e DOCKER_INFLUXDB_INIT_MODE=setup -e DOCKER_INFLUXDB_INIT_USERNAME=emqx -e DOCKER_INFLUXDB_INIT_PASSWORD=emqx-local-demo -e DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=emqx-influx-local-demo-admin-token -e DOCKER_INFLUXDB_INIT_ORG=emqx -e DOCKER_INFLUXDB_INIT_BUCKET=emqx_data influxdb:2.7.12
 docker exec docs-di-influxdb influx bucket list --org emqx --name emqx_data --token emqx-influx-local-demo-admin-token
 ```
 
-Initialization can take a few seconds. Repeat the second command until it lists the `emqx_data` bucket, then copy its **ID**. The password and administrator token above are public examples for this isolated lab.
+初期化に数秒かかる場合があります。`emqx_data` バケットが表示されるまで 2 つ目のコマンドを繰り返し、表示された **ID** をコピーします。上記のパスワードと管理者トークンは、この独立したテスト環境用に公開されたサンプルです。
 
-Create a separate token limited to reading and writing this bucket. Replace both occurrences of `BUCKET_ID` with the copied ID:
+対象バケットへの読み取りおよび書き込みに限定した別のトークンを作成します。2 か所の `BUCKET_ID` をコピーした ID に置き換えてください。
 
 ```bash
 docker exec docs-di-influxdb influx auth create --org emqx --read-bucket BUCKET_ID --write-bucket BUCKET_ID --description docs-emqx-influxdb --token emqx-influx-local-demo-admin-token
 ```
 
-Copy the returned **Token** for the Connector and verification query. Do not use the administrator token in the Connector. On your computer, set a variable for the query commands below:
+返された **Token** をコネクターと確認用クエリで使用するためにコピーします。コネクターに管理者トークンを使用しないでください。手元のコンピューターで以下のクエリコマンド用の変数を設定します。
 
 ```bash
 INFLUX_DEMO_TOKEN='paste-the-bucket-token-here'
 ```
 
-For production, give the Connector a write-only token and use a separate read token for queries. See [InfluxDB token permissions](https://docs.influxdata.com/influxdb/v2/reference/cli/influx/auth/create/).
+本番環境ではコネクターに書き込み専用トークンを割り当て、クエリには別の読み取り用トークンを使用します。[InfluxDB トークンの権限](https://docs.influxdata.com/influxdb/v2/reference/cli/influx/auth/create/)を参照してください。
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+<a id="create-the-connector"></a>
 
-1. Open **Integration -> Connectors**. On an empty list, select the **InfluxDB** card. If Connectors already exist, select **Create -> InfluxDB -> Next**. Configure:
+## コネクターを作成する
 
-   | Setting | Value |
+1. **Integration -> Connectors** を開きます。一覧が空の場合は **InfluxDB** カードを選択します。既存のコネクターがある場合は **Create -> InfluxDB -> Next** を選択し、以下のように設定します。
+
+   | 設定 | 値 |
    | --- | --- |
    | Connector Name | `docs_influxdb` |
    | Server Host | `influxdb:8086` |
    | Version of InfluxDB | `v2` |
-   | Token | The bucket-scoped token created above |
+   | Token | 上記で作成した対象バケット専用のトークン |
    | Organization | `emqx` |
    | Bucket | `emqx_data` |
-   | Enable TLS | Off for this lab |
+   | Enable TLS | このテスト環境では無効 |
 
-2. Select **Test Connectivity**, then **Create**. In the **Created Successfully** dialog, select **Back to Connector List** and confirm `docs_influxdb` is connected. The destination query later confirms that the token can write to the intended bucket.
+2. **Test Connectivity** を選択し、続いて **Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択し、`docs_influxdb` が接続済みであることを確認します。対象のバケットにトークンで書き込めることは後で転送先へのクエリで確認します。
 
-Do not use `127.0.0.1:8086` here: in the EMQX container, it refers to EMQX's own network namespace. The hostname `influxdb` resolves to the destination container on `docs-di-lab`.
+ここでは `127.0.0.1:8086` を使用しないでください。EMQX コンテナ内では EMQX 自体のネットワーク名前空間を指します。ホスト名 `influxdb` は `docs-di-lab` 上の転送先コンテナに解決されます。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+<a id="create-the-rule-and-sink"></a>
 
-1. Open **Integration -> Rules -> Create**. Set **ID** to `docs_influxdb_send` and replace the SQL with:
+## ルールと Sink を作成する
+
+1. **Integration -> Rules -> Create** を開きます。**ID** を `docs_influxdb_send` に設定し、SQL を以下に置き換えます。
 
    ```sql
    SELECT clientid, payload, timestamp
    FROM "docs/influxdb"
    ```
 
-2. Select **Add Action**. Set **Type of Action** to **InfluxDB**, leave **Action** at **Create Action**, and configure:
+2. **Add Action** を選択します。**Type of Action** を **InfluxDB**、**Action** は **Create Action** のままにし、次のように設定します。
 
-   | Setting | Value |
+   | 設定 | 値 |
    | --- | --- |
    | Name | `docs_influxdb_sink` |
    | Connectors | `docs_influxdb` |
    | Data Format | **Line Protocol** |
    | Time Precision | **millisecond** |
 
-   Replace **Write Syntax** with this line protocol template:
+   **Write Syntax** を次の Line Protocol テンプレートに置き換えます。
 
    ```text
    mqtt_readings,clientid=${clientid} event_id="${payload.event_id}",temp=${payload.temp},hum=${payload.hum},precip=${payload.precip}i ${timestamp}
    ```
 
-   `event_id` is a string field; `temp` and `hum` are floating-point fields. The `i` suffix makes `precip` a signed integer. `${timestamp}` is the MQTT message timestamp in milliseconds. Keep the same field types in subsequent readings.
+   `event_id` は文字列フィールド、`temp` と `hum` は浮動小数点フィールドです。`i` サフィックスによって `precip` が符号付き整数になります。`${timestamp}` は MQTT メッセージのミリ秒単位のタイムスタンプです。後続の測定データでも同じフィールド型を使用してください。
 
-   Under **Advanced Settings**, set **Batch Size** to `1` for this first test and leave other settings unchanged. Select **Create** in the Action form, confirm `docs_influxdb_sink` appears in **Action Outputs**, then select **Save** on the main rule page. Creating the Sink alone does not save the rule.
+   この初回テストでは、**Advanced Settings** で **Batch Size** を `1` に設定し、その他の設定は変更しません。アクションフォームで **Create** を選択し、**Action Outputs** に `docs_influxdb_sink` が表示されていることを確認してから、ルールのメインページで **Save** を選択します。Sink の作成だけではルールは保存されません。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+<a id="publish-and-verify"></a>
 
-1. Run on your computer:
+## パブリッシュと確認
+
+1. 手元のコンピューターで以下を実行します。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-influxdb-pub -t docs/influxdb -m '{"event_id":"influx-001","temp":27.5,"hum":41.8,"precip":2}'
    docker exec docs-di-influxdb influx query --org emqx --token "$INFLUX_DEMO_TOKEN" 'from(bucket: "emqx_data") |> range(start: -1h) |> filter(fn: (r) => r._measurement == "mqtt_readings" and r.clientid == "docs-influxdb-pub") |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value") |> filter(fn: (r) => r.event_id == "influx-001" or r.event_id == "influx-002") |> keep(columns: ["_time", "clientid", "event_id", "temp", "hum", "precip"])'
    ```
 
-   The result must contain `influx-001`, `temp=27.5`, `hum=41.8`, `precip=2`, and a recent `_time`. Writes are asynchronous by default; if the result is empty, wait a few seconds and repeat the query.
+   結果には `influx-001`、`temp=27.5`、`hum=41.8`、`precip=2` および直近の `_time` が含まれる必要があります。書き込みはデフォルトで非同期のため、結果が空の場合は数秒待ってからクエリを再実行します。
 
-2. Publish a second reading:
+2. 2 件目の測定データをパブリッシュします。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-influxdb-pub -t docs/influxdb -m '{"event_id":"influx-002","temp":28.5,"hum":42.8,"precip":3}'
    ```
 
-   Repeat the query. Confirm both event IDs with their respective values and timestamps. To inspect the returned field types, add `--raw` to the query command: its annotated CSV identifies `temp` and `hum` as `double`, and `precip` as `long`.
+   クエリを再実行します。両方のイベント ID と対応する値、タイムスタンプを確認してください。返されたフィールド型を調べるにはクエリコマンドに `--raw` を追加します。アノテーション付き CSV では `temp` と `hum` が `double`、`precip` が `long` と表示されます。
 
-   Use new event IDs when repeating this test. InfluxDB identifies a point by measurement, tag set, and timestamp; `event_id` is a field here and does not make an otherwise identical point unique. See [duplicate-point behavior](https://docs.influxdata.com/influxdb/v2/reference/syntax/line-protocol/#duplicate-points).
+   このテストを繰り返す場合は新しいイベント ID を使用します。InfluxDB はメジャーメント、タグセット、タイムスタンプによってポイントを識別します。ここでは `event_id` はフィールドであるため、それ以外が同一のポイントを一意に識別するものではありません。[重複ポイントの動作](https://docs.influxdata.com/influxdb/v2/reference/syntax/line-protocol/#duplicate-points)を参照してください。
 
-   In Dashboard, inspect `docs_influxdb_send` and its Sink statistics if delivery fails. A connected Connector or an increased matched count is an intermediate check; the matching bucket results confirm this flow.
+   配信に失敗する場合は、Dashboard で `docs_influxdb_send` とその Sink の統計を確認します。コネクターの接続済み状態やマッチ数の増加は中間段階の確認であり、バケットの結果が一致することでこのフローの完了を確認できます。
 
-## If the Data Is Missing
+<a id="if-the-data-is-missing"></a>
 
-| Symptom | What to check |
+## データが見つからない場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector is disconnected | Destination readiness, `influxdb:8086`, the shared Docker network, version selection, and TLS settings. |
-| Rule does not match | Exact topic `docs/influxdb`, rule enabled state, and the EMQX instance receiving the publication. |
-| Rule matches but the write fails | Token write permission on `emqx_data`, organization/bucket names, JSON payload fields, line protocol types, and Sink error details. |
-| Query is empty | Query the same organization and bucket, use the current event ID and a time range covering the test, and allow for asynchronous delivery. |
-| Timestamp is wrong or a field type conflicts | Keep **millisecond** precision and `${timestamp}` together. Use numeric JSON values and keep the `i` suffix on `precip`. |
+| コネクターが切断されている | 転送先の準備状態、`influxdb:8086`、共有 Docker ネットワーク、バージョンの選択、TLS 設定。 |
+| ルールがマッチしない | トピックが正確に `docs/influxdb` であること、ルールが有効になっていること、パブリッシュを受信する EMQX インスタンス。 |
+| ルールはマッチするが書き込みに失敗する | `emqx_data` に対するトークンの書き込み権限、組織とバケット名、JSON ペイロードのフィールド、Line Protocol の型、Sink のエラーの詳細。 |
+| クエリの結果が空 | 同じ組織とバケットをクエリし、現在のイベント ID とテストを含む時間範囲を使用してください。非同期配信の待ち時間も考慮します。 |
+| タイムスタンプが正しくない、またはフィールド型が競合する | **millisecond** の精度と `${timestamp}` を組み合わせて使用してください。JSON では数値を使用し、`precip` の `i` サフィックスを保持します。 |
 
-## Clean Up
+<a id="clean-up"></a>
 
-Delete this tutorial's rule, then Sink `docs_influxdb_sink`, then Connector `docs_influxdb` in Dashboard. Check linked resources before removing a Connector used by another integration.
+## クリーンアップ
 
-The following commands remove this lab database, its tokens, and its data. Run them only for the container created above:
+Dashboard でこのチュートリアルのルール、Sink `docs_influxdb_sink`、コネクター `docs_influxdb` の順に削除します。他のデータ統合で使用されるコネクターを削除する前に関連リソースを確認してください。
+
+以下のコマンドはテスト用データベース、そのトークン、データを削除します。上記で作成したコンテナのみを対象として実行してください。
 
 ```bash
 docker stop docs-di-influxdb
@@ -140,39 +154,49 @@ docker rm -v docs-di-influxdb
 unset INFLUX_DEMO_TOKEN
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with [ClickHouse](data-bridge-clickhouse.md). When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
+[ClickHouse](data-bridge-clickhouse.md) に進む場合は、`docs-di-emqx` と `docs-di-lab` を保持します。すべてのデータ統合チュートリアルが終了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースはスキップします。
 
-## Options and Behavior
+<a id="options-and-behavior"></a>
 
-### Connector Settings by InfluxDB Version
+## 設定オプションと動作
 
-The example uses v2. Select the version that matches your deployment and configure the corresponding fields.
+<a id="connector-settings-by-influxdb-version"></a>
 
-| Version | Destination | Authentication |
+### InfluxDB バージョン別のコネクター設定
+
+この例では v2 を使用しています。環境に対応するバージョンを選択し、該当するフィールドを設定します。
+
+| バージョン | 転送先 | 認証 |
 | --- | --- | --- |
-| v1 | **Database Name** | Optional **Username** and **Password** |
-| v2 | **Organization** and **Bucket** | **Token** with write access to the bucket |
-| v3 | **Database Name** | **Token** with write access to the database |
+| v1 | **Database Name** | 任意の **Username** と **Password** |
+| v2 | **Organization** と **Bucket** | バケットへの書き込み権限を持つ **Token** |
+| v3 | **Database Name** | データベースへの書き込み権限を持つ **Token** |
 
-For InfluxDB Cloud endpoints that use HTTPS on port 443, specify the port in **Server Host** and enable TLS.
+ポート 443 で HTTPS を使用する InfluxDB Cloud エンドポイントの場合は、**Server Host** にポートを指定し、TLS を有効にします。
 
-### Import Sink Fields from CSV
+<a id="import-sink-fields-from-csv"></a>
 
-In the JSON editor, use **Batch Setting** in the **Fields** table to import field mappings.
+### CSV から Sink のフィールドをインポートする
 
-1. Download the CSV template from **Import Batch Setting**.
-2. Fill in the `Field` and `Value` columns. Both accept constants or placeholders such as `${payload.temp}`. To write a signed integer, use a value such as `${payload.precip}i`. Use `u` for unsigned integers. Each CSV file can contain up to 2048 data rows. The optional `Remarks` column is for notes and is skipped on import.
-3. Upload the completed file and click **Import**. Review and adjust the imported mappings in the **Fields** table.
+JSON エディターで **Fields** テーブルの **Batch Setting** を使用してフィールドマッピングをインポートします。
 
-### Delivery Behavior
+1. **Import Batch Setting** から CSV テンプレートをダウンロードします。
+2. `Field` 列と `Value` 列を入力します。どちらも定数や `${payload.temp}` などのプレースホルダーを使用できます。符号付き整数を書き込むには `${payload.precip}i` などの値を使用します。符号なし整数には `u` を使用します。各 CSV ファイルには最大 2048 行のデータを含めることができます。任意の `Remarks` 列は注記用で、インポート時にはスキップされます。
+3. 入力済みファイルをアップロードし、**Import** をクリックします。**Fields** テーブルでインポートしたマッピングを確認し、調整します。
 
-In the Sink’s **Advanced Settings**, use **Batch Size** and **Batch Time** to control when EMQX sends buffered records. In 6.3.3, the defaults are `100` records and `100ms`. Set **Batch Size** to `1` to send records individually. The default **Request TTL** is `45s`. In asynchronous mode, **Inflight Window** limits requests awaiting a response and defaults to `100`.
+<a id="delivery-behavior"></a>
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). A successful sample write does not establish a delivery guarantee for failures or restarts.
+### 配信動作
 
-## Next Steps
+Sink の **Advanced Settings** で **Batch Size** と **Batch Time** を使用して、EMQX がバッファリングされたレコードを送信するタイミングを制御します。6.3.3 のデフォルト値は `100` レコードと `100ms` です。レコードを個別に送信するには **Batch Size** を `1` に設定します。**Request TTL** のデフォルト値は `45s` です。非同期モードでは **Inflight Window** がレスポンス待ちのリクエスト数を制限します。デフォルト値は `100` です。
 
-- [Store MQTT payloads in ClickHouse](data-bridge-clickhouse.md), reusing the integration lab.
-- [Store MQTT documents in MongoDB](data-bridge-mongodb.md).
-- [Transform or filter rule output](rule-get-started.md).
-- [Choose another integration](data-bridges.md).
+確認応答の範囲、リトライ、重複、バッファー、フォールバックの動作については[配信と障害処理](delivery.md)を参照してください。サンプルの書き込みが成功しても、障害や再起動時の配信が保証されるわけではありません。
+
+<a id="next-steps"></a>
+
+## 次のステップ
+
+- テスト環境を再利用して [MQTT ペイロードを ClickHouse に保存する](data-bridge-clickhouse.md)。
+- [MQTT ドキュメントを MongoDB に保存する](data-bridge-mongodb.md)。
+- [ルール出力を変換またはフィルタリングする](rule-get-started.md)。
+- [別のデータ統合を選択する](data-bridges.md)。

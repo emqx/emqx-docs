@@ -81,7 +81,7 @@ keytabファイルはEMQXノード上に配置し、EMQXサービスを実行す
 
      注意：使用するリームはEMQXノードの`/etc/krb5.conf`に設定されている必要があります。
    
-   - **Precondition**: [Variform式](../../configuration/configuration.md#variform-expressions)で、Kerberos認証器をクライアント接続に適用するか制御します。式はクライアントの属性（`username`、`clientid`、`listener`など）に対して評価され、結果が文字列の`"true"`の場合のみ認証器が呼び出されます。詳細は[認証の前提条件](./authn.md#authentication-preconditions)を参照してください。
+   - **Precondition**: [Variform式](../../configuration/configuration.md#variform-expressions)で、Kerberos認証器をクライアント接続に適用するか制御します。式はクライアントの属性（`username`、`clientid`、`listener`など）に対して評価され、結果が文字列の`"true"`の場合のみ認証器が呼び出されます。詳細は[認証の前提条件](./authn.md#認証器の前提条件)を参照してください。
 
 5. **作成** をクリックして設定を完了します。
 

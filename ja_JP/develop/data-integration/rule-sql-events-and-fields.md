@@ -1,27 +1,28 @@
 ---
-description: "Look up EMQX rule inputs, MQTT message fields, broker event topics, reason codes, and legacy bridge input fields."
+description: "EMQX のルール入力、MQTT メッセージフィールド、ブローカーのイベントトピック、理由コード、従来のブリッジの入力フィールドを確認できます。"
 ---
 
-# Rule Data Sources and Fields
+# ルールのデータソースとフィールド
 
-Choose the input in a rule's `FROM` clause, then select or filter the fields documented below. Fields depend on the source; a connection event does not have the same contract as an MQTT publication.
+ルールの `FROM` 句で入力を選択し、以下に記載するフィールドを選択またはフィルタリングします。フィールドはデータソースによって異なります。たとえば接続イベントと MQTT パブリッシュでは使用できるフィールドやその意味が異なります。
 
-| Input | `FROM` value | Field reference |
+| 入力 | `FROM` の値 | フィールドリファレンス |
 | --- | --- | --- |
-| A message published by an MQTT client | An MQTT topic filter, such as `"sensors/#"` | [MQTT messages](#mqtt-message) |
-| A broker event | An event topic, such as `"$events/client/connected"` | [MQTT events](#mqtt-events) |
-| A message received through an integration Source | The Source's rule topic | [Source messages and legacy bridge topics](#data-bridges) |
+| MQTT クライアントがパブリッシュしたメッセージ | `"sensors/#"` などの MQTT トピックフィルター | [MQTT メッセージ](#mqtt-message) |
+| ブローカーのイベント | `"$events/client/connected"` などのイベントトピック | [MQTT イベント](#mqtt-events) |
+| 統合の Source 経由で受信したメッセージ | Source のルールトピック | [Source メッセージと従来のブリッジトピック](#data-bridges) |
 
-For a working rule, see [Create a rule](rule-get-started.md). All field and reason-code tables below are retained for lookup. Timestamps state their units: MQTT event timestamps are usually milliseconds; the alarm examples use microseconds.
+動作するルールの例は[ルールの作成](rule-get-started.md)を参照してください。以下のフィールドと理由コードの表はリファレンスとして利用できます。タイムスタンプには単位を記載しています。MQTT イベントのタイムスタンプは通常ミリ秒単位で、アラームの例ではマイクロ秒単位です。
 
-## MQTT Message
+<a id="mqtt-message"></a>
 
-You can use EMQX rules to handle message publishing, in this case, you need to specify the message topics with the `FROM` clause.
+## MQTTメッセージ
 
-For example, in the following statement, you will select fields `payload.msg` (then rename as msg with the `AS` clause), `clientid`, `username`, `payload`, `topic`, and `qos` for any message published to topics following the pattern `t/#`.
+EMQXのルールを使ってメッセージのパブリッシュを処理する場合、`FROM`句でメッセージのトピックを指定する必要があります。
 
-Example:
+例えば、以下のステートメントでは、トピックパターン`t/#`にパブリッシュされたメッセージの`payload.msg`（`AS`句で`msg`に名前変更）、`clientid`、`username`、`payload`、`topic`、`qos`のフィールドを選択しています。
 
+例：
 ```sql
 SELECT
   payload.msg as msg,
@@ -34,7 +35,7 @@ FROM
   "t/#"
 ```
 
-Output:
+出力例：
 
 ```json
 {
@@ -47,69 +48,74 @@ Output:
 }
 ```
 
-Starting from EMQX 6.0.3, when namespaces are enabled and `rule_engine.limit_selects_in_namespace` is set to `true`, a rule that belongs to a namespace is triggered only by messages published by clients in that same namespace. This setting is enabled by default.
+EMQX 6.0.3以降、ネームスペースが有効でかつ`rule_engine.limit_selects_in_namespace`が`true`に設定されている場合、ネームスペースに属するルールは同じネームスペース内のクライアントからパブリッシュされたメッセージのみでトリガーされます。この設定はデフォルトで有効です。
 
-Refer to the table below for fields that can be selected from the received MQTT messages:
+以下の表は、受信したMQTTメッセージから選択可能なフィールドを示しています：
 
-| Field                 | Explanation                                         |
-| :-------------------- | :-------------------------------------------------- |
-| `id`                  | MQTT message ID                                     |
-| `clientid`            | Client ID of the publisher                          |
-| `username`            | Username of the publisher                           |
-| `payload`             | MQTT payload                                        |
-| `peerhost`            | Client IP Address                                   |
-| `topic`               | MQTT topic                                          |
-| `qos`                 | QoS level                                           |
-| `flags`               | Flags            |
-| `headers`             | Internal data related to the message processing     |
-| `pub_props`           | PUBLISH Properties (MQTT 5.0 clients only)          |
-| `timestamp`           | Timestamp (unit: ms)                                |
-| `publish_received_at` | Time when PUBLISH message reaches EMQX (unit: ms)   |
-| `node`                | Node where the event is triggered |
-| `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
 
-## MQTT Events
+| フィールド             | 説明                                               |
+| :-------------------- | :------------------------------------------------- |
+| `id`                  | MQTTメッセージID                                   |
+| `clientid`            | パブリッシャーのクライアントID                     |
+| `username`            | パブリッシャーのユーザー名                         |
+| `payload`             | MQTTペイロード                                     |
+| `peerhost`            | クライアントのIPアドレス                           |
+| `topic`               | MQTTトピック                                      |
+| `qos`                 | QoSレベル                                         |
+| `flags`               | フラグ                       |
+| `headers`             | メッセージ処理に関連する内部データ                 |
+| `pub_props`           | PUBLISHプロパティ（MQTT 5.0クライアントのみ）      |
+| `timestamp`           | タイムスタンプ（単位：ミリ秒）                      |
+| `publish_received_at` | PUBLISHメッセージがEMQXに到達した時刻（単位：ミリ秒）|
+| `node`                | イベントがトリガーされたEMQXノード  |
+| `client_attrs`        | [クライアント属性](../client-attributes/client-attributes.md) |
 
-You can use EMQX rules to extract data from event topics to get event notifications, for example, client online and offline, client subscriptions, etc. The event topic starts with `"$events/"`, such as `"$events/client/connected"`, which can be specified in the `FROM` clause of the rule.
+<a id="mqtt-events"></a>
 
-Starting from EMQX 6.0.3, when namespaces are enabled and `rule_engine.limit_selects_in_namespace` is set to `true`, a rule that belongs to a namespace is triggered only by client-related events from clients in that same namespace. System alarm events are not associated with any client namespace. When this setting is enabled, `"$events/sys/alarm_activated"` and `"$events/sys/alarm_deactivated"` do not trigger rules.
+## MQTTイベント
 
-::: tip Note
+EMQXのルールを使って、クライアントのオンライン・オフラインやサブスクリプションなどのイベント通知を取得するためにイベントトピックからデータを抽出できます。イベントトピックは`"$events/"`で始まり、例えば`"$events/client/connected"`などがあり、ルールの`FROM`句で指定可能です。
 
-By default, clients are unable to subscribe directly to MQTT event messages. This section describes using rules to subscribe to these messages. You can also obtain the data from MQTT event messages by subscribing to [system topics](../../guides/observability/mqtt-system-topics.md).
+EMQX 6.0.3以降、ネームスペースが有効でかつ`rule_engine.limit_selects_in_namespace`が`true`に設定されている場合、ネームスペースに属するルールは同じネームスペース内のクライアントに関連するイベントのみでトリガーされます。システムアラームイベントはクライアントネームスペースに関連付けられていません。この設定が有効な場合、`"$events/sys/alarm_activated"`および`"$events/sys/alarm_deactivated"`はルールをトリガーしません。
+
+::: tip 注意
+
+デフォルトでは、クライアントはMQTTイベントメッセージを直接サブスクライブできません。本セクションでは、ルールを使ってこれらのメッセージをサブスクライブする方法を説明します。MQTTイベントメッセージのデータは、[システムトピック](../../guides/observability/mqtt-system-topics.md)をサブスクライブすることでも取得可能です。
 
 :::
 
-See the table below for the supported event topic list.
+以下の表はサポートされているイベントトピックの一覧です。
 
-### Event Topic List
+<a id="event-topic-list"></a>
 
-| Event topic name                                             | Explanation                     |
-| ------------------------------------------------------------ | :------------------------------ |
-| [$events/message/delivered](#message-delivery-event-events-message-delivered) | Message delivery                |
-| [$events/message/acked](#message-acknowledged-event-events-message-acked) | Message acknowledged            |
-| [$events/message/dropped](#message-dropped-when-routing-event-events-message-dropped) | Message dropped when routing    |
-| [$events/message/delivery_dropped](#message-dropped-when-delivering-event-eventsmessagedelivery_dropped) | Message dropped when delivering |
-| [$events/client/connected](#connection-complete-event-events-client-connected) | Connection complete             |
-| [$events/client/disconnected](#disconnect-event-events-client-disconnected) | Disconnect                      |
-| [$events/client/connack](#connection-acknowledge-event-events-client-connack) | Connection acknowledged         |
-| [$events/auth/check_authz_complete](#authorization-check-complete-event-eventsauthcheck_authz_complete) | Authorization check complete    |
-| [$events/auth/check_authn_complete](#authentication-check-complete-event-eventsauthcheck_authn_complete) | Authentication check complete    |
-| [$events/session/subscribed](#subscriber-event-events-session-subscribed) | Subscribe                       |
-| [$events/session/unsubscribed](#unsubscribe-event-events-session-unsubscribed) | Unsubscribe                     |
-| [$events/sys/alarm_activated](#system-alarm-activated-event-events-sys-alarm-activated) | Alarm activated |
-| [$events/sys/alarm_deactivated](#system-alarm-deactivated-event-events-sys-alarm-deactivated) | Alarm deactivated |
-| [$events/client/ping](#client-keepalive-ping-event-events-client-ping) | Receive `PINGREQ` packets |
-| [$events/schema_validation/failed](schema-validation.md#processing-and-failure-behavior) | Schema validation failed |
-| [$events/message_transformation/failed](message-transformation.md#failure-handling) | Message transformation failed |
+### イベントトピック一覧
 
-::: tip Note
+| イベントトピック名                                             | 説明                         |
+| ------------------------------------------------------------ | :---------------------------- |
+| [$events/message/delivered](#message-delivery-event-events-message-delivered) | メッセージ配信完了           |
+| [$events/message/acked](#message-acknowledged-event-events-message-acked) | メッセージ配信アック         |
+| [$events/message/dropped](#message-dropped-when-routing-event-events-message-dropped) | ルーティング時のメッセージドロップ |
+| [$events/message/delivery_dropped](#message-dropped-when-delivering-event-eventsmessagedelivery_dropped) | 配信時のメッセージドロップ   |
+| [$events/client/connected](#connection-complete-event-events-client-connected) | 接続完了                     |
+| [$events/client/disconnected](#disconnect-event-events-client-disconnected) | 切断                         |
+| [$events/client/connack](#connection-acknowledge-event-events-client-connack) | 接続応答                     |
+| [$events/auth/check_authz_complete](#authorization-check-complete-event-eventsauthcheck_authz_complete) | 認可チェック完了             |
+| [$events/auth/check_authn_complete](#authentication-check-complete-event-eventsauthcheck_authn_complete) | 認証チェック完了             |
+| [$events/session/subscribed](#subscriber-event-events-session-subscribed) | サブスクライブ               |
+| [$events/session/unsubscribed](#unsubscribe-event-events-session-unsubscribed) | アンサブスクライブ           |
+| [$events/sys/alarm_activated](#system-alarm-activated-event-events-sys-alarm-activated) | アラーム有効化               |
+| [$events/sys/alarm_deactivated](#system-alarm-deactivated-event-events-sys-alarm-deactivated) | アラーム無効化               |
+| [$events/client/ping](#client-keepalive-ping-event-events-client-ping) | `PINGREQ`パケット受信       |
+| [$events/schema_validation/failed](schema-validation.md#processing-and-failure-behavior) | スキーマ検証失敗 |
+| [$events/message_transformation/failed](message-transformation.md#failure-handling) | メッセージ変換失敗 |
 
-Starting from EMQX 5.10.0, namespaces have been introduced for event topics, reorganizing them into a logical, hierarchical structure. This enhancement improves the clarity, filtering, and management of event topics.
+::: tip 注意
 
-For backward compatibility, the old event topics are still supported. However, it is recommended to use the new namespaced topics for all new configurations. See the table below for the mapping between old and new (namespaced) topics.
+EMQX 5.10.0以降、イベントトピックにネームスペースが導入され、論理的で階層的な構造に再編成されました。これにより、イベントトピックの明確化、フィルタリング、管理が向上しています。
 
-| Previous event topic                    | New event topic                         |
+後方互換性のため、旧イベントトピックも引き続きサポートされていますが、新規設定では新しいネームスペース付きトピックの使用を推奨します。以下の表は旧トピックと新（ネームスペース付き）トピックの対応表です。
+
+| 旧イベントトピック                    | 新イベントトピック                         |
 |:----------------------------------------|:----------------------------------------|
 | `$events/client_connected`              | `$events/client/connected`              |
 | `$events/client_disconnected`           | `$events/client/disconnected`           |
@@ -129,14 +135,15 @@ For backward compatibility, the old event topics are still supported. However, i
 
 <a id="message-delivery-event-eventsmessagedelivered"></a>
 
-### Message Delivery Event ("$events/message/delivered")
+<a id="message-delivery-event-events-message-delivered"></a>
 
-This event topic can be used to trigger a rule when a message is delivered to a client.
+### メッセージ配信完了イベント ("$events/message/delivered")
 
-For example, to extract data from the `"$events/message/delivered"` event topic that includes the following data fields, ID and username of the publisher, message topic, message QoS, EMQX node with the event triggered, and the time when the event was triggered, you can use the statement below:
+このイベントトピックは、メッセージがクライアントに配信された際にルールをトリガーするために使用できます。
 
-Example:
+例えば、`"$events/message/delivered"`イベントトピックから、パブリッシャーのIDとユーザー名、メッセージトピック、メッセージQoS、イベントがトリガーされたEMQXノード、イベント発生時刻のフィールドを抽出するには、以下のステートメントを使用します。
 
+例：
 ```sql
 SELECT
   from_clientid,
@@ -148,9 +155,7 @@ SELECT
 FROM
   "$events/message/delivered"
 ```
-
-Output:
-
+出力例：
 ```json
 {
   "topic": "t/a",
@@ -161,42 +166,42 @@ Output:
   "from_clientid": "c_emqx_1"
 }
 ```
+以下は各フィールドの詳細説明です。
 
-Below are detailed explanations of each field.
-
-| Code                  | Explanation                                             |
-| :-------------------- | :------------------------------------------------------ |
-| `id`                  | MQTT message ID                                         |
-| `from_clientid`       | Client ID of the publisher                              |
-| `from_username`       | Username of the publisher                               |
-| `clientid`            | Client ID of the subscriber                             |
-| `username`            | Username of the subscriber                              |
-| `payload`             | MQTT payload                                            |
-| `peerhost`            | Client IP address                                       |
-| `topic`               | MQTT topic                                              |
-| `qos`                 | QoS level                                               |
-| `flags`               | Flags                                                   |
-| `pub_props`           | PUBLISH Properties (MQTT 5.0 clients only)              |
-| `timestamp`           | Event trigger time (unit: ms)                           |
-| `publish_received_at` | Time when PUBLISH message reaches EMQX <br />(unit: ms) |
-| `node`                | EMQX node where the event triggered                     |
+| フィールド             | 説明                                               |
+| :-------------------- | :------------------------------------------------- |
+| `id`                  | MQTTメッセージID                                   |
+| `from_clientid`       | パブリッシャーのクライアントID                     |
+| `from_username`       | パブリッシャーのユーザー名                         |
+| `clientid`            | サブスクライバーのクライアントID                   |
+| `username`            | サブスクライバーのユーザー名                       |
+| `payload`             | MQTTペイロード                                     |
+| `peerhost`            | クライアントのIPアドレス                           |
+| `topic`               | MQTTトピック                                      |
+| `qos`                 | QoSレベル                                         |
+| `flags`               | フラグ                                             |
+| `pub_props`           | PUBLISHプロパティ（MQTT 5.0クライアントのみ）      |
+| `timestamp`           | イベントトリガー時刻（単位：ミリ秒）                |
+| `publish_received_at` | PUBLISHメッセージがEMQXに到達した時刻（単位：ミリ秒）|
+| `node`                | イベントがトリガーされたEMQXノード                 |
 
 <a id="message-acknowledged-event-eventsmessageacked"></a>
 
-### Message Acknowledged Event ("$events/message/acked")
+<a id="message-acknowledged-event-events-message-acked"></a>
 
-This event topic can be used to trigger a rule when the message delivery is acknowledged.
+### メッセージ配信アックイベント ("$events/message/acked")
 
-::: tip Note
+このイベントトピックは、メッセージ配信がアックされた際にルールをトリガーするために使用できます。
 
-Only available for QOS 1 and QOS 2 messages.
+::: tip 注意
+
+QoS 1およびQoS 2のメッセージのみ利用可能です。
 
 :::
 
-For example, to extract data from the `"$events/message/acked"` event topic that includes the following data fields, ID and username of the publisher, message topic, message QoS, EMQX node where the event triggered, and the time when the event was triggered, you can use the statement below:
+例えば、`"$events/message/acked"`イベントトピックから、パブリッシャーのIDとユーザー名、メッセージトピック、メッセージQoS、イベントがトリガーされたEMQXノード、イベント発生時刻のフィールドを抽出するには、以下のステートメントを使用します。
 
-Example:
-
+例：
 ```sql
 SELECT
   from_clientid,
@@ -209,8 +214,7 @@ FROM
   "$events/message/acked"
 ```
 
-Output:
-
+出力例：
 ```json
 {
   "topic": "t/a",
@@ -222,36 +226,37 @@ Output:
 }
 ```
 
-Below are detailed explanations of each field.
+以下は各フィールドの詳細説明です。
 
-| Code                  | Explanation                                       |
-| :-------------------- | :------------------------------------------------ |
-| `id`                  | MQTT message ID                                   |
-| `from_clientid`       | Client ID of the publisher                        |
-| `from_username`       | Username of the publisher                         |
-| `clientid`            | Client ID of the subscriber                       |
-| `username`            | Username of the subscriber                        |
-| `payload`             | MQTT payload                                      |
-| `peerhost`            | Client IPAddress                                  |
-| `topic`               | MQTT topic                                        |
-| `qos`                 | QoS levels                                        |
-| `flags`               | Flags                                             |
-| `pub_props`           | PUBLISH Properties (MQTT 5.0 only)                |
-| `puback_props`        | PUBACK Properties (MQTT 5.0 only)                 |
-| `timestamp`           | Event trigger time (in milliseconds)              |
-| `publish_received_at` | Time when PUBLISH message reaches EMQX (unit: ms) |
-| `node`                | EMQX node where the event triggered               |
+| フィールド             | 説明                                               |
+| :-------------------- | :------------------------------------------------- |
+| `id`                  | MQTTメッセージID                                   |
+| `from_clientid`       | パブリッシャーのクライアントID                     |
+| `from_username`       | パブリッシャーのユーザー名                         |
+| `clientid`            | サブスクライバーのクライアントID                   |
+| `username`            | サブスクライバーのユーザー名                       |
+| `payload`             | MQTTペイロード                                     |
+| `peerhost`            | クライアントのIPアドレス                           |
+| `topic`               | MQTTトピック                                      |
+| `qos`                 | QoSレベル                                         |
+| `flags`               | フラグ                                             |
+| `pub_props`           | PUBLISHプロパティ（MQTT 5.0のみ）                   |
+| `puback_props`        | PUBACKプロパティ（MQTT 5.0のみ）                    |
+| `timestamp`           | イベントトリガー時刻（単位：ミリ秒）                |
+| `publish_received_at` | PUBLISHメッセージがEMQXに到達した時刻（単位：ミリ秒）|
+| `node`                | イベントがトリガーされたEMQXノード                 |
 
 <a id="message-dropped-when-routing-event-eventsmessagedropped"></a>
 
-### Message Dropped When Routing Event ("$events/message/dropped")
+<a id="message-dropped-when-routing-event-events-message-dropped"></a>
 
-This event topic can be used to trigger a rule when a message is dropped during routing.
+### ルーティング時のメッセージドロップイベント ("$events/message/dropped")
 
-For example, to extract data from the `"$events/message/dropped"` event topic that includes the following data fields: drop reason, message topic, message QoS, EMQX node where the event triggered, and the time when the event was triggered, you can use the statement below:
+このイベントトピックは、メッセージがルーティング中にドロップされた際にルールをトリガーするために使用できます。
 
-Example:
+例えば、`"$events/message/dropped"`イベントトピックから、ドロップ理由、メッセージトピック、メッセージQoS、イベントがトリガーされたEMQXノード、イベント発生時刻のフィールドを抽出するには、以下のステートメントを使用します。
 
+例：
 ```sql
 SELECT
   reason,
@@ -262,9 +267,7 @@ SELECT
 FROM
   "$events/message/dropped"
 ```
-
-Output:
-
+出力例：
 ```json
 {
   "topic": "t/a",
@@ -275,32 +278,33 @@ Output:
 }
 ```
 
-| Field                 | Explanation                                                  |
-| :-------------------- | :----------------------------------------------------------- |
-| `id`                  | MQTT message ID                                              |
-| `reason`              | Dropping reasons: <br/><br/>`no_subscribers`: No clients subscribe to the topic<br/><br/>`receive_maximum_exceeded`: `awaiting_rel` queue is full<br/><br/>`packet_identifier_inuse`: Receive a QoS 2 message with unreleased packet ID  |
-| `clientid`            | Client ID of the publisher                                   |
-| `username`            | Username of the publisher                                    |
-| `payload`             | MQTT payload                                                 |
-| `peerhost`            | Client IP Address                                            |
-| `topic`               | MQTT topic                                                   |
-| `qos`                 | QoS levels                                                   |
-| `flags`               | Flags                                                        |
-| `pub_props`           | PUBLISH Properties (MQTT 5.0 only)                           |
-| `timestamp`           | Event trigger time (unit: ms)                                |
-| `publish_received_at` | Time when PUBLISH message reaches EMQX (unit: ms)            |
-| `node`                | Node where the event is triggered                            |
+| フィールド             | 説明                                               |
+| :-------------------- | :------------------------------------------------- |
+| `id`                  | MQTTメッセージID                                   |
+| `reason`              | ドロップ理由：<br/><br/>`no_subscribers`: トピックにサブスクライブするクライアントがいない<br/><br/>`receive_maximum_exceeded`: `awaiting_rel`キューが満杯<br/><br/>`packet_identifier_inuse`: 未解放のパケットIDを持つQoS 2メッセージを受信した場合  |
+| `clientid`            | パブリッシャーのクライアントID                     |
+| `username`            | パブリッシャーのユーザー名                         |
+| `payload`             | MQTTペイロード                                     |
+| `peerhost`            | クライアントのIPアドレス                           |
+| `topic`               | MQTTトピック                                      |
+| `qos`                 | QoSレベル                                         |
+| `flags`               | フラグ                                             |
+| `pub_props`           | PUBLISHプロパティ（MQTT 5.0のみ）                   |
+| `timestamp`           | イベントトリガー時刻（単位：ミリ秒）                |
+| `publish_received_at` | PUBLISHメッセージがEMQXに到達した時刻（単位：ミリ秒）|
+| `node`                | イベントがトリガーされたノード                     |
 
 <a id="message-dropped-when-delivering-event-eventsmessagedelivery_dropped"></a>
 
-### Message Dropped When Delivering Event ("$events/message/delivery_dropped")
+<a id="message-dropped-when-delivering-event-events-message-delivery-dropped"></a>
 
-This event topic can trigger a rule when a message is dropped during delivery.
+### 配信時のメッセージドロップイベント ("$events/message/delivery_dropped")
 
-For example, to extract data from the `"$events/message/delivery_dropped"` event topic that includes the following data fields: publisher ID and username, drop reason, message topic and QoS, you can use the statement below:
+このイベントトピックは、メッセージが配信中にドロップされた際にルールをトリガーするために使用できます。
 
-Example:
+例えば、`"$events/message/delivery_dropped"`イベントトピックから、パブリッシャーのIDとユーザー名、ドロップ理由、メッセージトピックおよびQoSのフィールドを抽出するには、以下のステートメントを使用します。
 
+例：
 ```sql
 SELECT
   from_clientid,
@@ -310,9 +314,7 @@ SELECT
   qos
 FROM "$events/message/delivery_dropped"
 ```
-
-Output:
-
+出力例：
 ```json
 {
   "topic": "t/a",
@@ -322,37 +324,37 @@ Output:
   "from_clientid": "c_emqx_1"
 }
 ```
+以下は各フィールドの詳細説明です。
 
-Below are detailed explanations of each field.
-
-| Explanation           |                                                              |
-| :-------------------- | ------------------------------------------------------------ |
-| `id`                  | MQTT message ID                                              |
-| `reason`              | Dropping reasons: <br/><br/>`queue_full`: Message (QoS>0) queue is full.<br/><br/>`no_local`: Clients are not allowed to receive messages published by themselves.<br/><br/>`expired`: Message or the Session expired.<br/><br/>`qos0_msg`: Message (QoS 0) queue is full. |
-| `from_clientid`       | Client ID of the publisher                                   |
-| `from_username`       | Username of the publisher                                    |
-| `clientid`            | Client ID of the subscriber                                  |
-| `username`            | Username of the subscriber                                   |
-| `payload`             | MQTT payload                                                 |
-| `peerhost`            | Client IP Address                                            |
-| `topic`               | MQTT topic                                                   |
-| `qos`                 | Message QoS                                                  |
-| `flags`               | Flags                                                        |
-| `pub_props`           | PUBLISH Properties (MQTT 5.0 clients only)                   |
-| `timestamp`           | Event trigger time (unit: ms)                                |
-| `publish_received_at` | Time when PUBLISH message reaches EMQX (unit: ms)            |
-| `node`                | EMQX node where the event is triggered                       |
+| フィールド             | 説明                                               |
+| :-------------------- | :------------------------------------------------- |
+| `id`                  | MQTTメッセージID                                   |
+| `reason`              | ドロップ理由：<br/><br/>`queue_full`: QoS>0のメッセージキューが満杯<br/><br/>`no_local`: クライアント自身がパブリッシュしたメッセージの受信不可<br/><br/>`expired`: メッセージまたはセッションが期限切れ<br/><br/>`qos0_msg`: QoS 0メッセージキューが満杯 |
+| `from_clientid`       | パブリッシャーのクライアントID                     |
+| `from_username`       | パブリッシャーのユーザー名                         |
+| `clientid`            | サブスクライバーのクライアントID                   |
+| `username`            | サブスクライバーのユーザー名                       |
+| `payload`             | MQTTペイロード                                     |
+| `peerhost`            | クライアントのIPアドレス                           |
+| `topic`               | MQTTトピック                                      |
+| `qos`                 | メッセージのQoS                                    |
+| `flags`               | フラグ                                             |
+| `pub_props`           | PUBLISHプロパティ（MQTT 5.0クライアントのみ）      |
+| `timestamp`           | イベントトリガー時刻（単位：ミリ秒）                |
+| `publish_received_at` | PUBLISHメッセージがEMQXに到達した時刻（単位：ミリ秒）|
+| `node`                | イベントがトリガーされたEMQXノード                 |
 
 <a id="connection-complete-event-eventsclientconnected"></a>
 
-### Connection Complete Event ("$events/client/connected")
+<a id="connection-complete-event-events-client-connected"></a>
 
-This event topic can be used to trigger a rule when a client is connected successfully.
+### 接続完了イベント ("$events/client/connected")
 
-For example, to extract data from the `"$events/client/connected"` event topic that includes the following data fields: client ID and username, keepalive interval, and whether the connected MQTT client is acting as a bridge, you can use the statement below:
+このイベントトピックは、クライアントが正常に接続した際にルールをトリガーするために使用できます。
 
-Example:
+例えば、`"$events/client/connected"`イベントトピックから、クライアントID、ユーザー名、キープアライブ間隔、接続したMQTTクライアントがブリッジとして動作しているかどうかのフィールドを抽出するには、以下のステートメントを使用します。
 
+例：
 ```sql
 SELECT
   clientid,
@@ -362,9 +364,7 @@ SELECT
 FROM
   "$events/client/connected"
 ```
-
-Output:
-
+出力例：
 ```json
 {
   "username": "u_emqx",
@@ -374,37 +374,38 @@ Output:
 }
 ```
 
-Refer to the table below for fields that can be selected from the received MQTT messages:
+以下の表は、受信したMQTTメッセージから選択可能なフィールドを示しています。
 
-| Field             | Explanation                                                  |
-| :---------------- | :----------------------------------------------------------- |
-| `clientid`        | Client ID                                                    |
-| `username`        | Client username                                              |
-| `mountpoint`      | Mountpoint for bridging messages                             |
-| `peername`        | IP address and port of terminal  |
-| `sockname`        | IP Address and Port listened by EMQX                         |
-| `proto_name`      | Protocol name                                                |
-| `proto_ver`       | Protocol version                                             |
-| `keepalive`       | MQTT keepalive interval                                      |
-| `clean_start`     | MQTT clean_start                                             |
-| `expiry_interval` | MQTT session expiration time                                 |
-| `is_bridge`       | Whether the client is acting as a bridge                     |
-| `connected_at`    | Client connection completion time (unit: ms)                 |
-| `conn_props`      | CONNECT Properties (MQTT 5.0 clients only)                   |
-| `timestamp`       | Event trigger time (unit: ms)                                |
-| `node`            | EMQX node where the event is triggered                       |
-| `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
+| フィールド         | 説明                                               |
+| :---------------- | :------------------------------------------------- |
+| `clientid`        | クライアントID                                     |
+| `username`        | クライアントのユーザー名                           |
+| `mountpoint`      | ブリッジメッセージのマウントポイント             |
+| `peername`        | クライアントのIPアドレスとポート                   |
+| `sockname`        | EMQXがリッスンしているIPアドレスとポート           |
+| `proto_name`      | プロトコル名                                       |
+| `proto_ver`       | プロトコルバージョン                               |
+| `keepalive`       | MQTTキープアライブ間隔                             |
+| `clean_start`     | MQTTのclean_startフラグ                            |
+| `expiry_interval` | MQTTセッションの有効期限                           |
+| `is_bridge`       | クライアントがブリッジとして動作しているかどうか   |
+| `connected_at`    | クライアントの接続完了時刻（単位：ミリ秒）         |
+| `conn_props`      | CONNECTプロパティ（MQTT 5.0クライアントのみ）       |
+| `timestamp`       | イベントトリガー時刻（単位：ミリ秒）                |
+| `node`            | イベントがトリガーされたEMQXノード                 |
+| `client_attrs`    | [クライアント属性](../client-attributes/client-attributes.md) |
 
 <a id="disconnect-event-eventsclientdisconnected"></a>
 
-### Disconnect Event ("$events/client/disconnected")
+<a id="disconnect-event-events-client-disconnected"></a>
 
-This event topic can be used to trigger a rule when a client is disconnected.
+### 切断イベント ("$events/client/disconnected")
 
-For example, you can use the statement below to extract data from the `"$events/client/disconnected"` event topic that includes the following data fields: client ID, username, disconnect reason, disconnect time, and EMQX node where the event is triggered.
+このイベントトピックは、クライアントが切断された際にルールをトリガーするために使用できます。
 
-Example:
+例えば、`"$events/client/disconnected"`イベントトピックから、クライアントID、ユーザー名、切断理由、接続時間、切断時間、イベントがトリガーされたEMQXノードのフィールドを抽出するには、以下のステートメントを使用します。
 
+例：
 ```sql
 SELECT
   clientid,
@@ -416,9 +417,7 @@ SELECT
 FROM
   "$events/client/disconnected"
 ```
-
-Output:
-
+出力例：
 ```json
 {
   "username": "u_emqx",
@@ -430,27 +429,29 @@ Output:
 }
 ```
 
-| Field             | Explanation                                                  |
-| :---------------- | :----------------------------------------------------------- |
-| `reason`          | Disconnect reasons<br/><br/>`normal`: The client is intentionally disconnected <br/><br/>`kicked`: EMQX has forcibly removed the client through REST API<br/><br/>`keepalive_timeout`: The specified keepalive time period expired.<br/><br/>`not_authorized`: Authorization failed.<br/><br/>`tcp_closed`: The peer has closed network connection.<br/><br/>`discarded`: Another client ( with `clean_start` set to `true`) connected with the same ClientID, causing the previous connection to be dropped.<br/><br/>`takenover`: Another client ( with `clean_start` set to `false`) connected with the same ClientID, taking over the previous connection..<br/><br/>`internal_error`: An error has occurred due to an improperly formatted message or other unknown issues. |
-| `clientid`        | Client ID                                                    |
-| `username`        | Client username                                              |
-| `peername`        | IP Address and Port number                                   |
-| `sockname`        | IP Address and Port number listened by EMQX                  |
-| `connected_at` | Client connection start time (unit: ms). This timestamp represents when the current session was established and helps identify which connection session the disconnect event belongs to.<br />It ensures that delayed disconnect events do not overwrite newer connection states. |
-| `disconnected_at` | Client disconnection completion time (unit: ms)              |
-| `disconn_props`   | DISCONNECT Properties (MQTT 5.0 clients only)                |
-| `timestamp`       | Event trigger time (unit: ms)                                |
-| `node`            | EMQX node where the event is triggered                       |
-| `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
+| フィールド         | 説明                                               |
+| :---------------- | :------------------------------------------------- |
+| `reason`          | 切断理由<br/><br/>`normal`: クライアントが意図的に切断<br/><br/>`kicked`: REST API経由でEMQXが強制切断<br/><br/>`keepalive_timeout`: キープアライブ時間切れ<br/><br/>`not_authorized`: 認可失敗<br/><br/>`tcp_closed`: ピアがネットワーク接続を閉じた<br/><br/>`discarded`: 同じClientIDで`clean_start=true`の別クライアントが接続し、前の接続が切断された<br/><br/>`takenover`: 同じClientIDで`clean_start=false`の別クライアントが接続し、前の接続を引き継いだ<br/><br/>`internal_error`: 不正なメッセージ形式やその他不明なエラー発生 |
+| `clientid`        | クライアントID                                     |
+| `username`        | クライアントのユーザー名                           |
+| `peername`        | クライアントのIPアドレスとポート                   |
+| `sockname`        | EMQXがリッスンしているIPアドレスとポート           |
+| `connected_at`    | クライアントの接続開始時刻（単位：ミリ秒）。このタイムスタンプは現在のセッションが確立された時刻を示し、切断イベントがどの接続セッションに属するかを識別します。遅延した切断イベントが新しい接続状態を上書きしないようにします。 |
+| `disconnected_at` | クライアントの切断完了時刻（単位：ミリ秒）         |
+| `disconn_props`   | DISCONNECTプロパティ（MQTT 5.0クライアントのみ）    |
+| `timestamp`       | イベントトリガー時刻（単位：ミリ秒）                |
+| `node`            | イベントがトリガーされたEMQXノード                 |
+| `client_attrs`    | [クライアント属性](../client-attributes/client-attributes.md) |
 
 <a id="connection-acknowledge-event-eventsclientconnack"></a>
 
-### Connection Acknowledge Event ("$events/client/connack")
+<a id="connection-acknowledge-event-events-client-connack"></a>
 
-This event topic can be used to trigger a rule when the EMQX sends a `CONNACK` packet to the client.
+### 接続応答イベント ("$events/client/connack")
 
-Example:
+このイベントトピックは、EMQXがクライアントに`CONNACK`パケットを送信した際にルールをトリガーするために使用できます。
+
+例：
 
 ```sql
 SELECT
@@ -462,7 +463,7 @@ FROM
   "$events/client/connack"
 ```
 
-Output:
+出力例：
 
 ```json
 {
@@ -474,76 +475,78 @@ Output:
 }
 ```
 
-Refer to the table below for fields that can be extracted:
+以下の表は抽出可能なフィールドを示しています。
 
-| Field             | Explanation                                |
-| ----------------- | :----------------------------------------- |
-| `reason_code`     | Reason code                               |
-| `clientid`        | Client ID of the publisher                 |
-| `username`        | Username of the publisher                  |
-| `peername`        | IP and port                                |
-| `sockname`        | IP and port listened by EMQX               |
-| `proto_name`      | Protocol name                              |
-| `proto_ver`       | Protocol version                           |
-| `keepalive`       | MQTT keepalive interval                    |
-| `clean_start`     | MQTT clean_start                           |
-| `expiry_interval` | MQTT session expiration time               |
-| `conn_props`      | CONNECT Properties (MQTT 5.0 clients only) |
-| `timestamp`       | Event trigger time (unit: ms)              |
-| `node`            | EMQX node where the alarm is triggered.    |
+| フィールド         | 説明                                               |
+| ----------------- | :------------------------------------------------- |
+| `reason_code`     | 理由コード                                        |
+| `clientid`        | パブリッシャーのクライアントID                     |
+| `username`        | パブリッシャーのユーザー名                         |
+| `peername`        | IPアドレスとポート                                 |
+| `sockname`        | EMQXがリッスンしているIPアドレスとポート           |
+| `proto_name`      | プロトコル名                                       |
+| `proto_ver`       | プロトコルバージョン                               |
+| `keepalive`       | MQTTキープアライブ間隔                             |
+| `clean_start`     | MQTTのclean_startフラグ                            |
+| `expiry_interval` | MQTTセッションの有効期限                           |
+| `conn_props`      | CONNECTプロパティ（MQTT 5.0クライアントのみ）       |
+| `timestamp`       | イベントトリガー時刻（単位：ミリ秒）                |
+| `node`            | アラームがトリガーされたEMQXノード                 |
 
-**Reason codes.** The MQTT v5.0 protocol renames the return code to a reason code, adding a reason code to indicate more types of errors ([Reason code and ACK - MQTT 5.0 new features](https://www.emqx.com/en/blog/mqtt5-new-features-reason-code-and-ack)).
+**理由コード。** MQTT v5.0プロトコルでは、リターンコードは理由コードに名称が変更され、より多様なエラータイプを示す理由コードが追加されています（[Reason code and ACK - MQTT 5.0 new features](https://www.emqx.com/en/blog/mqtt5-new-features-reason-code-and-ack)）。
 
-Here is the reason code for MQTT v3.1.1 and MQTT v5.0.
+以下はMQTT v3.1.1とMQTT v5.0の理由コード一覧です。
 
 <a id="mqtt-v311"></a>
 
 #### MQTT V3.1.1
 
-| Reason Code                      | Description                                                  |
-| -------------------------------- | ------------------------------------------------------------ |
-| `connection_accepted`            | Connection accepted                                          |
-| `unacceptable_protocol_version`  | EMQX does not support the MQTT protocol requested by the client.  |
-| `client_identifier_not_valid`    | The client ID is not allowed by EMQX.      |
-| `server_unavaliable`             | Network connection has been established, but MQTT service is unavailable. |
-| `malformed_username_or_password` | Username or password is in the wrong data format.            |
-| `unauthorized_client`            | Client connection is not authorized.                         |
+| 理由コード                      | 説明                                               |
+| -------------------------------- | ------------------------------------------------- |
+| `connection_accepted`            | 接続が受理された                                 |
+| `unacceptable_protocol_version`  | EMQXがクライアントの要求するMQTTプロトコルをサポートしていない |
+| `client_identifier_not_valid`    | クライアントIDがEMQXで許可されていない           |
+| `server_unavaliable`             | ネットワーク接続は確立されたがMQTTサービスが利用不可 |
+| `malformed_username_or_password` | ユーザー名またはパスワードのデータ形式が不正       |
+| `unauthorized_client`            | クライアントの接続が認可されていない               |
 
 <a id="mqtt-v50"></a>
 
 #### MQTT V5.0
 
-| Reason Code                     | Description                                                  |
-| ------------------------------- | ------------------------------------------------------------ |
-| `success`                       | Connection successful                                        |
-| `unspecified_error`             | Unknown error                                                |
-| `malformed_packet`              | Packet malformed                                             |
-| `protocol_error`                | Protocol issue                                               |
-| `implementation_specific_error` | Specific implementation error                                |
-| `unsupported_protocol_version`  | Unsupported protocol version                                 |
-| `client_identifier_not_valid`   | Invalid client ID                                            |
-| `bad_username_or_password`      | Invalid username/password                                    |
-| `not_authorized`                | Unauthorized                                                 |
-| `server_unavailable`            | Server unavailable                                           |
-| `server_busy`                   | Server busy                                                  |
-| `banned`                        | Banned                                                       |
-| `bad_authentication_method`     | Invalid authentication method                                |
-| `topic_name_invalid`            | Invalid topic name                                           |
-| `packet_too_large`              | Packet too big                                               |
-| `quota_exceeded`                | Quota exceeded                                               |
-| `retain_not_supported`          | Retain message feature unsupported                           |
-| `qos_not_supported`             | Unsupported QoS level                                        |
-| `use_another_server`            | Use different broker   |
-| `server_moved`                  | Broker relocated      |
-| `connection_rate_exceeded`      | Connection rate limit reached                                |
+| 理由コード                     | 説明                                               |
+| ------------------------------- | ------------------------------------------------- |
+| `success`                       | 接続成功                                         |
+| `unspecified_error`             | 不明なエラー                                     |
+| `malformed_packet`              | パケットの形式不正                               |
+| `protocol_error`                | プロトコルエラー                                 |
+| `implementation_specific_error` | 実装固有のエラー                                 |
+| `unsupported_protocol_version`  | サポートされていないプロトコルバージョン         |
+| `client_identifier_not_valid`   | 無効なクライアントID                             |
+| `bad_username_or_password`      | 無効なユーザー名またはパスワード                 |
+| `not_authorized`                | 認可されていない                                 |
+| `server_unavailable`            | サーバー利用不可                                 |
+| `server_busy`                   | サーバーがビジー状態                             |
+| `banned`                        | 接続禁止                                         |
+| `bad_authentication_method`     | 無効な認証方式                                   |
+| `topic_name_invalid`            | 無効なトピック名                                 |
+| `packet_too_large`              | パケットが大きすぎる                             |
+| `quota_exceeded`                | クォータ超過                                     |
+| `retain_not_supported`          | Retainメッセージ機能非対応                       |
+| `qos_not_supported`             | サポートされていないQoSレベル                     |
+| `use_another_server`            | 別のブローカーを使用（サーバーではなくブローカー）|
+| `server_moved`                  | ブローカー移動（サーバーではなくブローカー）     |
+| `connection_rate_exceeded`      | 接続レート制限超過                               |
 
 <a id="authorization-check-complete-event-eventsauthcheck_authz_complete"></a>
 
-### Authorization Check Complete Event ("$events/auth/check_authz_complete")
+<a id="authorization-check-complete-event-events-auth-check-authz-complete"></a>
 
-This event topic can be used to trigger a rule when the authorization check for the client is complete.
+### 認可チェック完了イベント ("$events/auth/check_authz_complete")
 
-Example:
+このイベントトピックは、クライアントの認可チェックが完了した際にルールをトリガーするために使用できます。
+
+例：
 
 ```sql
 SELECT
@@ -558,7 +561,7 @@ FROM
   "$events/auth/check_authz_complete"
 ```
 
-Output:
+出力例：
 
 ```json
 {
@@ -572,28 +575,30 @@ Output:
 }
 ```
 
-Refer to the table below for fields that can be extracted.
+以下の表は抽出可能なフィールドを示しています。
 
-| Field       | Explanation                                                  |
-| ----------- | :----------------------------------------------------------- |
-| `clientid`  | Client ID                                                    |
-| `username`  | Username                                                     |
-| `peerhost`  | Client IP Address                                            |
-| `topic`     | MQTT topic                                                   |
-| `action`    | Publish or subscribe action                                  |
-| `result`    | Access control check result                                  |
-| `authz_source`  | The authorization source |
-| `timestamp` | Timestamp (unit: ms)                                         |
-| `node`      | EMQX node where the event is triggered.                      |
-| `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
+| フィールド       | 説明                                               |
+| ----------- | :------------------------------------------------- |
+| `clientid`  | クライアントID                                     |
+| `username`  | ユーザー名                                         |
+| `peerhost`  | クライアントのIPアドレス                           |
+| `topic`     | MQTTトピック                                      |
+| `action`    | パブリッシュまたはサブスクライブのアクション       |
+| `result`    | アクセス制御チェックの結果                         |
+| `authz_source` | 認可のソース                                    |
+| `timestamp` | タイムスタンプ（単位：ミリ秒）                      |
+| `node`      | イベントがトリガーされたEMQXノード                 |
+| `client_attrs` | [クライアント属性](../client-attributes/client-attributes.md) |
 
 <a id="authentication-check-complete-event-eventsauthcheck_authn_complete"></a>
 
-### Authentication Check Complete Event ("$events/auth/check_authn_complete")
+<a id="authentication-check-complete-event-events-auth-check-authn-complete"></a>
 
-This event topic can be used to trigger a rule when the authentication check for the client is complete.
+### 認証チェック完了イベント ("$events/auth/check_authn_complete")
 
-Example:
+このイベントトピックは、クライアントの認証チェックが完了した際にルールをトリガーするために使用できます。
+
+例：
 
 ```sql
 SELECT
@@ -606,7 +611,7 @@ FROM
   "$events/auth/check_authn_complete"
 ```
 
-Output:
+出力例：
 
 ```json
 {
@@ -618,25 +623,27 @@ Output:
 }
 ```
 
-Refer to the table below for fields that can be extracted.
+以下の表は抽出可能なフィールドを示しています。
 
-| Field       | Explanation                                                  |
-| ----------- | :----------------------------------------------------------- |
-| `clientid`  | Client ID                                                    |
-| `username`  | Username                                                     |
-| `peername`  | Client IP Address                                            |
-| `reason_code`     | Authentication result                                  |
-| `is_superuser`    | Whether this client is a super user                    |
-| `is_anonymous`    | Whether this client is a anonymous user                |
-| `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
+| フィールド       | 説明                                               |
+| ----------- | :------------------------------------------------- |
+| `clientid`  | クライアントID                                     |
+| `username`  | ユーザー名                                         |
+| `peername`  | クライアントのIPアドレス                           |
+| `reason_code`     | 認証結果                                         |
+| `is_superuser`    | スーパーユーザーかどうか                         |
+| `is_anonymous`    | 匿名ユーザーかどうか                             |
+| `client_attrs` | [クライアント属性](../client-attributes/client-attributes.md) |
 
 <a id="subscriber-event-eventssessionsubscribed"></a>
 
-### Subscriber Event ("$events/session/subscribed")
+<a id="subscriber-event-events-session-subscribed"></a>
 
-This event topic can be used to trigger a rule when the client subscribes successfully.
+### サブスクライバーイベント ("$events/session/subscribed")
 
-Example:
+このイベントトピックは、クライアントが正常にサブスクライブした際にルールをトリガーするために使用できます。
+
+例：
 
 ```sql
 SELECT
@@ -648,7 +655,7 @@ FROM
   "$events/session/subscribed"
 ```
 
-Output:
+出力例：
 
 ```json
 {
@@ -659,28 +666,29 @@ Output:
 }
 ```
 
-Refer to the table below for fields that can be extracted.
+以下の表は抽出可能なフィールドを示しています。
 
-| Field       | Explanation                                 |
-| :---------- | :------------------------------------------ |
-| `clientid`  | Client ID                                   |
-| `username`  | Client username                             |
-| `peerhost`  | Client IP Address                           |
-| `topic`     | MQTT topic                                  |
-| `qos`       | QoS levels                                  |
-| `sub_props` | SUBSCRIBE Properties (MQTT 5.0 client only) |
-| `timestamp` | Event trigger time (unit: ms)               |
-| `node`      | EMQX node where the event is triggered      |
-| `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
+| フィールド       | 説明                                               |
+| :---------- | :------------------------------------------------- |
+| `clientid`  | クライアントID                                     |
+| `username`  | クライアントのユーザー名                           |
+| `peerhost`  | クライアントのIPアドレス                           |
+| `topic`     | MQTTトピック                                      |
+| `qos`       | QoSレベル                                         |
+| `sub_props` | SUBSCRIBEプロパティ（MQTT 5.0クライアントのみ）    |
+| `timestamp` | イベントトリガー時刻（単位：ミリ秒）                |
+| `node`      | イベントがトリガーされたEMQXノード                 |
+| `client_attrs` | [クライアント属性](../client-attributes/client-attributes.md) |
 
 <a id="unsubscribe-event-eventssessionunsubscribed"></a>
 
-### Unsubscribe Event ("$events/session/unsubscribed")
+<a id="unsubscribe-event-events-session-unsubscribed"></a>
 
-The rule is triggered when the terminal subscription is cancelled successfully.
+### アンサブスクライブイベント ("$events/session/unsubscribed")
 
-Example:
+このルールは、クライアントのサブスクリプションが正常にキャンセルされた際にトリガーされます。
 
+例：
 ```sql
 SELECT
   clientid,
@@ -690,9 +698,7 @@ SELECT
 FROM
   "$events/session/unsubscribed"
 ```
-
-Output:
-
+出力例：
 ```json
 {
   "username": "u_emqx",
@@ -701,32 +707,31 @@ Output:
   "clientid": "c_emqx"
 }
 ```
+以下の表は抽出可能なフィールドを示しています。
 
-Refer to the table below for fields that can be extracted.
-
-| Field         | Explanation                                    |
-| ------------- | :--------------------------------------------- |
-| `clientid`    | Client ID                                      |
-| `username`    | Client username                                |
-| `peerhost`    | Client IP Address                              |
-| `topic`       | MQTT topic                                     |
-| `qos`         | QoS levels                                     |
-| `unsub_props` | UNSUBSCRIBE Properties (MQTT 5.0 clients only) |
-| `timestamp`   | Event trigger time (unit: ms)                  |
-| `node`        | EMQX node where the event is triggered         |
-| `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
+| フィールド         | 説明                                               |
+| ------------- | :------------------------------------------------- |
+| `clientid`    | クライアントID                                     |
+| `username`    | クライアントのユーザー名                           |
+| `peerhost`    | クライアントのIPアドレス                           |
+| `topic`       | MQTTトピック                                      |
+| `qos`         | QoSレベル                                         |
+| `unsub_props` | UNSUBSCRIBEプロパティ（MQTT 5.0クライアントのみ）  |
+| `timestamp`   | イベントトリガー時刻（単位：ミリ秒）                |
+| `node`        | イベントがトリガーされたEMQXノード                 |
+| `client_attrs` | [クライアント属性](../client-attributes/client-attributes.md) |
 
 <a id="system-alarm-activated-event-eventssysalarm_activated"></a>
 
 <a id="system-alarm-activated-event-events-sys-alarm-activated"></a>
 
-### System Alarm Activated Event ("$events/sys/alarm_activated")
+### システムアラーム有効化イベント ("$events/sys/alarm_activated")
 
-This event topic can be used to trigger a rule when an EMQX system alarm is activated.
+このイベントトピックは、EMQXのシステムアラームが有効化された際にルールをトリガーするために使用できます。
 
-For example, to extract data from the `"$events/sys/alarm_activated"` event topic, including the alarm name, details, descriptive message, and activation time, you can use the statement below:
+例えば、`"$events/sys/alarm_activated"`イベントトピックから、アラーム名、詳細、説明メッセージ、有効化時刻のフィールドを抽出するには、以下のステートメントを使用します。
 
-Example:
+例：
 
 ```sql
 SELECT
@@ -739,7 +744,7 @@ FROM
   "$events/sys/alarm_activated"
 ```
 
-Output:
+出力例：
 
 ```json
 {
@@ -754,27 +759,27 @@ Output:
 }
 ```
 
-Refer to the table below for fields that can be extracted.
+以下の表は抽出可能なフィールドを示しています。
 
-| Field          | Explanation                                                  |
-| -------------- | :----------------------------------------------------------- |
-| `name`         | A short identifier for the alarm (e.g., `"too_many_processes"`) |
-| `details`      | A JSON object containing additional details about the alarm; schema is not fixed (e.g., `{"usage": "99%", "high_watermark": "80%"}`) |
-| `message`      | A descriptive message for the alarm (e.g., `"99% process usage"`) |
-| `activated_at` | Unix timestamp (µs) when the alarm was activated             |
-| `node`         | The EMQX node where the event was triggered                  |
+| フィールド          | 説明                                               |
+| -------------- | :------------------------------------------------- |
+| `name`         | アラームの短い識別子（例："too_many_processes"）  |
+| `details`      | アラームの追加詳細を含むJSONオブジェクト（スキーマは固定されていません。例：`{"usage": "99%", "high_watermark": "80%"}`） |
+| `message`      | アラームの説明メッセージ（例："99% process usage"）|
+| `activated_at` | アラームが有効化されたUnixタイムスタンプ（マイクロ秒）|
+| `node`         | イベントがトリガーされたEMQXノード                 |
 
 <a id="system-alarm-deactivated-event-eventssysalarm_deactivated"></a>
 
 <a id="system-alarm-deactivated-event-events-sys-alarm-deactivated"></a>
 
-### System Alarm Deactivated Event ("$events/sys/alarm_deactivated")
+### システムアラーム無効化イベント ("$events/sys/alarm_deactivated")
 
-The rule is triggered when the EMQX system alarms are deactivated.
+このルールは、EMQXのシステムアラームが無効化された際にトリガーされます。
 
-For example, to extract data from the `"$events/sys/alarm_deactivated"` event topic that includes the alarm name, details, description message, activation timestamp, and deactivation timestamp, you can use the following SQL statement:
+例えば、`"$events/sys/alarm_deactivated"`イベントトピックから、アラーム名、詳細、説明メッセージ、有効化タイムスタンプ、無効化タイムスタンプのフィールドを抽出するには、以下のステートメントを使用します。
 
-Example:
+例：
 
 ```sql
 SELECT
@@ -788,7 +793,7 @@ FROM
   "$events/sys/alarm_deactivated"
 ```
 
-Output:
+出力例：
 
 ```json
 {
@@ -804,28 +809,30 @@ Output:
 }
 ```
 
-Refer to the table below for fields that can be extracted.
+以下の表は抽出可能なフィールドを示しています。
 
-| Field            | Explanation                                                  |
-| ---------------- | :----------------------------------------------------------- |
-| `name`           | A short identifier for the alarm (e.g., `"too_many_processes"`) |
-| `details`        | A JSON object containing additional details about the alarm; schema is not fixed (e.g., `{"usage": "99%", "high_watermark": "80%"}`) |
-| `message`        | A descriptive message for the alarm (e.g., `"99% process usage"`) |
-| `activated_at`   | Unix timestamp (µs) when the alarm was activated             |
-| `deactivated_at` | Unix timestamp (µs) when the alarm was deactivated           |
-| `node`           | The EMQX node where the event was triggered                  |
+| フィールド            | 説明                                               |
+| ---------------- | :------------------------------------------------- |
+| `name`           | アラームの短い識別子（例："too_many_processes"）  |
+| `details`        | アラームの追加詳細を含むJSONオブジェクト（スキーマは固定されていません。例：`{"usage": "99%", "high_watermark": "80%"}`） |
+| `message`        | アラームの説明メッセージ（例："99% process usage"）|
+| `activated_at`   | アラームが有効化されたUnixタイムスタンプ（マイクロ秒）|
+| `deactivated_at` | アラームが無効化されたUnixタイムスタンプ（マイクロ秒）|
+| `node`           | イベントがトリガーされたEMQXノード                 |
 
 <a id="client-keepalive-ping-event-eventsclientping"></a>
 
-### Client Keepalive (PING) Event ("$events/client/ping")
+<a id="client-keepalive-ping-event-events-client-ping"></a>
 
-This event topic can be used to trigger a rule when EMQX receives a `PINGREQ` packet from a connected MQTT client, indicating that a client heartbeat has been successfully received.
+### クライアントキープアライブ（PING）イベント ("$events/client/ping")
 
-It is mainly used for diagnostics and troubleshooting. While `$events/client/disconnected` explains why a client was disconnected (for example, `keepalive_timeout`), the `"$events/client/ping"` event provides direct evidence that EMQX actually received heartbeat packets from the client, helping to distinguish client- or network-side issues from broker-side problems.
+このイベントトピックは、EMQXが接続中のMQTTクライアントから`PINGREQ`パケットを受信した際にルールをトリガーするために使用できます。これはクライアントのハートビートが正常に受信されたことを示します。
 
-For example, to extract data from the `"$events/client/ping"` event topic that includes the client ID, username, negotiated keepalive interval, event trigger time, and the EMQX node where the event was triggered, you can use the statement below:
+主に診断やトラブルシューティングに利用されます。`$events/client/disconnected`はクライアントが切断された理由（例：`keepalive_timeout`）を説明しますが、`"$events/client/ping"`イベントはEMQXが実際にクライアントからのハートビートパケットを受信した直接的な証拠を提供し、クライアント側やネットワーク側の問題とブローカー側の問題を区別するのに役立ちます。
 
-**Example:**
+例えば、`"$events/client/ping"`イベントトピックから、クライアントID、ユーザー名、ネゴシエートされたキープアライブ間隔、イベントトリガー時刻、イベントがトリガーされたEMQXノードのフィールドを抽出するには、以下のステートメントを使用します。
+
+例：
 
 ```sql
 SELECT
@@ -838,7 +845,7 @@ FROM
   "$events/client/ping"
 ```
 
-**Output:**
+出力例：
 
 ```json
 {
@@ -850,44 +857,46 @@ FROM
 }
 ```
 
-Refer to the table below for fields that can be extracted from the Client PING event.
+以下の表はクライアントPINGイベントから抽出可能なフィールドを示しています。
 
-| Field             | Explanation                                |
-|-------------------|--------------------------------------------|
-| `clientid`        | Client ID                                  |
-| `clean_start`     | MQTT clean_start                           |
-| `username`        | Client username                            |
-| `peername`        | Client IP address and port                 |
-| `sockname`        | IP address and port listened by EMQX       |
-| `proto_name`      | Protocol name                              |
-| `proto_ver`       | Protocol version                           |
-| `keepalive`       | Negotiated MQTT keepalive interval         |
-| `timestamp`       | Event trigger time (unit: ms)              |
-| `node`            | EMQX node where the event was triggered    |
-| `conn_props`      | CONNECT Properties (MQTT 5.0 clients only) |
-| `expiry_interval` | MQTT session expiration time               |
+| フィールド         | 説明                                               |
+|-------------------|---------------------------------------------------|
+| `clientid`        | クライアントID                                     |
+| `clean_start`     | MQTTのclean_startフラグ                            |
+| `username`        | クライアントのユーザー名                           |
+| `peername`        | クライアントのIPアドレスとポート                   |
+| `sockname`        | EMQXがリッスンしているIPアドレスとポート           |
+| `proto_name`      | プロトコル名                                       |
+| `proto_ver`       | プロトコルバージョン                               |
+| `keepalive`       | ネゴシエートされたMQTTキープアライブ間隔           |
+| `timestamp`       | イベントトリガー時刻（単位：ミリ秒）                |
+| `node`            | イベントがトリガーされたEMQXノード                 |
+| `conn_props`      | CONNECTプロパティ（MQTT 5.0クライアントのみ）       |
+| `expiry_interval` | MQTTセッションの有効期限                           |
 
 <a id="data-bridges"></a>
 
-## Source Messages and Legacy Bridge Topics
+<a id="source-messages-and-legacy-bridge-topics"></a>
 
-A Source receives data from an external system. Use `"$sources/<type>:<name>"` in the rule's `FROM` clause. For example, the [MQTT receive guide](data-bridge-mqtt-receive.md) uses `"$sources/mqtt:mqtt-in"` for an MQTT Source named `mqtt-in`.
+## Source メッセージと従来のブリッジトピック
 
-Existing bridge rules can continue to use the `$bridges/` form below.
+Source は外部システムからデータを受信します。ルールの `FROM` 句に `"$sources/<type>:<name>"` を使用してください。たとえば、[MQTT 受信ガイド](data-bridge-mqtt-receive.md)では、名前が `mqtt-in` の MQTT Source に対して `"$sources/mqtt:mqtt-in"` を使用しています。
 
-Rules use topics prefixed by `$bridges/` to present messages or events triggered by a data bridge. The format is:
+既存のブリッジルールでは、以下の `$bridges/` 形式を引き続き使用できます。
 
- `$bridges/<type>:<name>`
+ルールは、データブリッジによってトリガーされたメッセージやイベントを、`$bridges/`で始まるトピックで参照します。形式は以下の通りです。
 
-Where
+`$bridges/<type>:<name>`
 
-- `<type>:<name>` is the bridge Id,
-- `<type>` is the bridge type,
-- `<name>` is the bridge name.
+ここで、
 
-For example, the MQTT Bridge events can be referred to in the format of  `"$bridges/mqtt:*"`. To set a rule for all messages sent by the MQTT data bridge named `my_mqtt_bridge`, you can use the statement below:
+- `<type>:<name>`はブリッジID、
+- `<type>`はブリッジタイプ、
+- `<name>`はブリッジ名です。
 
-**Example:**
+例えば、MQTTブリッジのイベントは`"$bridges/mqtt:*"`の形式で参照できます。MQTTデータブリッジ`my_mqtt_bridge`が送信するすべてのメッセージに対してルールを設定するには、以下のステートメントを使用します。
+
+例：
 
 ```sql
 SELECT
@@ -896,7 +905,7 @@ FROM
   "$bridges/mqtt:my_mqtt_bridge"
 ```
 
-**Output:**
+出力例：
 
 ```json
 {
@@ -926,16 +935,16 @@ FROM
 }
 ```
 
-For each field in the returned output:
+返される各フィールドの説明は以下の通りです。
 
-| Field                 | Explanation                                                  |
-| :-------------------- | :----------------------------------------------------------- |
-| `id`                  | MQTT message ID                                              |
-| `server`              | Server name of the remote MQTT broker, such as "broker.emqx.io:1883" |
-| `payload`             | MQTT payload                                                 |
-| `topic`               | MQTT topic                                                   |
-| `qos`                 | MQTT QoS                                                     |
-| `dup`                 | MQTT DUP flag                                                |
-| `retain`              | MQTT Retain flag                                             |
-| `pub_props`           | PUBLISH Properties (MQTT 5.0 clients only)                   |
-| `message_received_at` | Timestamp when the message is received (unit: ms)            |
+| フィールド             | 説明                                               |
+| :-------------------- | :------------------------------------------------- |
+| `id`                  | MQTTメッセージID                                   |
+| `server`              | リモートMQTTブローカーのサーバー名（例："broker.emqx.io:1883"） |
+| `payload`             | MQTTペイロード                                     |
+| `topic`               | MQTTトピック                                      |
+| `qos`                 | MQTTのQoS                                         |
+| `dup`                 | MQTTのDUPフラグ                                   |
+| `retain`              | MQTTのRetainフラグ                                |
+| `pub_props`           | PUBLISHプロパティ（MQTT 5.0クライアントのみ）      |
+| `message_received_at` | メッセージ受信時刻のタイムスタンプ（単位：ミリ秒）  |

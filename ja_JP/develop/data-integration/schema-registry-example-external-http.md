@@ -1,24 +1,28 @@
 ---
-description: "Delegate payload encoding and decoding to an HTTP service. This example applies XOR twice and republishes the original text alongside its encoded form, so you can verify the round trip."
+description: "ペイロードのエンコードとデコードを HTTP サービスに委譲します。この例では XOR を 2 回適用し、エンコードした値と元のテキストを再パブリッシュして、往復処理を確認します。"
 ---
 
-# Use a Custom HTTP Codec
+# カスタム HTTP コーデックを使用する
 
-Delegate payload encoding and decoding to an HTTP service. This example applies XOR twice and republishes the original text alongside its encoded form, so you can verify the round trip.
+ペイロードのエンコードとデコードを HTTP サービスに委譲します。この例では XOR を 2 回適用し、エンコードした値と元のテキストを再パブリッシュして、往復処理を確認します。
 
-The XOR operation demonstrates the codec contract; it is not encryption. This integration differs from both an HTTP Sink and an external Confluent Schema Registry.
+XOR 演算はコーデックの仕様を示すためのもので、暗号化ではありません。この連携は HTTP Sink や外部 Confluent Schema Registry とは異なります。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-Use a test EMQX Enterprise deployment, Dashboard access, MQTTX CLI, and Python 3.12 with Flask 3.1.0. EMQX must be able to reach the codec endpoint.
+## 前提条件
 
-The sample Flask service has no authentication. Run it in an isolated test environment.
+テスト用の EMQX Enterprise、ダッシュボードへのアクセス権、MQTTX CLI、Flask 3.1.0 をインストールした Python 3.12 を用意します。EMQX からコーデックのエンドポイントにアクセスできる必要があります。
+
+サンプルの Flask サービスには認証がありません。隔離されたテスト環境で実行してください。
 
 <a id="1-start-the-codec-service"></a>
 
-## Start the Codec Service
+<a id="start-the-codec-service"></a>
 
-In a new workstation directory, create an environment:
+## コーデックサービスを起動する
+
+作業用マシンに新しいディレクトリを作成し、環境を準備します。
 
 ```bash
 python3 -m venv .venv
@@ -26,7 +30,7 @@ python3 -m venv .venv
 python -m pip install Flask==3.1.0
 ```
 
-Save this as `myapp.py`:
+以下を `myapp.py` として保存します。
 
 ```python
 import base64
@@ -50,36 +54,40 @@ def serde():
 
 ```
 
-If EMQX and Flask run directly on the same host, start Flask on the loopback interface in terminal A.
+EMQX と Flask が同じホスト上で直接実行されている場合は、ターミナル A で Flask をループバックインターフェース上に起動します。
 
 ```bash
 flask --app myapp run --host 127.0.0.1 --port 9500
 ```
 
-If EMQX runs in a container, start Flask with `--host` set to a private interface address that the EMQX container can reach. If Flask runs in a separate container on the same isolated network, use `--host 0.0.0.0` inside the Flask container and register the codec using that container's service hostname. Use the address reachable from the EMQX container when registering the codec.
+EMQX がコンテナ内で実行されている場合は、EMQX コンテナからアクセス可能なプライベートインターフェースのアドレスを `--host` に設定して Flask を起動します。Flask が同じ隔離ネットワーク上の別のコンテナで実行されている場合は、Flask コンテナ内で `--host 0.0.0.0` を使用し、そのコンテナのサービスホスト名を使用してコーデックを登録します。コーデックを登録するときは EMQX コンテナからアクセス可能なアドレスを使用してください。
 
-Keep the process running. This development server is sufficient for the example; a deployed codec needs its own service and availability management.
+プロセスを実行したままにします。この例では開発用サーバーで十分ですが、実際のデプロイメントではコーデックサービスとその可用性を管理する必要があります。
 
 <a id="2-register-the-http-codec"></a>
 
-## Register the HTTP Codec
+<a id="register-the-http-codec"></a>
 
-Open **Smart Data Hub -> Schema Registry -> Internal -> Create**:
+## HTTP コーデックを登録する
 
-| Field | Value |
+**Smart Data Hub -> Schema Registry -> Internal -> Create** を開きます。
+
+| フィールド | 値 |
 | --- | --- |
 | Name | `myhttp` |
 | Type | **External HTTP** |
-| URL | `http://127.0.0.1:9500/serde` when EMQX and the service run directly on the same host; otherwise use the EMQX-reachable endpoint. |
+| URL | EMQX とサービスが同じホスト上で直接動作する場合は `http://127.0.0.1:9500/serde` を使用し、それ以外の場合は EMQX からアクセス可能なエンドポイントを使用します。 |
 | Method | **POST** |
 
-Create the schema. Keep POST for this example; the contract also supports GET, described below.
+スキーマを作成します。この例では POST のままにします。後述するように、仕様では GET もサポートされています。
 
 <a id="3-call-the-codec-from-a-rule"></a>
 
-## Call the Codec from a Rule
+<a id="call-the-codec-from-a-rule"></a>
 
-In Dashboard, open **Integration → Rules → Create**. Set **Rule ID** to `http_codec_roundtrip` and enter the following SQL.
+## ルールからコーデックを呼び出す
+
+ダッシュボードで **Integration → Rules → Create** を開きます。**Rule ID** を `http_codec_roundtrip` に設定し、以下の SQL を入力します。
 
 ```sql
 SELECT
@@ -88,66 +96,74 @@ SELECT
 FROM "t/external_http"
 ```
 
-The rule calls the service twice: once to encode the input, then once to decode that result. Add **Republish** with topic `external_http/out`, payload `${.}`, QoS `0`, retain `false`, and Direct Dispatch enabled. Save the rule.
+ルールはサービスを 2 回呼び出します。まず入力をエンコードし、その結果をデコードします。**Republish** を追加し、トピックを `external_http/out`、ペイロードを `${.}`、QoS を `0`、retain を `false` に設定し、Direct Dispatch を有効にします。ルールを保存します。
 
 <a id="4-verify-the-round-trip"></a>
 
-## Verify the Round Trip
+<a id="verify-the-round-trip"></a>
 
-In terminal B, subscribe and wait for confirmation:
+## 往復処理を確認する
+
+ターミナル B でサブスクライブし、確認を待ちます。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -i http-codec-sub -t external_http/out
 ```
 
-In terminal C, publish:
+ターミナル C でパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -i http-codec-pub -t t/external_http -m hello
 ```
 
-The subscriber should receive this result on `external_http/out`:
+サブスクライバーは `external_http/out` で次の結果を受信するはずです。
 
 ```json
 {"encoded":"\u0012\u001f\u0016\u0016\u0015","decoded":"hello"}
 ```
 
-Compare both fields with the expected output. The `encoded` field shows the XOR result, and `decoded` should restore the original text `hello`. Sequences such as `\u0012` are JSON escapes for control characters in the XOR result. The codec HTTP response carries those bytes as Base64. If the rule fails, check its recorded error and the HTTP service's request logs.
+両方のフィールドを期待される出力と比較します。`encoded` フィールドには XOR の結果が表示され、`decoded` は元のテキスト `hello` に戻るはずです。`\u0012` などのシーケンスは XOR の結果に含まれる制御文字の JSON エスケープです。コーデックの HTTP レスポンスでは、それらのバイトを Base64 で表します。ルールが失敗した場合は記録されたエラーと HTTP サービスのリクエストログを確認します。
 
-## External HTTP API Specification
+<a id="external-http-api-specification"></a>
 
-The service exposes one endpoint for both `schema_encode` and `schema_decode`.
+## 外部 HTTP API 仕様
 
-| Field | Meaning |
+サービスは `schema_encode` と `schema_decode` の両方に単一のエンドポイントを提供します。
+
+| フィールド | 意味 |
 | --- | --- |
-| `payload` | Base64 representation of the value passed to the function. |
-| `type` | `encode` or `decode`. |
-| `schema_name` | Name of the External HTTP schema in EMQX. |
-| `opts` | Configured options string, passed unchanged. |
+| `payload` | 関数に渡された値の Base64 表現。 |
+| `type` | `encode` または `decode`。 |
+| `schema_name` | EMQX 内の外部 HTTP スキーマの名前。 |
+| `opts` | 設定されたオプション文字列。そのまま渡されます。 |
 
-**POST** is the default. It sends a JSON body; `payload` uses standard Base64. **GET** sends these fields as query parameters, with URL-safe Base64 **without padding** for `payload`. Existing URL query parameters are retained and the codec fields appended.
+デフォルトは **POST** です。JSON ボディを送信し、`payload` に標準 Base64 を使用します。**GET** はこれらのフィールドをクエリパラメーターとして送信し、`payload` には**パディングなし**の URL セーフ Base64 を使用します。既存の URL クエリパラメーターは保持され、コーデックのフィールドが追加されます。
 
-A successful response must use HTTP status **200** and contain the Base64 result directly in the response body. Do not add JSON quotes or wrap the string in a JSON object.
+成功時は HTTP ステータス **200** を返し、レスポンスボディに Base64 の結果を直接含める必要があります。JSON の引用符を追加したり、文字列を JSON オブジェクトでラップしたりしないでください。
 
-## Configuration Reference
+<a id="configuration-reference"></a>
 
-| Field | Required | Purpose |
+## 設定リファレンス
+
+| フィールド | 必須 | 用途 |
 | --- | --- | --- |
-| Name | Yes | Unique schema identifier used in rule functions. |
-| Type | Yes | **External HTTP**. |
-| URL | Yes | Complete service endpoint. |
-| Method | Yes | **POST** by default; **GET** when the service expects query parameters. |
-| Params | No | Options string sent as `opts`. |
-| Headers | No | Request headers; `content-type: application/json` is supplied by default. Add service authentication headers as needed. |
-| Enable TLS | No | Enable for a TLS endpoint; see [TLS for external resources](../../guides/network/overview.md#tls-for-external-resource-access). |
+| Name | はい | ルール関数で使用する一意のスキーマ識別子。 |
+| Type | はい | **External HTTP**。 |
+| URL | はい | 完全なサービスエンドポイント。 |
+| Method | はい | デフォルトは **POST**。サービスがクエリパラメーターを必要とする場合は **GET**。 |
+| Params | いいえ | `opts` として送信するオプション文字列。 |
+| Headers | いいえ | リクエストヘッダー。デフォルトでは `content-type: application/json` が指定されます。必要に応じてサービスの認証ヘッダーを追加します。 |
+| Enable TLS | いいえ | TLS エンドポイントの場合は有効にします。[外部リソースへのアクセス用 TLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。 |
 
-## Diagnose and Clean Up
+<a id="diagnose-and-clean-up"></a>
 
-| Symptom | Check |
+## トラブルシューティングとクリーンアップ
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Connection failure | Resolve and reach the codec URL from the EMQX node, accounting for container boundaries. |
-| Decode error at the service | Match the POST/GET Base64 rules; GET omits padding. |
-| EMQX rejects the response | Return HTTP 200 and raw Base64, not a JSON-wrapped string. |
-| No MQTT result | Confirm the subscriber was ready, the rule input topic matches, and the Republish action uses `${.}`. |
+| 接続失敗 | コンテナ間のネットワーク境界を考慮し、EMQX ノードからコーデック URL の名前解決とアクセスができることを確認します。 |
+| サービスでデコードエラーが発生する | POST/GET の Base64 の仕様に従います。GET ではパディングを省略します。 |
+| EMQX がレスポンスを拒否する | HTTP 200 と Base64 の文字列を直接返してください。JSON でラップしないでください。 |
+| MQTT の結果を受信できない | サブスクライバーの準備ができていたこと、ルールの入力トピックが一致すること、Republish アクションに `${.}` が設定されていることを確認します。 |
 
-Stop the subscriber. In **Integration → Rules**, disable `http_codec_roundtrip` to keep its configuration, or delete it when you are done with the example. Before deleting `myhttp`, confirm that no rules or transformations still reference it, including any sample rule you kept. If no other active configuration needs the sample codec service, stop Flask with **Ctrl+C**. An unavailable external codec can fail message processing that depends on it; review failure behavior before using it in a production pipeline.
+サブスクライバーを停止します。**Integration → Rules** で、設定を保持する場合は `http_codec_roundtrip` を無効にし、例の実行が完了したら削除してもかまいません。`myhttp` を削除する前に、保持したサンプルルールを含め、参照しているルールや変換がないことを確認してください。他の有効な設定がサンプルコーデックサービスを必要としていない場合は、**Ctrl+C** で Flask を停止します。外部コーデックが利用できない場合、それに依存するメッセージ処理が失敗する可能性があります。本番環境で使用する前に、失敗時の動作を確認してください。

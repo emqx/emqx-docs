@@ -1,69 +1,87 @@
 ---
-description: "Configure certificate authentication, session identities, topic permissions, and EMQX connection settings."
+description: "証明書認証、セッション ID、トピック権限、EMQX 接続設定を構成します。"
 ---
 
-# Azure Event Grid MQTT Integration Reference
+# Azure Event Grid MQTT データ統合リファレンス
 
-Configure certificate authentication, session identities, topic permissions, and EMQX connection settings.
+証明書認証、セッション ID、トピック権限、EMQX 接続設定を構成します。
 
-## Scope
+<a id="scope"></a>
 
-This integration uses Event Grid's **MQTT namespace broker**. It is separate from Azure Event Hubs and from HTTP Event Grid event publishing. Both a Sink and a Source are available; follow [send](azure-event-grid.md) or [receive](azure-event-grid-receive.md).
+## 適用範囲
 
-## Authentication and Sessions
+この統合では Event Grid の **MQTT 名前空間ブローカー**を使用します。Azure Event Hubs や HTTP による Event Grid イベントの発行とは別の機能です。Sink と Source の両方が利用できます。[送信](azure-event-grid.md)または[受信](azure-event-grid-receive.md)の手順に従ってください。
 
-For the documented X.509 path, generate or provision the client certificate/private key in your certificate system, then register the matching client identity or CA chain with Event Grid. The namespace does not export a client's private key.
+<a id="authentication-and-sessions"></a>
 
-Supply the client authentication name in MQTT **Username** unless the namespace is configured to derive it from an alternative certificate field. **Client ID** identifies the session and must be unique across concurrent sessions. It is not interchangeable with the authentication name. Use stable client IDs when required by session retention, and ensure the allowed sessions per authentication name cover the configured EMQX nodes and pool.
+## 認証とセッション
 
-Event Grid requires TLS on its MQTT TCP listener. EMQX's connector supports TCP/TLS even though Event Grid also offers other client transports. For current authentication alternatives and constraints, see [Microsoft's MQTT authentication](https://learn.microsoft.com/en-us/azure/event-grid/mqtt-client-authentication) and [MQTT support](https://learn.microsoft.com/en-us/azure/event-grid/mqtt-support).
+ここで説明する X.509 認証方式では、証明書管理システムでクライアント証明書と秘密鍵を生成またはプロビジョニングし、対応するクライアント ID または CA チェーンを Event Grid に登録します。名前空間からクライアントの秘密鍵をエクスポートすることはできません。
 
-## Topic Permissions and QoS
+名前空間が別の証明書フィールドから認証名を取得するよう設定されている場合を除き、MQTT の **Username** にクライアント認証名を指定します。**Client ID** はセッションを識別し、同時に存在するセッション間で一意である必要があります。認証名とは異なります。セッション保持に必要な場合は固定のクライアント ID を使用し、認証名ごとの許容セッション数が設定した EMQX ノードとプールをカバーすることを確認してください。
 
-Topic spaces and their permission bindings independently authorize publishing and subscribing. Test both identities against the exact topic used in the example. Event Grid supports MQTT 3.1.1 and MQTT 5.0 with QoS 0 and 1; a generic MQTT control displaying QoS 2 does not make it valid for this service.
+Event Grid の MQTT TCP リスナーには TLS が必須です。Event Grid は他のクライアントトランスポートも提供していますが、EMQX のコネクターは TCP/TLS に対応しています。最新の認証方式と制約については、Microsoft の [MQTT 認証](https://learn.microsoft.com/en-us/azure/event-grid/mqtt-client-authentication)と [MQTT サポート](https://learn.microsoft.com/en-us/azure/event-grid/mqtt-support)をご覧ください。
 
-For multiple Source connections, use a shared-subscription group such as `$share/emqx-docs/devices/event-grid-test/messages` where the topic-space configuration permits it. Shared subscriptions distribute delivery; ordinary subscriptions on multiple connections each receive a copy. Avoid routing received messages back into a matching outgoing filter.
+<a id="topic-permissions-and-qos"></a>
 
-## Client IDs and Message Mapping
+## トピック権限と QoS
 
-The connector follows the [MQTT connector's generated and static client-ID rules](data-bridge-mqtt-reference.md#configure-static-client-ids). Only nodes explicitly assigned static IDs start those connections. For a Sink, `${payload}` preserves the payload and `${topic}` is the local MQTT topic. For a Source, Republish with `azure/${topic}` and `${payload}` preserves the remote topic under a local prefix.
+トピックスペースとその権限バインディングにより、パブリッシュとサブスクライブが個別に認可されます。例で使用する正確なトピックに対して両方の ID をテストしてください。Event Grid は MQTT 3.1.1 と MQTT 5.0 の QoS 0 および 1 に対応しています。汎用 MQTT コントロールに QoS 2 が表示されても、このサービスでは使用できません。
 
-## Advanced Settings
+複数の Source 接続を使用する場合、トピックスペースの設定で許可されていれば、`$share/emqx-docs/devices/event-grid-test/messages` のような共有サブスクリプショングループを使用します。共有サブスクリプションは配信を分散しますが、複数の接続で通常のサブスクリプションを使用すると、それぞれがメッセージのコピーを受信します。受信メッセージを一致する送信フィルターに再ルーティングしないようにしてください。
 
-### Connector Advanced Settings
+<a id="client-ids-and-message-mapping"></a>
 
-| Field Name | Description | Default Value |
+## クライアント ID とメッセージマッピング
+
+コネクターは [MQTT コネクターの自動生成および静的クライアント ID のルール](data-bridge-mqtt-reference.md#configure-static-client-ids)に従います。静的 ID を明示的に割り当てたノードのみが該当する接続を開始します。Sink では `${payload}` によりペイロードが保持され、`${topic}` はローカル MQTT トピックを表します。Source では `azure/${topic}` と `${payload}` を使用して再パブリッシュすることで、ローカルのプレフィックス付きでリモートトピックを保持します。
+
+<a id="advanced-settings"></a>
+
+## 詳細設定
+
+<a id="connector-advanced-settings"></a>
+
+### コネクターの詳細設定
+
+| フィールド名 | 説明 | デフォルト値 |
 | --- | --- | --- |
-| Message Retry Interval | Time between retry attempts when a message delivery fails. | `15` seconds |
-| Bridge Mode | When enabled, the connector uses MQTT bridge mode, which notifies the remote broker that the connection is a bridge. | Disabled |
-| Max Inflight | Maximum number of unacknowledged messages in flight at any given time per connection. | `32` |
-| Connection Pool Size | Number of concurrent MQTT connections to maintain to Azure Event Grid. Increase this value to improve throughput. | `8` |
-| Connect Timeout | Maximum time to wait when establishing a TCP connection to Azure Event Grid. | `10` seconds |
-| Start Timeout | Maximum time the connector waits for an auto-started resource to become healthy before accepting requests. | `5` seconds |
-| Health Check Interval | How often the connector runs an automated health check on the connection. | `15` seconds |
-| Health Check Timeout | Maximum time allowed for each health check to complete. | `60` seconds |
+| Message Retry Interval | メッセージ配信が失敗した場合の再試行間隔。 | `15` 秒 |
+| Bridge Mode | 有効にするとコネクターが MQTT ブリッジモードを使用し、リモートブローカーにブリッジ接続であることを通知します。 | 無効 |
+| Max Inflight | 接続ごとに同時に処理できる未確認メッセージの最大数。 | `32` |
+| Connection Pool Size | Azure Event Grid への同時 MQTT 接続数。スループットを向上させるにはこの値を増やします。 | `8` |
+| Connect Timeout | Azure Event Grid との TCP 接続確立時の最大待機時間。 | `10` 秒 |
+| Start Timeout | コネクターがリクエストを受け付ける前に、自動起動したリソースが正常になるまで待機する最大時間。 | `5` 秒 |
+| Health Check Interval | コネクターが接続の自動ヘルスチェックを実行する間隔。 | `15` 秒 |
+| Health Check Timeout | 各ヘルスチェックの最大許容時間。 | `60` 秒 |
 
-### Sink Advanced Settings
+<a id="sink-advanced-settings"></a>
 
-| Field Name | Description | Default Value |
+### Sink の詳細設定
+
+| フィールド名 | 説明 | デフォルト値 |
 | --- | --- | --- |
-| Buffer Pool Size | Number of buffer worker processes that handle data flow between EMQX and Azure Event Grid. Increase this value to improve throughput under high load. | `16` |
-| Request TTL | Maximum time a request remains valid in the buffer. Requests that exceed this duration, whether still queued or sent without acknowledgment, are discarded. | `45` seconds |
-| Health Check Interval | How often the Sink runs an automated health check on the connection. | `15` seconds |
-| Health Check Interval Jitter | Random delay added to the health check interval to prevent multiple nodes from checking simultaneously. Useful when multiple Actions or Sources share the same Connector. | `0` milliseconds |
-| Health Check Timeout | Maximum time allowed for each Sink health check to complete. | `60` seconds |
-| Max Buffer Queue Size | Maximum bytes each buffer worker can hold. Increase this value if your workload produces bursts that exceed default capacity. | `256` MB |
-| Query Mode | `async` lets EMQX continue publishing without waiting for Azure Event Grid to confirm each write; `sync` waits for confirmation before proceeding. Async mode offers higher throughput but may result in out-of-order delivery. | `Async` |
-| Inflight Window | Maximum number of unacknowledged requests allowed in flight at once. When **Query Mode** is `async`, setting this to `1` limits concurrent requests in this layer; it does not guarantee ordering across multiple connections or routes. | `100` |
+| Buffer Pool Size | EMQX と Azure Event Grid 間のデータフローを処理するバッファワーカープロセス数。高負荷時のスループットを向上させるにはこの値を増やします。 | `16` |
+| Request TTL | リクエストがバッファ内で有効な最大時間。この時間を超えると、キュー内で待機中または送信済みで未確認のいずれの場合も破棄されます。 | `45` 秒 |
+| Health Check Interval | Sink が接続の自動ヘルスチェックを実行する間隔。 | `15` 秒 |
+| Health Check Interval Jitter | 複数ノードが同時にチェックするのを防ぐため、ヘルスチェック間隔に追加されるランダムな遅延。複数のアクションまたは Source が同じコネクターを共有する場合に役立ちます。 | `0` ミリ秒 |
+| Health Check Timeout | 各 Sink ヘルスチェックの最大許容時間。 | `60` 秒 |
+| Max Buffer Queue Size | 各バッファワーカーが保持できる最大バイト数。デフォルト容量を超える突発的な負荷が発生する場合は、この値を増やします。 | `256` MB |
+| Query Mode | `async` では Azure Event Grid が各書き込みを確認するのを待たずに EMQX がパブリッシュを続け、`sync` では確認を待ってから続けます。非同期モードはスループットが高くなりますが、配信順序が入れ替わる場合があります。 | `Async` |
+| Inflight Window | 同時に処理できる未確認リクエストの最大数。**Query Mode** が `async` の場合、`1` に設定するとこのレイヤーでの同時リクエスト数が制限されます。複数の接続やルートにまたがる順序は保証されません。 | `100` |
 
-### Source Advanced Settings
+<a id="source-advanced-settings"></a>
 
-| Field Name | Description | Default Value |
+### Source の詳細設定
+
+| フィールド名 | 説明 | デフォルト値 |
 | --- | --- | --- |
-| Health Check Interval | How often the Source runs an automated health check on the connection. | `15` seconds |
-| Health Check Interval Jitter | Random delay added to the health check interval to prevent multiple nodes from checking simultaneously. Useful when multiple Actions or Sources share the same Connector. | `0` milliseconds |
-| Health Check Timeout | Maximum time allowed for each Source health check to complete. | `60` seconds |
+| Health Check Interval | Source が接続の自動ヘルスチェックを実行する間隔。 | `15` 秒 |
+| Health Check Interval Jitter | 複数ノードが同時にチェックするのを防ぐため、ヘルスチェック間隔に追加されるランダムな遅延。複数のアクションまたは Source が同じコネクターを共有する場合に役立ちます。 | `0` ミリ秒 |
+| Health Check Timeout | 各 Source ヘルスチェックの最大許容時間。 | `60` 秒 |
 
-## Delivery Boundaries
+<a id="delivery-boundaries"></a>
 
-QoS describes each MQTT hop. Acknowledgment by Event Grid, Source processing in EMQX, and delivery to the final MQTT subscriber are different checkpoints. Multiple connections, retries, or sessions can affect duplicates and order. See [shared delivery behavior](delivery.md).
+## 配信の保証範囲
+
+QoS は各 MQTT ホップに適用されます。Event Grid による確認、EMQX での Source 処理、最終的な MQTT サブスクライバーへの配信はそれぞれ別の確認ポイントです。複数の接続、再試行、セッションは重複や順序に影響する場合があります。[共通の配信動作](delivery.md)をご覧ください。

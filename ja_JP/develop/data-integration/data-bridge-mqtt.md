@@ -1,71 +1,77 @@
 ---
-description: "Forward MQTT messages to another broker with an EMQX Connector and Sink, then verify delivery at the remote subscriber."
+description: "EMQX のコネクターと Sink を使用して MQTT メッセージを別のブローカーに転送し、リモートのサブスクライバーで配信を確認します。"
 ---
 
-# Send MQTT Messages to Another MQTT Broker
+# MQTT メッセージを別の MQTT ブローカーに送信する
 
-Publish local `t/#` messages on a second broker with a `pub/` topic prefix. Confirm delivery in a client connected to that second broker.
+ローカルの `t/#` のメッセージに `pub/` トピックプレフィックスを付けて 2 台目のブローカーにパブリッシュします。2 台目のブローカーに接続したクライアントで配信を確認します。
 
-**Tested environment:** Two EMQX Enterprise 6.3.1 brokers in Docker and MQTTX CLI 1.13.0 on a macOS ARM64 host. The Connector, Sink, and rule were created in Dashboard. Two distinct messages reached the subscriber on the second broker at QoS 1.
+**検証済みの環境:** macOS ARM64 ホスト上の Docker で動作する 2 台の EMQX Enterprise 6.3.1 ブローカーと MQTTX CLI 1.13.0。コネクター、Sink、ルールは Dashboard で作成しました。異なる 2 件のメッセージが QoS 1 で 2 台目のブローカー上のサブスクライバーに届きました。
 
-You can continue from [Cache messages in Redis](data-bridge-redis.md) or start with the setup below.
+[Redis にメッセージをキャッシュする](data-bridge-redis.md)から続けるか、以下のセットアップから始めてください。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- Start Docker and install [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation).
-- If `docs-di-emqx` and `docs-di-lab` are not running, complete the [integration lab setup](data-bridge-webhook.md#before-you-begin), then return here. You do not need to create an HTTP integration.
-- Open the local [Dashboard](http://127.0.0.1:18083) with an account that can create Connectors and rules.
+## 前提条件
 
-Start a second broker on the shared Docker network. Run on your computer:
+- Docker を起動し、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) をインストールします。
+- `docs-di-emqx` と `docs-di-lab` が起動していない場合は、[データ統合のテスト環境のセットアップ](data-bridge-webhook.md#before-you-begin)を完了してから戻ってきてください。HTTP データ統合を作成する必要はありません。
+- コネクターとルールを作成できるアカウントでローカルの [Dashboard](http://127.0.0.1:18083) を開きます。
+
+共有 Docker ネットワーク上で 2 台目のブローカーを起動します。手元のコンピューターで以下を実行します。
 
 ```bash
 docker run -d --name docs-di-remote --network docs-di-lab --network-alias mqtt-remote --hostname docs-remote.emqx.local -e EMQX_NODE_NAME=emqx@docs-remote.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1884:1883 emqx/emqx-enterprise:6.3.1
 docker exec docs-di-remote emqx ctl status
 ```
 
-Wait for **is started**. If you already created `docs-di-remote` for the receiving tutorial, keep using it instead of running the creation command again.
+**is started** が表示されるまで待ちます。受信チュートリアル用に `docs-di-remote` をすでに作成している場合は、作成コマンドを再実行せずに再利用してください。
 
-| Connection | Address |
+| 接続 | アドレス |
 | --- | --- |
-| MQTT clients -> local EMQX | `127.0.0.1:1883` |
-| MQTT clients -> second broker | `127.0.0.1:1884` |
-| Local EMQX Connector -> second broker | `mqtt-remote:1883` |
+| MQTT クライアント -> ローカル EMQX | `127.0.0.1:1883` |
+| MQTT クライアント -> 2 台目のブローカー | `127.0.0.1:1884` |
+| ローカル EMQX コネクター -> 2 台目のブローカー | `mqtt-remote:1883` |
 
-Both brokers accept anonymous MQTT connections in this disposable lab. The second broker has no published Dashboard port. For your own remote service, use its reachable TCP/TLS listener and credentials authorized for the test topics; this Connector does not use WebSocket or QUIC.
+この一時的なテスト環境では、両方のブローカーが匿名の MQTT 接続を受け入れます。2 台目のブローカーの Dashboard ポートは公開されません。独自のリモートサービスを使用する場合は、アクセス可能な TCP/TLS リスナーとテストトピックへのアクセスを認可された認証情報を指定します。このコネクターは WebSocket や QUIC を使用しません。
 
-Keep the two directions separate: local `t/#` is sent to remote `pub/t/#`; remote `f/#` is republished as local `sub/f/#`. Neither output matches the other direction's input, preventing a loop through these two tutorial rules.
+双方向の転送経路を分離します。ローカルの `t/#` はリモートの `pub/t/#` に送信され、リモートの `f/#` はローカルの `sub/f/#` として再パブリッシュされます。どちらの出力も反対方向の入力にマッチしないため、チュートリアルの 2 つのルール間で転送ループが発生することを防ぎます。
 
-## Create the Shared Connector
+<a id="create-the-shared-connector"></a>
 
-If `my-mqtt-bridge` already exists from the receiving tutorial and points to this second broker, reuse it and continue to [Create the Sending Rule](#create-the-sending-rule).
+## 共有コネクターを作成する
 
-1. Open **Integration -> Connectors -> Create**, select **MQTT Broker**, and select **Next**. On an empty Connector list, select the **MQTT Broker** card directly. Configure:
+受信チュートリアルで作成した `my-mqtt-bridge` がすでに存在し、この 2 台目のブローカーを指している場合は、そのコネクターを再利用し、[送信用ルールの作成](#create-the-sending-rule)に進んでください。
 
-   | Field | Value |
+1. **Integration -> Connectors -> Create** を開き、**MQTT Broker** を選択して **Next** を選択します。コネクター一覧が空の場合は **MQTT Broker** カードを直接選択します。次のように設定します。
+
+   | フィールド | 値 |
    | --- | --- |
    | Connector Name | `my-mqtt-bridge` |
    | Server Host | `mqtt-remote:1883` |
    | MQTT Version | `v5 (5.0)` |
-   | Username / Password | Leave empty for this lab |
-   | Enable TLS | Off for this lab |
-   | Clean start | On; keep the default |
-   | Advanced Settings -> Connection Pool Size | `1`; replace the default `8` |
+   | Username / Password | このテスト環境では空欄のままにする |
+   | Enable TLS | このテスト環境では無効 |
+   | Clean start | 有効。デフォルトのままにする |
+   | Advanced Settings -> Connection Pool Size | `1`。デフォルトの `8` を置き換える |
 
-   Leave the client ID prefix and static client IDs unset. For a remote TLS listener, enable TLS explicitly and configure its certificate settings; an address prefix alone does not enable TLS.
+   クライアント ID のプレフィックスと静的クライアント ID は未設定のままにします。リモートの TLS リスナーを使用する場合は、明示的に TLS を有効にして証明書を設定してください。アドレスのプレフィックスを指定するだけでは TLS は有効になりません。
 
-2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List** and confirm the Connector is connected. For a remote platform requiring fixed client IDs, configure [node-specific static client IDs](data-bridge-mqtt-reference.md#configure-static-client-ids). This Connector can be shared by the sending Sink and receiving Source.
+2. **Test Connectivity** を選択し、成功したことを確認してから **Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択し、コネクターが接続済みであることを確認します。固定クライアント ID が必要なリモートプラットフォームの場合は、[ノードごとの静的クライアント ID](data-bridge-mqtt-reference.md#configure-static-client-ids)を設定します。このコネクターは送信用の Sink と受信用の Source で共有できます。
 
-## Create the Sending Rule
+<a id="create-the-sending-rule"></a>
 
-1. Open **Integration -> Rules -> Create**. Set **ID** to `mqtt-to-remote` and replace the SQL with:
+## 送信用ルールを作成する
+
+1. **Integration -> Rules -> Create** を開きます。**ID** を `mqtt-to-remote` に設定し、SQL を以下に置き換えます。
 
    ```sql
    SELECT * FROM "t/#"
    ```
 
-2. Select **Add Action**. Set **Type of Action** to **MQTT Broker** and leave **Action** at **Create Action**. Configure:
+2. **Add Action** を選択します。**Type of Action** を **MQTT Broker** に設定し、**Action** は **Create Action** のままにします。次のように設定します。
 
-   | Field | Value |
+   | フィールド | 値 |
    | --- | --- |
    | Name | `mqtt-send` |
    | Connectors | `my-mqtt-bridge` |
@@ -74,45 +80,49 @@ If `my-mqtt-bridge` already exists from the receiving tutorial and points to thi
    | Retain | `false` |
    | Payload | `${payload}` |
 
-3. Select **Create** in the Action form. Confirm `mqtt-send` appears under **Action Outputs**, then select **Save** on the main rule page. This maps `t/1` to `pub/t/1`. To preserve the incoming QoS or retain flag instead, use `${qos}` and `${flags.retain}` only when that behavior is intended and supported by the remote broker.
+3. アクションフォームで **Create** を選択します。**Action Outputs** に `mqtt-send` が表示されることを確認し、ルールのメインページで **Save** を選択します。この設定によって `t/1` が `pub/t/1` にマッピングされます。受信した QoS や Retain フラグを維持する場合は、その動作が意図したものであり、リモートブローカーが対応している場合に限り `${qos}` と `${flags.retain}` を使用してください。
 
-## Verify Delivery at the Remote Broker
+<a id="verify-delivery-at-the-remote-broker"></a>
 
-In a terminal on your computer, subscribe to the **second broker** first and leave the subscriber running:
+## リモートブローカーで配信を確認する
+
+まず手元のコンピューターのターミナルで **2 台目のブローカー**のトピックをサブスクライブし、サブスクライバーを実行したままにします。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1884 -V 5.0 -i remote-check-sub -t 'pub/t/1' -q 1
 ```
 
-After the subscription succeeds, publish to the **local** EMQX listener in another terminal:
+サブスクリプションが成功してから、別のターミナルで **ローカル** EMQX リスナーにパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"mqtt-out-001","temperature":25.6}'
 ```
 
-Confirm the subscriber receives `mqtt-out-001` and `25.6` on `pub/t/1`. Publish a second message:
+サブスクライバーが `pub/t/1` で `mqtt-out-001` と `25.6` を受信することを確認します。2 件目のメッセージをパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"mqtt-out-002","temperature":25.6}'
 ```
 
-Confirm `mqtt-out-002` arrives on the same topic. Use new test IDs if you repeat the test. The Connector's connected state and rule counters are intermediate checkpoints; the remote subscriber's matching payload confirms delivery through this route.
+`mqtt-out-002` が同じトピックに届くことを確認します。テストを繰り返す場合は新しいテスト ID を使用してください。コネクターの接続済み状態とルールのカウンターは中間段階の確認です。リモートのサブスクライバーで一致するペイロードを受信することによって、この経路を通じた配信を確認できます。
 
-If nothing arrives, check that the rule is enabled, its SQL matches `t/1`, and the Sink uses `${payload}`. Confirm the subscriber connects to port `1884`, not the local broker's port `1883`. For another remote service, also check publish/subscribe authorization and TLS settings.
+何も届かない場合は、ルールが有効であり、その SQL が `t/1` にマッチし、Sink が `${payload}` を使用していることを確認します。サブスクライバーの接続先がローカルブローカーのポート `1883` ではなく、ポート `1884` であることも確認してください。別のリモートサービスを使用する場合は、パブリッシュおよびサブスクライブの認可と TLS 設定も確認します。
 
-## Clean Up
+<a id="clean-up"></a>
 
-Stop the subscriber with Ctrl+C. If continuing to [Receive remote MQTT messages](data-bridge-mqtt-receive.md), keep both brokers and `my-mqtt-bridge`. You can leave the sending rule enabled: its topic filter excludes the receiving tutorial's local output.
+## クリーンアップ
 
-When finished with this direction, delete `mqtt-to-remote`, then `mqtt-send`. Delete `my-mqtt-bridge` only if no Source or other Action uses it. This example uses Retain `false`, so it does not intentionally create retained test data.
+Ctrl+C でサブスクライバーを停止します。[リモート MQTT メッセージを受信する](data-bridge-mqtt-receive.md)に進む場合は、両方のブローカーと `my-mqtt-bridge` を保持します。送信用ルールのトピックフィルターでは受信チュートリアルのローカル出力が対象外となるため、送信用ルールは有効のままでも構いません。
 
-When neither tutorial needs the second broker, remove it. These commands delete its lab data:
+この方向のテストが終了したら、`mqtt-to-remote`、次に `mqtt-send` を削除します。`my-mqtt-bridge` は、Source や他のアクションが使用していない場合にのみ削除します。この例では Retain に `false` を使用しているため、意図的に保持されたテストデータは作成されません。
+
+どちらのチュートリアルでも 2 台目のブローカーが不要になったら削除します。以下のコマンドはそのテストデータを削除します。
 
 ```bash
 docker stop docs-di-remote
 docker rm -v docs-di-remote
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` for another integration, or follow the [shared lab cleanup](data-bridge-webhook.md#clean-up) after removing all destination containers.
+別のデータ統合を続ける場合は `docs-di-emqx` と `docs-di-lab` を保持します。それ以外の場合は、すべての転送先コンテナを削除してから[共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。
 
-Next: [Receive remote MQTT messages](data-bridge-mqtt-receive.md), [choose another integration](data-bridges.md), or review [MQTT bridge settings](data-bridge-mqtt-reference.md).
+次のステップ：[リモート MQTT メッセージを受信する](data-bridge-mqtt-receive.md)、[別のデータ統合を選択する](data-bridges.md)、または [MQTT ブリッジの設定](data-bridge-mqtt-reference.md)を参照してください。

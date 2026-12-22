@@ -1,122 +1,136 @@
 ---
-description: "Look up EMQX rule SQL SELECT and FOREACH syntax, expressions, filtering conditions, and worked examples."
+description: "EMQX ルール SQL の SELECT と FOREACH の構文、式、フィルタリング条件、使用例を確認できます。"
 ---
 
-# Rule SQL Syntax
+# ルール SQL 構文
 
-Each rule contains exactly one SQL statement. Use `SELECT` to produce one result per matching message, or `FOREACH` to produce one result for each selected array element. An action receives the selected result; SQL alone does not change or reject the original MQTT publication.
+各ルールには SQL ステートメントを 1 つだけ記述します。`SELECT` を使用するとマッチしたメッセージごとに 1 つの結果を生成でき、`FOREACH` を使用すると選択した配列の要素ごとに 1 つの結果を生成できます。アクションは選択した結果を受け取ります。SQL だけでは元の MQTT パブリッシュは変更も拒否もされません。
 
-Start with [Create a rule](rule-get-started.md). Use [Data sources and fields](rule-sql-events-and-fields.md) to choose input fields, and [Built-in functions](rule-sql-builtin-functions.md) for transformations.
+[ルールの作成](rule-get-started.md)から始めてください。入力フィールドを選択するには[データソースとフィールド](rule-sql-events-and-fields.md)、データを変換するには[組み込み関数](rule-sql-builtin-functions.md)を参照してください。
 
-| Need | Start here |
+| 目的 | 参照先 |
 | --- | --- |
-| Select or rename fields | [`SELECT`](#the-select-statement) |
-| Choose MQTT topics or broker events | [`FROM`](#the-from-clause) |
-| Filter an incoming message | [`WHERE`](#the-where-clause) |
-| Split an array and filter its elements | [`FOREACH`](#the-foreach-statement) |
-| Calculate a value or choose a branch | [Expressions](#expressions-and-operations) |
+| フィールドの選択または名前の変更 | [`SELECT`](#the-select-statement) |
+| MQTT トピックまたはブローカーイベントの選択 | [`FROM`](#the-from-clause) |
+| 入力メッセージのフィルタリング | [`WHERE`](#the-where-clause) |
+| 配列の分割と要素のフィルタリング | [`FOREACH`](#the-foreach-statement) |
+| 値の計算または条件分岐 | [式と演算](#expressions-and-operations) |
 
-## The `SELECT` Statement
+<a id="the-select-statement"></a>
 
-The `SELECT` statement selects specific fields from an input message, renames fields, transform data, and filter messages based on conditions.
+## `SELECT` ステートメント
 
-The basic format of a `SELECT` statement in the rule engine SQL is as follows:
+`SELECT` ステートメントは、入力メッセージから特定のフィールドを選択し、フィールド名の変更、データ変換、条件に基づくメッセージのフィルタリングを行います。
+
+ルールエンジンの SQL における `SELECT` ステートメントの基本形式は以下の通りです。
 
 ```sql
 SELECT <fields_expressions> FROM <topic> [WHERE <conditions>]
 ```
 
-You can use the `SELECT` clause to specify which fields (from both message payload and metadata) to include in the output, and use the  `WHERE` clause to filter messages based on specific conditions
+`SELECT` 句で出力に含めるフィールド（メッセージのペイロードおよびメタデータの両方から）を指定し、`WHERE` 句で特定の条件に基づいてメッセージをフィルタリングできます。
 
-### The `FROM` Clause
+<a id="the-from-clause"></a>
 
-The `FROM` clause is used to specify the data source for your query. You can choose to select data from specific topics or events that match a certain condition.
+### `FROM` 句
 
-#### Select by Topics
+`FROM` 句はクエリのデータソースを指定します。特定のトピックや条件にマッチするイベントからデータを選択できます。
 
-For example, if you want to defines a rule applies to all messages published to topics matching the pattern `t/#` and `my/other/topic`, you can work with the statement below:
+<a id="select-by-topics"></a>
+
+#### トピックによる選択
+
+例えば、トピックパターン `t/#` と `my/other/topic` にパブリッシュされたすべてのメッセージに適用されるルールを定義したい場合、以下のように記述します。
 
 ```sql
 SELECT clientid, payload.clientid as myclientid FROM "t/#", "my/other/topic"
 ```
 
-Where,
+ここで、
 
-- the `SELECT` clause is to specify the fields to be included in the output
+- `SELECT` 句は出力に含めるフィールドを指定します。
 
-  - `clientid`: is the client ID in the metadata
+  - `clientid`: メタデータ内のクライアントID
 
-  - `payload.clientid`: is the client ID in the message payload. All fields in the message payload are stored under `payload`.
+  - `payload.clientid`: メッセージペイロード内のクライアントID。ペイロード内のすべてのフィールドは `payload` の下に格納されています。
 
-    - The `as` syntax renames the `payload.clientid` field as `myclientid`.
+    - `as` 構文は `payload.clientid` フィールドを `myclientid` に名前変更しています。
 
-#### Select by Events
+<a id="select-by-events"></a>
 
-You can also attach rules to events. For example, if you want to get the IP address and port number when client `c1` initiates a connection to EMQX, you can use the statement below:
+#### イベントによる選択
+
+ルールをイベントに紐付けることも可能です。例えば、クライアント `c1` が EMQX に接続を開始した際の IP アドレスとポート番号を取得したい場合、以下のように記述します。
 
 ```sql
 SELECT peername as ip_port FROM "$events/client/connected" WHERE clientid = 'c1'
 ```
 
-::: tip Note
+::: tip 注意
 
-You can find all available events in the EMQX Dashboard (under the **Events** tab when editing a rule).
+利用可能なすべてのイベントは EMQX ダッシュボードのルール編集時の **Events** タブで確認できます。
 
 :::
 
-### The `WHERE` Clause
+<a id="the-where-clause"></a>
 
-The `WHERE` clause provides an optional way to refine message filtering by specifying additional conditions that the messages must meet, in addition to the topic/event filter specified in the `FROM` clause.
+### `WHERE` 句
 
-For instance, the following SQL statement filters messages under topic `t/#` that are sent by the user name `eric`:
+`WHERE` 句は、`FROM` 句で指定したトピックやイベントのフィルタに加えて、メッセージが満たすべき追加条件を指定するオプションの方法です。
+
+例えば、トピック `t/#` のメッセージのうち、ユーザー名が `eric` のものだけをフィルタリングする SQL は以下の通りです。
 
 ```sql
 SELECT * FROM "t/#" WHERE username = 'eric'
 ```
 
-::: tip Note
+::: tip 注意
 
-The fields used in the `WHERE` clause must be one field available in the message metadata or payload, or there will be an error.
+`WHERE` 句で使用するフィールドは、メッセージのメタデータまたはペイロード内に存在するフィールドでなければならず、存在しない場合はエラーになります。
 
 :::
 
-### Work with Expressions
+<a id="work-with-expressions"></a>
 
-[Expressions](#expressions-and-operations) can also be used to transform data in the `SELECT` and `WHERE` clause. For example, the following SQL statement formats the `clientid` field value by converting it to uppercase and adding a suffix. The result is named `cid` in the output message:
+### 式の利用
+
+[式](#expressions-and-operations)は、`SELECT` および `WHERE` 句でデータ変換に使用できます。例えば、以下の SQL は `clientid` フィールドの値を大文字に変換し、サフィックスを追加して、出力メッセージのフィールド名を `cid` としています。
 
 ```sql
 SELECT (upper(clientid) + '_UPPERCASE_LETTERS') as cid FROM "t/#"
 ```
 
-The following showcase the use of a parenthesized arithmetic expression to transform data:
+括弧付きの算術式を使ったデータ変換の例は以下の通りです。
 
 ```sql
 SELECT (payload.integer_field + 2) * 2 as num FROM "t/#"
 ```
 
-You can also use dot notation to access fields in a payload with a complex structure (this assumes that the payload is JSON formatted):
+複雑な構造のペイロード内のフィールドにドット表記でアクセスすることも可能です（ペイロードが JSON フォーマットであることが前提です）。
 
 ```sql
 SELECT payload.a.b.c.deep as my_field FROM "t/#"
 ```
 
-The statement below shows an example of how the equality operator (=) can be used to test that a field has a certain value in the WHERE-clause. Using * in the SELECT-clause will forward all metadata and the payload to the output message:
+以下は、`WHERE` 句で等価演算子（=）を使い、特定の値を持つフィールドをテストする例です。`SELECT *` はメタデータとペイロードのすべてを出力メッセージに転送します。
 
 ```sql
 SELECT * FROM "t/#" WHERE payload.x.y = 1
 ```
 
-You can use the `and` and `or` operators to form complex boolean expressions in the WHERE-clause:
+`WHERE` 句では `and` や `or` 演算子を使って複雑なブール式を作成できます。
 
 ```sql
 SELECT * FROM "t/#" WHERE payload.name = 'sensor_1' and payload.temperature > 39
 ```
 
-## The `FOREACH` Statement
+<a id="the-foreach-statement"></a>
 
-The `FOREACH` statement can be seen as a more general form of the `SELECT` statement. It can produce zero or more output messages for each input message. You can use the `FOREACH` statement to filter data based on specific conditions and output the results to MQTT topics or data bridges.
+## `FOREACH` ステートメント
 
-The basic format of a `FOREACH` statement in the rule engine SQL is as follows:
+`FOREACH` ステートメントは `SELECT` ステートメントのより一般的な形態と考えられます。1つの入力メッセージからゼロ個以上の出力メッセージを生成できます。特定の条件に基づいてデータをフィルタリングし、結果を MQTT トピックやデータブリッジに出力する際に使用します。
+
+ルールエンジン SQL における `FOREACH` ステートメントの基本形式は以下の通りです。
 
 ```sql
 FOREACH <expression_that_evaluates_to_array> [as <name>]
@@ -126,16 +140,16 @@ FROM <topic>
 [WHERE <condition>]
 ```
 
-A `FOREACH` statement starts with a `FOREACH`-clause that is used to create an array from the input message. The `FROM` and `WHERE` clauses have the same purpose and work the same as the clauses with the corresponding names in the SELECT statement. Besides the `FOREACH`, `FROM` and `WHERE` clauses, the `FOREACH` statement has two more optional clauses:
+`FOREACH` ステートメントは、`FOREACH` 句で入力メッセージから配列を作成するところから始まります。`FROM` と `WHERE` 句は `SELECT` ステートメントの同名の句と同じ目的で機能します。`FOREACH` ステートメントには、`FOREACH`、`FROM`、`WHERE` 句のほかに、以下の2つのオプション句があります。
 
-| Clause   | Optional/Required | Description                                                  |
-| -------- | ----------------- | ------------------------------------------------------------ |
-| `DO`     | Optional          | Transform each element in the array selected by `FOREACH`.<br /><br />Correspond to the `SELECT` clause in the `SELECT` statement and accepts the same expressions. |
-| `INCASE` | Optional          | Filter out array elements that do not match the specified conditions.<br /><br />Accepts the same expressions as the `WHERE` clause. |
+| 句       | 必須/任意 | 説明                                                         |
+| -------- | --------- | ------------------------------------------------------------ |
+| `DO`     | 任意      | `FOREACH` で選択した配列の各要素を変換します。<br /><br />`SELECT` ステートメントの `SELECT` 句に対応し、同じ式を受け入れます。 |
+| `INCASE` | 任意      | 指定した条件に合わない配列要素をフィルタリングします。<br /><br />`WHERE` 句と同じ式を受け入れます。 |
 
-::: tip Note
+::: tip 注意
 
-Except for the FOREACH clause, all other clauses in the `FOREACH` statement have corresponding clauses in the `SELECT` statement. This implies that the FOREACH statement can be seen as a generalization of the `SELECT` statement, as mentioned earlier. The following two statements are equivalent (note that `jq('.', payload)` wraps the payload inside an array):
+`FOREACH` 句を除き、`FOREACH` ステートメントの他の句はすべて `SELECT` ステートメントの対応する句に対応しています。つまり、`FOREACH` ステートメントは前述のように `SELECT` ステートメントの一般化と見なせます。以下の2つのステートメントは等価です（`jq('.', payload)` はペイロードを配列でラップしています）。
 
 ```sql
 FOREACH jq('.', payload) as it
@@ -150,9 +164,9 @@ FROM "t/#"
 
 :::
 
-The as-syntax in the FOREACH clause exemplified above is utilized to assign a name to the array items, which allows for easy referencing of the "current" item within the DO clause. If the "`as name`" part is omitted, the default name "item" will be used.
+上記の `FOREACH` 句の `as` 構文は配列要素に名前を付けて、`DO` 句内で「現在の」要素を参照しやすくしています。`as name` 部分を省略した場合、デフォルト名は `item` となります。
 
-Below is an example to show how to use the `FOREACH` statement to output two values. Both values contain only one field called `value`. The value of the field `value` is the value of the field `field_1` in one of the messages and the value of `field_2` in the other message:
+以下は、`FOREACH` ステートメントで2つの値を出力する例です。両方の値は `value` という1つのフィールドのみを含みます。`value` フィールドの値は、それぞれメッセージの `field_1` と `field_2` の値です。
 
 ```sql
 FOREACH jq('.field_1, .field_2', payload)
@@ -160,9 +174,9 @@ DO item as value
 FROM "t/#"
 ```
 
-The `FOREACH` statement requires input data to be in an array format. If the input message already contains an array, you can directly apply the `FOREACH` statement.
+`FOREACH` ステートメントは入力データが配列形式であることを要求します。入力メッセージがすでに配列を含む場合は、直接 `FOREACH` ステートメントを適用できます。
 
-For example, for messages published to topics `t/#`, if you want to output the timestamp, client ID, sensor name, and index when the sensor idx is 1 or above, you can use the code below:
+例えば、トピック `t/#` にパブリッシュされたメッセージで、センサーの `idx` が1以上の場合にタイムスタンプ、クライアントID、センサー名、インデックスを出力したい場合、以下のように記述します。
 
 ```sql
 FOREACH
@@ -177,18 +191,18 @@ INCASE
 FROM "t/#"
 ```
 
-Where,
+ここで、
 
-- The `FOREACH`-clause specifies the `sensors` field in the input message's payload as the array to iterate over. It also names the array items `sensor` with the "`as name`"-syntax.
-- The `DO` clause specifies the fields to be included in the output:
-  - `timestamp` is the timestamp from the input message's metadata.
-  - `clientid` is the client ID from the input message's metadata.
-  - `sensor.name` will be capitalized with the build-in `upper` function and renamed as `name` with the "`as name`"-syntax. Please note that "sensor" specifically refers to the current item within the array that is selected by the FOREACH clause.
-  - `sensor.idx`  will be renamed as `idx` with the `as` clause.
-- The `INCASE` clause adds another filter condition, so you only get sensors where the value of the idx-field is 1 and above.
-- The `FROM` clause specifies that you want messages from topics that match the pattern "t/#".
+- `FOREACH` 句は入力メッセージのペイロード内の `sensors` フィールドを配列として指定し、配列要素に `sensor` という名前を付けています。
+- `DO` 句は出力に含めるフィールドを指定しています。
+  - `timestamp` は入力メッセージのメタデータからのタイムスタンプです。
+  - `clientid` は入力メッセージのメタデータからのクライアントIDです。
+  - `sensor.name` は組み込みの `upper` 関数で大文字化され、`as` 構文で `name` に名前変更されます。`sensor` は `FOREACH` 句で選択された配列の現在の要素を指します。
+  - `sensor.idx` は `as` 句で `idx` に名前変更されます。
+- `INCASE` 句は追加のフィルタ条件を指定し、`idx` フィールドの値が1以上のセンサーのみを取得します。
+- `FROM` 句はトピックパターン `t/#` にマッチするメッセージを対象としています。
 
-After creating your rules, it's always recommended to test your rules before putting them into production. The Dashboard UI contains a test feature that allows you to test your rules with sample messages. For details on how to test the SQL statements, see [Test the SQL Before Adding an Action](rule-get-started.md#test-the-sql-before-adding-an-action). The rule above can be tested by putting in the following JSON formatted text as payload:
+ルールを作成したら、本番環境に投入する前に必ずテストすることを推奨します。ダッシュボードの UI にはサンプルメッセージでルールをテストできる機能があります。SQL ステートメントのテスト方法については、[アクションを追加する前に SQL をテストする](rule-get-started.md#test-the-sql-before-adding-an-action)をご参照ください。上記のルールは以下の JSON 形式のペイロードでテストできます。
 
 ```json
 {"sensors": [
@@ -199,7 +213,7 @@ After creating your rules, it's always recommended to test your rules before put
 }
 ```
 
-If the input message does not contain an array, you can use the `jq` function to wrap the payload in an array, for example, in the code below.
+入力メッセージに配列が含まれていない場合は、`jq` 関数を使ってペイロードを配列でラップできます。例えば以下のように記述します。
 
 ```sql
 FOREACH jq('.', payload)
@@ -207,41 +221,49 @@ DO item.field_1, item.field_2
 FROM "t/#"
 ```
 
-EMQX supports using the `jq` function for advanced transformations. You can refer to the [build-in `jq` function](rule-sql-jq.md) for more code examples.
+EMQX は高度な変換のために `jq` 関数の使用をサポートしています。詳細やコード例は [組み込みの `jq` 関数](rule-sql-jq.md) をご参照ください。
 
-## Expressions and Operations
+<a id="expressions-and-operations"></a>
 
-EMQX rule syntax allows using expressions to transform data and filter messages, which can be used in various clauses, including `SELECT`, `FOREACH`, `DO`, `INCASE`, and `WHERE`. This section offers more information on using these expressions. The following are the operations that can be used to form expressions, and remember that there is a wide range of [built-in functions](rule-sql-builtin-functions.md) that can also be used in expressions.
+## 式と演算
 
-### Arithmetic Operations
+EMQX のルール構文では、データ変換やメッセージのフィルタリングに式を使用できます。これらの式は `SELECT`、`FOREACH`、`DO`、`INCASE`、`WHERE` などの句で利用可能です。このセクションでは式の使用方法を説明します。以下は式を構成する演算子の一覧であり、[組み込み関数](rule-sql-builtin-functions.md)も幅広く利用可能です。
 
-| Function | Purpose                                                                                               | Returned value              |      |
-| -------- | ------------------------------------------------------------                                          | --------------------------- | ---- |
-| `+`      | addition, or string concatenation                                                                     | Sum, or concatenated string |      |
-| `-`      | Subtraction                                                                                           | Difference                  |      |
-| `*`      | multiplication                                                                                        | product                     |      |
-| `/`      | division                                                                                              | Quotient                    |      |
-| `div`    | Integer division                                                                                      | Integer quotient            |      |
-| `mod`    | modulus                                                                                               | module                      |      |
+<a id="arithmetic-operations"></a>
 
-### Logical Operations
+### 算術演算
 
-| Function | Purpose | Returned Value |
-| ------ | ------------------- | ---------- |
-| `>` | greater than | true/false |
-| `<` | less than | true/false |
-| `<=` | less than or equal | true/false |
-| `>=` | greater than or equal | true/false |
-| `<>` | not equal | true/false |
-| `!=` | not equal | true/false |
-| `=`      | Check if the two operands are completely equal. It can be used to compare values                      | true/false                  |
-| `=~`     | Check if a topic can match the topic filter. It can only be used for topic matching                   | true/false                  |
-| `and`    | logical and                                                                                           | true/false                  |
-| `or`     | logical or                                                                                            | true/false                  |
+| 演算子 | 用途                                   | 戻り値                     |      |
+| ------ | -------------------------------------- | -------------------------- | ---- |
+| `+`    | 加算、または文字列の連結               | 合計値、または連結された文字列 |      |
+| `-`    | 減算                                   | 差分                       |      |
+| `*`    | 乗算                                   | 積                         |      |
+| `/`    | 除算                                   | 商                         |      |
+| `div`  | 整数除算                               | 整数の商                   |      |
+| `mod`  | 剰余                                   | 剰余                       |      |
 
-### CASE Expressions
+<a id="logical-operations"></a>
 
-The `CASE` expression can be used to perform conditional operations. A case expression corresponds to an if-then-else statement in other languages. How to use the `CASE` expression is illustrated by the following example.
+### 論理演算
+
+| 演算子 | 用途               | 戻り値       |
+| ------ | ------------------ | ------------ |
+| `>`    | より大きい         | true/false   |
+| `<`    | より小さい         | true/false   |
+| `<=`   | 以下               | true/false   |
+| `>=`   | 以上               | true/false   |
+| `<>`   | 等しくない         | true/false   |
+| `!=`   | 等しくない         | true/false   |
+| `=`    | 2つのオペランドが完全に等しいかをチェック。値の比較に使用可能 | true/false   |
+| `=~`   | トピックがトピックフィルターにマッチするかをチェック。トピックマッチング専用 | true/false   |
+| `and`  | 論理積             | true/false   |
+| `or`   | 論理和             | true/false   |
+
+<a id="case-expressions"></a>
+
+### CASE 式
+
+`CASE` 式は条件付き処理を行うために使用します。`CASE` 式は他言語の if-then-else 文に相当します。以下の例で使い方を示します。
 
 ```sql
 SELECT
@@ -252,102 +274,108 @@ SELECT
 FROM "t/#"
 ```
 
-Suppose the message is:
+メッセージが以下の場合、
 
 ```json
 {"x": 8}
 ```
 
-Then the output will be:
+出力は以下となります。
 
 ```json
 {"x": 7}
 ```
 
-## More Examples
+<a id="more-examples"></a>
 
-### Examples of `SELECT` Statements
+## さらに例
 
-- Extract all fields from the messages with the topic "t/a":
+<a id="examples-of-select-statements"></a>
+
+### `SELECT` ステートメントの例
+
+- トピック "t/a" のメッセージからすべてのフィールドを抽出:
 
     ```sql
     SELECT * FROM "t/a"
     ```
 
-- Extract all fields from the messages with the topics "t/a" or "t/b":
+- トピック "t/a" または "t/b" のメッセージからすべてのフィールドを抽出:
 
     ```sql
     SELECT * FROM "t/a","t/b"
     ```
 
-- Extract all fields from the message with a topic that matches 't/#'.
+- トピックが 't/#' にマッチするメッセージからすべてのフィールドを抽出:
 
     ```sql
     SELECT * FROM "t/#"
     ```
 
-- Extract the qos, username, and clientid fields from the input message with a topic that matches 't/#' (the output message will have a payload with the fields qos, username, and clientid):
+- トピックが 't/#' にマッチする入力メッセージから `qos`、`username`、`clientid` フィールドを抽出（出力メッセージのペイロードにこれらのフィールドが含まれます）:
 
     ```sql
     SELECT qos, username, clientid FROM "t/#"
     ```
 
-- Extract the username field from any message with a metadata field named username with the value 'Steven' (it is not recommended to use the [topic filter](https://www.emqx.com/en/blog/advanced-features-of-mqtt-topics) '#' in the FROM clause as this means that the rule has to be checked for all messages that are sent to EMQX):
+- メタデータに `username` フィールドがあり、その値が 'Steven' のメッセージから `username` フィールドを抽出（`FROM` 句で[トピックフィルター](https://www.emqx.com/en/blog/advanced-features-of-mqtt-topics) '#' を使うのは、ルールが EMQX に送信されるすべてのメッセージに対してチェックされるため推奨されません）:
 
     ```sql
     SELECT username FROM "#" WHERE username='Steven'
     ```
 
-- Extract the `x` field from the payload of the input message and rename the field to `y` in the output message. The new alias `y` for `payload.x` can also be used in the `WHERE` clause. A rule with this SQL statement matches messages with the payload `{"x": 1}` but not messages with the payload `{"x": 2}`:
+- 入力メッセージのペイロードから `x` フィールドを抽出し、出力メッセージで `y` に名前変更。新しいエイリアス `y` は `WHERE` 句でも使用可能。この SQL はペイロードが `{"x": 1}` のメッセージにマッチし、`{"x": 2}` のメッセージにはマッチしません。
 
     ```sql
     SELECT payload.x as y FROM "tests/test_topic_1" WHERE y = 1
     ```
 
-- This SQL statement matches messages with the payload `{"x": {"y": 1}}` (and for example `{"x": {"y": 1}, "other": "field"}`):
+- ペイロードが `{"x": {"y": 1}}`（例: `{"x": {"y": 1}, "other": "field"}`）のメッセージにマッチ:
 
     ```sql
     SELECT * FROM "#" WHERE payload.x.y = 1
     ```
 
-- If an MQTT client with clientid = 'c1' connected, extract its source IP address and port number:
+- クライアントID が 'c1' の MQTT クライアントが接続した場合に、そのソース IP アドレスとポート番号を抽出:
 
     ```sql
     SELECT peername as ip_port FROM "$events/client/connected" WHERE clientid = 'c1'
     ```
 
-- Matches all subscriptions to topics that matches the pattern 'my/topic' and have a quality of service (QoS) level of 1. It extracts the clientid to the output message.
+- トピックが 'my/topic' にマッチし、QoS レベルが 1 のサブスクリプションすべてにマッチ。クライアントIDを出力メッセージに抽出:
 
     ```sql
     SELECT clientid FROM "$events/session/subscribed" WHERE topic = 'my/topic' and qos = 1
     ```
 
-- Similar to the above example but here the topic match operator `=~` is used to match the [topic filter](https://www.emqx.com/en/blog/advanced-features-of-mqtt-topics) 't/#':
+- 上記の例と似ていますが、ここではトピックマッチ演算子 `=~` を使って[トピックフィルター](https://www.emqx.com/en/blog/advanced-features-of-mqtt-topics) 't/#' にマッチさせています:
 
     ```sql
     SELECT clientid FROM "$events/session/subscribed" WHERE topic =~ 't/#' and qos = 1
     ```
 
-- Extract the User Property with Key "foo" (User properties is new in the MQTT 5.0 protocol so this is not relevant for older MQTT versions):
+- キー "foo" のユーザープロパティを抽出（ユーザープロパティは MQTT 5.0 プロトコルの新機能で、古い MQTT バージョンには該当しません）:
 
     ```sql
     SELECT pub_props.'User-Property'.foo as foo FROM "t/#"
     ```
 
-::: tip Note
+::: tip 注意
 
-- Topics in the `FROM` clause need to be enclosed in double quotes (`""`) or single quotes (`''`).
-- The `WHERE` clause is followed by the filter condition. If a string is used in the condition, it needs to be enclosed in single quotes (`''`).
-- If there are multiple topics in the FROM clause, they need to be separated by commas `","`. For example, `SELECT * FROM "t/1", "t/2".`
-- You can use the period symbol (`.`) to access inner fields of the payload. For example, if the payload is a nested JSON structure, you can use `payload.outer_field.inner_field` to access the `inner_field` of the `outer_field`.
-- Try not to create aliases for payload, as this will affect performance. That is, try not to use this: `SELECT payload as p`.
-- Some escape sequences need to be unescaped when used, see [unescape function](rule-sql-builtin-functions.md#unescapestring-string---string).
+- `FROM` 句のトピックはダブルクォート（`""`）またはシングルクォート（`''`）で囲む必要があります。
+- `WHERE` 句の条件で文字列を使う場合はシングルクォート（`''`）で囲みます。
+- `FROM` 句に複数トピックがある場合はカンマ（`,`）で区切ります。例: `SELECT * FROM "t/1", "t/2"`.
+- ペイロードの内部フィールドにはドット記法でアクセスできます。例えば、ペイロードがネストした JSON 構造の場合、`payload.outer_field.inner_field` で `outer_field` の `inner_field` にアクセス可能です。
+- ペイロードにエイリアスを付けるのはパフォーマンスに影響するため避けてください。例: `SELECT payload as p` は推奨されません。
+- 一部のエスケープシーケンスは使用時にアンエスケープが必要です。詳細は [unescape 関数](rule-sql-builtin-functions.md#unescapestring-string---string) を参照してください。
 
 :::
 
-### Examples of `FOREACH` Statements
+<a id="examples-of-foreach-statements"></a>
 
-Suppose there are messages with client ID `c_steve` coming to the topic `t/1`. The message body is in JSON format, and the sensors field is an array containing multiple objects as is shown in the following example:
+### `FOREACH` ステートメントの例
+
+クライアントID が `c_steve` のメッセージがトピック `t/1` に送られてくるとします。メッセージ本文は JSON フォーマットで、`sensors` フィールドは複数のオブジェクトを含む配列です。以下の例を参照してください。
 
 ```json
 {
@@ -360,25 +388,27 @@ Suppose there are messages with client ID `c_steve` coming to the topic `t/1`. T
 }
 ```
 
-#### Example 1
+<a id="example-1"></a>
 
-In this example it is required that each object in sensors array is re-published to the topic `sensors/${idx}` (where index is taken from the object) with the content of `${name}` (where name is taken from the object). That means that for the example input given above the rule engine will issue the following three messages:
+#### 例1
 
-1. *Topic*: sensors/0
-   *Content*: a
-2. *Topic*: sensors/1
-   *Content*: b
-3. *Topic*: sensors/2
-   *Content*: c
+この例では、`sensors` 配列の各オブジェクトをトピック `sensors/${idx}`（`${idx}` はオブジェクトのインデックス）に再パブリッシュし、内容は `${name}`（オブジェクトの名前）とします。つまり、上記の入力例に対してルールエンジンは以下の3つのメッセージを発行します。
 
-For the rule in this example, we need to configure the following action:
+1. *トピック*: sensors/0\
+   *内容*: a\
+2. *トピック*: sensors/1\
+   *内容*: b\
+3. *トピック*: sensors/2\
+   *内容*: c\
 
-- *Action type*: message republish
-- *Target topic*: `sensors/${idx}`
-- *Target QoS*: 2
-- Message content template: `${name}`
+このルールのアクション設定は以下の通りです。
 
-And the following SQL statement:
+- *アクションタイプ*: メッセージ再パブリッシュ
+- *ターゲットトピック*: `sensors/${idx}`
+- *ターゲット QoS*: 2
+- *メッセージ内容テンプレート*: `${name}`
+
+SQL ステートメントは以下のように記述します。
 
 ```sql
 FOREACH
@@ -386,25 +416,27 @@ FOREACH
 FROM "t/#"
 ```
 
-In the SQL statement above, the `FOREACH` clause specifies the array `sensors` that needs to be traversed. The `FOREACH` statement will perform a "message republish" action for each object in the result array, so the republish action will be performed three times.
+上記の SQL では、`FOREACH` 句が配列 `sensors` を指定しています。`FOREACH` ステートメントは結果の配列内の各オブジェクトに対して「メッセージ再パブリッシュ」アクションを実行するため、3回の再パブリッシュが行われます。
 
-#### Example 2
+<a id="example-2"></a>
 
-In this example, it is required that each object in the `sensors` array with a value for the `idx` field which is greater than or equal to 1 is re-published to the topic `sensors/${idx}` with the content `clientid=${clientid},name=${name},date=${date}`. This means that the rule will issue two messages when given the example input message specified above (since the array element with the `idx` field set to zero will be filtered out).
+#### 例2
 
-1. *Topic*: sensors/1
-   *Content*: clientid=c_steve,name=b,date=2020-04-24
-2. *Topic*: sensors/2
-   *Content*: clientid=c_steve,name=c,date=2020-04-24
+この例では、`sensors` 配列のうち `idx` フィールドの値が1以上のオブジェクトだけを、トピック `sensors/${idx}` に再パブリッシュし、内容は `clientid=${clientid},name=${name},date=${date}` とします。つまり、上記の入力例に対してルールは2つのメッセージを発行します（`idx` が0の要素はフィルタされます）。
 
-For the rule in this example, we need to configure the following action:
+1. *トピック*: sensors/1\
+   *内容*: clientid=c_steve,name=b,date=2020-04-24\
+2. *トピック*: sensors/2\
+   *内容*: clientid=c_steve,name=c,date=2020-04-24\
 
-- *Action type*: message republish
-- *Target topic*: `sensors/${idx}`
-- *Target QoS*: 2
-- *Message content template*: `clientid=${clientid},name=${name},date=${date}`
+このルールのアクション設定は以下の通りです。
 
-And the following SQL statement:
+- *アクションタイプ*: メッセージ再パブリッシュ
+- *ターゲットトピック*: `sensors/${idx}`
+- *ターゲット QoS*: 2
+- *メッセージ内容テンプレート*: `clientid=${clientid},name=${name},date=${date}`
+
+SQL ステートメントは以下の通りです。
 
 ```sql
 FOREACH
@@ -419,9 +451,9 @@ INCASE
 FROM "t/#"
 ```
 
-In the above SQL statement, the `FOREACH` clause specifies that the array `sensors` needs to be traversed. The `DO` clause selects the fields required for each operation. The `clientid` field is selected from the message meta data and `name` and `idx` are selected from the current sensor object. The name `item` represents the current object in the sensors array. The `INCASE` clause specifies a filter condition for the array objects (objects that do not match the filter will be ignored).
+上記の SQL では、`FOREACH` 句が配列 `sensors` を指定し、`DO` 句で各操作に必要なフィールドを選択しています。`clientid` はメッセージのメタデータから選択し、`name` と `idx` は現在のセンサーオブジェクトから選択します。`item` は `sensors` 配列の現在のオブジェクトを表します。`INCASE` 句は配列オブジェクトのフィルタ条件を指定し、条件に合わないオブジェクトは無視されます。
 
-In `DO` and `INCASE` clauses, you can use `item` to access the current object, or you can customize a variable name by using the `as` syntax in `FOREACH`. So the SQL statement in this example can also be written as follows:
+`DO` および `INCASE` 句内では、`item` を使って現在のオブジェクトにアクセスできますが、`FOREACH` 句の `as` 構文で変数名をカスタマイズすることも可能です。したがって、上記の SQL は以下のようにも書けます。
 
 ```sql
 FOREACH
@@ -436,11 +468,13 @@ INCASE
 FROM "t/#"
 ```
 
-#### Example 3
+<a id="example-3"></a>
 
-This extends Example 2 by also removing the `c_` prefix of `c_steve` in the clientid field.
+#### 例3
 
-The rule engine comes with a number of built in functions can be called in the `FOREACH`, `DO` and `INCASE` clauses. If you want to change `c_steve` into `steve`, you can change the SQL in Example 2 into:
+例2を拡張し、`clientid` フィールドの `c_steve` から `c_` プレフィックスを除去します。
+
+ルールエンジンには `FOREACH`、`DO`、`INCASE` 句で呼び出せる多くの組み込み関数があります。`c_steve` を `steve` に変換したい場合、例2の SQL を以下のように変更します。
 
 ```sql
 FOREACH
@@ -455,8 +489,9 @@ INCASE
 FROM "t/#"
 ```
 
-Multiple expressions can be placed in the `FOREACH` clause as long as the last expression specifies the array to be traversed.
-For example, if the input messages payload was formatted like this instead:
+複数の式を `FOREACH` 句に記述可能ですが、最後の式が配列を指定している必要があります。
+
+例えば、入力メッセージのペイロードが以下のような形式の場合、
 
 ```json
 {
@@ -471,7 +506,7 @@ For example, if the input messages payload was formatted like this instead:
 }
 ```
 
-Then the `FOREACH` clause can give the payload data another name before selecting the array:
+`FOREACH` 句でペイロードの `data` に別名を付けてから配列を選択できます。
 
 ```sql
 FOREACH
@@ -480,7 +515,7 @@ FOREACH
 ...
 ```
 
-This is equivalent to:
+これは以下と同等です。
 
 ```sql
 FOREACH
@@ -488,4 +523,4 @@ FOREACH
 ...
 ```
 
-This feature can be useful when you are working with payloads that are structured in complex ways.
+この機能は複雑な構造のペイロードを扱う際に便利です。

@@ -1,64 +1,70 @@
 ---
-description: "Look up EMQX MQTT broker integration transport, client IDs, publishing templates, Source fields, and reliability boundaries."
+description: "EMQX の MQTT ブローカー連携におけるトランスポート、クライアント ID、パブリッシュ用テンプレート、Source のフィールド、信頼性の範囲を確認します。"
 ---
 
-# MQTT Broker Integration Reference
+# MQTT ブローカー連携リファレンス
 
-Configure transport, client identities, MQTT properties, and the fields exposed by an MQTT Source.
+トランスポート、クライアント識別情報、MQTT プロパティ、MQTT Source が提供するフィールドを設定します。
 
-## Connection Contract
+<a id="connection-contract"></a>
 
-Starting in EMQX 6.3.3, the Connector applies `retry_interval` in seconds for QoS 1 and QoS 2 retransmissions. Earlier versions could delay retransmission beyond the configured interval.
+## 接続仕様
 
-The connector acts as an MQTT client of the remote broker. It supports MQTT 3.1, 3.1.1, and 5.0 over TCP/TLS. WebSocket and QUIC are not supported by this connector.
+EMQX 6.3.3 以降、コネクターは QoS 1 および QoS 2 の再送信に秒単位の `retry_interval` を適用します。以前のバージョンでは、再送信が設定された間隔より遅れることがありました。
 
-Addresses accept `host:port`, `[IPv6]:port`, `mqtt://host:port`, and `mqtts://host:port` (including bracketed IPv6 variants). An omitted port resolves to `1883`. The URI scheme is parsed as an address, so enable TLS separately when connecting to a TLS listener.
+コネクターはリモートブローカーの MQTT クライアントとして動作します。TCP/TLS 上の MQTT 3.1、3.1.1、5.0 をサポートします。このコネクターは WebSocket と QUIC をサポートしていません。
 
-Supply the remote credentials and a keepalive supported by the service. Confirm remote limits on connections, sessions, topic permissions, shared subscriptions, and QoS before increasing the pool or enabling both directions.
+アドレスには `host:port`、`[IPv6]:port`、`mqtt://host:port`、`mqtts://host:port` (角括弧で囲んだ IPv6 の形式を含む) を指定できます。ポートを省略した場合は `1883` が使用されます。URI スキームはアドレスとして解析されるため、TLS リスナーに接続する場合は TLS を別途有効にしてください。
 
-## Connection Pool and Client ID Generation Rules
+リモートサービスの認証情報と、サービスがサポートするキープアライブを指定します。プールのサイズを増やしたり双方向の連携を有効にしたりする前に、接続数、セッション、トピックの権限、共有サブスクリプション、QoS に関するリモートサービスの制限を確認してください。
 
-EMQX enables multiple clients to connect to the bridged MQTT service simultaneously. When creating a Connector, you can set up an MQTT client connection pool and configure its size to indicate the number of client connections in the pool. The connection pool maximizes server resources for greater message throughput and better concurrent performance, which is crucial for handling high-load, high-concurrency scenarios.
+<a id="connection-pool-and-client-id-generation-rules"></a>
 
-As the MQTT protocol requires clients connected to an MQTT server to have a unique client ID, and since EMQX can be deployed in a cluster, each client in MQTT bridging is assigned a unique client ID. EMQX automatically generates client IDs according to the following pattern:
+## 接続プールとクライアント ID の生成ルール
+
+EMQX では複数のクライアントがブリッジ先の MQTT サービスに同時に接続できます。コネクターを作成する際、MQTT クライアントの接続プールを設定し、プール内のクライアント接続数を指定できます。接続プールによりサーバーリソースを最大限に活用し、メッセージのスループットと並行処理性能を向上させることができます。これは高負荷、高並行性のシナリオで重要です。
+
+MQTT プロトコルでは MQTT サーバーに接続するクライアントに一意のクライアント ID が必要です。また、EMQX はクラスター構成でデプロイできるため、MQTT ブリッジの各クライアントに一意のクライアント ID が割り当てられます。EMQX は以下の形式でクライアント ID を自動生成します。
 
 ```bash
 [Client ID Prefix]:{Connector Name}{8-digit Random String}:{Connection Sequence Number in the Pool}
 ```
 
-For example, if the client ID prefix is `myprefix` and the Connector name is `foo`, an actual client ID might be:
+例えば、クライアント ID のプレフィックスが `myprefix`、コネクター名が `foo` の場合、実際のクライアント ID は次のようになります。
 
 ```bash
 myprefix:foo2bd61c44:1
 ```
 
-Starting from version 5.4.1, EMQX has limited the MQTT client ID length to 23 bytes. If the client ID exceeds this length, it will be replaced with a hashed value. This can result in a poor user experience when the prefix or connector name is too long.
+EMQX 5.4.1 以降、MQTT クライアント ID の長さは 23 バイトに制限されています。この長さを超える場合、ハッシュ値に置き換えられます。プレフィックスやコネクター名が長すぎると、使い勝手が悪くなる可能性があります。
 
-To address this issue, from version 5.7.1 onwards, EMQX has implemented the following rules:
+この問題に対処するため、EMQX 5.7.1 以降では次のルールが適用されます。
 
-- **No prefix**: Behavior remains unchanged; EMQX will hash the long (> 23 bytes) client ID into a 23-byte space.
-- **With prefix**:
-  - **Prefix up to 19 bytes**: The prefix is preserved, and the remainder of the client ID is hashed into a 4-byte space capping the length within 23 bytes.
-  - **Prefix of 20 bytes or more**: EMQX will use the configured prefix, and no longer attempts to shorten the client ID.
+- **プレフィックスなし**: 従来の動作を維持し、23 バイトを超えるクライアント ID を 23 バイトの領域にハッシュ化します。
+- **プレフィックスあり**:
+  - **19 バイト以下のプレフィックス**: プレフィックスを保持し、クライアント ID の残りの部分を 4 バイトの領域にハッシュ化して、全体を 23 バイト以内に収めます。
+  - **20 バイト以上のプレフィックス**: 設定されたプレフィックスを使用し、クライアント ID の短縮は行いません。
 
-## Configure Static Client IDs
+<a id="configure-static-client-ids"></a>
 
-In some use cases, you only have a finite set of client IDs to use in an integration. In this case, it is possible to assign static client ID sets to individual nodes while configuring the connector. To configure static client IDs, provide a list of client IDs for each node in your EMQX cluster. For each client ID, you can specify the corresponding username and password. This is particularly useful for scenarios like connecting to Azure IoT Hubs, where each device (client ID) requires a unique set of credentials.
+## 静的クライアント ID を設定する
 
-To configure static client IDs, follow these steps:
+連携で使用できるクライアント ID が限られる場合があります。この場合、コネクターを設定する際に、各ノードに静的クライアント ID のセットを割り当てることができます。静的クライアント ID を設定するには、EMQX クラスターの各ノードに対してクライアント ID のリストを指定します。各クライアント ID に対応するユーザー名とパスワードを指定できます。これは、各デバイス (クライアント ID) に一意の認証情報が必要な Azure IoT Hubs への接続などに特に便利です。
 
-1. In the **Static ClientId Entries** section, click the **Add** button to add a new static client ID entry. You can add multiple entries of different nodes as needed.
+静的クライアント ID を設定する手順は以下のとおりです。
 
-2. For each entry, fill in the following fields:
+1. **Static ClientId Entries** セクションで **Add** ボタンをクリックして新しい静的クライアント ID エントリーを追加します。必要に応じて異なるノードのエントリーを複数追加できます。
 
-   - **Node Name**: Specify the node where the client ID will be assigned. For example, `emqx@10.0.0.1`.
-   - **Client ID**: Enter the static client ID. For example, `device1`. You can add multiple client IDs for a node as needed by clicking **Add**.
-     - **Username**: (optional) Provide the username associated with this client ID for authentication.
-     - **Password**: (optional) Enter the password associated with this client ID. This is the credential used to authenticate the device or client, which may be a device-specific key, secret, or certificate, depending on the platform (e.g., an authentication key in Azure IoT Hubs).
+2. 各エントリーに以下のフィールドを入力します。
 
-   **Configuration Example**:
+   - **Node Name**: クライアント ID を割り当てるノードを指定します。例: `emqx@10.0.0.1`。
+   - **Client ID**: 静的クライアント ID を入力します。例: `device1`。必要に応じて **Add** をクリックしてノードに複数のクライアント ID を追加できます。
+     - **Username**: (任意) 認証に使用する、このクライアント ID に関連付けられたユーザー名を指定します。
+     - **Password**: (任意) このクライアント ID に関連付けられたパスワードを入力します。デバイスやクライアントの認証に使用する認証情報であり、プラットフォームに応じてデバイス固有のキー、シークレット、証明書などになります (Azure IoT Hubs の認証キーなど)。
 
-   | Node            | Client ID   | Username (optional) | Password (optional) |
+   **設定例**:
+
+   | ノード | クライアント ID | ユーザー名 (任意) | パスワード (任意) |
    | --------------- | ----------- | ------------------- | ------------------- |
    | `emqx@10.0.0.1` | `clientid1` | `username1`         | `secret1`           |
    |                 | `clientid3` |                     |                     |
@@ -66,20 +72,22 @@ To configure static client IDs, follow these steps:
    | `emqx@10.0.0.3` | `clientid4` |                     |                     |
    |                 | `clientid5` |                     |                     |
 
-You can also define the `static_clientids` parameter for each node individually in configuration files.
+設定ファイルで各ノードの `static_clientids` パラメーターを個別に定義することもできます。
 
-If static client IDs are configured, only MQTT connections using these client IDs will be started. Any configurations for dynamic client IDs, such as `pool_size` or `clientid_prefix`, will not take effect.
+静的クライアント ID が設定されている場合は、これらのクライアント ID を使用する MQTT 接続のみが開始されます。`pool_size` や `clientid_prefix` など、動的クライアント ID の設定は有効になりません。
 
-## Publishing Fields
+<a id="publishing-fields"></a>
 
-| Sink field | Contract |
+## パブリッシュ用フィールド
+
+| Sink のフィールド | 仕様 |
 | --- | --- |
-| Topic | Static name or template, such as `pub/${topic}`; the result must be a valid publish topic |
-| QoS | `0`, `1`, `2`, or a rule-result template; the remote service must support it |
-| Retain | Boolean or template such as `${flags.retain}` for a local MQTT message |
-| Payload | `${payload}` forwards only the payload; empty forwards the selected rule output |
+| Topic | 固定の名前または `pub/${topic}` などのテンプレート。結果は有効なパブリッシュトピックである必要があります。 |
+| QoS | `0`、`1`、`2`、またはルール結果のテンプレート。リモートサービスがサポートする必要があります。 |
+| Retain | ブール値、またはローカル MQTT メッセージの `${flags.retain}` などのテンプレート。 |
+| Payload | `${payload}` はペイロードのみを転送します。空の場合は選択されたルールの出力を転送します。 |
 
-For MQTT 5.0, include `pub_props` in the rule result to forward incoming publish properties. `SELECT *` does so. For example, add a user property from the payload:
+MQTT 5.0 の場合、受信したパブリッシュプロパティを転送するにはルール結果に `pub_props` を含めます。`SELECT *` にはこのフィールドが含まれます。例えば、ペイロードからユーザープロパティを追加します。
 
 ```sql
 SELECT *,
@@ -87,25 +95,29 @@ SELECT *,
 FROM "t/#"
 ```
 
-## Source Fields and Subscription Options
+<a id="source-fields-and-subscription-options"></a>
 
-| Field | Meaning |
+## Source のフィールドとサブスクリプションのオプション
+
+| フィールド | 意味 |
 | --- | --- |
-| `topic`, `server` | Original topic and remote server address |
-| `payload`, `qos` | Received payload and MQTT QoS |
-| `retain` | Retain flag received from upstream |
-| `pub_props` | MQTT 5.0 publish properties |
-| `pub_props.User-Property-Pairs` | User properties as key/value pairs |
-| `pub_props.User-Property` | User properties as an object |
-| `message_received_at` | Receive timestamp in milliseconds |
-| `id`, `dup` | Message ID and duplicate flag |
+| `topic`、`server` | 元のトピックとリモートサーバーのアドレス |
+| `payload`、`qos` | 受信したペイロードと MQTT QoS |
+| `retain` | 上流から受信した retain フラグ |
+| `pub_props` | MQTT 5.0 のパブリッシュプロパティ |
+| `pub_props.User-Property-Pairs` | キーと値のペア形式のユーザープロパティ |
+| `pub_props.User-Property` | オブジェクト形式のユーザープロパティ |
+| `message_received_at` | 受信タイムスタンプ (ミリ秒) |
+| `id`、`dup` | メッセージ ID と重複フラグ |
 
-Source subscriptions allow `+` and `#` filters. The EMQX 6.3.1 Dashboard offers subscription QoS `0` or `1`. **No Local** is disabled by default and applies only with MQTT 5.0; enable it when avoiding reflection of messages sent by the same connection. It is not a general defense against loops through other connections or brokers.
+Source のサブスクリプションでは `+` と `#` のフィルターを使用できます。EMQX 6.3.1 のダッシュボードではサブスクリプションの QoS として `0` または `1` を選択できます。**No Local** はデフォルトで無効で、MQTT 5.0 のみに適用されます。同じ接続から送信されたメッセージの折り返しを避けるには有効にしてください。他の接続やブローカーを経由するループは防止できません。
 
-**Retain As Published** is enabled by default and applies to MQTT 5.0. To carry the received retain flag into local republishing, use `${retain}`. `${flags.retain}` refers to the local MQTT-message input structure and is not the equivalent Source field.
+**Retain As Published** はデフォルトで有効で、MQTT 5.0 に適用されます。ローカルでの再パブリッシュ時に受信した retain フラグを引き継ぐ場合は `${retain}` を使用します。`${flags.retain}` はローカル MQTT メッセージの入力構造を参照するものであり、Source の同等フィールドではありません。
 
-## Reliability Boundary
+<a id="reliability-boundary"></a>
 
-Starting in EMQX 6.3.3, connection-level failures are recoverable for buffered MQTT sends. The Connector health check sends `PINGREQ` and waits for `PINGRESP` for up to half the configured health-check timeout.
+## 信頼性の範囲
 
-Each MQTT connection has its own acknowledgment and session state. Remote receipt, EMQX Source processing, and local subscriber delivery are separate events. Shared subscriptions distribute work; they do not create an exactly-once guarantee. Review [delivery behavior](delivery.md) and verify the [send](data-bridge-mqtt.md) and [receive](data-bridge-mqtt-receive.md) flows independently.
+EMQX 6.3.3 以降、バッファリングされた MQTT 送信では接続レベルの障害から回復できます。コネクターのヘルスチェックは `PINGREQ` を送信し、設定されたヘルスチェックタイムアウトの半分を上限として `PINGRESP` を待ちます。
+
+各 MQTT 接続は独自の確認応答とセッション状態を持ちます。リモート側での受信、EMQX Source の処理、ローカルサブスクライバーへの配信は別々のイベントです。共有サブスクリプションは処理を分散しますが、厳密に 1 回だけの配信を保証するものではありません。[配信動作](delivery.md)を確認し、[送信](data-bridge-mqtt.md)と[受信](data-bridge-mqtt-receive.md)のフローを個別に検証してください。

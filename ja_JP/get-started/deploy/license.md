@@ -17,6 +17,8 @@ EMQX 5.9 以降、EMQX は Business Source License (BSL) 1.1 のもとでリリ�
 
 本ページでは、商用ライセンスの取得方法と EMQX へのインポート手順をご案内します。
 
+<a id="apply-for-a-license"></a>
+
 ## ライセンスの申請
 
 有効なライセンスキーを伴う商用ライセンスを申請するには、EMQ の営業担当者にご連絡いただくか、[お問い合わせ](https://www.emqx.com/en/contact?product=emqx&channel=apply-Licenses) ページの連絡先情報を入力して商用ライセンスを申請してください。営業担当者より折り返しご連絡いたします。
@@ -35,6 +37,8 @@ EMQX 5.9 以降、EMQX は Business Source License (BSL) 1.1 のもとでリリ�
 :::
 
 トライアル期間の延長を希望される場合は、営業部門までご連絡ください。
+
+<a id="update-and-configure-license-settings"></a>
 
 ## ライセンス設定の更新と構成
 
@@ -116,6 +120,8 @@ EMQX Enterprise ライセンスには、本番環境でのライセンス条件�
 
 - セッション制限
 - TPS 制限（EMQX 6.0 以降）
+
+<a id="session-limits"></a>
 
 ### セッション制限
 

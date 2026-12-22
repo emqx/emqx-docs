@@ -175,6 +175,8 @@ $$
 \text{Keep Alive} \times \text{keepalive\_multiplier}
 $$
 
+<a id="dynamic-keep-alive-adjustment"></a>
+
 ### 動的キープアライブ調整
 
 車載ネットワーク（T-Box）やモバイル IoT のようなシナリオでは、MQTT クライアントは「アクティブ状態」（頻繁な通信）と「スリープ状態」（低消費電力のアイドル）を切り替えます。単一の固定キープアライブ値では両方のニーズを満たせません。

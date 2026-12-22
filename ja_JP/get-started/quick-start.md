@@ -1,93 +1,107 @@
 ---
-description: "Run EMQX Enterprise locally, publish a message, and receive it with an MQTT client."
+description: "EMQX Enterprise をローカルで起動し、メッセージをパブリッシュして MQTT クライアントで受信します。"
 prev: false
 ---
 
-# Quick Start: Send Your First MQTT Message
+# クイックスタート：初めての MQTT メッセージを送信する
 
-Start EMQX Enterprise on your computer, publish an MQTT message, and receive it in a second client.
+手元のコンピューターで EMQX Enterprise を起動し、MQTT メッセージをパブリッシュして 2 つ目のクライアントで受信します。
 
-Tested environment: EMQX Enterprise 6.3.1; Docker Engine 29.7.2; MQTTX CLI 1.13.0 (Linux ARM64 container on macOS).
+検証済みの環境：EMQX Enterprise 6.3.1、Docker Engine 29.7.2、MQTTX CLI 1.13.0（macOS 上の Linux ARM64 コンテナ）。
 
-## Prerequisites
+<a id="prerequisites"></a>
 
-You need:
+## 前提条件
 
-- Docker running Linux containers on your computer, with Docker Engine 28 or later. Check the Server version with `docker version`.
-- [MQTTX CLI 1.13.0](https://github.com/emqx/MQTTX/releases/tag/v1.13.0) installed on your computer. Use the `mqttx-cli` binary for your operating system and architecture; follow the [CLI installation guide](https://mqttx.app/docs/cli/downloading-and-installation) to add it to your PATH. Check with `mqttx --version`.
-- Two terminal windows and available ports `1883` and `18083`.
+以下を用意する必要があります。
 
-The package includes a single-node Community License. See [license terms and limits](deploy/license.md) before planning a production deployment. For installation packages or Kubernetes, use [Choose a deployment method](deploy/install-enterprise.md); this tutorial follows one disposable Docker setup.
+- 手元のコンピューターで Linux コンテナを実行する Docker。Docker Engine 28 以降を使用します。`docker version` で Server バージョンを確認してください。
+- 手元のコンピューターにインストールされた [MQTTX CLI 1.13.0](https://github.com/emqx/MQTTX/releases/tag/v1.13.0)。OS とアーキテクチャに適した `mqttx-cli` バイナリを使用し、[CLI インストールガイド](https://mqttx.app/docs/cli/downloading-and-installation)に従って PATH に追加します。`mqttx --version` で確認してください。
+- 2 つのターミナルウィンドウと、利用可能なポート `1883` および `18083`。
 
-::: warning Local Evaluation Only
-This disposable node uses the `legacy` security profile and accepts MQTT connections without credentials. Its published ports bind to `127.0.0.1`. Complete the [security checklist](../guides/access-control/security-checklist.md) before exposing a deployment to other computers.
+パッケージには単一ノード用の Community License が含まれます。本番環境へのデプロイメントを計画する前に[ライセンスの条件と制限](deploy/license.md)を参照してください。インストールパッケージや Kubernetes については[デプロイメント方法を選択する](deploy/install-enterprise.md)を参照してください。このチュートリアルでは一時的な Docker 環境を使用します。
+
+::: warning ローカルでの評価専用
+この一時的なノードでは `legacy` セキュリティプロファイルを使用し、認証情報なしで MQTT 接続を受け付けます。公開ポートは `127.0.0.1` にバインドされます。他のコンピューターにアクセス可能な環境を公開する前に、[セキュリティチェックリスト](../guides/access-control/security-checklist.md)を完了してください。
 :::
 
-Run all commands below in terminals on your computer.
+以下のすべてのコマンドを手元のコンピューターのターミナルで実行します。
 
-## Start EMQX
+<a id="start-emqx"></a>
 
-In terminal 1, run:
+## EMQX を起動する
+
+ターミナル 1 で以下を実行します。
 
 ```bash
 docker run -d --name emqx-quickstart --hostname quickstart.emqx.local -e EMQX_NODE_NAME=emqx@quickstart.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1883:1883 -p 127.0.0.1:18083:18083 emqx/emqx-enterprise:6.3.1
 ```
 
-Docker downloads the image if needed, starts the container, and prints its ID. Check that EMQX has finished starting:
+Docker は必要に応じてイメージをダウンロードし、コンテナを起動してその ID を出力します。EMQX の起動が完了したことを確認します。
 
 ```bash
 docker exec emqx-quickstart emqx ctl status
 ```
 
-Continue when the output reports that the node `emqx@quickstart.emqx.local` is started. If it is still starting, wait a few seconds and repeat the status command. For a startup error, inspect `docker logs --tail 100 emqx-quickstart`.
+ノード `emqx@quickstart.emqx.local` の起動が完了したことが出力されたら続行します。起動中の場合は数秒待ってからステータスコマンドを再実行します。起動エラーが発生した場合は `docker logs --tail 100 emqx-quickstart` を確認してください。
 
-## Subscribe to a Topic
+<a id="subscribe-to-a-topic"></a>
 
-In terminal 1, start a client that waits for messages on `emqx/quickstart`:
+## トピックをサブスクライブする
+
+ターミナル 1 で `emqx/quickstart` のメッセージを待機するクライアントを起動します。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i emqx-quickstart-sub -t emqx/quickstart
 ```
 
-Wait for `Subscribed to emqx/quickstart`, then leave this terminal running.
+`Subscribed to emqx/quickstart` と表示されるまで待ち、このターミナルを実行したままにします。
 
-## Publish and Receive a Message
+<a id="publish-and-receive-a-message"></a>
 
-In terminal 2, send a message to the same topic:
+## メッセージをパブリッシュして受信する
+
+ターミナル 2 で同じトピックにメッセージを送信します。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i emqx-quickstart-pub -t emqx/quickstart -m hello-emqx-001
 ```
 
-Return to terminal 1. The received message should identify the topic `emqx/quickstart` and include this payload:
+ターミナル 1 に戻ります。受信メッセージにはトピック `emqx/quickstart` と以下のペイロードが含まれるはずです。
 
 ```text
 hello-emqx-001
 ```
 
-You have sent a message through your local EMQX broker to a subscriber. To try again, publish a different payload and look for the new value in Terminal 1.
+これでローカルの EMQX ブローカーを介してサブスクライバーにメッセージを送信できました。再試行するには別のペイロードをパブリッシュし、ターミナル 1 で新しい値を確認します。
 
-Continue with [Connect a Client](connect-client.md) to understand and verify the connection settings, then [Publish and Subscribe](publish-subscribe.md) to explore message delivery in more detail. Both tasks reuse this local broker.
+[クライアントを接続する](connect-client.md)に進んで接続設定を理解し、確認した後、[パブリッシュとサブスクライブ](publish-subscribe.md)でメッセージ配信をさらに詳しく確認します。どちらの手順もこのローカルブローカーを再利用します。
 
-## Optional: Open the Dashboard
+<a id="optional-open-the-dashboard"></a>
 
-Open the [EMQX Dashboard](http://127.0.0.1:18083). Sign in with username `admin` and password `public`, then change the password when prompted. The [Dashboard](../guides/dashboard/introduction.md) lets you inspect clients, subscriptions, and broker activity.
+## 任意：Dashboard を開く
 
-## If the Message Does Not Arrive
+[EMQX Dashboard](http://127.0.0.1:18083) を開きます。ユーザー名 `admin`、パスワード `public` でログインし、要求されたらパスワードを変更します。[Dashboard](../guides/dashboard/introduction.md) ではクライアント、サブスクリプション、ブローカーのアクティビティを確認できます。
 
-| What You See | What to Check |
+<a id="if-the-message-does-not-arrive"></a>
+
+## メッセージが届かない場合
+
+| 状況 | 確認事項 |
 | --- | --- |
-| `Connection refused` or repeated reconnect attempts | Check the container state with `docker ps -a --filter name=emqx-quickstart`. If it is running, run `docker exec emqx-quickstart emqx ctl status` and wait until the node is started. For startup failures, inspect `docker logs --tail 100 emqx-quickstart`. |
-| Connected, but no message | Keep the subscriber running in Terminal 1 and wait for `Subscribed to emqx/quickstart`, then publish again in Terminal 2. In both MQTTX commands, use `-h 127.0.0.1`, `-p 1883` (or your replacement MQTT host port), and `-t emqx/quickstart`. Keep the distinct Client IDs `emqx-quickstart-sub` and `emqx-quickstart-pub` in the respective `-i` options. |
-| Docker reports a port or container-name conflict | Check the Docker error for the conflicting port or name. Change the host port, keeping `127.0.0.1` and the container port unchanged; update MQTTX `-p` for MQTT or the browser URL for Dashboard. For a name conflict, change `--name` and use that name in subsequent Docker commands. Remove an existing container only if it is your disposable test container and its data is no longer needed; see [Clean Up](#clean-up). |
+| `Connection refused` または再接続が繰り返される | `docker ps -a --filter name=emqx-quickstart` でコンテナの状態を確認します。実行中であれば `docker exec emqx-quickstart emqx ctl status` を実行してノードが起動するまで待ちます。起動に失敗した場合は `docker logs --tail 100 emqx-quickstart` を確認します。 |
+| 接続済みだがメッセージが届かない | ターミナル 1 でサブスクライバーを実行したままにし、`Subscribed to emqx/quickstart` の表示を待ってから、ターミナル 2 で再度パブリッシュします。両方の MQTTX コマンドで `-h 127.0.0.1`、`-p 1883`（または変更後の MQTT ホストポート）、`-t emqx/quickstart` を使用します。それぞれの `-i` オプションで異なるクライアント ID `emqx-quickstart-sub` と `emqx-quickstart-pub` を維持します。 |
+| Docker がポートまたはコンテナ名の競合を報告する | Docker のエラーで競合しているポートや名前を確認します。`127.0.0.1` とコンテナポートは変更せず、ホストポートを変更します。MQTT の場合は MQTTX の `-p`、Dashboard の場合はブラウザーの URL を更新します。名前が競合する場合は `--name` を変更し、以降の Docker コマンドでその名前を使用します。既存のコンテナを削除するのは、一時的なテストコンテナであり、そのデータが不要な場合に限ります。[クリーンアップ](#clean-up)を参照してください。 |
 
 <!-- Migration follow-up: After the detailed troubleshooting pages are migrated, add links here to the approved destinations for content/en/troubleshoot/client-disconnections.md and content/en/troubleshoot/docker-startup.md. Verify final routes and anchors before adding reader-facing links. -->
 
-## Clean Up
+<a id="clean-up"></a>
 
-If you are continuing with [Connect a Client](connect-client.md), stop the subscriber but keep the broker running. Complete the cleanup below after finishing the learning path. If you have already removed the container, repeat [Start EMQX](#start-emqx) before continuing. The recreated container starts with fresh data.
+## クリーンアップ
 
-Press Ctrl+C in Terminal 1 to stop the subscriber. When you have finished the learning path, stop and remove the `emqx-quickstart` container. Removal deletes its data and any anonymous volumes attached to it:
+[クライアントを接続する](connect-client.md)に進む場合は、サブスクライバーを停止しますがブローカーは実行したままにします。学習を終えた後で以下のクリーンアップを完了します。コンテナをすでに削除している場合は、続行する前に [EMQX の起動](#start-emqx)を繰り返してください。再作成されたコンテナは新規データで起動します。
+
+ターミナル 1 で Ctrl+C を押してサブスクライバーを停止します。学習を終えたら `emqx-quickstart` コンテナを停止し、削除します。削除するとコンテナのデータとアタッチされている匿名ボリュームが削除されます。
 
 ```bash
 docker stop emqx-quickstart
@@ -97,12 +111,14 @@ docker stop emqx-quickstart
 docker rm -v emqx-quickstart
 ```
 
-To keep an installation's data, follow the [Docker deployment guide](deploy/install-docker.md).
+インストール環境のデータを保持するには、[Docker デプロイメントガイド](deploy/install-docker.md)に従ってください。
 
-## Next Steps
+<a id="next-steps"></a>
 
-- Continue with [Connect a Client](connect-client.md) to understand connection settings, then [Publish and Subscribe](publish-subscribe.md) to explore topics, QoS, and message verification.
-- [Connect an application](../develop/connect-emqx/introduction.md) with an MQTT client library.
-- Secure client access: [review authentication options](../develop/authentication/index.md), [add a username and password](password-authentication.md), and [control topic access](topic-permissions.md) before accepting device connections.
-- [Store messages in PostgreSQL](../develop/data-integration/data-bridge-pgsql.md) and verify them in a database.
-- [Choose a test client](../develop/clients/test-clients.md) for MQTTX Desktop or WebSocket testing, or [get support](support/technical-support.md) when a problem persists.
+## 次のステップ
+
+- [クライアントを接続する](connect-client.md)に進んで接続設定を理解し、続いて[パブリッシュとサブスクライブ](publish-subscribe.md)でトピック、QoS、メッセージの確認方法を学習します。
+- MQTT クライアントライブラリで[アプリケーションを接続する](../develop/connect-emqx/introduction.md)。
+- デバイス接続を受け入れる前にクライアントアクセスを保護するため、[認証オプションを確認する](../develop/authentication/index.md)、[ユーザー名とパスワードを追加する](password-authentication.md)、[トピックへのアクセスを制御する](topic-permissions.md)。
+- [PostgreSQL にメッセージを保存する](../develop/data-integration/data-bridge-pgsql.md)ことでデータベース内のメッセージを確認します。
+- MQTTX Desktop や WebSocket のテスト用に[テストクライアントを選択する](../develop/clients/test-clients.md)。問題が解決しない場合は[サポートを受ける](support/technical-support.md)。

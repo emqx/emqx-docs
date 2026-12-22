@@ -153,7 +153,7 @@ class IntegrationTests(unittest.TestCase):
         for lang, count in (('en', 59), ('cn', 58), ('ja', 59)):
             sidebar = generated_navigation()['ee'][lang]['/develop/']
             connector_group, = [item for item in sidebar
-                                if item['title'] in ('Connectors', '连接器')]
+                                if item['title'] in ('Connectors', '连接器', 'コネクター')]
             self.assertEqual(len(list(entries(connector_group))), count)
         self.assertTrue(all(path.startswith('develop/data-integration/') for path, _ in entries(connectors)))
         self.assertEqual(len([x for x in connectors['children'] if 'children' in x]), 5)
@@ -597,8 +597,8 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                     # Exclude the shared migration entries from the historical Japanese snapshot.
                     shared_titles = {
                         '/develop/': {'Client Connections', 'MQTT Messaging Basics',
-                                      'Rules and Transformations', 'Connectors'},
-                        '/': {'MQTT Essentials', 'Secure Your Clients'},
+                                      'Rules and Transformations', 'Connectors', 'ルールと変換', 'コネクター', 'クライアント接続', 'MQTT メッセージングの基礎'},
+                        '/': {'MQTT Essentials', 'Secure Your Clients', 'MQTT 入門', 'クライアントアクセスの保護'},
                     }
                     shared_paths = {'get-started/quick-start'}
                     for section, titles in shared_titles.items():
@@ -606,6 +606,37 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                             item for item in value['sidebar'][section]
                             if item['title'] not in titles and item.get('path') not in shared_paths
                         ]
+                    home = value['sidebar']['/']
+                    self.assertFalse(any(item.get('path') == 'get-started/getting-started' for item in home))
+                    install = next(i for i, item in enumerate(home)
+                                   if item.get('path') == 'get-started/deploy/install')
+                    home.insert(install, {'title': 'クイックスタート', 'path': 'get-started/getting-started'})
+                    retired_network = [
+                        (0, 'SSL/TLS接続の有効化', 'guides/network/emqx-mqtt-tls'),
+                        (1, 'クライアントTLS接続コード例', 'guides/network/mqtt-client-tls'),
+                        (3, 'CRL チェック', 'guides/network/crl'),
+                        (4, 'OCSP Stapling', 'guides/network/ocsp'),
+                    ]
+                    for index, title, path in retired_network:
+                        self.assertFalse(any(item.get('path') == path for item in network['children']))
+                        network['children'].insert(index, {'title': title, 'path': path})
+                    messaging = next(item for item in home
+                                     if item.get('path') == 'get-started/messaging/introduction')
+                    self.assertFalse(any(item.get('path') == 'get-started/messaging/publish-and-subscribe'
+                                         for item in messaging['children']))
+                    messaging['children'].insert(1, {'title': 'MQTTクライアントによるテスト',
+                                                      'path': 'get-started/messaging/publish-and-subscribe'})
+                    mqtt_guide = next(item for item in home if item.get('path') == 'get-started/mqtt-guide')
+                    self.assertFalse(any(item.get('path') == 'get-started/mqtt-basics'
+                                         for item in mqtt_guide['children']))
+                    mqtt_guide['children'].insert(0, {'title': 'MQTT Basics', 'path': 'get-started/mqtt-basics'})
+                    authn = next(group for group in security_group['children']
+                                 if group.get('path') == 'guides/access-control/authn/authn')
+                    self.assertFalse(any(item.get('path') == 'guides/network/psk-authentication'
+                                         for item in authn['children']))
+                    index = next(i for i, item in enumerate(authn['children'])
+                                 if item.get('path') == 'guides/access-control/authn/user_management')
+                    authn['children'].insert(index, {'title': 'PSK認証', 'path': 'guides/network/psk-authentication'})
                     for group in security_group['children']:
                         if group.get('path') in ('guides/access-control/authn/authn',
                                                  'guides/access-control/authz/authz'):

@@ -1,29 +1,33 @@
 ---
-description: "Write MQTT messages into a TDengine table."
+description: "MQTT メッセージを TDengine のテーブルに書き込みます。"
 ---
 
-# Send MQTT Data to TDengine
+# MQTT データを TDengine に送信する
 
-Write MQTT messages into a TDengine table.
+MQTT メッセージを TDengine のテーブルに書き込みます。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして、対象システムで確認します。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+## 前提条件
+
+- 稼働中の EMQX Enterprise と、コネクター、ルール、およびアクション（Sink）を作成できるダッシュボードアカウント。
+- **すべての EMQX ノード**から対象システムにネットワークアクセスできること。ポート、認証、TLS の要件を満たしてください。`127.0.0.1` は現在のプロセスまたはコンテナを指します。異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有している場合のみです。
+- MQTTX CLI などの MQTT クライアントと、以下で使用するトピックへのパブリッシュ権限。CLI の例ではポート `1883` のローカルの平文リスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLS のオプションを変更してください。
+- 専用のテスト用システム、または既存のシステムにテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成してから、コネクターにはアプリケーションアカウントを使用してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+<a id="prepare-the-destination"></a>
 
-Use a TDengine deployment with its HTTP endpoint reachable from EMQX. Create and select the `mqtt` database with `CREATE DATABASE mqtt;` and `USE mqtt;`. Run the statements in `taos` for a self-hosted deployment, or in **Explorer** for your TDengine Cloud instance.
+## 対象システムを準備する
 
-![Create and select the mqtt database in TDengine Cloud Explorer](./assets/tdengine_cloud_create_db.jpg)
+EMQX から HTTP エンドポイントにアクセスできる TDengine 環境を使用します。`CREATE DATABASE mqtt;` と `USE mqtt;` でデータベース `mqtt` を作成し、選択します。セルフホスト環境では `taos` で、TDengine Cloud インスタンスでは **Explorer** でこれらの文を実行します。
 
-Then create the table.
+![TDengine Cloud Explorer で mqtt データベースを作成して選択する](./assets/tdengine_cloud_create_db.jpg)
+
+続いて、テーブルを作成します。
 
 ```sql
 CREATE TABLE t_mqtt_msg (
@@ -38,51 +42,55 @@ CREATE TABLE t_mqtt_msg (
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+<a id="create-the-connector"></a>
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **TDengine** and name the Connector `docs_tdengine`.
-3. Configure the connection settings.
+## コネクターを作成する
+
+1. EMQX ダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **TDengine** を選択し、コネクター名を `docs_tdengine` に設定します。
+3. 接続設定を行います。
 
    :::: tabs
 
-   ::: tab Self-hosted TDengine
+   ::: tab セルフホスト型 TDengine
 
-   | Field | Value for this task |
+   | フィールド | このタスクで使用する値 |
    | --- | --- |
-   | Server Host | TDengine HTTP endpoint; local example `http://127.0.0.1:6041` |
+   | Server Host | TDengine HTTP エンドポイント（ローカルの例：`http://127.0.0.1:6041`） |
    | Database Name | `mqtt` |
-   | Username / Password | Your self-hosted TDengine credentials |
-   | Token | Empty for this username/password path |
+   | Username / Password | セルフホスト型 TDengine の認証情報 |
+   | Token | ユーザー名とパスワードを使用する場合は空欄 |
 
    :::
 
    ::: tab TDengine Cloud
 
-   In the TDengine Cloud console, select your instance and open **Programming** → **REST API**. Copy the connection URL and token.
+   TDengine Cloud コンソールでインスタンスを選択し、**Programming** → **REST API** を開きます。接続 URL とトークンをコピーします。
 
-   | Field | Value |
+   | フィールド | 値 |
    | --- | --- |
-   | Server Host | The `TDENGINE_CLOUD_URL` from the console |
+   | Server Host | コンソールの `TDENGINE_CLOUD_URL` |
    | Database Name | `mqtt` |
-   | Username / Password | Leave both empty |
-   | Token | The `TDENGINE_CLOUD_TOKEN` from the console |
+   | Username / Password | 両方とも空欄 |
+   | Token | コンソールの `TDENGINE_CLOUD_TOKEN` |
 
    :::
 
    ::::
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
+4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テストの失敗をトラブルシューティングする](connector.md#troubleshoot-a-failed-connection-test)の手順に従って再試行します。
+5. テストに成功したら **Create** をクリックします。ここでは接続を確認します。書き込みは後で対象システムへのクエリによって確認します。
 
-For HTTPS connections to TDengine, **Enable TLS** lets you configure outbound TLS starting in EMQX 6.3.3. Server certificate verification is enabled by default. Supply the issuing CA if your endpoint uses a private CA. See [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
+TDengine への HTTPS 接続では、EMQX 6.3.3 以降 **Enable TLS** でアウトバウンド TLS を設定できます。サーバー証明書の検証はデフォルトで有効です。エンドポイントでプライベート CA を使用する場合は、発行元 CA の証明書を指定します。[外部リソースへのアクセス用 TLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+<a id="create-the-rule-and-sink"></a>
 
-1. Go to **Integration -> Rules -> Create** and use `docs_tdengine_send` as the rule ID.
-2. Enter this rule SQL:
+## ルールと Sink を作成する
+
+1. **Integration -> Rules -> Create** に移動し、ルール ID に `docs_tdengine_send` を指定します。
+2. 次のルール SQL を入力します。
 
    ```sql
    SELECT
@@ -92,75 +100,89 @@ For HTTPS connections to TDengine, **Enable TLS** lets you configure outbound TL
      "t/#"
    ```
 
-3. Click **Add Action**, choose **TDengine**, and create a new Action (Sink). Name it `docs_tdengine_sink` and select the Connector created above.
-4. Set **SQL Template** to the INSERT below. Review the EMQX version-specific SQL restrictions before reusing an existing template.
+3. **Add Action** をクリックし、**TDengine** を選択して新しいアクション（Sink）を作成します。名前を `docs_tdengine_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **SQL Template** に以下の INSERT 文を設定します。既存のテンプレートを再利用する前に、EMQX のバージョン固有の SQL の制限事項を確認してください。
 
    ```sql
    INSERT INTO t_mqtt_msg(ts, msgid, mqtt_topic, qos, payload, arrived)
        VALUES (${ts}, '${id}', '${topic}', ${qos}, '${payload}', ${timestamp})
    ```
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. Sink を作成してルールを保存します。ルールの Action Outputs に Sink が表示されている必要があります。基本的な書き込みが成功するまで、オプションのフォールバック設定やチューニング設定は変更しないでください。
 
-### SQL Template Compatibility
+<a id="sql-template-compatibility"></a>
 
-Starting from EMQX 6.3.1, EMQX parses the SQL template when creating the Sink, escapes placeholder values based on their SQL context, and rejects unsupported syntax. The template must be a single TDengine `INSERT` statement. It supports multi-table `VALUES` inserts and `USING ... TAGS` clauses. A bare or backtick-quoted target table name can contain placeholders, for example, `test_${clientid}`; EMQX renders the complete target as one quoted identifier. SQL comments, `FILE` input, and additional statements are not supported.
+### SQL テンプレートの互換性
 
-In EMQX 6.3.0, put string placeholders inside SQL string literals. Starting in 6.3.1, you can use placeholders as complete values or inside string literals.
+EMQX 6.3.1 以降、EMQX は Sink の作成時に SQL テンプレートを解析し、SQL のコンテキストに応じてプレースホルダーの値をエスケープし、未対応の構文を拒否します。テンプレートは単一の TDengine の `INSERT` 文である必要があります。複数のテーブルへの `VALUES` による挿入や `USING ... TAGS` 句に対応しています。引用符なし、またはバッククォートで囲まれた対象テーブル名には、`test_${clientid}` のようにプレースホルダーを含めることができます。EMQX は対象名全体を、引用符付きの単一の識別子として生成します。SQL コメント、`FILE` 入力、追加の SQL 文はサポートされません。
 
-This validation can reject templates that earlier versions accepted. Revise any incompatible templates before upgrading.
+EMQX 6.3.0 では、文字列のプレースホルダーを SQL の文字列リテラル内に記述してください。6.3.1 以降は、値全体として、または文字列リテラル内でプレースホルダーを使用できます。
+
+この検証により、以前のバージョンで許可されていたテンプレートが拒否されることがあります。互換性のないテンプレートはアップグレード前に修正してください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+<a id="publish-and-verify"></a>
 
-Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+## パブリッシュして検証する
+
+MQTT クライアントのマシンから次を実行します。`MQTT_HOST` にアクセス可能なブローカーのアドレスを設定し、必要に応じてリスナーの認証や TLS のオプションを追加してください。
 
 ```bash
 MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-tdengine-001 -t t/1 -m '{"sample_id":"docs-tdengine-001","msg":"hello TDengine"}'
 ```
 
-In `taos` or TDengine Cloud **Explorer**, select the `mqtt` database and run the query below.
+`taos` または TDengine Cloud の **Explorer** でデータベース `mqtt` を選択して以下のクエリを実行します。
 
 ```sql
 SELECT * FROM t_mqtt_msg WHERE mqtt_topic = 't/1';
 ```
 
-Find `docs-tdengine-001` in `payload` and a timestamp from this test.
+`payload` に `docs-tdengine-001` が含まれ、このテストのタイムスタンプがあることを確認します。
 
-Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+テストを繰り返すときは異なるサンプルマーカーやテスト値を使用し、以前の結果を新しい書き込みと誤認しないようにしてください。EMQX のルールと Sink の統計は障害箇所の特定に役立ちますが、完了は対象システムでの結果によって確認します。
 
-## If the Data Is Missing
+<a id="if-the-data-is-missing"></a>
 
-| Symptom | What to check |
+## データが見つからない場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
-| Destination-specific check | Confirm database `mqtt`, timestamp behavior, and whether you configured password-based access or a cloud token. |
+| コネクターが切断されている | EMQX ノードからの到達性をテストした後、エンドポイント、認証情報、TLS 証明書、必要なドライバーやクライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを対象としていることを確認します。 |
+| ルールがマッチするが書き込みが失敗する | Sink のエラーを確認し、SQL で選択したフィールドとテンプレート変数、対象オブジェクト名、フィールド型、アカウント権限を照合します。 |
+| 対象システム固有の確認 | データベース `mqtt`、タイムスタンプの動作、パスワード認証とクラウドトークンのどちらを設定したかを確認します。 |
 
-## Clean Up
+<a id="clean-up"></a>
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+## クリーンアップ
 
-## Options and Behavior
+テストパブリッシャーを停止します。テストルールが不要になったら無効化します。Sink を削除する前に保留中のリクエストと配信結果を確認し、他のアクションや Source が使用していない場合に限りコネクターを削除します。対象システムのレコードやオブジェクトは、このテスト用に作成され、不要になった場合に限り削除してください。ルールを削除しても対象システムに書き込み済みのデータは削除されません。
 
-This task uses a self-hosted TDengine endpoint with username and password. For TDengine Cloud, use the cloud URL and Token and leave username and password blank. Keep the database name consistent with the Sink template. The primary timestamp distinguishes rows, so account for collisions when designing the table.
+<a id="options-and-behavior"></a>
 
-If a rule can omit a field used by the template, enable **Undefined Vars as Null** (`undefined_vars_as_null`) to use SQL `NULL` for missing values. With the default setting disabled, a missing value can be written as the string `undefined`. Check that the target column accepts `NULL` before enabling the setting.
+## 設定オプションと動作
 
-### Import Fields into the SQL Template
+このタスクではユーザー名とパスワードを使用してセルフホスト型 TDengine のエンドポイントに接続します。TDengine Cloud ではクラウド URL と Token を使用し、ユーザー名とパスワードを空欄にします。データベース名を Sink テンプレートと一致させてください。主キーとなるタイムスタンプで行が区別されるため、テーブルの設計時にはタイムスタンプの衝突を考慮します。
 
-1. Below **SQL Template**, click **Batch Setting** and download the CSV template.
-2. Fill in **Field** and **Value** with constants or placeholders. For string values, set **Char Value** to `TRUE` or `1` to have EMQX add SQL quotes. For other values, use `FALSE` or `0`. Use up to 2048 data rows. The optional **Remarks** column is skipped on import.
-3. Upload the file, click **Import**, and check the generated SQL, including the destination table name.
+テンプレートが使用するフィールドがルールの出力から欠落する可能性がある場合は、**Undefined Vars as Null**（`undefined_vars_as_null`）を有効にして、欠落値に SQL の `NULL` を使用できます。デフォルトの無効設定では、欠落値が文字列 `undefined` として書き込まれることがあります。この設定を有効にする前に、対象カラムが `NULL` を許容することを確認してください。
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+<a id="import-fields-into-the-sql-template"></a>
 
-### Record Client Events
+### SQL テンプレートにフィールドをインポートする
 
-This optional variant uses a separate rule and Sink. Create its event table in the same database, then reuse the Connector:
+1. **SQL Template** の下にある **Batch Setting** をクリックして CSV テンプレートをダウンロードします。
+2. **Field** と **Value** に定数またはプレースホルダーを入力します。文字列値の場合は、**Char Value** に `TRUE` または `1` を設定すると EMQX が SQL の引用符を追加します。それ以外の値には `FALSE` または `0` を使用します。データ行は最大 2048 行まで指定できます。オプションの **Remarks** カラムはインポート時にスキップされます。
+3. ファイルをアップロードして **Import** をクリックし、対象テーブル名を含む生成された SQL を確認します。
+
+確認応答の境界、リトライ、重複、バッファ、およびフォールバック動作については、[配信と障害処理](delivery.md) を参照してください。サンプルの成功を配信保証と見なさず、計測した要件に基づいて本番設定を選択してください。
+
+<a id="record-client-events"></a>
+
+### クライアントイベントを記録する
+
+このオプションの手順では別のルールと Sink を使用します。同じデータベースにイベントテーブルを作成して、コネクターを再利用します。
 
 ```sql
 CREATE TABLE emqx_client_events (
@@ -170,7 +192,7 @@ CREATE TABLE emqx_client_events (
   );
 ```
 
-Use this rule SQL:
+次のルール SQL を使用します。
 
 ```sql
 SELECT
@@ -180,7 +202,7 @@ SELECT
       "$events/client/connected", "$events/client/disconnected"
 ```
 
-Use this Sink SQL template:
+次の Sink SQL テンプレートを使用します。
 
 ```sql
 INSERT INTO emqx_client_events(ts, clientid, event) VALUES (
@@ -190,10 +212,10 @@ INSERT INTO emqx_client_events(ts, clientid, event) VALUES (
     )
 ```
 
-Connect and disconnect a test MQTT client after saving the event rule. Query the event table and match that client ID and the new event timestamps:
+イベントルールを保存した後、テスト用 MQTT クライアントを接続し、切断します。イベントテーブルをクエリし、該当するクライアント ID と新しいイベントのタイムスタンプを照合します。
 
 ```sql
 SELECT * FROM emqx_client_events WHERE clientid = 'docs-tdengine-001';
 ```
 
-You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; the older underscore aliases remain supported for compatibility.
+対応する `client.connected` および `client.disconnected` イベントを確認できます。以前使用したクライアント ID を再利用すると、過去のイベントも返される場合があります。現在のイベントトピック名ではスラッシュを使用しています。互換性のため、以前のアンダースコア付きのエイリアスも引き続きサポートされています。

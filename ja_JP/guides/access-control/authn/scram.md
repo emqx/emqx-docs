@@ -21,7 +21,7 @@ EMQX 6.3.4以降、SCRAM交換からデコードされた認証済みのユー�
 3. 認証バックエンドの以下の設定を行います：
    - **Password Hash**：パスワードハッシュアルゴリズムを選択します。`sha256`または`sha512`。
    - **Iteration Count**：SCRAM認証プロセスでパスワードをハッシュ化する際の反復回数を指定します。反復回数が多いほどハッシュ計算に時間がかかり、ブルートフォース攻撃に対する耐性が高まります。デフォルトは`4096`です。パフォーマンスとセキュリティのバランスを考慮して調整してください。
-   - **Precondition**：[Variform式](../../configuration/configuration.md#variform-expressions)で、クライアント接続に対してこの組み込みデータベース認証機構を適用するかどうかを制御します。式はクライアントの属性（`username`、`clientid`、`listener`など）に対して評価され、結果が文字列の`"true"`の場合のみ認証機構が呼び出されます。詳細は[認証の前提条件](./authn.md#authentication-preconditions)を参照してください。
+   - **Precondition**：[Variform式](../../configuration/configuration.md#variform-expressions)で、クライアント接続に対してこの組み込みデータベース認証機構を適用するかどうかを制御します。式はクライアントの属性（`username`、`clientid`、`listener`など）に対して評価され、結果が文字列の`"true"`の場合のみ認証機構が呼び出されます。詳細は[認証の前提条件](./authn.md#認証器の前提条件)を参照してください。
 4. **作成**をクリックして設定を完了します。
 
 ## 設定項目での設定例

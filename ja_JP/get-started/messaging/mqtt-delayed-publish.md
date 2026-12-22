@@ -23,6 +23,8 @@ $delayed/{DelayInterval}/{TopicName}
 遅延パブリッシュは、[マウントポイント](../../guides/configuration/listener.md#mountpoint)が設定されたリスナー経由で接続されたクライアントには対応していません。EMQXはマウントポイントを `$delayed/` プレフィックスのマッチング前に適用するため、メッセージは即座に通常のメッセージとしてマウントされたリテラルトピック（例：`mp/$delayed/10/t`）にルーティングされます。クライアントにはエラーは報告されません。
 :::
 
+<a id="configure-delayed-publish-via-dashboard"></a>
+
 ## ダッシュボードで遅延パブリッシュを設定する
 
 1. EMQXダッシュボードを開きます。左のナビゲーションメニューで **管理** -> **遅延パブリッシュ** をクリックします。
@@ -38,7 +40,7 @@ $delayed/{DelayInterval}/{TopicName}
 
 :::tip 前提条件
 
-[MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop)を使った基本的なパブリッシュおよびサブスクライブ操作
+[MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop)を使った基本的なパブリッシュおよびサブスクライブ操作
 
 :::
 
@@ -50,7 +52,7 @@ $delayed/{DelayInterval}/{TopicName}
 
    ::: tip
 
-   MQTT接続の作成方法の詳細は [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop) を参照してください。
+   MQTT接続の作成方法の詳細は [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop) を参照してください。
 
    :::
 
@@ -78,7 +80,7 @@ $delayed/{DelayInterval}/{TopicName}
 
 ::: tip 前提条件
 
-[MQTTX CLI](./publish-and-subscribe.md#mqttx-cli)を使った基本的なパブリッシュおよびサブスクライブ操作
+[MQTTX CLI](../../develop/clients/test-clients.md#test-with-mqttx-cli)を使った基本的なパブリッシュおよびサブスクライブ操作
 
 :::
 

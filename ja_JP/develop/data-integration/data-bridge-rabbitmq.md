@@ -1,50 +1,56 @@
 ---
-description: "Route MQTT payloads through a RabbitMQ exchange to a queue. Publish two messages, then inspect the queue to confirm both arrived."
+description: "RabbitMQ のエクスチェンジを経由して MQTT ペイロードをキューにルーティングします。2 つのメッセージをパブリッシュし、キューで両方の到着を確認します。"
 ---
 
-# Send MQTT Messages to RabbitMQ
+# MQTT メッセージを RabbitMQ に送信する
 
-Route MQTT payloads through a RabbitMQ exchange to a queue. Publish two messages, then inspect the queue to confirm both arrived.
+RabbitMQ のエクスチェンジを経由して MQTT ペイロードをキューにルーティングします。2 つのメッセージをパブリッシュし、キューで両方の到着を確認します。
 
-**Tested environment:** EMQX 6.3.1, RabbitMQ 4.1.8, and MQTTX CLI 1.13.0 on a macOS ARM64 Docker host. The Connector, Sink, and rule were created in Dashboard with Batch Size `1`. Both payloads were retrieved from the destination queue with the expected exchange, routing key, and persistent delivery mode.
+**テスト済み環境:** macOS ARM64 の Docker ホスト上の EMQX 6.3.1、RabbitMQ 4.1.8、MQTTX CLI 1.13.0。ダッシュボードでコネクター、Sink、ルールを作成し、Batch Size を `1` に設定しました。想定されたエクスチェンジ、ルーティングキー、永続化配信モードで両方のペイロードを送信先キューから取得できました。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), `curl`, and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and RabbitMQ 4.1.8 in a disposable local lab with public sample credentials. For an existing deployment, use an address reachable **from every EMQX node**, an account with the required virtual-host permissions, and TLS as appropriate.
+## 前提条件
 
-Reuse `docs-di-lab` and `docs-di-emqx` if they are already running. For a new lab, complete only [Before you begin in the HTTP tutorial](data-bridge-webhook.md#before-you-begin), then return here. You do not need to start the HTTP receiver or create an HTTP integration.
+Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、`curl`、EMQX ダッシュボードへのアクセス権が必要です。このチュートリアルでは、公開されたサンプル認証情報を使用する一時的なローカル環境で EMQX Enterprise 6.3.1 と RabbitMQ 4.1.8 を使用します。既存のデプロイメントを使用する場合は、**すべての EMQX ノードから**アクセス可能なアドレス、必要な仮想ホスト権限を持つアカウント、必要に応じて TLS を使用してください。
 
-Open [Dashboard](http://127.0.0.1:18083). This separate lab broker accepts MQTT connections without credentials; it does not inherit the authentication and authorization settings from Quick Start.
+`docs-di-lab` と `docs-di-emqx` がすでに実行されている場合は再利用します。新しい演習環境の場合は、[HTTP チュートリアルの事前準備](data-bridge-webhook.md#before-you-begin)のみを完了してからここに戻ります。HTTP レシーバーの起動や HTTP データ統合の作成は不要です。
 
-## Prepare RabbitMQ
+[ダッシュボード](http://127.0.0.1:18083)を開きます。この独立した演習用ブローカーは認証情報なしで MQTT 接続を受け入れます。クイックスタートの認証および認可設定は引き継がれません。
 
-Run on your computer. The AMQP listener stays inside the Docker network. The management API is available only on your computer at port `15672`:
+<a id="prepare-rabbitmq"></a>
+
+## RabbitMQ を準備する
+
+作業用マシンで実行します。AMQP リスナーは Docker ネットワーク内にとどまります。管理 API は作業用マシンのポート `15672` でのみ利用できます。
 
 ```bash
 docker run -d --name docs-di-rabbitmq --network docs-di-lab --network-alias rabbitmq --hostname docs-di-rabbitmq -e RABBITMQ_DEFAULT_USER=setup -e RABBITMQ_DEFAULT_PASS=emqx-root-local-demo -e RABBITMQ_DEFAULT_VHOST=docs-di -p 127.0.0.1:15672:15672 rabbitmq:4.1.8-management
 docker exec docs-di-rabbitmq rabbitmq-diagnostics -q ping
 ```
 
-Initialization can take a minute. Repeat the readiness check until it succeeds, then check that the management API responds:
+初期化には 1 分ほどかかる場合があります。準備完了のチェックが成功するまで繰り返し、管理 API が応答することを確認します。
 
 ```bash
 curl -fsS -u setup:emqx-root-local-demo http://127.0.0.1:15672/api/overview
 ```
 
-Create the application account used by the EMQX Connector:
+EMQX コネクターが使用するアプリケーションアカウントを作成します。
 
 ```bash
 docker exec docs-di-rabbitmq rabbitmqctl add_user emqx emqx-local-demo
 docker exec docs-di-rabbitmq rabbitmqctl set_permissions -p docs-di emqx '^$' '^docs_out$' '^docs_incoming$'
 ```
 
-These permissions let `emqx` publish to exchange `docs_out` and consume queue `docs_incoming` in virtual host `docs-di`. The account cannot create resources and does not have management access. The `setup` account prepares and inspects this lab; do not use it in the Connector. Keep these public credentials in the disposable lab. Do not enable remote access for RabbitMQ's default `guest` account.
+これらの権限により、`emqx` は仮想ホスト `docs-di` 内のエクスチェンジ `docs_out` にパブリッシュし、キュー `docs_incoming` から消費できます。このアカウントはリソースを作成できず、管理アクセス権もありません。`setup` アカウントはこの演習環境の準備と確認に使用します。コネクターには使用しないでください。公開された認証情報はこの一時的な環境でのみ使用します。RabbitMQ のデフォルトの `guest` アカウントへのリモートアクセスを有効にしないでください。
 
 <a id="1-create-the-exchange-and-queue"></a>
 
-## Create the Exchange and Queue
+<a id="create-the-exchange-and-queue"></a>
 
-Run on your computer, using the lab setup account:
+## エクスチェンジとキューを作成する
+
+演習環境のセットアップ用アカウントを使用して、作業用マシンで実行します。
 
 ```bash
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X PUT http://127.0.0.1:15672/api/exchanges/docs-di/docs_out -d '{"type":"direct","durable":true,"auto_delete":false,"internal":false,"arguments":{}}'
@@ -52,21 +58,23 @@ curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X P
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X POST http://127.0.0.1:15672/api/bindings/docs-di/e/docs_out/q/docs_outgoing -d '{"routing_key":"docs.telemetry","arguments":{}}'
 ```
 
-Successful creation can return an empty body. Verify the binding:
+作成に成功しても空のレスポンスボディが返ることがあります。バインディングを確認します。
 
 ```bash
 curl -fsS -u setup:emqx-root-local-demo http://127.0.0.1:15672/api/bindings/docs-di/e/docs_out/q/docs_outgoing
 ```
 
-The result must include source `docs_out`, destination `docs_outgoing`, and routing key `docs.telemetry`. Alternatively, open the [RabbitMQ management UI](http://127.0.0.1:15672), sign in with `setup` / `emqx-root-local-demo`, and inspect the same exchange, queue, and binding in virtual host `docs-di`.
+結果にはソース `docs_out`、宛先 `docs_outgoing`、ルーティングキー `docs.telemetry` が含まれている必要があります。または [RabbitMQ 管理 UI](http://127.0.0.1:15672) を開き、`setup` / `emqx-root-local-demo` でサインインして、仮想ホスト `docs-di` 内の同じエクスチェンジ、キュー、バインディングを確認します。
 
-The exchange, queue, and binding must exist before testing the Sink. A durable exchange preserves exchange metadata; it does not make every message durable by itself.
+Sink をテストする前に、エクスチェンジ、キュー、バインディングが存在する必要があります。耐久性のあるエクスチェンジはエクスチェンジのメタデータを保持します。すべてのメッセージを永続化するには、メッセージ側の設定も必要です。
 
-## Create the Connector
+<a id="create-the-connector"></a>
 
-1. In Dashboard, open **Integration -> Connectors**. On an empty list, select the **RabbitMQ** card. If Connectors already exist, select **Create -> RabbitMQ -> Next**. Enter:
+## コネクターの作成
 
-   | Setting | Value |
+1. ダッシュボードで **Integration -> Connectors** を開きます。リストが空の場合は **RabbitMQ** カードを選択します。すでにコネクターがある場合は **Create -> RabbitMQ -> Next** を選択します。以下の設定を入力します。
+
+   | 設定 | 値 |
    | --- | --- |
    | Connector Name | `docs_rabbitmq` |
    | Servers | `rabbitmq` |
@@ -74,48 +82,52 @@ The exchange, queue, and binding must exist before testing the Sink. A durable e
    | Username | `emqx` |
    | Password | `emqx-local-demo` |
    | Virtual Host | `docs-di` |
-   | Enable TLS | Off for this isolated local lab |
+   | Enable TLS | この隔離されたローカル環境では無効 |
 
-2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_rabbitmq` is connected.
+2. **Test Connectivity** を選択して成功を確認し、**Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択します。`docs_rabbitmq` が接続済みであることを確認します。
 
-`127.0.0.1` inside the EMQX container refers to that container, not RabbitMQ. Use the network alias `rabbitmq` and AMQP port `5672`, not management port `15672`.
+EMQX コンテナ内の `127.0.0.1` はコンテナ自身を指します。RabbitMQ への接続にはネットワークエイリアス `rabbitmq` と AMQP ポート `5672` を使用し、管理ポート `15672` は使用しません。
 
-You can reuse this Connector for the [receive task](data-bridge-rabbitmq-receive.md). The [RabbitMQ reference](data-bridge-rabbitmq-reference.md) covers multiple nodes and message properties.
+このコネクターは[受信タスク](data-bridge-rabbitmq-receive.md)で再利用できます。[RabbitMQ リファレンス](data-bridge-rabbitmq-reference.md)では複数ノードとメッセージプロパティについて説明しています。
 
 <a id="2-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+<a id="create-the-rule-and-sink"></a>
 
-1. Open **Integration -> Rules -> Create**. Set **ID** to `docs_rabbitmq_send` and replace the SQL with:
+## ルールとSinkの作成
+
+1. **Integration -> Rules -> Create** を開きます。**ID** を `docs_rabbitmq_send` に設定し、SQL を以下に置き換えます。
 
    ```sql
    SELECT payload
    FROM "docs/rabbitmq"
    ```
 
-2. Select **Add Action**. Set **Type of Action** to **RabbitMQ** and leave **Action** at **Create Action**. Enter:
+2. **Add Action** を選択します。**Type of Action** を **RabbitMQ** に設定し、**Action** は **Create Action** のままにします。以下の設定を入力します。
 
-   | Field | Value |
+   | フィールド | 値 |
    | --- | --- |
    | Name | `docs_rabbitmq_sink` |
    | Connectors | `docs_rabbitmq` |
    | Exchange | `docs_out` |
    | Routing Key | `docs.telemetry` |
    | Message Delivery Mode | `persistent` |
-   | Wait for Publish Confirmations | On |
+   | Wait for Publish Confirmations | 有効 |
    | Payload Template | `${payload}` |
 
-   Leave **Headers Template** and **Properties Template** empty. Under **Advanced Settings**, set **Batch Size** to `1` for this first test. Keep the other settings unchanged.
+   **Headers Template** と **Properties Template** は空のままにします。初回のテストでは **Advanced Settings** の **Batch Size** を `1` に設定します。他の設定は変更しません。
 
-3. Select **Create** in the Action form. Confirm `docs_rabbitmq_sink` appears in **Action Outputs**, then select **Save** on the main rule page. Creating the Sink alone does not save the rule.
+3. アクションフォームで **Create** を選択します。**Action Outputs** に `docs_rabbitmq_sink` が表示されることを確認し、ルールのメインページで **Save** を選択します。Sink の作成後、ルールも保存する必要があります。
 
-   Persistent mode and durable resources address RabbitMQ persistence. Publisher confirmation is a broker-acceptance checkpoint, not proof that a consumer processed the message.
+   永続化モードと耐久性のあるリソースは RabbitMQ の永続化に関する設定です。パブリッシャー確認応答はブローカーによる受け入れを示します。コンシューマーの処理完了は別途確認してください。
 
 <a id="3-verify-the-queued-message"></a>
 
-## Verify the Queued Message
+<a id="verify-the-queued-message"></a>
 
-Run on your computer:
+## キュー内のメッセージを確認する
+
+作業用マシンで実行します。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-rabbitmq-pub -t docs/rabbitmq -m '{"event_id":"rabbitmq-out-001","temperature":21.5}'
@@ -123,37 +135,43 @@ mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-rabbitmq-pub -t docs/rabbi
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X POST http://127.0.0.1:15672/api/queues/docs-di/docs_outgoing/get -d '{"count":10,"ackmode":"ack_requeue_true","encoding":"auto","truncate":50000}'
 ```
 
-Confirm the response contains both event IDs in its `payload` fields, with temperatures `21.5` and `22.5`. Each record should show exchange `docs_out`, routing key `docs.telemetry`, and `properties.delivery_mode` equal to `2` (persistent). Allow a few seconds for delivery and repeat the queue query if needed. Use new event IDs when repeating the publication.
+レスポンスの `payload` フィールドに両方のイベント ID が含まれ、温度が `21.5` と `22.5` であることを確認します。各レコードにはエクスチェンジ `docs_out`、ルーティングキー `docs.telemetry`、`properties.delivery_mode` の値 `2` (永続化) が表示されるはずです。数秒待ち、必要に応じてキューのクエリを繰り返します。再度パブリッシュする場合は新しいイベント ID を使用します。
 
-The query requeues the fetched messages, so another query can return the same records. It is a development check; use an AMQP consumer for application traffic. Alternatively, open **Queues and Streams -> docs_outgoing -> Get messages** in the RabbitMQ management UI and choose an acknowledgment mode that requeues the test messages. Reading with acknowledgment and no requeue removes them.
+クエリは取得したメッセージをキューに戻すため、次のクエリで同じレコードが返る場合があります。これは開発用の確認手順です。アプリケーションのトラフィックには AMQP コンシューマーを使用してください。または RabbitMQ 管理 UI の **Queues and Streams -> docs_outgoing -> Get messages** を開き、テストメッセージをキューに戻す確認応答モードを選択します。確認応答を行い再キューイングしないモードで読み取ると、メッセージは削除されます。
 
-In Dashboard, inspect the rule and Sink counters if a message is missing. A connected Connector or increased matched count is an intermediate check; matching queue records confirm this route.
+メッセージが見つからない場合は、ダッシュボードでルールと Sink のカウンターを確認します。コネクターの接続状態やルールのマッチ数の増加は中間的な確認です。キュー内の一致するレコードでこのルートの配信を確認できます。
 
-## If the Queue Is Empty
+<a id="if-the-queue-is-empty"></a>
 
-| Symptom | What to check |
+## キューが空の場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector disconnected | RabbitMQ readiness, shared Docker network, `rabbitmq:5672`, virtual host `docs-di`, account permissions, and TLS settings. |
-| Rule does not match | Exact MQTT topic `docs/rabbitmq`, enabled rule, and the EMQX instance receiving the publication. |
-| Rule matches but the Sink fails | Exchange existence, write permission on `docs_out`, and Sink error details. |
-| Sink succeeds but no message appears | Queue binding, routing key `docs.telemetry`, matching virtual host, and whether another consumer already removed the messages. Publisher confirms do not prove that an unroutable message reached a queue. |
-| Earlier records appear again | This verification query requeues messages. Match a new event ID to distinguish a new delivery. |
+| コネクターが切断されている | RabbitMQ の準備状態、共有 Docker ネットワーク、`rabbitmq:5672`、仮想ホスト `docs-di`、アカウントの権限、TLS 設定。 |
+| ルールがマッチしない | 正確な MQTT トピック `docs/rabbitmq`、ルールの有効化、パブリッシュを受信する EMQX インスタンス。 |
+| ルールはマッチするが Sink が失敗する | エクスチェンジの存在、`docs_out` への書き込み権限、Sink のエラー詳細。 |
+| Sink は成功するがメッセージが見つからない | キューのバインディング、ルーティングキー `docs.telemetry`、仮想ホストの一致、他のコンシューマーがすでにメッセージを削除したかどうか。パブリッシャー確認応答ではルーティングできなかったメッセージのキューへの到着を保証できません。 |
+| 以前のレコードが再び表示される | この確認クエリはメッセージをキューに戻します。新しい配信を識別するには、新しいイベント ID を照合してください。 |
 
-## Clean Up
+<a id="clean-up"></a>
 
-If continuing to [Receive RabbitMQ messages in MQTT](data-bridge-rabbitmq-receive.md), keep the RabbitMQ container and shared Connector. You can delete rule `docs_rabbitmq_send`, then Sink `docs_rabbitmq_sink`, when you no longer need the send flow.
+## クリーンアップ
 
-When both RabbitMQ tasks are finished, remove their rules, Sink, and Source before deleting the unused Connector. The following commands delete this lab's RabbitMQ data, accounts, virtual host, queues, and messages. Run them only for the container created above:
+[RabbitMQ メッセージを MQTT で受信する](data-bridge-rabbitmq-receive.md)に進む場合は、RabbitMQ コンテナと共有コネクターを保持します。送信フローが不要になったら、ルール `docs_rabbitmq_send`、Sink `docs_rabbitmq_sink` の順に削除できます。
+
+両方の RabbitMQ タスクが完了したら、ルール、Sink、Source を削除してから未使用のコネクターを削除します。以下のコマンドは、この演習環境の RabbitMQ データ、アカウント、仮想ホスト、キュー、メッセージを削除します。上記で作成したコンテナに対してのみ実行してください。
 
 ```bash
 docker stop docs-di-rabbitmq
 docker rm -v docs-di-rabbitmq
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with another integration. When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
+別のデータ統合を試す場合は `docs-di-emqx` と `docs-di-lab` を保持します。すべてのデータ統合チュートリアルが完了したら、[HTTP チュートリアルの共有演習環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースに関する手順はスキップします。
 
-## Next Steps
+<a id="next-steps"></a>
 
-- [Receive RabbitMQ messages in MQTT](data-bridge-rabbitmq-receive.md), reusing the Connector and local lab.
-- [Configure message headers and properties](data-bridge-rabbitmq-reference.md).
-- [Understand delivery and failure handling](delivery.md).
+## 次のステップ
+
+- コネクターとローカル環境を再利用して [RabbitMQ メッセージを MQTT で受信する](data-bridge-rabbitmq-receive.md)。
+- [メッセージのヘッダーとプロパティを設定する](data-bridge-rabbitmq-reference.md)。
+- [配信と障害処理を理解する](delivery.md)。

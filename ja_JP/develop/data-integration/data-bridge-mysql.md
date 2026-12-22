@@ -1,48 +1,52 @@
 ---
-description: "Write MQTT payloads to MySQL with an EMQX rule and Sink, then verify the destination records and timestamps."
+description: "EMQX のルールと Sink で MQTT ペイロードを MySQL に書き込み、送信先のレコードとタイムスタンプを確認します。"
 ---
 
-# Send MQTT Data to MySQL
+# MQTT データを MySQL に送信する
 
-Create a rule that writes MQTT payloads to a MySQL table. Publish two messages, then query their event IDs to confirm both arrived.
+MQTT ペイロードを MySQL テーブルに書き込むルールを作成します。2 つのメッセージをパブリッシュし、イベント ID をクエリして両方の到着を確認します。
 
-**Tested environment:** EMQX Enterprise 6.3.1, MySQL 8.4.5, and MQTTX CLI 1.13.0 on a macOS ARM64 Docker host. The Connector, Sink, and rule were created in Dashboard with Batch Size `1`. Both messages were queried from MySQL with the expected payloads, client ID, topic, and timestamps.
+**テスト済み環境:** macOS ARM64 の Docker ホスト上の EMQX Enterprise 6.3.1、MySQL 8.4.5、MQTTX CLI 1.13.0。ダッシュボードでコネクター、Sink、ルールを作成し、Batch Size を `1` に設定しました。両方のメッセージを MySQL からクエリして、想定されたペイロード、クライアント ID、トピック、タイムスタンプを確認しました。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and MySQL 8.4.5 in a disposable local lab with public sample credentials. For an existing deployment, use an address reachable **from every EMQX node**, an account with the required table privileges, and TLS as appropriate.
+## 前提条件
 
-If `docs-di-lab` and `docs-di-emqx` are already running from another integration tutorial, reuse them and continue to **Prepare the destination** below.
+Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセス権が必要です。このチュートリアルでは、公開されたサンプル認証情報を使用する一時的なローカル環境で EMQX Enterprise 6.3.1 と MySQL 8.4.5 を使用します。既存のデプロイメントの場合は、**すべての EMQX ノードから**アクセス可能なアドレス、必要なテーブル権限を持つアカウント、必要に応じて TLS を使用してください。
 
-For a new lab, complete only [Before you begin in the HTTP tutorial](data-bridge-webhook.md#before-you-begin), then return here. That section starts the shared EMQX broker and handles an existing Quick Start container without removing its data. You do not need to start the HTTP receiver or create an HTTP integration.
+別のデータ統合チュートリアルで作成した `docs-di-lab` と `docs-di-emqx` がすでに動作している場合は再利用し、以下の**送信先の準備**に進みます。
 
-Use [Dashboard](http://127.0.0.1:18083) for this lab. The separate EMQX node accepts MQTT clients without credentials and does not inherit authentication or authorization settings from Quick Start. Keep it local; review the [security guide](../../guides/security-guide.md) before exposing a deployment to other computers.
+新しい演習環境を作成する場合は、[HTTP チュートリアルの事前準備](data-bridge-webhook.md#before-you-begin)のみを完了してからここに戻ります。そのセクションでは共有 EMQX ブローカーを起動し、既存のクイックスタート用コンテナをデータを削除せずに処理します。HTTP レシーバーを起動したり HTTP データ統合を作成したりする必要はありません。
+
+この演習には[ダッシュボード](http://127.0.0.1:18083)を使用します。この独立した EMQX ノードは認証情報なしで MQTT クライアントを受け入れ、クイックスタートの認証や認可設定は引き継ぎません。ローカルでのみ使用してください。デプロイメントを他のマシンに公開する前に[セキュリティガイド](../../guides/security-guide.md)を確認してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+<a id="prepare-the-destination"></a>
 
-Run on your computer. MySQL is reachable inside `docs-di-lab`; its port is not published to your host. The image creates database `emqx_data` and application account `emqx` on its first startup:
+## 送信先の準備
+
+作業用マシンで実行します。MySQL は `docs-di-lab` 内からアクセスでき、ポートはホストに公開されません。イメージの初回起動時にデータベース `emqx_data` とアプリケーションアカウント `emqx` が作成されます。
 
 ```bash
 docker run -d --name docs-di-mysql --network docs-di-lab --network-alias mysql -e MYSQL_ROOT_PASSWORD=emqx-root-local-demo -e MYSQL_DATABASE=emqx_data -e MYSQL_USER=emqx -e MYSQL_PASSWORD=emqx-local-demo mysql:8.4.5 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 ```
 
-Check readiness using the application account:
+アプリケーションアカウントを使用して準備完了を確認します。
 
 ```bash
 docker exec docs-di-mysql mysql --protocol=TCP -h 127.0.0.1 -u emqx -pemqx-local-demo -D emqx_data -e "SELECT 1;"
 ```
 
-Initialization can take a minute. If the connection fails, wait and repeat the check. Continue when it returns `1`. The command-line password warning is expected for these public local-demo credentials; use your normal secret-handling method in a real deployment.
+初期化には 1 分ほどかかる場合があります。接続に失敗した場合は、待機して確認を繰り返します。`1` が返されたら続行してください。コマンドラインでのパスワードに関する警告はこの公開ローカルデモ用認証情報では想定されています。実際のデプロイメントでは通常のシークレット管理方法を使用してください。
 
-Open the database shell:
+データベースシェルを開きます。
 
 ```bash
 docker exec -it docs-di-mysql mysql -u emqx -p emqx_data
 ```
 
-Enter `emqx-local-demo` when prompted, then create the table:
+入力を求められたら `emqx-local-demo` を入力し、テーブルを作成します。
 
 ```sql
 CREATE TABLE emqx_messages (
@@ -54,41 +58,45 @@ CREATE TABLE emqx_messages (
 );
 ```
 
-Enter `exit` to leave the shell. This table stores text payloads; the examples below use JSON. For binary payloads, choose an appropriate column such as `BLOB` and verify your template against the actual payload format.
+`exit` を入力してシェルを終了します。このテーブルはテキストペイロードを保存します。以下の例では JSON を使用します。バイナリペイロードの場合は `BLOB` などの適切な列型を選択し、実際のペイロード形式に対してテンプレートを検証してください。
 
-The local account can create tables in `emqx_data`. In production, create database objects with an administrator and give the Connector account only the permissions its statements require.
+ローカルのアカウントは `emqx_data` 内でテーブルを作成できます。本番環境では管理者がデータベースオブジェクトを作成し、コネクターのアカウントに実行する文で必要な権限のみを付与してください。
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+<a id="create-the-connector"></a>
 
-1. In Dashboard, open **Integration -> Connectors**. On an empty list, select the **MySQL** card. If Connectors already exist, select **Create -> MySQL -> Next**. Enter:
+## コネクターの作成
 
-   | Setting | Value |
+1. ダッシュボードで **Integration -> Connectors** を開きます。リストが空の場合は **MySQL** カードを選択します。すでにコネクターがある場合は **Create -> MySQL -> Next** を選択します。以下を入力します。
+
+   | 設定 | 値 |
    | --- | --- |
    | Connector Name | `docs_mysql` |
    | Server Host | `mysql:3306` |
    | Database Name | `emqx_data` |
    | Username | `emqx` |
    | Password | `emqx-local-demo` |
-   | Enable TLS | Off for this isolated local lab |
+   | Enable TLS | この隔離されたローカル環境では無効 |
 
-2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_mysql` is connected before continuing.
+2. **Test Connectivity** を選択して成功を確認し、**Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択します。`docs_mysql` が接続済みであることを確認してから続行します。
 
-`127.0.0.1` inside the EMQX container refers to that container, not MySQL. Use the network alias `mysql` in this lab.
+EMQX コンテナ内の `127.0.0.1` はそのコンテナ自身を指します。この演習では MySQL への接続にネットワークエイリアス `mysql` を使用します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+<a id="create-the-rule-and-sink"></a>
 
-1. Open **Integration -> Rules -> Create**. Set **ID** to `docs_mysql_send` and replace the SQL with:
+## ルールとSinkの作成
+
+1. **Integration -> Rules -> Create** を開き、**ID** を `docs_mysql_send` に設定し、SQL を以下に置き換えます。
 
    ```sql
    SELECT clientid, topic, payload, timestamp
    FROM "docs/mysql"
    ```
 
-2. Select **Add Action**. Set **Type of Action** to **MySQL** and leave **Action** at **Create Action**. Set **Name** to `docs_mysql_sink` and select `docs_mysql` in **Connectors**. Replace **SQL Template** with:
+2. **Add Action** を選択します。**Type of Action** を **MySQL** に設定し、**Action** は **Create Action** のままにします。**Name** を `docs_mysql_sink` に設定し、**Connectors** で `docs_mysql` を選択します。**SQL Template** を以下に置き換えます。
 
    ```sql
    INSERT INTO emqx_messages(clientid, topic, payload, created_at) VALUES (
@@ -99,72 +107,84 @@ The local account can create tables in `emqx_data`. In production, create databa
    )
    ```
 
-   Under **Advanced Settings**, set **Batch Size** to `1` for this first test. Keep other settings unchanged. This mode uses a prepared statement. Leave placeholders unquoted and omit the trailing semicolon.
+   **Advanced Settings** で、初回テスト用に **Batch Size** を `1` に設定します。他の設定は変更しません。このモードはプリペアドステートメントを使用します。プレースホルダーは引用符で囲まず、末尾のセミコロンを省略してください。
 
-3. Select **Create** in the Action form. Confirm `docs_mysql_sink` appears in **Action Outputs**, then select **Save** on the main rule page. Creating the Sink alone does not save the rule.
+3. アクションフォームで **Create** を選択し、**Action Outputs** に `docs_mysql_sink` が表示されることを確認して、ルールのメインページで **Save** を選択します。Sink の作成後、ルールも保存する必要があります。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+<a id="publish-and-verify"></a>
 
-1. Run on your computer:
+## パブリッシュと検証
+
+1. 作業用マシンで以下を実行します。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mysql-pub -t docs/mysql -m '{"event_id":"mysql-001","temperature":21.5}'
    docker exec docs-di-mysql mysql -u emqx -pemqx-local-demo -D emqx_data -e "SELECT clientid, topic, payload, created_at FROM emqx_messages WHERE JSON_UNQUOTE(JSON_EXTRACT(payload, '$.event_id')) = 'mysql-001';"
    ```
 
-   The row must contain client ID `docs-mysql-pub`, topic `docs/mysql`, event ID `mysql-001`, temperature `21.5`, and a recent `created_at` timestamp. Writes are asynchronous with the default query mode. If the row is not visible immediately, wait a few seconds and repeat the query.
+   行にはクライアント ID `docs-mysql-pub`、トピック `docs/mysql`、イベント ID `mysql-001`、温度 `21.5`、直近の `created_at` タイムスタンプが含まれている必要があります。デフォルトのクエリモードでは書き込みは非同期です。行がすぐに表示されない場合は、数秒待ってクエリを繰り返してください。
 
-2. Publish another event and query both IDs:
+2. 別のイベントをパブリッシュし、両方の ID をクエリします。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mysql-pub -t docs/mysql -m '{"event_id":"mysql-002","temperature":22.5}'
    docker exec docs-di-mysql mysql -u emqx -pemqx-local-demo -D emqx_data -e "SELECT clientid, topic, payload, created_at FROM emqx_messages WHERE JSON_UNQUOTE(JSON_EXTRACT(payload, '$.event_id')) IN ('mysql-001', 'mysql-002') ORDER BY id;"
    ```
 
-   Confirm both event IDs and their respective temperatures appear. Use new event IDs when repeating the test so an earlier row cannot be mistaken for a new write. This example does not implement deduplication.
+   両方のイベント ID とそれぞれの温度が表示されることを確認します。以前の行を新しい書き込みと誤認しないよう、テストを繰り返すたびに新しいイベント ID を使用します。この例では重複排除を実装していません。
 
-   In Dashboard, inspect `docs_mysql_send` and its Sink statistics if a write fails. A connected Connector or an increased matched count is an intermediate check; the matching database rows confirm the result.
+   書き込みが失敗した場合は、ダッシュボードで `docs_mysql_send` とその Sink の統計を確認します。コネクターの接続状態やマッチ数の増加は中間的な確認です。データベース内の一致する行で結果を確認します。
 
-## If the Data Is Missing
+<a id="if-the-data-is-missing"></a>
 
-| Symptom | What to check |
+## データが見つからない場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector is disconnected | MySQL readiness, `mysql:3306`, shared Docker network, database name, credentials, and TLS settings. |
-| Rule does not match | Exact topic `docs/mysql`, rule enabled state, and the EMQX instance receiving the publication. |
-| Rule matches but the write fails | Table and column names, account privileges, the selected fields used by the SQL template, and Sink error details. |
-| Write succeeds but query is empty | Query `emqx_data.emqx_messages` on the same MySQL instance. Match the current event ID and allow for asynchronous delivery or configured batching delay. |
-| Duplicate rows | Check retries and application retransmission. Use a stable business event ID and a deliberate uniqueness/upsert strategy if deduplication is required. |
+| コネクターが切断されている | MySQL の準備状態、`mysql:3306`、共有 Docker ネットワーク、データベース名、認証情報、TLS 設定。 |
+| ルールがマッチしない | 正確なトピック `docs/mysql`、ルールの有効化、パブリッシュを受信する EMQX インスタンス。 |
+| ルールはマッチするが書き込みが失敗する | テーブル名と列名、アカウントの権限、SQL テンプレートが使用する選択フィールド、Sink のエラー詳細。 |
+| 書き込みに成功したがクエリ結果が空である | 同じ MySQL インスタンスで `emqx_data.emqx_messages` をクエリします。現在のイベント ID を照合し、非同期配信や設定されたバッチ処理の遅延を考慮して待機します。 |
+| 重複行 | 再試行とアプリケーションの再送信を確認します。重複排除が必要な場合は、安定したビジネス上のイベント ID と、一意性やアップサートのための適切な方針を使用してください。 |
 
-## Clean Up
+<a id="clean-up"></a>
 
-Delete this tutorial's rule, then Sink `docs_mysql_sink`, then Connector `docs_mysql` in Dashboard. If you created the optional client-event rule below, remove that rule and its Sink first. Check linked resources before removing a Connector used by another integration.
+## クリーンアップ
 
-The following commands remove this lab database and its data. Run them only for the container created above:
+ダッシュボードでこのチュートリアルのルール、Sink `docs_mysql_sink`、コネクター `docs_mysql` の順に削除します。以下のオプションのクライアントイベント用ルールを作成した場合は、そのルールと Sink を先に削除してください。他のデータ統合で使用しているコネクターを削除する前に、関連付けられたリソースを確認します。
+
+以下のコマンドはこの演習用データベースとそのデータを削除します。上記で作成したコンテナに対してのみ実行してください。
 
 ```bash
 docker stop docs-di-mysql
 docker rm -v docs-di-mysql
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with [Redis](data-bridge-redis.md) or another integration. When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
+[Redis](data-bridge-redis.md) や別のデータ統合を続ける場合は `docs-di-emqx` と `docs-di-lab` を保持します。すべてのデータ統合チュートリアルが完了したら、[HTTP チュートリアルの共有演習環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースの手順はスキップします。
 
-## Options and Behavior
+<a id="options-and-behavior"></a>
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). A successful sample write does not establish a delivery guarantee for failures or restarts.
+## オプションと動作
 
-### SQL Template Compatibility
+確認応答の範囲、再試行、重複、バッファ、フォールバックの動作については、[配信と障害処理](delivery.md)を参照してください。サンプルの書き込みが成功しても障害や再起動時の配信が保証されるわけではありません。
 
-Starting from EMQX 6.3.1, batch mode validates SQL templates with a restricted parser when creating the Sink. Use a single MySQL `INSERT INTO ... VALUES` statement with one configured row. Constants, placeholders inside string literals, arithmetic expressions, functions, conditional expressions, and `ON DUPLICATE KEY UPDATE` are supported. Assignment expressions in the `ON DUPLICATE KEY UPDATE` clause cannot contain placeholders. SQL comments, additional statements, and placeholders in identifiers are not supported.
+<a id="sql-template-compatibility"></a>
 
-EMQX disables the MySQL `ANSI_QUOTES` and `NO_BACKSLASH_ESCAPES` SQL modes on its connections, including composite modes that re-enable them. Before upgrading, revise templates that depend on these modes or use unsupported syntax.
+### SQL テンプレートの互換性
 
-If the rule can omit a template field, enable **Undefined Vars as Null** to write SQL `NULL` for the missing value. With the default setting disabled, the string `undefined` might be written. Check that the destination column accepts `NULL` before enabling this setting.
+EMQX 6.3.1 以降、バッチモードは Sink の作成時に制限付きのパーサーで SQL テンプレートを検証します。1 行分の値を設定した単一の MySQL `INSERT INTO ... VALUES` 文を使用してください。定数、文字列リテラル内のプレースホルダー、算術式、関数、条件式、`ON DUPLICATE KEY UPDATE` がサポートされます。`ON DUPLICATE KEY UPDATE` 句の代入式にはプレースホルダーを含められません。SQL コメント、追加の文、識別子でのプレースホルダーはサポートされません。
 
-### Record Client Events
+EMQX は MySQL 接続で `ANSI_QUOTES` と `NO_BACKSLASH_ESCAPES` SQL モードを無効にします。これらを再度有効にする複合モードも対象です。アップグレード前に、これらのモードに依存するテンプレートやサポートされていない構文を使用するテンプレートを修正してください。
 
-This optional variant uses a separate rule and Sink. Create its event table in `emqx_data`, then reuse the Connector:
+ルールでテンプレートのフィールドが欠落する可能性がある場合は **Undefined Vars as Null** を有効にし、欠落した値に SQL の `NULL` を書き込むようにします。デフォルトの無効設定では、文字列 `undefined` が書き込まれることがあります。有効にする前に送信先の列が `NULL` を許容することを確認してください。
+
+<a id="record-client-events"></a>
+
+### クライアントイベントの記録
+
+このオプションでは別のルールと Sink を使用します。`emqx_data` にイベント用テーブルを作成して、コネクターを再利用します。
 
 ```sql
 CREATE TABLE emqx_client_events (
@@ -175,14 +195,14 @@ CREATE TABLE emqx_client_events (
 );
 ```
 
-Use this rule SQL:
+次のルール SQL を使用します。
 
 ```sql
 SELECT clientid, event, timestamp
 FROM "$events/client/connected", "$events/client/disconnected"
 ```
 
-Use this Sink SQL template:
+次の Sink SQL テンプレートを使用します。
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
@@ -192,10 +212,10 @@ INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
 )
 ```
 
-Connect and disconnect a test MQTT client after saving the event rule. Query the event table and match that client ID and the new event timestamps:
+イベントルールを保存した後、テスト用 MQTT クライアントを接続して切断します。イベント用テーブルをクエリし、クライアント ID と新しいイベントのタイムスタンプを照合します。
 
 ```sql
 SELECT * FROM emqx_client_events WHERE clientid = 'docs-mysql-pub';
 ```
 
-You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; older underscore aliases remain supported for compatibility. See the [event field reference](rule-sql-events-and-fields.md).
+対応する `client.connected` イベントと `client.disconnected` イベントが確認できるはずです。以前のクライアント ID を再利用すると過去のイベントも返されることがあります。現在のイベントトピック名にはスラッシュを使用します。互換性のため、従来のアンダースコアを使用した別名も引き続きサポートされています。[イベントフィールドリファレンス](rule-sql-events-and-fields.md)を参照してください。

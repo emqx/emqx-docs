@@ -44,6 +44,8 @@ API仕様へのアクセスは読み取り専用であり、APIキーのロー�
 - レガシーパスワードログイン用の`POST /api/v5/login`（`dashboard.password_login`が`both`に設定されている場合のみパスワードログインを受け付けます）
 - ブローカー稼働確認用の`GET /api/v5/status`
 
+<a id="browser-access"></a>
+
 ### ブラウザアクセス
 
 ブラウザからは`/api-spec.html`を開きます。EMQXは有効な`emqx_auth`セッションCookieを受け入れます。認証されていないリクエストはHTTP `401`を返し、完全なAPI Spec ExplorerやブラウザのBasic認証ダイアログではなくEMQXのサインインページを表示します。
@@ -243,12 +245,16 @@ axios
 :::
 ::::
 
+<a id="bearer-token-authentication"></a>
+
 ### ベアラートークン認証
 
 クライアントのEMQXアクセス方法に応じて認証方法を選択してください：
 
 - 長時間稼働するサービスや無人自動化には、ダッシュボードのログイントークンは期限切れになるためAPIキーを使用してください。
 - EMQX 6.3.1以降、ローカルダッシュボードユーザー資格情報でSCRAM-SHA-256チャレンジレスポンス認証を用いて短期間有効なベアラートークンを取得できます。
+
+<a id="obtain-a-bearer-token-with-scram-sha-256"></a>
 
 #### SCRAM-SHA-256でベアラートークンを取得する
 
@@ -324,6 +330,8 @@ POST http://localhost:18083/api/v5/login
 ```bash
 --header "Authorization: Bearer <your-token>"
 ```
+
+<a id="api-key-management"></a>
 
 ## APIキー管理
 
@@ -423,6 +431,8 @@ rules-mgr:2b8e4a1c9d7e4f3b:administrator:data_integration,access_control
 team-a-ops:8d4f2a7c1e6b9035:ns:team-a::administrator:connections,monitoring
 ```
 
+<a id="validate-bootstrap-scopes"></a>
+
 ##### ブートストラップスコープの検証
 
 ブートストラップエントリが以下のスコープルールに違反すると、EMQXは該当スコープを削除し、警告ログを出力した上でキーの作成・更新を続行します：
@@ -442,6 +452,8 @@ EMQX 6.3.1以降、ファイル内のシークレットキーが変更されて�
 EMQX 6.2から6.3.1へのローリングアップグレード中は、すべてのノードがEMQX 6.3を実行するまでブートストラップAPIキーのシークレットキーを変更しないでください。変更されたシークレットキーは6.3のハッシュ形式で保存され、6.2実行中のノードは検証できません。
 
 :::
+
+<a id="manage-api-keys-as-a-namespaced-administrator"></a>
 
 ### ネームスペース管理者によるAPIキー管理
 
@@ -472,6 +484,8 @@ REST APIはロールベースアクセス制御を実装しています。APIキ
 `publisher`キーは`publish`スコープのみ受け付けます。スコープ割り当て時に`publish`以外のスコープがあるとHTTP 400を返します。ロールを`publisher`に変更する場合は同時に`"scopes": ["publish"]`か空リストを含めてください。そうしないと既存スコープに`publish`以外がある場合リクエストは拒否されます。
 :::
 
+<a id="api-scopes"></a>
+
 ### APIスコープ
 
 スコープはキーごとの権限次元であり、キーがアクセス可能なREST APIのビジネス領域を宣言します。スコープと[ロールと権限](#roles-and-permissions)は独立しており、両方が適用されることで2層のアクセス制御を形成します：
@@ -488,6 +502,8 @@ REST APIはロールベースアクセス制御を実装しています。APIキ
 ::: tip
 スコープ名は安定した識別子であり、EMQXのアップグレードで変更されません。OpenAPIタグ名が変更されても、同じスコープを持つキーは引き続き動作します。
 :::
+
+<a id="built-in-api-key-scopes"></a>
 
 #### 組み込みのAPIキー用スコープ
 
@@ -527,6 +543,8 @@ EMQXは`system`、`user_management`、`api_key_management`、`sso_management`を
 
 :::
 
+<a id="login-only-scopes"></a>
+
 #### ログイン専用スコープ
 
 11のAPIキー用スコープに加え、ダッシュボードログインユーザーにはブラウザセッション専用の4つのログイン専用スコープがあり、APIキーには割り当てられません。割り当て・適用方法は[ログインユーザースコープ](dashboard/system.md#login-user-scopes)を参照してください。
@@ -537,6 +555,8 @@ EMQXは`system`、`user_management`、`api_key_management`、`sso_management`を
 | `sso_management` | 管理者 | SSOバックエンドおよびSSOユーザーレコード管理 |
 | `api_key_management` | 管理者 | APIキー管理 |
 | `mfa_management` | グローバル管理者またはグローバル閲覧者 | 自身の多要素認証管理。管理者は他ユーザーのMFAも管理可能。 |
+
+<a id="default-behavior-of-scopes"></a>
 
 #### `scopes`のデフォルト動作
 
@@ -580,6 +600,8 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:18083/api/v5/user_scopes
 - **ダッシュボード**：**システム** -> **APIキー**でキー作成・編集時に**権限モード**を選択。**カスタム制限付き権限**の場合に個別スコープを選択。
 - **REST API**：作成・更新リクエストボディに`"scopes": ["monitoring", "cluster_operations"]`を含める。
 - **ブートストラップファイル**：各行の4番目のセグメントにカンマ区切りのスコープリストを指定（例：`my-app:my-secret:administrator:monitoring,cluster_operations`）。
+
+<a id="restrictions-for-namespaced-callers"></a>
 
 ## ネームスペース付き呼び出し元の制限
 

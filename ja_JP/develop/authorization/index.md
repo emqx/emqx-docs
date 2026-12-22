@@ -1,59 +1,67 @@
 ---
-description: "Choose an MQTT authorization method in EMQX and verify allowed and denied operations with MQTTX CLI or MQTTX Desktop."
+description: "EMQX の MQTT 認可方式を選択し、MQTTX CLI または MQTTX Desktop で操作の許可と拒否を検証します。"
 ---
 
-# Control MQTT Publish and Subscribe Permissions
+# MQTT のパブリッシュとサブスクライブの権限を制御する
 
-Choose which topics a connected client can publish to or subscribe to. Authentication establishes the client's identity; authorization checks each requested operation against your policy.
+接続済みのクライアントがパブリッシュまたはサブスクライブできるトピックを選択します。認証はクライアントの身元を確認し、認可は要求された各操作をポリシーに照らしてチェックします。
 
-## Choose an Authorization Method
+<a id="choose-an-authorization-method"></a>
 
-Start with the built-in database when you want to manage a small policy in the EMQX Dashboard. Choose another method when permission data already lives in that system or requires application logic.
+## 認可方式を選択する
 
-| Method | Use It When | Task |
+EMQX ダッシュボードで小規模なポリシーを管理する場合は、組み込みデータベースから始めてください。権限データがすでに別のシステムに保存されている場合や、アプリケーションのロジックが必要な場合は、対応する方式を選択します。
+
+| 方式 | 用途 | タスク |
 | --- | --- | --- |
-| Built-in database | You want to manage per-user, per-client, and shared rules in EMQX. | [Create rules in EMQX](built-in-database.md) |
-| ACL file | You maintain a compact, ordered policy as a file. | [Use an ACL file](../../guides/access-control/authz/file.md) |
-| MySQL | Permission records are in MySQL. | [Query MySQL rules](../../guides/access-control/authz/mysql.md) |
-| PostgreSQL | Permission records are in PostgreSQL. | [Query PostgreSQL rules](../../guides/access-control/authz/postgresql.md) |
-| MongoDB | Permission records are MongoDB documents. | [Query MongoDB rules](../../guides/access-control/authz/mongodb.md) |
-| Redis | You maintain an allow list in Redis hashes. | [Read Redis permissions](../../guides/access-control/authz/redis.md) |
-| LDAP | Topic permissions are attributes in an LDAP directory. | [Read LDAP permissions](../../guides/access-control/authz/ldap.md) |
-| HTTP service | An application makes the permission decision at request time. | [Call an HTTP authorization service](../../guides/access-control/authz/http.md) |
+| 組み込みデータベース | EMQX でユーザーごと、クライアントごと、および共通のルールを管理する。 | [EMQX でルールを作成する](built-in-database.md) |
+| ACL ファイル | コンパクトな順序付きポリシーをファイルとして管理する。 | [ACL ファイルを使用する](../../guides/access-control/authz/file.md) |
+| MySQL | 権限レコードが MySQL に保存されている。 | [MySQL のルールをクエリする](../../guides/access-control/authz/mysql.md) |
+| PostgreSQL | 権限レコードが PostgreSQL に保存されている。 | [PostgreSQL のルールをクエリする](../../guides/access-control/authz/postgresql.md) |
+| MongoDB | 権限レコードが MongoDB ドキュメントである。 | [MongoDB のルールをクエリする](../../guides/access-control/authz/mongodb.md) |
+| Redis | Redis のハッシュで許可リストを管理する。 | [Redis の権限を読み取る](../../guides/access-control/authz/redis.md) |
+| LDAP | トピック権限が LDAP ディレクトリ内の属性である。 | [LDAP の権限を読み取る](../../guides/access-control/authz/ldap.md) |
+| HTTP サービス | リクエスト時にアプリケーションが権限を判断する。 | [HTTP 認可サービスを呼び出す](../../guides/access-control/authz/http.md) |
 
-You can combine methods in an ordered chain. A matching allow or deny stops the chain; no match can continue to the next authorizer. See [authorization evaluation](../../guides/access-control/authz/authz.md).
+方式を順序付きチェーンで組み合わせることができます。許可または拒否のルールにマッチするとチェーンの処理が終了し、マッチしない場合は次の認可器に進むことができます。[認可の評価](../../guides/access-control/authz/authz.md)を参照してください。
 
-Starting in EMQX 6.3.3, `authorization.ignore_backend_failures` defaults to `per_security_profile`. The `legacy` profile skips a failed backend and the `hardened` profile denies the operation. An explicitly stored `false` denies the operation under either profile. For rule-render failures and upgrade behavior, see [authorization failure handling](../../guides/access-control/authz/authz.md#configure-authorization-failure-handling).
+EMQX 6.3.3 以降、`authorization.ignore_backend_failures` のデフォルト値は `per_security_profile` です。`legacy` プロファイルは障害が発生したバックエンドをスキップし、`hardened` プロファイルは操作を拒否します。`false` が明示的に保存されている場合、どちらのプロファイルも操作を拒否します。ルールの展開に失敗した場合の処理とアップグレード時の動作については、[認可の障害処理](../../guides/access-control/authz/authz.md#configure-authorization-failure-handling)を参照してください。
 
-If your HTTP authenticator or JWT already supplies client ACL rules, see [ACLs returned during authentication](../../guides/access-control/authn/acl.md). These rules have higher priority than the configured authorizers. A superuser bypasses authorization.
+HTTP 認証器または JWT がすでにクライアントの ACL ルールを提供している場合は、[認証時に返される ACL](../../guides/access-control/authn/acl.md)を参照してください。これらのルールは設定された認可器よりも優先されます。スーパーユーザーは認可をバイパスします。
 
-## Prepare a Controlled Test
+<a id="prepare-a-controlled-test"></a>
 
-Use a development broker or a dedicated test deployment. Changing the authorization chain or its fallback policy affects connected clients as well as new connections.
+## 隔離されたテスト環境を準備する
 
-1. Create a normal authenticated user named `mqtt-user`, or reuse the account from [password authentication](../../get-started/password-authentication.md). Keep **Is superuser** unchecked. Do not attach an authentication-time ACL to this user for the following test.
-2. Inspect **Access Control** -> **Authorization**. Before making changes, record the authorizers, their order and enabled states, **No Match Action**, **Deny Action**, and cache settings so that you can restore them if needed.
-3. Open **Settings** and explicitly set **No Match Action** to `deny`. Use **Deny Action** `ignore` for the test so that a denied operation does not close the connection.
-4. In the same **Settings** panel, turn off **Enable Client Cache** and save. Use **Clear Client Cache** to clear existing cached decisions. If you use an external backend, also disable its external resource cache, or clear both caches before each policy change. See [cache controls](../../guides/access-control/authz/authz.md#client-authorization-cache).
-5. Disable unrelated authorizers in this test deployment. In particular, an enabled file authorizer with a final allow rule can permit a request that your new authorizer does not match.
+開発用ブローカーまたは専用のテスト環境を使用します。認可チェーンやそのフォールバックポリシーを変更すると、新しい接続だけでなく接続済みのクライアントにも影響します。
 
-`no_match = deny` rejects an operation only when no authorizer returns a matching rule. The shipped file policy permits otherwise unmatched operations under the `legacy` security profile. Existing files may also end in `{allow, all}.` Inspect the effective policy; changing the fallback alone does not override an allow rule.
+1. `mqtt-user` という名前の通常の認証済みユーザーを作成するか、[パスワード認証](../../get-started/password-authentication.md)で作成したアカウントを再利用します。**Is superuser** はチェックしないでください。以下のテストではこのユーザーに認証時 ACL を付与しないでください。
+2. **Access Control** -> **Authorization** を確認します。変更前に認可器、その順序と有効状態、**No Match Action**、**Deny Action**、キャッシュ設定を記録して、必要に応じて復元できるようにします。
+3. **Settings** を開き、**No Match Action** を明示的に `deny` に設定します。テストでは、操作が拒否されたときに接続が閉じないように、**Deny Action** に `ignore` を使用します。
+4. 同じ **Settings** パネルで **Enable Client Cache** を無効にして保存します。**Clear Client Cache** で既存のキャッシュ済み判定をクリアします。外部バックエンドを使用する場合は、外部リソースキャッシュも無効にするか、ポリシー変更ごとに両方のキャッシュをクリアします。[キャッシュの制御](../../guides/access-control/authz/authz.md#client-authorization-cache)を参照してください。
+5. このテスト環境では無関係な認可器を無効化します。特にファイル認可器が有効で、最後に許可ルールがある場合、新しい認可器でマッチしないリクエストが許可される可能性があります。
 
-## Verify Authorization Rules
+`no_match = deny` は、どの認可器もマッチするルールを返さない場合にのみ操作を拒否します。同梱のファイルポリシーは `legacy` セキュリティプロファイルで、他のルールにマッチしない操作を許可します。既存のファイルも `{allow, all}.` で終わる場合があります。有効なポリシーを確認してください。フォールバックの変更だけでは許可ルールを上書きできません。
 
-Before running these checks, [create or configure the built-in database authorizer](built-in-database.md#create-the-authorizer-in-the-dashboard) and [add the example username rule](built-in-database.md#add-a-username-rule). Then return here to verify the policy.
+<a id="verify-authorization-rules"></a>
 
-The test policy grants `mqtt-user` publish and subscribe access to `docs/authz/allowed/#`. All other topics remain denied in the isolated test. Use an MQTT 5 client so that you can inspect authorization reason codes.
+## 認可ルールを検証する
 
-Choose one of the following methods. Use MQTTX CLI for the local learning path, or MQTTX Desktop if you prefer a graphical client. Both methods check allowed message delivery and rejected subscriptions and publications. The CLI uses fresh connections for denied operations; the Desktop procedure also verifies that the same connections remain usable after a denial when **Deny Action** is `ignore`.
+以下のチェックを実行する前に、[組み込みデータベース認可器を作成または設定](built-in-database.md#create-the-authorizer-in-the-dashboard)し、[サンプルのユーザー名ルールを追加](built-in-database.md#add-a-username-rule)してください。その後、このページに戻ってポリシーを検証します。
 
-A successful connection proves authentication, not topic access. Confirm the exact allowed payload and an explicit error for each denied operation. A missing received message alone does not prove rejection.
+テストポリシーでは `mqtt-user` に `docs/authz/allowed/#` へのパブリッシュとサブスクライブのアクセス権限を付与します。この隔離されたテストでは、その他すべてのトピックへのアクセスは禁止されたままです。認可の理由コードを確認できるように MQTT 5 クライアントを使用してください。
 
-### Verify with MQTTX CLI
+以下のいずれかの方式を選択します。ローカルの学習には MQTTX CLI を使用し、グラフィカルクライアントを使用したい場合は MQTTX Desktop を選択してください。両方の方式で、許可されたメッセージの配信と拒否されたサブスクリプション・パブリッシュを確認します。CLI では拒否される操作に新しい接続を使用します。Desktop の手順では **Deny Action** が `ignore` の場合、操作が拒否された後も同じ接続が利用可能であることを検証します。
 
-These commands use MQTTX CLI from Quick Start, MQTT 5, and the disposable Quick Start endpoint and account. Replace `1883` in every command if you changed the MQTT host port. For another broker, use its endpoint, credentials, and TLS settings.
+接続の成功で確認できるのは認証です。トピックアクセスを確認するには、許可された正確なペイロードと、拒否された各操作の明示的なエラーを確認してください。メッセージを受信しなかったことだけでは拒否を確認できません。
 
-1. In Terminal 1, subscribe and wait for `Subscribed`:
+<a id="verify-with-mqttx-cli"></a>
+
+### MQTTX CLI で検証する
+
+これらのコマンドはクイックスタートの MQTTX CLI、MQTT 5、一時的なクイックスタートのエンドポイントとアカウントを使用します。MQTT のホストポートを変更した場合は、すべてのコマンドの `1883` を置き換えてください。別のブローカーの場合は、そのエンドポイント、認証情報、TLS 設定を使用します。
+
+1. ターミナル 1 でサブスクライブし、`Subscribed` が表示されるまで待ちます。
 
    ```bash
    mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i docs-authz-sub \
@@ -61,7 +69,7 @@ These commands use MQTTX CLI from Quick Start, MQTT 5, and the disposable Quick 
      -t 'docs/authz/allowed/#' -q 1
    ```
 
-2. In Terminal 2, publish and confirm the exact payload in Terminal 1:
+2. ターミナル 2 でパブリッシュし、ターミナル 1 で正確なペイロードを確認します。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i docs-authz-pub \
@@ -69,7 +77,7 @@ These commands use MQTTX CLI from Quick Start, MQTT 5, and the disposable Quick 
      -t docs/authz/allowed/check -q 1 -m '{"test_id":"authz-allowed-001"}'
    ```
 
-3. Keep Terminal 1 running. In Terminal 2, try each denied subscription:
+3. ターミナル 1 を実行したまま、ターミナル 2 で拒否される各サブスクリプションを試します。
 
    ```bash
    mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i docs-authz-denied-sub \
@@ -80,9 +88,9 @@ These commands use MQTTX CLI from Quick Start, MQTT 5, and the disposable Quick 
      -t '#' -q 1
    ```
 
-   MQTTX CLI 1.13.0 should report `Subscription negated` with code `135`, the decimal form of `0x87`.
+   MQTTX CLI 1.13.0 では `Subscription negated` とコード `135` が報告されるはずです。これは `0x87` の 10 進数表記です。
 
-4. Test a denied publish:
+4. 拒否されるパブリッシュをテストします。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i docs-authz-denied-pub \
@@ -90,40 +98,48 @@ These commands use MQTTX CLI from Quick Start, MQTT 5, and the disposable Quick 
      -t docs/authz/denied/check -q 1 -m '{"test_id":"authz-denied-001"}'
    ```
 
-   Expect `Publish error: Not authorized`. A missing received message alone does not prove that the broker rejected the publication.
+   `Publish error: Not authorized` が表示されることを確認します。メッセージを受信しなかったことだけでは、ブローカーがパブリッシュを拒否したことを確認できません。
 
-5. Repeat the allowed publish with `authz-allowed-002` and confirm that new payload arrives in Terminal 1. Then stop the subscriber with Ctrl+C.
+5. `authz-allowed-002` を使用して許可されるパブリッシュを繰り返し、ターミナル 1 にその新しいペイロードが届くことを確認します。その後 Ctrl+C でサブスクライバーを停止します。
 
-These CLI denial checks use fresh connections; to observe the same connection surviving a denial, use [MQTTX Desktop](#verify-with-mqttx-desktop).
+CLI での拒否チェックでは新しい接続を使用します。拒否後も同じ接続が維持されることを確認するには [MQTTX Desktop](#verify-with-mqttx-desktop) を使用してください。
 
-### Verify with MQTTX Desktop
+<a id="verify-with-mqttx-desktop"></a>
 
-In MQTTX, create two connections to your broker with username `mqtt-user`, its existing password, and distinct client IDs: `docs-authz-sub` and `docs-authz-pub`. Use the TLS settings required by your listener. In MQTTX Desktop 1.13.0, turn **Auto Reconnect** off so that you can distinguish a surviving connection from a reconnect.
+### MQTTX Desktop で検証する
 
-1. Connect both clients.
-2. On `docs-authz-sub`, subscribe to `docs/authz/allowed/#` at QoS 1. Confirm that the subscription succeeds.
-3. On `docs-authz-pub`, replace the compose area's topic and payload with `docs/authz/allowed/check` and `{"test_id":"authz-allowed-001"}`. Publish at QoS 1, with Retain off. Confirm the exact payload in the subscriber's **Received** tab.
-4. Try to subscribe to `docs/authz/denied/#` and then `#`. Each must fail with MQTT 5 reason code `0x87` (Not authorized). Desktop reports **Failed to Subscribe** with **Not authorized (Code: 135)**; `135` is decimal `0x87`. The subscription dialog stays open on failure: select **Cancel** before starting the next action.
-5. Publish `{"test_id":"authz-denied-001"}` to `docs/authz/denied/check` at QoS 1. Desktop reports **Error: Publish error: Not authorized**, corresponding to PUBACK `0x87`. It can still add a message bubble under **Published**; that record does not prove the broker accepted the publication.
-6. Without disconnecting either client, publish `{"test_id":"authz-allowed-002"}` to `docs/authz/allowed/check`. Confirm that this new payload arrives in **Received**. With **Deny Action** `ignore`, both connections should survive the denied operations.
+MQTTX で、ユーザー名 `mqtt-user` とその既存のパスワードを使用し、異なるクライアント ID（`docs-authz-sub` と `docs-authz-pub`）でブローカーに 2 つの接続を作成します。リスナーで必要な TLS 設定を使用してください。MQTTX Desktop 1.13.0 では **Auto Reconnect** を無効にして、維持された接続と再接続を区別できるようにします。
 
-### Check Broker-Side Results
+1. 両方のクライアントを接続します。
+2. `docs-authz-sub` で `docs/authz/allowed/#` を QoS 1 でサブスクライブします。サブスクリプションが成功することを確認します。
+3. `docs-authz-pub` で送信エリアのトピックとペイロードを `docs/authz/allowed/check` と `{"test_id":"authz-allowed-001"}` に置き換えます。Retain をオフにし、QoS 1 でパブリッシュします。サブスクライバーの **Received** タブで正確なペイロードを確認します。
+4. `docs/authz/denied/#`、続いて `#` をサブスクライブしてみます。どちらも MQTT 5 の理由コード `0x87`（Not authorized）で失敗する必要があります。Desktop では **Failed to Subscribe** と **Not authorized (Code: 135)** が報告されます。`135` は `0x87` の 10 進数表記です。失敗後もサブスクリプションダイアログは開いたままになるため、次の操作を始める前に **Cancel** を選択してください。
+5. `{"test_id":"authz-denied-001"}` を `docs/authz/denied/check` に QoS 1 でパブリッシュします。Desktop では PUBACK `0x87` に対応する **Error: Publish error: Not authorized** が報告されます。**Published** にメッセージの吹き出しが追加される場合がありますが、その記録だけではブローカーがパブリッシュを受け付けたことを確認できません。
+6. どちらのクライアントも切断せずに、`{"test_id":"authz-allowed-002"}` を `docs/authz/allowed/check` にパブリッシュします。この新しいペイロードが **Received** に届くことを確認してください。**Deny Action** が `ignore` の場合、操作が拒否された後も両方の接続が維持されるはずです。
 
-For a broker-side check, inspect the authorizer's **Overview** or a client trace. This policy has an allow rule and relies on **No Match Action** `deny` for other topics: rejected requests increase the authorizer's **No match** count, while its **Deny** count can remain zero. Authorizer metrics describe that authorizer's result, not the final chain decision; use the client error or trace to confirm the final rejection.
+<a id="check-broker-side-results"></a>
 
-## Optional: Verify Permissions for Another User
+### ブローカー側の結果を確認する
 
-Verify that the permissions granted to `mqtt-user` do not also allow another authenticated user without matching authorization rules to access the same topics.
+ブローカー側で確認するには、認可器の **Overview** またはクライアントトレースを確認します。このポリシーでは許可ルールがあり、他のトピックは **No Match Action** の `deny` によって拒否されます。拒否されたリクエストによって認可器の **No match** の件数が増加しますが、**Deny** の件数はゼロのままの場合があります。認可器のメトリクスはその認可器の結果を表します。チェーン全体の拒否を確認するにはクライアントのエラーまたはトレースを使用してください。
 
-Create a normal MQTT user named `docs-other` with a different disposable password and **Is superuser** unchecked. If that name already exists, choose a new test username instead of changing the existing account. Do not give this user topic rules or an authentication-time ACL. Connect with its credentials and client ID `docs-authz-other`; the connection should succeed, but subscribing to `docs/authz/allowed/#` and publishing to `docs/authz/allowed/check` at QoS 1 should be rejected. A CONNECT failure is an authentication result and does not prove that authorization works. After this check, disconnect the test client and delete only the authentication account you created for it. Keep `mqtt-user` and its password for the next exercise.
+<a id="optional-verify-permissions-for-another-user"></a>
 
-For MQTT 3.1.1, QoS 0, or **Deny Action** `disconnect`, observable behavior differs. See [denied operation behavior](../../guides/access-control/authz/authz.md).
+## オプション: 別のユーザーの権限を検証する
 
-## Next Steps
+`mqtt-user` に付与された権限によって、一致する認可ルールを持たない別の認証済みユーザーが同じトピックにアクセスできないことを確認します。
 
-Disconnect the test clients when finished. If you changed the configuration only for a temporary test, restore the recorded authorizers, their order and enabled states, **No Match Action**, **Deny Action**, and cache settings. Clear affected cached decisions before reconnecting, then verify the intended policy. Keep rules and accounts that you still need; remove only test data you created and no longer need.
+`docs-other` という名前の通常の MQTT ユーザーに、別の一時的なパスワードを設定し、**Is superuser** をチェックせずに作成します。その名前がすでに存在する場合は、既存アカウントを変更せず、新しいテスト用ユーザー名を選択してください。このユーザーにトピックルールや認証時 ACL を付与しないでください。その認証情報とクライアント ID `docs-authz-other` で接続します。接続は成功するはずですが、`docs/authz/allowed/#` のサブスクリプションと `docs/authz/allowed/check` への QoS 1 のパブリッシュは拒否される必要があります。CONNECT の失敗は認証の結果であり、認可の動作を確認できません。このチェック後、テストクライアントを切断し、そのために作成した認証アカウントのみを削除します。次の演習のために `mqtt-user` とそのパスワードは保持してください。
 
-- [Order authorizers and inspect metrics](../../guides/access-control/authz/authz.md#manage-authorizers).
-- [Handle policy changes and cached results](../../guides/access-control/authz/authz.md#client-authorization-cache).
-- [Review topic filters, placeholders, and failure behavior](../../guides/access-control/authz/authz.md).
-- [Select a security profile](../../guides/access-control/security-profile.md).
+MQTT 3.1.1、QoS 0、または **Deny Action** が `disconnect` の場合、観察できる動作は異なります。[操作拒否時の動作](../../guides/access-control/authz/authz.md)を参照してください。
+
+<a id="next-steps"></a>
+
+## 次のステップ
+
+完了したらテストクライアントを切断します。一時的なテストのために設定を変更した場合は、記録した認可器、その順序と有効状態、**No Match Action**、**Deny Action**、キャッシュ設定を復元します。再接続前に影響を受けるキャッシュ済みの判定をクリアし、意図したポリシーを検証してください。まだ必要なルールとアカウントは保持し、自分で作成した不要なテストデータのみを削除してください。
+
+- [認可器の順序変更とメトリクスの確認](../../guides/access-control/authz/authz.md#manage-authorizers)。
+- [ポリシーの変更とキャッシュ済み結果の処理](../../guides/access-control/authz/authz.md#client-authorization-cache)。
+- [トピックフィルター、プレースホルダー、障害時の動作の確認](../../guides/access-control/authz/authz.md)。
+- [セキュリティプロファイルの選択](../../guides/access-control/security-profile.md)。

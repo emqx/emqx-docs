@@ -1,31 +1,37 @@
 ---
-description: "Write MQTT messages to DynamoDB items with an explicit partition key and sort key."
+description: "パーティションキーとソートキーを明示的に指定して MQTT メッセージを DynamoDB の項目に書き込みます。"
 ---
 
-# Send MQTT Data to DynamoDB
+# MQTT データを DynamoDB に送信する
 
-Write MQTT messages to DynamoDB items with an explicit partition key and sort key.
+パーティションキーとソートキーを明示的に指定して MQTT メッセージを DynamoDB の項目に書き込みます。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして転送先で確認します。
 
-Applies to EMQX Enterprise 6.3.1. The message path was verified against DynamoDB Local 3.1.0. AWS IAM roles, regional endpoints, and service quotas require validation in your AWS deployment; DynamoDB Local does not reproduce those controls.
+EMQX Enterprise 6.3.1 を対象としています。メッセージの転送経路は DynamoDB Local 3.1.0 で検証済みです。AWS IAM ロール、リージョン別エンドポイント、サービスクォータは実際の AWS 環境で検証する必要があります。DynamoDB Local ではこれらの制御が再現されません。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+## 前提条件
+
+- 既存の EMQX Enterprise 環境と、コネクター、ルール、アクション（Sink）を作成できる Dashboard アカウント。
+- **すべての EMQX ノード**から転送先へのネットワークアクセス。ポート、認証、TLS の要件も満たす必要があります。`127.0.0.1` は現在のプロセスまたはコンテナを指します。別のコンテナにアクセスできるのは同じネットワーク名前空間を共有している場合のみです。
+- MQTTX CLI などの MQTT クライアントと、以下のトピックにパブリッシュする権限。CLI の例ではポート `1883` の暗号化されていないローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLS のオプションを調整してください。
+- テスト専用の転送先、または既存の転送先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+<a id="prepare-the-destination"></a>
 
-Use an existing DynamoDB table named `mqtt_msg` with partition key **device_id** of type **String** and sort key **timestamp** of type **Number**. Use an AWS region and credentials with permission to write and read this table.
+## 転送先を準備する
 
-### Set Up DynamoDB Local
+パーティションキーが **String** 型の **device_id**、ソートキーが **Number** 型の **timestamp** である既存の DynamoDB テーブル `mqtt_msg` を使用します。対象の AWS リージョンと、このテーブルへの書き込みおよび読み取り権限を持つ認証情報を使用します。
 
-Start the local service and create the example table with the AWS CLI. Use the same region and dummy keys in the Connector, and use a local endpoint reachable from EMQX. Use the dummy keys only for DynamoDB Local. With `-inMemory`, stopping the service discards the test data. If you run DynamoDB Local without `-sharedDb`, use the same access key ID and region when creating the table, configuring the Connector, and querying test results.
+<a id="set-up-dynamodb-local"></a>
+
+### DynamoDB Local をセットアップする
+
+ローカルサービスを起動して AWS CLI でサンプルテーブルを作成します。コネクターにも同じリージョンとダミーキーを設定し、EMQX からアクセス可能なローカルエンドポイントを使用します。ダミーキーは DynamoDB Local にのみ使用してください。`-inMemory` を指定している場合、サービスの停止時にテストデータが破棄されます。DynamoDB Local を `-sharedDb` なしで実行する場合は、テーブルの作成、コネクターの設定、テスト結果のクエリのすべてで同じアクセスキー ID とリージョンを使用してください。
 
 ```bash
 docker run --rm -d --name dynamodb-local -p 8000:8000 amazon/dynamodb-local:3.1.0 -jar DynamoDBLocal.jar -inMemory -sharedDb
@@ -43,27 +49,31 @@ aws dynamodb create-table \
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+<a id="create-the-connector"></a>
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **DynamoDB** and name the Connector `docs_dynamodb`.
-3. Configure the connection settings.
+## コネクターを作成する
 
-   | Field | Value for this task |
+1. EMQX Dashboard で **Integration -> Connectors -> Create** を開きます。
+2. **DynamoDB** を選択し、コネクター名を `docs_dynamodb` に設定します。
+3. 接続設定を行います。
+
+   | フィールド | この手順で使用する値 |
    | --- | --- |
-   | DynamoDB Region | The table’s AWS region |
-   | DynamoDB Endpoint | Your DynamoDB service endpoint, or the local endpoint for DynamoDB Local |
-   | AWS Access Key ID / AWS Secret Access Key | Set both, or leave both blank for an eligible ECS/EC2 role-based deployment |
+   | DynamoDB Region | テーブルの AWS リージョン |
+   | DynamoDB Endpoint | DynamoDB サービスのエンドポイント、または DynamoDB Local のローカルエンドポイント |
+   | AWS Access Key ID / AWS Secret Access Key | 両方を設定するか、ECS/EC2 のロールベースの認証に対応する環境では両方を空欄にする |
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
+4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って対処し、再試行します。
+5. テストが成功したら **Create** をクリックします。ここでは接続を確認し、書き込みは後で転送先へのクエリで確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+<a id="create-the-rule-and-sink"></a>
 
-1. Go to **Integration -> Rules -> Create** and use `docs_dynamodb_send` as the rule ID.
-2. Enter this rule SQL:
+## ルールと Sink を作成する
+
+1. **Integration -> Rules -> Create** を開き、ルール ID に `docs_dynamodb_send` を使用します。
+2. 次のルール SQL を入力します。
 
    ```sql
    SELECT
@@ -74,54 +84,64 @@ aws dynamodb create-table \
    FROM "t/#"
    ```
 
-3. Click **Add Action**, choose **DynamoDB**, and create a new Action (Sink). Name it `docs_dynamodb_sink` and select the Connector created above.
-4. Set **Table** to `mqtt_msg`, **Hash Key** to `device_id`, **Range Key** to `timestamp`, and leave **Message Template** empty. The complete selected rule result is written, including the key attributes. Review **Undefined Vars as Null** if you later add optional template fields.
+3. **Add Action** をクリックし、**DynamoDB** を選択して新しいアクション（Sink）を作成します。名前を `docs_dynamodb_sink` に設定し、上で作成したコネクターを選択します。
+4. **Table** を `mqtt_msg`、**Hash Key** を `device_id`、**Range Key** を `timestamp` に設定し、**Message Template** は空欄のままにします。キー属性を含む、ルールで選択された結果全体が書き込まれます。後で任意のテンプレートフィールドを追加する場合は **Undefined Vars as Null** を確認してください。
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. Sink を作成し、ルールを保存します。ルールの Action Outputs に Sink が表示される必要があります。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+<a id="publish-and-verify"></a>
 
-1. Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+## パブリッシュと確認
+
+1. MQTT クライアントマシンから以下を実行します。`MQTT_HOST` をブローカーのアクセス可能なアドレスに設定し、必要に応じてリスナーの認証オプションや TLS オプションを追加します。
 
    ```bash
    MQTT_HOST=127.0.0.1
    mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-dynamodb-001 -t t/1 -m '{"sample_id":"docs-dynamodb-001","msg":"hello DynamoDB"}'
    ```
 
-2. In the DynamoDB console, open `mqtt_msg` and query partition key `device_id=docs-dynamodb-001`. Inspect the newest item and confirm its `payload` contains `docs-dynamodb-001` and `timestamp` is a number. For DynamoDB Local, use `aws dynamodb scan --table-name mqtt_msg` with the local endpoint and the same region/credentials used to create the table.
+2. DynamoDB コンソールで `mqtt_msg` を開き、パーティションキー `device_id=docs-dynamodb-001` でクエリします。最新の項目を確認し、`payload` に `docs-dynamodb-001` が含まれ、`timestamp` が数値であることを確認します。DynamoDB Local の場合は、テーブル作成時と同じリージョンおよび認証情報とローカルエンドポイントを指定し、`aws dynamodb scan --table-name mqtt_msg` を使用します。
 
-   Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+   テストを繰り返す場合は別のサンプル識別子やテスト値を使用し、以前の書き込み結果を新しい結果と取り違えないようにします。EMQX のルールと Sink の統計は失敗箇所の特定に役立ちます。完了したことは転送先の結果によって確認してください。
 
-## If the Data Is Missing
+<a id="if-the-data-is-missing"></a>
 
-| Symptom | What to check |
+## データが見つからない場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
-| Destination-specific check | Check that `device_id` is a String, `timestamp` is a Number, and both are present in the selected output. |
+| コネクターが切断されている | EMQX ノードからの到達性をテストし、エンドポイント、認証情報、TLS 証明書、必要なドライバーやクライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュが対象のブローカーに届いたこと、ルールが有効であること、トピックフィルターと名前空間がこのクライアントを対象としていることを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sink のエラーを確認します。SQL で選択したフィールドとテンプレート変数、転送先のオブジェクト名、フィールド型、アカウント権限を比較します。 |
+| 転送先固有の確認事項 | `device_id` が String 型、`timestamp` が Number 型であることと、選択された出力に両方が含まれることを確認します。 |
 
-## Clean Up
+<a id="clean-up"></a>
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+## クリーンアップ
 
-## Options and Behavior
+テストパブリッシャーを停止します。不要になったらテストルールを無効にします。Sink を削除する前に未処理のリクエストと配信結果を確認します。コネクターは他のアクションや Source が使用していない場合にのみ削除します。転送先のレコードやオブジェクトは、このテスト専用に作成され、不要になった場合にのみ削除してください。ルールを削除しても、書き込み済みのデータは転送先から削除されません。
 
-Starting with EMQX 6.0.4, the connector can use ECS task-role or EC2 instance-role credentials. Set both access-key fields or leave both empty for the eligible role-based deployment; setting only one is invalid. The role must allow the DynamoDB operations used. EMQX obtains temporary credentials through the ECS task role or EC2 instance metadata and refreshes them before they expire.
+<a id="options-and-behavior"></a>
 
-**Hash Key** and **Range Key** identify output attributes. Here they are `device_id` and `timestamp`; the SQL selects both explicitly. Do not enter `${clientid}` as the name of a table key. The empty Message Template stores the rule result, including the two key fields. Reusing the same partition/sort-key pair targets the same item.
+## 設定オプションと動作
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+EMQX 6.0.4 以降、コネクターは ECS タスクロールまたは EC2 インスタンスロールの認証情報を使用できます。アクセスキーの両フィールドを設定するか、対応するロールベースの環境では両方を空欄にしてください。片方だけ設定することはできません。使用する DynamoDB 操作をロールが許可している必要があります。EMQX は ECS タスクロールまたは EC2 インスタンスメタデータ経由で一時的な認証情報を取得し、有効期限が切れる前に更新します。
 
-## Record Client Lifecycle Events
+**Hash Key** と **Range Key** は出力属性を識別します。ここでは `device_id` と `timestamp` であり、SQL で両方を明示的に選択しています。テーブルキー名として `${clientid}` を入力しないでください。Message Template が空欄の場合、ルールの結果は 2 つのキーフィールドを含めて保存されます。同じパーティションキーとソートキーの組み合わせを再使用すると、同じ項目が対象になります。
 
-Create a separate table, such as `mqtt_client_events`, with the same key schema as `mqtt_msg`. Reuse the Connector in a separate Sink, set **Table** to the event table, and keep **Hash Key** as `device_id` and **Range Key** as `timestamp`. Leave **Message Template** empty. The rule selects the event attributes and both table keys.
+確認応答の範囲、リトライ、重複、バッファー、フォールバックの動作については[配信と障害処理](delivery.md)を参照してください。本番環境の設定はサンプルの成功だけで配信が保証されると判断せず、測定した要件に基づいて選択してください。
+
+<a id="record-client-lifecycle-events"></a>
+
+## クライアントのライフサイクルイベントを記録する
+
+`mqtt_msg` と同じキースキーマを持つ別のテーブル（例：`mqtt_client_events`）を作成します。別の Sink でコネクターを再利用し、**Table** をイベント用テーブルに設定します。**Hash Key** は `device_id`、**Range Key** は `timestamp` のままにします。**Message Template** は空欄のままにします。ルールはイベント属性と両方のテーブルキーを選択します。
 
 ```sql
 SELECT clientid AS device_id, timestamp, event
 FROM "$events/client/connected", "$events/client/disconnected"
 ```
 
-Connect and disconnect a test MQTT client. Query the event table by that client ID and check for `client.connected` and `client.disconnected` with their corresponding timestamps. If two events share both keys, they target the same item. For historical event-topic aliases, see the [event reference](rule-sql-events-and-fields.md#mqtt-events).
+テスト MQTT クライアントを接続し、切断します。そのクライアント ID でイベントテーブルをクエリし、`client.connected` と `client.disconnected` およびそれぞれのタイムスタンプを確認します。2 つのイベントで両方のキーが同じ場合、同じ項目が対象になります。旧形式のイベントトピックのエイリアスについては[イベントリファレンス](rule-sql-events-and-fields.md#mqtt-events)を参照してください。

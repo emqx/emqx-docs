@@ -14,7 +14,7 @@ EMQXは、片方向／双方向認証およびX.509証明書認証を含むSSL/T
 
 EMQXはMQTTクライアント接続に対してSSL/TLS暗号化をサポートしており、クライアントとブローカー間の安全で暗号化された通信を可能にします。TLSリスナーを設定することで、セキュリティ要件に応じて片方向認証（サーバー認証のみ）または双方向認証（mTLS）をサポートできます。
 
-本章の[Enable SSL/TLS Connections](./emqx-mqtt-tls.md)セクションでは、ダッシュボードおよび設定ファイルを用いたMQTTクライアント向けTLSリスナーの設定手順を段階的に解説しています。
+本章の[Enable SSL/TLS Connections](../../develop/tls/enable.md)セクションでは、ダッシュボードおよび設定ファイルを用いたMQTTクライアント向けTLSリスナーの設定手順を段階的に解説しています。
 
 ハイブリッドTLS 1.3鍵交換およびML-DSA証明書認証については、[Enable Post-Quantum Cryptography for MQTT](./post-quantum-cryptography.md)をご参照ください。
 
@@ -28,14 +28,14 @@ EMQXにおける証明書の概念とワークフローの全体像について�
 
 TLSセキュリティをさらに強化するため、EMQXは証明書検証および失効確認をサポートしています。
 
-- **CRLチェック**：証明書失効リストを用いて証明書が失効していないかを検証します。詳細は[CRL Check](./crl.md)を参照してください。
-- **OCSP Stapling**：オンライン証明書状態プロトコルを用いて証明書の失効状態を確認します。詳細は[OCSP Stapling](./ocsp.md)をご覧ください。
+- **CRLチェック**：証明書失効リストを用いて証明書が失効していないかを検証します。詳細は[CRL Check](../../develop/tls/crl.md)を参照してください。
+- **OCSP Stapling**：オンライン証明書状態プロトコルを用いて証明書の失効状態を確認します。詳細は[OCSP Stapling](../../develop/tls/ocsp.md)をご覧ください。
 
 これらの機能はTLSリスナー設定時に有効化でき、侵害された証明書の使用を防止します。
 
 ### クライアント側TLSの例
 
-[Client TLS](./mqtt-client-tls.md)セクションでは、SSL/TLSを用いてEMQXに安全に接続するためのMQTTクライアントコード例やサンプルプロジェクトを提供しています。クライアント証明書やTLSオプションの設定方法についても実践的なガイダンスがあります。
+[Client TLS](../../develop/tls/client-examples.md)セクションでは、SSL/TLSを用いてEMQXに安全に接続するためのMQTTクライアントコード例やサンプルプロジェクトを提供しています。クライアント証明書やTLSオプションの設定方法についても実践的なガイダンスがあります。
 
 <a id="tls-for-external-resource-access"></a>
 
@@ -97,7 +97,7 @@ authentication {
 
 `verify`を`verify_peer`に設定し`cacertfile`を省略した場合、EMQXは`node.trusted_certs`で選択されたCAバンドルを使用します。外部サーバーがデフォルトバンドルに含まれないプライベートCAを使用する場合は、`cacertfile`を設定してください。
 
-マネージド証明書はリスナーと同様の証明書管理モデルに従い、設定ファイル内で外部リソース向けにも参照可能です。設定オプションの詳細は[Enable SSL/TLS with One-Way Authentication](./emqx-mqtt-tls.md#enable-via-configuration-file)をご覧ください。
+マネージド証明書はリスナーと同様の証明書管理モデルに従い、設定ファイル内で外部リソース向けにも参照可能です。設定オプションの詳細は[Enable SSL/TLS with One-Way Authentication](../../develop/tls/enable.md#enable-server-authentication)をご覧ください。
 
 ## ノード間通信のためのTLS
 

@@ -1,20 +1,24 @@
 ---
-description: "Republish only JSON arrays that contain exactly two integers. This rule filters the action's input; it does not reject the original MQTT message. Use Schema Validation to reject an invalid publication before routing."
+description: "整数を2つだけ含むJSON配列を再パブリッシュします。このルールはアクションへの入力をフィルタリングしますが、元のMQTTメッセージは拒否しません。ルーティング前に無効なパブリッシュを拒否するには、スキーマ検証を使用します。"
 ---
 
-# Filter a Rule with JSON Schema
+# JSON Schema を使用してルールをフィルタリングする
 
-Republish only JSON arrays that contain exactly two integers. This rule filters the action's input; it does not reject the original MQTT message. Use [Schema Validation](schema-validation.md) to reject an invalid publication before routing.
+整数を2つだけ含むJSON配列を再パブリッシュします。このルールはアクションへの入力をフィルタリングしますが、元のMQTTメッセージは拒否しません。ルーティング前に無効なパブリッシュを拒否するには、[スキーマ検証](schema-validation.md) を使用してください。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-Use EMQX Enterprise 6.0.4 or later for this draft 2020-12 example, a Dashboard account that can manage schemas and rules, and [MQTTX CLI](https://mqttx.app/cli). Commands use a local test broker at `127.0.0.1:1883`; adapt the endpoint and security settings for your deployment.
+## 前提条件
+
+この draft 2020-12 の例では、EMQX Enterprise 6.0.4以降、スキーマとルールを管理できるダッシュボードアカウント、および [MQTTX CLI](https://mqttx.app/cli) を使用します。コマンドではローカルテストブローカーの `127.0.0.1:1883` を使用します。環境に合わせてエンドポイントとセキュリティ設定を変更してください。
 
 <a id="1-register-the-schema"></a>
 
-## Register the Schema
+<a id="register-the-schema"></a>
 
-Open **Smart Data Hub -> Schema Registry -> Internal -> Create**. Name the schema `json_array`, choose **JSON Schema**, and enter:
+## スキーマを登録する
+
+**Smart Data Hub -> Schema Registry -> Internal -> Create** を開きます。スキーマ名を `json_array` に設定し、**JSON Schema** を選択して、次の内容を入力します。
 
 ```json
 {
@@ -29,13 +33,15 @@ Open **Smart Data Hub -> Schema Registry -> Internal -> Create**. Name the schem
 }
 ```
 
-Click **Create**. `prefixItems` describes each array position; the local reference applies the same integer check to the second value. `minItems` and `maxItems` require exactly two values.
+**Create** をクリックします。`prefixItems` は配列内の各位置を記述します。ローカル参照により2番目の値にも同じ整数チェックが適用されます。`minItems` と `maxItems` は値がちょうど2つであることを要求します。
 
 <a id="2-attach-the-schema-check-to-a-rule"></a>
 
-## Attach the Schema Check to a Rule
+<a id="attach-the-schema-check-to-a-rule"></a>
 
-Open **Integration -> Rules -> Create**. Name the rule `validate_json_array` and enter:
+## ルールにスキーマチェックを追加する
+
+**Integration -> Rules -> Create** を開きます。ルール名を `validate_json_array` に設定し、次の内容を入力します。
 
 ```sql
 SELECT *
@@ -43,51 +49,59 @@ FROM "t/json"
 WHERE schema_check('json_array', payload)
 ```
 
-Add **Republish** with topic `validated/json`, payload `${payload}`, QoS `0`, retain `false`, and Direct Dispatch enabled. Save the rule. A `false` schema-check result prevents the action from running for that input.
+**Republish** を追加し、トピックを `validated/json`、ペイロードを `${payload}`、QoS を `0`、Retain を `false` に設定し、Direct Dispatch を有効にします。ルールを保存します。スキーマチェックの結果が `false` の場合、その入力に対するアクションは実行されません。
 
-## Verify Matching and Nonmatching Payloads
+<a id="verify-matching-and-nonmatching-payloads"></a>
 
-First, verify the SQL in Dashboard:
+## 一致するペイロードと一致しないペイロードを検証する
 
-1. Open `validate_json_array`, enable **Try It Out**, and choose **SQL** as the test target.
-2. Select **Message Publish** as the data source. Set **Topic** to `t/json` and **Payload** to `[1, 2]`, then click **Run Test**. The **Output Result** should contain the input payload.
-3. Repeat with `[1, "two"]`. The SQL test should report `SQL Not Match`.
+まず、ダッシュボードで SQL を検証します。
 
-Next, verify delivery with MQTT clients. In terminal A, subscribe and wait for confirmation:
+1. `validate_json_array` を開き、**Try It Out** を有効にし、テスト対象として **SQL** を選択します。
+2. データソースとして **Message Publish** を選択します。**Topic** を `t/json`、**Payload** を `[1, 2]` に設定し、**Run Test** をクリックします。**Output Result** に入力ペイロードが含まれることを確認します。
+3. `[1, "two"]` で同じ操作を繰り返します。SQL テストでは `SQL Not Match` が表示されます。
+
+次に、MQTT クライアントを使用して配信を検証します。ターミナル A でサブスクライブし、確認を待ちます。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -i json-schema-sub -t validated/json
 ```
 
-In terminal B, publish valid data:
+ターミナル B で有効なデータをパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -i json-schema-pub -t t/json -m '[1, 2]'
 ```
 
-Terminal A should receive `[1, 2]` on `validated/json`. Next, publish a value that fails the second integer check:
+ターミナル A では `validated/json` で `[1, 2]` を受信します。次に、2番目の整数チェックに失敗する値をパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -i json-schema-pub -t t/json -m '[1, "two"]'
 ```
 
-The rule skips **Republish** for this input, so the subscriber on `validated/json` should receive no message. Normal MQTT delivery to subscribers on `t/json` can still occur. Publish `[3, 4]` to `t/json` and confirm receipt on `validated/json` to show the subscriber is still working.
+ルールはこの入力に対して **Republish** をスキップするため、`validated/json` のサブスクライバーはメッセージを受信しません。`t/json` のサブスクライバーへの通常の MQTT 配信は引き続き行われる可能性があります。`t/json` に `[3, 4]` をパブリッシュし、`validated/json` で受信できることを確認して、サブスクライバーが引き続き動作していることを検証します。
 
-## Supported JSON Schema Drafts
+<a id="supported-json-schema-drafts"></a>
 
-From EMQX 6.0.4, Schema Registry supports draft-03, draft-04, draft-06, draft 2019-09, and draft 2020-12. `$schema` selects the draft. When omitted, the default is draft-06.
+## サポートされる JSON Schema のドラフト
 
-| Draft | Limitations |
+EMQX 6.0.4以降、スキーマレジストリは draft-03、draft-04、draft-06、draft 2019-09、および draft 2020-12 をサポートします。`$schema` でドラフトを選択します。省略した場合のデフォルトは draft-06 です。
+
+| ドラフト | 制限事項 |
 | --- | --- |
-| 2019-09 | `$recursiveRef` and remote schema references are unsupported. |
-| 2020-12 | `$dynamicRef` and remote schema references are unsupported. |
+| 2019-09 | `$recursiveRef` とリモートスキーマ参照はサポートされていません。 |
+| 2020-12 | `$dynamicRef` とリモートスキーマ参照はサポートされていません。 |
 
-Unsupported keywords produce validation errors rather than being silently ignored. Use the supported subset for the chosen draft.
+サポートされていないキーワードは、無視されるのではなく検証エラーになります。選択したドラフトでサポートされているサブセットを使用してください。
 
-## If a Valid Payload Is Filtered
+<a id="if-a-valid-payload-is-filtered"></a>
 
-Confirm that the first argument to `schema_check()` matches the registered schema name, the rule's input is `t/json`, and the payload is a JSON array of exactly two integers. A string containing an array, or an array of three values, is a different input. Inspect **Try It Out** for parsing or unsupported-keyword errors.
+## 有効なペイロードが除外される場合
 
-## Clean Up
+`schema_check()` の最初の引数が登録済みのスキーマ名と一致すること、ルールの入力が `t/json` であること、ペイロードが整数を2つだけ含む JSON 配列であることを確認してください。配列を含む文字列や値が3つある配列は異なる入力です。**Try It Out** でパースエラーやサポートされていないキーワードのエラーを確認してください。
 
-Stop the subscriber. In **Integration → Rules**, disable `validate_json_array` to keep its configuration, or delete it when you are done with the example. Before deleting `json_array`, confirm that no rules or validators still reference it, including any sample rule you kept.
+<a id="clean-up"></a>
+
+## クリーンアップ
+
+サブスクライバーを停止します。**Integration → Rules** で `validate_json_array` を無効化して設定を保持するか、例の使用が終了した場合は削除します。`json_array` を削除する前に、保持したサンプルルールを含め、ルールやバリデーターから参照されていないことを確認してください。

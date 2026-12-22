@@ -175,6 +175,8 @@ JSONリクエストボディの `Action` フィールドで操作を選択しま
 
 `MessageContent` と `MessageId` は相互排他的です。
 
+<a id="delivery-semantics"></a>
+
 ## 配信セマンティクス
 
 `BatchPub` の `Qos` フィールドは `0` または `1` を受け付け、デフォルトは `0` です。
@@ -326,6 +328,8 @@ POST /api/v5/plugin_api/emqx_bcast/metrics/reset
 - ローリングアップグレード中、プラグインが稼働していないノードに接続しているクライアントは保留中のBcast配信を受信できません。プラグインを起動し、`GET /api/v5/plugin_api/emqx_bcast/metrics` が `200` を返すことを確認してから、そのノードにMQTTまたはBcast APIトラフィックを送ってください。
 
 <!-- PLUGIN-DOWNLOADS:BEGIN (auto-generated, do not edit) -->
+
+<a id="download"></a>
 
 ## ダウンロード
 

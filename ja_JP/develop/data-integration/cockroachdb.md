@@ -1,27 +1,31 @@
 ---
-description: "Write each MQTT message to emqx_data.t_mqtt_msg and verify the stored payload."
+description: "各 MQTT メッセージを emqx_data.t_mqtt_msg に書き込み、保存されたペイロードを確認します。"
 ---
 
-# Send MQTT Data to CockroachDB
+# MQTT データを CockroachDB に送信する
 
-Write each MQTT message to `emqx_data.t_mqtt_msg` and verify the stored payload.
+各 MQTT メッセージを `emqx_data.t_mqtt_msg` に書き込み、保存されたペイロードを確認します。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+## 前提条件
+
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+<a id="prepare-the-destination"></a>
 
-If you do not already have a cluster, follow the [CockroachDB Cloud documentation](https://www.cockroachlabs.com/docs/cockroachcloud) to provision one or the [installation guide](https://www.cockroachlabs.com/docs/stable/install-cockroachdb-linux.html) to run your own. For a Cloud cluster, use the SQL host and port in its connection string. For a self-hosted cluster, use the SQL listener address reachable from the EMQX nodes.
+## 送信先の準備
 
-Use a running CockroachDB deployment. Create the database `emqx_data` and a SQL user `emqx_user` with access to it. Use a database administrator to create the table below; the connector account needs permission to write the table. Connect a PostgreSQL-compatible SQL client to `emqx_data`.
+クラスターがまだない場合は、[CockroachDB Cloud ドキュメント](https://www.cockroachlabs.com/docs/cockroachcloud)に従って作成するか、[インストールガイド](https://www.cockroachlabs.com/docs/stable/install-cockroachdb-linux.html)に従って自分で実行してください。Cloud クラスターの場合は接続文字列の SQL ホストとポートを使用します。セルフホスト型クラスターの場合は EMQX ノードからアクセス可能な SQL リスナーのアドレスを使用します。
+
+稼働中の CockroachDB デプロイメントを使用します。データベース `emqx_data` と、そのデータベースへのアクセス権を持つ SQL ユーザー `emqx_user` を作成します。データベース管理者として以下のテーブルを作成します。コネクターのアカウントにはテーブルへの書き込み権限が必要です。PostgreSQL 互換の SQL クライアントを `emqx_data` に接続します。
 
 ```sql
 CREATE TABLE t_mqtt_msg (
@@ -38,30 +42,34 @@ CREATE TABLE t_mqtt_msg (
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+<a id="create-the-connector"></a>
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **CockroachDB** and name the Connector `docs_cockroachdb`.
-3. Configure the connection settings.
+## コネクターの作成
 
-   | Field | Value for this task |
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **CockroachDB** を選択し、コネクター名を `docs_cockroachdb` に設定します。
+3. 接続設定を入力します。
+
+   | フィールド | この手順での値 |
    | --- | --- |
-   | Server Host | SQL host and port from your CockroachDB connection string |
+   | Server Host | CockroachDB の接続文字列に含まれる SQL ホストとポート |
    | Database Name | `emqx_data` |
-   | Username / Password | `emqx_user` and its password |
-   | TLS | Match your cluster connection settings |
+   | Username / Password | `emqx_user` とそのパスワード |
+   | TLS | クラスターの接続設定に合わせます |
 
-   Start the connector name with a letter or number. It can contain letters, numbers, hyphens, and underscores. If you enable TLS, see [Configure Outbound TLS](connector.md#configure-outbound-tls). Use advanced settings to adjust connection pool size, idle timeout, and request timeout as needed.
+   コネクター名は英数字で始まり、英数字、ハイフン、アンダースコアを使用できます。TLS を有効にする場合は、[アウトバウンド TLS の設定](connector.md#configure-outbound-tls)を参照してください。必要に応じて詳細設定で接続プールのサイズ、アイドルタイムアウト、リクエストタイムアウトを調整します。
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストに成功したら **Create** をクリックします。ここでは接続を確認し、書き込みは後で送信先をクエリして確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+<a id="create-the-rule-and-sink"></a>
 
-1. Go to **Integration -> Rules -> Create** and use `docs_cockroachdb_send` as the rule ID.
-2. Enter this rule SQL:
+## ルールとSinkの作成
+
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_cockroachdb_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -70,8 +78,8 @@ CREATE TABLE t_mqtt_msg (
    "t/#"
    ```
 
-3. Click **Add Action**, choose **CockroachDB**, and create a new Action (Sink). Name it `docs_cockroachdb_sink` and select the Connector created above.
-4. Set **SQL Template** to the INSERT below. Leave prepared-statement placeholders unquoted and omit a trailing semicolon.
+3. **Add Action** をクリックして **CockroachDB** を選択し、新しいアクション (Sink) を作成します。名前を `docs_cockroachdb_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **SQL Template** に以下の INSERT 文を設定します。プリペアドステートメントのプレースホルダーは引用符で囲まず、末尾のセミコロンは省略してください。
 
    ```sql
    INSERT INTO t_mqtt_msg(msgid, sender, topic, qos, payload, arrived) VALUES(
@@ -84,49 +92,59 @@ CREATE TABLE t_mqtt_msg (
    )
    ```
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+<a id="publish-and-verify"></a>
 
-Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+## パブリッシュと検証
+
+MQTTクライアントが稼働するマシンから次のコマンドを実行します。`MQTT_HOST` にアクセス可能なブローカーアドレスを設定し、必要に応じてリスナーの認証やTLSオプションを追加してください。
 
 ```bash
 MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-cockroachdb-001 -t t/1 -m '{"sample_id":"docs-cockroachdb-001","msg":"hello CockroachDB"}'
 ```
 
-In the database client, run:
+データベースクライアントで次を実行します。
 
 ```sql
 SELECT topic, payload, arrived FROM t_mqtt_msg WHERE topic = 't/1' ORDER BY arrived DESC;
 ```
 
-Find the row whose payload contains `docs-cockroachdb-001`. Compare the payload, not the generated message ID or timestamp.
+ペイロードに `docs-cockroachdb-001` が含まれる行を探します。ペイロードを比較し、自動生成されたメッセージ ID やタイムスタンプは比較対象にしません。
 
-Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
 
-## If the Data Is Missing
+<a id="if-the-data-is-missing"></a>
 
-| Symptom | What to check |
+## データが見つからない場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
-| Write succeeds but query is empty | Confirm the database/table/bucket/index, query time range, read permissions, and sample marker. For indexed systems, allow the relevant index/refresh to catch up. |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラーを確認し、SQLで選択したフィールドをテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限と照合します。 |
+| 書き込みに成功したがクエリ結果が空である | データベース、テーブル、バケット、インデックス、クエリの時間範囲、読み取り権限、サンプルの識別子を確認します。インデックスを使用するシステムでは、該当するインデックスの更新を待ちます。 |
 
-## Clean Up
+<a id="clean-up"></a>
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+## クリーンアップ
 
-## Options and Behavior
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+<a id="options-and-behavior"></a>
 
-### Record Client Events
+## オプションと動作
 
-This optional variant uses a separate rule and Sink. Create its event table in the same database, then reuse the Connector:
+アックの境界、再試行、重複、バッファー、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。サンプル手順が成功したからといって配信が保証されるわけではありません。本番環境の設定は測定した要件に基づいて選択してください。
+
+<a id="record-client-events"></a>
+
+### クライアントイベントの記録
+
+このオプションでは、別のルールと Sink を使用します。同じデータベースにイベント用テーブルを作成し、コネクターを再利用します。
 
 ```sql
 CREATE TABLE emqx_client_events (
@@ -137,7 +155,7 @@ CREATE TABLE emqx_client_events (
 );
 ```
 
-Use this rule SQL:
+次のルール SQL を使用します。
 
 ```sql
 SELECT
@@ -146,7 +164,7 @@ FROM
   "$events/client/connected", "$events/client/disconnected"
 ```
 
-Use this Sink SQL template:
+次の Sink SQL テンプレートを使用します。
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
@@ -156,10 +174,10 @@ INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
 )
 ```
 
-Connect and disconnect a test MQTT client after saving the event rule. Query the event table and match that client ID and the new event timestamps:
+イベントルールを保存した後、テスト用 MQTT クライアントを接続して切断します。イベント用テーブルをクエリし、クライアント ID と新しいイベントのタイムスタンプを照合します。
 
 ```sql
 SELECT * FROM emqx_client_events WHERE clientid = 'docs-cockroachdb-001';
 ```
 
-You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; the older underscore aliases remain supported for compatibility.
+対応する `client.connected` イベントと `client.disconnected` イベントが確認できるはずです。以前のクライアント ID を再利用すると、過去のイベントも返されることがあります。現在のイベントトピック名にはスラッシュを使用します。互換性のため、従来のアンダースコアを使用した別名も引き続きサポートされています。

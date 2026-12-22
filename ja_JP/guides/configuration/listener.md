@@ -21,6 +21,8 @@ EMQXはカスタマイズニーズに応じたより多くの設定項目を提�
 
 :::
 
+<a id="listener-name-requirements"></a>
+
 ## リスナー名の要件
 
 EMQX 6.3.1以降、新規作成されるMQTTリスナーの名前は以下の要件を満たす必要があります。
@@ -30,6 +32,8 @@ EMQX 6.3.1以降、新規作成されるMQTTリスナーの名前は以下の要
 - 名前はASCIIの英字、数字、ハイフン（`-`）、アンダースコア（`_`）のみを含むこと
 
 これらの要件を満たさない場合、EMQXはリスナー作成要求を拒否します。アップグレード前に存在していた64バイトを超える名前のMQTTリスナーは、設定の更新や削除は可能ですが、名前の変更はできません。
+
+<a id="how-emqx-determines-the-listener-address"></a>
 
 ## EMQXがリスナーアドレスを決定する方法
 
@@ -135,6 +139,8 @@ EMQXはTCP接続を読み取りやMQTTの`CONNACK`送信を行わずに保持し
 
 制限に達しているソースIPアドレスを特定するには、[`emqx ctl listeners monitor`](../cli.md#listeners-monitor)を使用してください。
 
+<a id="configure-websocket-listener"></a>
+
 ## WebSocketリスナーの設定
 
 WebSocketリスナーはWebSocket経由でメッセージを受信・処理するネットワークサービスです。EMQXのWebSocketサポートにより、クライアントはWebSocketプロトコルを使ってEMQXに接続し、リアルタイムでデータを交換できます。
@@ -159,6 +165,8 @@ listeners.ws.default {
 - `bind`はリスナーのIPアドレスとポートで、任意のIPアドレスからのポート`8083`へのすべての着信トラフィックを待ち受けます。
 - `max_connections`はリスナーが許可する最大同時接続数で、デフォルトは`infinity`です。
 - `websocket.mqtt_path`はWebSocketのMQTTプロトコルパスを設定し、デフォルトは`/mqtt`です。
+
+<a id="configure-secure-websocket-listener"></a>
 
 ## セキュアWebSocketリスナーの設定
 
@@ -243,6 +251,8 @@ REST APIでリスナーを確認するには、`GET /api/v5/listeners/:id`を使
 `bind`フィールドは設定値（ポート含む）を保持し、`resolved_address`と`resolved_address_from`は読み取り専用情報です。アドレスを変更するには`bind`や`node.default_listener_address`を変更し、これらのレスポンスフィールドを編集しないでください。
 
 これらのクエリはMQTTリスナーに対応します。ゲートウェイリスナーは[ゲートウェイリスナーのクエリ](../../develop/gateway/gateway.md#gateway-listeners)を参照してください。
+
+<a id="forwarded-client-address-websocket-listeners"></a>
 
 ## 転送元クライアントアドレス（WebSocketリスナー）
 

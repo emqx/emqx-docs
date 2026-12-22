@@ -4,7 +4,7 @@
 
 ## 前提条件
 
-統合を開始する前に、必要なVolcano Engineサービスを有効化し、認証情報を設定してください。詳細な手順は[クイックスタート – Volcano Engine認証情報](./quick-start.md#4-volcano-engine-credentials)を参照してください。
+統合を開始する前に、必要なVolcano Engineサービスを有効化し、認証情報を設定してください。詳細な手順は[クイックスタート – Volcano Engine認証情報](./quick-start.md#_4-volcano-engine認証情報)を参照してください。
 
 必要な認証情報：
 
@@ -15,6 +15,8 @@
 | `ASR AppId`                                  | 音声認識サービス                          |
 | `TTS AppId` / `TTS Token` / `TTS ResourceId` | 音声合成サービス                          |
 
+<a id="authentication-proxy-service"></a>
+
 ## 認証プロキシサービス
 
 クライアントはRTCルームに参加するためにトークンが必要であり、そのトークンは`AppKey`を用いて生成されます。音声セッションの開始には`StartVoiceChat` APIの呼び出しが必要で、こちらは`AccessKey`で署名しなければなりません。これらの認証情報はクライアントに公開してはならないため、認証プロキシサービスが必要です。
@@ -24,6 +26,8 @@
 - `AppKey`を用いたRTCトークンの生成
 - `AccessKey`を用いたVolcano Engine OpenAPIの呼び出し
 - クライアントへの`Token`およびルーム情報の返却
+
+<a id="generating-an-rtc-token"></a>
 
 ### RTCトークンの生成
 

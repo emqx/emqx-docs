@@ -1,43 +1,49 @@
 ---
-description: "Connect MQTTX CLI through a prepared TLS listener, validate the server certificate, and verify MQTT message delivery."
+description: "準備済みの TLS リスナー経由で MQTTX CLI を接続し、サーバー証明書を検証して MQTT メッセージの配信を確認します。"
 next: false
 ---
 
-# Connect over TLS
+# TLS で接続する
 
-Connect through a prepared MQTT TLS listener, validate its certificate, and exchange a message. TLS protects the transport; keep the MQTT credentials and topic permissions required by that listener.
+準備済みの MQTT TLS リスナーを経由して接続し、証明書を検証してメッセージを送受信します。TLS は通信経路を保護します。そのリスナーに必要な MQTT 認証情報とトピックへのアクセス権限は引き続き使用してください。
 
-This is an optional exercise. Complete this lesson when you have a TLS endpoint ready. Otherwise, continue to [MQTT Basics](../develop/mqtt/basics.md); you have already completed the basic connection, messaging, and access-control exercises.
+この練習は任意です。TLS エンドポイントの準備ができている場合にこの手順を実施してください。準備ができていない場合は [MQTT の基礎](../develop/mqtt/basics.md)に進んでください。接続、メッセージ送受信、アクセス制御の基本的な練習はすでに完了しています。
 
-## Prepare the TLS Endpoint
+<a id="prepare-the-tls-endpoint"></a>
 
-The Quick Start Docker command maps only ports `1883` and `18083`. It does **not** map port `8883` or prepare the certificate files used below. Changing the MQTTX port alone is not enough.
+## TLS エンドポイントを準備する
 
-Docker port mappings are set when a container is created. Adding `8883` therefore requires a replacement container; restarting the current one does not add the port. A fresh container does not inherit your MQTT accounts or authorization rules. Keep your existing learning broker until you have planned its data mounts and configuration, or use a separate TLS test deployment with its own credentials. Follow the [Docker deployment guide](deploy/install-docker.md) for persistent data and port mappings.
+クイックスタートの Docker コマンドでマッピングされるのはポート `1883` と `18083` のみです。ポート `8883` はマッピングされず、以下で使用する証明書ファイルも用意されません。MQTTX のポートを変更するだけでは不十分です。
 
-Before running the client commands, you need:
+Docker のポートマッピングはコンテナの作成時に設定されます。そのため、`8883` を追加するにはコンテナを作り直す必要があります。現在のコンテナを再起動してもポートは追加されません。新規コンテナに MQTT アカウントや認可ルールは引き継がれません。データのマウントと設定を計画するまで既存の学習用ブローカーを保持するか、独自の認証情報を備えた別の TLS テスト環境を使用します。データの永続化とポートマッピングについては [Docker デプロイメントガイド](deploy/install-docker.md)に従ってください。
 
-- A reachable TLS listener with a server certificate and its private key configured.
-- The CA trust bundle for that certificate, available on your computer.
-- A hostname or IP address covered by the certificate's Subject Alternative Name (SAN).
-- MQTT credentials accepted by that broker and permission to publish and subscribe on `docs/tls`.
+クライアントのコマンドを実行する前に、以下を用意する必要があります。
 
-For the exact local example below, the listener must be reachable at `127.0.0.1:8883`, the server certificate must cover IP address `127.0.0.1`, and the trust bundle must be named `rootCA.crt` in your current terminal directory. Using the explicit IPv4 address matches the loopback Docker mapping; `localhost` can resolve to IPv6 `::1` instead. On another deployment, replace the host, port, and CA path with those supplied by your operator.
+- サーバー証明書とその秘密鍵が設定された、アクセス可能な TLS リスナー。
+- 手元のコンピューターで使用可能な、その証明書の CA 信頼バンドル。
+- 証明書の Subject Alternative Name（SAN）に含まれるホスト名または IP アドレス。
+- 対象のブローカーで受け入れられる MQTT 認証情報と、`docs/tls` に対するパブリッシュおよびサブスクライブの権限。
 
-If you need to prepare your own endpoint, continue in Develop to [create test certificates](../develop/tls/certificates.md#create-a-private-test-ca) and [configure the TLS listener](../develop/tls/enable.md#enable-server-authentication). For Docker, also meet the [container networking and certificate-file prerequisites](../develop/tls/enable.md#before-you-begin). Return here once the listener and trust bundle are ready. You can continue with [MQTT Basics](../develop/mqtt/basics.md) without completing TLS setup.
+以下のローカル例をそのまま使用するには、リスナーが `127.0.0.1:8883` でアクセスでき、サーバー証明書が IP アドレス `127.0.0.1` を対象とし、現在のターミナルのディレクトリに `rootCA.crt` という名前で信頼バンドルが存在する必要があります。明示的に IPv4 アドレスを使用することで Docker のループバックポートマッピングと一致します。`localhost` は IPv6 の `::1` に解決される場合があります。別の環境では、ホスト、ポート、CA ファイルパスを運用担当者から提供されたものに置き換えてください。
 
-## Keep Authentication and Permissions in Place
+独自のエンドポイントを準備するには、開発者ガイドの[テスト証明書を作成する](../develop/tls/certificates.md#create-a-private-test-ca)と [TLS リスナーを設定する](../develop/tls/enable.md#enable-server-authentication)に進んでください。Docker を使用する場合は、[コンテナのネットワークと証明書ファイルの前提条件](../develop/tls/enable.md#before-you-begin)も満たす必要があります。リスナーと信頼バンドルの準備ができたらここに戻ってください。TLS を設定せずに [MQTT の基礎](../develop/mqtt/basics.md)へ進むこともできます。
 
-If this is the broker used in the previous exercises, keep the `mqtt-user` account. Complete the [authorization exercise's cleanup](topic-permissions.md#restore-the-local-learning-policy) before this test so that `docs/tls` is permitted under the restored local policy.
+<a id="keep-authentication-and-permissions-in-place"></a>
 
-For that authenticated local broker, add `-u mqtt-user -P 'Example-only-password!'` to **both** client commands below. These are the disposable credentials from the earlier lesson. If you use a different broker, use its configured credentials and topic policy instead; the account on your Quick Start instance does not exist there automatically.
+## 認証とアクセス権限を維持する
+
+以前の練習で使用したブローカーの場合は、`mqtt-user` アカウントを保持します。このテストを始める前に[認可の練習のクリーンアップ](topic-permissions.md#restore-the-local-learning-policy)を完了し、復元されたローカルのポリシーで `docs/tls` が許可されるようにしてください。
+
+その認証済みのローカルブローカーでは、以下の**両方の**クライアントコマンドに `-u mqtt-user -P 'Example-only-password!'` を追加します。これらは以前の練習で使用した一時的な認証情報です。別のブローカーを使用する場合は、そのブローカーで設定された認証情報とトピックポリシーを使用してください。クイックスタートインスタンスのアカウントは別のブローカーには自動的に作成されません。
 
 <!-- include: ../develop/tls/enable.md#verify-a-message-exchange -->
 
 <!-- include: ../develop/tls/enable.md#troubleshoot-and-clean-up -->
 
-## Continue Learning
+<a id="continue-learning"></a>
 
-Next, review [MQTT Basics](../develop/mqtt/basics.md), followed by [connections and sessions](messaging/mqtt-concepts.md).
+## 学習を続ける
 
-For client certificates and mutual TLS, [continue in Develop](../develop/tls/enable.md#require-mutual-tls). When you finish the learning path, remove the disposable broker with [Quick Start cleanup](quick-start.md#clean-up).
+次に [MQTT の基礎](../develop/mqtt/basics.md)を確認し、[接続とセッション](messaging/mqtt-concepts.md)に進みます。
+
+クライアント証明書と相互 TLS については[開発者ガイド](../develop/tls/enable.md#require-mutual-tls)に進んでください。学習を終えたら[クイックスタートのクリーンアップ](quick-start.md#clean-up)で一時的なブローカーを削除します。

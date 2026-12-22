@@ -1,48 +1,52 @@
 ---
-description: "Create a rule that writes MQTT messages to a MongoDB collection. Publish two messages, then query their event IDs to confirm both arrived with the expected field types."
+description: "MQTT メッセージを MongoDB コレクションに書き込むルールを作成します。2 件のメッセージをパブリッシュしてイベント ID をクエリし、想定したフィールド型で両方が到達したことを確認します。"
 ---
 
-# Send MQTT Data to MongoDB
+# MQTT データを MongoDB に送信する
 
-Create a rule that writes MQTT messages to a MongoDB collection. Publish two messages, then query their event IDs to confirm both arrived with the expected field types.
+MQTT メッセージを MongoDB コレクションに書き込むルールを作成します。2 件のメッセージをパブリッシュしてイベント ID をクエリし、想定したフィールド型で両方が到達したことを確認します。
 
-**Tested environment:** EMQX Enterprise 6.3.1 and MongoDB 7.0.17 on a macOS ARM64 Docker host. The Connector, Sink, and rule were created in Dashboard with Write Mode `safe`. Both messages were queried using the application account, with the expected nested payloads, client ID, topic, numeric QoS, and BSON 64-bit integer timestamps.
+**テスト環境:** macOS ARM64 の Docker ホスト上の EMQX Enterprise 6.3.1 と MongoDB 7.0.17。コネクター、Sink、ルールはダッシュボードで Write Mode を `safe` に設定して作成しました。アプリケーションアカウントで両方のメッセージをクエリし、想定したネストされたペイロード、クライアント ID、トピック、数値の QoS、および BSON の 64 ビット整数タイムスタンプを確認しました。
 
-## Before You Begin
+<a id="before-you-begin"></a>
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and MongoDB 7.0.17 in a disposable local lab with public sample credentials. For an existing deployment, use an address reachable **from every EMQX node**, an account with the required collection privileges, and TLS as appropriate.
+## 前提条件
 
-If `docs-di-lab` and `docs-di-emqx` are already running from another integration tutorial, reuse them and continue to **Prepare the destination** below.
+Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセスが必要です。このチュートリアルでは、公開サンプルの認証情報を用いて一時的なローカルテスト環境で EMQX Enterprise 6.3.1 と MongoDB 7.0.17 を使用します。既存の環境では、**すべての EMQX ノードから**アクセス可能なアドレスと必要なコレクション権限を持つアカウントを使用し、必要に応じて TLS を設定してください。
 
-For a new lab, complete only [Before you begin in the HTTP tutorial](data-bridge-webhook.md#before-you-begin), then return here. That section starts the shared EMQX broker and handles an existing Quick Start container without removing its data. You do not need to start the HTTP receiver or create an HTTP integration.
+別の統合チュートリアルで `docs-di-lab` と `docs-di-emqx` がすでに起動している場合は、それらを再利用し、以下の **対象システムを準備する** に進んでください。
 
-Use [Dashboard](http://127.0.0.1:18083) for this lab. The separate EMQX node accepts MQTT clients without credentials and does not inherit authentication or authorization settings from Quick Start. Keep it local; use the [security checklist](../../guides/security-guide.md) before exposing a deployment to other computers.
+新しいテスト環境では、[HTTP チュートリアルの前提条件](data-bridge-webhook.md#before-you-begin)のみを完了して、このページに戻ります。そのセクションでは共有 EMQX ブローカーを起動し、既存のクイックスタートコンテナをデータを削除せずに処理します。HTTP レシーバーの起動や HTTP 統合の作成は不要です。
+
+このテスト環境では[ダッシュボード](http://127.0.0.1:18083)を使用します。独立した EMQX ノードは認証情報なしの MQTT クライアントを受け入れ、クイックスタートの認証・認可設定を継承しません。ローカルでのみ使用し、別のマシンからアクセス可能にする前に[セキュリティチェックリスト](../../guides/security-guide.md)を確認してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+<a id="prepare-the-destination"></a>
 
-Run on your computer. MongoDB is reachable inside `docs-di-lab`; its port is not published to your host. These environment variables create a bootstrap administrator and enable authentication on the first startup of a fresh container:
+## 対象システムを準備する
+
+コンピューターで次を実行します。MongoDB は `docs-di-lab` 内からアクセス可能で、ホストへのポート公開は行いません。これらの環境変数により、新しいコンテナの初回起動時に初期設定用の管理者が作成され、認証が有効になります。
 
 ```bash
 docker run -d --name docs-di-mongodb --network docs-di-lab --network-alias mongodb -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=emqx-root-local-demo mongo:7.0.17
 ```
 
-Check readiness:
+起動状態を確認します。
 
 ```bash
 docker exec docs-di-mongodb mongosh --quiet -u root -p emqx-root-local-demo --authenticationDatabase admin --eval 'db.adminCommand({ping: 1})'
 ```
 
-Initialization can take a minute. If the connection fails, wait and repeat the check. Continue when it returns `ok: 1`.
+初期化には 1 分ほどかかる場合があります。接続に失敗する場合は、待ってから確認を繰り返してください。`ok: 1` が返されたら続行します。
 
-Open the shell as the bootstrap administrator:
+初期設定用の管理者としてシェルを開きます。
 
 ```bash
 docker exec -it docs-di-mongodb mongosh -u root -p emqx-root-local-demo --authenticationDatabase admin emqx_data
 ```
 
-Create the collection and an application account that can only insert and read documents in this collection:
+コレクションと、そのコレクション内のドキュメントの挿入と読み取りのみが許可されたアプリケーションアカウントを作成します。
 
 ```javascript
 db.createCollection('emqx_messages')
@@ -61,21 +65,23 @@ db.createUser({
 })
 ```
 
-Enter `exit` to leave the shell. Confirm the application account can query the empty collection:
+`exit` を入力してシェルを終了します。アプリケーションアカウントで空のコレクションをクエリできることを確認します。
 
 ```bash
 docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authenticationDatabase emqx_data emqx_data --eval 'db.emqx_messages.countDocuments({})'
 ```
 
-Expect `0` before publishing any messages. This account is created in `emqx_data`, so its **Auth Source** is `emqx_data`. The bootstrap administrator uses `admin` as its authentication database and is not used by the Connector. The passwords shown here are public local-demo values; use your normal secret-handling method for a real deployment.
+メッセージをパブリッシュする前の結果は `0` です。このアカウントは `emqx_data` で作成されるため、その **Auth Source** は `emqx_data` です。初期設定用の管理者は認証データベースに `admin` を使用し、コネクターでは使用しません。ここに示すパスワードはローカルデモ用の公開値です。実際の環境では通常の機密情報管理の方法を使用してください。
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+<a id="create-the-connector"></a>
 
-1. In Dashboard, open **Integration -> Connectors**. On an empty list, select the **MongoDB** card. If Connectors already exist, select **Create -> MongoDB -> Next**. Enter:
+## コネクターを作成する
 
-   | Setting | Value |
+1. ダッシュボードで **Integration -> Connectors** を開きます。一覧が空の場合は **MongoDB** カードを選択します。既存のコネクターがある場合は **Create -> MongoDB -> Next** を選択します。次の値を入力します。
+
+   | 設定 | 値 |
    | --- | --- |
    | Connector Name | `docs_mongodb` |
    | MongoDB Mode | **Single** |
@@ -86,25 +92,27 @@ Expect `0` before publishing any messages. This account is created in `emqx_data
    | Password | `emqx-local-demo` |
    | Auth Source | `emqx_data` |
    | Use Legacy Protocol | **Auto** |
-   | Srv Record | Off |
-   | Enable TLS | Off for this isolated local lab |
+   | Srv Record | 無効 |
+   | Enable TLS | この隔離されたローカルテスト環境では無効 |
 
-2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_mongodb` is connected before continuing.
+2. **Test Connectivity** を選択して成功を確認し、**Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択します。続行する前に `docs_mongodb` が接続されていることを確認してください。
 
-`127.0.0.1` inside the EMQX container refers to that container, not MongoDB. Use the network alias `mongodb` in this lab. This tutorial explicitly selects acknowledged writes with `safe`; it does not use the default `unsafe` write mode.
+EMQX コンテナ内の `127.0.0.1` はそのコンテナ自身を指します。このテスト環境ではネットワークエイリアス `mongodb` を使用してください。このチュートリアルでは、デフォルトの `unsafe` 書き込みモードではなく、確認応答を受け取る書き込みモード `safe` を明示的に選択します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+<a id="create-the-rule-and-sink"></a>
 
-1. Open **Integration -> Rules -> Create**. Set **ID** to `docs_mongodb_send` and replace the SQL with:
+## ルールと Sink を作成する
+
+1. **Integration -> Rules -> Create** を開きます。**ID** に `docs_mongodb_send` を設定し、SQL を以下に置き換えます。
 
    ```sql
    SELECT clientid, topic, qos, timestamp, payload
    FROM "docs/mongodb"
    ```
 
-2. Select **Add Action**. Set **Type of Action** to **MongoDB** and leave **Action** at **Create Action**. Set **Name** to `docs_mongodb_sink` and select `docs_mongodb` in **Connectors**. Set **Collection** to `emqx_messages` and replace **Payload template** with:
+2. **Add Action** を選択します。**Type of Action** に **MongoDB** を設定し、**Action** は **Create Action** のままにします。**Name** を `docs_mongodb_sink` に設定し、**Connectors** で `docs_mongodb` を選択します。**Collection** を `emqx_messages` に設定し、**Payload template** を以下に置き換えます。
 
    ```text
    {
@@ -116,79 +124,89 @@ Expect `0` before publishing any messages. This account is created in `emqx_data
    }
    ```
 
-   Keep the quotes exactly as shown: client ID and topic are strings, QoS and timestamp are numbers, and the JSON payload becomes a nested document. The template is rendered before JSON parsing; it is not standalone JSON. This example expects a JSON object payload.
+   引用符は例のとおりに維持してください。クライアント ID とトピックは文字列、QoS とタイムスタンプは数値、JSON ペイロードはネストされたドキュメントになります。テンプレートは JSON として解析される前に展開されるため、そのままでは独立した JSON ではありません。この例では JSON オブジェクトのペイロードを想定しています。
 
-3. Select **Create** in the Action form. Confirm `docs_mongodb_sink` appears in **Action Outputs**, then select **Save** on the main rule page. Creating the Sink alone does not save the rule. Keep other settings unchanged for the first test.
+3. アクションフォームで **Create** を選択します。**Action Outputs** に `docs_mongodb_sink` が表示されることを確認して、メインのルールページで **Save** を選択します。Sink の作成だけではルールは保存されません。最初のテストではその他の設定を変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+<a id="publish-and-verify"></a>
 
-Run on your computer:
+## パブリッシュして検証する
+
+コンピューターで次を実行します。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mongodb-pub -t docs/mongodb -m '{"event_id":"mongodb-001","temperature":21.5}'
 docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authenticationDatabase emqx_data emqx_data --eval 'db.emqx_messages.find({"payload.event_id": "mongodb-001"}, {_id: 0}).pretty()'
 ```
 
-The document must contain client ID `docs-mongodb-pub`, topic `docs/mongodb`, QoS `0`, a recent numeric timestamp in milliseconds, and this nested payload:
+ドキュメントにクライアント ID `docs-mongodb-pub`、トピック `docs/mongodb`、QoS `0`、最近のミリ秒単位の数値タイムスタンプ、および以下のネストされたペイロードが含まれることを確認します。
 
 ```json
 {"event_id":"mongodb-001","temperature":21.5}
 ```
 
-`mongosh` can display the timestamp as `Long('...')`. This denotes a BSON 64-bit integer, not a string or a BSON date.
+`mongosh` はタイムスタンプを `Long('...')` と表示する場合があります。これは BSON の 64 ビット整数を表し、文字列や BSON の日付ではありません。
 
-If the document is not visible immediately, wait a few seconds and repeat the query. Publish another event and query both IDs:
+ドキュメントがすぐに表示されない場合は、数秒待ってからクエリを繰り返します。別のイベントをパブリッシュして、両方の ID をクエリします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mongodb-pub -t docs/mongodb -m '{"event_id":"mongodb-002","temperature":22.5}'
 docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authenticationDatabase emqx_data emqx_data --eval 'db.emqx_messages.find({"payload.event_id": {$in: ["mongodb-001", "mongodb-002"]}}, {_id: 0}).sort({"payload.event_id": 1}).pretty()'
 ```
 
-Confirm both event IDs and their respective temperatures appear. The payload must be an object with numeric `temperature`, not a quoted JSON string. Use new event IDs when repeating the test so an earlier document cannot be mistaken for a new write. This example does not implement deduplication.
+両方のイベント ID とそれぞれの温度が表示されることを確認します。ペイロードは引用符で囲んだ JSON 文字列ではなく、数値型の `temperature` を持つオブジェクトである必要があります。テストを繰り返す場合は、新しいイベント ID を使用し、以前のドキュメントを新しい書き込みと誤認しないようにします。この例では重複排除を実装していません。
 
-In Dashboard, inspect `docs_mongodb_send` and its Sink statistics if a write fails. A connected Connector or an increased matched count is an intermediate check; the matching documents in MongoDB confirm the result.
+書き込みが失敗した場合は、ダッシュボードで `docs_mongodb_send` とその Sink の統計を確認します。コネクターの接続やマッチ件数の増加は中間段階の確認となり、MongoDB 内の一致するドキュメントによって結果を確認します。
 
-## If the Data Is Missing
+<a id="if-the-data-is-missing"></a>
 
-| Symptom | What to check |
+## データが見つからない場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector is disconnected | MongoDB readiness, `mongodb:27017`, shared Docker network, credentials, Auth Source `emqx_data`, and TLS settings. |
-| Rule does not match | Exact topic `docs/mongodb`, rule enabled state, and the EMQX instance receiving the publication. |
-| Rule matches but the write fails | Collection name, application account insert privilege, selected rule fields, and valid JSON after the payload template is rendered. |
-| Document query is empty | Query `emqx_data.emqx_messages` on the same MongoDB instance. Match the current event ID and allow for asynchronous delivery. |
-| Payload or field types differ | Check quotes in the template and any rule transformations. Use an unquoted `${payload}` for the JSON object in this example. |
-| Duplicate documents | Check retries and application retransmission. Use a stable business event ID and a deliberate uniqueness strategy when required. |
+| コネクターが切断されている | MongoDB の起動状態、`mongodb:27017`、共有 Docker ネットワーク、認証情報、Auth Source `emqx_data`、TLS 設定。 |
+| ルールがマッチしない | 正確なトピック `docs/mongodb`、ルールの有効状態、パブリッシュを受信する EMQX インスタンス。 |
+| ルールがマッチするが書き込みが失敗する | コレクション名、アプリケーションアカウントの挿入権限、ルールで選択したフィールド、およびペイロードテンプレート展開後の JSON の有効性。 |
+| ドキュメントのクエリ結果が空である | 同じ MongoDB インスタンスの `emqx_data.emqx_messages` をクエリします。現在のイベント ID と一致させ、非同期配信の遅延を考慮します。 |
+| ペイロードまたはフィールド型が異なる | テンプレートの引用符とルールでの変換を確認します。この例の JSON オブジェクトには、引用符なしの `${payload}` を使用します。 |
+| ドキュメントが重複する | 再試行とアプリケーションによる再送を確認します。必要に応じて固定のビジネスイベント ID と適切な一意性の方針を使用してください。 |
 
-## Clean Up
+<a id="clean-up"></a>
 
-Delete this tutorial's rule, then Sink `docs_mongodb_sink`, then Connector `docs_mongodb` in Dashboard. Check linked resources before removing a Connector used by another integration.
+## クリーンアップ
 
-The following commands remove this lab database, its users, and its data. Run them only for the container created above:
+ダッシュボードでこのチュートリアルのルール、Sink `docs_mongodb_sink`、コネクター `docs_mongodb` の順に削除します。別の統合で使用されているコネクターを削除する前に、関連するリソースを確認します。
+
+以下のコマンドはテスト用データベース、そのユーザーとデータを削除します。上記で作成したコンテナに対してのみ実行してください。
 
 ```bash
 docker stop docs-di-mongodb
 docker rm -v docs-di-mongodb
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with [InfluxDB](data-bridge-influxdb.md) or another integration. When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
+[InfluxDB](data-bridge-influxdb.md) や別の統合を続ける場合は、`docs-di-emqx` と `docs-di-lab` を維持します。すべての統合チュートリアルが完了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースの手順はスキップします。
 
-## Options and Behavior
+<a id="options-and-behavior"></a>
 
-The template above stores the MQTT timestamp as a number and the JSON payload as a nested document. To store a BSON date and a JSON string instead, use `mongo_date(timestamp) AS timestamp` and `json_encode(payload) AS payload` in the rule SQL. Keep the corresponding placeholders `${timestamp}` and `${payload}` unquoted in the Sink template so the values retain the types produced by the rule.
+## 設定オプションと動作
 
-Select **MongoDB Mode** according to your deployment. Use `single` for a standalone server, `rs` for a replica set, or `sharded` for a sharded cluster. Enable **SRV Record** if you use DNS SRV for server discovery. **Use Legacy Protocol** defaults to `auto`, which selects a wire protocol based on the server version. Set **Auth Source** to the database where the user credentials are defined.
+上記のテンプレートでは MQTT のタイムスタンプを数値として、JSON ペイロードをネストされたドキュメントとして保存します。代わりに BSON の日付と JSON 文字列を保存するには、ルール SQL で `mongo_date(timestamp) AS timestamp` と `json_encode(payload) AS payload` を使用します。ルールで生成された型を保持できるように、Sink テンプレートの対応するプレースホルダー `${timestamp}` と `${payload}` を引用符で囲まないでください。
 
-Under **Advanced Settings**, configure Connect Timeout for establishing connections, Socket Timeout for socket operations, and Wait Queue Timeout for acquiring a pooled connection. **Max Overflow Workers** controls how many extra workers can be created when the pool is busy. Heartbeat Period and Minimum Heartbeat Period control the cadence of topology checks.
+使用する環境に合わせて **MongoDB Mode** を選択します。スタンドアロンサーバーには `single`、レプリカセットには `rs`、シャードクラスターには `sharded` を使用します。サーバー検出に DNS SRV を使用する場合は **SRV Record** を有効にします。**Use Legacy Protocol** のデフォルトは `auto` であり、サーバーバージョンに基づいて通信プロトコルを選択します。**Auth Source** にはユーザーの認証情報を定義したデータベースを設定します。
 
-In **Write Mode**, `safe` waits for a database acknowledgement, while `unsafe` returns without waiting for one. Verify the document in MongoDB to confirm delivery. This tutorial uses a standalone server.
+**Advanced Settings** では、接続確立用の Connect Timeout、ソケット操作用の Socket Timeout、プールされた接続の取得用の Wait Queue Timeout を設定します。**Max Overflow Workers** はプールがビジーな場合に作成できる追加ワーカー数を制御します。Heartbeat Period と Minimum Heartbeat Period はトポロジーチェックの頻度を制御します。
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). A successful sample write does not establish a delivery guarantee for failures or restarts.
+**Write Mode** では `safe` はデータベースの確認応答を待機しますが、`unsafe` は確認応答を待機せずに戻ります。MongoDB でドキュメントを確認して配信を検証します。このチュートリアルではスタンドアロンサーバーを使用します。
 
-## Next Steps
+確認応答の境界、再試行、重複、バッファ、フォールバック動作については、[配信と障害処理](delivery.md)を参照してください。サンプルの書き込みに成功しても、障害や再起動時の配信が保証されるわけではありません。
 
-- [Write time-series data to InfluxDB](data-bridge-influxdb.md), reusing the integration lab.
-- [Store analytical data in ClickHouse](data-bridge-clickhouse.md).
-- [Transform or filter rule output](rule-get-started.md).
-- [Choose another integration](data-bridges.md).
+<a id="next-steps"></a>
+
+## 次のステップ
+
+- 統合テスト環境を再利用して、[時系列データを InfluxDB に書き込む](data-bridge-influxdb.md)。
+- [分析データを ClickHouse に保存する](data-bridge-clickhouse.md)。
+- [ルール出力を変換またはフィルタリングする](rule-get-started.md)。
+- [別の統合先を選択する](data-bridges.md)。

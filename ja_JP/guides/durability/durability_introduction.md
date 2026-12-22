@@ -157,6 +157,8 @@ Durable Sessionsを有効化していなくても、ステップ2〜4を実行�
 
    :::
 
+<a id="durable-storage-architecture"></a>
+
 ## 耐久ストレージのアーキテクチャ
 
 Durable Sessionsはセッション状態とメッセージの永続化に耐久ストレージを利用しています。このストレージ層の構造と動作を理解するには、[Design for Durable Storage](../../develop/design/durable-storage.md)の「Architecture: Backends and Storage Hierarchy」セクションを参照してください。

@@ -1,81 +1,99 @@
 ---
-description: "Create, inspect, update, and remove shared EMQX integration Connectors while accounting for their dependent Sinks and Sources."
+description: "SinkとSourceへの影響を考慮しながら、EMQXデータ統合で共有するコネクターを作成、確認、更新、削除する方法を説明します。"
 ---
 
-# Manage Integration Connectors
+# データ統合コネクターの管理
 
-A Connector holds the connection settings for an external system. Sinks and Sources reuse it; they define what to send or receive. Creating a Connector alone does not move data.
+コネクターには外部システムへの接続設定が保持されます。SinkとSourceはコネクターを再利用し、送受信するデータを定義します。コネクターを作成しただけではデータは転送されません。
 
-The diagram uses MySQL as an example to show how a rule can invoke multiple Sinks that share a Connector.
+以下の図では、MySQLを例に、1つのコネクターを共有する複数のSinkをルールから実行する仕組みを示します。
 
-![One rule invokes multiple MySQL Sinks with different SQL templates. The Sinks share a Connector to send requests to the MySQL database.](./assets/connector-sink.png)
+![1つのルールが異なるSQLテンプレートを持つ複数のMySQL Sinkを実行し、各Sinkがコネクターを共有してMySQLデータベースにリクエストを送信する。](./assets/connector-sink.png)
 
-## Create a Connector
+<a id="create-a-connector"></a>
 
-1. Open **Integration -> Connectors -> Create** in Dashboard.
-2. Choose the external system, then click **Next**.
-3. Enter a unique name, an optional description, and the connection settings from the system's [integration guide](data-bridges.md#choose-an-integration).
-4. If the form provides **Test Connectivity**, run the test. If it fails, [troubleshoot the connection](#troubleshoot-a-failed-connection-test) and retry.
-5. Click **Create**, then return to the Connector list and confirm its status is **Connected**.
+## コネクターの作成
 
-When creating a Sink or Source, select an existing compatible Connector or create one from the same form. One Connector can serve several compatible Sinks or Sources. Follow the integration guide to verify a sample message at the destination.
+1. ダッシュボードで **Integration -> Connectors -> Create** を開きます。
+2. 外部システムを選択し、**Next** をクリックします。
+3. 一意の名前、任意の説明、および対象システムの[データ統合ガイド](data-bridges.md#choose-an-integration)に従って接続設定を入力します。
+4. 設定フォームに **Test Connectivity** がある場合は、テストを実行します。失敗した場合は、[接続の問題を解決](#troubleshoot-a-failed-connection-test)して再試行してください。
+5. **Create** をクリックし、コネクターリストに戻ってステータスが **Connected** になっていることを確認します。
 
-### Troubleshoot a Failed Connection Test
+SinkまたはSourceを作成する際は、互換性のある既存のコネクターを選択するか、同じフォームから新規作成します。1つのコネクターを複数の互換性のあるSinkやSourceで使用できます。データ統合ガイドに従って、送信先でサンプルメッセージを確認してください。
 
-Use the error from **Test Connectivity** to check the connector settings and the external service. After correcting the cause, run the test again. Create the connector after the test passes.
+<a id="troubleshoot-a-failed-connection-test"></a>
 
-| Test result | What to check |
+### 接続テストが失敗した場合のトラブルシューティング
+
+**Test Connectivity** のエラーをもとに、コネクターの設定と外部サービスを確認してください。原因を解消したらテストを再実行し、成功した後でコネクターを作成します。
+
+| テスト結果 | 確認事項 |
 | --- | --- |
-| Hostname does not resolve, connection is refused, or the test times out | Verify the endpoint and port, confirm the service is running, and check DNS and network reachability from the EMQX node running the connector. For containers, also check the container network and firewall rules. |
-| Authentication fails or the account lacks permission | Verify the username, password, or token, and confirm that the account can access the configured resource. |
-| TLS handshake or certificate verification fails | Check whether the service requires TLS, whether the endpoint hostname matches the certificate, and whether EMQX trusts the issuing CA. See [Configure Outbound TLS](#configure-outbound-tls). |
+| ホスト名を解決できない、接続が拒否される、またはテストがタイムアウトする | エンドポイントとポートが正しいか、サービスが稼働しているか、コネクターが稼働するEMQXノードからDNSの名前解決とネットワークアクセスが可能かを確認してください。コンテナの場合は、コンテナのネットワークとファイアウォールのルールも確認します。 |
+| 認証に失敗する、またはアカウントに必要な権限がない | ユーザー名、パスワード、またはトークンを確認し、アカウントが設定されたリソースにアクセスできることを確認してください。 |
+| TLSハンドシェイクまたは証明書の検証に失敗する | サービスがTLSを要求しているか、エンドポイントのホスト名が証明書と一致するか、EMQXが発行元のCAを信頼しているかを確認してください。[アウトバウンドTLSの設定](#configure-outbound-tls)も参照してください。 |
 
-After the test passes, follow the integration guide to verify a write or receipt at the destination.
+テストに成功したら、データ統合ガイドに従って送信先への書き込みまたは受信を確認します。
 
-### Configure Outbound TLS
+<a id="configure-outbound-tls"></a>
 
-Starting in EMQX 6.3.3, `node.trusted_certs` selects the default CA bundle for supported outbound TLS clients. Connectors that use EMQX's common TLS options can use this bundle when server certificate verification is enabled and no explicit CA is set. Some connectors require `cacertfile = "system_default"`. DynamoDB and Kinesis do not support this setting. Check [Trusted CA Certificates for Outbound TLS](../../guides/network/tls-certificate.md#trusted-ca-certificates-for-outbound-tls) for the connector-specific behavior and private CA configuration.
+### アウトバウンドTLSの設定
 
-## Check Status
+EMQX 6.3.3以降、`node.trusted_certs` で対応するアウトバウンドTLSクライアントのデフォルトのCAバンドルを指定できます。EMQXの共通TLSオプションを使用するコネクターでは、サーバー証明書の検証が有効でCAを明示的に指定していない場合、このバンドルを使用できます。一部のコネクターでは `cacertfile = "system_default"` の指定が必要です。DynamoDBとKinesisはこの設定に対応していません。コネクターごとの動作とプライベートCAの設定については、[アウトバウンドTLSの信頼済みCA証明書](../../guides/network/tls-certificate.md#trusted-ca-certificates-for-outbound-tls)を参照してください。
 
-In Dashboard, open **Integration** → **Connectors** to view the status of each Connector.
+<a id="check-status"></a>
 
-| Status | What it tells you | Next check |
+## ステータスの確認
+
+ダッシュボードで **Integration** → **Connectors** を開くと、各コネクターのステータスを確認できます。
+
+| ステータス | 状態の説明 | 次に確認すること |
 | --- | --- | --- |
-| **Connecting** | The Connector is attempting to connect or has not completed its initial health check. | Inspect network reachability, service readiness, and connection errors. |
-| **Connected** | The connection health check succeeded. | Check the Sink/Source and verify the actual payload at the destination. |
-| **Disconnected** | A health check failed. Reconnect attempts depend on the Connector's configuration. | Inspect credentials, endpoint, TLS settings, and external service availability. |
-| **Inconsistent** | Cluster nodes report different connection states. | Compare affected nodes' network paths and logs. |
+| **Connecting** | コネクターが接続を試行中か、初回のヘルスチェックが完了していません。 | ネットワークの到達性、サービスの稼働状況、接続エラーを確認します。 |
+| **Connected** | 接続のヘルスチェックに成功しています。 | Sink/Sourceを確認し、送信先で実際のペイロードを検証します。 |
+| **Disconnected** | ヘルスチェックに失敗しています。再接続の試行はコネクターの設定によって異なります。 | 認証情報、エンドポイント、TLS設定、外部サービスの稼働状況を確認します。 |
+| **Inconsistent** | クラスターノード間で接続状態が異なります。 | 影響を受けているノードのネットワーク経路とログを比較します。 |
 
-A later health-check failure can move **Connected** to **Connecting** or **Disconnected**. A healthy Connector does not prove that a Sink's query, mapping, or downstream write succeeded.
+その後のヘルスチェックに失敗すると、ステータスが **Connected** から **Connecting** または **Disconnected** に変わることがあります。コネクターの状態が正常でも、Sinkのクエリ、マッピング、下流システムへの書き込みが成功したとは限りません。
 
-Starting in EMQX 6.3.3, health checks honor `resource_opts.health_check_timeout` for the Cassandra, DynamoDB, MongoDB, Redis, Couchbase, SQL Server, TDengine, MySQL, and PostgreSQL connectors, the IoTDB Thrift Connector, the Snowflake Aggregated Connector, the Google Cloud Pub/Sub Consumer Source, and PostgreSQL Actions. Inspect the error reported for the failing Connector, Sink, or Source when troubleshooting.
+EMQX 6.3.3以降、Cassandra、DynamoDB、MongoDB、Redis、Couchbase、SQL Server、TDengine、MySQL、PostgreSQLの各コネクター、IoTDB Thriftコネクター、Snowflake Aggregatedコネクター、Google Cloud Pub/Sub Consumer Source、およびPostgreSQLアクションのヘルスチェックには `resource_opts.health_check_timeout` が適用されます。トラブルシューティング時には、失敗したコネクター、Sink、またはSourceのエラーを確認してください。
 
-## Manage Connectors
+<a id="manage-connectors"></a>
 
-In the Connector list, use the row's **Actions** to edit, enable, disable, duplicate, or delete the Connector, or to create a rule.
+## コネクターの管理
 
-### Change Shared Connection Settings
+コネクターリストの各行の **Actions** から、コネクターの編集、有効化、無効化、複製、削除、およびルールの作成ができます。
 
-**Updating a Connector reloads the Sinks and Sources that use it and can interrupt processing.** Identify its dependents and plan an appropriate maintenance window before changing a shared endpoint, credential, or connection option. Afterward, check each affected Sink or Source and verify a message at each required destination.
+<a id="change-shared-connection-settings"></a>
 
-## Size a Connection Pool
+### 共有接続設定の変更
 
-Some Connectors use a connection pool to reuse connections across requests. The configured pool size applies **per EMQX node**. Each node creates its own pool.
+**コネクターを更新すると、そのコネクターを使用するSinkとSourceがリロードされ、処理が一時的に中断される可能性があります。** 共有エンドポイント、認証情報、または接続オプションを変更する前に、依存するSinkとSourceを特定し、適切なメンテナンス時間を計画してください。変更後は影響を受ける各SinkまたはSourceを確認し、必要な各送信先でメッセージを検証します。
 
-For example, one Connector with pool size `8` in a three-node cluster creates up to `3 × 8 = 24` pool connections. Account for other Connectors and applications when comparing this with the external system's connection limit.
+<a id="size-a-connection-pool"></a>
 
-## Remove a Connector
+## コネクションプールのサイズ設定
 
-EMQX blocks deletion while any Sink or Source still uses the Connector.
+一部のコネクターでは、リクエスト間で接続を再利用するためにコネクションプールを使用します。設定したプールサイズは **EMQXノードごと** に適用され、各ノードが独自のプールを作成します。
 
-1. In the Connector list, choose **Delete** from the row's **Actions**. If a warning dialog lists associated Sinks or Sources, select an item to open its rule settings and review the affected rules.
-2. Delete each Sink or Source that still uses the Connector after confirming that its data flow can be retired. Removing a Sink from a rule's outputs alone leaves the Sink itself in place.
-3. Return to the Connector list and delete the Connector.
+例えば、3ノードのクラスターでプールサイズが `8` のコネクターを1つ使用すると、プール内の接続は最大 `3 × 8 = 24` 本となります。外部システムの接続数上限と比較する際は、他のコネクターやアプリケーションの接続も考慮してください。
 
-Delete only objects you intend to retire. For a temporary test, first disable the relevant data flow and confirm no required traffic uses it.
+<a id="remove-a-connector"></a>
 
-## Related Tasks
+## コネクターの削除
 
-- [Choose an integration](data-bridges.md).
-- [Create and verify a rule](rule-get-started.md).
+いずれかのSinkまたはSourceがコネクターを使用している間は、EMQXでそのコネクターを削除できません。
+
+1. コネクターリストの該当行の **Actions** から **Delete** を選択します。警告ダイアログに関連するSinkまたはSourceが表示された場合は、項目を選択してルール設定を開き、影響を受けるルールを確認します。
+2. データフローを廃止できることを確認した上で、そのコネクターを使用している各SinkまたはSourceを削除します。ルールの出力からSinkを削除するだけでは、Sink自体は残ります。
+3. コネクターリストに戻って、コネクターを削除します。
+
+廃止する予定のオブジェクトだけを削除してください。一時的なテストの場合は、まず関連するデータフローを無効化し、必要なトラフィックが使用していないことを確認します。
+
+<a id="related-tasks"></a>
+
+## 関連タスク
+
+- [データ統合の選択](data-bridges.md)
+- [ルールの作成と検証](rule-get-started.md)

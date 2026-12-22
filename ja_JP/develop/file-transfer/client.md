@@ -31,7 +31,7 @@
 - **QoS**：すべてのコマンドはQoSレベル1でパブリッシュされ、信頼性を確保します。
 - **メッセージ本文**：JSON形式またはデータブロックを含むメッセージ本文。
 
-各コマンドパブリッシュ後、コマンド実行結果はPUBACKメッセージまたはレスポンストピックを通じて取得できます。詳細は[コマンド実行結果の取得](#retrieve-command-execution-results)を参照してください。
+各コマンドパブリッシュ後、コマンド実行結果はPUBACKメッセージまたはレスポンストピックを通じて取得できます。詳細は[コマンド実行結果の取得](#コマンド実行結果の取得)を参照してください。
 
 :::tip
 
@@ -66,7 +66,7 @@
 | `size`            | ファイルサイズ。                                             |
 | `checksum`        | ファイルのSHA256チェックサム（任意）。指定するとEMQXはファイルのチェックサムを検証します。 |
 | `expire_at`       | ファイルがストレージから削除される可能性のあるタイムスタンプ（エポック秒）。 |
-| `segments_ttl`    | ファイルセグメントの有効期間（秒）。`minimum_segments_ttl`と`maximum_segments_ttl`で制限されます。詳細は[セグメントストレージ](./broker.md#segment-storage)を参照してください。 |
+| `segments_ttl`    | ファイルセグメントの有効期間（秒）。`minimum_segments_ttl`と`maximum_segments_ttl`で制限されます。詳細は[セグメントストレージ](./broker.md#セグメント保存の構成)を参照してください。 |
 | `user_data`       | ファイルに関する追加情報やメタデータを格納する任意のJSONオブジェクト。 |
 
 メッセージ本文で必須なのは`name`フィールドのみです。
@@ -151,7 +151,7 @@
 | `vsn`                  | レスポンスメッセージフォーマットのバージョン                 |
 | `topic`                | 応答対象のコマンドトピック（例：`$file-async/somefileid/init`） |
 | `packet_id`            | 応答対象のコマンドのMQTTメッセージID                         |
-| `reason_code`          | コマンドの実行結果コード。詳細は[Reason Codes](#PUBACK-Reason-Codes)参照 |
+| `reason_code`          | コマンドの実行結果コード。詳細は[Reason Codes](#puback-reason-code)参照 |
 | `reason_description`   | 実行結果の説明                                               |
 
 クライアントは同期・非同期に関わらず、`$file-response/{clientId}`トピックを通じてコマンドの実際の操作結果を取得できます。
