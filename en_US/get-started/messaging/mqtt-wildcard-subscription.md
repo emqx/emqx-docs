@@ -8,6 +8,8 @@ Wildcards can only be used for subscriptions, not for publishing. Additionally, 
 
 :::
 
+For help designing topic filters or troubleshooting matching, see [Subscribe to Multiple Topics](../../develop/mqtt/wildcard-subscriptions.md).
+
 ## Single-Level Wildcard
 
 `+` (U+002B) is a wildcard character that matches only one topic level. The single-level wildcard can be used at any level in the topic filter, including the first and last levels. Where it is used, it must occupy an entire level of the filter. It can be used at more than one level in the topic filter and can be used in conjunction with the multi-level wildcard. Below are some examples of using the single-level wildcard:
@@ -64,7 +66,7 @@ This section demonstrates how to use the MQTTX client to create subscriptions to
 :::tip Prerequisites
 
 - Knowledge about MQTT [Wildcards](./mqtt-concepts.md#topic-and-wildcards)
-- Basic publishing and subscribing operations using [MQTTX](./publish-and-subscribe.md)
+- Basic publishing and subscribing operations using [MQTTX](../../develop/clients/test-clients.md)
 
 :::
 
@@ -76,7 +78,7 @@ This section demonstrates how to use the MQTTX client to create subscriptions to
 
    ::: tip
 
-   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop).
+   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop).
 
    :::
 

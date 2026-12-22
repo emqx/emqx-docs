@@ -77,7 +77,7 @@ EMQX 允许对共享订阅组内消息的分发方式进行精细控制。共享
 :::tip 前置准备
 
 - 了解 MQTT 的[共享订阅](./mqtt-concepts.md#共享订阅)。
-- 能使用 [MQTTX](./publish-and-subscribe.md) 进行基本的发布和订阅操作。
+- 能使用 [MQTTX](../../develop/clients/test-clients.md) 进行基本的发布和订阅操作。
 
 :::
 
@@ -93,7 +93,7 @@ EMQX 允许对共享订阅组内消息的分发方式进行精细控制。共享
 
    ::: tip
 
-   [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop) 中介绍了更多详细的连接创建信息。
+   [MQTTX Desktop](../../develop/clients/test-clients.md#使用-mqttx-desktop-测试) 中介绍了更多详细的连接创建信息。
 
    :::
 

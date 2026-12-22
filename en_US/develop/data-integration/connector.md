@@ -1,72 +1,81 @@
-# Connector
+---
+description: "Create, inspect, update, and remove shared EMQX integration Connectors while accounting for their dependent Sinks and Sources."
+---
 
-The EMQX connector is a key concept in data integration, serving as the underlying connection channel for Sink/Source, used to connect to external data systems. 
+# Manage Integration Connectors
 
-## Basic Concepts
+A Connector holds the connection settings for an external system. Sinks and Sources reuse it; they define what to send or receive. Creating a Connector alone does not move data.
 
-The connector focuses solely on connecting to external data systems. Users can create different connectors for various external data systems, and a single connector can provide connections for multiple Sinks/Sources.
+The diagram uses MySQL as an example to show how a rule can invoke multiple Sinks that share a Connector.
 
-Taking MySQL Sink as an example, the relationship between the connector, rules, and Sink is illustrated in the following diagram:
-
-![EMQX Connector Concept](./assets/connector-sink.jpg)
-
-### Features and Benefits
-
-When creating Sinks/Sources, users can choose an existing connector without worrying about the details of the underlying connection. The benefits of this design are:
-
-- Separating connection configuration from data processing and mapping configuration makes the design of data processing flows more modular and flexible.
-- The creation and configuration of connectors do not affect the design of data processing flows. If connection information needs to be changed, it can be modified in the connector, which helps simplify configuration and maintenance.
-- For some external data systems that need to connect to multiple Sinks/Sources, this can be achieved by creating a single connector, avoiding repetitive configuration work.
+![One rule invokes multiple MySQL Sinks with different SQL templates. The Sinks share a Connector to send requests to the MySQL database.](./assets/connector-sink.png)
 
 ## Create a Connector
 
-When you create a data integration, you must create a connector for the Sink/Source for the integration to work. You can create and manage connectors via the Dashboard. One connector can be reused for different Sink/Source.
+1. Open **Integration -> Connectors -> Create** in Dashboard.
+2. Choose the external system, then click **Next**.
+3. Enter a unique name, an optional description, and the connection settings from the system's [integration guide](data-bridges.md#choose-an-integration).
+4. If the form provides **Test Connectivity**, run the test. If it fails, [troubleshoot the connection](#troubleshoot-a-failed-connection-test) and retry.
+5. Click **Create**, then return to the Connector list and confirm its status is **Connected**.
 
-:::tip 
+When creating a Sink or Source, select an existing compatible Connector or create one from the same form. One Connector can serve several compatible Sinks or Sources. Follow the integration guide to verify a sample message at the destination.
 
-You can also create a connector during the process of creating a Sink/Source, which will automatically enter the connector creation process. 
+### Troubleshoot a Failed Connection Test
 
-:::
+Use the error from **Test Connectivity** to check the connector settings and the external service. After correcting the cause, run the test again. Create the connector after the test passes.
 
-1. On the Dashboard, click **Integration** -> **Connectors** in the left navigation menu.
+| Test result | What to check |
+| --- | --- |
+| Hostname does not resolve, connection is refused, or the test times out | Verify the endpoint and port, confirm the service is running, and check DNS and network reachability from the EMQX node running the connector. For containers, also check the container network and firewall rules. |
+| Authentication fails or the account lacks permission | Verify the username, password, or token, and confirm that the account can access the configured resource. |
+| TLS handshake or certificate verification fails | Check whether the service requires TLS, whether the endpoint hostname matches the certificate, and whether EMQX trusts the issuing CA. See [Configure Outbound TLS](#configure-outbound-tls). |
 
-2. Click the **Create** button in the top right corner of the page to enter the connector creation process.
+After the test passes, follow the integration guide to verify a write or receipt at the destination.
 
-3. On the connector type selection page, select the required connector and click **Next** to fill in the connection parameters. Supported connectors can be referenced [here](./data-bridges.md#supported-integrations).
+### Configure Outbound TLS
 
-   ![EMQX Select Connector](./assets/choose-connector-type.png)
+Starting in EMQX 6.3.3, `node.trusted_certs` selects the default CA bundle for supported outbound TLS clients. Connectors that use EMQX's common TLS options can use this bundle when server certificate verification is enabled and no explicit CA is set. Some connectors require `cacertfile = "system_default"`. DynamoDB and Kinesis do not support this setting. Check [Trusted CA Certificates for Outbound TLS](../../guides/network/tls-certificate.md#trusted-ca-certificates-for-outbound-tls) for the connector-specific behavior and private CA configuration.
 
-4. On the connector configuration information page, fill in the basic information of the connector, including the connector name, description, and connection parameters. The content here refers to the connector parameter section in the usage documentation of each Sink/Source and is not repeated here.
+## Check Status
 
-   ![EMQX Connector Configuration](./assets/config-connector.png)
+In Dashboard, open **Integration** → **Connectors** to view the status of each Connector.
 
-## View and Manage Connectors
+| Status | What it tells you | Next check |
+| --- | --- | --- |
+| **Connecting** | The Connector is attempting to connect or has not completed its initial health check. | Inspect network reachability, service readiness, and connection errors. |
+| **Connected** | The connection health check succeeded. | Check the Sink/Source and verify the actual payload at the destination. |
+| **Disconnected** | A health check failed. Reconnect attempts depend on the Connector's configuration. | Inspect credentials, endpoint, TLS settings, and external service availability. |
+| **Inconsistent** | Cluster nodes report different connection states. | Compare affected nodes' network paths and logs. |
 
-After a connector is created, you can view its basic information on the Connectors page. You can also enable or disable it, and manage it, such as editing the settings, creating rules, duplicating the connector, or deleting it through the **Actions** column of the connector list. 
+A later health-check failure can move **Connected** to **Connecting** or **Disconnected**. A healthy Connector does not prove that a Sink's query, mapping, or downstream write succeeded.
 
-<img src="./assets/view_connector.png" alt="view_connector"  />
+Starting in EMQX 6.3.3, health checks honor `resource_opts.health_check_timeout` for the Cassandra, DynamoDB, MongoDB, Redis, Couchbase, SQL Server, TDengine, MySQL, and PostgreSQL connectors, the IoTDB Thrift Connector, the Snowflake Aggregated Connector, the Google Cloud Pub/Sub Consumer Source, and PostgreSQL Actions. Inspect the error reported for the failing Connector, Sink, or Source when troubleshooting.
 
-If the connector is used by a Sink/Source, updating the connector configuration will cause the Sink/Source to reload, which may cause data processing interruptions. It is recommended to update during off-peak business hours.
+## Manage Connectors
 
-A connector that is in use cannot be deleted. To delete a connector, first delete the Sink/Source using the connector. When you delete a connector, a warning dialog will pop up displaying the Sink/Source associated with the connector. Clicking the Sink/Source will bring you to the rule settings page where you can delete the Sink/Source.
+In the Connector list, use the row's **Actions** to edit, enable, disable, duplicate, or delete the Connector, or to create a rule.
 
-![delete_associated_sink](./assets/delete_associated_sink.png)
+### Change Shared Connection Settings
 
-## Connector Status
+**Updating a Connector reloads the Sinks and Sources that use it and can interrupt processing.** Identify its dependents and plan an appropriate maintenance window before changing a shared endpoint, credential, or connection option. Afterward, check each affected Sink or Source and verify a message at each required destination.
 
-You can view the running status of connectors on the Dashboard for troubleshooting and monitoring.
+## Size a Connection Pool
 
-Connectors have the following statuses:
+Some Connectors use a connection pool to reuse connections across requests. The configured pool size applies **per EMQX node**. Each node creates its own pool.
 
-- **Connecting**: The initial state before any health check is performed, where the connector is still trying to connect to the external data system.
-- **Connected**: The connector has successfully connected to the external data system. In this state, if a health check fails, the bridge may switch to a "connecting" or "disconnected" state, depending on the severity of the failure.
-- **Disconnected**: The connector has failed the health check and is in an unhealthy state. Depending on its configuration, it may periodically attempt to automatically reconnect.
-- **Inconsistent**: The connector status is inconsistent across cluster nodes. For example, the connector is in the connected state on some nodes and in the disconnected state on others.
+For example, one Connector with pool size `8` in a three-node cluster creates up to `3 × 8 = 24` pool connections. Account for other Connectors and applications when comparing this with the external system's connection limit.
 
-## Considerations - Connection Pool
+## Remove a Connector
 
-Some connectors offer the concept of a connection pool, a set of reusable connection objects. Through the connection pool, users do not need to recreate connections for each request, helping to reduce resource consumption and improve connection efficiency and concurrency.
+EMQX blocks deletion while any Sink or Source still uses the Connector.
 
-The size of the connection pool refers to the size on each EMQX node, and EMQX creates a separate connection pool on each node. Given that EMQX is typically deployed in a cluster, this may lead to the actual number of connections exceeding the limits of the external data system.
+1. In the Connector list, choose **Delete** from the row's **Actions**. If a warning dialog lists associated Sinks or Sources, select an item to open its rule settings and review the affected rules.
+2. Delete each Sink or Source that still uses the Connector after confirming that its data flow can be retired. Removing a Sink from a rule's outputs alone leaves the Sink itself in place.
+3. Return to the Connector list and delete the Connector.
 
-For example, in an EMQX cluster with 3 nodes, if the connection pool size of the connector is set to 8, then EMQX will create 3 x 8 = 24 connections.
+Delete only objects you intend to retire. For a temporary test, first disable the relevant data flow and confirm no required traffic uses it.
+
+## Related Tasks
+
+- [Choose an integration](data-bridges.md).
+- [Create and verify a rule](rule-get-started.md).

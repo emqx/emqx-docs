@@ -1158,7 +1158,17 @@ The following example monitors the default TCP listener for 30 seconds and repor
 emqx ctl listeners monitor tcp:default 30s --out /tmp/listener-monitor.json --top 10
 ```
 
-When monitoring completes, EMQX writes the JSON report and prints its path. The report includes the `listener`, `node`, and requested `duration`.
+The command prints the output path and returns immediately. Monitoring continues in the background on the node. When the requested duration elapses, EMQX writes the JSON report to that path.
+
+To stop monitoring early and save the counts collected so far, run:
+
+```bash
+emqx ctl listeners monitor tcp:default --abort
+```
+
+On success, the command prints the path to the report with the results collected before monitoring stopped.
+
+The report includes the `listener`, `node`, requested `duration`, and `aborted`. The `aborted` field is `true` when monitoring stops early and `false` when the requested duration elapses.
 
 Each source IP forms one group. Events with an unknown source IP share a single group with `ip` set to `null`. For connections through a proxy, the report uses the proxy's IP address.
 

@@ -1,88 +1,50 @@
-# Ingest MQTT Data into EMQX Tables
+---
+description: "Write temperature and humidity readings from self-managed EMQX Enterprise into EMQX Tables."
+---
 
-EMQX Tables is a native, fully managed time-series data storage service built into [EMQX Cloud](https://docs.emqx.com/en/cloud/latest/). It is optimized for high-throughput, low-latency ingestion and analysis of MQTT data, making it ideal for Internet of Things (IoT) use cases.
+# Send MQTT Data to EMQX Tables
 
-Powered by GreptimeDB, EMQX Tables integrates seamlessly with EMQX Broker and supports InfluxDB Line Protocol, enabling efficient storage, querying, and visualization of telemetry data. To learn more, see the [EMQX Tables Overview](https://docs.emqx.com/en/cloud/latest/emqx_tables/emqx_tables_overview.html).
+Write temperature and humidity readings from self-managed EMQX Enterprise into EMQX Tables.
 
-Starting from EMQX Enterprise 6.1, an EMQX Tables connector and Sink are provided, allowing on-premise EMQX Enterprise deployments to securely write MQTT data into an EMQX Tables deployment hosted in EMQX Cloud for centralized querying and processing.
+Create a Connector and rule, publish a sample message, then confirm it in the destination.
 
-![enterprise_tables_integration](./assets/enterprise_tables_integration.png)
+## Before You Begin
 
-This page walks you through ingesting MQTT data from EMQX Enterprise into EMQX Tables in EMQX Cloud by:
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
+- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
+- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
 
-- Establishing network connectivity between EMQX Enterprise and EMQX Tables
-- Creating an EMQX Tables connector
-- Creating a rule with an EMQX Tables action
-- Testing data ingestion and querying results
+<a id="1-prepare-the-destination"></a>
 
-## Prerequisites
+## Prepare the Destination
 
-Before you start, ensure that you meet the following requirements:
+Use **EMQX Enterprise 6.1 or later** and an existing [EMQX Tables deployment](https://docs.emqx.com/en/cloud/latest/emqx_tables/emqx_tables_create_deployment.html). In its Deployment Overview, copy the host, port, database, username, and password. Confirm the endpoint is reachable from EMQX. This is the EMQX Enterprise integration; the destination is managed through EMQX Cloud.
 
-- EMQX Enterprise version 6.1 or later is deployed in an on-premise or private environment.
+<a id="2-create-the-connector"></a>
 
-- An EMQX Tables deployment is created and running in [EMQX Cloud Console](https://accounts.emqx.com/signin?continue=https://cloud-intl.emqx.com/console/). 
+## Create the Connector
 
-  - For instructions on creating EMQX Tables, see [Create an EMQX Tables deployment](https://docs.emqx.com/en/cloud/latest/emqx_tables/emqx_tables_create_deployment.html).
-  - Retrieve the connection information on the **Deployment Overview** page:
+1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
+2. Select **EMQX Tables** and name the Connector `docs_emqx_tables`.
+3. Configure the connection settings.
 
-  ![emqx_tables_connection_info](./assets/emqx_tables_connection_info.png)
+   | Field | Value for this task |
+   | --- | --- |
+   | Server Host | Host and port from Tables Deployment Overview |
+   | Database | Database from the deployment, for example `public` |
+   | Username / Password | Credentials from the deployment |
+   | Enable TLS | Match the deployment requirements |
 
-- Your EMQX Enterprise deployment can reach the EMQX Tables endpoint over the network (public endpoint or private connectivity, depending on your setup).
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
-- You are familiar with:
-  - [EMQX Rules](./rules.md)
-  - [Data Integration](./data-bridges.md)
-  - [InfluxDB Line Protocol](https://docs.influxdata.com/influxdb/v2.5/reference/syntax/line-protocol/)
+<a id="3-create-the-rule-and-sink"></a>
 
-## Create an EMQX Tables Connector
+## Create the Rule and Sink
 
-Before writing data, create a connector to EMQX Tables in your EMQX Enterprise deployment.
-
-1. In the EMQX Enterprise Dashboard, navigate to **Data Integration** -> **Connectors**.
-
-2. Click **+ New Connector** and select **EMQX Tables**.
-
-3. On the **Create Connector** page, configure the following settings:
-   - **Connector Name**: Enter a unique name for the connector.
-   
-   - **Description** (Optional): Add a brief description for identification purposes.
-   
-   - **Server Host**: Enter the EMQX Tables service address in the format `<host>:<port>`. For example: `tables.example.emqx.com:4001`.
-   
-   - **Database**: Specify the target database name in EMQX Tables, for example, `public`.
-   
-     ::: tip
-   
-     When you create the EMQX Tables deployment, the default `public` database is created. If you want to create a custom database, see [Create a Custom Database](https://docs.emqx.com/en/cloud/latest/emqx_tables/emqx_tables_quick_start.html#create-a-custom-database).
-   
-     :::
-   
-   - **Username**: Enter the username provided by your EMQX Tables deployment.
-   
-   - **Password**: Enter the corresponding password.
-   
-   - **Enable TLS**: Enable this option to use TLS encryption when connecting to EMQX Tables. TLS is recommended for production environments.
-   
-   - **Advanced Settings** (Optional): Expand this section to configure advanced options such as connection pool size, timeouts, or retry behavior, if required.
-   
-4. Click **Test Connectivity** to verify connectivity. If the EMQX Tables service is reachable, a success message is displayed.
-
-5. Click **Create** to complete the connector creation.
-
-You can now use this connector when defining rules and actions.
-
-## Create a Rule for Data Ingestion into EMQX Tables
-
-Next, create a rule to specify which MQTT messages should be written and how they are stored in EMQX Tables.
-
-### Define the SQL Rule
-
-1. Go to **Data Integration** -> **Rules**.
-
-2. Click **+ Create**.
-
-3. In the **SQL Editor**, define the rule logic. In this example, the rule is triggered when a client publishes temperature and humidity data to the `temp_hum/emqx` topic:
+1. Go to **Integration -> Rules -> Create** and use `docs_emqx_tables_send` as the rule ID.
+2. Enter this rule SQL:
 
    ```sql
    SELECT
@@ -93,123 +55,53 @@ Next, create a rule to specify which MQTT messages should be written and how the
    FROM "temp_hum/emqx"
    ```
 
-   ::: tip
+3. Click **Add Action**, choose **EMQX Tables**, and create a new Action (Sink). Name it `docs_emqx_tables_sink` and select the Connector created above.
+4. Set **Write Syntax** to the Line Protocol template below and **Time Precision** to `millisecond`.
 
-   If you are new to EMQX Rules, click **Try It Out** to learn and test the SQL rule interactively.
-
-   :::
-
-4. Click **+ Add Action** to append an action to the rule.
-
-### Add an EMQX Tables Action
-
-After defining the SQL rule, add an action to write the selected data into EMQX Tables when the rule is triggered.
-
-1. In **Type of Action**, select **EMQX Tables**.
-
-2. Keep **Action** set to **Create Action**.
-
-3. Configure the following fields:
-
-   - **Name**: Enter a name for the action.
-
-   - **Connector**: Select the EMQX Tables connector you just created.
-
-   - **Description** (optional): Add a description for this action.
-
-   - **Write Syntax**:  Define the InfluxDB Line Protocol format used to write data into EMQX Tables.
-
-     The placeholders in the Write Syntax (for example, `${location}`, `${temp}`) must correspond to the fields selected in the SQL rule. When the rule is triggered, EMQX replaces these placeholders with the values produced by the SQL query.
-
-     The measurement at the beginning of the line protocol determines the table name. A table is created automatically when data is written successfully for the first time.
-
-     Example:
-
-     ```pgsql
-     temp_hum,location=${location} temp=${temp},hum=${hum} ${timestamp}
-     ```
-
-     In this example:
-
-     - `temp_hum` is the measurement and will be used as the table name.
-     - `location` is written as a tag.
-     - `temp` and `hum` are written as fields.
-     - `${timestamp}` provides the timestamp generated by the rule engine.
-
-     > Note: 
-     >
-     > - To write a signed integer value, append `i` after the placeholder, for example: `${payload.int}i`.
-     > - To write an unsigned integer value, append `u` after the placeholder, for example: `${payload.int}u`.
-     > - If you do not add a suffix, whole-number values are interpreted as signed integers by default, and values containing a decimal point are interpreted as floating-point numbers.
-     > - Use `i` when the value may be negative or must be stored as a signed integer, and use `u` for non-negative values that should be stored as unsigned integers (for example, counters, IDs, or monotonically increasing metrics).
-
-   - **Time Precision**: Select the time precision for timestamps. The default value is `millisecond`.
-
-   - **Fallback Actions** (optional): Configure fallback actions to be executed if this action fails. By default, no fallback action is configured. See [Fallback Actions](./data-bridges.md#fallback-actions) for more details.
-
-   - **Advanced Settings** (optional): Expand this section to configure advanced behavior such as batching or retry policies, if required.
-
-   ![emqx_tables_action](./assets/emqx_tables_action.png)
-
-4. Click **Create** to save the action.
-
-5. On the **Create Rule** page, click **Save** to save the rule.
-
-## Test Rule and Query Data
-
-You are recommended to use [MQTTX](https://mqttx.app/) or other client tools to simulate temperature and humidity data reporting. For quick demonstration, you can just use built-in diagnostic tool inside your Dashboard.
-
-### Publish Test Data Using Websocket Client
-
-1. In the EMQX Enterprise Dashboard, click **Diagnostic Tools** -> **Websocket Client** from the left menu.
-
-2. Connect as a simulated client using a username/password or auto-generated authentication.
-
-3. In the **Publish** section, publish a message with the following settings:
-
-   - **Topic**: `temp_hum/emqx`
-   
-   - **Payload**:
-   
-     ```json
-     {
-       "temp": 27.5,
-       "hum": 41.8,
-       "location": "Prague"
-     }
-     ```
-   
-
-![emqx_tables_publish](./assets/emqx_tables_publish.png)
-
-The message should trigger the rule and be written into EMQX Tables.
-
-### Query Data in EMQX Tables
-
-1. Log in to the EMQX Cloud Console.
-
-2. Navigate to your EMQX Tables deployment.
-
-3. Click **Data Explorer**.
-
-4. Run the following SQL query:
-
-   ```sql
-   SELECT * FROM "temp_hum"
+   ```text
+   temp_hum,location=${location} temp=${temp},hum=${hum} ${timestamp}
    ```
 
-You should see the newly ingested record in the query results.
+5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
 
-![emqx_tables_query](./assets/emqx_tables_query.png)
+<a id="4-publish-and-verify"></a>
 
-## View Rule Statistics
+## Publish and Verify
 
-To verify runtime behavior and performance:
+Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
 
-1. Return to your EMQX Enterprise Dashboard.
-2. Go to **Data Integration** -> **Rules**.
-3. Click the rule ID you created.
+```bash
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-emqx-tables-001 -t temp_hum/emqx -m '{"temp":27.5,"hum":41.8,"location":"docs-emqx-tables-001"}'
+```
 
-You can view execution statistics for the rule and its associated EMQX Tables action, including success and failure counts.
+In the EMQX Cloud Console, open your Tables deployment and **Data Explorer**. Run:
 
-![emqx_tables_statistics](./assets/emqx_tables_statistics.png)
+```sql
+SELECT * FROM "temp_hum" WHERE location = 'docs-emqx-tables-001';
+```
+
+Confirm a new row with `temp=27.5` and `hum=41.8`.
+
+Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+
+## If the Data Is Missing
+
+| Symptom | What to check |
+| --- | --- |
+| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
+| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
+| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
+| Destination-specific check | Select the same Tables database and a current time range; check `location` and millisecond precision. |
+
+## Clean Up
+
+Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+
+## Options and Behavior
+
+The **Write Syntax** placeholders must match the fields selected by the rule. The Line Protocol measurement determines the destination table name. EMQX Tables can create a missing table on the first successful write.
+
+**Time Precision** defaults to milliseconds (`ms`), which matches the EMQX `timestamp` used here. A numeric field without an integer type suffix is written as a floating-point value, even if the input is a whole number. Append `i` for signed integers and `u` for unsigned integers.
+
+For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.

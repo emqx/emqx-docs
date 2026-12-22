@@ -166,12 +166,12 @@ EMQX 6.xシリーズで追加された統合：
 
 新規統合に加え、EMQX 6.xは既存の統合を認証、データ管理、性能、使いやすさの面で強化：
 
-- **クラウドネイティブ認証（6.3.0）**：[GCP Pub/Sub](../develop/data-integration/data-bridge-gcp-pubsub.md#attached-service-account-prerequisites)のプロデューサーおよびコンシューマーコネクターと[BigQuery](../develop/data-integration/bigquery.md#attached-service-account-prerequisites)コネクターは、アタッチされたサービスアカウント経由でアクセストークンを取得可能。Amazon MSK接続時には、[Kafka](../develop/data-integration/data-bridge-kafka.md#authentication-method)のプロデューサーおよびコンシューマーコネクターがAWS IAM Roles Anywhereをサポートし、クレデンシャルヘルパー経由で一時的なAWS認証情報を取得可能。
-- **[Disk Log Connector](../develop/data-integration/disk-log.md#log-rotation)（6.3.0）**：時間単位または日単位のファイルローテーションをサポートし、保持期間やローテーションのタイムゾーンを設定可能。
+- **クラウドネイティブ認証（6.3.0）**：[GCP Pub/Sub](../develop/data-integration/data-bridge-gcp-pubsub-reference.md#authentication)のプロデューサーおよびコンシューマーコネクターと[BigQuery](../develop/data-integration/bigquery.md#attached-service-account-prerequisites)コネクターは、アタッチされたサービスアカウント経由でアクセストークンを取得可能。Amazon MSK接続時には、[Kafka](../develop/data-integration/data-bridge-kafka-reference.md#authentication-method)のプロデューサーおよびコンシューマーコネクターがAWS IAM Roles Anywhereをサポートし、クレデンシャルヘルパー経由で一時的なAWS認証情報を取得可能。
+- **[Disk Log Connector](../develop/data-integration/disk-log.md#rotation-and-retention)（6.3.0）**：時間単位または日単位のファイルローテーションをサポートし、保持期間やローテーションのタイムゾーンを設定可能。
 - **[Snowflake Snowpipe Streaming](../develop/data-integration/snowflake.md#create-a-snowflake-streaming-connector)（6.0.0）**：SnowflakeのSnowpipe Streaming（プレビュー機能）を介した低レイテンシデータ取り込みをサポート（AWSホストアカウント向け）。
 - **RocketMQアクション（6.0.0）**：`key`および`tag`テンプレートのサポートと、柔軟なメッセージルーティングおよびメタデータ付加のための`key_dispatch`戦略を追加。
 - **[AWS S3](../develop/data-integration/s3.md#prepare-an-s3-bucket)および[AWS S3 Tables](../develop/data-integration/s3-tables.md#deployment-prerequisites-and-credential-sources)コネクター（6.0.0）**：`access_key_id`と`secret_access_key`はオプションとなり、AWSホスト環境ではEC2インスタンスメタデータサービスv2 APIから自動取得可能。
-- **[RabbitMQ Sink](../develop/data-integration/data-bridge-rabbitmq.md#set-headers-and-properties-templates)（6.0.0）**：RabbitMQ内でのメッセージルーティングと互換性向上のため、HeadersおよびPropertiesテンプレートのカスタマイズを許可。
+- **[RabbitMQ Sink](../develop/data-integration/data-bridge-rabbitmq-reference.md#headers-and-properties)（6.0.0）**：RabbitMQ内でのメッセージルーティングと互換性向上のため、HeadersおよびPropertiesテンプレートのカスタマイズを許可。
 
 ### その他の強化
 

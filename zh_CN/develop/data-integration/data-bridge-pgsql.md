@@ -1,224 +1,188 @@
-# 将 MQTT 数据写入到 PostgreSQL
+---
+description: "使用 EMQX 规则和 Sink 将 MQTT 消息写入 PostgreSQL，并查询目标表验证结果。"
+---
 
-[PostgreSQL](https://www.postgresql.org/) 是世界上最先进的开源关系数据库，拥有强大的数据处理能力，适用于从简单的应用程序到复杂的数据处理任务。EMQX 支持与 PostgreSQL 集成，使其能够高效地处理来自物联网设备的实时数据流，能够在保证数据完整性的同时，支持大规模的数据存储、精准查询和复杂的数据关联分析。通过 EMQX 的高效消息路由和 PostgreSQL 的灵活数据模型，可以轻松实现设备状态的监控、事件的追踪以及操作的审核，为企业提供深入的数据洞见和强大的业务智能支持。
+# 将 MQTT 消息写入 PostgreSQL
 
-本页面提供了 EMQX 与 PostgreSQL 数据集成的全面介绍，并提供了创建规则和 Sink 的实用指导。
+创建一条规则，将 JSON 遥测数据写入 PostgreSQL。发布测试消息后，查询目标表确认消息是否写入。
 
-:::tip
-本页内容同样适用于 MatrixDB。
-:::
+**示例验证环境**为 macOS ARM64、Docker Engine 29.8.2、EMQX Enterprise 6.3.1、PostgreSQL 17.9 和 MQTTX CLI 1.13.0。连接器、Sink 和规则均通过 Dashboard 创建。数据库中查到了两条测试消息，字段和时间戳符合预期。
 
-## 工作原理
+## 前提条件
 
-PostgreSQL 数据集成是 EMQX 的开箱即用功能，结合了 EMQX 的设备接入、消息传输能力和 PostgreSQL 强大的数据存储能力。通过内置的[规则引擎](./rules.md)组件，该集成简化了从 EMQX 到 PostgreSQL 的数据摄取过程，用于存储和管理数据，无需复杂编码。通过 PostgreSQL Sink 可以将 MQTT 消息和客户端事件存储到 PostgreSQL 中，也可以通过事件触发对 PostgreSQL 中数据的更新或删除操作，从而实现对诸如设备在线状态、上下线历史等的记录。
+准备可运行 Linux 容器的 Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。本教程使用临时本地网络和示例凭据。若使用现有部署，请使用 EMQX 可访问的数据库地址、具备相应表权限的数据库账号，并按需配置 TLS。
 
-下图展示了 EMQX 和 PostgreSQL 之间的数据集成的典型架构:
+如果其他集成教程已创建并启动 `docs-di-lab` 和 `docs-di-emqx`，可复用该环境，直接准备 PostgreSQL。首次搭建测试环境时，只需完成 [HTTP 教程的前提条件](data-bridge-webhook.md#前提条件)。该步骤会启动共用的 EMQX 节点，并保留已有快速入门容器的数据。随后返回本页，无需启动 HTTP 接收服务。
 
-![EMQX-PostgeSQL集成](./assets/emqx-integration-postgesql.png)
+通过 [Dashboard](http://127.0.0.1:18083) 管理测试节点。该节点允许客户端无凭据连接，不沿用快速入门节点的认证和授权设置。请将它限制在本地使用。若要向其他机器开放部署，请先参阅[安全指南](../../guides/security-guide.md)。
 
-将 MQTT 数据摄取到 PostgreSQL 的工作流程如下：
+<a id="1-prepare-postgresql"></a>
 
-- **物联网设备连接到 EMQX**：物联网设备通过 MQTT 协议成功连接后，将触发在线事件。事件包括设备 ID、源 IP 地址和其他属性等信息。
-- **消息发布和接收**：设备向特定主题发布遥测和状态数据。当 EMQX 接收到这些消息时，它将在其规则引擎中启动匹配过程。
-- **规则引擎处理消息**：借助内置规则引擎，可以根据主题匹配处理来自特定来源的消息和事件。规则引擎匹配相应规则并处理消息和事件，例如转换数据格式、过滤特定信息或使用上下文信息丰富消息。
-- **消息写入 PostgreSQL**：规则触发将消息写入 PostgreSQL。借助 SQL 模板，用户可以从规则处理结果中提取数据来构造 SQL 并发送到 PostgreSQL 执行，从而将消息的特定字段写入或更新到数据库的相应表和列中。
+## 准备 PostgreSQL
 
-在事件和消息数据写入 PostgreSQL 后，您可以连接到 PostgreSQL 读取数据，进行灵活的应用程序开发，例如：
-
-- 连接到可视化工具，如 Grafana，根据数据生成图表并展示数据变化。
-- 连接到设备管理系统，查看设备列表和状态，检测异常设备行为，并及时消除潜在问题。
-
-## 特性与优势
-
-PostgreSQL 是一款流行的开源关系型数据库，具备丰富的功能。与 PostgreSQL 的数据集成可以为您的业务带来以下特性和优势：
-
-- **灵活的事件处理**：通过 EMQX 规则引擎，PostgreSQL 可以处理设备生命周期事件，极大地促进了物联网应用实施所需的各种管理和监控任务的开发。通过分析事件数据，您可以及时发现设备故障、异常行为或趋势变化，采取适当措施。
-- **消息转换**：消息可以在写入 PostgreSQL 之前通过 EMQX 规则进行广泛的处理和转换，使存储和使用更加方便。
-- **灵活的数据操作**：借助 PostgreSQL 数据桥提供的 SQL 模板，可以轻松地将特定字段的数据写入或更新到 PostgreSQL 数据库中相应的表和列中，实现灵活的数据存储和管理。
-- **业务流程集成**：PostgreSQL 数据桥使您能够将设备数据与 PostgreSQL 丰富的生态系统应用集成，便于与 ERP、CRM 或其他自定义业务系统集成，实现先进的业务流程和自动化。
-
-- **将物联网与 GIS 技术结合**：PostgreSQL 提供了 GIS 数据存储和查询能力，支持地理空间索引、地理围栏和提醒、实时位置追踪以及地理数据处理等功能，结合 EMQX 可靠的消息传输能力，能够高效处理和分析来自移动设备例如车辆的地理位置信息，实现实时监控、智能决策和业务优化。
-- **运行时指标**：支持查看每个数据桥的运行时指标，如总消息数、成功/失败计数、当前速率等。
-
-通过灵活的事件处理、广泛的消息转换、灵活的数据操作以及实时监控和分析能力，您可以构建高效、可靠、可扩展的物联网应用程序，有利于您的业务决策和优化。
-
-## 准备工作
-
-本节介绍了在 EMQX 中创建 PostgreSQL Sink 之前需要做的准备工作，包括如何安装 PostgreSQL 服务器并创建数据表。
-
-### 前置准备
-
-- 了解[规则](./rules.md)。
-- 了解[数据集成](./data-bridges.md)。
-
-### 安装 PostgreSQL
-
-通过 Docker 安装并启动 PostgreSQL：
+在本机运行以下命令。同一 `docs-di-lab` 网络内的容器可访问 PostgreSQL，示例不会向宿主机发布数据库端口。
 
 ```bash
-# 启动一个 PostgreSQL 容器并设置密码为 public
-docker run --name PostgreSQL -p 5432:5432 -e POSTGRES_PASSWORD=public -d postgres
-
-# 进入容器
-docker exec -it PostgreSQL bash
-
-# 在容器中连接到 PostgreSQL 服务器，需要输入预设的密码
-psql -U postgres -W
-
-# 创建并选择数据库
-
-CREATE DATABASE emqx_data;
-
-\c emqx_data;
+docker run -d --name docs-di-postgres --network docs-di-lab --network-alias postgres -e POSTGRES_USER=emqx -e POSTGRES_PASSWORD=emqx-local-demo -e POSTGRES_DB=emqx_data postgres:17.9
+docker exec docs-di-postgres pg_isready -U emqx -d emqx_data
 ```
 
-在 PostgreSQL 中创建两张表：
+看到 `accepting connections` 后，打开数据库终端。
 
-数据表 `t_mqtt_msg` 存储每条消息的发布者客户端 ID、主题、Payload 以及发布时间：
-
-```sql
-  CREATE TABLE t_mqtt_msg (
-    id SERIAL primary key,
-    msgid character varying(64),
-    sender character varying(64),
-    topic character varying(255),
-    qos integer,
-    retain integer,
-    payload text,
-    arrived timestamp without time zone
-  );
+```bash
+docker exec -it docs-di-postgres psql -U emqx -d emqx_data
 ```
 
-数据表 `emqx_client_events` 存储上下线的客户端 ID、事件类型以及事件发生时间：
+在 `psql` 中创建数据表。
 
 ```sql
-CREATE TABLE emqx_client_events (
-  id SERIAL primary key,
-  clientid VARCHAR(255),
-  event VARCHAR(255),
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE mqtt_messages (
+  id BIGSERIAL PRIMARY KEY,
+  event_id TEXT NOT NULL,
+  client_id TEXT,
+  topic TEXT,
+  temperature DOUBLE PRECISION,
+  received_at TIMESTAMPTZ NOT NULL
 );
 ```
 
-## 创建连接器
+输入 `\q` 退出 `psql`。应用提供的 `event_id` 便于查询测试消息。示例未配置去重。
 
-在添加 PostgreSQL Sink 前，您需要创建 PostgreSQL 连接器。
+<a id="2-connect-emqx-to-postgresql"></a>
 
-1. 转到 Dashboard **集成** -> **连接器**页面。
-2. 点击页面右上角的**创建**。
-3. 在连接器类型中选择  **PostgreSQL**，点击下一步。
-4. 输入连接器名称，要求是大小写英文字母和数字的组合，例如  `my-psql`。
-5. 输入 PostgreSQL 连接信息，**服务器地址**填写 `127.0.0.1:5432`，**数据库**填写 `emqx_data`，**用户名**为 `postgres`，**密码**为 `public`。
-6. 如果您想建立加密连接，请点击 **启用 TLS** 切换开关。有关 TLS 连接的更多信息，请参见[启用 TLS 访问外部资源](../../guides/network/overview.md#启用-tls-加密访问外部资源)。
-7. 在点击**创建**之前，您可以点击**测试连接**来测试连接器是否能连接到 PostgreSQL 服务器。
-8. 点击最下方**创建**保存连接器。
-9. 在弹出的**创建成功**对话框中您可以点击**创建规则**，继续创建规则以指定需要写入 PostgreSQL 的数据和需要记录的客户端事件。您也可以按照[创建消息存储 Sink 规则](#创建消息存储-sink-规则)和[创建事件记录 Sink 规则](#创建上下线记录-sink-规则)章节的步骤来创建规则。
+## 创建 PostgreSQL 连接器
 
-::: tip 提示
+1. 在 Dashboard 中进入**集成** → **连接器**。如果列表为空，选择 **PostgreSQL** 卡片。如果已有连接器，点击**创建**，选择 **PostgreSQL** 并点击**下一步**。填写以下字段。
 
-EMQX v5.7.1 中引入了**禁用预处理语句**选项。如果您使用的是不支持预处理语句会话的 PostgreSQL 服务，例如在事务模式下的 PGBouncer 或 Supabase，请在高级设置中打开**禁用预处理语句**开关。
+   | 字段 | 值 |
+   | --- | --- |
+   | **连接器名称** | `docs_postgres` |
+   | **服务器地址** | `postgres:5432` |
+   | **数据库名字** | `emqx_data` |
+   | **用户名** | `emqx` |
+   | **密码** | `emqx-local-demo` |
+   | **启用 TLS** | 在隔离的本地测试环境中关闭。 |
 
-:::
+2. 点击**测试连接**，确认成功后点击**创建**。返回连接器列表，确认 `docs_postgres` 已连接。
 
-## 创建消息存储 Sink 规则
+EMQX 容器中的 `127.0.0.1` 指向容器自身。本示例使用 PostgreSQL 容器的网络别名 `postgres`。
 
-本节演示了如何在 Dashboard 中创建一条规则，用于处理来自源 MQTT 主题 `t/#` 的消息，并通过配置的 Sink 将处理后的数据写入到 PostgreSQL 的数据表 `t_mqtt_msg`。
+<a id="3-route-messages-to-the-table"></a>
 
-1. 转到 Dashboard **集成** -> **规则**页面。
+## 创建规则和 Sink
 
-2. 点击页面右上角的**创建**。
-
-3. 输入规则 ID `my_rule`，在 SQL 编辑器中输入规则，此处选择将  `t/#`  主题的 MQTT 消息存储至 PostgreSQL，请确保规则选择出来的字段（SELECT 部分）包含所有 SQL 模板中用到的变量，此处规则 SQL 如下：
+1. 进入**集成** → **规则** → **创建**。将规则 ID 设为 `docs_postgres_rule`，输入以下 SQL。
 
    ```sql
    SELECT
-    *
-   FROM
-    "t/#"
+     payload.event_id AS event_id,
+     payload.temperature AS temperature,
+     clientid,
+     topic,
+     timestamp
+   FROM "docs/postgresql"
    ```
 
-4. 添加动作，从**动作类型**下拉列表中选择 PostgreSQL，保持动作下拉框为默认的`创建动作`选项，您也可以从动作下拉框中选择一个之前已经创建好的 PostgreSQL 动作。此处我们创建一个全新的 Sink 并添加到规则中。
-
-5. 在下方的表单中输入 Sink 的名称与描述。
-
-6. 在**连接器**下拉框中选择刚刚创建的 `my-psql`  连接器。您也可以点击下拉框旁边的创建按钮，在弹出框中快捷创建新的连接器，所需的配置参数按照参照[创建连接器](#创建连接器)。
-
-7. 配置 SQL 模板，使用如下 SQL 完成数据插入，此处为[预处理 SQL](./data-bridges.md#sql-预处理)，字段不应当包含引号，SQL 末尾不要带分号 `;`
+2. 点击**添加动作**，选择 **PostgreSQL**，保留**创建动作**选项。将名称设为 `docs_postgres_sink`，选择连接器 `docs_postgres`，输入以下 SQL 模板。
 
    ```sql
-   INSERT INTO t_mqtt_msg(msgid, sender, topic, qos, payload, arrived) VALUES(
-     ${id},
-     ${clientid},
-     ${topic},
-     ${qos},
-     ${payload},
-     TO_TIMESTAMP((${timestamp} :: bigint)/1000)
-   )
+   INSERT INTO mqtt_messages(event_id, client_id, topic, temperature, received_at)
+   VALUES (${event_id}, ${clientid}, ${topic}, ${temperature}, TO_TIMESTAMP((${timestamp}::double precision)/1000))
    ```
 
-8. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](./data-bridges.md#备选动作)。
-9. **高级配置（可选）**：根据情况配置同步/异步模式，队列与批量等参数。详细内容请参考[Sink 的特性](./data-bridges.md#sink-的特性)中的配置参数章节。
-10. 其余参数使用默认值即可。点击**创建**按钮完成 Sink 的创建，创建成功后页面将回到创建规则，新的 Sink 将添加到规则动作中。
+   模板占位符会绑定为预处理语句的参数。直接使用占位符，省略引号和语句末尾的分号。规则必须选出模板引用的每个字段。
 
-11. 回到规则创建页面，点击**创建**按钮完成整个规则创建。
+3. 点击**创建**保存动作。确认 `docs_postgres_sink` 出现在规则的动作输出中，然后保存规则。
 
-现在您已成功创建了规则，你可以点击**集成** -> **规则**页面看到新建的规则，同时在**动作(Sink)**  标签页看到新建的 PostgreSQL Sink。
+<a id="4-publish-and-verify"></a>
 
-您也可以点击  **集成** -> **Flow 设计器**查看拓扑，通过拓扑可以直观的看到，主题  `t/#`  下的消息在经过规则  `my_rule`  解析后被写入到 PostgreSQL 中。
+## 发布并验证
 
-## 创建上下线记录 Sink 规则
+1. 在本机发布测试消息。
 
-本节展示如何创建用于记录客户端上/下线状态的规则，并通过配置的 Sink 将事件记录数据写入到 PostgreSQL 的数据表 `emqx_client_events` 中。
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/postgresql -m '{"event_id":"pg-001","temperature":21.5}'
+   ```
 
-注意：除 SQL 模板与规则外，其他操作步骤与[创建消息存储规则](#创建消息存储规则)章节完全相同。
+2. 查询第一条记录。
 
-SQL 模板如下，请注意字段不应当包含引号，SQL 末尾不要带分号 `;`:
+   ```bash
+   docker exec docs-di-postgres psql -U emqx -d emqx_data -c "SELECT event_id, client_id, topic, temperature FROM mqtt_messages WHERE event_id = 'pg-001';"
+   ```
+
+   结果应包含 `pg-001`、`docs-integration-pub`、`docs/postgresql` 和 `21.5`。示例使用异步写入。如果没有立即查到记录，等待几秒后重试。如已配置批量写入，也请等待相应的批处理延迟。
+
+3. 发布第二条事件，并查询两个事件 ID。
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/postgresql -m '{"event_id":"pg-002","temperature":21.5}'
+   docker exec docs-di-postgres psql -U emqx -d emqx_data -c "SELECT event_id, client_id, topic, temperature FROM mqtt_messages WHERE event_id IN ('pg-001', 'pg-002') ORDER BY id;"
+   ```
+
+   结果应包含两个事件 ID，且客户端 ID、主题和温度均符合预期。连接器状态和规则指标可用于排查问题，写入结果以数据库记录为准。
+
+## 排查未写入的记录
+
+| 现象 | 检查项 |
+| --- | --- |
+| 连接器未连接 | 检查数据库是否就绪、`postgres:5432`、共用的 Docker 网络、数据库名、凭据和 TLS 设置。 |
+| 规则匹配计数未增加 | 核对主题 `docs/postgresql`，确认规则已启用，并检查消息实际发布到哪个 EMQX 实例。 |
+| 规则已匹配但 Sink 写入失败 | 查看 Sink 错误，核对表名、列名、账号权限、规则字段别名和数据库的预处理语句支持情况。 |
+| 出现重复记录 | 检查重试和应用重发。需要去重时，使用稳定的业务事件 ID，并按业务要求配置唯一约束或 UPSERT。 |
+
+## 记录连接事件
+
+为客户端事件另建规则和 Sink，以便独立配置事件字段。在 `emqx_data` 中创建事件表。
 
 ```sql
-INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
-  ${clientid},
-  ${event},
-  TO_TIMESTAMP((${timestamp} :: bigint)/1000)
-)
+CREATE TABLE emqx_client_events (
+  id BIGSERIAL PRIMARY KEY,
+  client_id TEXT,
+  event TEXT,
+  occurred_at TIMESTAMPTZ
+);
 ```
 
-规则 SQL 如下：
+使用以下规则 SQL。
 
 ```sql
-SELECT
-  *
-FROM
-  "$events/client_connected", "$events/client_disconnected"
+SELECT clientid, event, timestamp
+FROM "$events/client/connected", "$events/client/disconnected"
 ```
 
-## 测试规则
+复用现有连接器，配置以下 Sink SQL 模板。
 
-使用 MQTTX 向 `t/1` 主题发布消息，此操作同时会触发上下线事件：
+```sql
+INSERT INTO emqx_client_events(client_id, event, occurred_at)
+VALUES (${clientid}, ${event}, TO_TIMESTAMP((${timestamp}::double precision)/1000))
+```
+
+使用可识别的客户端 ID 连接和断开测试客户端，然后在 `emqx_client_events` 中按该 ID 查询。新规则使用上例中的事件主题，旧版别名仍可使用。更多字段见[事件和字段](rule-sql-events-and-fields.md)。
+
+## 生产配置
+
+- 给数据库账号授予 SQL 所需的最小权限，并按需[启用 TLS 加密访问外部资源](../../guides/network/overview.md#启用-tls-加密访问外部资源)。
+- EMQX 5.7.1 起提供**禁用预处理语句**选项。仅在数据库服务或连接池要求时启用。请根据实际部署的服务和连接池版本核对兼容性，例如 PgBouncer 事务池模式下的能力取决于版本及配置。
+- PostgreSQL 集成也适用于 MatrixDB。部署前请确认 SQL 和服务兼容性。
+- 根据投递要求配置[缓冲、过期、重试和备选动作](delivery.md)。是否写入并提交，以数据库结果为准。
+
+## 清理
+
+在 Dashboard 中依次删除本教程创建的规则、Sink 和 `docs_postgres` 连接器。删除连接器前，先确认没有其他集成正在使用它。
+
+以下命令会删除测试数据库容器和关联的数据卷，仅对本教程创建的容器执行。
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello PostgreSQL" }'
+docker stop docs-di-postgres
+docker rm -v docs-di-postgres
 ```
 
-分别查看两个 Sink 运行统计，消息存储 Sink 的命中、发送成功次数均 +1。触发上下线事件，命中及发送成功次数会 +2。
+若继续做 [Kafka 集成](data-bridge-kafka.md)或其他集成教程，请保留 `docs-di-emqx` 和 `docs-di-lab`。所有教程完成后，按 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共用节点和网络，并重新启动此前保留的快速入门容器。如果未创建 HTTP 集成，跳过只用于 HTTP 的清理步骤。
 
-查看数据是否已经写入表中，`t_mqtt_msg` 表：
+## 下一步
 
-```bash
-emqx_data=# select * from t_mqtt_msg;
- id |              msgid               | sender | topic | qos | retain |            payload
-        |       arrived
-----+----------------------------------+--------+-------+-----+--------+-------------------------------+---------------------
-  1 | 0005F298A0F0AEE2F443000012DC0002 | emqx_c | t/1   |   0 |        | { "msg": "hello PostgreSQL" } | 2023-01-19 07:10:32
-(1 row)
-```
-
-`emqx_client_events` 表：
-
-```bash
-emqx_data=# select * from emqx_client_events;
- id | clientid |        event        |     created_at
-----+----------+---------------------+---------------------
-  3 | emqx_c   | client.connected    | 2023-01-19 07:10:32
-  4 | emqx_c   | client.disconnected | 2023-01-19 07:10:32
-(2 rows)
-```
+- 了解 [Kafka 的发送和接收配置](data-bridge-kafka.md)。
+- [将消息发送到 HTTP 端点](data-bridge-webhook.md)。
+- [筛选或调整规则输出](rule-get-started.md)。
+- [查看投递指标和健康状态](delivery.md#指标和健康状态)。
+- [选择其他集成](data-bridges.md)。

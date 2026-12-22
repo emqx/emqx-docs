@@ -39,7 +39,7 @@ Delayed publish does not work for clients connected through a listener with a [m
 
 :::tip Prerequisite
 
-Basic publishing and subscribing operations using [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop)
+Basic publishing and subscribing operations using [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop)
 
 :::
 
@@ -51,7 +51,7 @@ Basic publishing and subscribing operations using [MQTTX Desktop](./publish-and-
 
    ::: tip
 
-   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop).
+   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop).
 
    :::
 
@@ -79,7 +79,7 @@ Basic publishing and subscribing operations using [MQTTX Desktop](./publish-and-
 
 ::: tip Prerequisite
 
-Basic publishing and subscribing operations using [MQTTX CLI](./publish-and-subscribe.md#mqttx-cli)
+Basic publishing and subscribing operations using [MQTTX CLI](../../develop/clients/test-clients.md#test-with-mqttx-cli)
 
 :::
 

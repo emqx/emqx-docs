@@ -8,6 +8,8 @@ MQTT 主题名称是用于消息路由的 UTF-8 编码字符串。为了提供�
 
 :::
 
+如需设计主题过滤器或排查匹配问题，请参见[订阅多个 MQTT 主题](../../develop/mqtt/wildcard-subscriptions.md)。
+
 ## 单层通配符
 
 `+`（U+002B）是一个通配符字符，仅匹配一个主题层级。单层通配符可以在主题过滤器的任何层级中使用，包括第一个和最后一个层级。在使用时，它必须占据整个过滤器层级。它可以在主题过滤器的多个层级中使用，并且可以与多层通配符结合使用。下面是一些使用单层通配符的示例：
@@ -64,7 +66,7 @@ sensor/1/temperature
 :::tip 前置准备
 
 - 了解 MQTT 的[通配符](./mqtt-concepts.md#通配符)。
-- 能使用 [MQTTX](./publish-and-subscribe.md) 进行基本的发布和订阅操作。
+- 能使用 [MQTTX](../../develop/clients/test-clients.md) 进行基本的发布和订阅操作。
 
 :::
 
@@ -76,7 +78,7 @@ sensor/1/temperature
 
    ::: tip
 
-   [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop) 中介绍了更多详细的连接创建信息。
+   [MQTTX Desktop](../../develop/clients/test-clients.md#使用-mqttx-desktop-测试) 中介绍了更多详细的连接创建信息。
 
    :::
 

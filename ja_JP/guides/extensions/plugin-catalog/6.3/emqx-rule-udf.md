@@ -53,7 +53,7 @@ EMQXが別コンテナで稼働している場合は、プラグイン設定時�
 SELECT udf('temp-convert.py', json_decode(payload)) AS out FROM "sensors/#"
 ```
 
-トピック `sensors/1`、ペイロード `{"temp_c":30}` で[ルールテスト](../../../../develop/data-integration/rule-get-started.md#test-rules)を行います。期待される結果は `{"out":{"temp_f":86.0}}` です。ルールアクションは変換後の温度を `${out.temp_f}` として参照できます。
+トピック `sensors/1`、ペイロード `{"temp_c":30}` で[ルールテスト](../../../../develop/data-integration/rule-get-started.md#test-the-sql-before-adding-an-action)を行います。期待される結果は `{"out":{"temp_f":86.0}}` です。ルールアクションは変換後の温度を `${out.temp_f}` として参照できます。
 
 ## 設定リファレンス
 

@@ -1,72 +1,81 @@
-# Connector
+---
+description: "Create, inspect, update, and remove shared EMQX integration Connectors while accounting for their dependent Sinks and Sources."
+---
 
-EMQXのコネクターはデータ統合における重要な概念であり、Sink/Sourceの基盤となる接続チャネルとして機能し、外部データシステムへの接続に使用されます。
+# Manage Integration Connectors
 
-## 基本概念
+A Connector holds the connection settings for an external system. Sinks and Sources reuse it; they define what to send or receive. Creating a Connector alone does not move data.
 
-コネクターは外部データシステムへの接続に特化しています。ユーザーは異なる外部データシステムごとに異なるコネクターを作成でき、1つのコネクターで複数のSink/Sourceへの接続を提供することも可能です。
+The diagram uses MySQL as an example to show how a rule can invoke multiple Sinks that share a Connector.
 
-MySQL Sinkを例にとると、コネクター、ルール、Sinkの関係は以下の図のようになります。
+![One rule invokes multiple MySQL Sinks with different SQL templates. The Sinks share a Connector to send requests to the MySQL database.](./assets/connector-sink.png)
 
-![EMQX Connector Concept](./assets/connector-sink.jpg)
+## Create a Connector
 
-### 特徴と利点
+1. Open **Integration -> Connectors -> Create** in Dashboard.
+2. Choose the external system, then click **Next**.
+3. Enter a unique name, an optional description, and the connection settings from the system's [integration guide](data-bridges.md#choose-an-integration).
+4. If the form provides **Test Connectivity**, run the test. If it fails, [troubleshoot the connection](#troubleshoot-a-failed-connection-test) and retry.
+5. Click **Create**, then return to the Connector list and confirm its status is **Connected**.
 
-Sink/Sourceを作成する際、ユーザーは既存のコネクターを選択するだけで、基盤となる接続の詳細を気にする必要がありません。この設計の利点は以下の通りです。
+When creating a Sink or Source, select an existing compatible Connector or create one from the same form. One Connector can serve several compatible Sinks or Sources. Follow the integration guide to verify a sample message at the destination.
 
-- 接続設定をデータ処理やマッピング設定から分離することで、データ処理フローの設計がよりモジュール化され柔軟になります。
-- コネクターの作成・設定はデータ処理フローの設計に影響を与えません。接続情報を変更する必要がある場合はコネクター内で修正でき、設定や保守が簡素化されます。
-- 複数のSink/Sourceに接続する必要がある外部データシステムの場合、単一のコネクターを作成することで対応でき、設定の重複を避けられます。
+### Troubleshoot a Failed Connection Test
 
-## コネクターの作成
+Use the error from **Test Connectivity** to check the connector settings and the external service. After correcting the cause, run the test again. Create the connector after the test passes.
 
-データ統合を作成する際は、統合を機能させるためにSink/Source用のコネクターを作成する必要があります。コネクターはダッシュボードから作成および管理できます。1つのコネクターは異なるSink/Sourceで再利用可能です。
+| Test result | What to check |
+| --- | --- |
+| Hostname does not resolve, connection is refused, or the test times out | Verify the endpoint and port, confirm the service is running, and check DNS and network reachability from the EMQX node running the connector. For containers, also check the container network and firewall rules. |
+| Authentication fails or the account lacks permission | Verify the username, password, or token, and confirm that the account can access the configured resource. |
+| TLS handshake or certificate verification fails | Check whether the service requires TLS, whether the endpoint hostname matches the certificate, and whether EMQX trusts the issuing CA. See [Configure Outbound TLS](#configure-outbound-tls). |
 
-:::tip
+After the test passes, follow the integration guide to verify a write or receipt at the destination.
 
-Sink/Source作成の過程でコネクターを作成することもでき、その場合は自動的にコネクター作成プロセスに入ります。
+### Configure Outbound TLS
 
-:::
+Starting in EMQX 6.3.3, `node.trusted_certs` selects the default CA bundle for supported outbound TLS clients. Connectors that use EMQX's common TLS options can use this bundle when server certificate verification is enabled and no explicit CA is set. Some connectors require `cacertfile = "system_default"`. DynamoDB and Kinesis do not support this setting. Check [Trusted CA Certificates for Outbound TLS](../../guides/network/tls-certificate.md#trusted-ca-certificates-for-outbound-tls) for the connector-specific behavior and private CA configuration.
 
-1. ダッシュボードの左ナビゲーションメニューで **Integration** -> **Connectors** をクリックします。
+## Check Status
 
-2. ページ右上の **Create** ボタンをクリックし、コネクター作成プロセスに入ります。
+In Dashboard, open **Integration** → **Connectors** to view the status of each Connector.
 
-3. コネクタータイプ選択ページで必要なコネクターを選択し、**Next** をクリックして接続パラメータを入力します。対応コネクターは[こちら](./data-bridges.md#supported-integrations)を参照してください。
+| Status | What it tells you | Next check |
+| --- | --- | --- |
+| **Connecting** | The Connector is attempting to connect or has not completed its initial health check. | Inspect network reachability, service readiness, and connection errors. |
+| **Connected** | The connection health check succeeded. | Check the Sink/Source and verify the actual payload at the destination. |
+| **Disconnected** | A health check failed. Reconnect attempts depend on the Connector's configuration. | Inspect credentials, endpoint, TLS settings, and external service availability. |
+| **Inconsistent** | Cluster nodes report different connection states. | Compare affected nodes' network paths and logs. |
 
-   ![EMQX Select Connector](./assets/choose-connector-type.png)
+A later health-check failure can move **Connected** to **Connecting** or **Disconnected**. A healthy Connector does not prove that a Sink's query, mapping, or downstream write succeeded.
 
-4. コネクター設定情報ページで、コネクター名、説明、接続パラメータなど基本情報を入力します。ここでの内容は各Sink/Sourceの使用ドキュメント内のコネクターパラメータセクションを参照してください。
+Starting in EMQX 6.3.3, health checks honor `resource_opts.health_check_timeout` for the Cassandra, DynamoDB, MongoDB, Redis, Couchbase, SQL Server, TDengine, MySQL, and PostgreSQL connectors, the IoTDB Thrift Connector, the Snowflake Aggregated Connector, the Google Cloud Pub/Sub Consumer Source, and PostgreSQL Actions. Inspect the error reported for the failing Connector, Sink, or Source when troubleshooting.
 
-   ![EMQX Connector Configuration](./assets/config-connector.png)
+## Manage Connectors
 
-## コネクターの表示と管理
+In the Connector list, use the row's **Actions** to edit, enable, disable, duplicate, or delete the Connector, or to create a rule.
 
-コネクター作成後は、Connectorsページで基本情報を確認できます。また、有効化・無効化や設定編集、ルール作成、コネクターの複製、削除などをコネクターリストの **Actions** 列から行えます。
+### Change Shared Connection Settings
 
-<img src="./assets/view_connector.png" alt="コネクターの表示"  />
+**Updating a Connector reloads the Sinks and Sources that use it and can interrupt processing.** Identify its dependents and plan an appropriate maintenance window before changing a shared endpoint, credential, or connection option. Afterward, check each affected Sink or Source and verify a message at each required destination.
 
-コネクターがSink/Sourceで使用されている場合、コネクター設定の更新によりSink/Sourceがリロードされ、データ処理が一時的に中断される可能性があります。更新は業務の閑散時間帯に行うことを推奨します。
+## Size a Connection Pool
 
-使用中のコネクターは削除できません。削除するには、まずそのコネクターを使用しているSink/Sourceを削除してください。コネクター削除時には、関連するSink/Sourceを表示する警告ダイアログが表示されます。Sink/Sourceをクリックすると、ルール設定ページに移動し、そこでSink/Sourceの削除が可能です。
+Some Connectors use a connection pool to reuse connections across requests. The configured pool size applies **per EMQX node**. Each node creates its own pool.
 
-![delete_associated_sink](./assets/delete_associated_sink.png)
+For example, one Connector with pool size `8` in a three-node cluster creates up to `3 × 8 = 24` pool connections. Account for other Connectors and applications when comparing this with the external system's connection limit.
 
-## コネクターのステータス
+## Remove a Connector
 
-ダッシュボードでコネクターの稼働状況を確認でき、トラブルシューティングや監視に役立ちます。
+EMQX blocks deletion while any Sink or Source still uses the Connector.
 
-コネクターのステータスは以下の通りです。
+1. In the Connector list, choose **Delete** from the row's **Actions**. If a warning dialog lists associated Sinks or Sources, select an item to open its rule settings and review the affected rules.
+2. Delete each Sink or Source that still uses the Connector after confirming that its data flow can be retired. Removing a Sink from a rule's outputs alone leaves the Sink itself in place.
+3. Return to the Connector list and delete the Connector.
 
-- **Connecting**：ヘルスチェックが行われる前の初期状態で、コネクターが外部データシステムへの接続を試みている状態。
-- **Connected**：コネクターが外部データシステムに正常に接続されている状態。この状態でヘルスチェックに失敗すると、障害の深刻度に応じて「connecting」または「disconnected」状態に遷移する可能性があります。
-- **Disconnected**：ヘルスチェックに失敗し、正常でない状態。設定によっては定期的に自動再接続を試みます。
-- **Inconsistent**：クラスター内のノード間でコネクターの状態が不整合な状態。例えば、一部のノードでは接続済み、他のノードでは切断状態となっている場合です。
+Delete only objects you intend to retire. For a temporary test, first disable the relevant data flow and confirm no required traffic uses it.
 
-## 注意事項 - コネクションプール
+## Related Tasks
 
-一部のコネクターはコネクションプールの概念を提供しており、再利用可能な接続オブジェクトの集合です。コネクションプールを利用することで、リクエストごとに接続を再作成する必要がなくなり、リソース消費の削減や接続効率・同時処理性能の向上に寄与します。
-
-コネクションプールのサイズは各EMQXノードごとのサイズを指し、EMQXは各ノードに別々のコネクションプールを作成します。EMQXは通常クラスターでデプロイされるため、外部データシステムの接続数制限を超える可能性があります。
-
-例えば、3ノードのEMQXクラスターでコネクションプールサイズを8に設定した場合、EMQXは3 × 8 = 24の接続を作成します。
+- [Choose an integration](data-bridges.md).
+- [Create and verify a rule](rule-get-started.md).

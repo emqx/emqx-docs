@@ -1,108 +1,64 @@
-# 将 MQTT 数据写入到 Cassandra
+---
+description: "将 MQTT 消息写入 Cassandra 表，并查询已存储的消息正文。"
+---
 
-[Apache Cassandra](https://cassandra.apache.org/_/index.html) 是一种流行的开源分布式 NoSQL 数据库管理系统，旨在处理大规模数据集并用于构建高吞吐量的应用程序。EMQX 与 Apache Cassandra 的集成提供了将消息和事件存储在 Cassandra 数据库中的能力，实现时间序列数据存储、设备注册和管理以及实时数据分析等功能。
+# 将 MQTT 数据写入 Cassandra
 
-本页详细介绍了 EMQX 与 Cassandra 的数据集成并提供了实用的规则和 Sink 创建指导。
+配置 Cassandra 连接器和 Sink，将 MQTT 消息写入 `mqtt.mqtt_msg`，然后查询目标表核对正文。
 
-当前实现中：
+## 前提条件
 
-- 仅支持 Cassandra v3.x，不兼容 v4.x。
-- 仅支持同步方式存储数据。
+- Cassandra 连接器支持 Cassandra 3.x。Cassandra 4.x 不在支持范围内。
+- 已有可用的 EMQX Enterprise 部署，并有权在 Dashboard 中创建连接器、规则和动作（Sink）。
+- 确认每个 EMQX 节点均能访问目标端口，并满足目标系统的认证和 TLS 要求。`127.0.0.1` 指向当前网络命名空间。只有共享该网络命名空间时，才能通过它访问其他容器。
+- 准备 MQTTX CLI 等客户端，并获得向测试主题发布消息的权限。示例使用本地非加密监听器 `1883`，请按部署调整主机、端口、认证和 TLS 设置。
+- 使用专用测试目标，或确认可以向现有目标添加测试数据。用管理员账户创建数据库对象，再用应用账户建立连接。
 
-## 工作原理
+<a id="1-prepare-the-destination"></a>
 
-Cassandra 数据集成是 EMQX 的开箱即用功能，结合了 EMQX 的设备连接和消息传输能力以及 Cassandra 强大的数据存储能力。通过内置的[规则引擎](./rules.md)组件，集成简化了从 EMQX 到 Cassandra 的数据摄取过程，无需复杂的编码。
+## 准备目标库
 
-下图展示了 EMQX 和 Cassandra 之间的数据集成的典型架构：
-
-![EMQX-Cassandra 集成](./assets/emqx-integration-cassandra.png)
-
-将 MQTT 数据摄取到 Cassandra 的工作流程如下：
-
-1. **消息发布和接收**：无论是连接车辆、工业物联网 (IIoT) 系统还是能源管理平台的物联网设备，都通过 MQTT 协议成功连接到 EMQX，并向特定主题发布 MQTT 消息。当 EMQX 接收到这些消息时，它将在其规则引擎中启动匹配过程。
-2. **消息数据处理**：当消息到达时，它会通过规则引擎进行处理，然后由 EMQX 中定义的规则处理。规则根据预定义的标准确定哪些消息需要路由到 Cassandra。如果任何规则指定了载荷转换，那么这些转换将被应用，例如转换数据格式、过滤出特定信息，或用额外的上下文丰富载荷。
-3. **数据写入到 Cassandra**：一旦规则引擎识别出一条消息需要存储到 Cassandra，它将触发一个将消息转发到 Cassandra 的动作。处理过的数据将被无缝写入 Cassandra 数据库的集合中。
-4. **数据存储和利用**：数据现存储在 Cassandra 中，企业可以利用其查询能力应用于各种用例。例如，在连接车辆的领域，存储的数据可以用于通知车队管理系统关于车辆健康状况、根据实时指标优化路线规划或跟踪资产。类似地，在工业物联网 (IIoT) 设置中，数据可能用于监控机械运行状态、预测维护或优化生产计划。
-
-## 特性与优势
-
-与 Cassandra 的数据集成提供了一系列特性和优势，确保了数据传输、存储和利用的高效性：
-
-- **大规模时序数据存储**：EMQX 能够处理海量设备连接与消息传递，借助 Cassandra 高度可扩展性和分布式存储的特性，能够实现大规模数据集包括时序数据的存储和管理，并支持基于时间范围的查询和聚合操作。
-- **实时数据流**：EMQX 专为处理实时数据流而构建，确保了从源系统到 Cassandra 的数据传输的高效性和可靠性。它使组织能够实时捕获和分析数据，非常适合需要立即洞察和行动的用例。
-- **高可用性保障**：EMQX 与 Cassandra 均提供了集群能力，两者结合使用的情况下，设备连接以及数据可以分布在多台服务器上，当一个节点发生故障时，系统可以自动切换到其他可用节点，从而实现高度可扩展性和容错性。
-- **数据转换的灵活性**：EMQX 提供了强大的基于 SQL 的规则引擎，允许组织在将数据存储到 Cassandra 之前进行预处理。它支持各种数据转换机制，如过滤、路由、聚合和丰富，使组织能够根据他们的需求塑造数据。
-- **灵活的数据模型**：Cassandra 使用基于列的数据模型，支持灵活的数据模式和动态添加列，适用于存储和管理结构化的设备事件与消息数据，能够轻松存储不同的 MQTT 消息数据。
-
-## 准备工作
-
-本节介绍了在 EMQX 中创建 Cassandra 数据集成之前需要做的准备工作，包括如何设置 Cassandra 服务器、创建 Keyspace 和 Table。
-
-### 前置准备
-
-- 了解 [规则](./rules.md)
-- 了解[数据集成](./data-bridges.md)
-
-### 安装 Cassandra
-
-使用 docker 启动一个简单的 Cassandra 服务：
+如果已有 Cassandra 3.x 实例，可直接连接。若 EMQX 在本机运行，可使用 Docker 启动一个仅向本机开放端口的临时 Cassandra 实例。命令会在容器后台启动服务。
 
 ```bash
-docker run --name cassa --rm -p 9042:9042 cassandra:3.11.14
+docker run -d --name cassa --rm -p 127.0.0.1:9042:9042 cassandra:3.11.14
+docker exec -it cassa cqlsh
 ```
 
-### 创建 Keyspace 和 Table
+如果 Cassandra 尚未就绪，稍等片刻后重试 `cqlsh`。如果 EMQX 也在容器中运行，请使用共用容器网络和 EMQX 可访问的 Cassandra 地址。
 
-使用 Docker 命令行创建名为 `mqtt` 的 Keyspace：
+在已有的 Cassandra 服务上打开 `cqlsh`。执行下面的语句创建测试键空间和表。此处使用单副本的 `SimpleStrategy`。生产环境请使用与拓扑相符的复制策略。
 
-```bash
-docker exec -it cassa cqlsh "-e CREATE KEYSPACE mqtt WITH REPLICATION = {'class': 'SimpleStrategy', 'replication_factor': 1}"
+```sql
+CREATE KEYSPACE mqtt WITH REPLICATION = {'class': 'SimpleStrategy', 'replication_factor': 1};
+CREATE TABLE mqtt.mqtt_msg (
+  msgid text, topic text, qos int, payload text, arrived timestamp,
+  PRIMARY KEY (msgid, topic)
+);
 ```
 
-使用 Docker 命令行创建名为 `mqtt_msg` 的 Table：
-
-```bash
-docker exec -it cassa cqlsh "-e \
-    CREATE TABLE mqtt.mqtt_msg( \
-        msgid text, \
-        topic text, \
-        qos int,    \
-        payload text, \
-        arrived timestamp, \
-        PRIMARY KEY(msgid, topic));"
-```
+<a id="2-create-the-connector"></a>
 
 ## 创建连接器
 
-在创建 Cassandra Sink 之前，您需要创建一个 Cassandra 连接器，以便 EMQX 与 Cassandra 服务建立连接。以下示例假定您在本地机器上同时运行 EMQX 和 Cassandra。如果您在远程运行 Cassandra 和 EMQX，请相应地调整设置。
+1. 在 Dashboard 中进入**数据集成** -> **连接器** -> **创建**。
+2. 选择 **Cassandra**，将名称设为 `docs_cassandra`。
+3. 填写以下连接参数。
 
-1. 转到 Dashboard **集成** -> **连接器** 页面。点击页面右上角的**创建**。
+   | 字段 | 本示例的值 |
+   | --- | --- |
+   | **服务器地址** | Cassandra 节点地址，例如 `127.0.0.1:9042`。 |
+   | **键空间** | `mqtt` |
+   | **认证和 TLS** | 按实际 Cassandra 部署要求配置。参阅[配置出站 TLS](connector.md#配置出站-tls)。 |
 
-2. 在连接器类型中选择 **Cassandra**，点击**下一步**。
+4. 点击**测试连接**。如果测试失败，请参阅[排查连接测试失败](connector.md#排查连接测试失败)，修正后重新测试。测试通过后点击**创建**。写入结果需在目标库中验证。
 
-3. 在 **配置** 步骤，配置以下信息：
+<a id="3-create-the-rule-and-sink"></a>
 
-   - 输入连接器名称，应为大写和小写字母及数字的组合，例如：`my_cassandra`。
-   - 对于 **服务器**，输入 `127.0.0.1:9042`，`mqtt` 作为 **键空间**，其它保留为默认。
-   - 决定是否启用 TLS。有关 TLS 连接选项的详细信息，请参见[启用 TLS 加密访问外部资源](../../guides/network/overview.md#启用-tls-加密访问外部资源)。
+## 创建规则和 Sink
 
-4. 高级配置（可选），根据情况配置连接池大小等参数，详细请参考 [Sink 的特性](./data-bridges.md#sink-的特性)。
-
-6. 点击**创建**按钮完成连接器创建。
-
-7. 在弹出的**创建成功**对话框中您可以点击**创建规则**，继续创建规则以指定需要写入 Cassandra 的数据。您也可以按照[创建 Cassandra Sink 规则](#创建-cassandra-sink-规则)章节的步骤来创建规则。
-
-## 创建 Cassandra Sink 规则
-
-本节演示了如何在 Dashboard 中创建一条规则，用于处理来自源 MQTT 主题 `t/#` 的消息，并通过配置的 Sink 将处理后的结果写入到 Cassandra 的数据表 `mqtt_msg` 中。
-
-1. 转到 Dashboard **集成** -> **规则**页面。
-
-2. 点击页面右上角的**创建**。
-
-3. 输入规则 ID `my_rule`，在 **SQL 编辑器**中输入规则，例如选择将 `t/#` 主题的 MQTT 消息转发至 Cassandra，规则 SQL 如下：
-
-   注意：如果您希望制定自己的 SQL 语法，需要确保规则选出的字段（SELECT 部分）包含所有 SQL 模板中用到的变量。
+1. 进入**数据集成** -> **规则** -> **创建**，将规则 ID 设为 `docs_cassandra_send`。
+2. 输入：
 
    ```sql
    SELECT
@@ -111,44 +67,51 @@ docker exec -it cassa cqlsh "-e \
      "t/#"
    ```
 
-4. 点击右侧的**添加动作**按钮，为规则在被触发的情况下指定一个动作。通过这个动作，EMQX 会将经规则处理的数据发送到 Cassandra。
-
-5. 在**动作类型**下拉框中选择 `Cassandra`，保持**动作**下拉框为默认的`创建动作`选项，您也可以选择一个之前已经创建好的 Cassandra Sink。此处我们创建一个全新的 Sink 并添加到规则中。
-
-6. 输入名称，要求是大小写英文字母和数字组合。
-
-7. 从**连接器**下拉框中选择刚刚创建的 `my_cassandra`。您也可以通过点击下拉框旁边的按钮创建一个新的连接器。有关配置参数，请参见[创建连接器](#创建连接器)。
-
-8. 配置 CQL 模版，将字段 `topic`, `id`, `clientid`, `qos`, `palyload` 和 `timestamp` 存储到 Cassandra 数据库中。该模板将通过 Cassandra 查询语言执行，对应模板如下：
+3. 点击**添加动作**，选择 **Cassandra** 并创建 Sink。命名为 `docs_cassandra_sink`，选择已创建的连接器。
+4. 将 **CQL 模板**设为以下 INSERT 语句。键空间使用连接器中的配置。
 
    ```sql
-   insert into mqtt_msg(msgid, topic, qos, payload, arrived) values (${id}, ${topic},  ${qos}, ${payload}, ${timestamp})
+   insert into mqtt_msg(msgid, topic, qos, payload, arrived) values (${id}, ${topic}, ${qos}, ${payload}, ${timestamp})
    ```
 
-9. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](./data-bridges.md#备选动作)。
+5. 创建 Sink 并保存规则。确认 Sink 已在动作输出中列出。先验证写入，再调整备选动作和性能设置。
 
-10. **高级配置（可选）**，根据情况配置同步/异步模式，队列与批量等参数，详细请参考 [Sink 的特性](./data-bridges.md)。
+<a id="4-publish-and-verify"></a>
 
-11. 点击**创建**按钮完成 Sink 的创建，创建成功后页面将回到创建规则，新的 Sink 将添加到规则动作中。
+## 发布并验证
 
-12. 回到规则创建页面，点击**创建**按钮完成整个规则创建。
-
-现在您已成功创建了规则，你可以点击**集成** -> **规则**页面看到新建的规则，同时在**动作(Sink)** 标签页看到新建的 Cassanadra Sink。
-
-至此已经完成整个创建过程，可以前往 **集成** -> **Flow 设计器** 页面查看拓扑图，此时应当看到 `t/#` 主题的消息经过名为 `my_rule` 的规则处理，处理结果转发至 Cassandra。
-
-## 测试规则
-
-使用 MQTTX 向 `t/1` 主题发布消息：
+在 MQTT 客户端所在机器上运行下列命令。使用可访问的服务端地址作为 `MQTT_HOST`，并按监听器要求添加认证和 TLS 选项。
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "Hello Cassandra" }'
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-cassandra-001 -t t/1 -m '{"sample_id":"docs-cassandra-001","msg":"hello Cassandra"}'
 ```
 
-查看 Sink 运行统计，命中、发送成功次数应当 +1。
+在 `cqlsh` 中查询：
 
-通过 Cassandra 命令查看消息是否已经写入 `mqtt_msg` 表中：
-
-```bash
-docker exec -it cassa cqlsh "-e SELECT * FROM mqtt.mqtt_msg;"
+```sql
+SELECT * FROM mqtt.mqtt_msg;
 ```
+
+在 `payload` 中查找 `docs-cassandra-001`。主键由 EMQX 消息 ID 和主题组成，请核对这次新增的记录。
+
+重复测试时换用不同的标识或数值，避免把历史记录误认为本次写入。规则和 Sink 指标可辅助排查，是否写入成功以目标系统中的记录为准。
+
+## 未写入数据时如何排查
+
+| 现象 | 排查方法 |
+| --- | --- |
+| 连接器未连接 | 从 EMQX 节点测试可达性，检查端点、凭据、TLS 证书及依赖的客户端库或驱动。 |
+| 规则未匹配 | 确认消息已到达预期服务端、规则已启用，且其主题过滤器和命名空间匹配当前客户端。 |
+| 规则匹配但写入失败 | 查看 Sink 错误，对照规则 SQL 核对模板变量，并检查目标对象名称、字段类型和账户权限。 |
+| 写入成功但查询结果为空 | 确认查询所用的键空间和表、查询范围、读取权限及示例标识。 |
+
+## 清理
+
+停止测试发布者，停用不再需要的测试规则。移除 Sink 前，检查待处理请求和投递结果。仅当其他动作和 Source 都不依赖此连接器时，才移除连接器。只删除为本次测试创建且不再需要的目标数据或对象。移除规则后，已写入的数据仍会保留。
+
+## 投递行为
+
+可按写入要求选择[同步或异步请求模式](delivery.md#同步请求和异步请求)，并在 Sink 写入失败时配置[备选动作](delivery.md#备选动作)。
+
+有关确认范围、重试、重复投递、缓冲和备选动作，请参见[投递和失败处理](delivery.md)。请根据实测吞吐量和延迟选择生产配置。

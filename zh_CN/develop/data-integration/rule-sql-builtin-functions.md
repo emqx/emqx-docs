@@ -1,6 +1,10 @@
+---
+description: "查询 EMQX 规则 SQL 内置函数的参数、返回值、限制和示例。"
+---
+
 # 内置 SQL 函数
 
-规则引擎提供了各种内置函数，您可以在 SQL 中使用这些函数实现基本的数据处理，包括：
+在规则 SQL 表达式中使用内置函数转换字段或筛选消息。
 
 - [数学运算](#数学运算函数)
 - [数据类型判断](#数据类型判断函数)
@@ -18,9 +22,11 @@
 - [系统函数](#系统函数)
 - [条件函数](#条件函数)
 
-在本章节中，所有函数的声明都遵循以下格式：
+如需在规则 SQL 中调用自定义函数，可使用[规则 SQL 自定义函数（UDF）插件](../../guides/extensions/plugin-catalog/6.3/emqx-rule-udf.md)。
 
-```bash
+函数签名采用以下格式。竖线表示接受多种类型。
+
+```text
 FuncName(Arg 1: Type 1 | ..., ...) -> Type 1 | ...
 ```
 
@@ -28,10 +34,10 @@ FuncName(Arg 1: Type 1 | ..., ...) -> Type 1 | ...
 
 注意，如果传入参数的值超出了限定范围或者使用了不支持的数据类型，将导致当前 SQL 执行失败，并使执行失败计数加 1。
 
-:::tip 提示
+::: tip 提示
 
 1. 一些转义字符使用时需要进行反转义，参考 [unescape 函数](#unescapestring-string---string)。
-2. 从 EMQX 5.0 版本开始，EMQX 还支持使用 [jq 语法](https://stedolan.github.io/jq/manual/) 处理复杂的 JSON 数据，您可以阅读 [jq 函数](./rule-sql-jq.md) 部分了解更多信息。
+2. 从 EMQX 5.0 版本开始，EMQX 还支持使用 [jq 语法](https://jqlang.org/manual/) 处理复杂的 JSON 数据，您可以阅读 [jq 函数](rule-sql-jq.md) 部分了解更多信息。
 
 :::
 
@@ -50,19 +56,19 @@ EMQX 支持广泛的数学函数：
 
 示例：
 
-```bash
+```text
 abs(-12) = 12
 ```
 
-:::tip
-对于浮点数的绝对值运算，请使用 `ceil` 或 `floor` 函数。
+::: tip
+此函数只接受整数。传入浮点数会导致 SQL 函数参数错误。
 :::
 
 ### acos(X: integer | float) -> float
 
 返回 `X` 的反余弦值，以弧度表示。`X` 的取值范围为 `[-1, 1]`。示例：
 
-```bash
+```text
 acos(0.5) = 1.0471975511965976
 ```
 
@@ -70,7 +76,7 @@ acos(0.5) = 1.0471975511965976
 
 返回 `X` 的反双曲余弦值，以弧度表示。`X` 必须大于等于 1。示例：
 
-```bash
+```text
 acosh(1.5) = 0.9624236501192069
 ```
 
@@ -78,7 +84,7 @@ acosh(1.5) = 0.9624236501192069
 
 返回 `X` 的反正弦值，以弧度表示。`X` 的取值范围为 `[-1, 1]`。示例：
 
-```bash
+```text
 asin(0.5) = 0.5235987755982988
 ```
 
@@ -86,7 +92,7 @@ asin(0.5) = 0.5235987755982988
 
 返回 `X` 的反双曲正弦值。示例：
 
-```bash
+```text
 asinh(0.5) = 0.48121182505960347
 ```
 
@@ -94,7 +100,7 @@ asinh(0.5) = 0.48121182505960347
 
 返回 `X` 的反正切值，以弧度表示。示例：
 
-```bash
+```text
 atan(0.5) = 0.46364760900080615
 ```
 
@@ -102,7 +108,7 @@ atan(0.5) = 0.46364760900080615
 
 返回 `X` 的反双曲正切值，`X` 的取值范围为 `(-1, 1)`。示例：
 
-```bash
+```text
 atanh(0.5) = 0.5493061443340549
 ```
 
@@ -110,7 +116,7 @@ atanh(0.5) = 0.5493061443340549
 
 向上舍入，返回大于等于给定 `X` 的最小整数。示例：
 
-```bash
+```text
 ceil(0.8) = 1
 ```
 
@@ -118,7 +124,7 @@ ceil(0.8) = 1
 
 返回角度 `X` （以弧度表示）的余弦值。示例：
 
-```bash
+```text
 cos(0.5) = 0.8775825618903728
 ```
 
@@ -126,7 +132,7 @@ cos(0.5) = 0.8775825618903728
 
 返回 `X` 的双曲余弦值。示例：
 
-```bash
+```text
 cosh(0.5) = 1.1276259652063807
 ```
 
@@ -134,7 +140,7 @@ cosh(0.5) = 1.1276259652063807
 
 返回自然常数 e 的 `X` 次方，即 `e^X`。示例：
 
-```bash
+```text
 exp(1) = 2.718281828459045
 ```
 
@@ -142,7 +148,7 @@ exp(1) = 2.718281828459045
 
 向下舍入，返回小于等于给定 `X` 的最大整数。示例：
 
-```bash
+```text
 floor(3.6) = 3
 ```
 
@@ -150,7 +156,7 @@ floor(3.6) = 3
 
 以浮点数形式返回 `X` 除以 `Y` 的余数。示例：
 
-```bash
+```text
 fmod(6.5, 2.5) = 1.5
 ```
 
@@ -158,7 +164,7 @@ fmod(6.5, 2.5) = 1.5
 
 返回数字 `X` 的自然对数，`X` 必须大于 0。示例：
 
-```bash
+```text
 log(7.38905609893065) = 2.0
 ```
 
@@ -166,7 +172,7 @@ log(7.38905609893065) = 2.0
 
 返回数字 `X` 以 10 为底的对数，，`X` 必须大于 0。示例：
 
-```bash
+```text
 log10(100) = 2.0
 ```
 
@@ -174,7 +180,7 @@ log10(100) = 2.0
 
 返回数字 `X` 以 2 为底的对数，，`X` 必须大于 0。示例：
 
-```bash
+```text
 log2(8) = 3.0
 log2(8.5) = 3.0874628412503395
 ```
@@ -183,7 +189,7 @@ log2(8.5) = 3.0874628412503395
 
 对数字 `X` 进行四舍五入，返回最接近的整数。示例：
 
-```bash
+```text
 round(4.5) = 5
 ```
 
@@ -191,7 +197,7 @@ round(4.5) = 5
 
 返回基数 `X` 的指数 `Y` 次幂，即 `X^Y`。示例：
 
-```bash
+```text
 power(2, 3) = 8.0
 ```
 
@@ -199,7 +205,7 @@ power(2, 3) = 8.0
 
 返回一个随机浮点数，范围是 `[0, 1)`。示例：
 
-```bash
+```text
 random() = 0.5400050092601868
 ```
 
@@ -207,7 +213,7 @@ random() = 0.5400050092601868
 
 返回角度 `X` （以弧度表示）的正弦值。示例：
 
-```bash
+```text
 sin(0.5) = 0.479425538604203
 ```
 
@@ -215,7 +221,7 @@ sin(0.5) = 0.479425538604203
 
 返回 `X` 的双曲正弦值。示例：
 
-```bash
+```text
 sinh(0.5) = 0.5210953054937474
 ```
 
@@ -223,7 +229,7 @@ sinh(0.5) = 0.5210953054937474
 
 返回数字 `X` 的平方根。示例：
 
-```bash
+```text
 sqrt(9) = 3.0
 ```
 
@@ -231,7 +237,7 @@ sqrt(9) = 3.0
 
 返回角度 `X` （以弧度表示）的正切值。示例：
 
-```bash
+```text
 tan(0.5) = 0.5463024898437905
 ```
 
@@ -239,7 +245,7 @@ tan(0.5) = 0.5463024898437905
 
 返回 `X` 的双曲正切值。示例：
 
-```bash
+```text
 tanh(0.5) = 0.46211715726000974
 ```
 
@@ -253,7 +259,7 @@ tanh(0.5) = 0.46211715726000974
 
 判断 `Term` 是否为 array 类型。示例：
 
-```bash
+```text
 is_array([1, 2]) = true
 is_array(json_decode('[{"value": 1}]')) = true
 is_array(json_decode('{"value": 1}')) = false
@@ -265,7 +271,7 @@ is_array('[1, 2]') = false
 
 判断 `Term` 是否为 boolean 类型。示例：
 
-```bash
+```text
 is_bool(true) = true
 is_bool(false) = false
 is_bool('true') = false
@@ -275,7 +281,7 @@ is_bool('true') = false
 
 判断 `Term` 是否为 float 类型。示例：
 
-```bash
+```text
 is_float(123.4) = true
 is_float(123) = false
 ```
@@ -284,7 +290,7 @@ is_float(123) = false
 
 判断 `Term` 是否为 integer 类型。示例：
 
-```bash
+```text
 is_int(123) = true
 is_int(123.4) = false
 ```
@@ -293,7 +299,7 @@ is_int(123.4) = false
 
 判断 `Term` 是否为 map 类型。示例：
 
-```bash
+```text
 is_map(json_decode('{"value": 1}')) = true
 is_map(json_decode('[{"value": 1}]')) = false
 ```
@@ -328,7 +334,7 @@ is_null_var(map_get('b', json_decode('{"b": null}'))) = true
 
 判断 `Term` 是否为 integer 或 float 类型。示例：
 
-```bash
+```text
 is_num(123) = true
 is_num(123.4) = true
 is_num('123') = false
@@ -338,7 +344,7 @@ is_num('123') = false
 
 判断 `Term` 是否为 string 类型。示例：
 
-```bash
+```text
 is_str('123') = true
 is_str(123) = false
 ```
@@ -347,12 +353,12 @@ is_str(123) = false
 
 判断一个 `Array` 或一个 `Map` 是否为空。示例：
 
-```bash
+```text
 is_empty(json_decode('{}')) = true
 is_empty('{}') = true
 is_empty('{"key" : 1}') = false
 is_empty(map_get('key', '{"key" : []}')) = true
-is_empty(map_get('key', '{"key" : [1}')) = false
+is_empty(map_get('key', '{"key" : [1]}')) = false
 ```
 
 ## 数据类型转换函数
@@ -363,7 +369,7 @@ is_empty(map_get('key', '{"key" : [1}')) = false
 
 示例：
 
-```bash
+```text
 # Correct
 bool(true) = true
 bool(0) = false
@@ -382,7 +388,7 @@ bool('True')
 
 示例：
 
-```bash
+```text
 float(20) = 20.0
 
 float('3.14') = 3.14
@@ -400,7 +406,7 @@ float('0.12345678901234567') = 0.12345678901234566
 
 将 Term 转换成小数点后最多包含 Decimals 位数字的浮点数，Decimals 的取值范围为 `(0, 253]`。其余行为与 `float/1` 相同。示例：
 
-```bash
+```text
 float('3.1415926', 3) = 3.142
 float('0.000012345', 5) = 0.00001
 ```
@@ -413,7 +419,7 @@ float('0.000012345', 5) = 0.00001
 
 示例：
 
-```bash
+```text
 float2str(0.1, 5) = '0.1'
 float2str(0.1, 20) = '0.10000000000000000555'
 float2str(0.1, 25) = '0.1000000000000000055511151'
@@ -441,11 +447,11 @@ float2str(123456789.01234566, 8) = '123456789.01234566'
 
 示例：
 
-```bash
+```text
 # Correct
 int(true) = 1
 int(3.14) = 3
-int(-3.14) = 4
+int(-3.14) = -4
 int('-100') = -100
 int('+200') = 200
 int('0010') = 10
@@ -467,10 +473,10 @@ int('Number 100')
 
 示例：
 
-```bash
+```text
 str(100) = '100'
 str(nth(1, json_decode('[false]'))) = 'false'
-str(json_decode({"msg": "hello"})) = '{"msg":"hello"}'
+str(json_decode('{"msg": "hello"}')) = '{"msg":"hello"}'
 str(json_decode('[{"msg": "hello"}]')) = '[{"msg":"hello"}]'
 
 # 末尾的零将被截断
@@ -489,10 +495,10 @@ str(0.000000314159265359) = '0.0000003142'
 
 其余行为等同于函数 `str(Any)`。
 
-```bash
+```text
 str_utf8(100) = '100'
 str_utf8(nth(1, json_decode('[false]'))) = 'false'
-str_utf8(json_decode({"msg": "hello"})) = '{"msg":"hello"}'
+str_utf8(json_decode('{"msg": "hello"}')) = '{"msg":"hello"}'
 str_utf8(json_decode('[{"msg": "hello"}]')) = '[{"msg":"hello"}]'
 
 # 末尾的零将被截断
@@ -517,7 +523,7 @@ UTF-16-little-endian 编码的字符串一般无法正常在 JSON 对象中打�
 
 :::
 
-```bash
+```text
 # Unicode `h`:
 # |                          h(\u68)                              |
 # | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | (big endian)
@@ -537,7 +543,7 @@ bin2hexstr(str_utf16_le('hello')) = '680065006C006C006F00'
 
 返回字符 Char 对应的 ASCII 编号，如果 Char 包含多个字符，仅返回第一个字符的对应编号。示例：
 
-```bash
+```text
 ascii('a') = 97
 ascii('abc') = 97
 ```
@@ -546,7 +552,7 @@ ascii('abc') = 97
 
 将 Str1 和 Str2 合并为一个字符串。示例：
 
-```bash
+```text
 concat('Name:', 'John') = 'Name:John'
 ```
 
@@ -556,7 +562,7 @@ concat('Name:', 'John') = 'Name:John'
 
 示例：
 
-```bash
+```text
 find('..., Value: 1.2', 'Value:') = 'Value: 1.2'
 find('..., Value: 1.2', 'Data') = ''
 ```
@@ -565,7 +571,7 @@ find('..., Value: 1.2', 'Data') = ''
 
 同 `find/2`，但可以使用 Direction 指定查找子串 SearchPattern 的方向。示例：
 
-```bash
+```text
 find('Front, Middle, End', ', ', 'leading') = ', Middle, End'
 find('Front, Middle, End', ', ', 'trailing') = ', End'
 ```
@@ -574,7 +580,7 @@ find('Front, Middle, End', ', ', 'trailing') = ', End'
 
 将数组 Array 中的所有元素连接成一个字符串，元素之间使用 Sep 分隔。示例：
 
-```bash
+```text
 join_to_string(', ', ['a', 'b', 'c']) = 'a, b, c'
 ```
 
@@ -582,7 +588,7 @@ join_to_string(', ', ['a', 'b', 'c']) = 'a, b, c'
 
 将字符串 String 中的大写字母转换为小写字母。示例：
 
-```bash
+```text
 lower('Hello') = 'hello'
 ```
 
@@ -590,7 +596,7 @@ lower('Hello') = 'hello'
 
 同 `trim/1`，但仅删除字符串 String 中前导的空白字符。示例：
 
-```bash
+```text
 ltrim('\t  hello  \n') = 'hello  \n'
 ltrim('\t  hello \r\n') = 'hello  \r\n'
 ```
@@ -599,7 +605,7 @@ ltrim('\t  hello \r\n') = 'hello  \r\n'
 
 为 String 填充尾随空格，使其达到指定长度 Length。示例：
 
-```bash
+```text
 pad('hello', 8) = 'hello   '
 ```
 
@@ -611,7 +617,7 @@ pad('hello', 8) = 'hello   '
 
 示例：
 
-```bash
+```text
 pad('hello', 8, 'leading') = '   hello'
 pad('hello', 8, 'trailing') = 'hello   '
 pad('hello', 8, 'both') = ' hello  '
@@ -623,7 +629,7 @@ pad('hello', 8, 'both') = ' hello  '
 
 由于规则引擎不检查 Char 是否是一个合法的字素簇，所以 Char 无论包含了多少字符，都会按一个字符长度处理。示例：
 
-```bash
+```text
 pad('hello', 8, 'trailing', '!') = 'hello!!!'
 pad('hello', 8, 'trailing', '\r\n') = 'hello\r\n\r\n\r\n'
 pad('hello', 8, 'trailing', 'abc') = 'helloabcabcabc'
@@ -633,7 +639,7 @@ pad('hello', 8, 'trailing', 'abc') = 'helloabcabcabc'
 
 判断字符串 String 是否与正则表示式 Expression 匹配。示例：
 
-```bash
+```text
 regex_match('123', '^\d+$') = true
 regex_match('a23', '^\d+$') = false
 ```
@@ -642,7 +648,7 @@ regex_match('a23', '^\d+$') = false
 
 使用字符串 Replacement 替换 String 中与正则表达式 Expression 匹配的部分。如果未找到匹配部分，则返回原始的 String。示例：
 
-```bash
+```text
 regex_replace('hello 123', '\d+', 'world') = 'hello world'
 regex_replace('a;b; c', ';\s*', ',') = 'a,b,c'
 ```
@@ -662,7 +668,7 @@ regex_replace('a;b; c', ';\s*', ',') = 'a,b,c'
 
 示例：
 
-```bash
+```text
 regex_extract('Number: 12345', '(\d+)') -> ['12345']
 regex_extract('Hello, world!', '(\w+).*\s(\w+)') -> ['Hello', 'world']
 regex_extract('No numbers here!', '(\d+)') -> []
@@ -673,7 +679,7 @@ regex_extract('Date: 2021-05-20', '(\d{4})-(\d{2})-(\d{2})') -> ['2021', '05', '
 
 将 String 中的所有 SearchPattern 都替换为 Replacement。示例：
 
-```bash
+```text
 replace('ab..cd..ef', '..', '**') = 'ab**cd**ef'
 replace('ab..cd..ef', '..', '') = 'abcdef'
 ```
@@ -690,7 +696,7 @@ Where 有以下可取值：
 
 示例：
 
-```bash
+```text
 replace('ab..cd..ef', '..', '**', 'all') = 'ab**cd**ef'
 replace('ab..cd..ef', '..', '**', 'leading') = 'ab**cd..ef'
 replace('ab..cd..ef', '..', '**', 'trailing') = 'ab..cd**ef'
@@ -700,7 +706,7 @@ replace('ab..cd..ef', '..', '**', 'trailing') = 'ab..cd**ef'
 
 反转字符串 String。示例：
 
-```bash
+```text
 reverse('hello') = 'olleh'
 ```
 
@@ -708,7 +714,7 @@ reverse('hello') = 'olleh'
 
 从字符串 String 中删除前缀 Prefix。示例：
 
-```bash
+```text
 rm_prefix('foo/bar', 'foo/') = 'bar'
 rm_prefix('foo/bar', 'xxx/') = 'foo/bar'
 ```
@@ -717,7 +723,7 @@ rm_prefix('foo/bar', 'xxx/') = 'foo/bar'
 
 同 `trim/1`，但仅删除字符串 String 中尾随的空白字符。示例：
 
-```bash
+```text
 rtrim('\t  hello  \n') = '\t  hello'
 rtrim('\t  hello \r\n') = '\t  hello'
 ```
@@ -732,7 +738,7 @@ Separator 可以由多个字符组成，但它们将被视为一个整体。如�
 
 示例：
 
-```bash
+```text
 split('a;', ';') = ['a']
 split('a;b;c', ';') = ['a', 'b', 'c']
 split('a;;b;;c', ';') = ['a', 'b', 'c']
@@ -756,7 +762,7 @@ Option 有以下可取值：
 
 示例：
 
-```bash
+```text
 split('a;;b;;c', ';', 'notrim') = ['a', '', 'b', '', 'c']
 split('a;b;c', ';', 'leading') = ['a', 'b;c']
 split('a;b;c', ';', 'trailing') = ['a;b', 'c']
@@ -774,7 +780,7 @@ split('a;b;c;', ';', 'trailing_notrim') = ['a;b;c', '']
 
 示例：
 
-```bash
+```text
 sprintf('hello, ~s!', 'steve') = 'hello, steve!'
 sprintf('count: ~p~n', 100) = 'count: 100\n'
 ```
@@ -783,7 +789,7 @@ sprintf('count: ~p~n', 100) = 'count: 100\n'
 
 返回字符串 String 的长度。示例：
 
-```bash
+```text
 strlen('hello') = 5
 strlen('hello\n') = 6
 ```
@@ -792,7 +798,7 @@ strlen('hello\n') = 6
 
 返回 String 中从位置 Start 开始到字符串末尾的所有字符，字符串的下标从 0 开始，即位置 0 对应的是字符串 “hello” 中的 “h”。示例：
 
-```bash
+```text
 substr('hello', 0) = 'hello'
 substr('hello world', 6) = 'world'
 ```
@@ -801,7 +807,7 @@ substr('hello world', 6) = 'world'
 
 返回 String 中从位置 Start 开始，最大长度为 Length 的子字符串，字符串的下标从 0 开始。示例：
 
-```bash
+```text
 substr('hello world!', 6, 5) = 'world'
 ```
 
@@ -813,7 +819,7 @@ substr('hello world!', 6, 5) = 'world'
 
 示例：
 
-```bash
+```text
 tokens('a,b;c,d', ',;') = ['a', 'b', 'c', 'd']
 tokens('a;;b', ';') = ['a', 'b']
 ```
@@ -822,7 +828,7 @@ tokens('a;;b', ';') = ['a', 'b']
 
 同 `tokens/2`，但可以指定 NoCRLF 为 nocrlf 表示同时分割回车符和换行符。示例：
 
-```bash
+```text
 tokens('a\rb\nc\r\nd', ';', 'nocrlf') = ['a', 'b', 'c', 'd']
 ```
 
@@ -830,10 +836,12 @@ tokens('a\rb\nc\r\nd', ';', 'nocrlf') = ['a', 'b', 'c', 'd']
 
 删除字符串 String 中前导和尾随的应被视为空白的字符，例如空格、制表符、换页符及换行符。注意，在 Unicode 标准中 `\r\n` 被视为一个字素簇，所以 `\r\n` 会被一并被删除。示例：
 
-```bash
+```text
 trim('\t  hello  \n') = 'hello'
 trim('\t  hello \r\n') = 'hello'
 ```
+
+<a id="unescapestring-string---string"></a>
 
 ### unescape(String: string) -> string
 
@@ -847,7 +855,7 @@ trim('\t  hello \r\n') = 'hello'
 
 例如当 Payload 为换行字符串：
 
-```bash
+```text
 32A48702-1FA6-4E7C-97F7-8EA3EA48E8A3
 87.2
 12.3
@@ -915,8 +923,8 @@ SELECT split(payload, unescape('\n')) as device_info FROM 't/#'
 
 将字符串 String 中的小写字母转换为大写字母。示例：
 
-```bash
-upper('hello') = 'Hello'
+```text
+upper('hello') = 'HELLO'
 ```
 
 ## 映射操作函数
@@ -925,7 +933,7 @@ upper('hello') = 'Hello'
 
 返回 Map 中指定 Key 的值，如果该 Key 在 Map 中不存在，则返回 `undefined`。示例：
 
-```bash
+```text
 map_get('msg', json_decode('{"msg": "hello"}')) = 'hello'
 map_get('data', json_decode('{"msg": "hello"}')) = undefined
 ```
@@ -934,7 +942,7 @@ map_get('data', json_decode('{"msg": "hello"}')) = undefined
 
 同 `map_get/2`，但 Key 不存在时，将返回指定的 Default。示例：
 
-```bash
+```text
 map_get('data', json_decode('{"msg": "hello"}'), '') = ''
 map_get('value', json_decode('{"data": [1.2, 1.3]}'), []) = []
 ```
@@ -943,7 +951,7 @@ map_get('value', json_decode('{"data": [1.2, 1.3]}'), []) = []
 
 返回 Map 中所有的 Key。示例：
 
-```bash
+```text
 map_keys(json_decode('{"a": 1, "b": 2}')) = ['a', 'b']
 ```
 
@@ -961,7 +969,7 @@ Key 使用精确值匹配，不进行类型转换。例如，整数 Key `50` 和
 
 示例：
 
-```bash
+```text
 maptab_lookup('signals', 1) = json_decode('{"signal_name":"temperature_c","start_bit":17,"length":8,"type":"integer","signedness":"signed","endian":"big"}')
 maptab_lookup('signals', 3) = undefined
 ```
@@ -974,7 +982,7 @@ maptab_lookup('signals', 3) = undefined
 
 示例：
 
-```bash
+```text
 maptab_lookup('signals', 3, json_decode('{"signal_name":"Unknown","start_bit":17,"length":48,"type":"bits","signedness":"unsigned","endian":"big"}')) = json_decode('{"signal_name":"Unknown","start_bit":17,"length":48,"type":"bits","signedness":"unsigned","endian":"big"}')
 ```
 
@@ -984,7 +992,7 @@ maptab_lookup('signals', 3, json_decode('{"signal_name":"Unknown","start_bit":17
 
 示例：
 
-```bash
+```text
 maptab_lookup('signals', 1, 'signal_name') = 'temperature_c'
 maptab_lookup('signals', 3, 'signal_name') = undefined
 ```
@@ -995,7 +1003,7 @@ maptab_lookup('signals', 3, 'signal_name') = undefined
 
 示例：
 
-```bash
+```text
 maptab_lookup('signals', 3, 'signal_name', 'Unknown') = 'Unknown'
 ```
 
@@ -1005,7 +1013,7 @@ maptab_lookup('signals', 3, 'signal_name', 'Unknown') = 'Unknown'
 
 将 Key 与关联的 Value 插入到 Map 中，返回更新后的 Map。如果原始 Map 中该 Key 已经存在，那么旧的关联值将被替换为新的 Value。示例：
 
-```bash
+```text
 map_get('b', map_put('b', 1, json_decode('{"a": 1}'))) = 1
 map_get('a', map_put('a', 2, json_decode('{"a": 1}'))) = 2
 ```
@@ -1019,7 +1027,7 @@ map_get('a', map_put('a', 2, json_decode('{"a": 1}'))) = 2
 :::
 
 此函数将映射转换为字段名称和值的列表，用于格式化 Redis 的 `HSET`（或 `HMSET`）命令。
-转换规则如 `SELECT map_to_redis_hset_args(payload.value) as hset_fields FROM t/1`，
+转换规则如 `SELECT map_to_redis_hset_args(payload.value) as hset_fields FROM "t/1"`，
 这样可以准备好 `hset_fields` 变量，以便集成到 Redis 动作命令模板中，格式为 `HMSET name1 ${hset_fields}`。
 例如，如果 `payload.value` 是映射 `{"a" : 1, "b": 2}`，则生成的命令可能为 `HMSET name1 b 2 a 1`。
 请注意，映射中的字段顺序是不确定的。
@@ -1028,7 +1036,7 @@ map_get('a', map_put('a', 2, json_decode('{"a": 1}'))) = 2
 
 将 Map 转换为包含 `key`, `value` 字段的对象数组。示例：
 
-```bash
+```text
 map_to_entries(json_decode('{"a": 1, "b": 2}')) = [{"key": "a", "value": 1},{"key": "b", "value": 2}]
 ```
 
@@ -1036,7 +1044,7 @@ map_to_entries(json_decode('{"a": 1, "b": 2}')) = [{"key": "a", "value": 1},{"ke
 
 返回 Map 中所有的 Value。示例：
 
-```bash
+```text
 map_values(json_decode('{"a": 1, "b": 2}')) = [1, 2]
 ```
 
@@ -1044,7 +1052,7 @@ map_values(json_decode('{"a": 1, "b": 2}')) = [1, 2]
 
 返回 Map 中指定 Key 的值，如果该 Key 在 Map 中不存在，则返回 undefined。可以使用数组一次指定多个 Key 以便从嵌套的 Map 中获取关联的值。示例：
 
-```bash
+```text
 mget('c', json_decode('{"a": {"b": 1}}')) = undefined
 json_decode(mget('a', json_decode('{"a": {"b": 1}}'))) = '{"b": 1}'
 mget(['a', 'b'], json_decode('{"a": {"b": 1}}')) = 1
@@ -1054,7 +1062,7 @@ mget(['a', 'b'], json_decode('{"a": {"b": 1}}')) = 1
 
 将 Key 与关联的 Value 插入到 Map 中，返回更新后的 Map。如果原始 Map 中该 Key 已经存在，那么旧的关联值将被替换为新的 Value。可以使用数组一次指定多个 Key 以便向嵌套的 Map 插入数据。示例：
 
-```bash
+```text
 mget(['a', 'b'], mput(['a', 'b'], 2, json_decode('{"a": {"b": 1}}'))) = 2
 mget(['a', 'b'], mput(['a', 'b'], 2, json_decode('{"c": 1}'))) = 2
 ```
@@ -1063,7 +1071,7 @@ mget(['a', 'b'], mput(['a', 'b'], 2, json_decode('{"c": 1}'))) = 2
 
 返回 `Map` 中 Key 的数量。示例：
 
-```bash
+```text
 map_size(json_decode('{}')) = 0
 map_size(json_decode('{"msg": "hello"}')) = 1
 ```
@@ -1074,7 +1082,7 @@ map_size(json_decode('{"msg": "hello"}')) = 1
 
 判断数组 Array 是否包含指定的 Item。示例：
 
-```bash
+```text
 contains(2, [1, 2, 3]) = true
 contains(2.3, [1.8, 2.5, 2.0]) = false
 contains('John', ['John', 'David']) = true
@@ -1086,7 +1094,7 @@ contains(json_decode('{"a": 1}'), [json_decode('{"a": 1}'), json_decode('{"b": 2
 
 返回数组 Array 中的第一个元素。Array 不可为空。示例：
 
-```bash
+```text
 # Correct
 first(['John', 'David']) = 'John'
 
@@ -1098,7 +1106,7 @@ first([])
 
 返回数组 Array 中的最后一个元素。Array 不可为空。示例：
 
-```bash
+```text
 # Correct
 last(['John', 'David']) = 'David'
 
@@ -1110,7 +1118,7 @@ last([])
 
 返回数组 Array 的长度，即 Array 中元素的个数。示例：
 
-```bash
+```text
 length([1,2,3,4]) = 4
 length([]) = 0
 ```
@@ -1119,7 +1127,7 @@ length([]) = 0
 
 返回数组 Array 中的第 N 个元素。N 不应大于 Array 长度。示例：
 
-```bash
+```text
 # Correct
 nth(1, [1,2,3]) = 1
 
@@ -1132,7 +1140,7 @@ nth(4, [1,2,3])
 
 返回从数组 Array 中第 1 个元素开始，最大长度为 Length 的子数组。如果 Length 大于 Array 长度，将返回整个数组。示例：
 
-```bash
+```text
 sublist(3, [1,2,3,4]) = [1,2,3]
 sublist(10, [1,2,3,4]) = [1,2,3,4]
 ```
@@ -1141,7 +1149,7 @@ sublist(10, [1,2,3,4]) = [1,2,3,4]
 
 同 `sublist/2`，但可以使用 Start 指定从第几个元素开始返回。如果 Start + Length 大于 Array 长度，那么将返回整个数组。示例：
 
-```bash
+```text
 sublist(2, 10, [1,2,3,4]) = [2,3,4]
 ```
 
@@ -1153,7 +1161,7 @@ sublist(2, 10, [1,2,3,4]) = [2,3,4]
 
 示例：
 
-```bash
+```text
 md5('hello') = '5d41402abc4b2a76b9719d911017c592'
 ```
 
@@ -1163,7 +1171,7 @@ md5('hello') = '5d41402abc4b2a76b9719d911017c592'
 
 示例：
 
-```bash
+```text
 sha('hello') = 'aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d'
 ```
 
@@ -1173,7 +1181,7 @@ sha('hello') = 'aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d'
 
 示例：
 
-```bash
+```text
 sha256('hello') = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'
 ```
 
@@ -1187,7 +1195,7 @@ sha256('hello') = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9
 
 示例：
 
-```bash
+```text
 hash_to_range('A_C001', 0, 3) = 0
 hash_to_range(nth(2, tokens(topic, '/')), 0, 3)
 ```
@@ -1202,7 +1210,7 @@ hash_to_range(nth(2, tokens(topic, '/')), 0, 3)
 
 示例：
 
-```bash
+```text
 map_to_range(7, 0, 3) = 3
 map_to_range('a', 0, 3) = 1
 ```
@@ -1215,7 +1223,7 @@ map_to_range('a', 0, 3) = 1
 
 解压 Data，Data **必须包含 gz 头部和位于尾部的校验和**。示例：
 
-```bash
+```text
 gunzip(hexstr2bin('1F8B0800000000000013CB48CDC9C9070086A6103605000000')) = 'hello'
 ```
 
@@ -1223,7 +1231,7 @@ gunzip(hexstr2bin('1F8B0800000000000013CB48CDC9C9070086A6103605000000')) = 'hell
 
 使用 DEFLATE 算法压缩 Data，返回的压缩结果中 **包含 gz 头部和位于尾部的校验和**。示例：
 
-```bash
+```text
 bin2hexstr(gzip('hello')) = '1F8B0800000000000013CB48CDC9C9070086A6103605000000'
 ```
 
@@ -1231,7 +1239,7 @@ bin2hexstr(gzip('hello')) = '1F8B0800000000000013CB48CDC9C9070086A6103605000000'
 
 解压 Data，Data 中 **不应包含 zlib 头部和位于尾部的校验和**。示例：
 
-```bash
+```text
 unzip(hexstr2bin('CB48CDC9C90700')) = 'hello'
 ```
 
@@ -1239,7 +1247,7 @@ unzip(hexstr2bin('CB48CDC9C90700')) = 'hello'
 
 使用 DEFLATE 算法压缩 Data，返回的压缩结果中 **不包含 zlib 头部和位于尾部的校验和**。示例：
 
-```bash
+```text
 bin2hexstr(zip('hello')) = 'CB48CDC9C90700'
 ```
 
@@ -1247,7 +1255,7 @@ bin2hexstr(zip('hello')) = 'CB48CDC9C90700'
 
 使用 DEFLATE 算法压缩 Data，返回的压缩结果中 **包含 zlib 头部和位于尾部的验和**。示例：
 
-```bash
+```text
 bin2hexstr(zip_compress('hello')) = '789CCB48CDC9C90700062C0215'
 ```
 
@@ -1255,7 +1263,7 @@ bin2hexstr(zip_compress('hello')) = '789CCB48CDC9C90700062C0215'
 
 解压 Data，Data **必须包含 zlib 头部和位于尾部的校验和**。示例：
 
-```bash
+```text
 zip_uncompress(hexstr2bin('789CCB48CDC9C90700062C0215')) = 'hello'
 ```
 
@@ -1265,7 +1273,7 @@ zip_uncompress(hexstr2bin('789CCB48CDC9C90700062C0215')) = 'hello'
 
 使用 LZ4 Frame 格式压缩 Data。示例：
 
-```bash
+```text
 lz4_uncompress(lz4_compress('hello')) = 'hello'
 ```
 
@@ -1275,7 +1283,7 @@ lz4_uncompress(lz4_compress('hello')) = 'hello'
 
 解压 LZ4 Frame 格式的 Data。示例：
 
-```bash
+```text
 lz4_uncompress(lz4_compress('hello')) = 'hello'
 ```
 
@@ -1285,7 +1293,7 @@ lz4_uncompress(lz4_compress('hello')) = 'hello'
 
 返回 Num1 和 Num2 的 **按位与** 结果，输入输出均为有符号整型。示例：
 
-```bash
+```text
 bitand(10, 8) = 8
 bitand(-10, -8) = -16
 ```
@@ -1294,7 +1302,7 @@ bitand(-10, -8) = -16
 
 返回 Num 的 **按位取反** 结果，输入输出均为有符号整型。示例：
 
-```bash
+```text
 bitnot(10) = -11
 bitnot(-12) = 11
 ```
@@ -1303,7 +1311,7 @@ bitnot(-12) = 11
 
 将 Num 按位左移 Shift 位，右侧空白由 0 填充。示例：
 
-```bash
+```text
 bitsl(8, 2) = 32
 bitsl(-8, 2) = -32
 ```
@@ -1312,7 +1320,7 @@ bitsl(-8, 2) = -32
 
 将 Num 按位右移 Shift 位，左侧空白填充符号位（即正数补 0，负数补 1）。示例：
 
-```bash
+```text
 bitsr(8, 2) = 2
 bitsr(8, 4) = 0
 bitsr(-8, 2) = -2
@@ -1323,7 +1331,7 @@ bitsr(-8, 6) = -1
 
 返回 Num1 和 Num2 的 **按位或** 结果。示例：
 
-```bash
+```text
 bitor(10, 8) = 10
 bitor(-10, -8) = -2
 ```
@@ -1332,7 +1340,7 @@ bitor(-10, -8) = -2
 
 返回 Num1 和 Num2 的 **按位异或** 结果。示例：
 
-```bash
+```text
 bitxor(10, 8) = 2
 bitxor(-10, -8) = 14
 ```
@@ -1341,7 +1349,7 @@ bitxor(-10, -8) = 14
 
 规则引擎提供了一些用于操作位序列的函数。例如 subbits 用于提取位序列并将其转换为指定的数据类型。
 
-:::tip
+::: tip
 
 binary 类型表示一个字节序列，每个字节由 8 个比特位组成，所以任意一个 binary 中的比特位一定是 8 的整数倍。bitstring 类型表示一个位序列，它可以由任意数量的比特位组成。
 
@@ -1355,18 +1363,20 @@ binary 类型表示一个字节序列，每个字节由 8 个比特位组成，�
 
 返回位序列 Bin 的比特位数。示例：
 
-```bash
+```text
 bitsize('abc') = 24
 bitsize('你好') = 48
 ```
 
-### byteszie(Bin: binary) -> integer
+<a id="bytesziebin-binary---integer"></a>
+
+### bytesize(Bin: binary) -> integer
 
 返回字节序列 Bin 的字节数。示例：
 
-```bash
-byteszie('abc') = 3
-byteszie('你好') = 6
+```text
+bytesize('abc') = 3
+bytesize('你好') = 6
 ```
 
 ### subbits(Bin: binary, BitNum: integer) -> integer
@@ -1375,7 +1385,7 @@ byteszie('你好') = 6
 
 示例：
 
-```bash
+```text
 # 159 = 0x9F
 subbits(hexstr2bin('9F4E58'), 8) = 159
 
@@ -1392,7 +1402,7 @@ subbits(base64_decode('n05Y'), 8) = 159
 
 示例：
 
-```bash
+```text
 # 159 = 0x9F
 subbits(hexstr2bin('9F4E58'), 1, 8) = 159
 
@@ -1427,7 +1437,7 @@ Endianness 的可取值有：
 
 示例：
 
-```bash
+```text
 # 40782 = 0x9F4E
 subbits(hexstr2bin('9F4E58'), 1, 16, 'integer', 'unsigned', 'big') = 40782
 subbits(hexstr2bin('9F4E58'), 1, 16, 'integer', 'signed', 'big') = -24754
@@ -1445,7 +1455,7 @@ subbits(hexstr2bin('9F4E58'), 1, 16, 'float', 'signed', 'big') = -0.007133483886
 
 对 Data 进行 Base64 解码。
 
-```bash
+```text
 base64_decode('aGVsbG8=') = 'hello'
 bin2hexstr(base64_decode('y0jN')) = 'CB48CD'
 ```
@@ -1481,7 +1491,7 @@ SELECT base64_decode(payload, 'urlsafe', 'no_padding') as decoded FROM "t/#"
 
 对 Data 进行 Base64 编码。示例：
 
-```bash
+```text
 base64_encode('hello') = 'aGVsbG8='
 base64_encode(hexstr2bin('CB48CD')) = 'y0jN'
 ```
@@ -1520,7 +1530,7 @@ SELECT base64_encode(payload, 'no_padding', 'urlsafe') as encoded FROM "t/#"
 
 对 Data 进行 JSON 解码。示例：
 
-```bash
+```text
 map_get('a', json_decode('{"a": 1}')) = 1
 ```
 
@@ -1528,7 +1538,7 @@ map_get('a', json_decode('{"a": 1}')) = 1
 
 对 Data 进行 JSON 编码。示例：
 
-```bash
+```text
 json_encode([1,2,3]) = '[1,2,3]'
 ```
 
@@ -1536,7 +1546,7 @@ json_encode([1,2,3]) = '[1,2,3]'
 
 将二进制数据转换为对应的由十六进制数字组成的字符串。示例：
 
-```bash
+```text
 bin2hexstr(zip('hello')) = 'CB48CDC9C90700'
 ```
 
@@ -1544,7 +1554,7 @@ bin2hexstr(zip('hello')) = 'CB48CDC9C90700'
 
 将由十六进制数字组成的字符串转换为对应的二进制数据。示例：
 
-```bash
+```text
 unzip(hexstr2bin('CB48CDC9C90700')) = 'hello'
 ```
 
@@ -1566,7 +1576,7 @@ sqlserver_bin2hexstr(str_utf16_le('你好')) = '0x604F7D59'
 
 ### Schema Registry
 
-Schema registry 提供了`schema_decode` 和 `schema_encode` 功能，可以为 [Protobuf (Protocol Buffers)](https://developers.google.com/protocol-buffers) 和 [Avro](https://avro.apache.org/) 格式的数据进行编解码。 关于功能详情，请见[编解码](./schema-registry.md)。
+使用 `schema_encode` 将映射编码为 Protobuf 或 Avro 二进制数据，使用 `schema_decode` 将二进制数据解码为映射。两个函数均使用在 [Schema Registry](schema-registry.md) 中注册的 Schema。
 
 ### schema_encode(SchemaID: string, Data: map) -> binary
 
@@ -1586,7 +1596,7 @@ Schema registry 提供了`schema_decode` 和 `schema_encode` 功能，可以为 
 
 ### Sparkplug B
 
-EMQX 还有专门用于解码和编码 Sparkplug B 消息的特殊用途函数（`spb_decode` 和`spb_encode`）。您可以在 [Sparkplug B](./sparkplug.md) 中了解有关 Sparkplug 函数的更多信息。
+EMQX 还有专门用于解码和编码 Sparkplug B 消息的特殊用途函数（`spb_decode` 和`spb_encode`）。您可以在 [Sparkplug B](sparkplug.md) 中了解有关 Sparkplug 函数的更多信息。
 
 ## 日期与时间函数
 
@@ -1615,7 +1625,7 @@ FormatString 中可以使用的占位符如下：
 
 示例：
 
-```bash
+```text
 date_to_unix_ts('second', '%Y-%m-%d %H:%M:%S%:z', '2024-02-23 15:00:00+08:00') = 1708671600
 ```
 
@@ -1631,7 +1641,7 @@ date_to_unix_ts('second', '%Y-%m-%d %H:%M:%S%:z', '2024-02-23 15:00:00+08:00') =
 
 示例：
 
-```bash
+```text
 date_to_unix_ts('second', '+08:00', '%Y-%m-%d %H:%M:%S%:z', '2024-02-23 15:00:00') = 1708671600
 date_to_unix_ts('second', 'Z', '%Y-%m-%d %H:%M:%S%:z', '2024-02-23 07:00:00') = 1708671600
 date_to_unix_ts('second', 14400, '%Y-%m-%d %H:%M:%S%:z', '2024-02-23 15:00:00') = 1708686000
@@ -1645,11 +1655,11 @@ Unit，Offset 和 FormatString 的可取值参见 `date_to_unix_ts/3, 4`。
 
 示例：
 
-```bash
+```text
 format_date('millisecond', '+08:00', '%Y-%m-%d %H:%M:%S.%6N%z', 1708933353472) = '2024-02-26 15:42:33.472000+0800'
 format_date('millisecond', '+08:00', '%Y-%m-%d %H:%M:%S.%6N%:z', 1708933353472) = '2024-02-26 15:42:33.472000+08:00'
 format_date('millisecond', '+08:20:30', '%Y-%m-%d %H:%M:%S.%3N%::z', 1708933353472) = '2024-02-26 16:03:03.472+08:20:30'
-format_date('millisecond', 'Z', '%Y-%m-%d %H:%M:%S.%3N%:z', 1708933353472) = '2024-02-26 07:42:33.472+08:00'
+format_date('millisecond', 'Z', '%Y-%m-%d %H:%M:%S.%3N%:z', 1708933353472) = '2024-02-26 07:42:33.472+00:00'
 format_date('millisecond', 28800, '%Y-%m-%d %H:%M:%S.%3N%:z', 1708933353472) = '2024-02-26 15:42:33.472+08:00'
 ```
 
@@ -1657,7 +1667,7 @@ format_date('millisecond', 28800, '%Y-%m-%d %H:%M:%S.%3N%:z', 1708933353472) = '
 
 以 RFC3339 日期时间字符串形式返回当前系统时间，时间单位为秒。示例：
 
-```bash
+```text
 now_rfc3339() = '2024-02-23T10:26:20+08:00'
 ```
 
@@ -1665,7 +1675,7 @@ now_rfc3339() = '2024-02-23T10:26:20+08:00'
 
 同 `now_rfc3339/0`，但可以使用 Unit 指定时间单位，支持 `second`, `millisecond`, `microsecond` 和 `nanosecond`。示例：
 
-```bash
+```text
 now_rfc3339('microsecond') = '2024-02-23T10:26:38.009706+08:00'
 ```
 
@@ -1673,7 +1683,7 @@ now_rfc3339('microsecond') = '2024-02-23T10:26:38.009706+08:00'
 
 以 Unix 时间戳形式返回当前系统时间，时间单位为秒。示例：
 
-```bash
+```text
 now_timestamp() = 1708913853
 ```
 
@@ -1681,7 +1691,7 @@ now_timestamp() = 1708913853
 
 同 `now_timestamp/0`，但可以使用 Unit 指定时间单位，支持 `second`, `millisecond`, `microsecond` 和 `nanosecond`。示例：
 
-```bash
+```text
 now_timestamp('microsecond') = 1708913828814315
 ```
 
@@ -1691,7 +1701,7 @@ now_timestamp('microsecond') = 1708913828814315
 
 示例：
 
-```bash
+```text
 rfc3339_to_unix_ts('2024-02-23T15:56:30Z') = 1708703790
 rfc3339_to_unix_ts('2024-02-23T15:56:30+08:00') = 1708674990
 ```
@@ -1700,7 +1710,7 @@ rfc3339_to_unix_ts('2024-02-23T15:56:30+08:00') = 1708674990
 
 同 `rfc3339_to_unix_ts/1`，但可以使用 Unit 指定返回的 Unix 时间戳单位，支持 `second`, `millisecond`, `microsecond` 和 `nanosecond`。示例：
 
-```bash
+```text
 rfc3339_to_unix_ts('2024-02-23T15:56:30.87Z', 'second') = 1708703790
 rfc3339_to_unix_ts('2024-02-23T15:56:30.87Z', 'millisecond') = 1708703790870
 rfc3339_to_unix_ts('2024-02-23T15:56:30.87Z', 'microsecond') = 1708703790870000
@@ -1717,7 +1727,7 @@ rfc3339_to_unix_ts('2024-02-23T15:56:30.535904509Z', 'nanosecond') = 17087037905
 
 示例：
 
-```bash
+```text
 timezone_to_offset_seconds('Z') = 0
 timezone_to_offset_seconds('+08:00') = 28800
 timezone_to_offset_seconds('local') = 28800
@@ -1727,7 +1737,7 @@ timezone_to_offset_seconds('local') = 28800
 
 将单位为秒的 Unix 时间戳转换为符合 RFC3339 标准的日期时间字符串，使用系统本地时区。示例：
 
-```bash
+```text
 unix_ts_to_rfc3339(1708671600) = '2024-02-23T15:00:00+08:00'
 ```
 
@@ -1735,7 +1745,7 @@ unix_ts_to_rfc3339(1708671600) = '2024-02-23T15:00:00+08:00'
 
 同 `unix_ts_to_rfc3339/0`，但可以使用 Unit 指定时间单位，支持 `second`, `millisecond`, `microsecond` 和 `nanosecond`。示例：
 
-```bash
+```text
 unix_ts_to_rfc3339(1708671600766, 'millisecond') = '2024-02-23T15:00:00.766+08:00'
 ```
 
@@ -1747,7 +1757,7 @@ unix_ts_to_rfc3339(1708671600766, 'millisecond') = '2024-02-23T15:00:00.766+08:0
 
 示例：
 
-```bash
+```text
 mongo_date() = 'ISODate("2024-02-23T15:00:00.123Z")'
 ```
 
@@ -1757,7 +1767,7 @@ mongo_date() = 'ISODate("2024-02-23T15:00:00.123Z")'
 
 示例：
 
-```bash
+```text
 mongo_date(now_timestamp('millisecond')) = 'ISODate(2024-02-23T15:48:57.871Z)'
 ```
 
@@ -1774,7 +1784,7 @@ Unit 的可取值有：
 
 示例：
 
-```bash
+```text
 mongo_date(now_timestamp('microsecond'), 'microsecond') = 'ISODate(2024-02-23T15:51:01.232Z)'
 ```
 
@@ -1784,7 +1794,7 @@ mongo_date(now_timestamp('microsecond'), 'microsecond') = 'ISODate(2024-02-23T15
 
 生成版本 4 UUID。示例：
 
-```bash
+```text
 uuid_v4() = 'f5bb7bea-a371-4df7-aa30-479add04632b'
 ```
 
@@ -1792,8 +1802,8 @@ uuid_v4() = 'f5bb7bea-a371-4df7-aa30-479add04632b'
 
 生成不包含连字符的版本 4 UUID。示例：
 
-```bash
-uuid_v4_no_hyphen() = 'd7a39aa4195a42068b962eb9a665503e'
+```text
+uuid_v4_no_hyphen() = 'f5bb7beaa3714df7aa3047921d017c59'
 ```
 
 ## 系统函数
@@ -1807,9 +1817,9 @@ uuid_v4_no_hyphen() = 'd7a39aa4195a42068b962eb9a665503e'
 
 ## 条件函数
 
-### coalesce(Value1: any, Value2: any, ...) -> any
+### coalesce(Value1: any, Value2: any) -> any
 
-如果 `Value1` 为空值，则返回 `Value2`。
+如果 `Value1` 非空，则返回 `Value1`，否则返回 `Value2`。要检查两个以上的值，请将它们放入一个数组并调用 `coalesce(Values: array) -> any`。函数返回第一个非空元素。数组为空或所有元素均为空值时，返回空值。例如，使用 `coalesce([payload.value, payload.fallback, 0])`。
 在需要检查数据字段是否为空值，并替换为默认值的情况下非常有用。
 
 例如，`coalesce(payload.value, 0)` 如果 `payload.value` 不为 null，则返回 `payload.value`，否则返回 `0`。

@@ -184,7 +184,7 @@ NATS 网关支持 TCP/SSL/WS/WSS 类型的监听器，其完整可配置的参�
 
    **双向认证设置**（仅适用于 SSL 和 WSS 监听器）
 
-   **双向认证**开关默认开启。您需要配置相关的 TLS 证书，TLS 密钥和 CA 证书信息，可以通过输入文件内容或使用**选择文件**按钮上传。详细信息请参阅 [开启 SSL/TLS 连接](../../guides/network/emqx-mqtt-tls.md)。
+   **双向认证**开关默认开启。您需要配置相关的 TLS 证书，TLS 密钥和 CA 证书信息，可以通过输入文件内容或使用**选择文件**按钮上传。详细信息请参阅 [开启 SSL/TLS 连接](../tls/enable.md)。
 
    - **TLS Cert**: 填写服务器中 TLS Cert 的文件路径或直接填写 TLS Cert 文件内的内容。
    - **TLS Key**: 填写服务器中 TLS Cert 的文件路径或直接填写 TLS Cert 文件内的内容。

@@ -98,12 +98,14 @@ jobs:
     - name: use pnpm
       uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
       with:
-          version: 8
+          version: 10.30.2
 
     - name: generate directory.json
       run: |
         cd docs-files
         pip3 install pyyaml
+        python3 .github/scripts/expand_shared_sections.py --root en_US --in-place
+        python3 .github/scripts/expand_shared_sections.py --root zh_CN --in-place
         ./gen.py ce | tee directory.json
         python3 .github/scripts/remove_unused.py directory.json $(pwd)
 
@@ -181,6 +183,10 @@ jobs:
         export NODE_OPTIONS=--max_old_space_size=12288
         pnpm install
         pnpm build
+
+    - name: build migration redirects
+      if: env.DOCS_TYPE == 'emqx'
+      run: python3 docs-files/.github/scripts/build_migration_redirects.py frontend/docs/.vitepress/dist "$DOCS_TYPE" "$VERSION"
 
     - name: build redoc
       if: matrix.version != 'latest'

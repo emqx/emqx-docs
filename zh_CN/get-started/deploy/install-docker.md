@@ -222,7 +222,7 @@ Docker Compose 是一个用于编排和运行多容器的工具，下面将指�
 
 ## 下一步
 
-使用客户端连接到 EMQX，进行消息收发，请参考[发布订阅操作](../messaging/publish-and-subscribe.md)。
+使用客户端连接到 EMQX，进行消息收发，请参考[发布订阅操作](../../develop/clients/test-clients.md)。
 
 配置 EMQX 参数及其他功能，请参考[配置文件](../../guides/configuration/configuration.md)。
 

@@ -81,6 +81,8 @@ EMQX 6.3.4以降、グローバル管理者はダッシュボードやREST API�
 
 詳細は[ルールエンジンポリシーとファイアウォールルールによるSSRF軽減](../cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules)を参照してください。
 
+<a id="isolation-mechanisms"></a>
+
 ## 分離メカニズム
 
 EMQXは非常に柔軟で、ネームスペース導入前から複数の分離メカニズムをサポートしています。
@@ -142,6 +144,8 @@ authorization.include_mountpoint = true
 クライアントが使用できるネームスペース値を制御するには、`multi_tenancy.allow_only_managed_namespaces = true`を設定するか、認証でネームスペース導出値の厳格な形式を強制してください。`multi_tenancy.allow_only_managed_namespaces`を有効にすると、管理者が作成したネームスペースのクライアントのみを受け入れます。設定手順は[ネームスペースの明示的作成](./create-namespace.md#explicitly-create-a-namespace)を参照してください。
 
 :::
+
+<a id="rule-namespace-isolation"></a>
 
 ### ルールのネームスペース分離
 

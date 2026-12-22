@@ -1,101 +1,93 @@
-# Schema Registry 示例 - JSON Schema
+---
+description: "使用 JSON Schema 筛选规则输入，仅重新发布恰好包含两个整数的 JSON 数组。"
+---
 
-本页面演示如何在 Schema Registry 中注册 draft 2020-12 JSON Schema，以及如何在规则中使用 `schema_check` 函数验证 MQTT 消息 payload。示例仅重新发布符合 Schema 的 payload。
+# 使用 JSON Schema 筛选规则输入
 
-## 支持的 JSON Schema 版本
+本例只重新发布恰好包含两个整数的 JSON 数组。未通过检查的消息不会触发重新发布动作，订阅原主题的客户端仍可收到原消息。若要在路由前拒绝无效发布，请使用 [Schema 验证](schema-validation.md)。
 
-从 EMQX 6.0.4 开始，Schema Registry 支持以下 JSON Schema 版本：
+## 前提条件
 
-- draft-03
-- draft-04
-- draft-06
-- draft 2019-09
-- draft 2020-12
+本例使用 JSON Schema 2020-12 草案，需要 EMQX 企业版 6.0.4 或更高版本、可管理 Schema 与规则的 Dashboard 账户，以及 [MQTTX CLI](https://mqttx.app/zh/cli)。示例连接本地测试节点 `127.0.0.1:1883`，请按实际部署调整端点和安全设置。
 
-EMQX 根据 `$schema` 字段的值选择对应的 JSON Schema 版本。如果未指定 `$schema`，EMQX 使用 draft-06。
+<a id="1-register-the-schema"></a>
 
-draft 2019-09 和 draft 2020-12 存在以下限制：
+## 注册 Schema
 
-- draft 2019-09 不支持 `$recursiveRef`。
-- draft 2020-12 不支持 `$dynamicRef`。
-- 这两个版本不支持引用远程 Schema。
+进入 **Smart Data Hub** -> **Schema Registry** -> **内部 Schema** -> **创建**。将名称设为 `json_array`，选择 **JSON Schema** 并输入：
 
-如果 Schema 使用了不支持的关键字，验证会返回错误，不会静默忽略该关键字。
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "prefixItems": [
+    {"type": "integer"},
+    {"$ref": "#/prefixItems/0"}
+  ],
+  "minItems": 2,
+  "maxItems": 2
+}
+```
 
-## 创建 JSON Schema
+点击**创建**。`prefixItems` 描述数组中的各个位置，示例中的本地引用让第二个值也接受相同的整数检查。`minItems` 和 `maxItems` 共同限定数组只能包含两个值。
 
-创建一个仅接受两个整数所组成数组的 Schema：
+<a id="2-attach-the-schema-check-to-a-rule"></a>
 
-1. 在 EMQX Dashboard 左侧导航栏中，点击 **Smart Data Hub** -> **Schema Registry**。
-2. 在**内部 Schema**页签中，点击**创建**。
-3. 配置以下字段：
+## 在规则中添加 Schema 检查
 
-   - **名称**：输入 `json_array`。
-   - **类型**：选择 **JSON Schema**。
-   - **Schema**：输入以下 draft 2020-12 Schema：
+进入**数据集成** -> **规则** -> **创建**。将规则 ID 设为 `validate_json_array`，输入：
 
-     ```json
-     {
-       "$schema": "https://json-schema.org/draft/2020-12/schema",
-       "type": "array",
-       "prefixItems": [
-         { "type": "integer" },
-         { "$ref": "#/prefixItems/0" }
-       ],
-       "minItems": 2,
-       "maxItems": 2
-     }
-     ```
+```sql
+SELECT *
+FROM "t/json"
+WHERE schema_check('json_array', payload)
+```
 
-4. 点击**创建**。
+添加**重新发布**动作，将主题设为 `validated/json`，消息内容设为 `${payload}`，QoS 设为 `0`，Retain 设为 `false`，并启用**直接投递**。保存规则。Schema 检查返回 `false` 时，该输入不会触发动作。
 
-`prefixItems` 数组定义每个位置的 Schema。本地 `$ref` 使第 2 个元素使用与第 1 个元素相同的整数 Schema。`minItems` 和 `maxItems` 要求 payload 必须包含两个元素。
+## 验证匹配和不匹配的消息
 
-## 创建规则
+先在 Dashboard 中测试 SQL。
 
-创建一条规则，仅在 payload 符合 `json_array` 时重新发布消息：
+1. 打开 `validate_json_array`，开启**试一试**，选择 **SQL** 作为测试目标。
+2. 选择**消息发布**作为数据源。将**主题**设为 `t/json`，**消息内容**设为 `[1, 2]`，点击**运行测试**。**输出结果**应包含输入的消息正文。
+3. 将输入改为 `[1, "two"]` 并再次测试，预期显示 `SQL Not Match`。
 
-1. 在 Dashboard 左侧导航栏中，点击**数据集成** -> **规则**。
-2. 在**规则**页面中，点击**创建**。
-3. 在**名称**字段中输入 `validate_json_array`。
-4. 在 **SQL 编辑器**中输入以下语句：
+然后通过 MQTT 客户端验证实际投递。在终端 A 订阅并等待确认：
 
-   ```sql
-   SELECT *
-   FROM "t/json"
-   WHERE schema_check('json_array', payload)
-   ```
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -i json-schema-sub -t validated/json
+```
 
-   payload 符合 `json_array` 时，`schema_check` 函数返回 `true`。否则返回 `false`，规则不会执行动作。
+在终端 B 发布有效数据：
 
-5. 点击**添加动作**，选择**消息重发布**。
-6. 在**主题**字段中输入 `validated/json`，在 **Payload** 字段中输入 `${payload}`。
-7. 点击**创建**。
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -i json-schema-pub -t t/json -m '[1, 2]'
+```
 
-## 测试规则
+终端 A 应在 `validated/json` 上收到 `[1, 2]`。接下来发布一条第二个元素无法通过整数检查的消息：
 
-使用 MQTTX CLI 验证规则：
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -i json-schema-pub -t t/json -m '[1, "two"]'
+```
 
-1. 订阅重新发布消息的主题：
+规则会跳过此消息的**重新发布**动作。因此，订阅 `validated/json` 的客户端应收不到该消息，订阅 `t/json` 的客户端仍可按正常 MQTT 流程接收它。再向 `t/json` 发布 `[3, 4]`，确认 `validated/json` 的订阅者仍能接收匹配的消息。
 
-   ```bash
-   mqttx sub -t validated/json
-   ```
+## 支持的 JSON Schema 草案
 
-2. 在另一个终端中，发布符合 Schema 的 payload：
+自 EMQX 6.0.4 起，Schema Registry 支持 draft-03、draft-04、draft-06、draft 2019-09 和 draft 2020-12。通过 `$schema` 选择草案版本，省略时使用 draft-06。
 
-   ```bash
-   mqttx pub -t t/json -m '[1, 2]'
-   ```
+| 草案 | 限制 |
+| --- | --- |
+| 2019-09 | 不支持 `$recursiveRef` 和远程 Schema 引用。 |
+| 2020-12 | 不支持 `$dynamicRef` 和远程 Schema 引用。 |
 
-   订阅端从 `validated/json` 主题收到 `[1, 2]`。
+使用不受支持的关键字会产生验证错误。请使用所选草案中受支持的关键字。
 
-3. 发布第 2 个元素不是整数的 payload：
+## 有效消息被筛除时如何排查
 
-   ```bash
-   mqttx pub -t t/json -m '[1, "two"]'
-   ```
+确认 `schema_check()` 的第一个参数与已注册的 Schema 名一致，规则输入主题为 `t/json`，且正文是恰好有两个整数的 JSON 数组。包含数组文本的字符串，以及包含三个元素的数组，都不会满足此条件。通过**试一试**排查解析或不支持的关键字错误。
 
-   规则不会执行消息重发布动作，订阅端不会收到消息。
+## 清理
 
-在规则中使用 `schema_check` 只会过滤规则执行，不会拒绝原始 MQTT 消息。如需拒绝或丢弃不符合 Schema 的消息，请使用[Schema 验证](./schema-validation.md)。
+停止订阅者。在**数据集成** -> **规则**中停用 `validate_json_array` 以保留配置，或在示例完成后将其删除。删除 `json_array` 前，请确认没有规则或验证仍引用它，包括已停用但保留的示例规则。

@@ -17,7 +17,7 @@ EMQX counts connection attempts before authentication, which helps limit passwor
 To reduce the risk of legitimate clients being locked out on untrusted networks:
 
 - Enable source IP detection alongside client ID or username detection. Set a lower threshold for source IP addresses to reduce the risk of a single source triggering a client ID or username ban. When setting the threshold, consider that multiple clients behind NAT may share the same IP address.
-- Require mutual TLS on the listener. Clients without a valid certificate cannot complete the TLS handshake, so their connection attempts are not counted. See [Enable SSL/TLS Connections](../network/emqx-mqtt-tls.md).
+- Require mutual TLS on the listener. Clients without a valid certificate cannot complete the TLS handshake, so their connection attempts are not counted. See [Enable TLS and Mutual TLS](../../develop/tls/enable.md).
 - Use client IDs and usernames that are hard to guess.
 - Keep the ban duration short.
 

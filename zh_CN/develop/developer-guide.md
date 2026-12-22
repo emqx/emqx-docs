@@ -6,27 +6,25 @@ prev:
 
 # 开发者指南
 
-开发者指南帮助开发者将客户端连接到 EMQX、处理 MQTT 数据、集成外部系统，并使用 EMQX 高级功能。本章节主要包括：
+开发者指南帮助您将客户端连接到 EMQX、处理 MQTT 消息、集成外部系统，并使用高级功能。
 
-- [客户端 SDK](./connect-emqx/introduction.md) 提供使用 C、Java、Go、Python 和 JavaScript MQTT 客户端连接 EMQX 的 SDK 示例。
+- [客户端连接](./clients/overview.md) 介绍如何选择连接方式、测试 MQTT 连接和消息收发，以及配置 TLS 和双向 TLS 认证。
 
-- [使用 curl 连接 EMQX](./connect-emqx/curl.md) 介绍如何通过命令行发布和订阅 MQTT 主题。
+- [客户端 SDK](./connect-emqx/introduction.md) 提供使用 C、Java、Go、Python 和 JavaScript MQTT 客户端连接 EMQX 的 SDK 示例，并提供 [MQTT 微信小程序示例](./connect-emqx/wechat-miniprogram.md)。
 
-- [使用 Node-RED 连接 EMQX](./connect-emqx/node-red.md) 介绍如何将 Node-RED 连接到 EMQX，并构建 MQTT 消息流。
+- **客户端工具与应用**介绍如何使用 [curl](./connect-emqx/curl.md)、[Node-RED](./connect-emqx/node-red.md)、[Apache Airflow](./connect-emqx/apache-airflow.md)、[Apache NiFi](./connect-emqx/apache-nifi.md) 和 [PI Connector for MQTT](./connect-emqx/aveva-pi-system.md) 连接 EMQX 或使用 EMQX 的 MQTT 数据。
+
+- **MQTT 消息基础**介绍 [MQTT 基础](./mqtt/basics.md)以及如何[使用通配符订阅多个 MQTT 主题](./mqtt/wildcard-subscriptions.md)。
+
+- **规则与转换**介绍 [EMQX 规则如何工作](data-integration/rules.md)、[筛选并重新发布 MQTT 消息](data-integration/rule-get-started.md)、[使用 Flow 设计器创建数据流](flow-designer/introduction.md)（企业版功能），以及[验证和转换数据](data-integration/smart-data-hub.md)。还涵盖[规则管理](data-integration/manage-rules.md)、[数据集成的投递和失败处理](data-integration/delivery.md)以及[规则 SQL](data-integration/rule-sql-syntax.md)。
+
+- [连接器](data-integration/data-bridges.md#选择集成)介绍如何通过 Sink 和 Source 组件将 EMQX 与数据库、消息队列和云服务等外部系统连接。
 
 - [实用教程](./tutorial/tutorial.md) 提供 MQTT 编程和常见 EMQX 开发场景的实践指南。
 
-- [规则引擎](./data-integration/rules.md) 介绍了 EMQX 内置的数据处理引擎，可实时对物联网数据进行提取、过滤、丰富和转换，并与数据集成功能配合使用。
+- [高级功能](./advanced-features.md) 介绍订阅过滤器、消息队列、MQTT 消息流、MQTT over WebSocket、MQTT over QUIC、集群连接、基于 MQTT 的文件传输、多协议网关和客户端属性等高级能力。
 
-- [数据智能中心](./data-integration/smart-data-hub.md) 提供一站式 MQTT 数据处理能力，用于管理 Schema、验证数据并实时转换消息。
-
-- [数据集成](./data-integration/data-bridges.md) 介绍了如何通过 Sink 和 Source 组件将 EMQX 与数据库、消息队列、云服务等外部数据系统进行连接。
-
-- [Flow 设计器](./flow-designer/introduction.md)（企业版功能）是一款可视化无代码工具，通过图形化界面将规则、动作和集成连接起来，快速构建数据处理流水线。
-
-- [高级功能](./advanced-features.md) 介绍消息队列、MQTT over WebSocket、MQTT over QUIC、集群连接、基于 MQTT 的文件传输、多协议网关和客户端属性等高级能力。
-
-- [EMQX AI](./emqx-ai/overview.md) 介绍 EMQX 的 AI 能力，包括 MCP over MQTT、MCP Bridge、SDK，以及实时音视频 AI 服务。
+- [EMQX AI](./emqx-ai/overview.md) 介绍 EMQX 的 AI 能力，包括 A2A over MQTT、MCP over MQTT、MCP Bridge、SDK 以及实时音视频 AI 服务。
 
 - [架构设计](./architecture-introduction.md) 介绍 EMQX 集群、持久化存储、飞行窗口与消息队列，以及消息重传等架构内容。
 

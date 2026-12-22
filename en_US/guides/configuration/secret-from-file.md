@@ -42,7 +42,7 @@ A common pattern is to provision the secret file via your deployment tooling (Ku
 
 In global configuration, secret-typed fields support `file://` references. Examples include:
 
-- **SSL/TLS listeners**: `listeners.<type>.<name>.ssl_options.password` (the key passphrase). See [Enable SSL/TLS](../network/emqx-mqtt-tls.md).
+- **SSL/TLS listeners**: `listeners.<type>.<name>.ssl_options.password` (the key passphrase). See [Enable SSL/TLS](../../develop/tls/enable.md).
 - **Bridges and connectors**: passwords, API keys, secret access keys, JWT tokens, and service account JSON credentials such as `service_account_json`.
 - **Cluster Linking**: `cluster.links[].password`.
 - **Dashboard SSO (OIDC)**: `dashboard.sso.oidc.secret`.

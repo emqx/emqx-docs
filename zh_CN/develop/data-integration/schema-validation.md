@@ -1,148 +1,110 @@
-# Schema 验证
+---
+description: "创建验证规则，只放行 temp 为大于或等于 101 的整数的 JSON 消息，并检查订阅结果和失败日志。"
+---
 
-EMQX 内置了 Schema 验证功能，以确保只有符合预定数据格式的消息才会发布到订阅端。Schema 验证可使用 JSON Schema、Protobuf 和 Avro 等多种格式的模式，或使用内置的 SQL 语句验证来自指定主题的消息格式。本页介绍了 Schema 验证功能以及如何使用和配置该功能。
+# 拒绝未通过 Schema 验证的消息
 
-## 为什么要对数据做 Schema 验证
+创建一条验证规则，只放行 `temp` 为大于或等于 101 的整数的 JSON 消息。先在订阅端确认能收到有效消息，再检查无效消息对应的失败指标和日志。
 
-客户端可能会发布各种不规范的消息到 Broker，这些不合规消息可能会导致订阅者和数据系统处理异常或引发安全问题。进行数据格式校验，可以及早发现并屏蔽这些不合规消息,保证系统稳定可靠。Schema 验证能在以下几方面为您带来好处：
+## 前提条件
 
-- **数据完整性**：验证 MQTT 消息的结构和格式，以确保数据的一致性和正确性。
-- **数据质量**：强制执行数据质量，检查缺失或无效的字段、数据类型和格式，可以确保数据的质量和一致性。
-- **统一的数据模型**：确保整个团队和项目中使用统一的数据模型，减少数据不一致和错误。
-- **重用和共享**：允许团队成员重用和共享 schema，可以提高团队成员之间的协作效率，减少重复工作和错误。
-- **安全性**：防止恶意或格式不正确的消息被处理，从而减少安全漏洞的风险。
-- **互操作性**：确保消息符合标准化的格式，促进不同设备和系统之间的通信。
-- **调试**：轻松地识别和调试无效或格式不正确的消息。
+准备 EMQX 企业版测试部署，确认具有 Dashboard **Smart Data Hub** 的访问权限，并安装 [MQTTX CLI](https://mqttx.app/zh/cli)。示例连接 `127.0.0.1:1883`，请按部署调整服务端地址和安全设置。
 
-## 工作流程
+验证会作用于原始发布。请将其限定在测试主题 `emqx/validation/temperature`，以免影响现有流量。如果只想筛选规则动作的输入，同时保持正常 MQTT 投递，请[使用带有 `schema_check` 的规则](schema-registry-example-json.md)。
 
-当消息发布时，使用预设的验证规则对消息进行校验，如果验证成功则继续后续流程，否则根据用户配置执行相应的操作，如丢弃消息、断开连接。
+<a id="1-register-the-input-schema"></a>
 
-1. 当消息发布时，EMQX 的[授权](../../guides/access-control/authz/authz.md)功能首先检查客户端的发布权限。权限检查通过后，在用户设置的验证列表中根据发布主题匹配验证规则。一个验证规则中可以设置多个主题或者主题过滤器。
+## 注册输入 Schema
 
-2. 匹配到验证规则后，将消息与预设的 Schema 或 SQL 进行校验。
-
-   - 支持多种类型的 Schema:  JSON Schema、Protobuf 和 Avro。
-   - 支持符合 EMQX 规则引擎语法的 SQL 语句。
-   - 同一个策略可以添加多个 Schema 或 SQL，并指定它们之间的关系。
-      - 全部通过(all_pass)：全部验证方式都通过验证时，才视为通过验证。
-      - 任意通过(any_pass)：任意一个验证方式通过时就终止后续的验证，视为通过验证。
-
-3. 一旦验证成功，消息将继续后面的流程，例如触发规则引擎、派发到订阅者。
-
-4. 如果验证失败，可以按照用户配置，执行以下操作：
-
-   - 丢弃消息：终止发布并将消息丢弃，对于 QoS 1, QoS 2 消息，通过 PUBACK 返回给发布客户端相应的 reason code (131 - Implementation Specific Error)。
-   - 断开连接：丢弃消息并断开发布客户端的连接。
-   - 忽略：不做额外的操作。
-
-   无论配置什么操作，验证失败都可以打印一条日志，用户可以配置日志的输出级别，默认是 `warning` 级别。当然，也可以选择不输出日志。
-
-   另外，验证失败还会触发规则引擎的验证失败事件，事件主题是 `$events/schema_validation/failed`，用户可以捕获这个事件进行自定义处理，例如将错误的消息发布到另一个主题、或发送到 Kafka 中进行分析。
-
-## 使用指导
-
-本节演示了如何配置 Schema 验证功能以及如何测试您的设置。
-
-### 在 Dashboard 中配置 Schema 验证
-
-本节演示了如何在 Dashboard 中创建和配置验证规则。
-
-1. 点击 Dashboard 左侧导航中的**数据智能中心** -> **Schema 验证**。
-2. 在 **Schema 验证**页面中点击右上方的**创建**。
-3. 在**创建 Schema 验证**页面中配置以下信息：
-   - **名称**：填写Schema 验证规则的名称。
-   - **消息来源主题**：设置发布到哪些主题的消息需要校验。可设置多个主题或主题过滤器。
-   - **备注** （可选）：填写备注信息。
-   - **验证方式**：
-     - **验证策略**：指定验证多个验证策略之间的关系。默认设为`任意通过`。
-       - **全部通过**：全部验证方式都通过验证时，才视为通过验证。
-       - **任意通过**：任意一个验证方式通过时就终止后续的验证，视为通过验证。
-     - **验证器列表**：在**验证器列表**中选择**类型**，添加验证 Schema 或 SQL。关于 Schema 的创建，详见[创建验证 Schema](#创建验证-schema)。
-   - **验证失败操作**：
-     - **失败操作**： 选择如果验证失败需要执行的操作：
-       - **丢弃消息**：终止发布并将消息丢弃，对于 QoS 1, QoS 2 消息，通过 PUBACK 返回给发布客户端相应的 reason code (131 - Implementation Specific Error)。
-       - **断开连接并丢弃消息**：丢弃消息并断开发布客户端的连接。
-       - **忽略**：不做额外的操作。
-   - **输出日志**：选择验证失败是否打印一条日志，默认为启用。
-   - **日志级别**：设置日志的输出级别，默认为 `warning`。
-
-4. 点击**创建**。
-
-现在您可以在 Schema 验证页面的列表中看到一个已启用的新验证规则。您可以根据需要禁用它。您可以通过点击**操作**列中的**设置**来更新验证规则设置。您还可以通过点击**更多**来删除验证规则或移动验证规则的顺序。
-
-### 在配置文件中配置 Schema 验证
-
-具体的配置信息，参见[配置手册](https://docs.emqx.com/zh/enterprise/v@EE_VERSION@/hocon/)。
-
-### 创建验证 Schema
-
-<!-- TODO 提供每种 Schema / SQL 的创建步骤示例-->
-
-本节以 JSON Schema 为例创建一个示例验证 schema，要求：
-
-从 EMQX 6.0.4 开始，Schema Registry 在 draft-03、draft-04 和 draft-06 的基础上，新增对 JSON Schema draft 2019-09 和 draft 2020-12 的支持。如果未指定 `$schema`，EMQX 使用 draft-06。有关支持范围、限制和完整示例，参见[Schema Registry JSON Schema 示例](./schema-registry-example-json.md)。
-
-- 该 JSON 对象必须包含一个名为 `temp` 的属性。
-- `temp` 属性的值必须是一个整数（integer）。
-- `temp` 属性的值必须大于或等于 101。
+打开 **Smart Data Hub** -> **Schema Registry** -> **内部 Schema** -> **创建**。将名称设为 `temperature_schema`，类型设为 **JSON Schema**，然后填写：
 
 ```json
 {
   "$schema": "http://json-schema.org/draft-06/schema#",
   "type": "object",
   "properties": {
-    "temp": {
-      "type": "integer",
-      "minimum": 101
-    }
+    "id": {"type": "string"},
+    "temp": {"type": "integer", "minimum": 101}
   },
-  "required": [
-    "temp"
-  ]
+  "required": ["id", "temp"]
 }
 ```
 
-### 测试 Schema 验证设置
+点击**创建**。其他受支持的草案及限制请参见 [支持的 JSON Schema 草案](schema-registry-example-json.md#支持的-json-schema-草案)。
 
-基于[创建验证 Schema](#创建验证-schema) 中的示例测试验证规则。
+<a id="2-apply-the-validator-to-the-sample-topic"></a>
 
-使用 [mqttx](https://mqttx.app/zh/cli) 发布一条消息 payload 符合规则的 MQTT 消息：
+## 为示例主题配置验证
+
+进入 **Smart Data Hub** -> **Schema 验证** -> **创建**，填写以下字段。
+
+| 设置 | 值 |
+| --- | --- |
+| **名称** | `temperature_validator` |
+| **消息源主题** | `emqx/validation/temperature` |
+| **验证策略** | **全部通过** |
+| **验证列表** | 选择 **JSON Schema**，再选择 `temperature_schema`。 |
+| **失败后的操作** | **丢弃消息** |
+| **输出日志** | 启用 |
+| **日志级别** | `warning` |
+
+可填写**备注**，方便在 Dashboard 中识别此验证。
+
+创建后确认验证已启用。一个验证可以匹配多个主题或主题过滤器。对于同一个验证，**全部通过**要求每项检查都通过，**任意通过**在有一项通过时即结束并通过。检查可以使用 JSON Schema、Avro、Protobuf 或规则引擎 SQL。
+
+<a id="3-verify-accepted-and-rejected-data"></a>
+
+## 验证通过和拒绝的消息
+
+在终端 A 启动订阅者并等待订阅确认：
 
 ```bash
-mqttx pub -t t/1 -m '{"temp": 102}'
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i validation-sub -t emqx/validation/temperature
 ```
 
-使用 mqttx 发布一条消息 payload 不符合规则的 MQTT 消息：
+在终端 B 发布有效数据：
 
 ```bash
-mqttx pub -t t/1 -m '{"temp": 100}'
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i validation-pub -t emqx/validation/temperature -m '{"id":"validation-001","temp":102}'
 ```
 
-此时日志将输出类似以下内容：
+订阅者应收到 `validation-001`，其 `temp` 为 `102`。对应验证的**成功**计数应增加。
+
+发布无效数据：
 
 ```bash
-2024-05-16T06:24:10.733827+00:00 [warning] tag: SCHEMA_VALIDATION, clientid: mqttx_1db4547e, msg: validation_failed, peername: 127.0.0.1:40850, action: drop, validation: <<"check-json">>
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i validation-pub -t emqx/validation/temperature -m '{"id":"validation-002","temp":100}'
 ```
 
-### REST API
+订阅者应收不到 `validation-002`。确认**失败**计数增加，且日志包含 `temperature_validator`、`validation_failed` 和操作 `drop`。再发送一条 ID 为 `validation-003` 的有效消息，确认能收到，以排除订阅者断开的情况。
 
-有关通过 REST API 使用 Schema 验证的详细信息，请参见 [EMQX 企业版 API](https://docs.emqx.com/zh/enterprise/v@EE_MINOR_VERSION@/admin/api-docs.html)。
+## 处理顺序和失败行为
 
-## 统计与指标
+EMQX 先检查发布权限，再使用匹配的验证检查输入。通过验证的消息继续进入转换、规则处理和订阅投递流程。
 
-启用后，Schema 验证会在 Dashboard 上显示统计和指标。您可以在Schema 验证页面点击验证器的名称，查看以下内容：
+| 失败后的操作 | 效果 |
+| --- | --- |
+| **丢弃消息** | 停止处理并丢弃原始发布。 |
+| **断开连接并丢弃消息** | 丢弃消息并断开发布者连接。 |
+| **忽略** | 此次验证失败不会导致原始发布被拒绝。 |
 
-**统计指标**：
+对于 MQTT 5.0，被拒绝的 QoS 1 发布可能在 PUBACK 中返回原因码 131（`Implementation Specific Error`），QoS 2 使用 PUBREC。QoS 0 没有发布确认。请核对订阅投递结果和验证日志。
 
-- **总数**：系统启动以来触发的总次数。
-- **成功**：数据验证成功的次数。
-- **失败**：数据验证失败的次数。
+本示例将失败日志级别设为 `warning`。通过配置文件或 API 配置验证器时，须显式指定验证策略。省略 `log_failure.level` 时，配置 Schema 默认使用 `info`。设为 `none` 可关闭失败日志。可通过规则事件 `$events/schema_validation/failed` 将失败信息发送到其他主题或外部系统。请避免让失败消息重新进入同一条验证路径。
 
-**速度指标**：
+## 排查和监控
 
-- **当前速率**：当前执行校验的速度
-- **最近5分钟速率**：最近5分钟的校验速度
-- **最大速率**：历史最大校验速度
+| 现象 | 排查方法 |
+| --- | --- |
+| 订阅者收到两条测试消息 | 确认验证已启用、主题匹配，且失败操作为**丢弃消息**。 |
+| 两条消息均失败 | 检查 Schema 选择是否正确，以及 `temp` 是否为 JSON 整数。带引号的值为字符串。 |
+| 验证计数未变化 | 先确认服务端、主题和启用状态，再排查 Schema。 |
+| 仅在添加另一项验证后才出现失败 | 检查验证顺序和所有匹配的主题过滤器。 |
 
-统计数据可以重置，同时也被添加到 Prometheus 中，可通过 `/prometheus/schema_validation` 路径访问。
+点击验证名称可查看**总数**、**成功**、**失败**、当前速率、五分钟速率及历史最大速率。计数可重置。Prometheus 通过 `/prometheus/schema_validation` 提供这些指标。
+
+## 修改或移除验证
+
+使用**设置**进行编辑，使用启用开关暂停验证，或通过**更多**调整顺序或删除。清理时请停止订阅者，停用或删除 `temperature_validator`，并在确认没有其他依赖后移除 `temperature_schema`。
+
+使用配置文件时，请参见 [`schema_validation` 配置参考](https://docs.emqx.com/zh/enterprise/v@EE_VERSION@/hocon/)。通过 `/schema_validations` 管理验证的方法请参见 [REST API 参考](https://docs.emqx.com/en/enterprise/v@EE_MINOR_VERSION@/admin/api-docs.html)。

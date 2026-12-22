@@ -1,5 +1,5 @@
 ---
-/guides/:
+/guides/: &guides_sidebar
 - title_en: User Guides
   title_cn: 使用指南
   title_ja: ユーザーガイド
@@ -177,6 +177,15 @@
     path: guides/access-control/authn/authn
     collapsed: true
     children:
+    - title_en: Choose a Method
+      title_cn: 选择认证方式
+      path: develop/authentication/index
+    - title_en: Choose a Password Backend
+      title_cn: 选择密码认证后端
+      path: develop/authentication/password-backends
+    - title_en: Set Up Built-in Database Authentication
+      title_cn: 配置内置数据库认证
+      path: develop/authentication/built-in-database
     - guides/access-control/authn/x509
     - guides/access-control/authn/jwt
     - title_en: Password-Based Authentication
@@ -205,6 +214,12 @@
     path: guides/access-control/authz/authz
     collapsed: true
     children:
+    - title_en: Verify MQTT Topic Permissions
+      title_cn: 验证 MQTT 主题权限
+      path: develop/authorization/index
+    - title_en: Set Up Built-in Database Authorization
+      title_cn: 配置内置数据库授权
+      path: develop/authorization/built-in-database
     - guides/access-control/authz/file
     - guides/access-control/authz/mnesia
     - guides/access-control/authz/mysql
@@ -372,11 +387,44 @@
   title_ja: テレメトリ
   path: guides/telemetry/telemetry
 
+# Keep the existing auth URLs in the Guides sidebar.
+/develop/authentication/: *guides_sidebar
+/develop/authorization/: *guides_sidebar
+
 /develop/:
 - title_en: Developer Guides
   title_cn: 开发者指南
   title_ja: 開発者ガイド
   path: develop/developer-guide
+- title_en: Client Connections
+  title_cn: 客户端连接
+  collapsed: true
+  children:
+  - develop/clients/overview
+  - develop/clients/test-clients
+  - title_en: MQTT over TLS
+    title_cn: MQTT over TLS
+    collapsed: true
+    children:
+    - title_en: Overview
+      title_cn: 概览
+      path: develop/tls/index
+    - develop/tls/enable
+    - title_en: Client TLS Settings
+      title_cn: 客户端 TLS 配置
+      path: develop/tls/client-examples
+    - title_en: Certificates
+      title_cn: TLS 证书管理
+      path: develop/tls/certificates
+    - title_en: CRL Checks
+      title_cn: CRL 检查
+      path: develop/tls/crl
+    - title_en: OCSP Stapling
+      title_cn: OCSP Stapling
+      path: develop/tls/ocsp
+    - title_en: TLS-PSK
+      title_cn: TLS-PSK
+      path: develop/tls/psk
 - title_en: Client SDK
   title_cn: 客户端 SDK
   title_ja: クライアント SDK
@@ -393,8 +441,303 @@
     lang: cn
     title_ja: MQTT Wechat ミニプログラムの例
     path: develop/connect-emqx/wechat-miniprogram
-- develop/connect-emqx/curl
-- develop/connect-emqx/node-red
+- title_en: Client Tools and Applications
+  title_cn: 客户端工具与应用
+  title_ja: クライアントツールとアプリケーション
+  collapsed: true
+  children:
+  - develop/connect-emqx/curl
+  - develop/connect-emqx/node-red
+  - develop/connect-emqx/apache-airflow
+  - develop/connect-emqx/apache-nifi
+  - develop/connect-emqx/aveva-pi-system
+- title_en: MQTT Messaging Basics
+  title_cn: MQTT 消息基础
+  collapsed: true
+  children:
+  - develop/mqtt/basics
+  - title_en: Wildcard Subscriptions
+    title_cn: 订阅多个 MQTT 主题
+    path: develop/mqtt/wildcard-subscriptions
+- title_en: Rules and Transformations
+  title_cn: 规则与转换
+  collapsed: true
+  children:
+  - title_en: Choose an Integration
+    title_cn: 选择集成
+    path: develop/data-integration/data-bridges
+  - title_en: How Rules Work
+    title_cn: EMQX 规则如何工作
+    path: develop/data-integration/rules
+  - title_en: Create a Rule
+    title_cn: 筛选并重新发布 MQTT 消息
+    path: develop/data-integration/rule-get-started
+  - title_en: Create a Flow Visually
+    title_cn: 使用 Flow 设计器创建数据流
+    path: develop/flow-designer/introduction
+    collapsed: true
+    children:
+    - title_en: LLM-Based MQTT Data Processing
+      title_cn: 基于 LLM 的 MQTT 数据处理
+      path: develop/flow-designer/llm-based-data-processing
+      collapsed: true
+      children: &llm_flow_quick_starts
+      - develop/flow-designer/openai-node-quick-start
+      - develop/flow-designer/anthropic-node-quick-start
+      - develop/flow-designer/gemini-node-quick-start
+  - title_en: Manage Connectors
+    title_cn: 管理数据集成连接器
+    path: develop/data-integration/connector
+  - title_en: Manage and Troubleshoot Rules
+    title_cn: 查看、修改和排查规则
+    path: develop/data-integration/manage-rules
+  - title_en: Delivery and Failures
+    title_cn: 数据集成的投递和失败处理
+    path: develop/data-integration/delivery
+  - title_en: Validate and Transform Data
+    title_cn: 验证和转换数据
+    path: develop/data-integration/smart-data-hub
+    collapsed: true
+    children:
+    - title_en: Schema Validation
+      title_cn: Schema 验证
+      path: develop/data-integration/schema-validation
+    - title_en: Message Transformation
+      title_cn: 消息转换
+      path: develop/data-integration/message-transformation
+    - title_en: Schema Registry
+      title_cn: Schema Registry
+      path: develop/data-integration/schema-registry
+    - title_en: JSON Schema
+      title_cn: JSON Schema
+      path: develop/data-integration/schema-registry-example-json
+    - title_en: Avro Schemas
+      title_cn: Avro Schema
+      path: develop/data-integration/schema-registry-example-avro
+    - title_en: Protobuf Schemas
+      title_cn: Protobuf Schema
+      path: develop/data-integration/schema-registry-example-protobuf
+    - title_en: External HTTP Schemas
+      title_cn: 自定义 HTTP 编解码器
+      path: develop/data-integration/schema-registry-example-external-http
+    - title_en: Sparkplug B
+      title_cn: Sparkplug B
+      path: develop/data-integration/sparkplug
+    - title_en: jq Processing
+      title_cn: jq 处理
+      path: develop/data-integration/rule-sql-jq
+  - title_en: Rule SQL Reference
+    title_cn: 规则 SQL 参考
+    collapsed: true
+    children:
+    - title_en: SQL Syntax
+      title_cn: SQL 语法
+      path: develop/data-integration/rule-sql-syntax
+    - title_en: Events and Fields
+      title_cn: 数据来源和字段
+      path: develop/data-integration/rule-sql-events-and-fields
+    - title_en: SQL Functions
+      title_cn: 内置 SQL 函数
+      path: develop/data-integration/rule-sql-builtin-functions
+- title_en: Connectors
+  title_cn: 连接器
+  collapsed: true
+  children:
+  - title_en: AlloyDB
+    title_cn: AlloyDB
+    path: develop/data-integration/alloydb
+  - title_en: Amazon Timestream for InfluxDB
+    title_cn: Amazon Timestream for InfluxDB
+    path: develop/data-integration/timestream-for-influxdb
+  - title_en: Apache Doris
+    title_cn: Apache Doris
+    path: develop/data-integration/apache-doris
+  - title_en: Apache IoTDB
+    title_cn: Apache IoTDB
+    path: develop/data-integration/data-bridge-iotdb
+  - title_en: Apache Kafka
+    title_cn: Apache Kafka
+    collapsed: true
+    children:
+    - title_en: Send from EMQX
+      title_cn: 从 EMQX 发送
+      path: develop/data-integration/data-bridge-kafka
+    - title_en: Receive into EMQX
+      title_cn: 接收到 EMQX
+      path: develop/data-integration/data-bridge-kafka-receive
+    - title_en: Reference
+      title_cn: 配置参考
+      path: develop/data-integration/data-bridge-kafka-reference
+  - title_en: Apache Pulsar
+    title_cn: Apache Pulsar
+    path: develop/data-integration/data-bridge-pulsar
+  - title_en: AWS Kinesis
+    title_cn: AWS Kinesis
+    path: develop/data-integration/data-bridge-kinesis
+  - title_en: AWS Redshift
+    title_cn: AWS Redshift
+    path: develop/data-integration/redshift
+  - title_en: AWS S3
+    title_cn: AWS S3
+    path: develop/data-integration/s3
+  - title_en: AWS S3 Tables
+    title_cn: AWS S3 Tables
+    path: develop/data-integration/s3-tables
+  - title_en: AVEVA PI System
+    title_cn: AVEVA PI System
+    path: develop/data-integration/aveva-pi-system
+  - title_en: Azure Blob Storage
+    title_cn: Azure Blob Storage
+    path: develop/data-integration/azure-blob-storage
+  - title_en: Azure Event Grid
+    title_cn: Azure Event Grid
+    collapsed: true
+    children:
+    - title_en: Send from EMQX
+      title_cn: 从 EMQX 发送
+      path: develop/data-integration/azure-event-grid
+    - title_en: Receive into EMQX
+      title_cn: 接收到 EMQX
+      path: develop/data-integration/azure-event-grid-receive
+    - title_en: Reference
+      title_cn: 配置参考
+      path: develop/data-integration/azure-event-grid-reference
+  - title_en: Azure Event Hubs
+    title_cn: Azure Event Hubs
+    path: develop/data-integration/data-bridge-azure-event-hub
+  - title_en: BigQuery
+    title_cn: BigQuery
+    path: develop/data-integration/bigquery
+  - title_en: Bigtable
+    title_cn: Bigtable
+    path: develop/data-integration/bigtable
+  - title_en: Cassandra
+    title_cn: Cassandra
+    path: develop/data-integration/data-bridge-cassa
+  - title_en: ClickHouse
+    title_cn: ClickHouse
+    path: develop/data-integration/data-bridge-clickhouse
+  - title_en: CockroachDB
+    title_cn: CockroachDB
+    path: develop/data-integration/cockroachdb
+  - title_en: Confluent
+    title_cn: Confluent
+    path: develop/data-integration/confluent-sink
+  - title_en: Couchbase
+    title_cn: Couchbase
+    path: develop/data-integration/data-bridge-couchbase
+  - title_en: Databricks
+    title_cn: Databricks
+    path: develop/data-integration/databricks
+  - title_en: Datalayers
+    title_cn: Datalayers
+    path: develop/data-integration/data-bridge-datalayers
+  - title_en: Disk Log
+    title_cn: Disk Log
+    path: develop/data-integration/disk-log
+  - title_en: DynamoDB
+    title_cn: DynamoDB
+    path: develop/data-integration/data-bridge-dynamo
+  - title_en: Elasticsearch
+    title_cn: Elasticsearch
+    path: develop/data-integration/elasticsearch
+  - develop/data-integration/emqx-tables
+  - title_en: Google Cloud Pub/Sub
+    title_cn: Google Cloud Pub/Sub
+    collapsed: true
+    children:
+    - title_en: Send from EMQX
+      title_cn: 从 EMQX 发送
+      path: develop/data-integration/data-bridge-gcp-pubsub
+    - title_en: Receive into EMQX
+      title_cn: 接收到 EMQX
+      path: develop/data-integration/data-bridge-gcp-pubsub-receive
+    - title_en: Reference
+      title_cn: 配置参考
+      path: develop/data-integration/data-bridge-gcp-pubsub-reference
+  - title_en: GreptimeDB
+    title_cn: GreptimeDB
+    path: develop/data-integration/data-bridge-greptimedb
+  - title_en: HTTP endpoint
+    title_cn: HTTP Server
+    path: develop/data-integration/data-bridge-webhook
+  - title_en: InfluxDB
+    title_cn: InfluxDB
+    path: develop/data-integration/data-bridge-influxdb
+  - title_en: Lindorm
+    title_cn: Lindorm
+    path: develop/data-integration/lindorm
+  - title_en: Microsoft SQL Server
+    title_cn: Microsoft SQL Server
+    path: develop/data-integration/data-bridge-sqlserver
+  - title_en: MongoDB
+    title_cn: MongoDB
+    path: develop/data-integration/data-bridge-mongodb
+  - title_en: MQTT
+    title_cn: MQTT
+    collapsed: true
+    children:
+    - title_en: Send from EMQX
+      title_cn: 从 EMQX 发送
+      path: develop/data-integration/data-bridge-mqtt
+    - title_en: Receive into EMQX
+      title_cn: 接收到 EMQX
+      path: develop/data-integration/data-bridge-mqtt-receive
+    - title_en: Reference
+      title_cn: 配置参考
+      path: develop/data-integration/data-bridge-mqtt-reference
+  - title_en: MySQL
+    title_cn: MySQL
+    path: develop/data-integration/data-bridge-mysql
+  - title_en: OpenTSDB
+    title_cn: OpenTSDB
+    path: develop/data-integration/data-bridge-opents
+  - title_en: Oracle Database
+    title_cn: Oracle Database
+    path: develop/data-integration/data-bridge-oracle
+  - title_en: PostgreSQL
+    title_cn: PostgreSQL
+    path: develop/data-integration/data-bridge-pgsql
+  - title_en: QuasarDB
+    title_cn: QuasarDB
+    path: develop/data-integration/quasardb
+  - title_en: RabbitMQ
+    title_cn: RabbitMQ
+    collapsed: true
+    children:
+    - title_en: Send from EMQX
+      title_cn: 发送到 RabbitMQ
+      path: develop/data-integration/data-bridge-rabbitmq
+    - title_en: Receive into EMQX
+      title_cn: 接收到 EMQX
+      path: develop/data-integration/data-bridge-rabbitmq-receive
+    - title_en: Reference
+      title_cn: 配置参考
+      path: develop/data-integration/data-bridge-rabbitmq-reference
+  - title_en: Redis
+    title_cn: Redis
+    path: develop/data-integration/data-bridge-redis
+  - title_en: RocketMQ
+    title_cn: RocketMQ
+    path: develop/data-integration/data-bridge-rocketmq
+  - title_en: Snowflake
+    title_cn: Snowflake
+    path: develop/data-integration/snowflake
+  - title_en: SysKeeper
+    title_cn: SysKeeper
+    path: develop/data-integration/syskeeper
+  - title_en: Tablestore
+    title_cn: Tablestore
+    path: develop/data-integration/tablestore
+  - title_en: TDengine
+    title_cn: TDengine
+    path: develop/data-integration/data-bridge-tdengine
+  - title_en: TimescaleDB
+    title_cn: TimescaleDB
+    path: develop/data-integration/data-bridge-timescale
+  - title_en: Webhook
+    title_cn: Webhook
+    path: develop/data-integration/webhook
 - title_en: Tutorials
   title_cn: 实用教程
   title_ja: 実用的なチュートリアル
@@ -402,256 +745,6 @@
   collapsed: true
   children:
   - develop/tutorial/mqtt-programming
-- title_en: Rule Engine
-  title_cn: 规则引擎
-  title_ja: ルールエンジン
-  path: develop/data-integration/rules
-  collapsed: true
-  children:
-  - develop/data-integration/rule-get-started
-  - develop/data-integration/rule-sql-syntax
-  - develop/data-integration/rule-sql-events-and-fields
-  - develop/data-integration/rule-sql-builtin-functions
-  - develop/data-integration/rule-sql-jq
-- title_en: Smart Data Hub
-  title_cn: 数据智能中心
-  title_ja: スマートデータハブ
-  path: develop/data-integration/smart-data-hub
-  collapsed: true
-  children:
-  - title_en: Schema Registry
-    title_cn: Schema Registry
-    title_ja: スキーマレジストリ
-    path: develop/data-integration/schema-registry
-    collapsed: true
-    children:
-    - develop/data-integration/schema-registry-example-avro
-    - develop/data-integration/schema-registry-example-protobuf
-    - develop/data-integration/schema-registry-example-json
-    - develop/data-integration/schema-registry-example-external-http
-    - develop/data-integration/sparkplug
-  - develop/data-integration/schema-validation
-  - develop/data-integration/message-transformation
-- title_en: Data Integration
-  title_cn: 数据集成
-  title_ja: データ統合
-  path: develop/data-integration/data-bridges
-  collapsed: true
-  children:
-  - develop/data-integration/connector
-  - title_en: Webhook
-    title_cn: Webhook
-    title_ja: Webhook
-    path: develop/data-integration/webhook
-  - title_en: AlloyDB
-    title_cn: AlloyDB
-    title_ja: AlloyDB
-    path: develop/data-integration/alloydb
-  - title_en: Apache Doris
-    title_cn: Apache Doris
-    title_ja: Apache Doris
-    path: develop/data-integration/apache-doris
-  - title_en: Apache Kafka
-    title_cn: Apache Kafka
-    title_ja: Apache Kafka
-    path: develop/data-integration/data-bridge-kafka
-  - title_en: Apache IoTDB
-    title_cn: Apache IoTDB
-    title_ja: Apache IoTDB
-    path: develop/data-integration/data-bridge-iotdb
-  - title_en: Apache Pulsar
-    title_cn: Apache Pulsar
-    title_ja: Apache Pulsar
-    path: develop/data-integration/data-bridge-pulsar
-  - title_en: AWS Kinesis
-    title_cn: AWS Kinesis
-    title_ja: AWS Kinesis
-    path: develop/data-integration/data-bridge-kinesis
-  - title_en: AWS Redshift
-    title_cn: AWS Redshift
-    title_ja: AWS Redshift
-    path: develop/data-integration/redshift
-  - title_en: AWS S3
-    title_cn: AWS S3
-    title_ja: AWS S3
-    path: develop/data-integration/s3
-  - title_en: AWS S3 Tables
-    title_cn: AWS S3 Tables
-    title_ja: AWS S3 テーブル
-    path: develop/data-integration/s3-tables
-  - title_en: AWS Timestream
-    title_cn: AWS Timestream
-    title_ja: AWS Timestream
-    path: develop/data-integration/timestream-for-influxdb
-  - title_en: Azure Blob Storage
-    title_cn: Azure Blob Storage
-    title_ja: Azure Blob Storage
-    path: develop/data-integration/azure-blob-storage
-  - title_en: Azure Event Grid
-    title_cn: Azure Event Grid
-    title_ja: Azure Event Grid
-    path: develop/data-integration/azure-event-grid
-  - title_en: Azure Event Hubs
-    title_cn: Azure Event Hubs
-    title_ja: Azure Event Hubs
-    path: develop/data-integration/data-bridge-azure-event-hub
-  - title_en: BigQuery
-    title_cn: BigQuery
-    title_ja: BigQuery
-    path: develop/data-integration/bigquery
-  - title_en: Bigtable
-    title_cn: Bigtable
-    title_ja: Bigtable
-    path: develop/data-integration/bigtable
-  - title_en: Cassandra
-    title_cn: Cassandra
-    title_ja: Cassandra
-    path: develop/data-integration/data-bridge-cassa
-  - title_en: ClickHouse
-    title_cn: ClickHouse
-    title_ja: ClickHouse
-    path: develop/data-integration/data-bridge-clickhouse
-  - title_en: CockroachDB
-    title_cn: CockroachDB
-    title_ja: CockroachDB
-    path: develop/data-integration/cockroachdb
-  - title_en: Confluent
-    title_cn: Confluent
-    title_ja: Confluent
-    path: develop/data-integration/confluent-sink
-  - title_en: Couchbase
-    title_cn: Couchbase
-    title_ja: Couchbase
-    path: develop/data-integration/data-bridge-couchbase
-  - title_en: Datalayers
-    title_cn: Datalayers
-    title_ja: Datalayers
-    path: develop/data-integration/data-bridge-datalayers
-  - title_en: Databricks
-    title_cn: Databricks
-    title_ja: Databricks
-    path: develop/data-integration/databricks
-  - title_en: Disk Log
-    title_cn: Disk Log
-    title_ja: Disk Log
-    path: develop/data-integration/disk-log
-  - title_en: DynamoDB
-    title_cn: DynamoDB
-    title_ja: DynamoDB
-    path: develop/data-integration/data-bridge-dynamo
-  - title_en: Elasticsearch
-    title_cn: Elasticsearch
-    title_ja: Elasticsearch
-    path: develop/data-integration/elasticsearch
-  - title_en: EMQX Tables
-    title_cn: EMQX Tables
-    title_ja: EMQX Tables
-    path: develop/data-integration/emqx-tables
-    lang: en
-  - title_en: EMQX Tables
-    title_cn: EMQX Tables
-    title_ja: EMQX Tables
-    path: develop/data-integration/emqx-tables
-    lang: ja
-  - title_en: GCP PubSub
-    title_cn: GCP PubSub
-    title_ja: GCP PubSub
-    path: develop/data-integration/data-bridge-gcp-pubsub
-  - title_en: GreptimeDB
-    title_cn: GreptimeDB
-    title_ja: GreptimeDB
-    path: develop/data-integration/data-bridge-greptimedb
-  - title_en: HTTP Server
-    title_cn: HTTP Server
-    title_ja: HTTP サーバー
-    path: develop/data-integration/data-bridge-webhook
-  - title_en: InfluxDB
-    title_cn: InfluxDB
-    title_ja: InfluxDB
-    path: develop/data-integration/data-bridge-influxdb
-  - title_en: Lindorm
-    title_cn: Lindorm
-    title_ja: Lindorm
-    path: develop/data-integration/lindorm
-  - title_en: Microsoft SQL Server
-    title_cn: Microsoft SQL Server
-    title_ja: Microsoft SQL Server
-    path: develop/data-integration/data-bridge-sqlserver
-  - title_en: MongoDB
-    title_cn: MongoDB
-    title_ja: MongoDB
-    path: develop/data-integration/data-bridge-mongodb
-  - title_en: MQTT
-    title_cn: MQTT
-    title_ja: MQTT
-    path: develop/data-integration/data-bridge-mqtt
-  - title_en: MySQL
-    title_cn: MySQL
-    title_ja: MySQL
-    path: develop/data-integration/data-bridge-mysql
-  - title_en: OpenTSDB
-    title_cn: OpenTSDB
-    title_ja: OpenTSDB
-    path: develop/data-integration/data-bridge-opents
-  - title_en: Oracle Database
-    title_cn: Oracle Database
-    title_ja: Oracle Database
-    path: develop/data-integration/data-bridge-oracle
-  - title_en: PostgreSQL
-    title_cn: PostgreSQL
-    title_ja: PostgreSQL
-    path: develop/data-integration/data-bridge-pgsql
-  - title_en: QuasarDB
-    title_cn: QuasarDB
-    title_ja: QuasarDB
-    path: develop/data-integration/quasardb
-  - title_en: RabbitMQ
-    title_cn: RabbitMQ
-    title_ja: RabbitMQ
-    path: develop/data-integration/data-bridge-rabbitmq
-  - title_en: Redis
-    title_cn: Redis
-    title_ja: Redis
-    path: develop/data-integration/data-bridge-redis
-  - title_en: RocketMQ
-    title_cn: RocketMQ
-    title_ja: RocketMQ
-    path: develop/data-integration/data-bridge-rocketmq
-  - title_en: Snowflake
-    title_cn: Snowflake
-    title_ja: Snowflake
-    path: develop/data-integration/snowflake
-  - title_en: SysKeeper
-    title_cn: SysKeeper
-    title_ja: SysKeeper
-    path: develop/data-integration/syskeeper
-  - title_en: Tablestore
-    title_cn: Tablestore
-    title_ja: Tablestore
-    path: develop/data-integration/tablestore
-  - title_en: TDengine
-    title_cn: TDengine
-    title_ja: TDengine
-    path: develop/data-integration/data-bridge-tdengine
-  - title_en: TimescaleDB
-    title_cn: TimescaleDB
-    title_ja: TimescaleDB
-    path: develop/data-integration/data-bridge-timescale
-- title_en: Flow Designer
-  title_cn: Flow 设计器
-  title_ja: Flowデザイナー
-  path: develop/flow-designer/introduction
-  collapsed: true
-  children:
-  - title_en: LLM-Based MQTT Data Processing
-    title_cn: 基于 LLM 的 MQTT 数据处理
-    title_ja: LLM ベースの MQTT データ処理
-    path: develop/flow-designer/llm-based-data-processing
-    collapsed: true
-    children:
-    - develop/flow-designer/openai-node-quick-start
-    - develop/flow-designer/anthropic-node-quick-start
-    - develop/flow-designer/gemini-node-quick-start
 - title_en: Advanced Features
   title_cn: 高级功能
   title_ja: 高度な機能
@@ -1061,7 +1154,7 @@
     title_ja: 製品ライフサイクル終了日
     path: release-notes/eol-ee
 /:
-- title_en: EMQX Overview
+- title_en: EMQX Enterprise
   title_cn: EMQX 概览
   title_ja: EMQX 概要
   path: ./
@@ -1106,7 +1199,23 @@
     path: get-started/support/technical-support
 - title_en: Quick Start
   title_cn: 快速开始
+  path: get-started/quick-start
+- title_en: MQTT Essentials
+  title_cn: MQTT 入门练习
+  children:
+  - get-started/connect-client
+  - get-started/publish-subscribe
+  - get-started/topics-and-wildcards
+  - get-started/qos
+- title_en: Secure Your Clients
+  title_cn: 保护客户端访问
+  children:
+  - get-started/password-authentication
+  - get-started/topic-permissions
+  - get-started/connect-over-tls
+- title_en: Quick Start
   title_ja: クイックスタート
+  lang: ja
   path: get-started/getting-started
 - title_en: Installation and Deployment
   title_cn: 安装部署
@@ -1317,10 +1426,6 @@
   path: get-started/mqtt-guide
   collapsed: true
   children:
-    - title_en: MQTT Basics
-      title_cn: MQTT Basics
-      title_ja: MQTT Basics
-      path: get-started/mqtt-basics
     - title_en: MQTT Advanced
       title_cn: MQTT Advanced
       title_ja: MQTT Advanced

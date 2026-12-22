@@ -1,88 +1,61 @@
-# Rule Engine
+---
+description: "Understand how EMQX rules select inputs, transform fields, and invoke actions, including Republish and namespace behavior."
+---
 
-EMQX provides users with the rule engine feature for data processing, which works in conjunction with [Data Integration](./data-bridges.md) to extract, filter, enrich, transform, and store IoT data. This accelerates application integration and drives business innovation.
+# How EMQX Rules Work
 
-![data-integration-arch](./assets/rules/data-integration-arch.png)
+A rule selects data from an MQTT message, a broker event, or an integration Source. It transforms that data with SQL and passes each result to one or more actions.
 
-EMQX rule engine is especially useful for transforming or rerouting incoming messages. For instance, you can create rules that filter out irrelevant data, perform transformations, and trigger alerts or notifications based on specific events or conditions.
+## Rule SQL Processing
 
-This chapter provides an in-depth exploration of the rule engine and its capabilities.
+A rule uses SQL to select its input, filter data, and shape the results. EMQX runs the rule's configured actions for each result. The table below shows how each part of the rule contributes to this process.
 
-## How Rule Engine Works
+| Part | Configure | Example |
+| --- | --- | --- |
+| Input | `FROM` topic filter or event | `"sensors/temperature"` or `"$events/client/disconnected"` |
+| Output fields | `SELECT` expressions and aliases | `payload.temperature AS temperature` |
+| Input filter | `WHERE` tests whether the input meets the rule condition | `payload.temperature > 30` |
+| Array processing | `FOREACH` iterates over an array. `INCASE` filters individual elements, and `DO` defines the output for each retained element. Both clauses are optional. | Produce one result per retained sensor |
+| Destination | One or more actions | Republish to MQTT, send through a Sink, or print for debugging |
 
-Rules specify how to retrieve data from a **data source**, perform **data transformations**, and the **actions** that should be applied to the results.
+If the SQL produces no result, EMQX skips the actions for that input. For example, the input might fail the `WHERE` condition, or no array elements might pass the `INCASE` condition.
 
-<img src="./assets/sql_process.png" alt="sql_process" style="zoom:50%;" />
+An action template references selected fields as `${field}`. For example, `SELECT payload.temperature AS temperature` makes `${temperature}` available to the action. It does not automatically include every field from the original payload.
 
-- **Data Source**: The data source of a rule can be a message, event, or external data system. The `FROM` clause in the rule's SQL specifies the data source, while the `WHERE` clause adds additional constraints on which messages the rule processes.
+## Choose an Action
 
-  For more information on the various types of supported data sources and fields that can be referenced in the `WHERE` clause, see [Data Sources and Fields](./rule-sql-events-and-fields.md).
+| Action | Use it to | Behavior to account for |
+| --- | --- | --- |
+| [Republish](rule-get-started.md#add-republish-action) | Send a result to another MQTT topic | The original publication still reaches its original subscribers. Direct Dispatch skips rules that match the republished message’s publication event. Rules that match message delivery events can still run. |
+| [Forward through a Sink](data-bridges.md#choose-an-integration) | Send a result to an external system | The Sink defines the payload mapping and delivery behavior; its Connector holds connection settings. |
+| [Console Output](manage-rules.md#inspect-console-output) | Inspect selected data while debugging | Remove it after debugging; continuous output can affect performance. |
 
-  Starting from EMQX 6.0.3, when namespaces are enabled, the Rule Engine limits rule triggering by namespace by default. A rule that belongs to a namespace is triggered only by messages and client-related events from clients in that same namespace. For more information, see [Namespace](../../guides/multi-tenancy/namespace-overview.md#isolation-mechanisms).
+For each result, EMQX invokes actions in the order configured in the rule. An asynchronous action can finish after a later action, so invocation order does not guarantee delivery order. This does not establish a transaction across destinations or prove that downstream consumers have received the data. Verify the payload at each required destination and review the integration's delivery settings.
 
-- **Data Transformation**: Data transformations describe the process of transforming an input message. The `SELECT` part of the SQL extracts and transforms data from the input message. Embedded SQL sample statements can be used to implement advanced transformations, such as adding a timestamp to the output message.
+<a id="example-select-one-field-from-a-clients-messages"></a>
 
-  For a detailed explanation of the syntax and built-in SQL functions, see [Rule SQL Reference](./rule-sql-syntax.md) and [Built-in SQL Functions](./rule-sql-builtin-functions.md).
-
-  To call your own functions from Rule SQL, use the [Rule SQL User-Defined Functions (UDF) plugin](../../guides/extensions/plugin-catalog/6.3/emqx-rule-udf.md).
-
-- **Actions**: After the input is processed according to the specified rules, one or more actions can be defined to process the SQL execution results. The Rule Engine will sequentially perform corresponding actions, such as storing the processing results in a database or republishing them to another MQTT topic. The supported actions are as follows:
-
-  - [Message Republishing](./rule-get-started.md#add-republish-action): Publish the results to a specified MQTT topic.
-  - [Console Output](./rule-get-started.md#add-console-output-action): Output the results to the console or logs.
-  - [Forwarding to Sinks](./data-bridges.md#add-forwarding-with-sinks-action): Send the results to external data systems, such as MQTT services, Kafka, PostgreSQL, etc.
-
-For a step-by-step guide on creating a rule with the EMQX Dashboard, see [Create Rules](./rule-get-started.md).
-
-## Rule SQL Examples
-
-Rule SQL is used to specify the data source of a rule and define the data processing procedure. Here is an example of an SQL statement:
+## Example: Select One Field From a Client's Messages
 
 ```sql
 SELECT
-    payload.data as d
-FROM
-    "t/#"
-WHERE
-    clientid = 'foo'
+  payload.data AS d
+FROM "t/#"
+WHERE clientid = 'foo'
 ```
 
-In the above SQL statement:
+This rule selects messages published by client `foo` on topics matching `t/#`. It extracts `data` from the payload as `d`; an action can use `${d}`.
 
-- Data source: Messages with the topic `t/#`;
-- Data processing: If the client ID of the message sender is `foo`, select the `data` field from the message content and assign it to a new variable `d`.
+Dot notation requires JSON or a decoded map. For a binary payload, decode it with [Schema Registry functions](schema-registry.md) before selecting its fields.
 
-::: tip
+## Namespace Behavior
 
-The "." syntax requires the data to be in JSON or Map format. If it's in another data type, SQL functions must be used for data type conversion.
+Starting in EMQX 6.0.3, `rule_engine.limit_selects_in_namespace` is enabled by default. With namespaces enabled, a rule in a namespace is triggered only by messages and client-related events from clients in that namespace. Review [namespace isolation](../../guides/multi-tenancy/namespace-overview.md#isolation-mechanisms) when a rule appears not to match.
 
-:::
+Starting in 6.1.5, the same setting also confines a namespaced rule's Republish output to its namespace: EMQX prefixes `<namespace>/` unless the rendered topic already has that prefix. This is independent of `mqtt.namespace_as_mountpoint`. Global rules and deployments with `rule_engine.limit_selects_in_namespace = false` use the rendered topic directly. For the complete isolation rules, see [Rule Namespace Isolation](../../guides/multi-tenancy/namespace-overview.md#rule-namespace-isolation).
 
-For detailed information on the format and usage of Rule SQL statements, refer to the [SQL Manual](./rule-sql-syntax.md).
+## Choose the Next Task
 
-## Typical Application Scenarios of Rules
-
-- **Action Monitoring**: In the development of smart home intelligent locks, locks may go offline due to network, power failures, or vandalism, leading to functional abnormalities. By using rules to monitor offline events and push this fault information to application services, it's possible to achieve immediate fault detection capabilities at the access layer.
-- **Data Filtering**: In truck fleet management for connected vehicles, vehicle sensors collect and report a large amount of operational data. The application platform is only concerned with data when the vehicle speed exceeds 40 km/h. In this scenario, rules can be used to conditionally filter messages, writing only the relevant data to the business message queue.
-- **Message Routing**: In smart billing applications, terminal devices use different topics to distinguish between business types. By configuring rules, messages related to billing can be directed to a billing message queue and send confirmation notifications to business systems upon message arrival at the device. Non-billing information can be directed to other message queues, thereby achieving business message routing configuration.
-- **Message Encoding/Decoding**: In applications such as other public/private TCP protocol access or industrial scenarios, local processing functions in rules (which can be custom-developed on EMQX) can be used for encoding/decoding binary/special format message bodies. Messages can also be routed through rules to external computational resources like serverless functions for processing (which can be developed by users), converting messages into a JSON format that is easier for business applications to handle. This simplifies project integration difficulties and enhances the capability for rapid application development and delivery.
-
-## Key Benefits
-
-EMQX's rule engine feature offers users the following benefits:
-
-**Simplified data processing**
-
-The SQL-like syntax and stream processing capabilities of the rule engine streamline filtering, transforming, and distributing data without the need for custom code or additional tools.
-
-**Real-time insights and actions**
-
-By triggering actions based on specific conditions, the Rule Engine empowers users to gain real-time insights and take appropriate actions.
-
-**Reduced development time and effort**
-
-The Rule Engine eases IoT application development by providing an extensive range of built-in capabilities, minimizing the need for custom code and maintenance efforts.
-
-**Scalability and reliability**
-
-Designed to handle high throughput and numerous connected devices, the Rule Engine allows users to scale their IoT solutions without compromising performance or reliability.
+- [Filter and Republish MQTT Messages](rule-get-started.md) to create and verify a rule.
+- [Look up SQL syntax](rule-sql-syntax.md), [input fields](rule-sql-events-and-fields.md), or [functions](rule-sql-builtin-functions.md).
+- [Transform JSON with jq](rule-sql-jq.md).
+- [Validate or transform publications before routing](smart-data-hub.md).

@@ -3169,7 +3169,7 @@ Please read [Known Issues of 5.8](./known-issues-5.8.md) before upgrade.
 
 - [#13452](https://github.com/emqx/emqx/pull/13518) Kafka producer action's `topic` configuration now supports templates.
 
-  Ensure that topics are pre-existing in Kafka. If a message is directed to a non-existent topic (given Kafka's disabled topic auto-creation), the message will fail with an unrecoverable error. Additionally, if a message lacks sufficient information to match the configured template, it will also fail with an unrecoverable error. For example, the template is `t-${t}` but the message context lacks a `t` definition. For detailed information, see [Configure Kafka Dynamic Topics](../develop/data-integration/data-bridge-kafka.md#configure-kafka-dynamic-topics).
+  Ensure that topics are pre-existing in Kafka. If a message is directed to a non-existent topic (given Kafka's disabled topic auto-creation), the message will fail with an unrecoverable error. Additionally, if a message lacks sufficient information to match the configured template, it will also fail with an unrecoverable error. For example, the template is `t-${t}` but the message context lacks a `t` definition. For detailed information, see [Configure Kafka Dynamic Topics](../develop/data-integration/data-bridge-kafka-reference.md#configure-kafka-dynamic-topics).
 
   This feature is also supported for Azure Event Hubs and Confluent Platform producer integrations.
 

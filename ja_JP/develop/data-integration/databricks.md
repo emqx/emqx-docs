@@ -1,100 +1,59 @@
-# DatabricksへのMQTTデータ取り込み
+---
+description: "Write MQTT payloads to an S3 external location and query the JSON files from Databricks. EMQX uses the Amazon S3 connector for this path."
+---
 
-[Databricks](https://www.databricks.com/)は、Apache Sparkを基盤とした統合データ分析プラットフォームであり、大規模なデータエンジニアリング、機械学習、協調分析を目的としています。EMQXは、Databricksが管理するAmazon S3バケットにMQTTデータを書き込み、Databricksが外部ロケーションを通じて直接クエリできる形でDatabricksと連携します。
+# Query MQTT Messages in Databricks
 
-本ページでは、EMQXとDatabricks間のデータ統合について詳細に解説し、コネクターおよびSinkの作成方法を実践的に案内します。
+EMQX writes MQTT payloads to S3 as JSON files. This guide shows how to make those files accessible to Databricks and query a test message in a Notebook.
 
-## 動作概要
+## Before You Begin
 
-EMQXにおけるDatabricksデータ統合は、Amazon S3連携を基盤としています。EMQXはMQTTデータをDatabricksが管理するS3バケットに書き込み、Databricksは外部ロケーションを介してこのバケットにアクセスし、保存されたデータに対して直接SQLクエリを実行します。
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Prepare a Databricks workspace, a writable S3 prefix, and a Unity Catalog external location that grants your query identity access. Use a separate test destination and credentials with access to it.
+- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
+- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
-![EMQX Databricksデータ統合](./assets/databricks-architecture.png)
+## Prepare an S3 External Location
 
-具体的なワークフローは以下の通りです：
+This setup uses three Databricks concepts.
 
-1. **デバイスのEMQXへの接続**：IoTデバイスがMQTTプロトコルで正常に接続するとオンラインイベントが発生します。このイベントにはデバイスID、送信元IPアドレスなどのプロパティ情報が含まれます。
-2. **デバイスのメッセージパブリッシュと受信**：デバイスは特定のトピックを通じてテレメトリやステータスデータをパブリッシュします。EMQXはこれらのメッセージを受信し、ルールエンジン内で比較処理を行います。
-3. **ルールエンジンによるメッセージ処理**：組み込みのルールエンジンは、トピックマッチングに基づき特定のソースからのメッセージやイベントを処理します。対応するルールとマッチし、データフォーマット変換、特定情報のフィルタリング、コンテキスト情報によるメッセージの付加などを行います。
-4. **Amazon S3への書き込み**：ルールがトリガーされると、Amazon S3 SinkがDatabricksワークスペースに紐づくS3バケットに処理済みデータを書き込みます。
-5. **DatabricksによるS3からの読み込み**：Databricksは外部ロケーションを通じてS3バケット内のデータを直接クエリし、リアルタイム分析や機械学習ワークフローを実現します。
+- A **Workspace** is where you access Databricks resources and run Notebooks.
+- An **External Location** in Unity Catalog associates an S3 path with a Storage Credential. With access to the location, you can query files at that path from Databricks.
+- A **Storage Credential** authorizes Databricks to access cloud storage.
 
-## 特長とメリット
+1. In your AWS account, create a dedicated private bucket or prefix for this test. The examples below use `s3://emqx-docs-example/emqx-iot-data-new/`; replace `emqx-docs-example` throughout with your bucket name.
+2. Grant the EMQX AWS identity permission to upload to that prefix.
+3. In Databricks, go to **Catalog** > **Govern** > **External locations**.
 
-EMQXのDatabricksデータ統合を利用することで、以下の特長と利点が得られます：
+   ![Open External locations in the Govern menu](./assets/databricks-external-locations.png)
 
-- **メッセージ変換**：EMQXルール内でメッセージに対する高度な処理や変換を行い、S3への書き込み前にデータを整形可能です。これにより後続の保存や分析が容易になります。
-- **柔軟なデータ操作**：Amazon S3 Sinkを用いて、Databricks管理のS3バケットに特定フィールドを動的なオブジェクトキー設定で書き込めるため、柔軟なデータストレージが可能です。
-- **統合分析プラットフォーム**：EMQXとDatabricksを連携させることで、IoTデータを即座にDatabricksワークスペース内のSQL分析、機械学習、データエンジニアリングパイプラインに活用できます。
-- **低コストの長期保存**：基盤ストレージとしてS3を活用することで、高可用性かつ信頼性の高いコスト効率に優れたデータストアを実現し、大規模IoTワークロードに適しています。
+4. Click **Create location**. Enter an **External location name**, select **S3** as the **Storage type**, enter the test S3 path in **URL**, and select a **Storage credential** that can read the path. Grant the query identity access to the location. See [Create an external location](https://docs.databricks.com/aws/en/connect/unity-catalog/cloud-storage/external-locations).
 
-## はじめる前に
+   ![Fields for creating an S3 external location](./assets/databricks-create-external-locations.png)
 
-このセクションでは、EMQXでDatabricks向けAmazon S3コネクターおよびSinkを作成する前の準備について説明します。
+5. Select compute that can use this external location. Confirm the storage credential can read the path before configuring EMQX.
 
-### 前提条件
+EMQX writes ordinary files through S3. This procedure does not create a managed Delta table or write directly into a Databricks internal workspace-storage location.
 
-以下の内容を理解していることを確認してください：
+## Create a Connector
 
-#### EMQXの概念：
+1. Go to the Dashboard **Integration** -> **Connectors** page.
+2. Click the **Create** button in the top right corner.
+3. Select **Amazon S3** as the connector type and click **Next**.
+4. Enter a name for the connector. The name must start with a letter or number and can contain letters, numbers, hyphens, or underscores. In this example, enter `my-databricks`.
+5. Enter the connection information:
+   - **Host**: Enter the S3 endpoint for the AWS region where the target S3 bucket is located, formatted as `s3.{region}.amazonaws.com`.
+   - **Port**: Enter `443` and enable TLS.
+   - **Access Key ID** and **Secret Access Key**: Enter the AWS access credentials for the identity granted upload access in [Prepare an S3 External Location](#prepare-an-s3-external-location).
+6. Use the default values for the remaining settings.
+7. Before clicking **Create**, you can click **Test Connectivity** to verify that EMQX can connect to the S3 service.
+8. Click the **Create** button to complete the connector setup. A **Created Successfully** dialog appears asking whether to create a rule now. Click **Create Rule** to proceed directly to rule creation with the connector pre-selected, or click **Back To Connector List** to return and create a rule later.
 
-- [ルールエンジン](./rules.md)：MQTTメッセージからデータを抽出・変換するロジックを定義する方法を理解します。
-- [データ統合](./data-bridges.md)：EMQXのコネクターおよびSinkの概念を理解します。
+## Create a Rule with Amazon S3 Sink
 
-#### Databricksの概念：
+1. If you clicked **Create Rule** in the previous step, the **Add Action** panel opens automatically with **Type of Action** set to `Amazon S3` and the connector pre-selected. Skip to step 5. Otherwise, go to the Dashboard **Integration** -> **Rules** page, click **Create** in the top right corner.
 
-- **ワークスペース**：Databricksの全資産にアクセスする環境です。
-- **外部ロケーション**：外部のS3パスをマッピングし、そこに保存されたデータをSQLで直接クエリ可能にするDatabricksの機能です。
-- **ストレージ認証情報**：外部ストレージの読み書き権限を付与するDatabricks内のアクセス認証情報です。
-
-### AWS MarketplaceでのDatabricksセットアップ
-
-ここでは、AWS MarketplaceでDatabricksをサブスクライブする例を用いてデプロイ方法を説明します。
-
-1. [AWS Marketplace](https://aws.amazon.com/marketplace/)でDatabricksをサブスクライブします。Databricksアカウントとワークスペース作成の案内が表示されます。
-
-2. サブスクライブ後、ワークスペースを作成します。リージョンとストレージオプションを選択し、**Create**をクリックします。
-
-   ![Databricksワークスペース作成](./assets/databricks-create-workspace.png)
-
-   ワークスペース作成後、**Workspaces**一覧に表示されます。ワークスペース用に自動プロビジョニングされたS3バケット名（例：`databricks-workspace-stack-142ec-bucket`）を控えておきます。このバケットにEMQXからのMQTTデータを保存します。
-
-   ![Databricksワークスペース一覧](./assets/databricks-workspaces.png)
-
-3. ワークスペースを開き、**Catalog** -> **External locations**へ移動し、EMQXがデータを書き込むS3パスを指す外部ロケーションを作成します。
-
-   ![Databricks外部ロケーション](./assets/databricks-external-locations.png)
-
-   **Create location**をクリックし、**Storage type**を`S3`に設定、**URL**に`s3://databricks-workspace-stack-142ec-bucket/emqx-iot-data-new`を入力し、**Storage credential**を選択します。
-
-   ![外部ロケーション作成](./assets/databricks-create-external-locations.png)
-
-4. S3バケットへの読み書き権限を持つIAMユーザーまたはロールのAWSアクセス認証情報（Access Key IDおよびSecret Access Key）を取得します。これらはEMQXコネクターの設定に使用します。
-
-DatabricksワークスペースとS3バケットの設定が完了したら、EMQXでコネクターとSinkの作成準備が整います。
-
-## コネクターの作成
-
-Amazon S3 Sinkを追加する前に、対応するコネクターを作成します。
-
-1. ダッシュボードの**Integration** -> **Connectors**ページへ移動します。
-2. 右上の**Create**ボタンをクリックします。
-3. コネクタータイプとして**Amazon S3**を選択し、**Next**をクリックします。
-4. コネクター名を入力します。名前は英数字で始まり、英数字、ハイフン、アンダースコアを含めることができます。例として`my-databricks`を入力します。
-5. 接続情報を入力します：
-   - **Host**：DatabricksワークスペースがデプロイされているAWSリージョンのS3エンドポイントを、`s3.{region}.amazonaws.com`形式で入力します。
-   - **Port**：`443`を入力します。
-   - **Access Key ID**および**Secret Access Key**：[AWS MarketplaceでのDatabricksセットアップ](#aws-marketplaceでのdatabricksセットアップ)で取得したAWSアクセス認証情報を入力します。
-6. 残りの設定はデフォルト値を使用します。
-7. **Create**をクリックする前に、**Test Connectivity**をクリックしてEMQXがS3サービスに接続できることを確認できます。
-8. **Create**をクリックしてコネクターの設定を完了します。作成成功のダイアログが表示され、ルールを今すぐ作成するか尋ねられます。**Create Rule**をクリックするとコネクターが事前選択された状態でルール作成画面に進みます。**Back To Connector List**をクリックすると戻って後でルールを作成できます。
-
-## Amazon S3 Sinkを用いたルールの作成
-
-このセクションでは、ソースMQTTトピック`t/#`からのメッセージを処理し、処理結果をDatabricks管理のS3バケットに書き込むルール作成手順を示します。
-
-1. 前のステップで**Create Rule**をクリックした場合、**Add Action**パネルが自動で開き、**Type of Action**が`Amazon S3`、コネクターが事前選択されています。ステップ5へ進んでください。そうでなければ、ダッシュボードの**Integration** -> **Rules**ページに移動し、右上の**Create**をクリックします。
-
-2. ルールIDを入力し、SQLエディターに以下のルールSQLを入力します：
+2. Enter a rule ID and input the following rule SQL in the SQL editor:
 
    ```sql
    SELECT
@@ -103,114 +62,106 @@ Amazon S3 Sinkを追加する前に、対応するコネクターを作成しま
        "t/#"
    ```
 
-   ::: tip
+   Use [the Dashboard SQL test](rule-get-started.md#test-the-sql-before-adding-an-action) to check the rule with sample data.
 
-   初心者の方は、**SQL Examples**をクリックし、**Enable Test**を有効にしてSQLルールの学習とテストを行うことができます。
+3. Click **+ Add Action** on the right. In the **Add Action** panel, select `Amazon S3` from the **Type of Action** dropdown, keeping the **Action** dropdown at the default `Create Action` value.
 
-   :::
+4. Select the `my-databricks` connector created earlier from the **Connectors** dropdown. You can also click the create button next to the dropdown to quickly create a new connector in the pop-up box. The required configuration parameters can be found in [Create a Connector](#create-a-connector).
 
-3. 右側の**+ Add Action**をクリックし、**Add Action**パネルで**Type of Action**ドロップダウンから`Amazon S3`を選択し、**Action**はデフォルトの`Create Action`のままにします。
+5. Enter a name and optional description for the Sink.
 
-4. **Connectors**ドロップダウンから先ほど作成した`my-databricks`コネクターを選択します。ドロップダウン横の作成ボタンをクリックすると、ポップアップで新規コネクターを素早く作成できます。必要な設定パラメータは[コネクターの作成](#コネクターの作成)を参照してください。
+6. Set the **Bucket** by entering `emqx-docs-example`. This field also supports `${var}` format placeholders, but ensure the corresponding bucket exists in S3.
 
-5. Sinkの名前と任意で説明を入力します。
+7. Keep objects private and use the bucket's configured access controls. If the bucket uses **Bucket owner enforced**, clear the **ACL** field.
 
-6. **Bucket**に`databricks-workspace-stack-142ec-bucket`を入力します。このフィールドは`${var}`形式のプレースホルダーもサポートしますが、対応するバケットがS3に存在することを確認してください。
+8. Select the **Upload Method**:
 
-7. アップロードするオブジェクトのアクセス権限を指定するため、必要に応じて**ACL**を選択します。
+   - **Direct Upload**: Each time the rule is triggered, data is uploaded directly to S3 according to the preset object key and content. This method is suitable for storing binary or large text data.
+   - **Aggregated Upload**: This method packages the results of multiple rule triggers into a single file (such as a CSV file) and uploads it to S3, making it suitable for storing structured data. It can reduce the number of files and improve write efficiency.
 
-8. **Upload Method**を選択します：
-
-   - **Direct Upload**：ルールがトリガーされるたびに、事前設定したオブジェクトキーと内容に従ってデータを直接S3にアップロードします。バイナリや大きなテキストデータの保存に適しています。
-   - **Aggregated Upload**：複数のルールトリガー結果を1つのファイル（例：CSVファイル）にまとめてS3にアップロードします。構造化データの保存に適し、ファイル数を減らし書き込み効率を向上させます。
-
-   選択した方法により設定パラメータが異なります。以下のタブから該当する方法の設定を行ってください。
+   The configuration parameters differ for each method. Please configure according to the selected method:
 
    :::: tabs type
 
    ::: tab Direct Upload
 
-   Direct Uploadでは以下の項目を設定します：
+   Direct Upload requires configuring the following fields:
 
-   - **Object Key**：アップロード先のオブジェクトの場所を定義します。`${var}`形式のプレースホルダーをサポートし、`/`でディレクトリ指定も可能です。例として`emqx-iot-data-new/${clientid}_${timestamp}.json`を入力します。`${clientid}`はクライアントID、`${timestamp}`はメッセージのタイムスタンプです。
-   - **Object Content**：デフォルトはすべてのフィールドを含むJSONテキスト形式です。`${var}`形式のプレースホルダーをサポートします。例として`${payload}`を入力し、メッセージ本文をオブジェクト内容として使用します。
+   - **Object Key**: Defines the object's location to be uploaded to the bucket. It supports placeholders in the format of `${var}` and can use `/` to specify storage directories. Here, enter `emqx-iot-data-new/${clientid}_${timestamp}.json`, where `${clientid}` is the client ID and `${timestamp}` is the timestamp of the message.
+   - **Object Content**: By default, this is in JSON text format containing all fields. It supports placeholders in the format of `${var}`. Here, enter `${payload}` to use the message body as the object content.
 
    :::
 
    ::: tab Aggregate Upload
 
-   Aggregate Uploadでは以下のパラメータを設定します：
+   Aggregate Upload requires configuring the following parameters:
 
-   - **Object Key**：オブジェクトの保存パスを指定します。以下の変数が使用可能です：
+   - **Object Key**: Used to specify the storage path of the object. The following variables can be used:
 
-     - **`${action}`**：アクション名（必須）
-     - **`${node}`**：アップロードを実行するEMQXノード名（必須）
-     - **`${datetime.{format}}`**：集計開始日時。`{format}`で指定した形式で出力（必須）：
-       - **`${datetime.rfc3339utc}`**：UTC形式のRFC3339日時
-       - **`${datetime.rfc3339}`**：ローカルタイムゾーン形式のRFC3339日時
-       - **`${datetime.unix}`**：Unixタイムスタンプ
-     - **`${datetime_until.{format}}`**：集計終了日時。上記と同様の形式指定
-     - **`${sequence}`**：同一時間間隔内での集計アップロードの連番（必須）
+     - **`${action}`**: Action name (required).
+     - **`${node}`**: Name of the EMQX node performing the upload (required).
+     - **`${datetime.{format}}`**: Start date and time of the aggregation, with the format specified by the `{format}` string (required):
+       - **`${datetime.rfc3339utc}`**: RFC3339 date and time in UTC format.
+       - **`${datetime.rfc3339}`**: RFC3339 date and time in local time zone format.
+       - **`${datetime.unix}`**: Unix timestamp.
+     - **`${datetime_until.{format}}`**: End date and time of the aggregation, with format options as above.
+     - **`${sequence}`**: Sequence number for aggregated uploads within the same time interval (required).
 
-   - **Aggregation Type**：現在はCSVとJSON Linesをサポートしています。
-     - `CSV`：カンマ区切りのCSV形式でS3に書き込みます。
-     - `JSON Lines`：[JSON Lines](https://jsonlines.org/)形式でS3に書き込みます。
+   - **Aggregation Type**: Choose a format supported by your Sink and Databricks reader. For Parquet settings, see [Parquet Format Options](s3.md#parquet-format-options). The following options require no Parquet schema.
+     - `CSV`: Data will be written to S3 in comma-separated CSV format.
+     - `JSON Lines`: Data will be written to S3 in [JSON Lines](https://jsonlines.org/) format.
 
-   - **Column Order**（Aggregation Typeが`CSV`の場合のみ）：ルール結果の列順をドロップダウンで調整できます。
+   - **Column Order** (applies only when the Aggregation Type is `CSV`): Adjust the order of rule result columns through a dropdown selection.
 
-   - **Max Records**：最大レコード数に達すると1ファイルの集計が完了しアップロードされます。
+   - **Max Records**: When the maximum number of records is reached, the aggregation of a single file will be completed and uploaded.
 
-   - **Time Interval**：時間間隔に達した場合、最大レコード数に満たなくても1ファイルの集計が完了しアップロードされます。
+   - **Time Interval**: When the time interval is reached, even if the maximum number of records has not been reached, the aggregation of a single file will be completed and uploaded.
 
    :::
 
    ::::
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. See [Fallback Actions](delivery.md#fallback-actions) for more details.
 
-10. **Advanced Settings**を展開し、必要に応じて詳細設定を行います（任意）。詳細は[高度な設定](#高度な設定)を参照してください。
+10. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Buffers and Expiry](delivery.md#buffers-and-expiry).
 
-11. 残りの設定はデフォルト値を使用します。**Create**をクリックする前に、**Test Connectivity**をクリックしてSinkがS3サービスに接続できることを確認できます。
+11. Use the default values for the remaining settings. Before clicking **Create**, you can click **Test Connectivity** to verify that the Sink can connect to the S3 service.
 
-12. **Create**をクリックしてSinkの作成を完了します。作成成功後、ルール作成画面に戻り、新しいSinkがルールアクションに追加されます。
+12. Click the **Create** button to complete the Sink creation. After successful creation, the page will return to the rule creation, and the new Sink will be added to the rule actions.
 
-13. ルール作成画面で**Save**をクリックし、ルール作成全体を完了します。
+13. Back on the rule creation page, click the **Save** button to complete the entire rule creation process.
 
-これでルールの作成が完了しました。**Rules**ページで新規作成したルールを確認でき、**Actions (Sink)**タブで新しいAmazon S3 Sinkも確認できます。
+## Verify Delivery
 
-## ルールのテスト
+1. Use **Direct Upload**, object key `emqx-iot-data-new/${clientid}_${timestamp}.json`, and object content `${payload}` for this example.
 
-MQTTXを使ってトピック`t/1`にメッセージをパブリッシュします：
+2. On the MQTT client machine, publish:
 
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello Databricks" }'
-```
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"databricks-001","temperature":25.6}'
+   ```
 
-数件のメッセージ送信後、Databricksワークスペースで**Workspace**を右クリックし、**Create** -> **Notebook**を選択して新規ノートブックを作成します。
+3. In Databricks **Workspace**, select **Create** > **Notebook**. Attach compute that can access the external location and set the cell language to **SQL**. Replace the bucket name and run the following query.
 
-![ノートブック作成](./assets/databricks-create-notebook.png)
+   ```sql
+   SELECT * FROM json.`s3://emqx-docs-example/emqx-iot-data-new/`
+   WHERE test_id = 'databricks-001';
+   ```
 
-ノートブック内で外部ロケーションに対してSQLクエリを実行し、データが正常に取り込まれていることを確認します：
+   Confirm the row contains `temperature = 25.6`. If S3 contains the file but the query cannot read it, inspect the Databricks storage credential, external-location grants, compute access, and file format.
 
-```sql
-SELECT * FROM json.`s3://databricks-workspace-stack-142ec-bucket/emqx-iot-data-new/`
-```
+## Other Upload Formats
 
-![Databricksクエリ結果](./assets/databricks-query-result.png)
+For CSV, JSON Lines, Parquet, aggregation templates, multipart sizes, and S3 credentials, see [the S3 integration](s3.md). Choose a Databricks reader that matches the file format.
 
-## 高度な設定
+## If the Record Does Not Arrive
 
-このセクションでは、Amazon S3 Sinkの高度な設定オプションについて説明します。ダッシュボードのSink設定画面で**Advanced Settings**を展開し、用途に応じて以下のパラメータを調整できます。
+Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at databricks. A Connected status alone does not prove delivery.
 
-| フィールド名                      | 説明                                                         | デフォルト値     |
-| -------------------------------- | ------------------------------------------------------------ | --------------- |
-| **Buffer Pool Size**             | EMQXとS3間のデータフローを管理するバッファワーカープロセスの数を指定します。 | `16`            |
-| **Request TTL**                  | バッファに入ったリクエストが有効とみなされる最大時間（秒）を指定します。 | `45`            |
-| **Health Check Interval**        | SinkがS3との接続状態を自動でヘルスチェックする間隔（秒）を指定します。 | `15`秒          |
-| **Health Check Interval Jitter** | 複数ノードが同時にヘルスチェックを開始する確率を減らすため、基本間隔に加える一様ランダム遅延（ミリ秒）です。 | `0`ミリ秒       |
-| **Health Check Timeout**         | コネクターがS3との接続状態を自動ヘルスチェックする際のタイムアウト時間を指定します。 | `60`秒          |
-| **Max Buffer Queue Size**        | S3 Sinkの各バッファワーカープロセスがバッファリング可能な最大バイト数を指定します。 | `256`MB         |
-| **Query Mode**                   | メッセージ送信を最適化するため、`synchronous`（同期）または`asynchronous`（非同期）リクエストモードを選択できます。 | `Asynchronous`  |
-| **In-flight Window**             | SinkがS3と通信中に同時に存在可能なインフライトキューリクエストの最大数を制御します。 | `100`           |
-| **Min Part Size**                | 集計完了後のパートアップロード時の最小チャンクサイズを指定します。 | `5MB`           |
-| **Max Part Size**                | パートアップロード時の最大チャンクサイズを指定します。 | `5GB`           |
+## Clean Up
+
+Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+
+## Delivery and Failure Behavior
+
+Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.

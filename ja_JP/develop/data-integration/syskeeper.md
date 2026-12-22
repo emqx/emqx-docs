@@ -1,155 +1,114 @@
-# Nari SysKeeper を介した MQTT データのブリッジ
+---
+description: "Forward MQTT messages from EMQX in Security Zone I\u2013II through Nari SysKeeper to a receiving EMQX deployment in Zone III. Confirm arrival with an MQTT subscriber in Zone III."
+---
 
-Nari SysKeeper 2000 はネットワーク物理分離装置です。セキュリティ管理システムとして、特に重要インフラや企業のITシステムなど高レベルのセキュリティ対策が求められる分野で広く利用されています。EMQX は異なるプロダクションゾーンに展開された EMQX クラスター間のデータブリッジをサポートしています。プロダクションゾーンはセキュリティレベル I～III の3段階に分けられ、セキュリティゾーン I-II はより安全で管理された領域を示し、セキュリティゾーン III は制限の少ない領域であり、パブリック向けサービスとより安全な内部領域の橋渡しを行います。通常、セキュリティゾーン I-II と III は相互に隔離されています。データブリッジを通じて、MQTT メッセージはセキュリティゾーン I-II と III 間の一方向の SysKeeper ネットワークゲートを通過し、異なるセキュリティゾーンの別の EMQX クラスターとブリッジされます。
+# Send MQTT Messages Through SysKeeper
 
-本ページでは、EMQX と Nari SysKeeper 間のデータ統合について包括的に紹介し、データ統合の作成および検証の実践的な手順を提供します。
+Forward MQTT messages from EMQX in Security Zone I–II through Nari SysKeeper to a receiving EMQX deployment in Zone III. Confirm arrival with an MQTT subscriber in Zone III.
 
-## 動作原理
+## Before You Begin
 
-Nari SysKeeper データブリッジは EMQX の標準機能であり、MQTT のリアルタイムデータキャプチャとブリッジ機能を SysKeeper の強力なセキュリティ分離能力と組み合わせています。組み込みの[ルールエンジン](./rules.md)コンポーネントを通じて、SysKeeper を介した EMQX ブリッジのプロセスを簡素化し、複雑なコーディングを不要にします。
+- Two existing EMQX Enterprise deployments and Dashboard access to manage Connectors and rules on each deployment.
+- A configured Nari SysKeeper network path between the security zones. Use a separate test destination and credentials with access to it.
+- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
+- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
-以下の図は、EMQX と SysKeeper 間のデータブリッジの典型的なアーキテクチャを示しています。
+## Start a Nari SysKeeper Proxy in Security Zone III
 
-<img src="./assets/syskeeper_bridge_architecture.png" alt="syskeeper_bridge_architecture" style="zoom:67%;" />
+To deliver MQTT messages through Nari SysKeeper, you need to enable a data proxy in Zone III to receive connections from the SysKeeper Forwarder in Zone I-II.
 
-パススルー動作は、セキュリティゾーン I-II とセキュリティゾーン III に展開された2つの EMQX クラスター間の一方向データブリッジとして捉えられ、以下のワークフローで動作します。
+1. Go to Dashboard, and click **Integration** -> **Connector**.
 
-1. **SysKeeper プロキシの作成**: セキュリティゾーン III の EMQX 上に SysKeeper プロキシを作成します。SysKeeper プロキシは SysKeeper フォワーダーからのメッセージを受信するための特別な TCP リスナーを起動します。
-2. **メッセージのパブリッシュと受信**: 電力システム内の様々なデバイスは直接 EMQX に接続するか、[NeuronEX](https://www.emqx.com/en/products/neuronex) のようなゲートウェイを介して MQTT プロトコルに変換し、EMQX に正常に接続します。これらのデバイスは稼働状況、計測値、またはトリガーされたイベントに基づき MQTT メッセージを送信します。EMQX はこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。
-3. **メッセージデータの処理**: メッセージが到着するとルールエンジンを通過し、EMQX に定義されたルールに従って処理されます。ルールは、どのメッセージを SysKeeper を介して別の EMQX クラスターにブリッジするかを事前定義された条件に基づいて決定します。データ処理操作が指定されている場合は、データ形式の変換、特定情報のフィルタリング、メッセージへの追加コンテキストの付加などが適用されます。
-4. **SysKeeper フォワーダーを介した転送**: ルールからの結果は SysKeeper フォワーダーを通じて送信され、SysKeeper 分離装置を経由してセキュリティゾーン III の EMQX に作成された SysKeeper プロキシに到達し、メッセージがセキュリティゾーン III に取り込まれます。SysKeeper プロキシが利用不可の場合、EMQX はメッセージの損失を防ぐためにインメモリのメッセージバッファを提供します。データは一時的にバッファに保持され、メモリ過負荷を防ぐためにディスクにオフロードされることもあります。ただし、データ統合や EMQX ノードが再起動されるとデータは保持されませんのでご注意ください。
-5. **データの活用**: セキュリティゾーン III では、MQTT メッセージは元の形式で再パブリッシュされ、ビジネスはルールエンジンやデータ統合を用いてさらなる処理を行うことができます。
+2. Click **Create** on the top right corner of the page. Select the **SysKeeper Proxy** and click **Next**:
 
-## はじめる前に
+3. Enter a name for the Connector. The name should combine upper/lower case letters or numbers, for example, `my_sysk_proxy`.
 
-このセクションでは、Dashboard で Nari SysKeeper データブリッジを作成する前に完了すべき準備について説明します。
+4. Set **Listen Address** to the receiving Zone III interface on port `9002`. Use `0.0.0.0:9002` only when listening on all interfaces is intended. The SysKeeper Proxy will start a TCP listener. Make sure that the port is not occupied by other processes and that the firewall allows access to this port.
 
-### 前提条件
+5. Leave the values of other configuration options as default.
 
-- EMQX のデータ統合に関する[ルール](./rules.md)の知識
-- [データ統合](./data-bridges.md)に関する知識
-- Nari SysKeeper 装置の基本概念および動作原理の理解
+6. Click the **Create** button.
 
-### セキュリティゾーン III で Nari SysKeeper プロキシを起動する
+Now you have created a Nari SysKeeper Proxy in the Security Zone III. Next, you need to create a Nari SysKeeper Forwarder.
 
-Nari SysKeeper を介して MQTT メッセージを送信するには、ゾーン III でデータプロキシを有効化し、ゾーン I-II の SysKeeper フォワーダーからの接続を受け取る必要があります。
+## Create a Connector
 
-ここでは、セキュリティゾーン III で Nari SysKeeper プロキシを起動する方法を紹介します。
+1. Go to EMQX Dashboard, and click **Integration** -> **Connector**.
 
-1. Dashboard にアクセスし、**Integration** -> **Connector** をクリックします。
+2. Click **Create** on the top right corner of the page. Click to select the **SysKeeper Forwarder** and click **Next**.
 
-2. ページ右上の **Create** をクリックし、**SysKeeper Proxy** を選択して **Next** をクリックします。
+3. Enter a name for the Connector. The name should combine upper/lower case letters or numbers, for example, `my_sysk`.
 
-3. コネクターの名前を入力します。名前は大文字・小文字の英字または数字の組み合わせとしてください。例：`my_sysk_proxy`
+4. Set the **Server** to the address of the SysKeeper proxy server, for example, `172.17.0.1:9002`.
 
-4. **Listen Address** を `0.0.0.0:9002` に設定します。SysKeeper プロキシは TCP リスナーを起動します。ポートが他のプロセスで使用されていないこと、ファイアウォールがこのポートへのアクセスを許可していることを確認してください。
+   - The address `172.17.0.1` is the virtual IP address configured by SysKeeper for Security Zone III.
+   - The port `9002` is the listening port configured by the SysKeeper Proxy of EMQX in Security Zone III.
 
-5. 他の設定項目はデフォルトのままにします。
+5. Before clicking **Create**, you can click **Test Connectivity** to test that the Connector can connect to the SysKeeper Proxy.
 
-6. **Create** ボタンをクリックします。
+6. Click **Create** to complete the creation of the Connector. In the pop-up dialogue, you can click **Back to Connector List** or click **Create Rule** to continue to create a rule and a Sink for specifying the data to be forwarded to SysKeeper. For details steps, refer to [Create a Rule with SysKeeper Forwarder Sink](#create-a-rule-with-syskeeper-forwarder-sink).
 
-これでセキュリティゾーン III に Nari SysKeeper プロキシが作成されました。次に Nari SysKeeper フォワーダーを作成します。
+## Create a Rule with SysKeeper Forwarder Sink
 
-## コネクターを作成する
+1. Go to the EMQX Dashboard, and click **Integration -> Rules**.
 
-このセクションでは、セキュリティゾーン I-II で SysKeeper プロキシへの接続を転送する Nari SysKeeper フォワーダー用コネクターの設定方法を説明します。
+2. Click **Create** on the top right corner of the page.
 
-1. EMQX Dashboard にアクセスし、**Integration** -> **Connector** をクリックします。
+3. Enter a rule ID, for example, `my_rule`.
 
-2. ページ右上の **Create** をクリックし、**SysKeeper Forwarder** を選択して **Next** をクリックします。
-
-3. コネクターの名前を入力します。名前は大文字・小文字の英字または数字の組み合わせとしてください。例：`my_sysk`
-
-4. **Server** に SysKeeper プロキシサーバーのアドレスを設定します。例：`172.17.0.1:9002`
-
-   - `172.17.0.1` は SysKeeper がセキュリティゾーン III 用に設定した仮想IPアドレスです。
-   - ポート `9002` はセキュリティゾーン III の EMQX SysKeeper プロキシがリッスンしているポートです。
-
-5. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターが SysKeeper プロキシに接続できるかテストできます。
-
-6. **Create** をクリックしてコネクターの作成を完了します。ポップアップダイアログで **Back to Connector List** をクリックするか、**Create Rule** をクリックしてルールおよび SysKeeper に転送するデータを指定する Sink を作成できます。詳細は [Create a Rule and Sink](#create-a-rule-and-sink) を参照してください。
-
-## SysKeeper Forwarder Sink を使ったルールの作成
-
-このセクションでは、EMQX でソース MQTT トピック `t/#` からのメッセージを処理し、処理結果を設定済みの SysKeeper Forwarder Sink を通じて別の EMQX クラスターの SysKeeper プロキシに送信するルールの作成方法を説明します。
-
-1. EMQX Dashboard にアクセスし、**Integration -> Rules** をクリックします。
-
-2. ページ右上の **Create** をクリックします。
-
-3. ルールIDを入力します。例：`my_rule`
-
-4. SQL エディターに以下のステートメントを入力します。これはトピックパターン `t/#` にマッチする MQTT メッセージを転送します。
+4. Enter the following statement in the SQL editor, which will forward the MQTT messages matching the topic pattern `t/#`:
 
    ```sql
    SELECT
      *
    FROM
      "t/#"
-   
+
    ```
 
-   ::: tip
+   Use [the Dashboard SQL test](rule-get-started.md#test-the-sql-before-adding-an-action) to check the rule with sample data.
 
-   初心者の方は、**SQL Examples** をクリックし、**Enable Test** を有効にして SQL ルールを学習・テストできます。
+5. Click the + **Add Action** button to define an action that will be triggered by the rule. With this action, EMQX sends the data processed by the rule to SysKeeper.
 
-   :::
+6. Select `SysKeeper Forwarder` from the **Type of Action** dropdown list. Keep the **Action** dropdown with the default `Create Action` value. You can also select a Sink if you have created one. This demonstration will create a new Sink.
 
-5. + **Add Action** ボタンをクリックして、ルールがトリガーされた際に実行されるアクションを定義します。このアクションにより、EMQX はルールで処理したデータを SysKeeper に送信します。
+7. Enter a name for the Sink. The name should combine upper/lower case letters and numbers.
 
-6. **Type of Action** ドロップダウンリストから `SysKeeper Forwarder` を選択します。**Action** ドロップダウンはデフォルトの `Create Action` のままにします。既に Sink を作成済みの場合はそれを選択できますが、ここでは新しい Sink を作成します。
+8. Select the `my_sysk` just created from the **Connector** dropdown box.
 
-7. Sink の名前を入力します。名前は大文字・小文字の英字および数字の組み合わせとしてください。
+9. Enter the configuration information:
 
-8. **Connector** ドロップダウンから先ほど作成した `my_sysk` を選択します。
+   - **Topic**: Enter `${topic}` to preserve the original MQTT topic.
+   - **QoS**: Enter `1` for this example.
+   - **Message Template**: Enter `${payload}` to preserve the MQTT payload.
 
-9. 以下の設定情報を入力します。
+10. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
 
-   - **Topic**: 再パブリッシュするメッセージのトピック。プレースホルダーが利用可能です。例：`${topic}`
-   - **QoS**: 再パブリッシュするメッセージの QoS（サービス品質）
-   - **Message Template**: 再パブリッシュするメッセージのペイロードテンプレート。プレースホルダーが利用可能です。例：`${payload}`
+11. Click **Create** to complete the Sink creation. Back on the **Create Rule** page, you will see the new Sink appear under the **Action Outputs** tab.
 
-10. **フォールバックアクション（任意）**: メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリ Sink がメッセージ処理に失敗した場合に実行されます。詳細は [Fallback Actions](./data-bridges.md#fallback-actions) をご参照ください。
+12. On the **Create Rule** page, verify the configured information. Click the **Create** button to generate the rule.
 
-11. **Create** をクリックして Sink の作成を完了します。**Create Rule** ページに戻ると、**Action Outputs** タブに新しい Sink が表示されます。
+You can click **Integration** -> **Flow Designer** to view the topology. It can be seen that the messages under the topic `t/#` are published through SysKeeper Forwarder after parsing by the rule `my_rule`.
 
-12. **Create Rule** ページで設定内容を確認し、**Create** ボタンをクリックしてルールを生成します。
+## Verify Delivery Across the Zones
 
-これでルールが正常に作成され、**Rule** ページに新しいルールが表示されます。**Actions(Sink)** タブをクリックすると、新しい SysKeeper Forwarder が確認できます。
+1. In Zone III, open the **receiving** EMQX Dashboard -> **Diagnose -> WebSocket Client**. Connect using the receiving deployment's listener and credentials, then subscribe to `t/test`.
+2. In Zone I–II, open the **sending** deployment's WebSocket Client and connect to that deployment.
+3. Publish to `t/test` with QoS `1` and payload `{"test_id":"syskeeper-001","origin":"zone-I-II"}`.
+4. Confirm the Zone III subscriber receives that exact test ID and payload. A successful forwarder connection is only an intermediate checkpoint.
 
-**Integration** -> **Flow Designer** をクリックするとトポロジーが表示され、トピック `t/#` のメッセージがルール `my_rule` によって解析され、SysKeeper Forwarder を通じてパブリッシュされていることが確認できます。
+If no message arrives, check the virtual IP and forwarded port configured on the SysKeeper device, the Zone III proxy listener and firewall, and the forwarding rule. Validate with both deployment owners before changing a production security-zone route.
 
-## ルールのテスト
+## If the Record Does Not Arrive
 
-Dashboard に組み込まれた WebSocket クライアントを使って、SysKeeper Forwarder Sink とルールの動作をテストできます。
+Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at syskeeper. A Connected status alone does not prove delivery.
 
-1. セキュリティゾーン III で、Dashboard の左ナビゲーションメニューから **Diagnose** -> **WebSocket Client** をクリックします。
+## Clean Up
 
-2. 現在の EMQX インスタンスへの接続情報を入力します。
+Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
 
-   - ローカルで EMQX を実行している場合はデフォルト値を使用できます。
-   - 認証設定を変更している場合は、ユーザー名やパスワードを入力してください。
+## Delivery and Failure Behavior
 
-3. **Connect** をクリックしてクライアントを EMQX インスタンスに接続します。
+Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.
 
-4. このクライアントでトピック `t/test` をサブスクライブします。
-
-5. セキュリティゾーン I-II で、上記と同様の手順でパブリッシュ用のクライアントを作成します。
-
-6. パブリッシュエリアに以下を入力します。
-
-   - **Topic**: `t/test`
-
-   - **Payload**:
-
-     ```json
-     {
-       "hello": "I am from the Security Zone I-II"
-     }
-     ```
-
-   - **QoS**: `1`
-
-7. **Publish** をクリックしてメッセージを送信します。
-
-8. セキュリティゾーン III で、すべてが正しく設定されていればクライアントがこのメッセージを受信するのが確認できます。
+If the receiving proxy is unavailable, pending requests can remain in the action buffer. The default buffer mode is `memory_only`. With `volatile_offload`, EMQX can temporarily offload buffered requests to disk. Pending data in either mode is lost when the action or node restarts.

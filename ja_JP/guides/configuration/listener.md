@@ -104,6 +104,8 @@ listeners.ssl.default {
   - `verify`: クライアント証明書の真正性を検証する場合は`verify_peer`、そうでなければ`verify_none`を設定します。
   - `fail_if_no_peer_cert`: `true`の場合、クライアントが証明書を送信しない（空の証明書を送る）と接続を失敗させます。`false`の場合は、クライアントが無効な証明書を送信した場合のみ失敗とみなします（空の証明書は有効とみなされます）。
 
+<a id="delay-closing-rate-limited-connections"></a>
+
 ## レート制限された接続の遅延切断
 
 EMQX 6.3.4以降、MQTT TCPおよびSSL/TLSリスナーは接続レート制限により拒否された接続の切断を遅延させることが可能です。これにより、再接続の嵐による負荷を軽減できます。デフォルトではEMQXはこれらの接続を即座に切断します。
@@ -218,6 +220,8 @@ listeners.wss.default {
 
 ノードの環境変数に`EMQX_NODE__DEFAULT_LISTENER_ADDRESS`を設定することも可能で、環境変数は`emqx.conf`より優先されます。
 
+<a id="view-listener-address-information"></a>
+
 ## リスナーアドレス情報の確認
 
 EMQX 6.3.0以降、リスナーの設定された`bind`を変更せずに解決済みアドレスとその情報源を確認できます。CLIまたはREST APIでノードをクエリしてください。
@@ -273,6 +277,8 @@ EMQXの各リスナーはゾーンに関連付けられており、デフォル�
 リスナーが特定のゾーンにリンクされている場合、そのリスナーに接続するMQTTクライアントはそのゾーンの設定を継承します。
 
 詳細は設定ドキュメントの[Zone Override](./configuration.md#zone-override)を参照してください。
+
+<a id="mountpoint"></a>
 
 ## マウントポイント
 

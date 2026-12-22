@@ -86,6 +86,8 @@ listeners.tcp.legacy {
 
 他のリスナー経由のクライアントは引き続き厳格な検証を使用します。ゾーンの詳細は [Zone Override](./configuration.md#zone-override) を参照してください。
 
+<a id="client-statistics-refresh-interval"></a>
+
 ### クライアント統計更新間隔 <Badge type="tip" text="6.3.4+" />
 
 `mqtt.stats_emit_interval` は、EMQX がアクティブな MQTT 接続の統計情報を更新する間隔を制御します。デフォルトは `60s` です。以前は `mqtt.idle_timeout`（デフォルト `15s`）がこの間隔に使われていましたが、EMQX 6.3.4 以降は `mqtt.idle_timeout` は新規接続の `CONNECT` パケット受信待ち時間制限にのみ使われます。
@@ -99,6 +101,8 @@ TCP/TLS 接続では、バイトカウンター（`recv_oct`、`send_oct`）の�
 ```hocon
 mqtt.stats_emit_interval = 15s
 ```
+
+<a id="subscription-settings"></a>
 
 ## サブスクリプション設定
 

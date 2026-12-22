@@ -59,13 +59,13 @@ SQL実行時に`412`エラーコードが表示される場合、テストデー
 
 対応するデータソースはエディター内のSQL文と一致している必要があります。メッセージイベントを使ってデータを取得する場合は、`FROM`キーワードの後に対応するイベントトピック（括弧内の内容）を記載してください。ルールは複数イベントの利用をサポートしています。データソースやイベントの詳細については[SQLデータソースとフィールド](../../develop/data-integration/rule-sql-events-and-fields.md)をご参照ください。
 
-また、テストエリアでルールのテストが可能です。詳細なテスト手順は[Test Rule](../../develop/data-integration/rule-get-started.md#test-rule)をご覧ください。
+また、テストエリアでルールのテストが可能です。詳細なテスト手順は[Test Rule](../../develop/data-integration/manage-rules.md#trace-a-rule-execution)をご覧ください。
 
 <img src="./assets/rule-test.png" alt="image" style="zoom:67%;" />
 
 ### アクション出力
 
-SQL文の編集とルールのデバッグが完了し、要件に合った出力データが得られたら、ページ右側の**Action Outputs**タブでルールトリガー後に実行するアクションを選択できます。**Add Action**ボタンをクリックすると、2つの組み込みアクションおよび複数のSink/Sourceタイプのアクションから選択し、ルールの出力データをさらに処理できます。アクションの作成方法の詳細は[アクションの追加](../../develop/data-integration/rule-get-started.md#add-action)をご参照ください。
+SQL文の編集とルールのデバッグが完了し、要件に合った出力データが得られたら、ページ右側の**Action Outputs**タブでルールトリガー後に実行するアクションを選択できます。**Add Action**ボタンをクリックすると、2つの組み込みアクションおよび複数のSink/Sourceタイプのアクションから選択し、ルールの出力データをさらに処理できます。アクションの作成方法の詳細は[アクションの追加](../../develop/data-integration/rule-get-started.md#add-a-republish-action)をご参照ください。
 
 ## ルールの閲覧
 
