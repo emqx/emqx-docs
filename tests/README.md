@@ -25,7 +25,6 @@ Navigation and content assertions describe the documented structure. Update them
 
 ## Migration-Specific Tests
 
-- `test_migration_pilot.py` validates the isolated six-page fixture, generated navigation, HTML checker failure behavior, and output safety.
 - `test_migration_batch1.py` checks that legacy pages, navigation entries, and homepage overview content remain available during migration.
 - `test_migration_batch2.py` checks the five retained legacy access-control pages against their batch2 baseline hashes. Update or retire these temporary baselines deliberately when a reviewed change to those pages is required.
 - `test_migration_batch3.py` checks the seven retained legacy TLS pages against their batch3 baseline hashes. Update or retire these baselines only when a reviewed change to the legacy pages is required.
@@ -37,7 +36,7 @@ Run only these checks with:
 python3 -m unittest discover -s tests -p 'test_migration_*.py' -v
 ```
 
-Keep these checks while the migration depends on their compatibility guarantees. Retire them only after confirming the replacement coverage and legacy-entry policy. For fixture generation and frontend verification, see [Validate the Documentation Migration Pilot](README-migration-pilot.md).
+Keep these checks while the migration depends on their compatibility guarantees. Retire them only after confirming the replacement coverage and legacy-entry policy.
 
 ## Shared Section Contract
 
@@ -51,4 +50,4 @@ Tracked English Markdown retains section directives. The deployment workflow run
 
 ## CI Coverage
 
-`.github/workflows/migration-pilot.yaml` runs the complete `test_*.py` suite, including both functional and migration-specific checks. The workflow filename and job identifier are retained to avoid unnecessary changes to CI references.
+`.github/workflows/docs-regression.yaml` runs the complete `test_*.py` suite, including both functional and migration-specific checks. The job identifier remains `regression-tests`.

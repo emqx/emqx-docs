@@ -1,4 +1,4 @@
-name: Migration Pilot Checks
+name: Documentation Regression Tests
 
 on:
   pull_request:
@@ -8,9 +8,7 @@ on:
       - .github/scripts/markdown_title.py
       - .github/scripts/markdown_sections.py
       - .github/scripts/expand_shared_sections.py
-      - .github/scripts/prepare_migration_pilot.py
-      - .github/scripts/check_migration_pilot_html.py
-      - .github/workflows/migration-pilot.yaml
+      - .github/workflows/docs-regression.yaml
       - tests/**
       - dir.yaml
       - nav.yaml

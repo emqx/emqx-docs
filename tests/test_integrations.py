@@ -311,7 +311,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn('not-rendered', anchor_ids(text))
 
     def test_ci_covers_new_topics_and_existing_dependencies(self):
-        config = yaml.load((REPO / '.github/workflows/migration-pilot.yaml').read_text(), Loader=yaml.BaseLoader)
+        config = yaml.load((REPO / '.github/workflows/docs-regression.yaml').read_text(), Loader=yaml.BaseLoader)
         paths = config['on']['pull_request']['paths']
         for name in ('en_US/develop/flow-designer/**',
                      'en_US/develop/data-integration/**', 'en_US/guides/dashboard/**'):

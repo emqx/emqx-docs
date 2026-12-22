@@ -131,7 +131,7 @@ class AccessControlTests(unittest.TestCase):
             self.assertIn(value, overview)
 
     def test_ci_triggers_include_tasks_backends_and_legacy_dependencies(self):
-        config = yaml.load((REPO / ".github/workflows/migration-pilot.yaml").read_text(),
+        config = yaml.load((REPO / ".github/workflows/docs-regression.yaml").read_text(),
                            Loader=yaml.BaseLoader)
         paths = config["on"]["pull_request"]["paths"]
         for path in ("en_US/get-started/password-authentication.md",
