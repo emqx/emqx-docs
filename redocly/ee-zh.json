@@ -5778,103 +5778,7 @@
             "oneOf": [
               {
                 "enum": [
-                  "sqlserver"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "opents"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "mysql"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "kinesis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "redshift"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "greptimedb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "doris"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "snowflake"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rocketmq"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "elasticsearch"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "alloydb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "mqtt"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "influxdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "iotdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "tablestore"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rabbitmq"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "dynamo"
+                  "emqx_tables"
                 ],
                 "type": "string"
               },
@@ -5886,13 +5790,133 @@
               },
               {
                 "enum": [
+                  "mysql"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "doris"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "snowflake_streaming"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "greptimedb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "confluent_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "azure_blob_storage"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "rocketmq"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kafka_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "rabbitmq"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "syskeeper_forwarder"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "mqtt"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kinesis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "azure_event_hub_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "influxdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "bigquery"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "iotdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "aws_timestream"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "snowflake"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "sqlserver"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "oracle"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "http"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "matrix"
+                  "elasticsearch"
                 ],
                 "type": "string"
               },
@@ -5910,19 +5934,7 @@
               },
               {
                 "enum": [
-                  "kafka_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "s3tables"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "bigquery"
+                  "matrix"
                 ],
                 "type": "string"
               },
@@ -5934,7 +5946,7 @@
               },
               {
                 "enum": [
-                  "confluent_producer"
+                  "s3tables"
                 ],
                 "type": "string"
               },
@@ -5946,43 +5958,13 @@
               },
               {
                 "enum": [
-                  "gcp_pubsub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "cockroachdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "quasardb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "pgsql"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
                   "bigtable"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "couchbase"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "azure_blob_storage"
+                  "gcp_pubsub_producer"
                 ],
                 "type": "string"
               },
@@ -5994,13 +5976,25 @@
               },
               {
                 "enum": [
-                  "redis"
+                  "dynamo"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "azure_event_hub_producer"
+                  "opents"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "tablestore"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "quasardb"
                 ],
                 "type": "string"
               },
@@ -6012,37 +6006,7 @@
               },
               {
                 "enum": [
-                  "oracle"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "tdengine"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "snowflake_streaming"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "cassandra"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "syskeeper_forwarder"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "emqx_tables"
+                  "couchbase"
                 ],
                 "type": "string"
               },
@@ -6054,7 +6018,43 @@
               },
               {
                 "enum": [
-                  "aws_timestream"
+                  "pgsql"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "tdengine"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "redshift"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "alloydb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cockroachdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cassandra"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "redis"
                 ],
                 "type": "string"
               }
@@ -19085,7 +19085,7 @@
             "type": "string"
           },
           "stream_name": {
-            "description": "消息将要被发布到的 Amazon Kinesis 流。",
+            "description": "用于接收消息的 Amazon Kinesis 数据流的名称或 ARN。<br/>如果指定名称，Kinesis 会在连接器凭证所属的 AWS 账号中查找该数据流。<br/>要向其他 AWS 账号中的数据流写入消息，请使用数据流的 ARN，例如 <code>arn:aws:kinesis:us-east-1:123456789012:stream/my_stream</code>。两个账号都必须授予访问权限：<br/>- 数据流所属账号通过数据流的资源策略向连接器凭证授予访问权限。<br/>- 连接器凭证所属账号通过基于身份的策略允许对该数据流 ARN 执行相同的操作。<br/>两项策略均须允许 <code>DescribeStreamSummary</code>、<code>PutRecord</code> 和 <code>PutRecords</code>。指定 ARN 时，动作的健康检查调用 <code>DescribeStreamSummary</code>。<br/>连接器的健康检查在凭证所属账号中调用 <code>ListStreams</code>。数据流的资源策略无法授予此权限，因此基于身份的策略还须允许 <code>kinesis:ListStreams</code>。",
             "type": "string"
           }
         },
@@ -34830,7 +34830,7 @@
           },
           "show_preview_version": {
             "default": true,
-            "description": "在 REST API 中报告带预览后缀的发布版本号。<br/>设置为 `false` 时，REST API 会从其报告的版本号中移除 `-preview.N` 后缀。<br/>例如，`6.1.5-preview.1` 将报告为 `6.1.5`。<br/>此设置对不带该后缀的发布版本号无效。",
+            "description": "在 REST API 返回的版本号中显示 Cloud 后缀。<br/>设为 `false` 时，REST API 会移除版本号中的 `-cloud.N` 后缀。<br/>例如，`6.3.3-cloud.1` 将显示为 `6.3.3`。<br/>此设置对没有该后缀的版本号无影响。",
             "type": "boolean"
           },
           "sso": {
@@ -36554,13 +36554,13 @@
         "properties": {
           "delay": {
             "default": "0s",
-            "description": "How long a connection refused by the connection rate limit is held before it is closed. <code>0s</code> turns the tarpit off.<br/><br/>Keep the delay below the connect timeout of the clients, which is often about 30 seconds. A client that gives up first reconnects at its own pace, and its slot stays taken for the rest of the delay.",
+            "description": "监听器在关闭因连接速率限制而被拒绝的连接前等待的时间。设为 <code>0s</code> 可禁用延迟关闭。<br/><br/>此值应小于客户端的连接超时时间（通常约为 30 秒）。如果客户端先超时，它会按自身策略重连，但原连接仍会占用名额，直到延迟结束。",
             "example": "12m",
             "type": "string"
           },
           "size": {
             "default": "auto",
-            "description": "The maximum number of connections held at a time by this listener, on each node.<br/><br/><code>auto</code> derives the size from the listener's <code>max_conn_rate</code>: rate (connections per second) multiplied by the delay (seconds). The held clients then come back at about the rate the listener accepts. The size is at most 10% of the maximum number of file descriptors of the node.<br/><br/><code>auto</code> does not use the zone's <code>max_conn_rate</code>. A listener with no <code>max_conn_rate</code> of its own gets the size 0 from <code>auto</code>. To hold the connections that the zone's rate limit refuses on such a listener, set a number.<br/><br/><code>0</code> turns the tarpit off.",
+            "description": "每个节点上，此监听器可同时延迟关闭的连接数上限。<br/><br/>设为 <code>auto</code> 时，容量等于监听器的 <code>max_conn_rate</code>（每秒连接数）乘以延迟时长（秒）。这样，等待关闭的客户端大致会按监听器接受连接的速率重连。容量最多为节点文件描述符上限的 10%。<br/><br/><code>auto</code> 不使用所属配置区的 <code>max_conn_rate</code>。如果监听器本身没有设置 <code>max_conn_rate</code>，<code>auto</code> 算出的容量为 0。要延迟关闭此监听器上因配置区限流而被拒绝的连接，请显式指定容量。<br/><br/>设为 <code>0</code> 可禁用延迟关闭。",
             "oneOf": [
               {
                 "minimum": 0,
@@ -37101,7 +37101,7 @@
           },
           "max_connect_packet_size": {
             "default": "1MB",
-            "description": "CONNECT 报文的最大长度。最大值：256 MB。<br/>当 CONNECT 报文超过此长度时，EMQX 会关闭连接。<br/>此限制在 `max_packet_size` 之外额外生效，两者中较小的值适用于 CONNECT 报文。",
+            "description": "CONNECT 报文的大小上限，最大值为 256 MB。<br/>如果 CONNECT 报文超过此值，EMQX 会关闭连接。<br/>`max_packet_size` 同样适用于 CONNECT 报文，实际限制取两者中较小的值。<br/>将此值设为大于 `max_packet_size` 不会提高上限。",
             "example": "32MB",
             "type": "string"
           },
@@ -37221,8 +37221,8 @@
             ]
           },
           "min_heap_size": {
-            "default": 610,
-            "description": "Minimum heap size in words for each new MQTT connection process on TCP and TLS listeners.<br/>The runtime rounds this value up to a supported heap size.<br/>Changes apply to new connections only.",
+            "default": 233,
+            "description": "TCP 和 TLS 监听器上每个新 MQTT 连接进程的最小堆大小，单位为字（word）。<br/>运行时会将此值向上取整至支持的堆大小。<br/>更改仅对新连接生效。",
             "minimum": 200,
             "type": "integer"
           },
@@ -37292,7 +37292,7 @@
           },
           "peer_cert_as_username": {
             "default": "disabled",
-            "description": "使用对端证书中的 CN、DN 字段或整个证书内容来作为用户名；仅适用于 TLS 连接。<br/>目前支持：<br/>- <code>cn</code>: 取证书的 CN 字段<br/>- <code>dn</code>: 取证书的 DN 字段<br/>- <code>crt</code>: 取 <code>DER</code> 或 <code>PEM</code> 的证书内容<br/>- <code>pem</code>: 将 <code>DER</code> 证书转换为 <code>PEM</code> 格式作为用户名<br/>- <code>md5</code>: 取 <code>DER</code> 或 <code>PEM</code> 证书内容的 MD5 值",
+            "description": "使用对端证书中的 CN、DN 字段或整个证书内容来作为用户名；仅适用于 TLS 连接。<br/>如果用户名来自此设置，客户端在认证和重新认证时使用的 SCRAM 用户名或 Kerberos 规范用户名必须与其一致。<br/>例如，若设置为 <code>cn</code>，且证书的 CN 为 <code>alice</code>，则须以 <code>alice</code> 的身份认证。MQTT CONNECT 报文中的用户名可以省略，也可以使用其他值。<br/>目前支持：<br/>- <code>cn</code>: 取证书的 CN 字段<br/>- <code>dn</code>: 取证书的 DN 字段<br/>- <code>crt</code>: 取 <code>DER</code> 或 <code>PEM</code> 的证书内容<br/>- <code>pem</code>: 将 <code>DER</code> 证书转换为 <code>PEM</code> 格式作为用户名<br/>- <code>md5</code>: 取 <code>DER</code> 或 <code>PEM</code> 证书内容的 MD5 值",
             "enum": [
               "disabled",
               "cn",
@@ -37382,7 +37382,7 @@
             "type": "string"
           },
           "stats_emit_interval": {
-            "default": "60s",
+            "default": "15s",
             "description": "活动连接更新其客户端统计信息的频率，这些统计信息由 REST API 和 Dashboard 读取，包括套接字字节计数、发送队列大小以及会话计量值（订阅数、飞行窗口消息数、消息队列长度）。<br/>在同一个定时器上，连接还会检查其发送队列是否拥塞、触发或清除拥塞告警，并应用限流器配置的变更。<br/>报文和消息计数器不使用此定时器，它们在报文收发时即时变化。<br/>空闲连接会停止该定时器，直到下一个报文到达。<br/>周期越短，这些统计信息越新，代价是每个周期内每个连接会产生一次套接字查询。",
             "example": "12m",
             "type": "string"
@@ -42686,7 +42686,7 @@
         "properties": {
           "site": {
             "description": "站点的标识符。",
-            "example": "F2B542E0BBCABBFA",
+            "example": "C8C9658D41071DD8",
             "type": "string"
           },
           "status": {
@@ -50149,7 +50149,7 @@
           },
           "tarpit": {
             "$ref": "#/components/schemas/emqx.listener_tarpit",
-            "description": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.<br/><br/>Without the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.<br/><br/>Each held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once."
+            "description": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。<br/><br/>如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。<br/><br/>每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。"
           },
           "tcp_options": {
             "$ref": "#/components/schemas/emqx.tcp_opts"
@@ -50332,7 +50332,7 @@
           },
           "tarpit": {
             "$ref": "#/components/schemas/emqx.listener_tarpit",
-            "description": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.<br/><br/>Without the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.<br/><br/>Each held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once."
+            "description": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。<br/><br/>如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。<br/><br/>每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。"
           },
           "tcp_options": {
             "$ref": "#/components/schemas/emqx.tcp_opts"
@@ -50562,7 +50562,7 @@
           },
           "tarpit": {
             "$ref": "#/components/schemas/emqx.listener_tarpit",
-            "description": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.<br/><br/>Without the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.<br/><br/>Each held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once."
+            "description": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。<br/><br/>如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。<br/><br/>每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。"
           },
           "tcp_backend": {
             "default": "gen_tcp",
@@ -50751,7 +50751,7 @@
           },
           "tarpit": {
             "$ref": "#/components/schemas/emqx.listener_tarpit",
-            "description": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.<br/><br/>Without the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.<br/><br/>Each held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once."
+            "description": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。<br/><br/>如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。<br/><br/>每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。"
           },
           "tcp_backend": {
             "default": "gen_tcp",
@@ -51104,7 +51104,7 @@
           },
           "tarpit": {
             "$ref": "#/components/schemas/emqx.listener_tarpit",
-            "description": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.<br/><br/>Without the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.<br/><br/>Each held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once."
+            "description": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。<br/><br/>如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。<br/><br/>每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。"
           },
           "tcp_options": {
             "$ref": "#/components/schemas/emqx.tcp_opts"
@@ -51285,7 +51285,7 @@
           },
           "tarpit": {
             "$ref": "#/components/schemas/emqx.listener_tarpit",
-            "description": "Holds connections refused by the connection rate limit (<code>max_conn_rate</code>) open for a delay, then closes them with a TCP reset. EMQX does not read from a held connection and sends nothing to it.<br/><br/>Without the tarpit, a refused connection is closed at once, and a client that reconnects in a loop comes back at once. A held client waits for the delay before it can reconnect.<br/><br/>Each held connection uses one file descriptor. When the tarpit is full, a refused connection is closed at once."
+            "description": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。<br/><br/>如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。<br/><br/>每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。"
           },
           "tcp_backend": {
             "default": "gen_tcp",
@@ -62699,7 +62699,7 @@
   "info": {
     "description": "A request accepts at most 100 query parameters in total, including repeated and pagination parameters.",
     "title": "EMQX Enterprise API",
-    "version": "6.3.4-rc.2"
+    "version": "6.3.4-rc.3"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -63315,106 +63315,106 @@
                   "types": {
                     "summary": "Action Types",
                     "value": [
-                      "aws_timestream",
-                      "azure_event_grid",
-                      "emqx_tables",
-                      "syskeeper_forwarder",
-                      "cassandra",
-                      "snowflake_streaming",
-                      "tdengine",
-                      "oracle",
-                      "mongodb",
-                      "azure_event_hub_producer",
                       "redis",
-                      "timescale",
-                      "azure_blob_storage",
-                      "couchbase",
-                      "bigtable",
-                      "pgsql",
-                      "quasardb",
+                      "cassandra",
                       "cockroachdb",
+                      "alloydb",
+                      "redshift",
+                      "tdengine",
+                      "pgsql",
+                      "azure_event_grid",
+                      "couchbase",
+                      "mongodb",
+                      "quasardb",
+                      "tablestore",
+                      "opents",
+                      "dynamo",
+                      "timescale",
                       "gcp_pubsub_producer",
+                      "bigtable",
                       "datalayers",
-                      "confluent_producer",
-                      "disk_log",
-                      "bigquery",
                       "s3tables",
-                      "kafka_producer",
+                      "disk_log",
+                      "matrix",
                       "clickhouse",
                       "pulsar",
-                      "matrix",
-                      "http",
-                      "s3",
-                      "dynamo",
-                      "rabbitmq",
-                      "tablestore",
-                      "iotdb",
-                      "influxdb",
-                      "mqtt",
-                      "alloydb",
                       "elasticsearch",
-                      "rocketmq",
+                      "http",
+                      "oracle",
+                      "sqlserver",
                       "snowflake",
-                      "doris",
-                      "greptimedb",
-                      "redshift",
+                      "aws_timestream",
+                      "iotdb",
+                      "bigquery",
+                      "influxdb",
+                      "azure_event_hub_producer",
                       "kinesis",
+                      "mqtt",
+                      "syskeeper_forwarder",
+                      "rabbitmq",
+                      "kafka_producer",
+                      "rocketmq",
+                      "azure_blob_storage",
+                      "confluent_producer",
+                      "greptimedb",
+                      "snowflake_streaming",
+                      "doris",
                       "mysql",
-                      "opents",
-                      "sqlserver"
+                      "s3",
+                      "emqx_tables"
                     ]
                   }
                 },
                 "schema": {
                   "items": {
                     "enum": [
-                      "aws_timestream",
-                      "azure_event_grid",
-                      "emqx_tables",
-                      "syskeeper_forwarder",
-                      "cassandra",
-                      "snowflake_streaming",
-                      "tdengine",
-                      "oracle",
-                      "mongodb",
-                      "azure_event_hub_producer",
                       "redis",
-                      "timescale",
-                      "azure_blob_storage",
-                      "couchbase",
-                      "bigtable",
-                      "pgsql",
-                      "quasardb",
+                      "cassandra",
                       "cockroachdb",
+                      "alloydb",
+                      "redshift",
+                      "tdengine",
+                      "pgsql",
+                      "azure_event_grid",
+                      "couchbase",
+                      "mongodb",
+                      "quasardb",
+                      "tablestore",
+                      "opents",
+                      "dynamo",
+                      "timescale",
                       "gcp_pubsub_producer",
+                      "bigtable",
                       "datalayers",
-                      "confluent_producer",
-                      "disk_log",
-                      "bigquery",
                       "s3tables",
-                      "kafka_producer",
+                      "disk_log",
+                      "matrix",
                       "clickhouse",
                       "pulsar",
-                      "matrix",
-                      "http",
-                      "s3",
-                      "dynamo",
-                      "rabbitmq",
-                      "tablestore",
-                      "iotdb",
-                      "influxdb",
-                      "mqtt",
-                      "alloydb",
                       "elasticsearch",
-                      "rocketmq",
+                      "http",
+                      "oracle",
+                      "sqlserver",
                       "snowflake",
-                      "doris",
-                      "greptimedb",
-                      "redshift",
+                      "aws_timestream",
+                      "iotdb",
+                      "bigquery",
+                      "influxdb",
+                      "azure_event_hub_producer",
                       "kinesis",
+                      "mqtt",
+                      "syskeeper_forwarder",
+                      "rabbitmq",
+                      "kafka_producer",
+                      "rocketmq",
+                      "azure_blob_storage",
+                      "confluent_producer",
+                      "greptimedb",
+                      "snowflake_streaming",
+                      "doris",
                       "mysql",
-                      "opents",
-                      "sqlserver"
+                      "s3",
+                      "emqx_tables"
                     ],
                     "type": "string"
                   },
@@ -89818,7 +89818,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Aggregated Connector",
+                  "summary": "Snowflake Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -91494,7 +91494,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Aggregated Connector",
+                    "summary": "Snowflake Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -93402,7 +93402,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Aggregated Connector",
+                    "summary": "Snowflake Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -94702,7 +94702,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Aggregated Connector",
+                  "summary": "Snowflake Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -96367,7 +96367,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Aggregated Connector",
+                    "summary": "Snowflake Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -98020,7 +98020,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Aggregated Connector",
+                  "summary": "Snowflake Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -98974,7 +98974,7 @@
         "parameters": [
           {
             "description": "站点的标识符。",
-            "example": "F2B542E0BBCABBFA",
+            "example": "C8C9658D41071DD8",
             "in": "path",
             "name": "site",
             "required": true,
@@ -99037,7 +99037,7 @@
         "parameters": [
           {
             "description": "站点的标识符。",
-            "example": "F2B542E0BBCABBFA",
+            "example": "C8C9658D41071DD8",
             "in": "path",
             "name": "site",
             "required": true,
@@ -99451,7 +99451,7 @@
           },
           {
             "description": "站点的标识符。",
-            "example": "F2B542E0BBCABBFA",
+            "example": "C8C9658D41071DD8",
             "in": "path",
             "name": "site",
             "required": true,
@@ -99537,7 +99537,7 @@
           },
           {
             "description": "站点的标识符。",
-            "example": "F2B542E0BBCABBFA",
+            "example": "C8C9658D41071DD8",
             "in": "path",
             "name": "site",
             "required": true,
@@ -105019,6 +105019,73 @@
                   },
                   {
                     "acceptors": 16,
+                    "bind": "22214",
+                    "dtls_options": {
+                      "cacertfile": "${EMQX_ETC_DIR}/certs/cacert.pem",
+                      "certfile": "${EMQX_ETC_DIR}/certs/cert.pem",
+                      "ciphers": "RSA-PSK-AES256-GCM-SHA384,RSA-PSK-AES256-CBC-SHA384,RSA-PSK-AES128-GCM-SHA256,RSA-PSK-AES128-CBC-SHA256,RSA-PSK-AES256-CBC-SHA,RSA-PSK-AES128-CBC-SHA",
+                      "fail_if_no_peer_cert": false,
+                      "keyfile": "${EMQX_ETC_DIR}/certs/key.pem",
+                      "user_lookup_fun": "emqx_tls_psk:lookup",
+                      "verify": "verify_none",
+                      "versions": [
+                        "dtlsv1.2",
+                        "dtlsv1"
+                      ]
+                    },
+                    "max_conn_rate": 1000,
+                    "max_connections": 1024000,
+                    "name": "dtls-psk",
+                    "node_status": [
+                      {
+                        "node": "emqx@127.0.0.1",
+                        "status": {
+                          "current_connections": 10,
+                          "max_connections": 1024000,
+                          "running": true
+                        }
+                      }
+                    ],
+                    "status": {
+                      "current_connections": 10,
+                      "max_connections": 1024000,
+                      "running": true
+                    },
+                    "type": "dtls"
+                  },
+                  {
+                    "acceptors": 16,
+                    "authentication": {
+                      "backend": "built_in_database",
+                      "mechanism": "password_based",
+                      "password_hash_algorithm": {
+                        "name": "sha256"
+                      },
+                      "user_id_type": "username"
+                    },
+                    "bind": "22215",
+                    "max_conn_rate": 1000,
+                    "max_connections": 1024000,
+                    "name": "tcp-with-authn",
+                    "node_status": [
+                      {
+                        "node": "emqx@127.0.0.1",
+                        "status": {
+                          "current_connections": 10,
+                          "max_connections": 1024000,
+                          "running": true
+                        }
+                      }
+                    ],
+                    "status": {
+                      "current_connections": 10,
+                      "max_connections": 1024000,
+                      "running": true
+                    },
+                    "type": "tcp"
+                  },
+                  {
+                    "acceptors": 16,
                     "bind": "33043",
                     "max_conn_rate": 1000,
                     "max_connections": 1024000,
@@ -105119,73 +105186,6 @@
                       "piggyback": "single",
                       "supported_subprotocols": "ocpp1.6"
                     }
-                  },
-                  {
-                    "acceptors": 16,
-                    "bind": "22214",
-                    "dtls_options": {
-                      "cacertfile": "${EMQX_ETC_DIR}/certs/cacert.pem",
-                      "certfile": "${EMQX_ETC_DIR}/certs/cert.pem",
-                      "ciphers": "RSA-PSK-AES256-GCM-SHA384,RSA-PSK-AES256-CBC-SHA384,RSA-PSK-AES128-GCM-SHA256,RSA-PSK-AES128-CBC-SHA256,RSA-PSK-AES256-CBC-SHA,RSA-PSK-AES128-CBC-SHA",
-                      "fail_if_no_peer_cert": false,
-                      "keyfile": "${EMQX_ETC_DIR}/certs/key.pem",
-                      "user_lookup_fun": "emqx_tls_psk:lookup",
-                      "verify": "verify_none",
-                      "versions": [
-                        "dtlsv1.2",
-                        "dtlsv1"
-                      ]
-                    },
-                    "max_conn_rate": 1000,
-                    "max_connections": 1024000,
-                    "name": "dtls-psk",
-                    "node_status": [
-                      {
-                        "node": "emqx@127.0.0.1",
-                        "status": {
-                          "current_connections": 10,
-                          "max_connections": 1024000,
-                          "running": true
-                        }
-                      }
-                    ],
-                    "status": {
-                      "current_connections": 10,
-                      "max_connections": 1024000,
-                      "running": true
-                    },
-                    "type": "dtls"
-                  },
-                  {
-                    "acceptors": 16,
-                    "authentication": {
-                      "backend": "built_in_database",
-                      "mechanism": "password_based",
-                      "password_hash_algorithm": {
-                        "name": "sha256"
-                      },
-                      "user_id_type": "username"
-                    },
-                    "bind": "22215",
-                    "max_conn_rate": 1000,
-                    "max_connections": 1024000,
-                    "name": "tcp-with-authn",
-                    "node_status": [
-                      {
-                        "node": "emqx@127.0.0.1",
-                        "status": {
-                          "current_connections": 10,
-                          "max_connections": 1024000,
-                          "running": true
-                        }
-                      }
-                    ],
-                    "status": {
-                      "current_connections": 10,
-                      "max_connections": 1024000,
-                      "running": true
-                    },
-                    "type": "tcp"
                   }
                 ],
                 "schema": {
@@ -117328,7 +117328,7 @@
     },
     "/plugins/{name}/config": {
       "get": {
-        "description": "获取插件配置。配置模式由用户的 schema.avsc 文件定义。",
+        "description": "获取插件配置。配置模式由用户的 schema.avsc 文件定义。<br/>返回的配置会对凭证进行脱敏。",
         "parameters": [
           {
             "$ref": "#/components/parameters/plugins.name"
@@ -117507,7 +117507,7 @@
     },
     "/plugins/{name}/config/download": {
       "get": {
-        "description": "下载插件配置。",
+        "description": "将插件配置下载为备份文件。<br/>文件包含已保存的配置，包括未经脱敏处理的凭证。",
         "parameters": [
           {
             "$ref": "#/components/parameters/plugins.name"

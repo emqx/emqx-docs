@@ -1,46 +1,38 @@
-# Ingest MQTT Data into Bigtable
+---
+description: "Write MQTT payloads to a Bigtable cell and verify the row key and cell value."
+---
 
-[Cloud Bigtable](https://cloud.google.com/bigtable) is a fully managed, wide-column NoSQL database service on Google Cloud. It is designed for large-scale, low-latency workloads, such as time series data, telemetry storage, event records, and high-throughput IoT data ingestion.
+# Send MQTT Data to Bigtable
 
-EMQX supports integration with Bigtable through the rule engine and a Bigtable Sink. You can process MQTT messages with rule SQL, map the selected fields to Bigtable row keys and cell mutations, and write the processed data to a Bigtable table in real time.
+Write MQTT payloads to a Bigtable cell and verify the row key and cell value.
 
-This page introduces how the Bigtable data integration works and provides a workflow for creating and testing the integration in the EMQX Dashboard.
+Create a Connector and rule, publish a sample message, then confirm it in the destination.
 
-## How It Works
+## Before You Begin
 
-Bigtable data integration is an out-of-the-box feature of EMQX. It helps users stream MQTT data into Google Cloud and store device telemetry or event data in Bigtable for later query, analysis, or downstream processing.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
+- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
+- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
 
-![bigtable_architecture](./assets/bigtable_architecture.png)
+<a id="1-prepare-the-destination"></a>
 
-EMQX forwards MQTT data to Bigtable through the rule engine and Sink. The complete process is as follows:
+## Prepare the Destination
 
-1. **IoT Devices Publish Messages**: Devices publish telemetry, status, or event data to MQTT topics.
-2. **Rule Engine Processes Messages**: The rule engine matches MQTT messages by topic and uses SQL to extract or transform the fields that Bigtable requires.
-3. **Writing to Bigtable**: The Bigtable Sink writes each rule output record to a Bigtable table as a row mutation, using the configured row key and `set_cell` mutation fields. Downstream applications and services can then query or process the stored data for low-latency applications, time-series queries, analytics and processing, or AI/ML pipelines.
+### Create and Manage Bigtable Resources in GCP
 
-## Features and Benefits
+Before configuring the Bigtable data integration in EMQX, create the target Bigtable resources in Google Cloud.
 
-Integrating EMQX with Bigtable provides the following benefits:
+1. In the Google Cloud console, go to the **Bigtable** page.
+2. Create or select a Bigtable instance. When creating an instance, **Instance name** is only used as the display name in the Google Cloud console. You can enter a readable name, such as `EMQX MQTT Messages`. **Instance ID** is the value you will use later in EMQX, and should be a simple unique identifier, such as `emqxinst`.
+3. Create a table. Note the table ID, for example, `mqtt_messages`.
+4. Create at least one column family in the table, for example, `cf`.
 
-- **High-Throughput IoT Data Ingestion**: Write MQTT messages to Bigtable for large-scale telemetry and event workloads.
-- **Flexible Field Mapping**: Use rule SQL to explicitly select and alias the fields used as the Bigtable row key, column family, column qualifier, timestamp, and cell value.
-- **Batch and Asynchronous Writes**: Use batch mode and asynchronous request mode to improve write throughput and reduce the impact on MQTT message publishing.
-- **Google Cloud Integration**: Store MQTT data in Bigtable and use it with other Google Cloud services for analytics, processing, or application development.
+   ::: tip
 
-## Before You Start
+   EMQX uses the **Instance ID** and **Table ID**, not the instance display name in the Google Cloud console or fully qualified resource names such as `projects/<project-id>/instances/<instance-id>`.
 
-This section describes the preparations you need to complete before creating the Bigtable data integration.
-
-### Prerequisites
-
-- Knowledge about EMQX data integration [rules](./rules.md)
-- Knowledge about [Data Integration](./data-bridges.md)
-- A Google Cloud project with Bigtable enabled
-- A Bigtable instance, table, and at least one column family
-- Authentication information required by the authentication method you plan to use:
-  - **Service Account JSON**: A service account key JSON file.
-  - **Workload Identity Federation (WIF)**: A workload identity pool, provider, project ID, project number, service account email, and OAuth 2.0 client credentials from the external identity provider.
-  - **Attached Service Account**: An EMQX deployment running on GCP Compute Engine that meets the [Attached Service Account prerequisites](#attached-service-account-prerequisites).
+   :::
 
 ### Create Service Account Key in GCP
 
@@ -81,77 +73,46 @@ Register an application that exposes an API in [Microsoft Entra ID](https://port
 | Connector Field | Value |
 | --- | --- |
 | **OAuth Token Endpoint URI** | `https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/token` |
-| **OAuth Client ID** | Application (client) ID, in the format `api://<application-id>` |
+| **OAuth Client ID** | Application (client) ID (GUID) |
 | **OAuth Client Secret** | Client secret generated for the application |
 | **OAuth Request Scope** | `api://<application-id>/.default` |
 
 ::: note
 
-The **OAuth Request Scope** must match the application's audience (`aud`) exactly, otherwise the token exchange with GCP STS fails. When granting service account access to the WIF pool, use the **Object ID**, not the application ID, as the subject identifier. The Object ID is available on the application's overview page under **Enterprise applications** in the Azure portal.
+Request the scope for the target application and make sure the token’s `aud` claim satisfies the GCP WIF provider’s audience configuration. When granting service account impersonation, match the subject to the provider’s `google.subject` mapping. If it maps `assertion.oid`, use the service principal’s **Object ID** from **Enterprise applications** in the Azure portal.
 
 :::
 
-### Attached Service Account Prerequisites
+<a id="2-create-the-connector"></a>
 
-To use **Attached Service Account** authentication, EMQX must run on a GCP Compute Engine instance with an attached service account. Make sure the instance's OAuth access scopes allow access to Bigtable. Google recommends using the `cloud-platform` scope (`https://www.googleapis.com/auth/cloud-platform`) and restricting the service account's permissions through IAM roles. The service account must have permission to access the target Bigtable instance and table. For more information, see [Service accounts](https://cloud.google.com/compute/docs/access/service-accounts) in the Google Cloud documentation.
+## Create the Connector
 
-The target Bigtable instance and table must be in the GCP project associated with the Compute Engine instance. In an EMQX cluster, every node must meet these requirements and run on a Compute Engine instance in that project.
+1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
+2. Select **Bigtable** and name the Connector `docs_bigtable`.
+3. Configure the connection settings.
 
-When the connector starts, EMQX automatically retrieves the GCP project ID and an access token from the instance metadata endpoint. You do not need to upload a service account key file.
+   | Field | Value for this task |
+   | --- | --- |
+   | Authentication | `Service Account JSON` |
+   | GCP Service Account Credentials | Upload the service account key JSON |
+   | TLS | Keep TLS and server certificate verification enabled for the Bigtable service connection. Both are enabled by default. |
 
-### Create and Manage Bigtable Resources in GCP
+   The example uses a JSON key. For keyless authentication, choose one of these alternatives:
 
-Before configuring the Bigtable data integration in EMQX, create the target Bigtable resources in Google Cloud.
+   - **Workload Identity Federation (WIF)**. Enter the GCP project ID and number, service account email, workload identity pool and provider IDs, and the OIDC token endpoint, client ID, and client secret. Select **OIDC Client Credentials** as the credential type. Set the request scope or audience if your provider requires them. See the [WIF setup steps](#set-up-workload-identity-federation-in-gcp).
+   - **Attached Service Account**. Run each EMQX node on a Compute Engine instance in the project that contains the target Bigtable instance and table. Attach a service account with IAM permission to access the target resources and use an OAuth access scope that allows Bigtable access, such as `cloud-platform`. EMQX retrieves the project ID and access token from instance metadata. This method requires no additional authentication fields in the Connector.
 
-1. In the Google Cloud console, go to the **Bigtable** page.
-2. Create or select a Bigtable instance. When creating an instance, **Instance name** is only used as the display name in the Google Cloud console. You can enter a readable name, such as `EMQX MQTT Messages`. **Instance ID** is the value you will use later in EMQX, and should be a simple unique identifier, such as `emqxinst`.
-3. Create a table. Note the table ID, for example, `mqtt_messages`.
-4. Create at least one column family in the table, for example, `cf`.
+   For the separate WIF token connection, starting in EMQX 6.3.3, use **Enable TLS** in the Workload Identity Federation initial token configuration to control TLS for requests to the OIDC token endpoint. TLS and server certificate verification are enabled by default. Supply the issuing CA for a private-CA certificate. Subsequent requests to Google token endpoints verify server certificates using the node-wide outbound CA trust store.
 
-   ::: tip
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
-   EMQX uses the **Instance ID** and **Table ID**, not the instance display name in the Google Cloud console or fully qualified resource names such as `projects/<project-id>/instances/<instance-id>`.
+<a id="3-create-the-rule-and-sink"></a>
 
-   :::
+## Create the Rule and Sink
 
-## Create a Bigtable Connector
-
-Before adding a Bigtable Sink action, create a Bigtable connector to establish the connection between EMQX and Bigtable.
-
-1. Go to the EMQX Dashboard and click **Integration** -> **Connectors**.
-2. Click **Create** in the top right corner of the page, select **Bigtable**, and click **Next**.
-3. Enter a connector name and description, such as `my_bigtable`. The name is used to associate the Bigtable Sink with the connector and must be unique within the cluster.
-4. Configure the authentication options:
-   - **Authentication**: Select how EMQX authenticates with GCP.
-     - **Service Account JSON**: Upload the JSON service account key exported in [Create Service Account Key in GCP](#create-service-account-key-in-gcp) to **GCP Service Account Credentials**. You can click **Select file** to upload the JSON file.
-     - **Workload Identity Federation (WIF)**: Fill in the following fields. This method does not require a service account JSON file. For prerequisites, see [Set Up Workload Identity Federation in GCP](#set-up-workload-identity-federation-in-gcp).
-       - **GCP Project ID**: GCP project ID of the resources accessed by the connector.
-       - **GCP Project Number**: GCP project number of the resources accessed by the connector.
-       - **Service Account Email**: Email address of the service account to impersonate.
-       - **Workload Identity Pool ID**: Workload identity pool ID used for WIF token exchange.
-       - **Workload Identity Provider ID**: Workload identity provider ID used for WIF token exchange.
-       - **Credential Type**: Credential type used by the external identity provider. Currently, OIDC client credentials are supported. After selecting this type, fill in the following fields:
-         - **OAuth Client ID**: Client ID used to request tokens from the OAuth server.
-         - **OAuth Client Secret**: Client secret used to request tokens from the OAuth server.
-         - **OAuth Token Endpoint URI**: OAuth token endpoint URI of the OIDC provider.
-         - **OAuth Request Scope**: `scope` used when requesting an access token from the OAuth server. Fill it in if required by the provider.
-         - **OAuth Request Audience**: `audience` used when requesting an access token from the OAuth server. Fill it in if required by the provider.
-         - **Enable TLS**: Available starting from EMQX 6.3.3. Configure TLS options for initial token requests to the OIDC token endpoint. TLS and server certificate verification are enabled by default. If the endpoint uses a certificate signed by a private CA, configure the corresponding CA certificate. For more information, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
-     - **Attached Service Account**: No additional fields are required. EMQX automatically retrieves the GCP project ID and an access token from the instance metadata endpoint. For prerequisites, see [Attached Service Account Prerequisites](#attached-service-account-prerequisites).
-   - **Enable TLS**: Enable TLS if it is required by your deployment.
-   - **Advanced Settings**: Expand this section to configure advanced connection options.
-5. Before clicking **Create**, you can click **Test Connectivity** to verify that EMQX can connect to Bigtable.
-6. Click the **Create** button to complete the connector setup. A **Created Successfully** dialog appears asking whether to create a rule now. Click **Create Rule** to proceed directly to rule creation with the connector pre-selected, or click **Back To Connector List** to return and create a rule later.
-
-## Create a Rule with Bigtable Sink
-
-This section demonstrates how to create a rule that writes MQTT messages to Bigtable.
-
-1. If you clicked **Create Rule** in the previous step, the **Add Action** panel opens automatically with **Type of Action** set to `Bigtable` and the connector pre-selected. Skip to step 5 to configure the action first; after the action is created, return to the rule page and complete the rule ID and SQL settings. Otherwise, go to the Dashboard **Integration** -> **Rules** page and click **Create** in the top right corner.
-2. Enter `my_rule` as the rule ID.
-3. In the **SQL Editor**, enter the rule SQL. The Bigtable Sink uses field names configured in the Sink to look up values from the rule output. Therefore, the SQL must explicitly select and alias all fields required by the Bigtable mutation.
-
-   Example:
+1. Go to **Integration -> Rules -> Create** and use `docs_bigtable_send` as the rule ID.
+2. Enter this rule SQL:
 
    ```sql
    SELECT
@@ -164,58 +125,46 @@ This section demonstrates how to create a rule that writes MQTT messages to Bigt
      "t/bigtable"
    ```
 
-   In this example:
+3. Click **Add Action**, choose **Bigtable**, and create a new Action (Sink). Name it `docs_bigtable_sink` and select the Connector created above.
+4. Use **Instance ID** from your Bigtable instance and **Table ID** `mqtt_messages` (simple IDs, not resource paths). Set **Row Key** to `rk`. Add one **Set Cell** mutation with **Column Family** `fn`, **Column Qualifier** `cq`, **Timestamp (microseconds)** `tm`, and **Value** `v`. These are field names without `${...}`.
 
-   - `rk` is used as the Bigtable row key.
-   - `fn` is used as the column family name.
-   - `cq` is used as the column qualifier.
-   - `tm` is used as the timestamp in microseconds.
-   - `v` is used as the cell value.
+5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
 
-   ::: tip
+<a id="4-publish-and-verify"></a>
 
-   The Bigtable Sink fields are key names that refer to rule output fields. They are not template expressions. If a required key is not selected by the rule SQL, the Sink cannot build the Bigtable mutation for that message.
+## Publish and Verify
 
-   :::
-
-4. Click **Add Action**. In the **Add Action** panel, select `Bigtable` from the **Type of Action** dropdown list.
-5. Keep **Action** as `Create Action`, or select an existing Bigtable Sink. If you entered rule creation from the connector success dialog, confirm that **Type of Action** is already set to `Bigtable` and the connector is already pre-selected.
-6. In **Name**, enter a Sink name. You can also enter a description in **Description**.
-7. In **Connectors**, select the Bigtable connector created in [Create a Bigtable Connector](#create-a-bigtable-connector) if it is not already selected. You can click the plus icon to create a new connector from this panel.
-8. Configure the Bigtable action parameters:
-
-   | Field | Description | Example |
-   | --- | --- | --- |
-   | **Instance ID** | Bigtable instance identifier. Use the simple ID, not the fully qualified `projects/.../instances/...` value. | `emqxinst` |
-   | **Table ID** | Bigtable table identifier. Use the simple ID, not the fully qualified `projects/.../instances/.../tables/...` value. | `mqtt_messages` |
-   | **Row Key** | Key name that contains the message's row key. | `rk` |
-   | **Mutations** | List of cell mutations to apply for a single received message. Click **Add** to add a mutation. | - |
-   | **Mutation Type** | Mutation operation type. The current integration supports Set Cell mutations. | `Set Cell` |
-   | **Column Family** | Key name that contains the mutation's column family. | `fn` |
-   | **Column Qualifier** | Key name that contains the mutation's column qualifier. | `cq` |
-   | **Timestamp (microseconds)** | Key name that contains the mutation's timestamp in microseconds. | `tm` |
-   | **Value** | Key name that contains the mutation's value. | `v` |
-
-9. Configure **Fallback Actions** if you want to improve reliability when message delivery fails. See [Fallback Actions](./data-bridges.md#fallback-actions).
-10. Configure **Advanced Settings** as needed. See [Advanced Settings](#advanced-settings).
-11. Before clicking **Create**, you can click **Test Connectivity** to verify that the Sink can connect to Bigtable.
-12. Click **Create** to complete the Sink configuration.
-13. Back on the **Create Rule** page, click **Create** to create the rule.
-
-## Test the Rule
-
-1. Use MQTTX to publish a message to the topic `t/bigtable`:
+1. Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
 
    ```bash
-   mqttx pub -i emqx_c -t t/bigtable -m '{ "msg": "hello Bigtable" }'
+   MQTT_HOST=127.0.0.1
+   mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-bigtable-001 -t t/bigtable -m '{"sample_id":"docs-bigtable-001","msg":"hello Bigtable"}'
    ```
 
-2. Check the rule and Sink metrics. The matched and successful counts should increase.
-3. In Google Cloud, query the target Bigtable table and verify that a row was written with:
-   - Row key: the MQTT client ID, for example, `emqx_c`
-   - Column family: `cf`
-   - Column qualifier: empty string
-   - Cell value: the MQTT payload
+2. In the Google Cloud Bigtable console, open `mqtt_messages`. Read the row with key `docs-bigtable-001`, column family `cf`, and an empty column qualifier. Confirm that the newest cell value contains `docs-bigtable-001`. The timestamp is in microseconds.
+
+   Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+
+## If the Data Is Missing
+
+| Symptom | What to check |
+| --- | --- |
+| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
+| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
+| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
+| Destination-specific check | Use output field names `rk`, `fn`, `cq`, `tm`, and `v`, without placeholder syntax; verify column family `cf` exists. |
+
+## Clean Up
+
+Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+
+## Options and Behavior
+
+The Connector defaults to a connection pool size of `8` per EMQX node. The Sink defaults to a **Batch Size** of `1000`. Tune these settings based on measured request volume and latency.
+
+Bigtable Sink fields are **rule-output field names**, not `${...}` templates: use `rk`, `fn`, `cq`, `tm`, and `v` from the rule SQL above. Only Set Cell mutations are covered here. A later write with the same row key, column, and timestamp can replace the same cell version.
+
+For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
 
 ## Advanced Settings
 
@@ -244,6 +193,6 @@ This section describes common advanced settings for the Bigtable connector and S
 | **Max Buffer Queue Size** | Maximum buffer queue size for each buffer worker. | `256MB` |
 | **Batch Size** | Maximum number of records to write in one batch. Set it to `1` to disable batching. | `1000` |
 | **Query Mode** | Request mode. In asynchronous mode, writing to Bigtable does not block MQTT message publishing. | `Async` |
-| **Inflight Window** | Maximum number of in-flight requests in asynchronous mode. Set it to `1` if strict ordering is required for messages from the same MQTT client. | `100` |
+| **Inflight Window** | Maximum number of in-flight requests in asynchronous mode. Set it to `1` to limit asynchronous concurrency. Ordering also depends on dispatch, retries, and destination behavior. | `100` |
 
-For high-throughput deployments, tune **Connection Pool Size**, **Buffer Pool Size**, **Dispatch Strategy**, **Batch Size**, and **Inflight Window** together based on your expected cluster workload. For example, if the target workload is around 11,000,000 messages per 2 minutes across the cluster with 5,000 to 10,000 MQTT connections, validate the configuration with a representative benchmark before production use.
+Connection pool size is per EMQX node. Tune it together with the buffer pool, dispatch strategy, batch size, and inflight window. Validate the settings with a workload representative of your cluster.

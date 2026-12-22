@@ -1135,6 +1135,49 @@ $ emqx ctl listeners enable tcp:default false
 Disabled tcp:default listener successfully.
 ```
 
+### listeners monitor
+
+从 EMQX 6.3.4 开始，可以使用此命令按来源 IP 地址排查频繁的连接重试。命令监控本节点上一个正在运行的 MQTT TCP 或 SSL/TLS 监听器，按来源 IP 地址和接入结果统计接受和拒绝的连接。
+
+```bash
+emqx ctl listeners monitor <Identifier> <Duration> --out <Path> [--top <N>]
+```
+
+| 参数或选项 | 说明 |
+| --- | --- |
+| `<Identifier>` | 监听器标识符，格式为 `<type>:<name>`，例如 `tcp:default` 或 `ssl:default`。 |
+| `<Duration>` | 监控时长，范围为 `1s` 至 `1h`，含边界值。 |
+| `--out <Path>` | 必填。本节点上用于保存 JSON 报告的新文件路径。文件必须尚不存在，且 EMQX 必须能够创建该文件。 |
+| `--top <N>` | 排名结果最多包含的来源分组数。必须为正整数，默认为 `20`。 |
+
+::: warning 监控可能提前关闭暂留的连接
+开始或结束监控时，EMQX 会重启监听器的连接接收进程（acceptor），并重置仍在等待关闭的限速连接。
+:::
+
+以下示例监控默认 TCP 监听器 30 秒，报告最多 10 项排名结果。
+
+```bash
+emqx ctl listeners monitor tcp:default 30s --out /tmp/listener-monitor.json --top 10
+```
+
+命令会输出报告文件路径并立即返回。节点在后台继续监控，达到指定时长后，EMQX 会将 JSON 报告写入该路径。
+
+要提前停止监控并保存目前已收集的统计结果，请运行：
+
+```bash
+emqx ctl listeners monitor tcp:default --abort
+```
+
+命令成功后会显示文件路径。文件包含停止前收集的结果。
+
+报告包含监听器（`listener`）、节点（`node`）、指定的监控时长（`duration`）和 `aborted` 字段。提前停止时，`aborted` 为 `true`。达到指定时长时，该字段为 `false`。
+
+每个来源 IP 地址各占一组。来源 IP 地址未知的事件合并为一组，该组的 `ip` 为 `null`。对于经代理接入的连接，报告使用代理的 IP 地址。
+
+- `totals`：所有分组中各接入结果的事件总数。结果包括 `accepted`（已接受）、`closed_rate_limited`（因限速立即关闭）和 `closed_rate_limited_tarpit`（因限速延迟关闭）。
+- `peer_count`：分组总数，包括未进入排名的分组。
+- `top`：按连接事件总数排序的分组。每条记录包含 `ip`、`total` 和各接入结果的计数。
+
 ## authz cache-clean
 
 在需要强制清除缓存的权限（ACL）数据时，可以使用此命令。

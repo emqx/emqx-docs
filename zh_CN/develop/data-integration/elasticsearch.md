@@ -1,217 +1,177 @@
-# 将 MQTT 数据写入到 Elasticsearch
+---
+description: "将 MQTT JSON 消息体写入 Elasticsearch 索引，并查询两条测试记录以验证投递。"
+---
 
-[Elasticsearch](https://www.elastic.co/elasticsearch/) 是一个分布式的搜索和数据分析引擎，提供了多样化数据的全文搜索、结构化搜索以及分析等功能。EMQX 通过与 Elasticsearch 集成，能够将 MQTT 数据无缝的集成到 Elasticsearch 进行存储，并借助其强大的可扩展性和分析能力，为物联网应用提供了高效、可扩展的数据存储和分析解决方案。
+# 将 MQTT 数据写入 Elasticsearch
 
-本页详细介绍了 EMQX 与 Elasticsearch 的数据集成并提供了实用的规则和 Sink 创建指导。
+本教程将 MQTT JSON 消息体写入 Elasticsearch 索引。发布两条带有不同标识的消息后，在索引中查询并核对记录。
 
-## 工作原理
+**实测环境**为 macOS ARM64 Docker 宿主机，以及 EMQX Enterprise 6.3.1、Elasticsearch 8.17.5 和 MQTTX CLI 1.13.0。连接器、Sink 和规则均通过 Dashboard 创建。使用应用账号读回了两条记录，消息体与毫秒时间戳均符合预期。
 
-Elasticsearch 数据集成是 EMQX 中开箱即用的功能，它结合了 EMQX 的设备接入、消息传输能力与 Elasticsearch 的数据存储和分析能力，通过简单的配置即可实现 MQTT 数据的无缝集成。
+## 前提条件
 
-下图展示了 EMQX 和 Elasticsearch 数据集成的典型架构。
+准备能够运行 Linux 容器的 Docker 环境、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)，以及可在 EMQX Dashboard 中创建连接器和规则的账号。
 
-![MQTT to Elasticsearch](./assets/mqtt-to-Elasticsearch.jpg)
+复用 [HTTP 教程的测试网络和 EMQX 容器](data-bridge-webhook.md#前提条件) `docs-di-lab` 和 `docs-di-emqx`。如果尚未创建，请先完成该教程的环境准备步骤，再返回本页继续。
 
-EMQX 和 Elasticsearch 提供了一个可扩展的物联网平台，用于高效地实时收集和分析设备数据。在此架构中，EMQX 作为物联网平台，负责设备接入、消息传输、数据路由等功能，Elasticsearch 作为数据存储和分析平台，负责数据存储、数据搜索和分析等功能。
+Elasticsearch 容器通过共享网络向 EMQX 提供服务，未向宿主机映射端口。此本地测试环境启用了认证，使用明文 HTTP。连接其他部署时，请填写每个 EMQX 节点均可访问的地址，并按部署要求配置认证和 TLS。
 
-EMQX 通过规则引擎与 Sink 将设备数据转发至 Elasticsearch，Elasticsearch 通过其强大的搜索和分析能力，生成报表、图表等数据分析结果，通过 Kibana 的可视化工具展示给用户。其工作流程如下：
+<a id="1-prepare-the-destination"></a>
 
-1. **设备消息发布与接收**：物联网设备通过 MQTT 协议连接成功后向特定的主题发布遥测和状态数据，EMQX 接收到消息后将在规则引擎中进行比对。
-2. **规则引擎处理消息**：通过内置的规则引擎，可以根据主题匹配处理特定来源的 MQTT 消息。规则引擎会匹配对应的规则，并对消息进行处理，例如转换数据格式、过滤掉特定信息或使用上下文信息丰富消息。
-3. **写入到 Elasticsearch**：规则引擎中定义的规则触发将消息写入到 Elasticsearch 的操作。Elasticsearch Sink 提供了灵活的操作方式以及文档模板，能够构造符合需求的文档格式，将消息中的特定字段写入到 Elasticsearch 的对应的索引中。
+## 准备 Elasticsearch 索引
 
-设备数据写入到 Elasticsearch 后，您可以灵活的使用 Elasticsearch 的搜索和分析能力对数据进行处理，例如：
+在宿主机上启动 Elasticsearch，检查服务是否已就绪。
 
-- **日志监测**：物联网设备会生成大量的日志数据，这些数据可以被发送到 Elasticsearch 中进行存储和分析。通过连接到可视化工具，例如 Kibana，可以根据这些日志数据生成图表，实时展示设备状态、操作记录以及错误消息等信息。这样可以帮助开发者或运维人员快速定位和解决可能出现的问题。
+```bash
+docker run -d --name docs-di-elasticsearch --network docs-di-lab --network-alias elasticsearch -m 2g -e discovery.type=single-node -e xpack.security.enabled=true -e xpack.security.http.ssl.enabled=false -e ELASTIC_PASSWORD=emqx-root-local-demo -e 'ES_JAVA_OPTS=-Xms512m -Xmx512m' docker.elastic.co/elasticsearch/elasticsearch:8.17.5
+docker exec docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo http://127.0.0.1:9200/
+```
 
-- **地理位置数据（Maps）**：物联网设备往往会生成地理位置数据，这些数据可以被存储在 Elasticsearch 中。通过 Kibana 的 Maps 功能，可以在地图上可视化设备的位置信息，进行设备位置的追踪和分析。
+重复执行第二条命令，直到响应的 JSON 包含 `version.number`。以下凭据仅供此本地环境使用。管理账号用于创建索引、角色和应用账号。
 
-- **终端安全**：物联网设备的安全日志数据可以被发送到 Elasticsearch，通过连接到 Elastic Security，可以生成安全报告，实时监控设备的安全状态，检测可能的安全威胁，并进行响应。
+执行以下命令，创建索引 `device_data` 并定义字段映射。
 
-## 特性与优势
-
-Elasticsearch 数据集成为您的业务带来以下特性和优势：
-
-- **高效数据索引和搜索**： Elasticsearch 可以轻松处理来自 EMQX 的大规模的实时消息数据。强大的全文搜索和索引功能使得物联网消息数据可以被快速、高效地检索和查询。
-- **数据可视化**： 通过与 Kibana（Elastic Stack 的一部分）的集成，可以对物联网数据进行强大的数据可视化，帮助理解和分析数据。
-- **灵活的数据操作**：EMQX 的 Elasticsearch 集成支持动态设置索引、文档 ID 以及文档模板，能够进行文档的创建、更新与删除操作，适用于更多物联网数据集成场景。
-- **扩展性**：Elasticsearch 与 EMQX 均支持集群，都可以通过添加更多的节点来轻松扩展其处理能力，实现不中断的业务扩展。
-
-## 准备工作
-
-本节介绍了在 EMQX 中创建 Elasticsearch 数据集成之前需要做的准备工作，包括安装 Elasticsearch 和创建索引。
-
-### 前置准备
-
-- 了解[规则](./rules.md)。
-- 了解[数据集成](./data-bridges.md)。
-
-### 安装 Elasticsearch 并创建索引
-
-EMQX 支持与私有部署的 Elasticsearch 或与云上的 Elastic 集成。您可以使用 Elastic Cloud 或者 Docker 部署一个 Elasticsearch 实例。
-
-1. 如果没有 Docker 环境请[安装 Docker](https://docs.docker.com/install/)。
-
-2. 启动 Elasticsearch 容器，开启 X-Pack 安全认证，设置默认用户名 `elastic` 的密码为 `public`。
-
-    ```bash
-    docker run -d --name elasticsearch \
-        -p 9200:9200 \
-        -p 9300:9300 \
-        -e "discovery.type=single-node" \
-        -e "xpack.security.enabled=true" \
-        -e "ELASTIC_PASSWORD=public" \
-        docker.elastic.co/elasticsearch/elasticsearch:7.10.1
-    ```
-
-3. 创建 `device_data` 索引用于存储设备发布的消息，请注意替换 Elasticsearch 用户名和密码。
-
-    ```bash
-    curl -u elastic:public -X PUT "localhost:9200/device_data?pretty" -H 'Content-Type: application/json' -d'
-    {
-      "mappings": {
+```bash
+docker exec -i docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo -X PUT http://127.0.0.1:9200/device_data -H 'Content-Type: application/json' --data-binary @- <<'JSON'
+{
+  "mappings": {
+    "properties": {
+      "ts": {"type": "date", "format": "epoch_millis"},
+      "clientid": {"type": "keyword"},
+      "payload": {
         "properties": {
-          "ts": { "type": "date" },
-          "clientid": { "type": "keyword" },
-          "payload": {
-            "type": "object",
-            "dynamic": true
-          }
+          "event_id": {"type": "keyword"},
+          "temp": {"type": "double"},
+          "humidity": {"type": "double"}
         }
       }
-    }'
-    ```
+    }
+  }
+}
+JSON
+```
+
+确认响应包含 `"acknowledged":true`。
+
+创建连接器和验证查询使用的角色及账号。
+
+```bash
+docker exec -i docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo -X PUT http://127.0.0.1:9200/_security/role/docs_di_writer -H 'Content-Type: application/json' --data-binary @- <<'JSON'
+{"cluster":["monitor"],"indices":[{"names":["device_data"],"privileges":["create_doc","read"]}]}
+JSON
+docker exec -i docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo -X POST http://127.0.0.1:9200/_security/user/emqx -H 'Content-Type: application/json' --data-binary @- <<'JSON'
+{"password":"emqx-local-demo","roles":["docs_di_writer"]}
+JSON
+```
+
+`emqx` 可以在 `device_data` 中创建和读取文档，并读取集群监控信息。修改映射、删除文档和管理用户需要另外授权。如果已有同名索引、角色或用户，请先更换示例名称。
+
+<a id="2-create-the-connector"></a>
 
 ## 创建连接器
 
-在添加 Elasticsearch Sink 前，您需要创建 Elasticsearch 连接器。
+1. 在 Dashboard 中进入**集成** > **连接器**，选择 **Elasticsearch**。如果已有其他连接器，请点击**创建**，选择 **Elasticsearch**，再点击**下一步**。
+2. 配置下列字段。
 
-以下步骤假设您在本地机器上同时运行 EMQX 和 Elasticsearch。如果您有远程运行的 EMQX 和 Elasticsearch，请相应地调整设置。
+   | 字段 | 值 |
+   | --- | --- |
+   | **连接器名称** | `docs_elasticsearch` |
+   | **服务器地址** | `elasticsearch:9200` |
+   | **用户名** | `emqx` |
+   | **密码** | `emqx-local-demo` |
+   | **启用 TLS** | 本地测试环境中关闭。 |
 
-1. 转到 Dashboard **集成** -> **连接器**页面。
-2. 点击页面右上角的**创建**。
-3. 在连接器类型中选择 **Elasticsearch**，点击下一步。
-4. 输入连接器名称，要求是大小写英文字母和数字的组合。这里我们输入 `my-elasticsearch`。
-5. 输入 Elasticsearch 连接信息，根据你的部署方式输入对应的 Elasticsearch 连接信息。
-   - **URL**: Elasticsearch 服务的 REST 接口 URL，此处填写 `http://localhost:9200`。
-   - **用户名**: Elasticsearch 服务的用户名，此处填写 `elastic`。
-   - **密码**: Elasticsearch 服务的密码，此处填写 `public`。
-6. 点击最下方**创建**按钮完成连接器创建。
+   服务器地址填写主机名和端口，无需 `http://` 前缀。这里的 `127.0.0.1` 指 EMQX 容器自身。
 
-至此您已经完成连接器创建，接下来将继续创建一条规则和 Sink 来指定需要写入的数据。
+3. 点击**测试连接**。如果测试失败，请参阅[排查连接测试失败](connector.md#排查连接测试失败)，修正后重试。测试通过后点击**创建**，返回连接器列表，确认状态为已连接。
 
-## 创建 Elasticsearch Sink 规则
+<a id="3-create-the-rule-and-sink"></a>
 
-本节演示了如何在 EMQX 中创建一条规则，用于处理来自源 MQTT 主题 `t/#` 的消息，并通过配置的 Sink 将处理后的结果写入到 Elasticsearch 的 `device_data` 索引中。
+## 创建规则和 Sink
 
-1. 转到 Dashboard **集成** -> **规则**页面。
-
-2. 点击页面右上角的**创建**。
-
-3. 输入规则 ID `my-es-rule`，在 SQL 编辑器中输入规则，此处选择将 `t/#` 主题的 MQTT 消息存储至 Elasticsearch，规则 SQL 如下：
+1. 进入**集成** > **规则** > **创建**，将**规则 ID** 设为 `docs_elasticsearch_send`，输入以下 SQL。
 
    ```sql
-   SELECT
-     clientid,
-     timestamp as ts,
-     payload
-   FROM
-       "t/#"
+   SELECT clientid, timestamp AS ts, payload
+   FROM "docs/elasticsearch"
    ```
 
-   ::: tip
+2. 点击**添加动作**，将**动作类型**设为 **Elasticsearch**，保留**创建动作**。将 Sink 命名为 `docs_elasticsearch_sink`，选择连接器 `docs_elasticsearch`，并填写以下字段。
 
-   如果您初次使用 SQL，可以点击 **SQL 示例** 和**启用调试**来学习和测试规则 SQL 的结果。
+   | 字段 | 值 |
+   | --- | --- |
+   | **操作** | **创建** |
+   | **索引名称** | `device_data` |
+   | **文档 ID** | 留空，由 Elasticsearch 自动生成。 |
+   | **文档模板** | 填写下方模板。 |
+   | **是否覆盖文档** | 关闭。 |
 
-   :::
+   ```text
+   {
+     "clientid": "${clientid}",
+     "ts": ${ts},
+     "payload": ${payload}
+   }
+   ```
 
-4. 点击**添加动作**，从**动作类型**下拉列表中选择 `Elasticsearch`，保持动作下拉框为默认的`创建动作`选项，您也可以从动作下拉框中选择一个之前已经创建好的 Elasticsearch 动作。本示例将创建一个全新的 Sink 并添加到规则中。
+   模板中的 `${payload}` 不加引号，使写入值保留为 JSON 对象。加引号会将值改为字符串。`ts` 为 MQTT 消息的毫秒时间戳，对应索引中的 `epoch_millis` 映射。
 
-5. 在下方的表单中输入 Sink 的名称与描述。
+3. 其余字段保持默认值。点击动作表单中的**创建**，确认 Sink 出现在**动作输出**中，再回到规则页面点击**保存**。
 
-6. 在连接器下拉框中选择刚刚创建的 `my-elasticsearch` 连接器。您也可以点击下拉框旁边的创建按钮，在弹出框中快捷创建新的连接器，所需的配置参数可以参考[创建连接器](#创建连接器)。
-7. 配置文档模板，按照如下配置插入 JSON 格式的数据。
+<a id="4-publish-and-verify"></a>
 
-   - **操作**：可选项`创建`，`更新`和`删除`操作。
-   - **索引名称**：要执行操作的索引或索引别名的名称，支持 `${var}` 格式的占位符。
-   - **文档 ID**：当操作为`创建`时为可选项，对于其他操作为必填项。索引内文档的唯一标识符，支持 `${var}` 格式的占位符。如果未指定 ID，则由 Elasticsearch 自动生成。
-   - **路由**：指定应将文档存储在索引的哪个分片中，留空则由 Elasticsearch 决定。
-   - **文档模板**：自定义文档模板，支持 `${var}` 格式的占位符，要求必须可以被转换为 JSON 对象。 例如 `{ "field": "${payload.field}"}` 或 `${payload}`。
-   - **最大重试次数**：当写入失败时，最大重试次数。默认为 3 次。
-   - **是否覆盖文档**（`创建`操作特有的参数）：当文档已经存在时是否覆盖文档，为“否”时文档将写入失败。
-   - **启用更新插入**（`更新`操作特有的参数）：尝试更新的文档不存在时，将更新操作当作一个插入操作，并将提供的文档当作新文档插入。
+## 发布并验证
 
-     在本示例中，索引名称设置为 `device_data`，使用客户端 ID 与时间戳组合 `${clientid}_${ts}` 作为文档 ID，文档保存客户端 ID、当前时间戳以及整个消息体，填写文档模板如下：
+1. 在 MQTT 客户端所在机器上发布以下两条消息。
 
-     ```json
-     {
-       "clientid": "${clientid}",
-       "ts": ${ts},
-       "payload": ${payload}
-     }
-     ```
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-elasticsearch-pub -t docs/elasticsearch -m '{"event_id":"elasticsearch-001","temp":21.5,"humidity":41}'
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-elasticsearch-pub -t docs/elasticsearch -m '{"event_id":"elasticsearch-002","temp":22.5,"humidity":42}'
+   ```
 
-8. 其余参数使用默认值即可。
+2. 使用应用账号查询索引。
 
-9. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](./data-bridges.md#备选动作)。
+   ```bash
+   docker exec -i docs-di-elasticsearch curl -fsS -u emqx:emqx-local-demo 'http://127.0.0.1:9200/device_data/_search?pretty' -H 'Content-Type: application/json' --data-binary @- <<'JSON'
+   {
+     "query": {"terms": {"payload.event_id": ["elasticsearch-001", "elasticsearch-002"]}},
+     "sort": [{"ts": "asc"}]
+   }
+   JSON
+   ```
 
-10. 点击**创建**按钮完成 Sink 的创建，创建成功后页面将回到创建规则，新的 Sink 将添加到规则动作中。
+   确认 `hits.total.value` 为 `2`。两条记录的 `_source` 应包含对应的事件标识和温度，`clientid` 应为 `docs-elasticsearch-pub`，`ts` 应为本次测试的毫秒时间戳。索引刷新后才能查到新文档。如果查询为空，请等待几秒再试。
 
-11. 回到规则创建页面，点击**创建**按钮完成整个规则创建。
+   复测时请更换事件标识。使用自动生成的文档 ID 时，再次发送同一事件会创建另一份文档。
 
-现在您已成功创建了规则，你可以在**规则**页面上看到新建的规则，同时在**动作(Sink)** 标签页看到新建的 Elasticsearch Sink。
+## 排查未写入的数据
 
-您也可以点击 **集成** -> **Flow 设计器**查看拓扑，通过拓扑可以直观的看到，主题 `t/#` 下的消息在经过规则 `my-es-rule` 解析后被写入到 Elasticsearch 中。
+| 现象 | 检查项 |
+| --- | --- |
+| 连接器未连接 | 检查 Docker 共享网络、`elasticsearch:9200`、服务是否就绪，以及 TLS 设置。服务器地址只填写主机名和端口。 |
+| 规则未匹配 | 确认已在此 EMQX 节点向 `docs/elasticsearch` 发布消息，并已启用规则。 |
+| 写入返回 `401` 或 `403` | 检查应用账号的用户名、密码，以及对 `device_data` 的 `create_doc` 权限。如果手动配置文档 ID，关闭**是否覆盖文档**以保留仅创建权限。 |
+| 写入返回映射错误 | 核对 JSON 字段和数值类型是否与映射一致。增加字段时，请由管理账号更新映射。 |
+| 规则已匹配但查询为空 | 查看 Sink 错误，核对索引名和测试标识，等待索引刷新后重试。 |
 
-## 测试规则
+修正后发布一条带有新事件标识的消息，并在索引中确认结果。
 
-使用 MQTTX 向 `t/1` 主题发布消息：
+## 清理测试资源
+
+停用 `docs_elasticsearch_send`，检查是否还有待写入的请求，再删除规则和 `docs_elasticsearch_sink`。确认没有其他动作使用 `docs_elasticsearch` 后，再移除连接器。
+
+如果不再需要本地测试容器及其数据，执行以下命令。
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{"temperature":24,"humidity":30}'
+docker rm -f -v docs-di-elasticsearch
 ```
 
-分别查看 Sink 运行统计，命中、成功次数均 +1。
+该操作会随容器删除测试索引、用户和角色。如果使用共享 Elasticsearch，请由管理员仅清理此测试创建的记录和资源。如需继续其他教程，可以复用 `docs-di-emqx` 和 `docs-di-lab`。结束全部练习后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共用资源。
 
-使用 `_search` API 来查看索引中的文档内容，查看数据是否已经写入 `device_data` 索引中：
+## 配置选项和投递行为
 
-```bash
-curl -u elastic:public -X GET "localhost:9200/device_data/_search?pretty"
-```
+**创建**可由 Elasticsearch 自动生成文档 ID。指定文档 ID 后，如果索引中已有相同 ID，关闭**是否覆盖文档**会使写入返回冲突。**更新**和**删除**需要文档 ID 及对应操作权限。启用**更新插入**后，如果目标文档不存在，更新操作会创建该文档。
 
-正确的响应结果如下：
+**索引名称**可填写索引或索引别名。**索引名称**、**文档 ID** 和**文档模板**均支持占位符。文档模板须能解析为 JSON 对象。使用自定义**路由**时，后续更新或删除该文档时需使用相同的路由值。
 
-```json
-  "took" : 1098,
-  "timed_out" : false,
-  "_shards" : {
-    "total" : 1,
-    "successful" : 1,
-    "skipped" : 0,
-    "failed" : 0
-  },
-  "hits" : {
-    "total" : {
-      "value" : 1,
-      "relation" : "eq"
-    },
-    "max_score" : 1.0,
-    "hits" : [
-      {
-        "_index" : "device_data",
-        "_type" : "_doc",
-        "_id" : "emqx_c_1705479455289",
-        "_score" : 1.0,
-        "_source" : {
-          "clientid" : "emqx_c",
-          "ts" : 1705479455289,
-          "payload" : {
-            "temperature": 24,
-            "humidity": 30
-          }
-        }
-      }
-    ]
-  }
-}
-```
+在 EMQX 6.3.3 中，**最大重试次数**默认为 `2`，控制单次动作请求中 HTTP 请求失败后的重试次数。动作缓冲区还可以独立重试可恢复错误。有关缓冲、过期和备选动作，请参阅[投递与失败处理](delivery.md)。

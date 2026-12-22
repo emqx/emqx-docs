@@ -115,7 +115,7 @@ You can use EMQX Dashboard to configure how to use MySQL for password authentica
       - **Enable TLS**: Turn on the toggle switch if you want to enable TLS. For more information on enabling TLS, see [Network and TLS](../../network/overview.md#tls-for-external-resource-access).
    
    
-      - **SQL**: Fill in the query statement according to the data schema. For more information, see [SQL data schema and query statement](#sql-table-structure-and-query-statement). 
+      - **SQL**: Fill in the query statement according to the data schema. For more information, see [SQL data schema and query statement](#data-schema-and-query-statement).
    
    
       - **Advanced Settings**: Configure connection pool, timeout, and prepared statement behavior.

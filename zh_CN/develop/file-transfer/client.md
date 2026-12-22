@@ -7,7 +7,7 @@
 在复用现有 MQTT 连接的情况下，客户端通过特定前缀的主题，发布预定的消息来控制文件传输会话。
 
 ::: warning 与监听器挂载点不兼容
-对于通过带有[挂载点](../../guides/configuration/listener.md#挂载点mountpoint)的监听器连接的客户端，文件传输不生效。EMQX 会先应用挂载点，再匹配 `$file/` 和 `$file-async/` 命令前缀，因此文件传输命令会作为普通消息路由到挂载后的字面主题。对 `$file-response/` 响应主题的订阅也会被添加挂载点，因此客户端无法收到 EMQX 发出的命令结果消息。此过程不会向客户端报告任何错误。
+对于通过带有[挂载点](../../guides/configuration/listener.md#挂载点-mountpoint)的监听器连接的客户端，文件传输不生效。EMQX 会先应用挂载点，再匹配 `$file/` 和 `$file-async/` 命令前缀，因此文件传输命令会作为普通消息路由到挂载后的字面主题。对 `$file-response/` 响应主题的订阅也会被添加挂载点，因此客户端无法收到 EMQX 发出的命令结果消息。此过程不会向客户端报告任何错误。
 :::
 
 客户端侧文件传输流程如下：
@@ -68,7 +68,7 @@
 | `size`         | 文件的大小。                                                                                                                                         |
 | `checksum`     | 文件的 SHA256 校验和（可选），如果提供， EMQX 将验证文件的校验和。                                                                                   |
 | `expire_at`    | 文件可能从存储中删除的时间戳（自纪元以来的秒数）。                                                                                                   |
-| `segments_ttl` | 文件分片的有效期（单位：秒）。此值被限定在 `minimum_segments_ttl` 和 `maximum_segments_ttl` 参数设置的范围内。详见[分片存储](./broker.md#分片存储)。 |
+| `segments_ttl` | 文件分片的有效期（单位：秒）。此值被限定在 `minimum_segments_ttl` 和 `maximum_segments_ttl` 参数设置的范围内。详见[分片存储](./broker.md#配置分片存储)。 |
 | `user_data`    | 用于存储有关文件的其他信息及其元数据的任意 JSON 对象。                                                                                               |
 
 在消息体中，唯一必需的字段是 `name`。
@@ -157,7 +157,7 @@
 | `vsn`                | 响应消息格式版本                                                 |
 | `topic`              | 响应的命令主题，例如 `$file-async/somefileid/init`               |
 | `packet_id`          | 响应的命令消息 MQTT 消息 ID                                      |
-| `reason_code`        | 命令的执行结果代码。详细信息请参阅[原因代码](#PUBACK-原因代码) |
+| `reason_code`        | 命令的执行结果代码。详细信息请参阅[原因代码](#puback-原因代码) |
 | `reason_description` | 命令的执行结果描述                                               |
 
 无论同步还是异步操作，客户端均可以通过 `$file-response/{clientId}` 主题获得命令的实际操作结果。

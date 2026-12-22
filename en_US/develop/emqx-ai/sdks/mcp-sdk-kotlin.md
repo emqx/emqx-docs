@@ -26,7 +26,7 @@ sdk install gradle 9.2.1
 
 ### Install and Run EMQX
 
-Follow the [Getting Started](../../../get-started/getting-started.md) guide to install and start the EMQX broker.
+Follow the [Quick Start](../../../get-started/quick-start.md) guide to install and start the EMQX broker.
 
 ## Download and Run the MCP Server Example
 

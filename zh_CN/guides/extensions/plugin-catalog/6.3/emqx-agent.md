@@ -1,31 +1,145 @@
 # MQTT Agent
 
-MQTT Agent 将 EMQX 从 MQTT 基础设施升级为 MQTT 原生的 AI 编排平台。
+MQTT Agent 是运行在 EMQX Broker 内的插件。发布到 `$evt/` 主题下的消息匹配触发过滤器时，插件会启动相应的工作流。例如，产线上报待检事件后，工作流可以获取质检数据，交给大语言模型（LLM）判断，再发布或保存结果。
 
-MQTT Agent 使 EMQX 能够运行事件驱动的 AI 自动化流程，利用 EMQX 的连接能力对客户端事件做出响应。
-
-与常见的面向人类的 Agent 不同，MQTT Agent 并非以聊天界面为核心。它是为无人值守的 AI 自动化而构建的：面向大量设备、大量并发工作流、受限的外部系统访问，以及可审计的工具调用。
-
-MQTT Agent 无需将消息代理、API 网关、无服务器运行时、AI 服务、工作流引擎和集成平台分别搭建、再逐一对接，而是将这些能力整合进同一个 MQTT 原生运行时中。
-
-该插件围绕三个可组合的基础能力构建，均通过 MQTT 主题提供：
-
-- **工具（Tools）**：可复用、经过 Schema 校验的能力，用于 MQTT 发布、MQTT 请求/响应、HTTP 调用、数据库查询等。
-- **会话（Sessions）**：通过 MQTT 主题路由的可寻址 LLM 对话。会话是上下文的保存者：它保存对话历史、待处理事件、排队中的请求、工具调用状态以及用量计数。
-- **流水线（Pipelines）**：事件触发的工作流实例，编排工具与会话的调用以处理 MQTT 事件。
-
-这使得 EMQX 成为一个场所：连接设备产生的事件可以直接触发安全的 AI 工作流——LLM 只能看到被授权的工具，工具可以限定主题与资源边界，会话可以跟踪用量，流水线可以借助 OTP 的故障隔离能力以 EMQX 的规模运行。
+- **流水线（Pipeline）**定义触发条件和步骤顺序。每条匹配的事件都会启动一个流水线实例。
+- **工具（Tool）**执行具体操作，例如发布 MQTT 消息、向设备请求响应、调用 HTTP 接口或查询数据库。工具通过 Schema 约束输入，并可通过配置限定可访问的主题或资源。
+- **会话（Session）**管理模型交互的历史和状态。需要模型判断时，使用 `llm_loop` 步骤。执行预定义的操作时，使用 `call_tool` 步骤。只使用 `call_tool` 的工作流无需配置模型提供方。
 
 ## 能力概览
 
-- **将 AI 引入 MQTT 运维场景**：连接设备产生的事件可以直接触发模型辅助的决策、信息补全、检测、分类以及后续动作。
-- **让自动化贴近 Broker**：工作流运行在 MQTT 连接、路由、授权边界与运维遥测已经具备的位置。
-- **限定 AI 的可执行范围**：LLM 只能获得被授权的工具，且每个工具都可以被限定在特定的主题、端点、数据库或流上。
-- **应对机器规模的事件流**：该能力面向大量设备与大量并发工作流设计，而非面向单一的人类聊天会话。
+流水线适合执行图像检测、事件分类、消息补全或告警发布等无人值守任务。工作流在 EMQX 内运行，可利用已有的 MQTT 连接、路由、授权和遥测能力。流水线实例使用 OTP 进行故障隔离，会话可以跟踪模型用量。
+
+## MQTT 访问控制
+
+启用 MQTT Agent 前，请配置 MQTT 认证和授权。请在授权规则中默认拒绝客户端向匹配 `$evt/#`、`$cap/#`、`$sess/#` 或 `$pipe/#` 的主题发布消息，也拒绝客户端订阅这些主题。`$` 前缀影响通配符匹配，本身不限制访问。
+
+仅向已认证的客户端授予所需权限。例如，只允许设备向对应的流水线触发主题发布消息。工具响应、会话输出和流水线事件主题应对 MQTT 客户端保持只读。有关 ACL 规则示例，请参阅[插件 README](https://github.com/emqx/emqx/blob/dev-63/plugins/emqx_agent/README.md#mqtt-access-control-acl)。
+
+## 快速开始
+
+创建一条流水线，在收到设备完成事件后，将 `processed` 发布到 `demo/agent/result/done`。本示例使用固定的结果消息，无需 LLM 或数据库即可验证完整流程。
+
+### 安装并启动插件
+
+准备一个已启用[插件框架](../../plugins.md)的 EMQX 企业版 6.3 测试环境。从[下载](#下载)获取与 EMQX 版本对应的插件包，并[安装和启动插件](../../plugin-management.md)。插件管理界面与 EMQX Dashboard 使用相同的主机和端口，路径为 `/api/v5/plugin_api/emqx_agent/ui`。
+
+以下步骤使用插件 API 和 [MQTTX CLI](https://mqttx.app/cli)。请使用有权管理工具和流水线的 [EMQX API 密钥](../../../api.md#创建-api-密钥)，并将示例中的主机、端口和凭据替换为实际值。
+
+配置 [MQTT 访问控制](#mqtt-访问控制)后，允许测试客户端向 `$evt/device/device001/done` 发布消息，并订阅 `demo/agent/result/done`。如需查看流水线生命周期事件，再允许客户端订阅 `$pipe/device-done-demo/inst/+/events`。
+
+### 创建工具和流水线
+
+工具将配置中的前缀 `demo/agent/result/` 与流水线传入的主题后缀拼接成发布主题。工具的负载 Schema 接受字符串。执行以下请求创建工具。
+
+```bash
+curl --fail-with-body -u '<api_key>:<api_secret>' \
+  -X POST 'http://127.0.0.1:18083/api/v5/plugin_api/emqx_agent/tools' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "type": "message__publish",
+  "id": "notify-done",
+  "desc": "Publish a completion notice",
+  "topic_prefix": "demo/agent/result/",
+  "payload_schema": "{\"type\":\"string\"}"
+}'
+```
+
+创建并启用一条流水线，触发过滤器为 `$evt/device/+/done`。流水线只有一步，调用 `message__publish@notify-done`，传入主题后缀 `done` 和负载 `processed`。
+
+```bash
+curl --fail-with-body -u '<api_key>:<api_secret>' \
+  -X POST 'http://127.0.0.1:18083/api/v5/plugin_api/emqx_agent/pipelines' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "pipeline_id": "device-done-demo",
+  "active": true,
+  "trigger": {
+    "topic": "$evt/device/+/done"
+  },
+  "steps": [
+    {
+      "id": "notify",
+      "type": "call_tool",
+      "tool": "message__publish@notify-done",
+      "args": {
+        "topic": "done",
+        "payload": "processed"
+      },
+      "result_path": "$.notify_result"
+    }
+  ]
+}'
+```
+
+### 发送测试事件并验证结果
+
+订阅结果主题，并保持订阅客户端运行。
+
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -t 'demo/agent/result/done' -v
+```
+
+在另一个终端发布 `device001` 的完成事件。如果监听器要求认证或 TLS，请在两条 MQTTX 命令中添加相应选项。
+
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -t '$evt/device/device001/done' \
+  -m '{"device_id":"device001"}'
+```
+
+订阅客户端会在 `demo/agent/result/done` 收到 `processed`。如需查看流水线是完成还是失败，可在再次发送测试事件前订阅 `$pipe/device-done-demo/inst/+/events`。该过滤器匹配示例流水线所有实例的生命周期事件。
+
+## 添加模型步骤
+
+当处理结果需要根据数据内容判断时，可配置 AI 提供方，并在流水线中添加 `llm_loop` 步骤。选择提供方和模型，在步骤指令中描述任务，并传入模型要处理的数据。只选择模型完成任务所需的工具。流水线可将模型输出传给后续步骤，例如写入数据库或发布 MQTT 消息。带模型和 PostgreSQL 的完整示例见[演示页面](#演示页面)中的 Apple Box Conveyor。
 
 ## MQTT Agent 接口
 
 MQTT Agent 使用 MQTT 主题来提供功能。Agent 相关主题使用 `$` 前缀，因此它们属于 MQTT 系统主题，不会被普通的 `#` 订阅匹配到。
+
+## 流水线
+
+流水线定义包含 ID、MQTT 触发条件和按顺序执行的步骤。对于每条已激活的流水线，当 `$evt/` 下的消息匹配其触发过滤器时，插件会启动一个新的流水线实例。插件将消息负载解析为 JSON，并通过 `$.event` 提供解析结果。解析失败时，`$.event` 为空对象。
+
+例如，以下触发过滤器匹配多个设备上报的完成事件：
+
+```text
+$evt/device/+/done
+```
+
+流水线生命周期事件会以 JSON 形式发布到：
+
+```text
+$pipe/<pipeline_id>/inst/<iid>/events
+```
+
+从 EMQX 6.3.4 起，MQTT Agent 使用 128 位随机值生成流水线实例 ID（`iid`）和流水线发起的工具请求 ID（`req_id`）。两者的前缀分别为 `inst-` 和 `preq-`，后接 32 个小写十六进制字符。关联事件和工具调用时，请直接使用这些 ID 的完整值，避免依赖其内部格式。
+
+支持的步骤类型：
+
+- `call_tool`：调用一个工具（例如 MQTT 发布、HTTP、PostgreSQL、KV 或流存储），并将其结果写入上下文。
+- `llm_loop`：将工作发送给一个会话，将选定的工具作为 LLM 工具暴露出去，并在会话返回结果时保存最终结果或结构化结果。
+- `break`：根据上下文中的某个值提前终止流水线。
+
+### LLM 工具名称
+
+从 EMQX 6.3.4 起，同一个 `llm_loop` 步骤中的不同工具引用必须生成不同的 LLM 工具名称。MQTT Agent 将 `type@id` 中除 ASCII 字母、数字、`_` 和 `-` 之外的每个字节替换为 `_`。结果超过 64 个字符时，仅保留最后 64 个字符。
+
+已保存的流水线可能正常加载，但如果某个 `llm_loop` 步骤存在工具名称冲突，执行到该步骤时流水线会失败。升级前，请检查现有步骤是否存在冲突，并选择转换后仍能区分的工具 ID。
+
+### 流水线上下文
+
+流水线上下文是一个在同一流水线实例的所有步骤间共享的、以二进制为键的映射。它以 `{event: event_payload}` 起始。步骤输入可以使用类似 JSONPath 的字符串（例如 `$.event.device_id` 或 `$.inspection.status`）引用先前的值；步骤输出则通过该步骤设置的 `result_path` 写入，例如 `$.inspection`。
+
+### 流水线逻辑
+
+流水线实例处理完事件后，会发布完成或失败事件并退出。要在多次事件之间保留模型对话历史，可使用持久[会话](#会话)。要跨事件保存工作流数据，可使用 `kv__*` 或 `stream__*` 工具。
+
+草稿流水线会被保存，激活后才会运行。
+
+### LLM 步骤的键表达式
+
+为了模拟多轮对话，仍然可以在 `llm_loop` 步骤中使用持久化的 LLM 会话。此时，该步骤会为每个流水线实例使用由该步骤的 _键表达式（key expression）_ 所决定的会话标识符。通过使用不同的键表达式，可以按 `clientid`、主题或其他条件各自维护独立的会话。
 
 ## 工具
 
@@ -35,7 +149,16 @@ MQTT Agent 使用 MQTT 主题来提供功能。Agent 相关主题使用 `$` 前�
 
 ### 工具主题
 
-工具调用是一次 MQTT 请求/响应交换。调用方将 JSON 请求发布到工具实例的请求主题（`$cap/<type>/<tool_id>/request/<req_id>`），并在对应的响应主题（`$cap/<type>/<tool_id>/response/<req_id>`）上等待 JSON 响应：
+工具调用是一次 MQTT 请求/响应交换。调用方将 JSON 请求发布到工具实例的请求主题（`$cap/<type>/<tool_id>/request/<req_id>`），并在对应的响应主题（`$cap/<type>/<tool_id>/response/<req_id>`）上等待 JSON 响应。
+
+从 EMQX 6.3.4（MQTT Agent 1.0.4）起，构造请求和响应主题时，需分别对 `type`、`tool_id` 和 `req_id` 进行百分号编码。ASCII 字母、数字和 `-._~` 保持原样，其他 UTF-8 字节均编码为 `%` 加两位大写十六进制数字。例如，`/` 编码为 `%2F`，`:` 编码为 `%3A`，`%` 编码为 `%25`，空格编码为 `%20`。JSON 负载中的值保持原样。
+
+假设 `message__publish` 工具的 ID 配置为 `a/b`，调用该工具时使用的请求 ID 为 `req-42`。
+
+- 请求主题：`$cap/message__publish/a%2Fb/request/req-42`
+- 响应主题：`$cap/message__publish/a%2Fb/response/req-42`
+
+插件会忽略编码不符合上述规则或包含额外层级的请求主题，且不会返回响应。升级前，请更新外部调用方使用的发布主题和响应订阅，以及精确匹配这些主题的 ACL 规则。下方的 `message__publish@alerts` 示例仍然适用，因为这三个值都只包含无需编码的字符。
 
 工具会解码请求负载，依据工具的输入 Schema 校验 `args` 字段，执行相应动作，并将结果发布到带有相同 `req_id` 的响应主题上。
 
@@ -103,6 +226,7 @@ MQTT Agent 使用 MQTT 主题来提供功能。Agent 相关主题使用 `$` 前�
 | `message__publish` | 在配置的主题前缀下发布 MQTT 消息。 |
 | `message__request` | 发送 MQTT 5 请求/响应消息并等待响应。 |
 | `http` | 使用 Schema 定义的输入调用外部 HTTP 端点。 |
+| `image__fetch` | 根据配置的基础 URL 校验图像 URL，并将其作为附件传递给模型。插件不会发起 HTTP 请求。 |
 | `postgresql__query` | 通过已配置的连接执行带参数的 PostgreSQL 查询。 |
 | `stream__write` | 向 EMQX 流写入带键数据。 |
 | `stream__read` | 从 EMQX 流读取带键数据。 |
@@ -113,7 +237,24 @@ MQTT Agent 使用 MQTT 主题来提供功能。Agent 相关主题使用 `$` 前�
 | `kv__del` | 从 EMQX 的 last-value 流删除一条键值数据。 |
 | `kv__clear` | 清空 EMQX 的 last-value 流中的全部键值数据。 |
 
-### 图像处理机制
+### 为 `message__request` 响应端授权
+
+`message__request` 工具向设备或服务发送 MQTT 5 请求。响应端必须将回复发布到 MQTT 5 请求中 `Response Topic` 属性指定的主题。MQTT Agent 再通过[工具响应主题](#工具主题)向调用方返回工具执行结果。
+
+从 EMQX 6.3.4 起，MQTT Agent 为每个响应主题生成一个 128 位随机值 `<nonce>`。要按组授予响应主题的发布权限，可在插件界面填写 **Response topic scope (optional)**，或在工具配置中设置 `response_topic_scope`。
+
+为响应端授予请求主题的订阅权限和响应主题的发布权限。响应主题及其所需的发布权限取决于作用域。
+
+- **作用域为空（默认）：** 响应主题为 `$cap/mqtt_response/<nonce>`。授予 `$cap/mqtt_response/+` 的发布权限，该过滤器只匹配未设置作用域的响应主题。
+- **指定作用域：** 以 `foo/bar` 为例，响应主题为 `$cap/mqtt_response/foo/bar/<nonce>`。授予 `$cap/mqtt_response/foo/bar/+` 的发布权限。使用同一作用域的工具共享对应的发布权限。
+
+作用域的每个主题层级都不能为空，不能包含 MQTT 通配符（`+` 和 `#`）或 NUL 字符，也不能以空白字符开头或结尾。生成的主题必须是有效的 MQTT 主题名。
+
+::: warning 重要提示
+升级至 EMQX 6.3.4 前，请先为响应端授予相应 `$cap/mqtt_response/` 主题的发布权限。请在所有节点完成升级且在途请求全部结束后，再移除原有的 `$cap/tmp/response/+` 授权规则。已按 MQTT 5 Response Topic 属性指定的确切主题发布响应的响应端无需修改代码。
+:::
+
+### 图像提取
 
 `http` 和 `message__request` 工具可以从工具响应中提取图像，以便安全地将多模态数据传递给 LLM。兼容 OpenAI 的 API 不接受直接嵌入在工具响应消息中的图像，因此 Agent 会将负载中提取出的图像替换为 `Image <id>` 占位符，并将图像数据作为独立的附件返回。
 
@@ -136,7 +277,7 @@ MQTT Agent 使用 MQTT 主题来提供功能。Agent 相关主题使用 `$` 前�
 }
 ```
 
-启用 `autodiscover_images` 后，工具回复的 `response` 对象中会包含脱敏后的结果以及提取出的附件：
+启用 `autodiscover_images` 后，工具回复的 `response` 对象中会包含将图像替换为占位符后的结果，以及提取出的附件：
 
 ```json
 {
@@ -244,7 +385,7 @@ Content-Type: image/png
 
 ### 元工具（Meta-Tools）
 
-元工具允许构建用于修改 Agent 配置本身的流水线。它们本质上也是普通工具，但通常只暴露给受信任的构建类工作流。
+受信任的工作流可以使用元工具管理工具和流水线等 Agent 资源。从 EMQX 6.3.4 起，元工具默认禁用。要使用元工具，请在插件配置中将 `enable_builder_tools` 设为 `true`。
 
 - `agent__create_tool`
 - `agent__update_tool`
@@ -266,10 +407,12 @@ Content-Type: image/png
 
 会话流量使用两种主题格式：
 
-- `$sess/in/<sid>` —— 发往会话的入站帧。
-- `$sess/out/<sid>` —— 来自会话的出站帧。
+- `$sess/in/<sid>` 用于传输发往会话的入站帧。
+- `$sess/out/<sid>` 用于传输来自会话的出站帧。
 
 每个会话由 `sid`（会话 ID）标识。持久会话的 ID 由步骤的键表达式派生；非持久会话的 ID 由流水线实例和步骤派生。
+
+从 EMQX 6.3.4 起，非持久会话 ID 使用专属前缀 `pipe-run-`。处理会话主题和帧时，请直接使用会话 ID 的完整值，避免依赖其内部格式。
 
 `$sess/in/<sid>` 上的入站帧：
 
@@ -293,57 +436,12 @@ Content-Type: image/png
 
 启用持久化后，会话不会在 `final` 发布后终止，而是继续存在，可以接收后续请求，形成多轮对话。
 
-## 流水线
-
-一个流水线定义包含一个 ID、一个 MQTT 触发条件以及若干有序步骤。当一条到来的 MQTT 消息匹配触发主题过滤器时，MQTT Agent 会启动一个流水线实例，该消息会作为流水线上下文中的 `$.event` 提供给该实例。
-
-流水线的触发主题是普通的 MQTT 主题过滤器，匹配 `$evt/...` 事件主题，例如：
-
-```text
-$evt/device/+/done
-```
-
-流水线生命周期事件会以 JSON 形式发布到：
-
-```text
-$pipe/<pipeline_id>/inst/<iid>/events
-```
-
-支持的步骤类型：
-
-- `call_tool`：调用一个工具（例如 MQTT 发布、HTTP、PostgreSQL、KV 或流存储），并将其结果写入上下文。
-- `llm_loop`：将工作发送给一个会话，将选定的工具作为 LLM 工具暴露出去，并在会话返回结果时保存最终结果或结构化结果。
-- `break`：根据上下文中的某个值提前终止流水线。
-
-### 流水线上下文
-
-流水线上下文是一个在同一流水线实例的所有步骤间共享的、以二进制为键的映射。它以 `{event: event_payload}` 起始。步骤输入可以使用类似 JSONPath 的字符串（例如 `$.event.device_id` 或 `$.inspection.status`）引用先前的值；步骤输出则通过该步骤设置的 `result_path` 写入，例如 `$.inspection`。
-
-### 流水线逻辑
-
-流水线是单轮处理器：一个触发事件创建一个流水线实例，该实例针对这一事件协调有序的工作，发布完成或失败结果，然后终止。它不是一个长时间运行、面向人类的 Agent 循环。
-
-这是有意为之的设计。面向人类的 Agent 通常依赖人类不断向主会话中补充带反馈的提示，因此以轮次为单位的对话是其天然的外层模型。而 MQTT Agent 面向的是无人值守场景：事件来自设备、Broker 钩子、订阅、规则、外部系统及其他自动化来源，没有单一的人类对话需要维系。取而代之，流水线负责处理单个事件，会话在需要时提供 LLM 层面的连续性，而 `kv_*` 或 `stream_*` 工具则在多个事件之间提供显式的工作流记忆。
-
-流水线可以处于激活或草稿状态；草稿流水线会被保存，但在被激活前不会运行。
-
-### LLM 步骤的键表达式
-
-为了模拟多轮对话，仍然可以在 `llm_loop` 步骤中使用持久化的 LLM 会话。此时，该步骤会为每个流水线实例使用由该步骤的 _键表达式（key expression）_ 所决定的会话标识符。通过使用不同的键表达式，可以按 `clientid`、主题或其他条件各自维护独立的会话。
-
 ## 管理入口
 
 主管理界面通过插件 API 网关提供：
 
 ```text
 /api/v5/plugin_api/emqx_agent/ui
-```
-
-其他页面：
-
-```text
-/api/v5/plugin_api/emqx_agent/builder/ui
-/api/v5/plugin_api/emqx_agent/apple-box/ui
 ```
 
 同一管理入口也可以通过 `/api/v5/plugin_api/emqx_agent` 下的插件 API 路径访问：
@@ -362,14 +460,21 @@ $pipe/<pipeline_id>/inst/<iid>/events
 | `/pipelines` | 列出并创建流水线定义。 |
 | `/pipelines/:id` | 获取、更新或删除一个流水线。 |
 
+从 EMQX 6.3.4 起，插件 API 写入和整份配置更新都会拒绝重复的工具引用（`type@id`）、连接 ID 或流水线 ID，也会拒绝同一步骤中的 [LLM 工具名称冲突](#llm-工具名称)。
+
+如果已保存的配置包含重复的工具引用、连接 ID 或流水线 ID，MQTT Agent 仍会加载配置，并对每个重复的标识符使用第一条配置。通过 API 查询该标识符时，也会返回同一条配置。请在保存配置变更前清理重复项。
+
 ## 演示页面
 
-该插件包含两个浏览器端演示：
+Apple Box Conveyor 演示如何使用 AI 工作流检查苹果箱。从 EMQX 6.3.4 起，演示以独立 HTML 文件的形式提供，位于 EMQX 源码仓库中。
 
-- **Pipeline Builder**（位于 `/builder/ui`）：一个聊天式界面，用于构建事件驱动的 AI 工作流。
-- **Apple Box Conveyor**（位于 `/apple-box/ui`）：一个模拟苹果箱质检流程的 MQTT/AI 工作流演示。
+请使用独立的测试实例，并确保插件已启动、PostgreSQL 数据库可访问且 MQTT WebSocket 监听器已启用。在 EMQX 源码仓库根目录启动本地服务器，提供演示页面。
 
-在 EMQX 启动并启用该插件后，从代码仓库根目录预置演示资源。两个演示都需要一个兼容 OpenAI 的 API Key：
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1 --directory plugins/emqx_agent/examples
+```
+
+保持服务器运行。在另一个终端中进入源码仓库根目录，并设置兼容 OpenAI 的模型提供方的 API 密钥。
 
 ```bash
 export OPENAI_API_KEY='sk-...'
@@ -386,35 +491,17 @@ export OPENAI_API_KEY='sk-...'
 | `OPENAI_MODEL` | 脚本各自的默认值 | 演示流水线使用的模型。 |
 | `PGHOST`、`PGPORT`、`PGDATABASE`、`PGUSER`、`PGPASSWORD` | `pgsql`、`5432`、`mqtt`、`root`、`public` | 演示工具使用的 PostgreSQL 连接信息。 |
 
-预置 Apple Box Conveyor 演示：
+运行演示初始化脚本。
 
 ```bash
 python3 plugins/emqx_agent/demo_apple_box_init.py
 ```
 
-该脚本会创建 `apple-inspector` AI provider、PostgreSQL 连接、apple-box 相关工具、数据库表，以及处于激活状态的 `apple-box-inspection` 流水线。在以下地址打开界面：
+脚本会重新创建指定的演示资源，包括 `apple-inspector` AI 提供方、PostgreSQL 连接、工具、数据库表，以及已激活的 `apple-box-inspection` 流水线。
 
-```text
-/api/v5/plugin_api/emqx_agent/apple-box/ui
-```
+打开 [Apple Box Conveyor 页面](http://127.0.0.1:8000/apple-box.html)。将 **Broker WS** 设为 EMQX 的 MQTT WebSocket URL，然后点击 **Connect**。默认 URL 为 `ws://localhost:8083/mqtt`。
 
-预置 Pipeline Builder 演示：
-
-```bash
-python3 plugins/emqx_agent/demo_builder_init.py
-```
-
-该脚本会创建 builder AI provider、PostgreSQL 连接、builder 相关元工具、回复工具、数据库表，以及处于激活状态的 `pipeline-builder` 流水线。在以下地址打开界面：
-
-```text
-/api/v5/plugin_api/emqx_agent/builder/ui
-```
-
-Apple Box 初始化脚本会重新创建其具名演示资源。Pipeline Builder 初始化脚本和清理脚本会删除所有已配置的 Agent 流水线、工具和连接，包括与演示无关的资源。运行清理脚本：
-
-```bash
-python3 plugins/emqx_agent/demo_teardown.py
-```
+Pipeline Builder 的配置和演示清理步骤见[插件 README](https://github.com/emqx/emqx/blob/dev-63/plugins/emqx_agent/README.md#demo-pages)。
 
 ## 构建与测试
 

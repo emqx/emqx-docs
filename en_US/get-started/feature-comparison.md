@@ -99,7 +99,7 @@ This page lists features supported across different deployment types in detail.
 | **JWT**                              | ✅                        | ❌                              | ✅                                  | [JWT Authentication](../guides/access-control/authn/jwt.md) |
 | **MQTT 5.0 Enhanced Authentication** | ✅                        | N/A                            | N/A                                | [MQTT 5.0 Enhanced Authentication](../guides/access-control/authn/scram.md) |
 | **LDAP Authentication**              | ✅                        | ❌                              | ✅ In product roadmap               |                                                              |
-| **PSK Authentication**               | ✅                        | ❌                              | ✅                                  | [Enable PSK Authentication](../guides/network/psk-authentication.md#enable-psk-authentication) |
+| **PSK Authentication**               | ✅                        | ❌                              | ✅                                  | [Enable PSK Authentication](../develop/tls/psk.md) |
 | **X.509 Certificates**               | ✅                        | ✅ Managed by EMQX Cloud        | ✅                                  |                                                              |
 | **Fine-grained Access Control**      | ✅                        | ✅                              | ✅                                  |                                                              |
 | **Authentication Database Backends** | ✅                        | ❌                              | ✅                                  |                                                              |

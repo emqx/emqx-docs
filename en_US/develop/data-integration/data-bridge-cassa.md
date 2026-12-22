@@ -1,107 +1,67 @@
-# Ingest MQTT Data into Cassandra
+---
+description: "Write MQTT messages to a Cassandra table and read back the stored payload."
+---
 
-<!-- 提供一段简介，描述支 Sink 的基本工作方式、关键特性和价值，如果有局限性也应当在此处说明（如必须说明的版本限制、当前未解决的问题）。 -->
+# Send MQTT Data to Cassandra
 
-[Apache Cassandra](https://cassandra.apache.org/_/index.html) is a popular open-source, distributed NoSQL database management system designed to handle large datasets and build high-throughput applications. EMQX's integration with Apache Cassandra provides the ability to store messages and events in the Cassandra database, enabling functionalities such as time-series data storage, device registration and management, as well as real-time data analysis.
+Write MQTT messages to a Cassandra table and read back the stored payload.
 
-This page provides a comprehensive introduction to the data integration between EMQX and Cassandra with practical instructions on creating and validating the data integration.
+Create a Connector and rule, publish a sample message, then confirm it in the destination.
 
-:::tip
-The current implementation only supports Cassandra v3.x, not yet compatible with v4.x.
-:::
+## Before You Begin
 
-## How It Works
+- The Cassandra connector supports Cassandra 3.x. Cassandra 4.x is unsupported.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
+- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
+- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
 
-Cassandra data integration is an out-of-the-box feature in EMQX that combines EMQX's device connectivity and message transmission capabilities with Cassendra's powerful data storage capabilities. With a built-in [rule engine](./rules.md) component, the integration simplifies the process of ingesting data from EMQX to Cassandra for storage and management, eliminating the need for complex coding.
+<a id="1-prepare-the-destination"></a>
 
-The diagram below illustrates a typical architecture of data integration between EMQX and Cassandra:
+## Prepare the Destination
 
-![EMQX Integration Cassandra](./assets/emqx-integration-cassandra.png)
-
-Ingesting MQTT data into Cassandra works as follows:
-
-1. **Message publication and reception**: IoT devices, whether they are part of connected vehicles, IIoT systems, or energy management platforms, establish successful connections to EMQX through the MQTT protocol and publish MQTT messages to specific topics. When EMQX receives these messages, it initiates the matching process within its rules engine.
-2. **Message data processing:** When a message arrives, it passes through the rule engine and is then processed by the rule defined in EMQX. The rules, based on predefined criteria, determine which messages need to be routed to Cassandra. If any rules specify payload transformations, those transformations are applied, such as converting data formats, filtering out specific information, or enriching the payload with additional context.
-3. **Data ingestion into Cassandra**: Once the rule engine identifies a message for Cassandra storage, it triggers an action of forwarding the messages to Cassandra. Processed data will be seamlessly written into the collection of the Cassandra database.
-4. **Data storage and utilization**: With the data now stored in Cassandra, businesses can harness its querying power for various use cases. For instance, in the realm of connected vehicles, this stored data can inform fleet management systems about vehicle health, optimize route planning based on real-time metrics, or track assets. Similarly, in IIoT settings, the data might be used to monitor machinery health, forecast maintenance, or optimize production schedules.
-
-## Features and Benefits
-
-The data integration with Cassandra offers a range of features and benefits tailored to ensure efficient data transmission, storage, and utilization:
-
-- **Large-Scale Time-Series Data Storage**: EMQX can handle massive device connections and message transmissions. Leveraging Cassandra's high scalability and distributed storage features, it can achieve storage and management of large-scale datasets, including time-series data, and supports time-range based queries and aggregation operations.
-- **Real-time Data Streaming**: EMQX is built for handling real-time data streams, ensuring efficient and reliable data transmission from source systems to Cassandra. It enables organizations to capture and analyze data in real-time, making it ideal for use cases requiring immediate insights and actions.
-- **High Availability Assurance**: Both EMQX and Cassandra provide clustering capabilities. When used in combination, device connections and data can be distributed across multiple servers. In case of a node failure, the system can automatically switch to other available nodes, thus ensuring high scalability and fault tolerance.
-- **Flexibility in Data Transformation:** EMQX provides a powerful SQL-based Rule Engine, allowing organizations to pre-process data before storing it in Cassandra. It supports various data transformation mechanisms, such as filtering, routing, aggregation, and enrichment, enabling organizations to shape the data according to their needs.
-- **Flexible Data Model**: Cassandra uses a column-based data model, supporting flexible data schemas and dynamic addition of columns. This is suitable for storing and managing structured device events and message data, and can easily store various MQTT message data.
-
-## Before You Start
-
-This section describes the preparations you need to complete before you start to create a TimescaleDB data bridge, including how to install a Cassandra server and create keyspace and table.
-
-### Prerequisites
-
-- Knowledge about EMQX data integration [rules](./rules.md)
-- Knowledge about [Data Integration](./data-bridges.md)
-
-### Install Cassandra Server
-
-Start the simple Cassandra service via docker:
+If you already have a Cassandra 3.x instance, connect to it directly. For EMQX running on the same host, you can start a disposable Cassandra instance in Docker with its port bound to localhost.
 
 ```bash
-docker run --name cassa --rm -p 9042:9042 cassandra:3.11.14
+docker run -d --name cassa --rm -p 127.0.0.1:9042:9042 cassandra:3.11.14
+docker exec -it cassa cqlsh
 ```
 
-### Create Keyspace and Table
+If Cassandra is still starting, wait and retry `cqlsh`. If EMQX runs in a separate container, use a shared container network and a Cassandra address reachable from EMQX.
 
-You need to create keyspace and tables before you create the data bridge for Cassandra.
+Use a running Cassandra service and open `cqlsh` against it. Create the following test keyspace and table. The single-replica `SimpleStrategy` keyspace is for this example; select a topology-aware replication policy for production.
 
-1. Create a Keyspace named `mqtt`:
-
-```bash
-docker exec -it cassa cqlsh "-e CREATE KEYSPACE mqtt WITH REPLICATION = {'class': 'SimpleStrategy', 'replication_factor': 1}"
+```sql
+CREATE KEYSPACE mqtt WITH REPLICATION = {'class': 'SimpleStrategy', 'replication_factor': 1};
+CREATE TABLE mqtt.mqtt_msg (
+  msgid text, topic text, qos int, payload text, arrived timestamp,
+  PRIMARY KEY (msgid, topic)
+);
 ```
 
-2. Create a table in Cassandra: `mqtt_msg`:
+<a id="2-create-the-connector"></a>
 
-```bash
-docker exec -it cassa cqlsh "-e \
-    CREATE TABLE mqtt.mqtt_msg( \
-        msgid text, \
-        topic text, \
-        qos int,    \
-        payload text, \
-        arrived timestamp, \
-        PRIMARY KEY(msgid, topic));"
-```
+## Create the Connector
 
-## Create a Connector
+1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
+2. Select **Cassandra** and name the Connector `docs_cassandra`.
+3. Configure the connection settings.
 
-This section demonstrates how to create a Connector to connect the Sink to the Cassandra server.
+   | Field | Value for this task |
+   | --- | --- |
+   | Servers | Cassandra node addresses; local example `127.0.0.1:9042` |
+   | Keyspace | `mqtt` |
+   | Authentication / TLS | Match your Cassandra deployment. See [Configure Outbound TLS](connector.md#configure-outbound-tls). |
 
-The following steps assume that you run both EMQX and Cassandra on the local machine. If you have Cassandra and EMQX running remotely, adjust the settings accordingly.
+4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
+5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
 
-1. Enter the EMQX Dashboard and click **Integration** -> **Connectors**.
-2. Click **Create** in the top right corner of the page.
-3. On the **Create Connector** page, select **Cassandra** and then click **Next**.
-4. In the **Configuration** step, configure the following information:
-   - Enter the connector name, which should be a combination of upper and lower case letters and numbers, for example: `my_cassandra`.
-   - Enter `127.0.0.1:9042` for the **Servers**, `mqtt` as the **Keyspace**, and leave others as default.
-   - Determine whether to enable TLS. For detailed information on TLS connection options, see [TLS for External Resource Access](../../guides/network/overview.md#enabling-tls-for-external-resource-access).
-5. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Cassandra server.
-6. Click the **Create** button at the bottom to complete the creation of the connector. In the pop-up dialog, you can click **Back to Connector List** or click **Create Rule** to continue creating rules and Sink to specify the data to be forwarded to Cassandra. For detailed steps, see [Create a Rule with Cassandra Sink](#create-a-rule-with-cassandra-sink).
+<a id="3-create-the-rule-and-sink"></a>
 
-## Create a Rule with Cassandra Sink
+## Create the Rule and Sink
 
-This section demonstrates how to create a rule in the Dashboard for processing messages from the source MQTT topic `t/#`  and saving the processed results to the Cassandra table `mqtt_msg` through an action with configured Sink.
-
-1. Go to EMQX Dashboard, and click **Integration** -> **Rules**.
-
-2. Click **Create** on the top right corner of the page.
-
-3. Enter `my_rule` as the rule ID, and set the rules in the **SQL Editor**. Suppose you want to forward the MQTT messages under topic `t/#` to Cassandra, you can use the SQL syntax below.
-
-   Note: If you want to specify your own SQL syntax, make sure that you have included all fields required by the Sink in the `SELECT` part.
+1. Go to **Integration -> Rules -> Create** and use `docs_cassandra_send` as the rule ID.
+2. Enter this rule SQL:
 
    ```sql
    SELECT
@@ -110,47 +70,51 @@ This section demonstrates how to create a rule in the Dashboard for processing m
      "t/#"
    ```
 
-   Note: If you are a beginner user, click **SQL Examples** and **Enable Test** to learn and test the SQL rule.
-
-4. Click the **+ Add Action** button to define an action that will be triggered by the rule.  With this action, EMQX sends the data processed by the rule to Cassandra.
-
-5. Select `Cassandra` from the **Type of Action** dropdown list. Keep the **Action** dropdown with the default `Create Action` value. You can also select a Sink if you have created one. This demonstration will create a new Sink.
-
-6. Enter a name for the Sink. The name should combine upper/lower case letters and numbers.
-
-7. Select the `my_cassandra` just created from the **Connector** dropdown box. You can also create a new Connector by clicking the button next to the dropdown box. For the configuration parameters, see [Create a Connector](#create-a-connector).
-
-8. Configure the **CQL template** to save `topic`, `id`, `clientid`, `qos`, `palyload` and `timestamp` to Cassandra. This template will be executed via Cassandra Query Language, and the sample code is as follows:
+3. Click **Add Action**, choose **Cassandra**, and create a new Action (Sink). Name it `docs_cassandra_sink` and select the Connector created above.
+4. Set **CQL template** to the INSERT below. The keyspace is selected on the connector.
 
    ```sql
    insert into mqtt_msg(msgid, topic, qos, payload, arrived) values (${id}, ${topic}, ${qos}, ${payload}, ${timestamp})
    ```
 
-9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](./data-bridges.md#fallback-actions) for more details.
+5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
 
-10. **Advanced settings (optional)**:  Choose whether to use **sync** or **async** query mode as needed. For details, see [Features of Sink](./data-bridges.md#features-of-sink).
+<a id="4-publish-and-verify"></a>
 
-11. Click the **Create** button to complete the Sink configuration. Back on the **Create Rule** page, you will see the new Sink appear under the **Action Outputs** tab.
+## Publish and Verify
 
-12. On the **Create Rule** page, verify the configured information and click the **Create** button to generate the rule. The rule you created is shown in the rule list and the **status** should be connected.
-
-
-Now you have successfully created the rule and you can see the new rule appear on the **Rule** page. Click the **Actions(Sink)** tab, you see the new Cassandra Sink.
-
-You can also click **Integration** -> **Flow Designer** to view the topology. You can see that the messages under topic `t/#`  are sent and saved to Cassandra after parsing by the rule `my_rule`.
-
-## Test the Rule
-
-Use MQTTX to send messages to topic  `t/1`:
+Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "Hello Cassandra" }'
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-cassandra-001 -t t/1 -m '{"sample_id":"docs-cassandra-001","msg":"hello Cassandra"}'
 ```
 
-Check the running status of the rule and Sink, the statistical count here should increase somewhat.
+In `cqlsh`, run:
 
-Check whether messages are stored into Cassandra with the following command:
-
-```bash
-docker exec -it cassa cqlsh "-e SELECT * FROM mqtt.mqtt_msg;"
+```sql
+SELECT * FROM mqtt.mqtt_msg;
 ```
+
+Find `docs-cassandra-001` in `payload`. The key is the EMQX message ID and topic; inspect the new row instead of expecting a fixed row count.
+
+Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+
+## If the Data Is Missing
+
+| Symptom | What to check |
+| --- | --- |
+| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
+| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
+| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
+| Write succeeds but query is empty | Confirm the database/table/bucket/index, query time range, read permissions, and sample marker. For indexed systems, allow the relevant index/refresh to catch up. |
+
+## Clean Up
+
+Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+
+## Options and Behavior
+
+Choose a [synchronous or asynchronous query mode](delivery.md#synchronous-and-asynchronous-requests) for your workload. Use [fallback actions](delivery.md#fallback-actions) to handle a failed write.
+
+For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.

@@ -3032,7 +3032,7 @@
 
 - [#13518](https://github.com/emqx/emqx/pull/13518) 支持在 Kafka 生产者动作的 `topic` 配置中使用模板。
 
-  需确保在 Kafka 中预先存在这些主题。如果消息发送到一个不存在的主题（如果 Kafka 禁用了主题自动创建），则该消息将失败，并显示不可恢复的错误。此外，如果消息缺少足够的信息来匹配配置的模板，也会导致不可恢复的错误。例如，模板为 `t-${t}`，但消息上下文中缺少 `t` 的定义。详细信息，参考 [配置 Kafka 动态主题](../develop/data-integration/data-bridge-kafka.md#配置-kafka-动态主题)。
+  需确保在 Kafka 中预先存在这些主题。如果消息发送到一个不存在的主题（如果 Kafka 禁用了主题自动创建），则该消息将失败，并显示不可恢复的错误。此外，如果消息缺少足够的信息来匹配配置的模板，也会导致不可恢复的错误。例如，模板为 `t-${t}`，但消息上下文中缺少 `t` 的定义。详细信息，参考 [配置 Kafka 动态主题](../develop/data-integration/data-bridge-kafka-reference.md#配置-kafka-动态主题)。
 
   此功能也适用于 Azure Event Hubs 和 Confluent 平台的生产者集成。
 
@@ -4458,7 +4458,7 @@ Dashboard 上也增加了持久消息的数量。
 
 - [#11326](https://github.com/emqx/emqx/pull/11326) 修复了在 Oracle 桥接中返回错误检查的问题。
 
-### [已知问题](./known-issues-5.1.md#e511)
+### [已知问题](./known-issues-5.1.md#e5-1-1)
 
 ## 5.1.0
 
@@ -4589,7 +4589,7 @@ Dashboard 上也增加了持久消息的数量。
     相关的 mria pull request: [https://github.com/emqx/mria/pull/143](https://github.com/emqx/mria/pull/143)
 -   [#11092](https://github.com/emqx/emqx/pull/11092) 修复复制节点因超时无法连接到核心节点的问题。
 
-### [已知问题](./known-issues-5.1.md#e510)
+### [已知问题](./known-issues-5.1.md#e5-1-0)
 
 ## 5.0.4
 

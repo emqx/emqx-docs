@@ -188,7 +188,7 @@ You can further customize your gateway by editing, deleting, or adding new liste
 
    **Verify Peer Settings** (only applicable for SSL and WSS listeners)
 
-   Mutual TLS is enabled by default. You must configure the TLS certificate, private key, and CA certificate. These can be uploaded or directly pasted into the form fields. For more information, see [Enable SSL/TLS Connections](../../guides/network/emqx-mqtt-tls.md).
+   Mutual TLS is enabled by default. You must configure the TLS certificate, private key, and CA certificate. These can be uploaded or directly pasted into the form fields. For more information, see [Enable SSL/TLS Connections](../tls/enable.md).
 
    - **TLS Cert**: The TLS certificate file path or its contents.
    - **TLS Key**: The TLS private key file path or its contents.
@@ -301,7 +301,7 @@ gateway.nats {
 }
 ```
 
-For other authentication types, refer to the documentation on [EMQX Authenticators](../../guides/access-control/authn/authn.md#emqx-authenticators).
+For other authentication types, refer to the documentation on [EMQX Authenticators](../../guides/access-control/authn/authn.md#emqx-authenticator).
 
 #### Configure Internal Authentication (`internal_authn`)
 

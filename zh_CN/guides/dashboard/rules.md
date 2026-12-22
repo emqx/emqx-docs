@@ -56,7 +56,7 @@ SQL 语句默认为 `SELECT * FROM "t/#"`，其含义为当客户端向 `t/#` �
 
 对应的数据源需要与编辑器中的 SQL 语句保持一致，当需要使用上述中的一些消息事件或 Source 来获取数据时，需要将对应的事件主题（括号中的内容）填写到 SQL 语句中， `FROM` 关键词的后面，规则支持使用多个事件。更多详细的数据源与事件解释，请参考 [SQL 数据源和字段](../../develop/data-integration/rule-sql-events-and-fields.md)。
 
-您还可以在调试区域对规则进行测试，详细的测试步骤，参考[测试规则](../../develop/data-integration/rule-get-started.md#测试规则)。
+您还可以在调试区域对规则进行测试，详细的测试步骤，参考[测试规则](../../develop/data-integration/manage-rules.md#追踪规则执行)。
 
 ![image](./assets/rule-test.png)
 
@@ -71,7 +71,7 @@ SQL 语句默认为 `SELECT * FROM "t/#"`，其含义为当客户端向 `t/#` �
 
 如果使用外部动作转发数据，可以创建一个新的动作，也可以选择已经创建好的动作。选择动作后，规则的输出结果将转发到对应的外部数据系统上，有关每个动作的配置可参考动作页签。
 
-更多关于规则动作的详情，请参考[添加动作](../../develop/data-integration/rule-get-started.md#添加动作)。
+更多关于规则动作的详情，请参考[添加动作](../../develop/data-integration/rule-get-started.md#添加重新发布动作)。
 
 ## 规则列表
 

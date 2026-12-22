@@ -1,117 +1,85 @@
-# Amazon S3 Tables への MQTT データ取り込み
+---
+description: "Map MQTT JSON fields to an Iceberg table, then query the inserted row in Athena. This integration uses an S3 table bucket, not an ordinary S3 object bucket."
+---
 
-[Amazon S3 Tables](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables.html) は、分析ワークロードに最適化された専用のストレージソリューションです。Apache Iceberg フォーマットで IoT センサーの読み取り値などの表形式データを高性能かつスケーラブルかつ安全に保存できます。
+# Store MQTT Messages in Amazon S3 Tables
 
-EMQX は Amazon S3 Tables とのシームレスな統合をサポートし、MQTT メッセージを効率的に S3 テーブルバケットに保存できます。この統合により、柔軟かつスケーラブルな IoT データストレージが可能となり、Amazon Athena、Amazon Redshift、Amazon EMR などの AWS サービスを用いた高度な分析や処理を支援します。
+Map MQTT JSON fields to an Iceberg table, then query the inserted row in Athena. This integration uses an S3 table bucket, not an ordinary S3 object bucket.
 
-本ページでは、EMQX と Amazon S3 Tables のデータ統合について詳しく解説し、ルールおよび Sink の作成方法を実践的に案内します。
+## Before You Begin
 
-## 動作概要
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Prepare an S3 table bucket, namespace, Iceberg table, and access to query it with Athena. Use a separate test destination and credentials with access to it.
+- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
+- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
-EMQX の Amazon S3 Tables 統合は標準機能として提供されています。この統合は EMQX のルールエンジンと S3 Tables Sink を活用し、MQTT メッセージを変換して Apache Iceberg フォーマットのテーブルに直接ストリーミングし、S3 テーブルバケットに保存します。これにより長期保存や下流の分析が可能になります。
+### EMQX Concepts
 
-典型的な IoT シナリオでは以下のように動作します：
+- [Rule Engine](rules.md): Understand how rules define the logic for extracting and transforming data from MQTT messages.
+- [Data Integration](data-bridges.md#how-data-integration-works): Understand the concept of connectors and sinks in EMQX data integration.
 
-- **EMQX** は MQTT ブローカーとして機能し、デバイスの接続管理、メッセージルーティング、データ処理を担当します。
-- **Amazon S3 Tables** は MQTT メッセージデータを表形式で耐久的かつクエリ可能なストレージとして受け入れます。
-- **Amazon Athena** は Iceberg テーブルを定義し、保存されたデータに対して SQL クエリを実行します。
+### AWS Concepts
 
-![emqx-integration-s3-tables](./assets/emqx-integration-s3-tables.png)
+If you're new to AWS S3 Tables, review the following key terms:
 
-ワークフローは以下の通りです：
+- **EC2**: AWS’s virtual machine service (compute instances).
+- **IAM**: AWS Identity and Access Management; an instance role can issue temporary credentials to programs running on that instance.
+- **IMDSv2**: EC2’s Instance Metadata Service v2 for retrieving metadata/temporary credentials; token-based and more secure.
+- **Table Bucket**: A specialized S3 bucket used for storing Iceberg-based table data and metadata in S3 Tables.
+- **Amazon Athena**: A serverless query engine that lets you run SQL queries directly on data stored in Amazon S3. Athena supports standard SQL syntax, including Data Definition Language (DDL) statements such as `CREATE TABLE` to define schema and structure for querying.
+- **Catalog**: A metadata container in Athena that organizes databases (namespaces) and tables.
+- **Database (Namespace)**: A logical group of tables under a catalog.
+- **Iceberg Table**: A high-performance, transactional table format for data lakes. It supports schema evolution, partition pruning, and time travel queries.
 
-1. **デバイスが EMQX に接続**：IoT デバイスが MQTT を介して EMQX に接続し、テレメトリーデータをパブリッシュし始めます。
-2. **メッセージルーティングとルールマッチング**：EMQX は組み込みのルールエンジンで受信した MQTT メッセージを定義済みトピックにマッチングし、特定のフィールドや値を抽出します。
-3. **データ変換**：EMQX のルールでメッセージペイロードをフィルタリング、変換、または拡張し、ターゲット Iceberg テーブルのスキーマに合わせます。
-4. **Amazon S3 Tables への書き込み**：ルールが S3 Tables Sink アクションをトリガーし、変換済みデータをバッチ処理して Iceberg 互換の書き込み API を使い Amazon S3 Tables に送信します。データは Iceberg テーブルのパーティション下に Parquet ファイルとして永続化されます。
-5. **クエリと分析**：取り込まれたデータは Amazon Athena でクエリ可能となり、他のデータセットと結合したり、Redshift Spectrum、Amazon EMR、Presto、Trino などのサードパーティ分析エンジンで分析可能です。
+## Deployment Prerequisites and Credential Sources
 
-## 特長とメリット
+The S3 Tables connector supports two ways to obtain credentials. Choose based on your EMQX deployment environment:
 
-EMQX で Amazon S3 Tables データ統合を利用することで、以下のような特長と利点を得られます：
+- **Option 1: Manually configure access keys**
+  When [creating a connector](#create-a-connector), you need to provide the **Access Key ID** and **Secret Access Key**. These credentials must have the required permissions for the target S3 Tables and Athena. Suitable for local/container/Kubernetes/non-AWS clouds, or EC2 without an attached instance role.
 
-- **リアルタイムストリーム処理**：EMQX のルールエンジンにより、MQTT メッセージをリアルタイムに抽出、変換、条件付きルーティングし、S3 Tables へ配信可能です。
-- **Iceberg ベースの S3 ストレージ**：メッセージは Apache Iceberg テーブルに書き込まれ、従来のデータベース不要で SQL ライクなアクセスが可能です。
-- **分析ツールとの簡単連携**：データが S3 Tables に入ると、Amazon Athena（SQL）、Amazon EMR、Redshift Spectrum、Presto、Trino、Snowflake などでクエリや分析が行えます。
-- **柔軟かつコスト効率の良いストレージ**：Amazon S3 は高耐久かつ低コストのオブジェクトストレージを提供し、アーカイブ、コンプライアンス、時系列分析に最適です。
+  To create and manage access keys for an IAM user, see the [AWS documentation on managing access keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html).
 
-## はじめる前に
+- **Option 2: Automatically obtain temporary credentials (EC2 only)**
+  If EMQX runs on an AWS EC2 instance and the instance has an attached IAM role with the necessary permissions, you can leave **Access Key ID** and **Secret Access Key** blank in the connector. EMQX will use IMDSv2 API to fetch temporary credentials associated with that role.
 
-ここでは EMQX で Amazon S3 Tables Sink を作成するための準備について説明します。
+  To learn how to assign an IAM role to an EC2 instance, see the [AWS documentation on IAM roles for Amazon EC2](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html).
 
-### 前提条件
+**Note**
 
-以下の内容に慣れていることを推奨します：
+- Ensure the instance role has sufficient permissions to the target S3 Tables (bucket/table) and Athena; otherwise, **Test Connectivity** may fail.
+- If EMQX runs outside EC2, or the EC2 instance has no IAM role with the required permissions, configure access keys manually.
 
-#### EMQX の概念：
+## Prepare an S3 Tables Bucket
 
-- [ルールエンジン](./rules.md)：MQTT メッセージからデータを抽出・変換するロジックを定義する方法。
-- [データ統合](./data-bridges.md)：EMQX におけるコネクターと Sink の概念。
+Before creating a Sink in EMQX, you need to prepare the destination of MQTT data in AWS S3 Tables, including:
 
-#### AWS の概念：
+- A Table Bucket to store the actual data files.
+- A Namespace to logically group related tables.
+- An Iceberg-based Table to receive structured MQTT data.
 
-AWS S3 Tables に不慣れな場合、以下の主要用語を確認してください：
+1. Log in to the AWS Management Console.
 
-- **EC2**：AWS の仮想マシンサービス（コンピュートインスタンス）。
-- **IAM**：AWS Identity and Access Management。インスタンスロールはそのインスタンス上のプログラムに一時的な認証情報を発行可能。
-- **IMDSv2**：EC2 の Instance Metadata Service v2。トークンベースでより安全にメタデータや一時認証情報を取得。
-- **Table Bucket**：S3 Tables で Iceberg ベースのテーブルデータとメタデータを格納する専用の S3 バケット。
-- **Amazon Athena**：Amazon S3 に保存されたデータに対して直接 SQL クエリを実行できるサーバレスクエリエンジン。`CREATE TABLE` などの DDL 文もサポート。
-- **Catalog**：Athena のメタデータコンテナで、データベース（ネームスペース）やテーブルを管理。
-- **Database (Namespace)**：Catalog 配下の論理的なテーブルグループ。
-- **Iceberg Table**：高性能でトランザクション対応のデータレイク向けテーブルフォーマット。スキーマ進化、パーティションプルーニング、タイムトラベルクエリをサポート。
+1. Go to the S3 service. In the left navigation pane, click **Table buckets**.
 
-### デプロイ前提条件と認証情報の取得方法
+1. Click **Create table bucket**. Enter a name for your table bucket (e.g., `mybucket`) and click **Create table bucket**.
 
-S3 Tables コネクターは認証情報の取得方法を2通りサポートしています。EMQX のデプロイ環境に応じて選択してください：
+1. After the bucket is created, click on it to go the the Tables list.
 
-- **オプション1：アクセスキーを手動設定**
-  [コネクター作成時](#create-a-connector)に **Access Key ID** と **Secret Access Key** を入力します。これらの認証情報は対象の S3 Tables と Athena への必要な権限を持つものにしてください。ローカル環境、コンテナ、Kubernetes、非 AWS クラウド、またはインスタンスロールが付与されていない EC2 で適しています。
+1. Click **Create table with Athena**. A pop-up should appear asking for the namespace.
 
-  IAM ユーザーのアクセスキー作成・管理方法は [AWS ドキュメント](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html)を参照してください。
+1. Select **Create a namespace**. Provide a namespace name and confirm creation.
 
-- **オプション2：一時認証情報を自動取得（EC2 のみ）**
-  EMQX が AWS EC2 インスタンス上で動作し、そのインスタンスに必要な権限を持つ IAM ロールがアタッチされている場合、コネクターの **Access Key ID** と **Secret Access Key** を空欄にできます。EMQX は IMDSv2 API を使ってそのロールに紐づく一時認証情報を取得します。
+1. After the namespace is created, continue by clicking **Create table with Athena** again.
 
-  EC2 インスタンスに IAM ロールを割り当てる方法は [AWS ドキュメント](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_use_switch-role-ec2.html)を参照してください。
+1. Define your Iceberg table schema:
 
-::: tip 注意事項
+   - Click **Query table with Athena**. In the **Query editor**:
 
-- インスタンスロールに対象の S3 Tables（バケット/テーブル）と Athena への十分な権限があることを確認してください。権限不足の場合、**Test Connectivity** が失敗します。
-- 一時認証情報管理には EC2 インスタンスにアタッチされた IAM ロールの使用を推奨します。EC2 以外やロールがない場合はオプション1でアクセスキーを手動入力してください。
+     - Select your Catalog (e.g., `s3tablescatalog/mybucket`, if your bucket is named `mybucket`) from the **Catalog** selector.
+     - Select the namespace you've just created from the **Database** selector.
 
-:::
-
-### S3 Tables バケットの準備
-
-EMQX で Sink を作成する前に、AWS S3 Tables 側で MQTT データの受け先を準備します。以下が必要です：
-
-- 実際のデータファイルを保存する Table Bucket
-- 関連テーブルを論理的にグループ化する Namespace
-- 構造化された MQTT データを受け入れる Iceberg ベースの Table
-
-1. AWS マネジメントコンソールにログインします。
-
-2. S3 サービスに移動し、左のナビゲーションペインで **Table buckets** をクリックします。
-
-3. **Create table bucket** をクリックし、テーブルバケット名（例：`mybucket`）を入力して **Create table bucket** をクリックします。
-
-4. バケット作成後、そのバケットをクリックしてテーブル一覧に移動します。
-
-5. **Create table with Athena** をクリックします。ポップアップでネームスペースの指定を求められます。
-
-6. **Create a namespace** を選択し、ネームスペース名を入力して作成を確定します。
-
-7. ネームスペース作成後、再度 **Create table with Athena** をクリックします。
-
-8. Iceberg テーブルのスキーマを定義します：
-
-   - **Query table with Athena** をクリックし、クエリエディタを開きます。
-
-     - **Catalog** セレクターでカタログ（例：バケット名が `mybucket` の場合は `s3tablescatalog/mybucket`）を選択。
-     - **Database** セレクターで先ほど作成したネームスペースを選択。
-
-   - 以下の DDL を実行してテーブルを作成し、テーブルタイプが `ICEBERG` に設定されていることを確認します。例：
+   - Execute the following DDL to create your table and ensure the table type is set to `ICEBERG`.  For example:
 
      ```sql
      CREATE TABLE testtable (
@@ -120,58 +88,40 @@ EMQX で Sink を作成する前に、AWS S3 Tables 側で MQTT データの受�
      TBLPROPERTIES ('table_type' = 'ICEBERG');
      ```
 
-     これは EMQX からの構造化された MQTT データを格納する Iceberg ベースのテーブルを定義します。
+     This defines an Iceberg-based table that will be used to store structured MQTT data from EMQX.
 
-9. テーブルが正しく作成されて空であることを確認するため、以下を実行します：
+9. Verify the table. To ensure the table has been successfully created and is currently empty, run:
 
    ```sql
    select * from testtable
    ```
 
-   ::: tip
+   **Make sure the correct Catalog and Database (namespace) are selected in Athena before executing any SQL. This ensures the table is created in the intended S3 Table Bucket.**
 
-   Athena で SQL を実行する際は、必ず正しい Catalog と Database（ネームスペース）が選択されていることを確認してください。これにより、意図した S3 テーブルバケット内にテーブルが作成されます。
+## Create a Connector
 
-   :::
+1. Go to the Dashboard **Integration** -> **Connector** page.
+2. Click the **Create** button in the top right corner.
+3. Select **S3 Tables** as the connector type and click next.
+4. Enter a name for the connector. The name must start with a letter or number and can contain letters, numbers, hyphens, or underscores. In this example, enter `my-s3-tables`.
+5. Provide the required connection details:
+   - **S3Tables ARN**: Enter the Amazon Resource Name (ARN) of your S3 Table Bucket. You can find this in the Table buckets section in the AWS Console.
+   - **Access Key ID and Secret Access Key** (optional):
+     - **Manual configuration:** Enter AWS credentials associated with an IAM user or role that has permission to access S3 Tables and Athena.
+     - **Automatic retrieval:** If EMQX is deployed on an AWS EC2 instance and the instance is associated with an IAM role that has the required permissions, you can leave this field blank. EMQX will automatically obtain temporary credentials through IMDSv2. See [Deployment Prerequisites and Credential Sources](#deployment-prerequisites-and-credential-sources) for details.
+   - **Enable TLS**: TLS is enabled by default when connecting to S3 Tables. For detailed TLS connection options, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
+   - **Health Check Timeout**: Specify the timeout duration for the connector to perform automatic health checks on its connection with S3 Tables.
+7. Use the default values for the remaining settings.
+8. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the S3 Tables service.
+9. Click the **Create** button at the bottom to complete the connector creation.
 
-## コネクターの作成
+## Create a Rule with Amazon S3 Tables Sink
 
-S3 Tables Sink を追加する前に、対応するコネクターを作成します。
+1. Go to the Dashboard **Integration** -> **Rules** page.
 
-1. ダッシュボードの **Integration** -> **Connector** ページに移動します。
+2. Click the **Create** button in the top right corner.
 
-2. 右上の **Create** ボタンをクリックします。
-
-3. コネクタータイプで **S3 Tables** を選択し、次へ進みます。
-
-4. コネクター名を入力します。名前は英数字で始まり、英数字、ハイフン、アンダースコアを含めることができます。ここでは例として `my-s3-tables` と入力します。
-
-5. 接続情報を入力します：
-
-   - **S3Tables ARN**：S3 テーブルバケットの Amazon Resource Name (ARN) を入力します。AWS コンソールの Table buckets セクションで確認可能です。
-   - **Access Key ID と Secret Access Key**（任意）：
-     - **手動設定の場合**：S3 Tables と Athena へのアクセス権限を持つ IAM ユーザーまたはロールの AWS 認証情報を入力します。
-     - **自動取得の場合**：EMQX が AWS EC2 インスタンス上で動作し、必要な権限を持つ IAM ロールがアタッチされている場合は空欄にできます。EMQX は IMDSv2 を使い一時認証情報を自動取得します。[デプロイ前提条件と認証情報の取得方法](#デプロイ前提条件と認証情報の取得方法)を参照してください。
-   - **Enable TLS**：S3 Tables への接続時は TLS がデフォルトで有効です。詳細は [TLS for External Resource Access](../../guides/network/overview.md#enable-tls-encryption-for-accessing-external-resources) を参照してください。
-   - **Health Check Timeout**：コネクターが S3 Tables との接続の自動ヘルスチェックを行う際のタイムアウト時間を指定します。
-
-7. その他の設定はデフォルト値のままにします。
-
-8. **Create** をクリックする前に、**Test Connectivity** を押してコネクターが S3 Tables サービスに接続できるか確認できます。
-
-9. ページ下部の **Create** ボタンをクリックしてコネクター作成を完了します。
-
-これでコネクター作成が完了し、次にルールと Sink を作成して S3 Tables への書き込みデータを指定します。
-
-## Amazon S3 Tables Sink を使ったルールの作成
-
-ここでは、ソース MQTT トピック `t/#` からのメッセージを処理し、処理結果を先ほど作成した S3 Tables バケット `mybucket` に書き込むルールの作成方法を示します。
-
-1. ダッシュボードの **Integration** -> **Rules** ページに移動します。
-
-2. 右上の **Create** ボタンをクリックします。
-
-3. ルール ID に `my_rule` を入力し、SQL エディタに以下のルール SQL を入力します：
+3. Enter the rule ID `my_rule`, and input the following rule SQL in the SQL editor:
 
    ```sql
    SELECT
@@ -181,88 +131,65 @@ S3 Tables Sink を追加する前に、対応するコネクターを作成し�
        "t/#"
    ```
 
-   ::: tip
+   Use [the Dashboard SQL test](rule-get-started.md#test-the-sql-before-adding-an-action) to check the rule with sample data.
 
-   SQL に不慣れな場合は、**SQL Examples** をクリックし、**Enable Debug** を有効にしてルール SQL の結果を学習・テストできます。
+   **Ensure that the output fields match the schema defined in your Iceberg table. If a required column is missing or misnamed, data may fail to append to the table.**
 
-   :::
+4. Add an action, select `S3 Tables` from the **Action Type** dropdown list, keep the action dropdown as the default `create action` option, or choose a previously created S3 Tables action from the action dropdown. Here, create a new Sink and add it to the rule.
 
-   ::: tip
+5. Provide a Sink name and an optional description.
 
-   出力フィールドは Iceberg テーブルのスキーマと一致させてください。必須カラムが欠落または名前が異なると、データのテーブルへの追加に失敗する場合があります。
+6. Select the `my-s3-tables` connector created earlier from the **Connector** dropdown. Alternatively, click the **Create** button next to the dropdown to quickly define a new connector. Refer to [Create a Connector](#create-a-connector) for the required configuration parameters.
 
-   :::
+7. Configure the Sink settings:
 
-4. アクションを追加し、**Action Type** ドロップダウンから `S3 Tables` を選択します。アクションのドロップダウンはデフォルトの `create action` のままにするか、既存の S3 Tables アクションを選択します。ここでは新しい Sink を作成してルールに追加します。
+   - **Namespace**: The namespace where your table resides. If it includes multiple segments, use dot notation (e.g., `my.name.space`).
+   - **Table**: The name of the Iceberg table to append data to (e.g., `testtable`).
+   - **Max Records**: The maximum records per aggregated file. The default is `100000`. Reaching this limit finalizes and uploads the file.
+   - **Time Interval**: How long each node aggregates records before uploading a file, even if the record count has not reached **Max Records**. The default is `120s`.
+   - **Data File Format**: Defines the format of the data file used to store batched MQTT messages in S3. Supported values:
+     - `avro`: (Default) Stores records in Avro format, which is row-based and ideal for streaming data and evolving schemas.
+     - `parquet`: Stores records in Apache Parquet format, which is column-based and optimized for analytical queries over large datasets.
 
-5. Sink 名と任意の説明を入力します。
+8. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
 
-6. **Connector** ドロップダウンから先ほど作成した `my-s3-tables` コネクターを選択します。新しいコネクターを素早く定義したい場合は、ドロップダウン横の **Create** ボタンをクリックしてください。[コネクターの作成](#コネクターの作成)を参照してください。
+9. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
 
-7. Sink の設定を行います：
+10. Use the default values for the remaining settings. Click the **Create** button to complete the Sink creation. After successful creation, the page will return to the rule creation, and the new Sink will be added to the rule actions.
 
-   - **Namespace**：テーブルが存在するネームスペース。複数セグメントの場合はドット区切りで指定（例：`my.name.space`）。
-   - **Table**：データを追加する Iceberg テーブル名（例：`testtable`）。
-   - **Max Records**：S3 に書き込む前にバッチ処理する最大レコード数。到達すると即座にバッチをフラッシュしてアップロードします。
-   - **Time Interval**：Max Records に達していなくても、指定ミリ秒経過でバッチをフラッシュする最大待機時間。
-   - **Data File Format**：S3 にバッチ化された MQTT メッセージを保存するデータファイルのフォーマット。指定可能な値：
-     - `avro`：（デフォルト）Avro フォーマットでレコードを保存。行ベースでストリームデータやスキーマ進化に適しています。
-     - `parquet`：Apache Parquet フォーマットで保存。列ベースで大規模データの分析クエリに最適化。
+11. Back on the rule creation page, confirm that the Sink appears in **Action Outputs**, then click **Save**.
 
-8. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は [フォールバックアクション](./data-bridges.md#fallback-actions) を参照してください。
+## Verify Delivery
 
-9. **Advanced Settings** を展開し、必要に応じて詳細設定を行います（任意）。詳細は [Advanced Settings](#advanced-settings) を参照してください。
+On the MQTT client machine, publish:
 
-10. その他の設定はデフォルト値のままにし、**Create** ボタンをクリックして Sink 作成を完了します。作成成功後、ルール作成画面に戻り、新しい Sink がルールアクションに追加されます。
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"str":"s3-tables-001","int":123}'
+```
 
-11. ルール作成画面で **Create** ボタンをクリックし、ルール作成を完了します。
+Wait for the Sink's **Time Interval** or **Max Records** flush. In Athena, select the configured table bucket catalog and namespace, then run:
 
-これでルールの作成が完了しました。**Rules** ページで新規ルールを確認でき、**Actions (Sink)** タブで新しい S3 Tables Sink を確認できます。
+```sql
+SELECT c_str, c_long FROM testtable WHERE c_str = 's3-tables-001';
+```
 
-また、**Integration** -> **Flow Designer** をクリックするとトポロジーが表示され、トピック `t/#` のメッセージがルール `my_rule` によって解析され S3 Tables に書き込まれる流れを視覚的に確認できます。
-
-## ルールのテスト
-
-ここでは、S3 Tables Sink を設定したルールのテスト方法を示します。
-
-1. MQTTX を使ってトピック `t/1` にメッセージをパブリッシュします：
-
-   ```bash
-   mqttx pub -i emqx_c -t t/1 -m '{ "str": "hello S3 Tables", "int": 123 }'
-   ```
-
-   このメッセージは `payload.str` と `payload.int` フィールドを含み、ルール SQL とテーブルスキーマに一致しています。
-
-2. **Rules** ページでルールのメトリクスと Sink の状態を監視します。新規の受信メッセージと送信メッセージが1件ずつあるはずです。
-
-3. Athena クエリエディタを開き、正しい **Catalog**（例：`s3tablescatalog/mybucket`）と **Database**（ネームスペース）が選択されていることを確認します。
-
-4. 以下の SQL クエリを実行します：
-
-   ```sql
-   SELECT * FROM testtable
-   ```
-
-   以下のような行が表示されるはずです：
-
-   | c_str           | c_long |
-   | --------------- | ------ |
-   | hello S3 Tables | 123    |
+Expect a row with `c_str = s3-tables-001` and `c_long = 123`. Check schema and column types if uploads succeed but appends fail.
 
 ## Advanced Settings
 
-ここでは S3 Tables Sink の詳細設定オプションについて説明します。ダッシュボードで Sink を設定する際に **Advanced Settings** を展開し、用途に応じて以下のパラメータを調整できます。
-
-| フィールド名                      | 説明                                                         | デフォルト値     |
+| Field Name                       | Description                                                  | Default Value   |
 | -------------------------------- | ------------------------------------------------------------ | --------------- |
-| **Min Part Size**                | マルチパートアップロードの最小パートサイズです。<br/>このサイズに達するまでアップロードデータはメモリに蓄積されます。 | `5` MB          |
-| **Max Part Size**                | マルチパートアップロードの最大パートサイズです。<br/>S3 アップローダーはこのサイズを超えるパートをアップロードしません。 | `5` GB          |
-| **Buffer Pool Size**             | EMQX と S3 Tables 間のデータフローを管理するバッファワーカープロセスの数を指定します。これらのワーカーはデータを一時的に保存・処理し、ターゲットサービスへの送信を最適化しスムーズなデータ転送を実現します。 | `16`            |
-| **Request TTL**                  | バッファに入ったリクエストが有効とみなされる最大秒数を指定します。リクエストがこの TTL を超えてバッファに滞留するか、送信後に S3 Tables からの応答やアックがタイムリーに得られない場合、リクエストは期限切れと判断されます。 | `45` 秒         |
-| **Health Check Interval**        | Sink が S3 Tables との接続状態を自動的にヘルスチェックする間隔（秒）を指定します。 | `15` 秒         |
-| **Health Check Interval Jitter** | ヘルスチェック間隔に加える一様ランダム遅延（ミリ秒）です。複数ノードが同時にヘルスチェックを開始する確率を減らします。複数のアクションやソースが同じコネクターを共有する場合に有効です。 | `0` ミリ秒      |
-| **Health Check Timeout**         | コネクターが S3 Tables との接続の自動ヘルスチェックを行う際のタイムアウト時間を指定します。 | `60` 秒         |
-| **Max Buffer Queue Size**        | S3 Tables Sink の各バッファワーカーがバッファリング可能な最大バイト数を指定します。バッファワーカーはデータを一時保存し、効率的にデータストリームを処理します。システム性能やデータ転送要件に応じて調整してください。 | `256` MB        |
-| **Batch Size**                   | EMQX から S3 Tables へ一度に転送するデータバッチの最大レコード数を指定します。サイズを調整することでデータ転送の効率と性能を最適化できます。`1` に設定するとレコードを個別送信し、バッチ化しません。 | 1000            |
-| **Query Mode**                   | メッセージ送信を最適化するため、`synchronous`（同期）または `asynchronous`（非同期）モードを選択できます。非同期モードでは S3 Tables への書き込みが MQTT メッセージのパブリッシュ処理をブロックしませんが、クライアントがメッセージを受信してもまだ S3 Tables に到達していない可能性があります。 | `Asynchronous`  |
-| **In-flight  Window**            | 「インフライトキューリクエスト」とは、送信済みだがまだ応答やアックを受け取っていないリクエストを指します。この設定は Sink と S3 Tables 間の通信で同時に存在可能なインフライトリクエストの最大数を制御します。<br/>**Request Mode** が `asynchronous` の場合に特に重要で、同一 MQTT クライアントからのメッセージを厳密に順序処理したい場合は `1` に設定してください。 | `100`           |
+| **Min Part Size**                | The minimum part size for multipart uploads.<br/>Uploaded data will be accumulated in memory until this size is reached. | `5` MB          |
+| **Max Part Size**                | The maximum part size for multipart uploads.<br/>S3 uploader won't try to upload parts larger than this size. | `5` GB          |
+
+## If the Record Does Not Arrive
+
+Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at s3-tables. A Connected status alone does not prove delivery.
+
+## Clean Up
+
+Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+
+## Delivery and Failure Behavior
+
+Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.

@@ -1,202 +1,139 @@
-# 将 MQTT 数据写入到 Redis
+---
+description: "使用 EMQX Sink 将各 MQTT 客户端的最新消息缓存到 Redis，并验证连续更新。"
+---
 
-[Redis](https://redis.io/) 数据集成可以通过执行自定义 Redis 数据操作命令的方式，将 MQTT 消息和客户端事件存储到 Redis 中，借助 Redis 高性能与灵活数据结构，实现诸如消息暂存，发布订阅和消息丢弃行为的计数与统计等业务。
+# 将 MQTT 消息缓存到 Redis
 
-本页详细介绍了 EMQX 与 Redis 的数据集成并提供了实用的规则和 Sink 创建指导。
+将每个客户端最近发布的 MQTT 消息缓存到 Redis。使用同一客户端发布两条不同的消息，确认后一条会替换前一条。
 
-## 工作原理
+**验证环境**：macOS ARM64 主机上的 Docker、EMQX 企业版 6.3.1、Redis 7.4.2 和 MQTTX CLI 1.13.0。原示例在 Dashboard 中创建连接器、Sink 和规则，并先后读取同一个 Redis 键，确认第二条消息的正文和时间戳替换了第一条。
 
-Redis 数据集成是 EMQX 中的一个开箱即用的功能，结合了 EMQX 的设备接入、消息传输能力与 Redis 丰富的数据结构以及强大的键值读写性能。通过内置的[规则引擎](./rules.md)组件，该集成简化了将数据从 EMQX 写入到 Redis 进行数据缓存和操作的过程，无需复杂编码。
+## 前提条件
 
-下图展示了 EMQX 与 Redis 之间数据集成的典型架构:
+准备可运行 Linux 容器的 Docker、[MQTTX CLI](https://mqttx.app/zh/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。本例使用 EMQX 企业版 6.3.1 和 Redis 7.4.2。Redis 在临时 Docker 网络中运行，无需认证，也不向主机映射端口。连接已有部署时，请使用每个 EMQX 节点均可访问的地址，并按要求配置凭据和 TLS。
 
-![EMQX-Redis 集成](./assets/emqx-integration-redis.png)
+如果在 [MySQL](data-bridge-mysql.md) 或其他练习中已准备 `docs-di-lab` 和 `docs-di-emqx`，请复用它们，然后[准备目标库](#准备目标库)。如需从头搭建，仅完成 [HTTP 教程的前提条件](data-bridge-webhook.md#前提条件)即可。无需启动 HTTP 接收服务或创建 HTTP 集成。
 
-将 MQTT 数据写入 Redis 的过程如下：
+本例使用 [Dashboard](http://127.0.0.1:18083)。这个独立的 EMQX 实例允许匿名 MQTT 连接，且不会继承快速开始中的认证和授权设置。请将它限制在本地环境。如果要让其他计算机访问 EMQX，请先查看[安全指南](../../guides/security-guide.md)。
 
-1. **消息发布和接收**：工业物联网设备通过 MQTT 协议成功连接到 EMQX，并根据其运行状态、读数或触发的事件，将实时 MQTT 数据从机器、传感器和生产线发布到 EMQX。EMQX 收到这些消息后，将启动其规则引擎中的匹配过程。
-2. **消息数据处理**：当消息到达时，它会经过规则引擎，然后由 EMQX 中定义的规则处理。这些规则基于预定义的标准，确定哪些消息需要路由到 Redis。如果任何规则指定了有效载荷转换，那么将应用这些转换，例如转换数据格式、过滤特定信息或用额外的上下文丰富有效载荷。
-3. **数据写入到 Redis**：一旦规则引擎处理了数据，它就会触发动作来执行预设的 Redis 命令，用于缓存、计数和对数据执行其他操作。
-4. **数据存储和利用**：通过读取存储在 Redis 中的数据，企业可以利用其丰富的数据操作能力实现各种用例。例如物流领域，可以获取设备最新状态，也可以基于数据实现 GPS 地理位置分析，进行实时数据分析和排序等操作。以实现实时跟踪、路线推荐等功能。
+<a id="1-prepare-the-destination"></a>
 
-## 特性与优势
+## 准备目标库
 
-在 EMQX 中使用 Redis 数据集成能够为您的业务带来以下特性与优势：
-
-- **高性能和可扩展性**：在 EMQX 的分布式架构和 Redis 的集群模式支持下，应用可随着数据量的增加实现无缝扩展。即使对于大型数据集，也可以确保一致的性能和响应能力。
-- **实时数据流**：EMQX 专为处理实时数据流而构建，确保从设备到 Redis 的高效可靠的数据传输。Redis 能够快速执行数据操作，能够满足实时数据暂存，使其成为 EMQX 的理想数据存储组件。
-- **实时数据分析**：Redis 可以用于实时数据分析，能够实时计算设备连接、消息发布以及具体的业务指标，而 EMQX 可以用于实时消息传输和处理，可以为数据分析提供实时数据输入。
-- **地理位置分析**：Redis 提供了地理位置相关的数据结构和命令，可以用于存储和查询地理位置信息。结合 EMQX 强大的设备接入能力，能够广泛应用在如物流、车联网、智慧城市等各类物联网应用中。
-
-## 准备工作
-
-本节介绍了在 EMQX 中创建 Redis 数据集成之前需要做的准备工作，包括安装 Redis。
-
-### 前置准备
-
-- 了解 [规则](./rules.md)。
-- 了解[数据集成](./data-bridges.md)。
-
-### 安装 Redis
-
-通过 Docker 安装并启动 Redis：
+在本机执行：
 
 ```bash
-# 启动一个 Redis 容器并设置密码为 public
-docker run --name redis -p 6379:6379 -d redis --requirepass "public"
-
-# 进入容器
-docker exec -it redis bash
-
-# 在容器中连接到 Redis 服务器，需要通过 AUTH 命令认证
-redis-cli
-127.0.0.1:6379> AUTH public
-OK
-
-# 验证安装结果
-127.0.0.1:6379> set emqx "Hello World"
-OK
-127.0.0.1:6379> get emqx
-"Hello World"
+docker run -d --name docs-di-redis --network docs-di-lab --network-alias redis redis:7.4.2
+docker exec docs-di-redis redis-cli PING
 ```
 
-至此，您已经完成 Redis 的安装并使用 `SET` `GET` 命令验证了安装结果，更多 Redis 命令请参考 [Redis Commands](https://redis.io/commands/)。
+等待返回 `PONG`。首次写入时，`HSET` 会创建哈希结构，无需事先创建表。本例使用**单节点**模式和数据库 `0`。
+
+如果 Redis 要求认证，请确保连接器有权执行 `HSET`，用于验证的客户端有权执行 `HGETALL`。对于通过 `requirepass` 启用密码认证的 Redis，请使用已配置的用户或默认用户。只有在创建了 `admin` ACL 用户的情况下，才使用该用户名。
+
+<a id="2-create-the-connector"></a>
 
 ## 创建连接器
 
-本节演示如何创建一个连接器，将 Redis Sink 连接到 Redis 服务器。
+1. 在 Dashboard 中进入**数据集成** -> **连接器**。列表为空时，直接选择 **Redis** 卡片。否则，点击**创建**，选择 **Redis** 后点击**下一步**。填写：
 
-以下步骤假设您在本地机器上同时运行 EMQX 和 Redis。如果您的 Redis 部署在其他地方，请相应调整设置。
+   | 字段 | 值 |
+   | --- | --- |
+   | **连接器名称** | `docs_redis` |
+   | **Redis 模式** | **单节点**（Single） |
+   | **服务器地址** | `redis:6379` |
+   | **用户名和密码** | 在本次隔离练习中均留空。 |
+   | **数据库** | `0` |
+   | **启用 TLS** | 在本次隔离练习中关闭。 |
 
+2. 点击**测试连接**，确认通过后点击**创建**。返回连接器列表，确认 `docs_redis` 已连接。
 
-1. 进入 Dashboard，点击**集成** -> **连接器**。
-2. 点击页面右上角的**创建**。
-3. 在**创建连接器**页面中，选择 **Redis**，然后点击 **下一步**。
-4. 为连接器输入一个名称。名称应是大写/小写字母和数字的组合，例如 `my_redis`。
-5. 根据业务需求设置 **部署模式**，例如，选择 `single`。
-6. 输入连接信息。
-   - **服务器地址**：输入 `127.0.0.1:6379`。
-   - **用户名**：输入 `admin`。
-   - **密码**：输入 `public`。
-   - **数据库名字**：保持默认值 `0`。
-   - 根据您的业务需求配置其他选项。
-   - 如果您想建立加密连接，请点击 **启用 TLS** 切换开关。有关 TLS 连接的更多信息，请参见[启用 TLS 访问外部资源](../../guides/network/overview.md#启用-tls-加密访问外部资源)。
-7. 在点击**创建**之前，您可以点击**测试连接**来测试连接器是否能连接到 Redis 服务器。
-8. 点击**创建**按钮完成连接器的创建。在弹出的对话框中，您可以点击**返回连接器列表**或点击**创建规则**继续创建规则以指定转发并暂存到 Redis 的数据或进行消息丢弃的统计。具体步骤请参见[创建消息暂存 Sink 规则](#创建消息暂存-sink-规则)和[创建消息丢弃统计 Sink 规则](#创建消息丢弃统计-sink-规则)。
+EMQX 容器中的 `127.0.0.1` 指该容器自身。本练习使用 Redis 的网络别名 `redis`。
 
-## 创建消息暂存 Sink 规则
+<a id="3-create-the-rule-and-sink"></a>
 
-1. 转到 Dashboard **集成** -> **规则**页面。
+## 创建规则和 Sink
 
-2. 点击页面右上角的**创建**。
-
-3. 输入规则 ID `cache_to_redis`，在 SQL 编辑器中输入规则，此处选择将 `t/#` 主题的 MQTT 消息暂存至 Redis，请确保规则选择出来的字段（SELECT 部分）包含所有 Redis Command 模板中用到的变量，此处规则 SQL 如下：
+1. 进入**数据集成** -> **规则** -> **创建**。将**规则 ID** 设为 `docs_redis_send`，输入：
 
    ```sql
-   SELECT
-     *
-   FROM
-     "t/#"
+   SELECT clientid, payload, timestamp
+   FROM "docs/redis"
    ```
 
-   ::: tip
+2. 点击**添加动作**。将**动作类型**设为 **Redis**，保留**动作**为**创建动作**。将**名称**设为 `docs_redis_sink`，选择连接器 `docs_redis`。将 **Redis 命令模板**设为：
 
-   如果您初次使用 SQL，可以点击 **SQL 示例**和**启用调试**来学习和测试规则 SQL 的结果。
-
-   :::
-
-4. 点击右侧的**添加动作**按钮，为规则在被触发的情况下指定一个动作。在**动作类型**下拉框中选择 `Redis`，保持**动作**下拉框为默认的`创建动作`选项，您也可以选择一个之前已经创建好的 Redis Sink。此处我们创建一个全新的 Sink 并添加到规则中。
-
-5. 输入 Sink 名称，名称应为大/小写字母和数字的组合。
-
-6. 从**连接器**下拉框中选择刚刚创建的 `my_redis`。您也可以通过点击下拉框旁边的按钮创建一个新的连接器。有关配置参数，请参见[创建连接器](#创建连接器)。
-
-7. 配置 **Redis 命令模板**：使用 Redis [HSET](https://redis.io/commands/hset/) 命令与 hash 数据结构存储消息，数据格式以 `clientid` 为 key，存储 `username`、`payload` 和`timestamp` 等字段。为了便于与 Redis 中其他 key 区分，我们使用 `emqx_messages` 前缀作为 key 的命名空间并用 `:` 分割:
-
-   ```bash
-   # HSET key filed value [field value...]
-   HSET emqx_messages:${clientid} username ${username} payload ${payload} timestamp ${timestamp}
+   ```text
+   HSET emqx_messages:${clientid} payload ${payload} timestamp ${timestamp}
    ```
 
-8. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](./data-bridges.md#备选动作)。
+   键包含客户端 ID。同一客户端每发送一条消息，就更新该键的 `payload` 和 `timestamp` 字段。
 
-9. **高级配置（可选）**：根据情况配置同步/异步模式，队列与批量等参数，详细请参考 [Sink 的特性](./data-bridges.md#sink-的特性)。
+3. 点击**创建**。确认 `docs_redis_sink` 出现在**动作输出**中，再保存规则。请先验证写入，再调整备选动作和性能参数。
 
-10. 点击**创建**前，您可点击**测试连接**按钮确保 Sink 能连接到 Redis 服务器。
+<a id="4-publish-and-verify"></a>
 
-11. 点击**创建**按钮完成 Sink 创建，新建的 Sink 将被添加到**动作输出**列表中。
+## 发布并验证
 
-12. 回到创建规则页面，对配置的信息进行确认，点击**创建**。一条规则应该出现在规则列表中。
-
-现在您已成功创建了通过 Redis Sink 将数据转发到 Redis 的规则，同时在**规则**页面的**动作(Sink)** 标签页看到新建的 Redis Sink。
-
-您还可以点击 **集成** -> **Flow 设计器**可以查看拓扑，通过拓扑可以直观的看到，主题 `t/#` 下的消息在经过规则 `my_rule` 解析后被发送到 Redis 中。
-
-## 创建消息丢弃统计 Sink 规则
-
-本节我们将演示如何通过 Redis 统计 EMQX 消息丢弃情况。
-
-注意：除 Redis Command 模板与规则外，其他操作步骤与[创建消息暂存 Sink 规则](#创建消息暂存-sink-规则)章节完全相同。
-
-**Sink 的 Redis Command 模板**
-
-使用 [HINCRBY](https://redis.io/commands/hincrby/) 命令，对每个主题消息丢弃数量计数，模板如下：
+在本机执行：
 
 ```bash
-# HINCRBY key field increment
-HINCRBY emqx_message_dropped_count ${topic} 1
+mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-redis-pub -t docs/redis -m '{"event_id":"redis-001","temperature":21.5}'
+docker exec docs-di-redis redis-cli -n 0 HGETALL emqx_messages:docs-redis-pub
 ```
 
-该命令每次执行时，对应计数器将 +1。
+确认 `payload` 包含 `redis-001` 和温度 `21.5`，`timestamp` 为最近的毫秒级 Unix 时间戳。默认使用异步查询模式，查询结果可能不会立即更新。必要时等待几秒再读。
 
-**规则 SQL**
-
-EMQX 规则提供了 2 个消息丢弃事件，可以通过其触发规则并记录到 Redis 中：
-
-| 事件名称                 | 事件主题                 | 事件参数                                                                                         |
-| ------------------------ | ------------------------ | ------------------------------------------------------------------------------------------------ |
-| 消息在转发的过程中被丢弃 | $events/message_dropped  | [点击查看](./rule-sql-events-and-fields.md#消息在转发的过程中被丢弃事件-events-message-dropped)  |
-| 消息在投递的过程中被丢弃 | $events/delivery_dropped | [点击查看](./rule-sql-events-and-fields.md#消息在投递的过程中被丢弃事件-events-delivery-dropped) |
-
-对应规则 SQL 如下：
-
-```sql
-SELECT
-  *
-FROM
-  "$events/message_dropped", "$events/delivery_dropped"
-```
-
-## 测试规则和 Sink
-
-使用 MQTTX 向 `t/1` 主题发布消息，此操作会触发消息暂存规则，如果 `t/1` 主题没有订阅者，消息将被丢弃并触发消息丢弃规则：
+确认首次写入后，**使用相同的客户端 ID** 发布第二条消息，再读取同一个键：
 
 ```bash
-mqttx pub -i emqx_c -u emqx_u -t t/1 -m '{ "msg": "hello Redis" }'
+mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-redis-pub -t docs/redis -m '{"event_id":"redis-002","temperature":22.5}'
+docker exec docs-di-redis redis-cli -n 0 HGETALL emqx_messages:docs-redis-pub
 ```
 
-分别查看两个 Sink 运行统计，命中、发送成功次数均 +1。
+确认 `payload` 已变为包含 `redis-002` 和 `22.5` 的值，且时间戳已更新。此模板只缓存最新消息，之前的 `redis-001` 已被替换。
 
-查看消息是否已经暂存：
+重新测试时请使用新的事件 ID，避免把旧值当成本次结果。写入失败时，可在 Dashboard 中检查 `docs_redis_send` 及其 Sink 的指标。是否更新成功以 Redis 中的值为准。
+
+## 未写入数据时如何排查
+
+| 现象 | 排查方法 |
+| --- | --- |
+| 连接器断开 | 检查 Redis 是否就绪、`redis:6379` 是否可达，以及共享 Docker 网络、模式、凭据和 TLS 设置。 |
+| 规则未匹配 | 确认主题为 `docs/redis`、规则已启用，且消息发布到了实际运行规则的实例。 |
+| 规则匹配但写入失败 | 查看 Sink 错误，检查规则字段、命令参数和账号权限。如果该键是其他数据类型，Redis 会返回 `WRONGTYPE`，请为此练习使用专用哈希键。 |
+| 读不到键，或仍只能看到第一条消息 | 确认从当前实例的数据库 `0` 读取键 `emqx_messages:docs-redis-pub`。使用相同的发布客户端 ID，并为异步投递和批量请求留出时间。 |
+
+## 清理
+
+在 Dashboard 中依次删除规则 `docs_redis_send`、Sink `docs_redis_sink` 和连接器 `docs_redis`。移除连接器前，请确认没有其他集成使用它。
+
+如果保留 Redis 容器，停止规则后仅移除本练习的键：
 
 ```bash
-127.0.0.1:6379> HGETALL emqx_messages:emqx_c
-1) "username"
-2) "emqx_u"
-3) "payload"
-4) "{ \"msg\": \"hello Redis\" }"
-5) "timestamp"
-6) "1675263885119"
+docker exec docs-di-redis redis-cli -n 0 DEL emqx_messages:docs-redis-pub
 ```
 
-再次执行消息发布测试并查看数据，`timestamp` 字段的值将更新。
-
-查看消息丢失是否已经被计数：
+如果不再需要此临时 Redis 容器，可以移除容器及其数据：
 
 ```bash
-127.0.0.1:6379> HGETALL emqx_message_dropped_count
-1) "t/1"
-2) "1"
+docker stop docs-di-redis
+docker rm -v docs-di-redis
 ```
 
-多次执行消息发布测试并查看数据，`t/1` 字段的计数器将增长。
+如果还要继续 [MQTT 转发](data-bridge-mqtt.md)或其他练习，请保留 `docs-di-emqx` 和 `docs-di-lab`。所有练习完成后，按[共享环境清理步骤](data-bridge-webhook.md#清理)操作，只移除本次创建的 HTTP 专用资源。
+
+## 配置选项与行为
+
+同一客户端的消息会更新同一个哈希键。若需要保存历史，请采用其他数据模型。此模板未设置过期时间。应用需要过期策略时，请单独配置。
+
+如需按主题统计丢弃的消息，请创建独立规则，使用 `SELECT topic FROM "$events/message/dropped"`。新建 Sink 并复用 Redis 连接器，将 **Redis 命令模板**设为 `HINCRBY emqx_message_dropped_count ${topic} 1`。每当匹配的事件写入 Redis，相应主题的计数就加 1。使用 `HGET emqx_message_dropped_count <topic>` 查询计数。
+
+有关确认范围、重试、重复、缓冲和备选动作，请参见[投递与失败处理](delivery.md)。应单独验证故障和重启时的投递结果。
+
+## 下一步
+
+- [将消息发送到另一个 MQTT 服务端](data-bridge-mqtt.md)，再[从远端接收消息](data-bridge-mqtt-receive.md)。
+- [将消息写入 MySQL 保存历史](data-bridge-mysql.md)。
+- [转换或筛选规则输出](rule-get-started.md)。
+- [选择其他集成](data-bridges.md)。

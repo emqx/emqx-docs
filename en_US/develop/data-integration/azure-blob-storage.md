@@ -1,63 +1,31 @@
-# Ingest MQTT Data into Azure Blob Storage
-[Azure Blob Storage](https://azure.microsoft.com/en-us/products/storage/blobs/) is Microsoft's cloud-based object storage solution, designed specifically for handling large volumes of unstructured data. Unstructured data refers to data types that do not follow a specific data model or format, such as text files or binary data. EMQX can efficiently store MQTT messages in Blob Storage containers, providing a versatile solution for storing Internet of Things (IoT) data.
+---
+description: "Write MQTT payloads to blobs in the iot-data container, then download a blob and compare its content."
+---
 
-This page provides a detailed introduction to the data integration between EMQX and Azure Blob Storage, and offers practical guidance on the rule and Sink creation.
+# Store MQTT Messages in Azure Blob Storage
 
-## How It Works
+Write MQTT payloads to blobs in the `iot-data` container, then download a blob and compare its content.
 
-Azure Blob Storage data integration in EMQX is a ready-to-use feature that can be easily configured for complex business development. In a typical IoT application, EMQX acts as the IoT platform responsible for device connectivity and message transmission, while Azure Blob Storage serves as the data storage platform, handling message data storage.
+## Before You Begin
 
-![azure-blob-storage-architecture](./assets/azure-blob-storage-architecture.png)
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Prepare an Azure Storage account, a private container, and its account key. Use a separate test destination and credentials with access to it.
+- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
+- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
-EMQX utilizes rules engines and Sinks to forward device events and data to Azure Blob Storage. Applications can read data from Azure Blob Storage for further data applications. The specific workflow is as follows:
-
-1. **Device Connection to EMQX**: IoT devices trigger an online event upon successfully connecting via the MQTT protocol. The event includes device ID, source IP address, and other property information.
-2. **Device Message Publishing and Receiving**: Devices publish telemetry and status data through specific topics. EMQX receives the messages and compares them within the rules engine.
-3. **Rules Engine Processing Messages**: The built-in rules engine processes messages and events from specific sources based on topic matching. It matches corresponding rules and processes messages and events, such as data format transformation, filtering specific information, or enriching messages with context information.
-4. **Writing to Azure Blob Storage**: The rule triggers an action to write the message to Storage Container. Using the Azure Blob Storage Sink, users can extract data from processing results and send it to Blob Storage. Messages can be stored in text or binary format, or multiple lines of structured data can be aggregated into a single CSV, JSON Lines, or Parquet file, depending on the message content and the Sink configuration.
-
-After events and message data are written to Storage Container, you can connect to Azure Blob Storage to read the data for flexible application development, such as:
-
-- Data archiving: Store device messages as objects in Azure Blob Storage for long-term preservation to meet compliance requirements or business needs.
-- Data analysis: Import data from Storage Container into analytics services like Snowflake for predictive maintenance, device efficiency evaluation, and other data analysis services.
-
-## Features and Benefits
-
-Using Azure Blob Storage data integration in EMQX can bring the following features and advantages to your business:
-
-- **Message Transformation**: Messages can undergo extensive processing and transformation in EMQX rules before being written to Azure Blob Storage, facilitating subsequent storage and use.
-- **Flexible Data Operations**: With the Azure Blob Storage Sink, specific fields of data can be conveniently written into Azure Blob Storage containers, supporting the dynamic setting of containers and object keys for flexible data storage.
-- **Integrated Business Processes**: The Azure Blob Storage Sink allows device data to be combined with the rich ecosystem applications of Azure Blob Storage, enabling more business scenarios like data analysis and archiving.
-- **Low-Cost Long-Term Storage**: Compared to databases, Azure Blob Storage offers a highly available, reliable, and cost-effective object storage service, suitable for long-term storage needs.
-
-These features enable you to build efficient, reliable, and scalable IoT applications and benefit from business decisions and optimizations.
-
-## Before You Start
-
-This section introduces the preparations required before creating an Azure Blob Storage Sink in EMQX.
-
-### Prerequisites
-
-- Understanding of [rules](./rules.md).
-- Understanding of [data integration](./data-bridges.md).
-
-### Create a container in Azure Storage
+## Create a Container in Azure Storage
 
 1. To access Azure Storage, you'll need an Azure subscription. If you don't already have a subscription, create a [free account](https://azure.microsoft.com/free/) before you begin.
 
 2. All access to Azure Storage takes place through a storage account. For this quickstart, create a storage account using the [Azure portal](https://portal.azure.com/), Azure PowerShell, or Azure CLI. For help creating a storage account, see [Create a storage account](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-create).
 
-3. To create a container in the Azure portal, navigate to your new storage account in the Azure portal. In the left menu for the storage account, scroll to the Data storage section, then select Containers. Select the + **Container** button, use `iot-data` as a name for your new container, and click **Create** to create the container.
+3. In the Azure portal, open the storage account and go to **Data storage** > **Containers**. Select **+ Container**, enter `iot-data` under **Name**, leave **Anonymous access level** set to **Private (no anonymous access)**, and click **Create**.
 
-   ![azure-storage-container-create](./assets/azure-storage-container-create.png)
+   ![Create the private iot-data container in the Azure portal](./assets/azure-storage-container-create.png)
 
-4. Navigate to **Security+Networking** -> **Access keys** in the storage account, and copy the **Key**. You will need this key to configure the Sink in EMQX.
-
-   ![azure-storage-access-keys](./assets/azure-storage-access-keys.png)
+4. Go to **Security + networking** > **Access keys** and copy the **Key** for the EMQX Connector.
 
 ## Create a Connector
-
-Before adding the Azure Blob Storage Sink, you need to create the corresponding connector.
 
 1. Go to the Dashboard **Integration** -> **Connector** page.
 2. Click the **Create** button in the top right corner.
@@ -69,11 +37,7 @@ Before adding the Azure Blob Storage Sink, you need to create the corresponding 
 6. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Azure Storage.
 7. Click the **Create** button at the bottom to complete the connector creation.
 
-You have now completed the connector creation and will proceed to create a rule and Sink for specifying the data to be written into the Azure Storage service.
-
 ## Create a Rule with Azure Blob Storage Sink
-
-This section demonstrates how to create a rule in EMQX to process messages from the source MQTT topic `t/#` and write the processed results to the `iot-data` container in Azure Storage through the configured Sink.
 
 1. Go to the Dashboard **Integration** -> **Rules** page.
 
@@ -88,11 +52,7 @@ This section demonstrates how to create a rule in EMQX to process messages from 
        "t/#"
    ```
 
-   ::: tip
-
-   If you are new to SQL, you can click **SQL Examples** and **Enable Debug** to learn and test the rule SQL results.
-
-   :::
+   Use [the Dashboard SQL test](rule-get-started.md#test-the-sql-before-adding-an-action) to check the rule with sample data.
 
 4. Add an action, select `Azure Blob Storage` from the **Action Type** dropdown list, keep the action dropdown as the default `create action` option, or choose a previously created Azure Blob Storage action from the action dropdown. Here, create a new Sink and add it to the rule.
 
@@ -115,7 +75,7 @@ This section demonstrates how to create a rule in EMQX to process messages from 
 
    Direct Upload requires configuring the following fields:
 
-   - **Blob Name**: Defines the object's location to be uploaded to the container. It supports placeholders in the format of `${var}` and can use `/` to specify storage directories. It's also necessary to set the object's suffix for management and differentiation. Here, enter `msgs/${clientid}_${timestamp}.json`, where `${clientid}` is the client ID and `${timestamp}` is the timestamp of the message. This ensures that each device's messages are written to different objects.
+   - **Blob Name**: Defines the object's location to be uploaded to the container. It supports placeholders in the format of `${var}` and can use `/` to specify storage directories. It's also necessary to set the object's suffix for management and differentiation. Here, enter `msgs/${clientid}_${timestamp}.json`, where `${clientid}` is the client ID and `${timestamp}` is the timestamp of the message. Two messages with the same client ID and timestamp can still collide; use a unique identifier when each message needs a distinct object.
    - **Object Content**: By default, this is in JSON text format containing all fields. It supports placeholders in the format of `${var}`. Here, enter `${payload}` to use the message body as the object content. The storage format of the object depends on the format of the message body, supporting compressed files, images, or other binary formats.
 
    :::
@@ -142,11 +102,11 @@ This section demonstrates how to create a rule in EMQX to process messages from 
       - `CSV`: Data will be written to Azure Blob Storage in comma-separated CSV format.
 
       - `JSON Lines`: Data will be written to Azure Blob Storage in [JSON Lines](https://jsonlines.org/) format.
-      
+
       - `parquet`: Data will be written to Azure Blob Storage in [Apache Parquet](https://parquet.apache.org/) format, which is column-based and optimized for analytical queries over large datasets.
-      
+
         > For detailed configuration options, including schema definition, compression, and row group settings, see [Parquet Format Options](#parquet-format-options).
-      
+
    - **Column Order** (for `CSV`): Adjust the order of rule result columns through a dropdown selection. The generated CSV file will first be sorted by the selected columns, with unselected columns sorted alphabetically following the selected columns.
 
    - **Max Records**: When the maximum number of records is reached, the aggregation of a single file will be completed and uploaded, resetting the time interval.
@@ -157,39 +117,43 @@ This section demonstrates how to create a rule in EMQX to process messages from 
 
    ::::
 
-10. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](./data-bridges.md#fallback-actions) for more details.
+9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
 
-11. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
+10. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
 
-12. Use the default values for the remaining settings. Click the **Create** button to complete the Sink creation. After successful creation, the page will return to the rule creation, and the new Sink will be added to the rule actions.
+11. Use the default values for the remaining settings. Click the **Create** button to complete the Sink creation. After successful creation, the page will return to the rule creation, and the new Sink will be added to the rule actions.
 
-13. Back on the rule creation page, click the **Create** button to complete the entire rule creation process.
+12. Back on the rule creation page, confirm the Sink appears in **Action Outputs**, then click **Save**.
 
-You have now successfully created the rule. You can see the newly created rule on the **Rules** page and the new Azure Blob Storage Sink on the **Actions (Sink)** tab.
+## Verify Delivery
 
-You can also click **Integration** -> **Flow Designer** to view the topology. The topology visually shows how messages under the topic `t/#` are written into Azure Storage container after being parsed by the rule `my_rule`.
+For this first check, choose **Direct Upload**, set the content to `${payload}`, and use the key or blob name `msgs/${clientid}_${timestamp}.json`.
 
-### Parquet Format Options
+1. On the MQTT client machine, publish:
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"azure-blob-001","temperature":25.6}'
+   ```
+
+2. Open `iot-data` in the storage console, find the new object under `msgs/`, and download it. Confirm that the downloaded content contains the test ID `azure-blob-001` and temperature `25.6`.
+
+   For **Aggregated Upload**, wait for the configured **Time Interval** or **Max Records** threshold, download the new file, and inspect a row with the matching test ID. Select fields in the rule that match the configured file schema.
+
+## Parquet Format Options
 
 When the **Aggregation Type** is set to `parquet`, EMQX stores aggregated rule results in the Apache Parquet format, a columnar, compressed file format optimized for analytical workloads.
 
-This section describes all configurable options for the Parquet output format.
-
-#### Parquet Schema (Avro)
+### Parquet Schema (Avro)
 
 This option defines how MQTT message fields are mapped to the columns in the Parquet file. EMQX uses the Apache Avro schema specification to describe the structure of the Parquet data.
 
 You can choose one of the following options:
 
-- **Avro Schema That Lives in Schema Registry**: Use an existing [Avro schema](./schema-registry-example-avro.md) managed in EMQX [Schema Registry](./schema-registry.md). 
+- **Avro Schema That Lives in Schema Registry**: Use an existing [Avro schema](schema-registry-example-avro.md) managed in EMQX [Schema Registry](schema-registry.md).
 
   When this option is chosen, you must also specify a **Schema Name**, which identifies the schema to use for serialization.
 
-  ::: tip
-
-  Use this option if you manage schemas centrally in a registry and want consistent schema evolution across multiple systems.
-
-  :::
+  **Use this option if you manage schemas centrally in a registry and want consistent schema evolution across multiple systems.**
 
 - **Avro Schema Defined**: Define the Avro schema directly within EMQX by entering the schema JSON structure in the **Schema Definition** field.
 
@@ -207,13 +171,9 @@ You can choose one of the following options:
   }
   ```
 
-::: tip
+**Ensure that the field names and data types match the fields returned by your rule SQL. Incorrect or missing fields may cause serialization errors when writing to Parquet.**
 
-Ensure that the field names and data types match the fields returned by your rule SQL. Incorrect or missing fields may cause serialization errors when writing to Parquet.
-
-:::
-
-#### Parquet Default Compression
+### Parquet Default Compression
 
 This option specifies the compression algorithm applied to Parquet data pages within each row group. Compression helps reduce storage space and can improve I/O efficiency when querying data.
 
@@ -225,7 +185,7 @@ Supported values:
 | `zstd`             | Provides a higher compression ratio with moderate CPU usage. Ideal for large-scale analytical data or long-term storage. |
 | `None`             | Disables compression. Suitable only for debugging or when compression is not desired. |
 
-#### Parquet Max Row Group Bytes
+### Parquet Max Row Group Bytes
 
 This option specifies the maximum size (in bytes) for each Parquet row group, which is the fundamental unit of work for reading and writing data. Once the buffered data size exceeds this threshold, EMQX flushes the current row group and starts a new one.
 
@@ -236,36 +196,20 @@ Guidelines:
 - **Increase the value** to improve read performance for analytical queries, especially when using Athena or Spark.
 - **Reduce the value** to limit memory usage during writing or when using small datasets.
 
-::: tip
-
-Parquet readers load data at the row group level. Larger row groups typically reduce metadata overhead and improve analytical query performance.
-
-:::
-
-## Test the Rule
-
-This section shows how to test the rule configured with the direct upload method.
-
-Use MQTTX to publish a message to the topic `t/1`:
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "Hello Azure" }'
-```
-
-After sending a few messages, access the Azure Portal to view the uploaded objects in the `iot-data` container.
-
-Login to the [Azure portal](https://portal.azure.com/), navigate to the storage account, and open the `iot-data` container. You should see the uploaded objects in the container.
+**Parquet readers load data at the row group level. Larger row groups typically reduce metadata overhead and improve analytical query performance.**
 
 ## Advanced Settings
 
-This section delves into the advanced configuration options available for the Azure Blob Storage Sink. In the Dashboard, when configuring the Sink, you can expand **Advanced Settings** to adjust the following parameters based on your specific needs.
+For **Aggregated Upload**, the action resource settings default to a batch size of `100` and a batch time of `10ms`. **Max Records** and **Time Interval** in the upload mode control when EMQX finalizes a blob. See [batching](delivery.md#batching) and [buffer and expiry settings](delivery.md#buffers-and-expiry).
 
-| Field Name                | Description                                                  | Default Value  |
-| ------------------------- | ------------------------------------------------------------ | -------------- |
-| **Buffer Pool Size**      | Specifies the number of buffer worker processes, which are allocated to manage the data flow between EMQX and Azure Storage. These workers temporarily store and process data before sending it to the target service, crucial for optimizing performance and ensuring smooth data transmission. | `16`           |
-| **Request TTL**           | The "Request TTL" (Time To Live) configuration setting specifies the maximum duration, in seconds, that a request is considered valid once it enters the buffer. This timer starts ticking from the moment the request is buffered. If the request stays in the buffer for a period exceeding this TTL setting or if it is sent but does not receive a timely response or acknowledgment from Azure Storage, the request is deemed to have expired. | `45` |
-| **Health Check Interval** | Specifies the time interval (in seconds) for the Sink to perform automatic health checks on its connection with Azure Storage. | `15`           |
-| **Max Buffer Queue Size** | Specifies the maximum number of bytes that can be buffered by each buffer worker process in the Azure Blob Storage Sink. The buffer workers temporarily store data before sending it to Azure Storage, acting as intermediaries to handle the data stream more efficiently. Adjust this value based on system performance and data transmission requirements. | `256`          |
-| **Query Mode**            | Allows you to choose between `synchronous` or `asynchronous` request modes to optimize message transmission according to different requirements. In asynchronous mode, writing to Azure Storage does not block the MQTT message publishing process. However, this may lead to clients receiving messages before they arrive at Azure Storage. | `Asynchronous` |
-| **Batch Size**            | Specifies the maximum size of data batches transmitted from EMQX to Azure Storage in a single transfer operation. By adjusting the size, you can fine-tune the efficiency and performance of data transfer between EMQX and Azure Storage.<br />If the "Batch Size" is set to "1," data records are sent individually, without being grouped into batches. | `1`                   |
-| **Inflight  Window**     | "In-flight queue requests" refer to requests that have been initiated but have not yet received a response or acknowledgment. This setting controls the maximum number of in-flight queue requests that can exist simultaneously during Sink communication with Azure Storage. <br/>When **Request Mode** is set to `asynchronous`, the "Request In-flight Queue Window" parameter becomes particularly important. If strict sequential processing of messages from the same MQTT client is crucial, then this value should be set to `1`. | `100`          |
+## If the Record Does Not Arrive
+
+Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at azure-blob. A Connected status alone does not prove delivery.
+
+## Clean Up
+
+Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+
+## Delivery and Failure Behavior
+
+Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.

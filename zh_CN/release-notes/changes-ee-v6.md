@@ -130,7 +130,7 @@ EMQX 企业版 6.3.4 改进了高负载下的保留消息投递、持久会话�
 
 - [#20512](https://github.com/emqx/emqx/pull/20512) [#19995](https://github.com/emqx/emqx/pull/19995) GCP Pub/Sub 数据源在拉取消息时收到 HTTP 429、500、502、503 或 504 响应后，会放慢重试速度，减少 CPU 占用。收到 HTTP 403 时，数据源会重新检查订阅，以便更快报告权限已被撤销的问题。服务器取消消费者时，RabbitMQ 数据源会重新订阅。
 
-- [#19708](https://github.com/emqx/emqx/pull/19708) [#20448](https://github.com/emqx/emqx/pull/20448) [#20511](https://github.com/emqx/emqx/pull/20511) [#20378](https://github.com/emqx/emqx/pull/20378) [#20426](https://github.com/emqx/emqx/pull/20426) MQTT 动作所在节点未分配静态客户端 ID 时，会报告不可重试的错误。MQTT 连接器会检查每个静态客户端 ID 实际使用的密码。如果所有客户端都覆盖了默认密码，缺少默认密码文件也不会妨碍连接器启动。Dashboard 的 OIDC 单点登录会报告密钥文件缺失，并在配置更新时保留对密钥文件的引用。S3 连接器遇到无效的非 ASCII 主机名时会报告错误，避免崩溃。
+- [#19708](https://github.com/emqx/emqx/pull/19708) [#20448](https://github.com/emqx/emqx/pull/20448) [#20511](https://github.com/emqx/emqx/pull/20511) [#20378](https://github.com/emqx/emqx/pull/20378) [#20426](https://github.com/emqx/emqx/commit/b7745b60a54947cbfb4820342878625f3d79fa12) MQTT 动作所在节点未分配静态客户端 ID 时，会报告不可重试的错误。MQTT 连接器会检查每个静态客户端 ID 实际使用的密码。如果所有客户端都覆盖了默认密码，缺少默认密码文件也不会妨碍连接器启动。Dashboard 的 OIDC 单点登录会报告密钥文件缺失，并在配置更新时保留对密钥文件的引用。S3 连接器遇到无效的非 ASCII 主机名时会报告错误，避免崩溃。
 
 #### 插件、管理与诊断
 

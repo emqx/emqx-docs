@@ -1,180 +1,108 @@
-# 将 MQTT 数据写入到 MongoDB
+---
+description: "将两条 MQTT 消息写入 MongoDB 集合，按事件 ID 查询并验证字段类型。"
+---
 
-[MongoDB](https://www.mongodb.com/)，作为领先的 NoSQL 数据库，以其在模式设计的灵活性、可扩展性以及存储大量结构化和半结构化数据的能力而闻名。通过将 EMQX 与 MongoDB 的数据集成，用户可以高效地将 MQTT 消息和客户端事件直接导入 MongoDB。这有助于在 MongoDB 中进行长期序列数据存储和高级查询。集成确保了单向流动，即 EMQX 的 MQTT 消息被写入 MongoDB 数据库。这种强大的组合是寻求有效管理其物联网数据的企业的坚实基础。
+# 将 MQTT 数据写入 MongoDB
 
-本页提供了 EMQX 与 MongoDB 数据集成的全面介绍，并提供了创建和验证数据集成的实用指导。
+通过 EMQX 规则和 Sink 将 MQTT 消息写入 MongoDB 集合。发布两条消息后，按事件 ID 查询并核对字段值和类型。
 
-## 工作原理
+**示例验证环境**为运行 Docker 的 macOS ARM64 主机、EMQX Enterprise 6.3.1 和 MongoDB 7.0.17。连接器、Sink 和规则均通过 Dashboard 创建，写入模式设为 `safe`。使用应用账号成功查到两条记录，并核对了嵌套消息体、客户端 ID、主题、数值型 QoS 和 BSON 64 位整数时间戳。
 
-MongoDB 数据集成是 EMQX 中的开箱即用功能，旨在弥合基于 MQTT 的物联网数据与 MongoDB 强大的数据存储能力之间的差距。借助内置的[规则引擎](./rules.md)组件，集成简化了将数据从 EMQX 导入 MongoDB 进行存储和管理的过程，无需复杂的编码。
+## 前提条件
 
-下图展示了 EMQX 与 MongoDB 之间数据集成的典型架构。
+准备可运行 Linux 容器的 Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。示例使用临时本地环境和公开示例凭据。若使用现有部署，请使用每个 EMQX 节点都可访问的地址、具有相应集合权限的账号，并按需配置 TLS。
 
-<img src="./assets/mongodb_architecture.png" alt="mongodb_architecture" style="zoom:67%;" />
+如果 `docs-di-lab` 和 `docs-di-emqx` 已从其他集成教程启动，可复用该环境，直接准备 MongoDB。首次搭建时，只需完成 [HTTP 教程的前提条件](data-bridge-webhook.md#前提条件)，再返回本页。该节会启动共用的 EMQX 节点，并保留已有快速入门容器的数据。无需启动 HTTP 接收服务或创建 HTTP 集成。
 
-将 MQTT 数据写入 MongoDB 的过程如下：
+通过 [Dashboard](http://127.0.0.1:18083) 管理测试节点。此节点允许客户端无凭据连接，不沿用快速入门节点的认证和授权设置。请将其限制在本地使用。若要向其他机器开放部署，请先参阅[安全指南](../../guides/security-guide.md)。
 
-1. **消息发布和接收**：无论是连接车辆、工业物联网系统还是能源管理平台的一部分，物联网设备都通过 MQTT 协议成功连接到 EMQX，并向特定主题发布 MQTT 消息。当 EMQX 收到这些消息时，它启动其规则引擎中的匹配过程。
-2. **消息数据处理**：消息到达后，经过规则引擎处理，然后由 EMQX 中定义的规则处理。基于预定义标准的规则确定哪些消息需要路由到 MongoDB。如果任何规则指定了有效载荷转换，则应用这些转换，例如转换数据格式、过滤特定信息或使用额外上下文丰富有效载荷。
-3. **数据导入 MongoDB**：一旦规则引擎识别出一个消息用于 MongoDB 存储，它就会触发一个动作，将消息转发到 MongoDB。处理过的数据将被无缝写入 MongoDB 数据库的集合中。
-4. **数据存储和利用**：随着数据现在存储在 MongoDB 中，企业可以利用其查询能力应用于各种用例。例如，在连接车辆领域，存储的数据可以通知车队管理系统关于车辆健康状况，根据实时指标优化路线规划或跟踪资产。同样，在工业物联网环境中，数据可能用于监控机械健康，预测维护或优化生产计划。
+<a id="1-prepare-the-destination"></a>
 
-通过使用这种集成系统，像电力和能源等行业的企业可以持续监控电网健康状况，预测需求或在发生之前识别潜在停电。从实时和历史数据中获得的价值不仅确保了运营效率，还可以带来显著的成本节约和增强客户体验。
+## 准备 MongoDB
 
-## 特性与优势
-
-EMQX 与 MongoDB 的数据集成提供了一系列功能和优势，以确保有效的数据处理和存储：
-
-- **简化物联网数据管理**
-
-  您可以在一个地方摄取、存储、处理和分析您的物联网数据，消除了复杂集成和繁琐数据迁移的需求。告别数据孤岛，迎接物联网数据的统一视图。
-
-- **实时数据处理**
-
-  EMQX 专为处理实时数据流而构建，确保从源系统到 MongoDB 的高效可靠数据传输。它使组织能够实时捕获和分析数据，非常适合需要立即洞察和行动的用例。
-
-- **灵活的 MongoDB 连接选项**
-
-  无论您是操作单个 MongoDB 实例还是利用副本集的强大性能，数据集成都提供原生支持以连接这两种配置，为企业提供根据其基础设施需求进行调整的灵活性。
-
-- **高性能和可扩展性**
-
-  EMQX 的分布式架构和 MongoDB 的列式存储格式实现随着数据量增加的无缝扩展。这确保了即使在大数据集下也能保持一致的性能和响应能力。随着您的物联网部署增长，您的数据存储能力也可以轻松扩展。
-
-- **灵活的数据转换**
-
-  EMQX 提供了强大的基于 SQL 的规则引擎，允许组织在将数据存储到 MongoDB 之前对数据进行预处理。它支持各种数据转换机制，如过滤、路由、聚合和丰富，使组织能够根据其需求塑造数据。
-
-- **NoSQL**
-
-  MongoDB 的无模式架构确保了多样化的 MQTT 消息结构可以轻松存储，无需固定模式，适应物联网数据的动态特性。
-
-- **可靠的数据存储**
-
-  一旦 EMQX 规则引擎处理并路由消息，它将存储在 MongoDB 中，平台已证明的可靠性确保了数据的完整性和持续可用性。
-
-- **运营指标和高级分析**
-
-  从诸如总消息计数、出口流量速率等指标中获得洞察。这些指标与 MongoDB 强大的查询能力相结合，可用于监控、分析和优化数据流，赋予用户从物联网数据中获得宝贵洞察的能力，实现预测分析、异常检测等。
-
-- **支持最新的 MongoDB 版本**
-
-  数据集成兼容并支持 MongoDB 的最新版本，确保用户受益于数据库平台提供的最新功能、优化和安全更新。
-
-- **成本效益**
-
-  EMQX 和 MongoDB 都有开源解决方案，与专有解决方案相比，它们更具成本效益。这有助于降低物联网项目的总体拥有成本，并提高投资回报率。
-
-MongoDB 数据集成加强了您的物联网基础设施，确保您的设备生成的大量数据不仅被存储，而且还为将来的查询和分析做好了准备。它带来的简便设置和运营卓越性能可以大大提高您的物联网系统的效率和可靠性。
-
-## 准备工作
-
-本节描述了您在开始在 EMQX Dashboard 中创建 MongoDB 数据集成之前需要完成的准备工作。
-
-### 前置准备
-
-- 了解 EMQX 数据集成[规则](./rules.md)
-- 了解[数据集成](./data-bridges.md)
-- 了解 [MongoDB](https://www.mongodb.com/)
-
-### 安装 MongoDB 并创建数据库
-
-通过 Docker 安装并启动 MongoDB：
+在本机运行以下命令。MongoDB 可通过共用网络 `docs-di-lab` 访问，端口不会发布到宿主机。示例环境变量仅在新容器首次启动时创建初始管理员并启用认证。
 
 ```bash
-# 启动一个 MongoDB 容器并设置密码为 public
-docker run -d --name mongodb -p 27017:27017 mongo
-
-# 进入容器
-docker exec -it mongodb bash
-
-# 在容器中连接到 MongoDB 服务器（4.x 版本请使用命令 `mongo`）
-mongosh
-
-# 创建用户
-use admin
-db.createUser({ user: "admin", pwd: "public", roles: [ { role: "root", db: "admin" } ] })
-
-# 创建名为 emqx_data 的数据库
-use emqx_data
-
-# 创建名为 emqx_messages 的集合
-db.createCollection('emqx_messages')
+docker run -d --name docs-di-mongodb --network docs-di-lab --network-alias mongodb -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=emqx-root-local-demo mongo:7.0.17
 ```
+
+检查 MongoDB 是否已就绪。
+
+```bash
+docker exec docs-di-mongodb mongosh --quiet -u root -p emqx-root-local-demo --authenticationDatabase admin --eval 'db.adminCommand({ping: 1})'
+```
+
+初始化可能需要一分钟。如果连接失败，等待后重试。看到 `ok: 1` 后，以初始管理员身份打开 MongoDB Shell。
+
+```bash
+docker exec -it docs-di-mongodb mongosh -u root -p emqx-root-local-demo --authenticationDatabase admin emqx_data
+```
+
+创建集合和应用账号。此账号只具有在该集合中插入和查询文档的权限。
+
+```javascript
+db.createCollection('emqx_messages')
+db.createRole({
+  role: 'docs_message_writer',
+  privileges: [{
+    resource: {db: 'emqx_data', collection: 'emqx_messages'},
+    actions: ['insert', 'find']
+  }],
+  roles: []
+})
+db.createUser({
+  user: 'emqx',
+  pwd: 'emqx-local-demo',
+  roles: [{role: 'docs_message_writer', db: 'emqx_data'}]
+})
+```
+
+输入 `exit` 退出 Shell，使用应用账号查询集合。
+
+```bash
+docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authenticationDatabase emqx_data emqx_data --eval 'db.emqx_messages.countDocuments({})'
+```
+
+发布前应返回 `0`。应用账号创建在 `emqx_data` 数据库，连接器的**认证源**应填写 `emqx_data`。初始管理员的认证数据库为 `admin`，仅用于初始化。生产环境请通过常规的密钥管理方式提供凭据。
+
+<a id="2-create-the-connector"></a>
 
 ## 创建连接器
 
-本节演示如何创建一个连接器，将 MongoDB Sink 连接到 MongoDB 服务器。
+1. 在 Dashboard 中进入**集成** → **连接器**。如果列表为空，选择 **MongoDB** 卡片。如果已有连接器，点击**创建**，选择 **MongoDB**，点击**下一步**。填写以下字段。
 
-以下步骤假设您在本地机器上同时运行 EMQX 和 MongoDB。如果您的 MongDB 部署在其他地方，请相应调整设置。
+   | 字段 | 值 |
+   | --- | --- |
+   | **连接器名称** | `docs_mongodb` |
+   | **部署模式** | **Single** |
+   | **服务器地址** | `mongodb:27017` |
+   | **数据库名字** | `emqx_data` |
+   | **写模式** | `safe` |
+   | **用户名** | `emqx` |
+   | **密码** | `emqx-local-demo` |
+   | **认证源** | `emqx_data` |
+   | **使用旧协议** | **Auto** |
+   | **Srv 记录** | 关闭 |
+   | **启用 TLS** | 在本地隔离测试环境中关闭。 |
 
-1. 进入 Dashboard，点击**集成** -> **连接器**。
-2. 点击页面右上角的**创建**。
-3. 在**创建连接器**页面中，选择 **MongoDB**，然后点击 **下一步**。
-4. 为连接器输入一个名称。名称应是大写/小写字母和数字的组合，例如 `my_mongodb`。
-5. 配置 MongoDB 服务器的连接信息。填写必填字段（带星号的）。
-   - **部署模式**: 根据您实际的部署模式选择要连接的 MongoDB 部署类型。在此演示中，您可以选择 `single`。
-     - `single`：单个独立的 MongoDB 实例。
-     - `rs`：副本集，一组维护相同数据集的 `mongod` 进程。
-     - `sharded`：MongoDB 的分片集群。
-   - **服务器地址**：输入 `127.0.0.1:27017`，或如果 MongoDB 服务器运行在远程，则输入实际的 URL。
-   - **数据库名字**：输入 `emqx_data`。
-   - **写模式**：保持默认值 `unsafe`。
-   - **用户名**：输入 `admin`。
-   - **密码**：输入 `public`。
-   - **认证源**：填写与用户证书关联的数据库名称。
-   - **使用旧协议**：可选择是否应使用 MongoDB 的旧版通信协议（MongoDB 在 3.6 版本中引入了新的线协议，旧协议保留用于向后兼容。），可以设置为 `true`、 `false` 或 `auto`。在 `auto` 模式（默认选项）下，EMQX 将根据检测到的 MongoDB 版本自动决定使用哪种协议。
-   - **Srv 记录**：默认禁用。启用后，允许 EMQX 使用 DNS SRV 记录来发现它应该连接的 MongoDB 主机，这使得连接到副本集或分片集群更加容易，无需在连接字符串中指定每个主机。
-   - 如果您想建立加密连接，请点击**启用 TLS** 切换开关。有关 TLS 连接的更多信息，有关 TLS 连接选项的详细信息，请参阅[启用 TLS 加密访问外部资源](../../guides/network/overview.md#启用-tls-加密访问外部资源)。
-6. 高级设置（可选）：详情参见[高级配置](#高级配置)。
-7. 在点击**创建**之前，您可以点击**测试连接**来测试连接器是否能连接到 MongoDB 服务器。
-8. 点击底部的**创建**按钮完成连接器的创建。在弹出的对话框中，您可以点击**返回连接器列表**或点击**创建规则**继续创建规则和 Sink 以指定转发到 MongoDB 的数据。具体步骤请参见[创建规则和 MongoDB Sink](#创建规则和-mongodb-sink)。
+2. 点击**测试连接**。确认成功后点击**创建**，返回连接器列表，确认 `docs_mongodb` 已连接。
 
-## 创建 MongoDB Sink 规则
+EMQX 容器中的 `127.0.0.1` 指向容器自身。此处使用 MongoDB 容器在共用网络中的别名 `mongodb`。本例将写入模式从默认的 `unsafe` 改为等待数据库确认的 `safe`。
 
-本节演示了如何在 EMQX 中创建规则，用于处理来自源 MQTT 主题 `t/#` 的消息，并通过配置的 Sink 将处理后的结果发送到 MongoDB。
+<a id="3-create-the-rule-and-sink"></a>
 
-1. 转到 Dashboard **集成** -> **规则**页面。
+## 创建规则和 Sink
 
-2. 点击页面右上角的**创建**。
-
-3. 输入规则 ID `my_rule`，在 SQL 编辑器中输入规则，此处选择将 `t/#` 主题的 MQTT 消息存储至 MongoDB，请确规则选择出来的字段（SELECT 部分）包含所有 SQL 模板中用到的变量。此处规则 SQL 如下：
+1. 进入**集成** → **规则** → **创建**，将规则 ID 设为 `docs_mongodb_send`，输入以下 SQL。
 
    ```sql
-   SELECT
-     *
-   FROM
-     "t/#"
+   SELECT clientid, topic, qos, timestamp, payload
+   FROM "docs/mongodb"
    ```
 
-   您也可以使用以下 SQL 将 `timestamp` 保存为日期类型数据、将 JSON 格式的 `payload` 保存为 JSON 字符串：
+2. 点击**添加动作**，将动作类型设为 **MongoDB**，保留**创建动作**选项。将名称设为 `docs_mongodb_sink`，选择连接器 `docs_mongodb`，将**集合**设为 `emqx_messages`，并填写以下**有效载荷模板**。
 
-   ```sql
-   SELECT
-     *,
-     mongo_date(timestamp) as timestamp,
-     json_encode(payload) as payload
-   FROM
-     "t/#"
-   ```
-
-   ::: tip
-
-   如果您初次使用 SQL，可以点击 **SQL 示例** 和**启用调试**来学习和测试规则 SQL 的结果。
-
-   :::
-
-4. 点击右侧的**添加动作**按钮，为规则在被触发的情况下指定一个动作。在**动作类型**下拉框中选择 `MongoDB`，保持**动作**下拉框为默认的`创建动作`选项，您也可以选择一个之前已经创建好的 MongoDB Sink。此处我们创建一个全新的 Sink 并添加到规则中。
-
-5. 输入 Sink 名称，名称应为大/小写字母和数字的组合。
-
-6. 从**连接器**下拉框中选择刚刚创建的 `my_mongodb`。您也可以通过点击下拉框旁边的按钮创建一个新的连接器。有关配置参数，请参见[创建连接器](#创建连接器)。
-
-7. 在**集合** **(Collection)** 中填写存储数据的集合，支持通过占位符 `${var_name}` 动态设置，本示例中填入 `emqx_messages`。
-
-8. 配置 **有效载荷模板**，将 `clientid`、`topic`、`qos`、`timestamp`、`payload` 字段存储到 MongoDB 中，该模板将通过 MongoDB insert 命令执行，对应模板如下：
-
-   ```json
+   ```text
    {
      "clientid": "${clientid}",
      "topic": "${topic}",
@@ -184,107 +112,79 @@ db.createCollection('emqx_messages')
    }
    ```
 
-    ::: tip
+   请保留模板中引号的位置。客户端 ID 和主题是字符串，QoS 和时间戳是数值，JSON 消息体作为嵌套文档写入。EMQX 先渲染模板，再解析生成的 JSON。本例要求客户端发布的消息体为 JSON 对象。
 
-    配置有效载荷模板时需注意以下几点：
+3. 保留其他设置的默认值，点击**创建**保存动作。确认 `docs_mongodb_sink` 出现在规则的动作输出中，然后保存规则。
 
-     - 所有的**键**需要使用双引号 `"` 包裹；
+<a id="4-publish-and-verify"></a>
 
-     - 不支持自动推导**值**的数据类型：
-       - 字符类型的字段需要使用 `"` 包裹，否则将报错；
-       - 数值类型字段不需要包裹，否则将被识别为字符类型；
-       - 时间戳、日期和时间类型，如不做特殊处理，将被识别为数值或字符类型，如希望以日期和时间类型存储，需要在规则 SQL 中使用[专用于 MongoDB 的时间函数](./rule-sql-builtin-functions.md#专用于-mongodb-的时间函数)对字段进行处理。（注：此类函数的返回值仅用于 MongoDB 动作，不可用于其他动作。）
+## 发布并验证
 
-     - 允许嵌套对象，当 **值** 为 JSON 对象时：
-       - 模板中禁止使用双引号嵌套该值，否则将导致执行错误；
-
-       - 对象将按自身结构嵌套存储；
-
-       - 如需将对象存储为 JSON 字符，可以在规则 SQL 中使用 `json_encode` 函数转换，模板中对应的**值**仍然禁止使用双引号包裹。
-
-      :::
-
-9. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](./data-bridges.md#备选动作)。
-
-10. **高级配置（可选）**：详细请参考[高级配置](#高级配置)。
-
-11. 在完成创建之前，您可以点击**测试连接**来测试 Sink 可以连接到 MongoDB 服务器。
-
-12. 点击**创建**按钮完成 Sink 创建，新建的 Sink 将被添加到**动作输出**列表中。
-
-13. 回到创建规则页面，对配置的信息进行确认，点击**创建**。一条规则应该出现在规则列表中。
-
-现在您已成功创建了通过 MongoDB Sink 将数据转发到 MongoDB 的规则，同时在**规则**页面的**动作(Sink)** 标签页看到新建的 MongoDB Sink。
-
-您还可以点击**集成** -> **Flow 设计器**可以查看拓扑，通过拓扑可以直观的看到，主题 `t/#` 下的消息在经过规则 `my_rule` 解析后被发送到 MongoDB 中。
-
-
-### 测试规则和 Sink
-
-使用 MQTTX 向 `t/1` 主题发布消息：
+在本机发布第一条测试消息，再使用应用账号查询。
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello MongoDB" }'
+mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mongodb-pub -t docs/mongodb -m '{"event_id":"mongodb-001","temperature":21.5}'
+docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authenticationDatabase emqx_data emqx_data --eval 'db.emqx_messages.find({"payload.event_id": "mongodb-001"}, {_id: 0}).pretty()'
 ```
 
-查看 Sink 运行统计，命中、发送成功次数均 +1。
+结果应包含客户端 ID `docs-mongodb-pub`、主题 `docs/mongodb`、QoS `0`、与测试时间相符的毫秒时间戳，以及以下嵌套消息体。
 
-查看数据是否已经写入`emqx_messages` 集合中：
+```json
+{"event_id":"mongodb-001","temperature":21.5}
+```
+
+`mongosh` 可能将时间戳显示为 `Long('...')`，其类型为 BSON 64 位整数。若无法立即查到文档，等待几秒后重新查询。
+
+发布第二条测试消息，再查询两个事件 ID。
 
 ```bash
-> db.emqx_messages.find().pretty()
-{
-    "_id" : ObjectId("63db7059df489d01ed000009"),
-    "clientid" : "emqx_c",
-    "payload" : {
-      "msg" : "hello MongoDB"
-    },
-    "qos" : 0,
-    "timestamp" : NumberLong("1675325529070"),
-    "topic" : "t/1"
-}
+mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mongodb-pub -t docs/mongodb -m '{"event_id":"mongodb-002","temperature":22.5}'
+docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authenticationDatabase emqx_data emqx_data --eval 'db.emqx_messages.find({"payload.event_id": {$in: ["mongodb-001", "mongodb-002"]}}, {_id: 0}).sort({"payload.event_id": 1}).pretty()'
 ```
 
-使用第二种规则 SQL 时，对应数据内容如下：
+确认两条记录的事件 ID 及各自的温度值。消息体应为嵌套对象，其中 `temperature` 为数值。复测时更换事件 ID，以区分新旧文档。示例未配置去重。
+
+投递失败时，可在 Dashboard 中查看 `docs_mongodb_send` 的规则和 Sink 指标。是否实际写入，以 MongoDB 查询出的文档为准。
+
+## 排查未写入的数据
+
+| 现象 | 检查项 |
+| --- | --- |
+| 连接器未连接 | 确认 MongoDB 已就绪，并检查 `mongodb:27017`、共用 Docker 网络、凭据、认证源 `emqx_data` 和 TLS 设置。 |
+| 规则未匹配 | 核对主题 `docs/mongodb`，确认已启用规则，并检查客户端实际连接的 EMQX 实例。 |
+| 规则匹配但写入失败 | 检查集合名称、应用账号的插入权限、规则选出的字段，以及模板渲染后是否为有效 JSON。 |
+| 查询无结果 | 在同一 MongoDB 实例中查询 `emqx_data.emqx_messages`，使用本次的事件 ID，并留出异步写入时间。 |
+| 消息体或字段类型不符 | 检查模板中引号的位置和规则中的转换。本例通过不加引号的 `${payload}` 写入 JSON 对象。 |
+| 出现重复文档 | 检查重试和应用端重发。需要去重时，使用稳定的业务事件 ID，并按业务要求设置唯一性约束。 |
+
+## 清理
+
+在 Dashboard 中依次删除本教程创建的规则、Sink `docs_mongodb_sink` 和连接器 `docs_mongodb`。删除连接器前，检查其他集成是否仍在使用它。
+
+以下命令会移除本教程的 MongoDB 容器、用户和数据，仅对本次创建的测试容器执行。
 
 ```bash
-> db.emqx_messages.find().pretty()
-{
-    "_id" : ObjectId("63db7535df489d01ed000013"),
-    "clientid" : "emqx_c",
-    "payload" : "{ \"msg\": \"hello MongoDB\" }",
-    "qos" : 0,
-    "timestamp" : ISODate("2023-02-02T08:33:36.715Z"),
-    "topic" : "t/1"
-}
+docker stop docs-di-mongodb
+docker rm -v docs-di-mongodb
 ```
 
-## 高级配置
+若继续做 [InfluxDB 集成](data-bridge-influxdb.md)或其他集成教程，请保留 `docs-di-emqx` 和 `docs-di-lab`。所有教程完成后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共用资源，跳过未创建的 HTTP 专用资源。
 
-本节介绍了 EMQX MongoDB 连接器和 Sink 的部分高级配置选项。配置连接器和 Sink 时，展开**高级设置**可以调整以下参数以满足您的特定需求。
+## 配置选项和投递行为
 
-| **字段**           | **描述**                                                     | **推荐值** |
-| ------------------ | ------------------------------------------------------------ | ---------- |
-| **连接超时**       | EMQX 尝试建立与 MongoDB 的连接，在超时前等待的时间长度。     | 30秒       |
-| **套接字操作超时** | EMQX 在套接字连接上与 MongoDB 尝试发送或接收数据，在超时前等待的时间长度。 | 30秒       |
-| **最大溢出**       | 当所有现有工作线程被占用时，可以创建的额外工作线程的数量。在工作负载激增时，此设置至关重要，以允许更多并发连接到 MongoDB。 | 0          |
-| **等待队列超时**   | 工作器在等待连接到 MongoDB 变得可用时，可以保持空闲的最大持续时间。 | 10秒       |
-| **心跳期**         | 定义驱动程序检查 MongoDB 部署状态的间隔。这指定了连续检查之间的时间，有效控制这些心跳信号的频率，以确保 MongoDB 的运行状态。 | 200秒      |
-| **最小心跳周期**   | 设置心跳之间允许的最短时间间隔，确保驱动程序不会过于频繁地检查 MongoDB 状态。这对于避免不必要的负载和确保 EMQX 与 MongoDB 之间的高效通信至关重要。 | 200秒      |
+本例将 MQTT 时间戳保存为数值，将 JSON 消息体保存为嵌套文档。如需分别存为 BSON 日期和 JSON 字符串，请在规则 SQL 中使用 `mongo_date(timestamp) AS timestamp` 和 `json_encode(payload) AS payload`。在 Sink 模板中直接使用对应的占位符 `${timestamp}` 和 `${payload}`，以保留规则输出的值类型。
 
-## 更多信息
+根据 MongoDB 拓扑选择部署模式、旧协议、SRV 和写入模式。`safe` 等待数据库确认，`unsafe` 不等待确认。要确认文档已存储，请查询目标集合。本例使用独立实例，验证范围限于该实例的写入和查询。生产环境还应验证副本集的持久性和故障转移是否符合要求。
 
-查看以下链接以了解更多信息：
+根据部署选择 **MongoDB 模式**。单节点用 `single`，副本集用 `rs`，分片集群用 `sharded`。通过 DNS SRV 发现服务器时，请启用 **SRV 记录**。**使用旧版协议**默认为 `auto`，由 EMQX 根据服务器版本选择通信协议。**认证源**填写定义用户凭据的数据库。
 
-**博客**：
+在**高级设置**中，连接超时用于建立连接，套接字超时用于套接字操作，等待队列超时用于等待从连接池获取连接。最大溢出工作进程数用于限制连接池繁忙时可以额外创建的工作进程数。心跳周期和最小心跳周期用于控制拓扑检查频率。
 
-[MQTT and MongoDB: Crafting Seamless Synergy for IoT Data Management](https://www.emqx.com/en/blog/mqtt-and-mongodb-crafting-seamless-synergy-for-iot-data-mangement)
+在**写入模式**中，`safe` 等待数据库确认，`unsafe` 直接返回。请在 MongoDB 中查询目标文档以确认写入。有关确认时机、重试、重复投递、缓冲和备选动作，请参阅[投递与失败处理](delivery.md)。
 
-**报告**：
+## 下一步
 
-[MQTT 性能基准测试：EMQX-MongoDB 集成](https://www.emqx.com/en/blog/mqtt-performance-benchmark-testing-emqx-mongodb-integration)
-
-**视频**：
-
-https://www.youtube.com/watch?v=c2M-rlkkT5o
-
+- [将时序数据写入 InfluxDB](data-bridge-influxdb.md)，可复用本教程的 EMQX 环境。
+- [将 MQTT 数据写入 ClickHouse](data-bridge-clickhouse.md)。
+- [筛选或调整规则输出](rule-get-started.md)。
+- [选择其他集成](data-bridges.md)。

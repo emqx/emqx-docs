@@ -1,72 +1,48 @@
-# 将 MQTT 数据写入到 MySQL
+---
+description: "使用 EMQX 规则和 Sink 将 MQTT 消息体写入 MySQL，再查询目标记录以验证投递。"
+---
 
-[MySQL](https://www.mysql.com/) 是一个广泛使用的关系数据库，具备高度的可靠性和稳定性，能够快速安装和配置使用。MySQL Sink 能够将 MQTT 消息高效地存储至 MySQL 数据库中，同时也支持通过事件触发实时更新或删除 MySQL 中的数据。借助 MySQL 数据集成，用户能够轻松实现消息存储、设备在线状态更新以及设备行为记录等功能，实现灵活的物联网数据存储与设备管理功能。
+# 将 MQTT 数据写入 MySQL
 
-本页详细介绍了 EMQX 与 MySQL 的数据集成并提供了实用的规则和 Sink 创建指导。
+通过 EMQX 规则和 Sink 将 MQTT 消息体写入 MySQL。发布两条带有不同事件标识的测试消息，再查询目标表验证写入结果。
 
-## 工作原理
+**实测环境**为 macOS ARM64 Docker 宿主机，以及 EMQX Enterprise 6.3.1、MySQL 8.4.5 和 MQTTX CLI 1.13.0。连接器、Sink 和规则均通过 Dashboard 创建，批量大小设为 `1`。查询结果中的消息体、客户端 ID、主题和时间戳均符合预期。
 
-MySQL 数据集成是 EMQX 中开箱即用的功能，通过简单的配置即可实现复杂的业务开发。在一个典型的物联网应用中，EMQX 作为物联网平台，负责接入设备，进行消息传输，MySQL 作为数据存储平台，负责设备状态与元数据的存储，以及消息数据存储和数据分析等。
+## 前提条件
 
-![EMQX MySQL 数据集成](./assets/emqx-integraion-mysql.jpg)
+准备可运行 Linux 容器的 Docker 环境、[MQTTX CLI](https://mqttx.app/zh/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。示例使用临时本地环境和公开测试凭据。如果使用现有部署，请填写每个 EMQX 节点均可访问的 MySQL 地址，配置具有目标表权限的账号，并按部署要求启用 TLS。
 
-EMQX 通过规则引擎与 Sink 将设备事件和数据转发至 MySQL，应用读取 MySQL 中数据即可感知设备状态，获取设备上下线记录，以及分析设备数据。其具体的工作流程如下：
+如果其他集成教程已创建并启动 `docs-di-lab` 和 `docs-di-emqx`，可复用该环境。首次搭建时，只需完成 [HTTP 教程的环境准备](data-bridge-webhook.md#前提条件)，然后返回本页。该步骤会启动共用的 EMQX 节点，并保留已有快速入门容器的数据。
 
-- **设备连接到 EMQX**：物联网设备通过 MQTT 协议连接成功后将触发上线事件，事件包含设备 ID、来源 IP 地址以及其他属性等信息。
-- **设备消息发布和接收**：设备通过特定的主题发布遥测和状态数据，EMQX 接收到消息后将在规则引擎中进行比对。
-- **规则引擎处理消息**：通过内置的规则引擎，可以根据主题匹配处理特定来源的消息和事件。规则引擎会匹配对应的规则，并对消息和事件进行处理，例如转换数据格式、过滤掉特定信息或使用上下文信息丰富消息。
-- **写入到 MySQL**：规则触发将消息写入到 MySQL 的操作。借助 SQL 模板，用户可以从规则处理结果中提取数据构造 SQL 发送给 MySQL 执行，实现将消息特定字段写入或更新到数据库对应表和列中。
+本地示例使用 [Dashboard](http://127.0.0.1:18083)。该独立节点接受无凭据的 MQTT 连接，并且不会继承快速入门中的认证和授权设置。请将此环境限制在本地。对外提供访问前，请参阅[安全指南](../../guides/security-guide.md)。
 
-事件和消息数据写入到 MySQL 后，您可以连接到 MySQL 读取数据，进行灵活的应用开发，例如：
+<a id="1-prepare-the-destination"></a>
 
-- 连接到可视化工具，例如 Grafana，根据数据生成图表，展示数据变化。
-- 连接到设备管理系统，查看设备列表与状态，并检测设备异常行为，及时排除潜在的问题。
+## 准备目标数据库
 
-## 特性与优势
-
-在 EMQX 中使用 MySQL 数据集成能够为您的业务带来以下特性与优势：
-
-- **灵活的事件处理**：通过 EMQX 规则引擎，MySQL 可以处理设备全生命周期事件，极大的方便开发实现物联网应用所需的各类管理与监控业务。您可以通过通过分析事件数据，及时发现设备故障、异常行为或趋势变化，以便采取适当的措施。
-- **消息转换**：消息可以写入 MySQL 之前，通过 EMQX 规则中进行丰富的处理和转换，方便后续的存储和使用。
-- **灵活数据操作**：通过 MySQL Sink 提供的 SQL 模板，可以方便地将特定字段的数据写入或更新到 MySQL 数据库的对应表和列中，实现数据的灵活存储和管理。
-- **整合业务流程**：通过 MySQL Sink 可以将设备数据与 MySQL 丰富的生态应用结合，方便的与例如 ERP 与 CRM 或其他自定义业务系统进行集成，以实现更高级的业务流程和自动化操作。
-- **运行时指标**：支持查看每个 Sink 的运行时指标，例如消息总数、成功/失败计数、当前速率等。
-
-通过灵活的事件处理、丰富的消息转换、灵活的数据操作以及实时监控与分析能力，您可以构建高效、可靠和可扩展的物联网应用，并在业务决策和优化方面受益。
-
-## 准备工作
-
-本节介绍了在 EMQX 中创建 MySQL Sink 之前需要做的准备工作，包括安装 MySQL 和创建数据表。
-
-### 前置准备
-
-- 了解 [规则](./rules.md)。
-- 了解[数据集成](./data-bridges.md)。
-
-### 安装 MySQL
-
-通过 Docker 安装并启动 MySQL：
+在宿主机上运行以下命令。MySQL 仅通过共享网络 `docs-di-lab` 提供服务，容器首次启动时会创建数据库 `emqx_data` 和应用账号 `emqx`。
 
 ```bash
-# 启动一个 MySQL 容器并设置密码为 public
-docker run --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=public -d mysql
-
-# 进入容器
-docker exec -it mysql bash
-
-# 在容器中连接到 MySQL 服务器，需要输入预设的密码
-mysql -u root -p
-
-# 创建并选择数据库
-CREATE DATABASE emqx_data CHARACTER SET utf8mb4;
-use emqx_data;
+docker run -d --name docs-di-mysql --network docs-di-lab --network-alias mysql -e MYSQL_ROOT_PASSWORD=emqx-root-local-demo -e MYSQL_DATABASE=emqx_data -e MYSQL_USER=emqx -e MYSQL_PASSWORD=emqx-local-demo mysql:8.4.5 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 ```
 
-我们需要在 MySQL 中创建两张表：
+使用应用账号检查服务是否就绪。
 
-数据表 `emqx_messages` 存储每条消息的发布者客户端 ID、主题、Payload 以及发布时间：
+```bash
+docker exec docs-di-mysql mysql --protocol=TCP -h 127.0.0.1 -u emqx -pemqx-local-demo -D emqx_data -e "SELECT 1;"
+```
 
-  ```sql
+初始化可能需要约一分钟。如果连接失败，请稍候重试。查询返回 `1` 后再继续。本地示例会显示命令行密码警告。实际部署请按现有凭据管理流程提供密码。
+
+打开 MySQL 命令行客户端。
+
+```bash
+docker exec -it docs-di-mysql mysql -u emqx -p emqx_data
+```
+
+按提示输入 `emqx-local-demo`，然后创建目标表。
+
+```sql
 CREATE TABLE emqx_messages (
   id INT AUTO_INCREMENT PRIMARY KEY,
   clientid VARCHAR(255),
@@ -74,12 +50,117 @@ CREATE TABLE emqx_messages (
   payload TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-  ```
+```
 
-**注意**: 如果你需要使用 payload 来存储二进制数据，则应将其声明为 `BLOB`
+输入 `exit` 退出。示例使用文本列存储 JSON 消息体。如果要写入二进制消息体，可选用 `BLOB` 等适合的列类型，并用实际消息验证模板。
 
+本地示例的应用账号可以在 `emqx_data` 中建表。生产环境应由管理账号创建数据库对象，连接器账号仅需拥有执行目标 SQL 语句所需的权限。
 
-数据表 `emqx_client_events` 存储上下线的客户端 ID、事件类型以及事件发生时间：
+<a id="2-create-the-connector"></a>
+
+## 创建连接器
+
+1. 在 Dashboard 中进入**集成** > **连接器**。如果列表为空，选择 **MySQL**。如果已有连接器，点击**创建**，选择 **MySQL**，再点击**下一步**。填写以下字段。
+
+   | 字段 | 值 |
+   | --- | --- |
+   | **连接器名称** | `docs_mysql` |
+   | **服务器地址** | `mysql:3306` |
+   | **数据库名称** | `emqx_data` |
+   | **用户名** | `emqx` |
+   | **密码** | `emqx-local-demo` |
+   | **启用 TLS** | 本地隔离测试环境中关闭。 |
+
+2. 点击**测试连接**。如果测试失败，请参阅[排查连接测试失败](connector.md#排查连接测试失败)，修正后重试。通过后点击**创建**，再点击**返回连接器列表**，确认连接器状态为已连接。
+
+EMQX 容器中的 `127.0.0.1` 指向容器自身。本例使用 MySQL 容器在共享网络中的别名 `mysql`。
+
+<a id="3-create-the-rule-and-sink"></a>
+
+## 创建规则和 Sink
+
+1. 进入**集成** > **规则** > **创建**，将**规则 ID** 设为 `docs_mysql_send`，并输入以下 SQL。
+
+   ```sql
+   SELECT clientid, topic, payload, timestamp
+   FROM "docs/mysql"
+   ```
+
+2. 点击**添加动作**，将**动作类型**设为 **MySQL**，保留**创建动作**选项。将 Sink 命名为 `docs_mysql_sink`，选择连接器 `docs_mysql`，在 **SQL 模板**中填入下方语句。
+
+   ```sql
+   INSERT INTO emqx_messages(clientid, topic, payload, created_at) VALUES (
+     ${clientid},
+     ${topic},
+     ${payload},
+     FROM_UNIXTIME(${timestamp}/1000)
+   )
+   ```
+
+   在**高级设置**中将**批量大小**设为 `1`，其余字段保持默认值。此模式使用预处理语句。占位符外不要加引号，语句末尾不要添加分号。
+
+3. 点击动作表单中的**创建**，确认 Sink 显示在规则的**动作输出**中，再在规则页面点击**保存**。
+
+<a id="4-publish-and-verify"></a>
+
+## 发布并验证
+
+1. 在宿主机上发布第一条测试消息并查询对应记录。
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mysql-pub -t docs/mysql -m '{"event_id":"mysql-001","temperature":21.5}'
+   docker exec docs-di-mysql mysql -u emqx -pemqx-local-demo -D emqx_data -e "SELECT clientid, topic, payload, created_at FROM emqx_messages WHERE JSON_UNQUOTE(JSON_EXTRACT(payload, '$.event_id')) = 'mysql-001';"
+   ```
+
+   确认客户端 ID 为 `docs-mysql-pub`、主题为 `docs/mysql`、事件标识为 `mysql-001`、温度为 `21.5`，且 `created_at` 是近期的时间戳。默认请求模式为异步。如果暂时查询不到该记录，请等待几秒后重试。
+
+2. 发布第二条测试消息，再按两个事件标识查询。
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mysql-pub -t docs/mysql -m '{"event_id":"mysql-002","temperature":22.5}'
+   docker exec docs-di-mysql mysql -u emqx -pemqx-local-demo -D emqx_data -e "SELECT clientid, topic, payload, created_at FROM emqx_messages WHERE JSON_UNQUOTE(JSON_EXTRACT(payload, '$.event_id')) IN ('mysql-001', 'mysql-002') ORDER BY id;"
+   ```
+
+   确认两个事件标识及各自对应的温度均出现在结果中。复测时请更换事件标识，以区分新旧数据。此示例会插入每次收到的记录。
+
+## 排查未写入的数据
+
+| 现象 | 检查项 |
+| --- | --- |
+| 连接器未连接 | 检查 MySQL 是否就绪，并核对 `mysql:3306`、Docker 共享网络、数据库名、凭据和 TLS 设置。 |
+| 规则未匹配 | 确认规则已启用，并向运行该规则的 EMQX 节点发布到 `docs/mysql`。 |
+| 规则匹配但写入失败 | 检查 Sink 错误，以及表名、列名、应用账号权限和 SQL 模板引用的规则输出字段。 |
+| 写入成功但查询为空 | 在同一 MySQL 实例上查询 `emqx_data.emqx_messages`，核对本次事件标识，并考虑异步写入或批量等待时间。 |
+| 出现重复记录 | 检查重试和客户端重发。需要去重时，可使用稳定的业务事件 ID，并按需设置唯一键或更新插入逻辑。 |
+
+## 清理测试资源
+
+在 Dashboard 中依次删除测试规则、Sink `docs_mysql_sink` 和连接器 `docs_mysql`。如果创建了下方的客户端事件规则，请先移除该规则及其 Sink。如果其他集成仍使用连接器，请保留该连接器。
+
+仅在不再需要本地测试数据库及其数据时，执行以下命令。
+
+```bash
+docker stop docs-di-mysql
+docker rm -v docs-di-mysql
+```
+
+如果还要继续 [Redis 教程](data-bridge-redis.md)或其他集成示例，请保留 `docs-di-emqx` 和 `docs-di-lab`。完成所有测试后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共用资源，跳过未创建的 HTTP 专用资源。
+
+## 配置选项和投递行为
+
+有关投递确认、重试、重复消息、缓冲和备选动作，请参阅[投递与失败处理](delivery.md)。
+
+### SQL 模板兼容性
+
+从 EMQX 6.3.1 起，启用批量模式时，EMQX 会在创建 Sink 时使用受限的 SQL 解析器校验模板。模板须为单条 MySQL `INSERT INTO ... VALUES` 语句，且只配置一行值。支持常量、字符串字面量中的占位符、算术表达式、函数、条件表达式和 `ON DUPLICATE KEY UPDATE`。该子句的赋值表达式不能包含占位符。模板不支持 SQL 注释、附加语句或在标识符中使用占位符。
+
+EMQX 会在创建的 MySQL 连接中禁用 `ANSI_QUOTES` 和 `NO_BACKSLASH_ESCAPES`，包括会重新启用它们的复合 SQL 模式。升级前，请检查并修改依赖这些模式或使用不支持语法的模板。
+
+如果规则输出可能缺少模板引用的字段，可以启用**未定义变量作为 NULL**。启用后，缺失值按 SQL `NULL` 处理。此选项默认关闭，缺失值可能以字符串 `undefined` 写入。启用前，请确认目标列允许写入 `NULL`。
+
+### 记录客户端上下线事件
+
+如需记录上下线事件，请使用独立的规则和 Sink。先在 `emqx_data` 中创建事件表，然后复用 MySQL 连接器。
 
 ```sql
 CREATE TABLE emqx_client_events (
@@ -90,113 +171,14 @@ CREATE TABLE emqx_client_events (
 );
 ```
 
-## 创建连接器
-
-在创建 MySQL Sink 之前，您需要创建一个 MySQL 连接器，以便 EMQX 与 MySQL 服务建立连接。以下示例假定您在本地机器上同时运行 EMQX 和 MySQL。如果您在远程运行 MySQL 和 EMQX，请相应地调整设置。
-
-1. 转到 Dashboard **集成** -> **连接器** 页面。点击页面右上角的**创建**。
-2. 在连接器类型中选择 **MySQL**，点击**下一步**。
-3. 在 **配置** 步骤，配置以下信息：
-
-   - **连接器名称**：应为大写和小写字母及数字的组合，例如：`my_mysql`。
-   - **服务器地址**：填写 `127.0.0.1:3306`。
-   - **数据库名字**：填写 `emqx_data`。
-   - **用户名**：填写 `root`。
-   - **密码**：填写 `public`。
-4. 根据需要配置高级设置选项（可选），详细请参考[高级设置](#高级设置)。
-5. 点击**创建**按钮完成连接器创建。
-6. 在弹出的**创建成功**对话框中您可以点击**创建规则**，继续创建规则以指定需要写入 MySQL 的数据和需要记录的客户端事件。您也可以按照[创建消息存储 Sink 规则](#创建消息存储-sink-规则)和[创建事件记录 Sink 规则](#创建事件记录-sink-规则)章节的步骤来创建规则。
-
-## 创建消息存储 Sink 规则
-
-本节演示了如何在 Dashboard 中创建一条规则，用于处理来自源 MQTT 主题 `t/#` 的消息，并通过配置的 Sink 将处理后的结果写入到 MySQL 的数据表 `emqx_messages` 中。
-
-1. 转到 Dashboard **集成** -> **规则**页面。
-
-2. 点击页面右上角的**创建**。
-
-3. 输入规则 ID `my_rule`，在 SQL 编辑器中输入规则，此处选择将 `t/#` 主题的 MQTT 消息存储至 MySQL，请确保规则选择出来的字段（SELECT 部分）包含所有 SQL 模板中用到的变量，此处规则 SQL 如下：
-
-   ```sql
-   SELECT 
-     *
-   FROM
-     "t/#"
-   ```
-
-   ::: tip
-
-   如果您初次使用 SQL，可以点击 **SQL 示例** 和**启用调试**来学习和测试规则 SQL 的结果。
-
-   :::
-
-4. 点击右侧的**添加动作**按钮，为规则在被触发的情况下指定一个动作。通过这个动作，EMQX 会将经规则处理的数据发送到 MySQL。
-
-5. 在**动作类型**下拉框中选择 MySQL，保持**动作**下拉框为默认的“创建动作”选项，您也可以选择一个之前已经创建好的 MySQL Sink。此处我们创建一个全新的 Sink 并添加到规则中。
-
-6. 输入 Sink名称，要求是大小写英文字母或数字组合。
-
-7. 从**连接器**下拉框中选择刚刚创建的 `my_mysql`。您也可以通过点击下拉框旁边的按钮创建一个新的连接器。有关配置参数，请参见[创建连接器](#创建连接器)。
-
-8. 配置 **SQL 模板**，使用如下 SQL 完成数据插入。未启用批量模式时，MySQL 使用[预处理 SQL](./data-bridges.md#sql-预处理)，占位符不应包含在引号内，SQL 末尾不要带分号 `;`：
-
-   ::: warning 重要提示
-
-   从 EMQX 6.3.1 开始，启用批量模式时，EMQX 会在创建 Sink 时使用受限的 SQL 解析器，安全渲染模板并拒绝不支持的语法。
-
-   模板必须是单条 MySQL `INSERT INTO ... VALUES` 语句，且只能配置一行值。模板支持常量、字符串字面量中的占位符、算术表达式、函数、条件表达式以及 `ON DUPLICATE KEY UPDATE`。`ON DUPLICATE KEY UPDATE` 子句的赋值表达式中不能包含占位符。不支持 SQL 注释、附加语句或在标识符中使用占位符。
-
-   EMQX 还会在其创建的每个 MySQL 连接中禁用 `ANSI_QUOTES` 和 `NO_BACKSLASH_ESCAPES` SQL 模式。升级前，请修改使用不支持语法或依赖这两种 SQL 模式的模板。
-
-   :::
-
-   ```sql
-   INSERT INTO emqx_messages(clientid, topic, payload, created_at) VALUES(
-     ${clientid},
-     ${topic},
-     ${payload},
-     FROM_UNIXTIME(${timestamp}/1000)
-   )
-   ```
-
-   如果在模板中使用未定义的占位符变量，您可以切换**未定义变量作为 NULL** 开关（位于 **SQL 模板** 上方）来定义规则引擎的行为：
-
-   - **关闭**（默认）：规则引擎可以将字符串 `undefined` 插入数据库。
-
-   - **启用**：允许规则引擎在变量未定义时将 `NULL` 插入数据库。
-
-     ::: tip
-
-     如果可能，应该始终启用此选项；禁用该选项仅用于确保向后兼容性。
-
-     :::
-
-9. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](./data-bridges.md#备选动作)。
-
-10. 展开**高级设置**，根据需要配置高级设置选项（可选），详细请参考[高级设置](#高级设置)。
-
-11. 点击**创建**按钮完成 Sink 创建，新建的 Sink 将被添加到规则动作中。
-
-12. 回到创建规则页面，对配置的信息进行确认，点击**创建**。一条规则应该出现在规则列表中。
-
-至此您已经完成整个创建过程，可以前往 **集成** -> **Flow 设计器** 页面查看拓扑图，此时应当看到 `t/#` 主题的消息经过名为 `my_rule` 的规则处理，处理结果交由 MySQL 进行存储。
-
-## 创建事件记录 Sink 规则
-
-本节展示如何创建用于记录客户端上/下线状态的规则，并通过配置的 Sink 将记录写入到 MySQL 的数据表 `emqx_client_events` 中。除 SQL 模板与规则外，其他操作步骤与[创建消息存储 Sink 规则](#创建消息存储-sink-规则)章节完全相同。
-
-启用批量模式时，该章节中说明的 SQL 模板限制同样适用于此模板。
-
-您可以使用以下规则 SQL 创建规则：
+使用以下规则 SQL。
 
 ```sql
-SELECT
-  *
-FROM 
-  "$events/client_connected", "$events/client_disconnected"
+SELECT clientid, event, timestamp
+FROM "$events/client/connected", "$events/client/disconnected"
 ```
 
-您可以使用以下 SQL 模版创建实现设备上下线记录的 Sink。未启用批量模式时，占位符不应包含在引号内，SQL 末尾不要带分号（`;`）：
+在 Sink 中填写以下 SQL 模板。
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
@@ -206,59 +188,10 @@ INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
 )
 ```
 
-## 测试规则
+保存规则后，连接并断开一个测试 MQTT 客户端，再按该客户端 ID 查询事件表。
 
-使用 MQTTX 向 `t/1` 主题发布消息，此操作同时会触发上下线事件：
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello MySQL" }'
+```sql
+SELECT * FROM emqx_client_events WHERE clientid = 'docs-mysql-pub';
 ```
 
-分别查看两个 Sink 运行统计，命中、发送成功次数均 +1，上下线记录 Sink 命中和成功次数 +2。
-
-查看数据是否已经写入表中，`emqx_messages` 表：
-
-```bash
-mysql> select * from emqx_messages;
-+----+----------+-------+--------------------------+---------------------+
-| id | clientid | topic | payload                  | created_at          |
-+----+----------+-------+--------------------------+---------------------+
-|  1 | emqx_c   | t/1   | { "msg": "hello MySQL" } | 2022-12-09 08:44:07 |
-+----+----------+-------+--------------------------+---------------------+
-1 row in set (0.01 sec)
-```
-
-`emqx_client_events` 表：
-
-```bash
-mysql> select * from emqx_client_events;
-+----+----------+---------------------+---------------------+
-| id | clientid | event               | created_at          |
-+----+----------+---------------------+---------------------+
-|  1 | emqx_c   | client.connected    | 2022-12-09 08:44:07 |
-|  2 | emqx_c   | client.disconnected | 2022-12-09 08:44:07 |
-+----+----------+---------------------+---------------------+
-2 rows in set (0.00 sec)
-```
-
-## 高级设置
-
-本节将深入介绍可用于 MySQL Sink 的高级配置选项。在 Dashboard 中配置 Sink 时，您可以根据您的特定需求展开**高级设置**，调整以下参数。
-
-| 字段名称             | 描述                                                         | 默认值   |
-| -------------------- | ------------------------------------------------------------ | -------- |
-| **连接池大小**       | 指定在与 MySQL 服务进行接口时，可以维护在连接池中的并发连接数。此选项有助于通过限制或增加 EMQX 与 MySQL 之间的活动连接数量来管理应用程序的可扩展性和性能。<br /> 注意：设置适当的连接池大小取决于诸多因素，如系统资源、网络延迟以及应用程序的具体工作负载等。过大的连接池大小可能导致资源耗尽，而过小的大小可能会限制吞吐量。 | `8`      |
-| **启动超时时间**     | 确定连接器在回应资源创建请求之前等待自动启动的资源达到健康状态的最长时间间隔（以秒为单位）。此设置有助于确保连接器在验证连接的资源（例如 MySQL 中的数据库实例）完全运行并准备好处理数据事务之前不会执行操作。 | `5` 秒   |
-| **缓存池大小**       | 指定缓冲区工作进程数量，这些工作进程将被分配用于管理 EMQX 与 MySQL 的出口 （egress）类型 Sink 中的数据流，它们负责在将数据发送到目标服务之前临时存储和处理数据。此设置对于优化性能并确保出口（egress）场景中的数据传输顺利进行尤为重要。对于仅处理入口 （ingress）数据流的桥接，此选项可设置为 `0`，因为不适用。 | `16`     |
-| **请求超期**         | “请求 TTL”（生存时间）设置指定了请求在进入缓冲区后被视为有效的最长持续时间（以秒为单位）。此计时器从请求进入缓冲区时开始计时。如果请求在缓冲区内停留的时间超过了此 TTL 设置或者如果请求已发送但未能在 MySQL 中及时收到响应或确认，则将视为请求已过期。 | `45` 秒  |
-| **健康检查间隔**     | 指定 Sink 对与 MySQL 的连接执行自动健康检查的时间间隔（以秒为单位）。 | `15` 秒  |
-| **缓存队列最大长度** | 指定可以由 MySQL Sink 中的每个缓冲器工作进程缓冲的最大字节数。缓冲器工作进程在将数据发送到 MySQL 之前会临时存储数据，充当处理数据流的中介以更高效地处理数据流。根据系统性能和数据传输要求调整该值。 | `256` MB |
-| **最大批量请求大小** | 指定可以在单个传输操作中从 EMQX 发送到 MySQL 的数据批处理的最大大小。通过调整此大小，您可以微调 EMQX 与 MySQL 之间数据传输的效率和性能。<br />如果将“最大批处理大小”设置为“1”，则数据记录将单独发送，而不会分组成批处理。 | `1`      |
-| **请求模式**         | 允许您选择`同步`或`异步`请求模式，以根据不同要求优化消息传输。在异步模式下，写入到 MySQL 不会阻塞 MQTT 消息发布过程。但是，这可能导致客户在它们到达 MySQL 之前就收到了消息。 | `异步`   |
-| **请求飞行队列窗口** | “飞行队列请求”是指已启动但尚未收到响应或确认的请求。此设置控制 Sink 与 MySQL 通信时可以同时存在的最大飞行队列请求数。<br/>当 **请求模式** 设置为 `异步` 时，“请求飞行队列窗口”参数变得特别重要。如果对于来自同一 MQTT 客户端的消息严格按顺序处理很重要，则应将此值设置为 `1`。 | `100`    |
-
-## 更多内容
-
-您可以通过以下链接查看更多关于 MySQL 集成的内容：
-
-- [MQTT Performance Benchmark Testing: EMQX-MySQL Integration](https://www.emqx.com/en/blog/mqtt-performance-benchmark-testing-emqx-mysql-integration)
+确认结果包含 `client.connected` 和 `client.disconnected`，且时间戳属于本次测试。复用客户端 ID 时，查询可能返回历史记录。新规则使用带斜杠的事件主题，旧版下划线别名仍可用于兼容现有规则。参见[事件与字段参考](rule-sql-events-and-fields.md)。

@@ -5778,19 +5778,13 @@
             "oneOf": [
               {
                 "enum": [
-                  "opents"
+                  "s3"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "sqlserver"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "syskeeper_forwarder"
+                  "emqx_tables"
                 ],
                 "type": "string"
               },
@@ -5802,7 +5796,7 @@
               },
               {
                 "enum": [
-                  "redshift"
+                  "doris"
                 ],
                 "type": "string"
               },
@@ -5814,13 +5808,13 @@
               },
               {
                 "enum": [
-                  "doris"
+                  "confluent_producer"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "snowflake"
+                  "azure_blob_storage"
                 ],
                 "type": "string"
               },
@@ -5832,13 +5826,13 @@
               },
               {
                 "enum": [
-                  "elasticsearch"
+                  "kafka_producer"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "alloydb"
+                  "syskeeper_forwarder"
                 ],
                 "type": "string"
               },
@@ -5850,7 +5844,25 @@
               },
               {
                 "enum": [
+                  "kinesis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "azure_event_hub_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "influxdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "bigquery"
                 ],
                 "type": "string"
               },
@@ -5862,25 +5874,19 @@
               },
               {
                 "enum": [
-                  "tablestore"
+                  "aws_timestream"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "rabbitmq"
+                  "snowflake"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "gcp_pubsub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "dynamo"
+                  "oracle"
                 ],
                 "type": "string"
               },
@@ -5892,7 +5898,7 @@
               },
               {
                 "enum": [
-                  "matrix"
+                  "elasticsearch"
                 ],
                 "type": "string"
               },
@@ -5910,97 +5916,13 @@
               },
               {
                 "enum": [
+                  "matrix"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "disk_log"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "confluent_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "datalayers"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "cockroachdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "quasardb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "pgsql"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "bigtable"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "couchbase"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "azure_blob_storage"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "timescale"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "kinesis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "redis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "kafka_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "azure_event_hub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "mongodb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "bigquery"
                 ],
                 "type": "string"
               },
@@ -6012,19 +5934,13 @@
               },
               {
                 "enum": [
-                  "s3"
+                  "datalayers"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "oracle"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "tdengine"
+                  "bigtable"
                 ],
                 "type": "string"
               },
@@ -6036,13 +5952,61 @@
               },
               {
                 "enum": [
-                  "cassandra"
+                  "gcp_pubsub_producer"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "emqx_tables"
+                  "timescale"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "dynamo"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "opents"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "tablestore"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "rabbitmq"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "quasardb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "mongodb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "couchbase"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "sqlserver"
                 ],
                 "type": "string"
               },
@@ -6054,7 +6018,43 @@
               },
               {
                 "enum": [
-                  "aws_timestream"
+                  "pgsql"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "tdengine"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "redshift"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "alloydb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cockroachdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cassandra"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "redis"
                 ],
                 "type": "string"
               }
@@ -37221,7 +37221,7 @@
             ]
           },
           "min_heap_size": {
-            "default": 610,
+            "default": 233,
             "description": "Minimum heap size in words for each new MQTT connection process on TCP and TLS listeners.<br/>The runtime rounds this value up to a supported heap size.<br/>Changes apply to new connections only.",
             "minimum": 200,
             "type": "integer"
@@ -37382,7 +37382,7 @@
             "type": "string"
           },
           "stats_emit_interval": {
-            "default": "60s",
+            "default": "15s",
             "description": "How often an active connection updates its socket byte counters, its send queue size and its session gauges (subscriptions, inflight messages, message queue) in the client statistics that the REST API and the Dashboard read.<br/>On the same timer, the connection checks its send queue for congestion, raises or clears the congestion alarm, and applies changes of the limiter configuration.<br/>The packet and message counters do not use this timer. They change when a packet arrives or leaves.<br/>An idle connection stops the timer until its next packet.<br/>A shorter period keeps these statistics fresher. It costs one socket query per connection in each period.",
             "example": "12m",
             "type": "string"
@@ -42686,7 +42686,7 @@
         "properties": {
           "site": {
             "description": "The identifier of the site.",
-            "example": "A963A010CB8BDB88",
+            "example": "DECCD790BCE267EF",
             "type": "string"
           },
           "status": {
@@ -62699,7 +62699,7 @@
   "info": {
     "description": "A request accepts at most 100 query parameters in total, including repeated and pagination parameters.",
     "title": "EMQX Enterprise API",
-    "version": "6.3.4-rc.2"
+    "version": "6.3.4-rc.3"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -63315,106 +63315,106 @@
                   "types": {
                     "summary": "Action Types",
                     "value": [
-                      "aws_timestream",
-                      "azure_event_grid",
-                      "emqx_tables",
-                      "cassandra",
-                      "snowflake_streaming",
-                      "tdengine",
-                      "oracle",
-                      "s3",
-                      "s3tables",
-                      "bigquery",
-                      "mongodb",
-                      "azure_event_hub_producer",
-                      "kafka_producer",
                       "redis",
-                      "kinesis",
-                      "timescale",
-                      "azure_blob_storage",
-                      "couchbase",
-                      "bigtable",
-                      "pgsql",
-                      "quasardb",
+                      "cassandra",
                       "cockroachdb",
-                      "datalayers",
-                      "confluent_producer",
-                      "disk_log",
-                      "clickhouse",
-                      "pulsar",
-                      "matrix",
-                      "http",
-                      "dynamo",
-                      "gcp_pubsub_producer",
+                      "alloydb",
+                      "redshift",
+                      "tdengine",
+                      "pgsql",
+                      "azure_event_grid",
+                      "sqlserver",
+                      "couchbase",
+                      "mongodb",
+                      "quasardb",
                       "rabbitmq",
                       "tablestore",
-                      "iotdb",
-                      "influxdb",
-                      "mqtt",
-                      "alloydb",
+                      "opents",
+                      "dynamo",
+                      "timescale",
+                      "gcp_pubsub_producer",
+                      "snowflake_streaming",
+                      "bigtable",
+                      "datalayers",
+                      "s3tables",
+                      "disk_log",
+                      "matrix",
+                      "clickhouse",
+                      "pulsar",
                       "elasticsearch",
-                      "rocketmq",
+                      "http",
+                      "oracle",
                       "snowflake",
-                      "doris",
-                      "greptimedb",
-                      "redshift",
-                      "mysql",
+                      "aws_timestream",
+                      "iotdb",
+                      "bigquery",
+                      "influxdb",
+                      "azure_event_hub_producer",
+                      "kinesis",
+                      "mqtt",
                       "syskeeper_forwarder",
-                      "sqlserver",
-                      "opents"
+                      "kafka_producer",
+                      "rocketmq",
+                      "azure_blob_storage",
+                      "confluent_producer",
+                      "greptimedb",
+                      "doris",
+                      "mysql",
+                      "emqx_tables",
+                      "s3"
                     ]
                   }
                 },
                 "schema": {
                   "items": {
                     "enum": [
-                      "aws_timestream",
-                      "azure_event_grid",
-                      "emqx_tables",
-                      "cassandra",
-                      "snowflake_streaming",
-                      "tdengine",
-                      "oracle",
-                      "s3",
-                      "s3tables",
-                      "bigquery",
-                      "mongodb",
-                      "azure_event_hub_producer",
-                      "kafka_producer",
                       "redis",
-                      "kinesis",
-                      "timescale",
-                      "azure_blob_storage",
-                      "couchbase",
-                      "bigtable",
-                      "pgsql",
-                      "quasardb",
+                      "cassandra",
                       "cockroachdb",
-                      "datalayers",
-                      "confluent_producer",
-                      "disk_log",
-                      "clickhouse",
-                      "pulsar",
-                      "matrix",
-                      "http",
-                      "dynamo",
-                      "gcp_pubsub_producer",
+                      "alloydb",
+                      "redshift",
+                      "tdengine",
+                      "pgsql",
+                      "azure_event_grid",
+                      "sqlserver",
+                      "couchbase",
+                      "mongodb",
+                      "quasardb",
                       "rabbitmq",
                       "tablestore",
-                      "iotdb",
-                      "influxdb",
-                      "mqtt",
-                      "alloydb",
+                      "opents",
+                      "dynamo",
+                      "timescale",
+                      "gcp_pubsub_producer",
+                      "snowflake_streaming",
+                      "bigtable",
+                      "datalayers",
+                      "s3tables",
+                      "disk_log",
+                      "matrix",
+                      "clickhouse",
+                      "pulsar",
                       "elasticsearch",
-                      "rocketmq",
+                      "http",
+                      "oracle",
                       "snowflake",
-                      "doris",
-                      "greptimedb",
-                      "redshift",
-                      "mysql",
+                      "aws_timestream",
+                      "iotdb",
+                      "bigquery",
+                      "influxdb",
+                      "azure_event_hub_producer",
+                      "kinesis",
+                      "mqtt",
                       "syskeeper_forwarder",
-                      "sqlserver",
-                      "opents"
+                      "kafka_producer",
+                      "rocketmq",
+                      "azure_blob_storage",
+                      "confluent_producer",
+                      "greptimedb",
+                      "doris",
+                      "mysql",
+                      "emqx_tables",
+                      "s3"
                     ],
                     "type": "string"
                   },
@@ -98974,7 +98974,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "A963A010CB8BDB88",
+            "example": "DECCD790BCE267EF",
             "in": "path",
             "name": "site",
             "required": true,
@@ -99037,7 +99037,7 @@
         "parameters": [
           {
             "description": "The identifier of the site.",
-            "example": "A963A010CB8BDB88",
+            "example": "DECCD790BCE267EF",
             "in": "path",
             "name": "site",
             "required": true,
@@ -99451,7 +99451,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "A963A010CB8BDB88",
+            "example": "DECCD790BCE267EF",
             "in": "path",
             "name": "site",
             "required": true,
@@ -99537,7 +99537,7 @@
           },
           {
             "description": "The identifier of the site.",
-            "example": "A963A010CB8BDB88",
+            "example": "DECCD790BCE267EF",
             "in": "path",
             "name": "site",
             "required": true,

@@ -14,7 +14,7 @@ EMQX 提供了全面的 SSL/TLS 功能支持，包括单向/双向身份验证�
 
 EMQX 支持对 MQTT 客户端连接进行 SSL/TLS 加密，实现客户端与消息代理之间的安全加密通信。您可以根据安全需求配置 TLS 监听器，以支持单向认证（仅验证服务器身份）或双向认证（mTLS，客户端与服务器相互认证）。
 
-本章节中的[开启 SSL/TLS 连接](./emqx-mqtt-tls.md)将逐步介绍如何为 MQTT 客户端配置 TLS 监听器，包括通过 Dashboard 和配置文件进行监听器配置。
+本章节中的[开启 SSL/TLS 连接](../../develop/tls/enable.md)将逐步介绍如何为 MQTT 客户端配置 TLS 监听器，包括通过 Dashboard 和配置文件进行监听器配置。
 
 如需配置 TLS 1.3 混合密钥交换和 ML-DSA 证书认证，请参阅 [为 MQTT 连接启用后量子密码算法](./post-quantum-cryptography.md)。
 
@@ -28,14 +28,14 @@ EMQX 为 SSL/TLS 提供了统一的证书管理模型，涵盖证书的获取、
 
 为进一步提升 TLS 安全性，EMQX 支持证书校验与吊销检查机制：
 
-- **CRL 检查**：通过证书吊销列表（CRL）验证证书是否已被吊销。参见 [CRL 检查](./crl.md)。
-- **OCSP Stapling**：通过在线证书状态协议（OCSP）检查证书的吊销状态。参见 [OCSP Stapling](./ocsp.md)。
+- **CRL 检查**：通过证书吊销列表（CRL）验证证书是否已被吊销。参见 [CRL 检查](../../develop/tls/crl.md)。
+- **OCSP Stapling**：通过在线证书状态协议（OCSP）检查证书的吊销状态。参见 [OCSP Stapling](../../develop/tls/ocsp.md)。
 
 这些功能可在配置 TLS 监听器时启用，有助于防止使用已被泄露或吊销的证书。
 
 ### 客户端 TLS 示例
 
-[客户端 TLS](./mqtt-client-tls.md) 页面提供了 MQTT 客户端示例代码和示例项目，演示如何使用 SSL/TLS 安全地连接到 EMQX。这些示例包含了客户端证书配置以及 TLS 相关选项的实用指导。
+[客户端 TLS](../../develop/tls/client-examples.md) 页面提供了 MQTT 客户端示例代码和示例项目，演示如何使用 SSL/TLS 安全地连接到 EMQX。这些示例包含了客户端证书配置以及 TLS 相关选项的实用指导。
 
 ### 国密 SSL
 
@@ -93,7 +93,7 @@ authentication {
 
 如果将 `verify` 设置为 `verify_peer` 并省略 `cacertfile`，EMQX 将使用 `node.trusted_certs` 选择的 CA 证书包。如果外部服务器使用默认 CA 证书包中未包含的私有 CA，请配置 `cacertfile`。
 
-对于外部资源，配置文件中同样可以引用托管证书，其证书管理模型与监听器使用的方式一致。有关配置选项的更多信息，请参阅[启用单向认证的 SSl/TLS 连接](./emqx-mqtt-tls.md#启用单向认证的-ssltls-连接)。
+对于外部资源，配置文件中同样可以引用托管证书，其证书管理模型与监听器使用的方式一致。有关配置选项的更多信息，请参阅[启用单向认证的 SSl/TLS 连接](../../develop/tls/enable.md#启用单向-tls-认证)。
 
 ## 启用 TLS 加密节点通信
 

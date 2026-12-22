@@ -84,7 +84,7 @@ EMQX 会在 mTLS 认证期间提取此 CN，并将其作为设备标识。
 
 ### 启用并配置 mTLS Listener
 
-将 EMQX 配置为在 SSL Listener 上启用双向 SSL/TLS（mTLS）认证。有关 SSL/TLS 配置的详细信息，请参阅：[开启 SSL/TLS 连接](../../guides/network/emqx-mqtt-tls.md)。
+将 EMQX 配置为在 SSL Listener 上启用双向 SSL/TLS（mTLS）认证。有关 SSL/TLS 配置的详细信息，请参阅：[开启 SSL/TLS 连接](../../develop/tls/enable.md)。
 
 打开 EMQX 配置文件（`emqx.conf`），或使用 Dashboard（**Management** -> **Listeners**）设置 SSL/TLS Listener：
 

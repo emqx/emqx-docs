@@ -1,96 +1,55 @@
-# Ingest MQTT Data into Databricks
+---
+description: "Write MQTT payloads to an S3 external location and query the JSON files from Databricks. EMQX uses the Amazon S3 connector for this path."
+---
 
-[Databricks](https://www.databricks.com/) is a unified data analytics platform built on Apache Spark, designed for large-scale data engineering, machine learning, and collaborative analytics. EMQX integrates with Databricks by writing MQTT data into an Amazon S3 bucket managed by Databricks, which Databricks can then query directly through external locations.
+# Query MQTT Messages in Databricks
 
-This page provides a detailed introduction to the data integration between EMQX and Databricks and offers practical guidance on the connector and Sink creation.
+EMQX writes MQTT payloads to S3 as JSON files. This guide shows how to make those files accessible to Databricks and query a test message in a Notebook.
 
-## How It Works
+## Before You Begin
 
-Databricks data integration in EMQX is built on top of the Amazon S3 integration. EMQX writes MQTT data into an S3 bucket managed by Databricks. Databricks accesses this bucket via an external location, allowing direct SQL queries over the stored data.
+- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
+- Prepare a Databricks workspace, a writable S3 prefix, and a Unity Catalog external location that grants your query identity access. Use a separate test destination and credentials with access to it.
+- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
+- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
 
-![EMQX Databricks Data Integration](./assets/databricks-architecture.png)
+## Prepare an S3 External Location
 
-The specific workflow is as follows:
+This setup uses three Databricks concepts.
 
-1. **Device Connection to EMQX**: IoT devices trigger an online event upon successfully connecting via the MQTT protocol. The event includes device ID, source IP address, and other property information.
-2. **Device Message Publishing and Receiving**: Devices publish telemetry and status data through specific topics. EMQX receives the messages and compares them within the rules engine.
-3. **Rules Engine Processing Messages**: The built-in rules engine processes messages and events from specific sources based on topic matching. It matches corresponding rules and processes messages and events, such as data format transformation, filtering specific information, or enriching messages with context information.
-4. **Writing to Amazon S3**: The rule triggers the Amazon S3 Sink to write the processed data into the S3 bucket associated with the Databricks workspace.
-5. **Databricks Reads from S3**: Databricks queries the data stored in the S3 bucket directly via an external location, enabling real-time analytics and machine learning workflows.
+- A **Workspace** is where you access Databricks resources and run Notebooks.
+- An **External Location** in Unity Catalog associates an S3 path with a Storage Credential. With access to the location, you can query files at that path from Databricks.
+- A **Storage Credential** authorizes Databricks to access cloud storage.
 
-## Features and Benefits
+1. In your AWS account, create a dedicated private bucket or prefix for this test. The examples below use `s3://emqx-docs-example/emqx-iot-data-new/`; replace `emqx-docs-example` throughout with your bucket name.
+2. Grant the EMQX AWS identity permission to upload to that prefix.
+3. In Databricks, go to **Catalog** > **Govern** > **External locations**.
 
-Using Databricks data integration in EMQX can bring the following features and advantages to your business:
+   ![Open External locations in the Govern menu](./assets/databricks-external-locations.png)
 
-- **Message Transformation**: Messages can undergo extensive processing and transformation in EMQX rules before being written to S3, facilitating subsequent storage and analysis.
-- **Flexible Data Operations**: With the Amazon S3 Sink, specific fields of data can be conveniently written into the Databricks-managed S3 bucket, supporting dynamic object key configuration for flexible data storage.
-- **Unified Analytics Platform**: By integrating EMQX with Databricks, IoT data becomes immediately available for SQL analytics, machine learning, and data engineering pipelines within the Databricks workspace.
-- **Low-Cost Long-Term Storage**: Leveraging S3 as the underlying storage provides a highly available, reliable, and cost-effective data store, suitable for large-scale IoT workloads.
+4. Click **Create location**. Enter an **External location name**, select **S3** as the **Storage type**, enter the test S3 path in **URL**, and select a **Storage credential** that can read the path. Grant the query identity access to the location. See [Create an external location](https://docs.databricks.com/aws/en/connect/unity-catalog/cloud-storage/external-locations).
 
-## Before You Start
+   ![Fields for creating an S3 external location](./assets/databricks-create-external-locations.png)
 
-This section introduces the preparations required before creating the Amazon S3 connector and Sink for Databricks in EMQX.
+5. Select compute that can use this external location. Confirm the storage credential can read the path before configuring EMQX.
 
-### Prerequisites
-
-Before proceeding, make sure you are familiar with the following:
-
-#### EMQX Concepts:
-
-- [Rule Engine](./rules.md): Understand how rules define the logic for extracting and transforming data from MQTT messages.
-- [Data Integration](./data-bridges.md): Understand the concept of connectors and sinks in EMQX data integration.
-
-#### Databricks Concepts:
-
-- **Workspace**: A Databricks workspace is the environment where you access all Databricks assets.
-- **External Location**: A Databricks feature that maps an external S3 path so that data stored there can be queried directly using SQL.
-- **Storage Credential**: An access credential in Databricks that grants permission to read and write an external storage location.
-
-### Set Up Databricks on AWS Marketplace
-
-This section uses subscribing to Databricks on AWS Marketplace as an example deployment.
-
-1. Subscribe to Databricks on the [AWS Marketplace](https://aws.amazon.com/marketplace/). You will be guided to create a Databricks account and a Databricks workspace.
-
-2. Once subscribed, create a workspace. Select a region and storage option, then click **Create**.
-
-   ![Create Databricks Workspace](./assets/databricks-create-workspace.png)
-
-   After the workspace is created, it will appear in the **Workspaces** list. Note the S3 bucket name automatically provisioned for the workspace (for example, `databricks-workspace-stack-142ec-bucket`). This bucket will be used to store MQTT data from EMQX.
-
-   ![Databricks Workspaces](./assets/databricks-workspaces.png)
-
-3. Open the workspace, go to **Catalog** -> **External locations** to create an external location that points to the S3 path where EMQX will write data.
-
-   ![Databricks External Locations](./assets/databricks-external-locations.png)
-
-   Click **Create location**, set the **Storage type** to `S3`, enter the **URL** as `s3://databricks-workspace-stack-142ec-bucket/emqx-iot-data-new`, and select a **Storage credential**.
-
-   ![Create External Location](./assets/databricks-create-external-locations.png)
-
-4. Obtain the AWS access credentials (Access Key ID and Secret Access Key) for the IAM user or role that has read/write access to the S3 bucket. These credentials will be used to configure the EMQX connector.
-
-With the Databricks workspace and S3 bucket configured, you are now ready to create the connector and Sink in EMQX.
+EMQX writes ordinary files through S3. This procedure does not create a managed Delta table or write directly into a Databricks internal workspace-storage location.
 
 ## Create a Connector
-
-Before adding the Amazon S3 Sink, you need to create the corresponding connector.
 
 1. Go to the Dashboard **Integration** -> **Connectors** page.
 2. Click the **Create** button in the top right corner.
 3. Select **Amazon S3** as the connector type and click **Next**.
 4. Enter a name for the connector. The name must start with a letter or number and can contain letters, numbers, hyphens, or underscores. In this example, enter `my-databricks`.
 5. Enter the connection information:
-   - **Host**: Enter the S3 endpoint for the AWS region where your Databricks workspace is deployed, formatted as `s3.{region}.amazonaws.com`.
-   - **Port**: Enter `443`.
-   - **Access Key ID** and **Secret Access Key**: Enter the AWS access credentials obtained in [Set Up Databricks on AWS Marketplace](#set-up-databricks-on-aws-marketplace).
+   - **Host**: Enter the S3 endpoint for the AWS region where the target S3 bucket is located, formatted as `s3.{region}.amazonaws.com`.
+   - **Port**: Enter `443` and enable TLS.
+   - **Access Key ID** and **Secret Access Key**: Enter the AWS access credentials for the identity granted upload access in [Prepare an S3 External Location](#prepare-an-s3-external-location).
 6. Use the default values for the remaining settings.
 7. Before clicking **Create**, you can click **Test Connectivity** to verify that EMQX can connect to the S3 service.
 8. Click the **Create** button to complete the connector setup. A **Created Successfully** dialog appears asking whether to create a rule now. Click **Create Rule** to proceed directly to rule creation with the connector pre-selected, or click **Back To Connector List** to return and create a rule later.
 
 ## Create a Rule with Amazon S3 Sink
-
-This section demonstrates how to create a rule in EMQX to process messages from the source MQTT topic `t/#` and write the processed results to the Databricks-managed S3 bucket through the configured Sink.
 
 1. If you clicked **Create Rule** in the previous step, the **Add Action** panel opens automatically with **Type of Action** set to `Amazon S3` and the connector pre-selected. Skip to step 5. Otherwise, go to the Dashboard **Integration** -> **Rules** page, click **Create** in the top right corner.
 
@@ -103,11 +62,7 @@ This section demonstrates how to create a rule in EMQX to process messages from 
        "t/#"
    ```
 
-   ::: tip
-
-   If you are a beginner user, click **SQL Examples** and **Enable Test** to learn and test the SQL rule.
-
-   :::
+   Use [the Dashboard SQL test](rule-get-started.md#test-the-sql-before-adding-an-action) to check the rule with sample data.
 
 3. Click **+ Add Action** on the right. In the **Add Action** panel, select `Amazon S3` from the **Type of Action** dropdown, keeping the **Action** dropdown at the default `Create Action` value.
 
@@ -115,9 +70,9 @@ This section demonstrates how to create a rule in EMQX to process messages from 
 
 5. Enter a name and optional description for the Sink.
 
-6. Set the **Bucket** by entering `databricks-workspace-stack-142ec-bucket`. This field also supports `${var}` format placeholders, but ensure the corresponding bucket exists in S3.
+6. Set the **Bucket** by entering `emqx-docs-example`. This field also supports `${var}` format placeholders, but ensure the corresponding bucket exists in S3.
 
-7. Select **ACL** as needed, specifying the access permission for the uploaded object.
+7. Keep objects private and use the bucket's configured access controls. If the bucket uses **Bucket owner enforced**, clear the **ACL** field.
 
 8. Select the **Upload Method**:
 
@@ -152,7 +107,7 @@ This section demonstrates how to create a rule in EMQX to process messages from 
      - **`${datetime_until.{format}}`**: End date and time of the aggregation, with format options as above.
      - **`${sequence}`**: Sequence number for aggregated uploads within the same time interval (required).
 
-   - **Aggregation Type**: Currently, CSV and JSON Lines are supported.
+   - **Aggregation Type**: Choose a format supported by your Sink and Databricks reader. For Parquet settings, see [Parquet Format Options](s3.md#parquet-format-options). The following options require no Parquet schema.
      - `CSV`: Data will be written to S3 in comma-separated CSV format.
      - `JSON Lines`: Data will be written to S3 in [JSON Lines](https://jsonlines.org/) format.
 
@@ -166,9 +121,9 @@ This section demonstrates how to create a rule in EMQX to process messages from 
 
    ::::
 
-9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. See [Fallback Actions](./data-bridges.md#fallback-actions) for more details.
+9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. See [Fallback Actions](delivery.md#fallback-actions) for more details.
 
-10. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
+10. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Buffers and Expiry](delivery.md#buffers-and-expiry).
 
 11. Use the default values for the remaining settings. Before clicking **Create**, you can click **Test Connectivity** to verify that the Sink can connect to the S3 service.
 
@@ -176,41 +131,37 @@ This section demonstrates how to create a rule in EMQX to process messages from 
 
 13. Back on the rule creation page, click the **Save** button to complete the entire rule creation process.
 
-You have now successfully created the rule. You can see the newly created rule on the **Rules** page and the new Amazon S3 Sink on the **Actions (Sink)** tab.
+## Verify Delivery
 
-## Test the Rule
+1. Use **Direct Upload**, object key `emqx-iot-data-new/${clientid}_${timestamp}.json`, and object content `${payload}` for this example.
 
-Use MQTTX to publish a message to the topic `t/1`:
+2. On the MQTT client machine, publish:
 
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello Databricks" }'
-```
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"databricks-001","temperature":25.6}'
+   ```
 
-After sending a few messages, in your Databricks workspace, right-click **Workspace**, select **Create** -> **Notebook** to create a new notebook.
+3. In Databricks **Workspace**, select **Create** > **Notebook**. Attach compute that can access the external location and set the cell language to **SQL**. Replace the bucket name and run the following query.
 
-![Create Notebook](./assets/databricks-create-notebook.png)
+   ```sql
+   SELECT * FROM json.`s3://emqx-docs-example/emqx-iot-data-new/`
+   WHERE test_id = 'databricks-001';
+   ```
 
-In the notebook, run a SQL query against the external location to verify the data has been ingested successfully:
+   Confirm the row contains `temperature = 25.6`. If S3 contains the file but the query cannot read it, inspect the Databricks storage credential, external-location grants, compute access, and file format.
 
-```sql
-SELECT * FROM json.`s3://databricks-workspace-stack-142ec-bucket/emqx-iot-data-new/`
-```
+## Other Upload Formats
 
-![Databricks Query Result](./assets/databricks-query-result.png)
+For CSV, JSON Lines, Parquet, aggregation templates, multipart sizes, and S3 credentials, see [the S3 integration](s3.md). Choose a Databricks reader that matches the file format.
 
-## Advanced Settings
+## If the Record Does Not Arrive
 
-This section delves into the advanced configuration options available for the Amazon S3 Sink. In the Dashboard, when configuring the Sink, you can expand **Advanced Settings** to adjust the following parameters based on your specific needs.
+Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at databricks. A Connected status alone does not prove delivery.
 
-| Field Name                       | Description                                                  | Default Value   |
-| -------------------------------- | ------------------------------------------------------------ | --------------- |
-| **Buffer Pool Size**             | Specifies the number of buffer worker processes, which are allocated to manage the data flow between EMQX and S3. | `16`            |
-| **Request TTL**                  | Specifies the maximum duration, in seconds, that a request is considered valid once it enters the buffer. | `45`            |
-| **Health Check Interval**        | Specifies the time interval (in seconds) for the Sink to perform automatic health checks on its connection with S3. | `15` seconds    |
-| **Health Check Interval Jitter** | A uniform random delay added on top of the base health check interval to reduce the chance that multiple nodes initiate health checks at the same time. | `0` millisecond |
-| **Health Check Timeout**         | Specify the timeout duration for the connector to perform automatic health checks on its connection with S3. | `60` seconds    |
-| **Max Buffer Queue Size**        | Specifies the maximum number of bytes that can be buffered by each buffer worker process in the S3 Sink. | `256` MB        |
-| **Query Mode**                   | Allows you to choose between `synchronous` or `asynchronous` request modes to optimize message transmission. | `Asynchronous`  |
-| **In-flight Window**             | Controls the maximum number of in-flight queue requests that can exist simultaneously during Sink communication with S3. | `100`           |
-| **Min Part Size**                | The minimum chunk size for part uploads after aggregation is complete. | `5MB`           |
-| **Max Part Size**                | The maximum chunk size for part uploads. | `5GB`           |
+## Clean Up
+
+Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+
+## Delivery and Failure Behavior
+
+Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.

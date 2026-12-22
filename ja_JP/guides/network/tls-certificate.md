@@ -527,6 +527,8 @@ ACME有効化後：
 - リスナーは同じ管理証明書バンドルを参照し続ける
 - 証明書ローテーションはサービス停止なしに行われる-->
 
+<a id="trusted-ca-certificates-for-outbound-tls"></a>
+
 ## アウトバウンドTLS向け信頼済みCA証明書 <Badge text="6.3.3" />
 
 `node.trusted_certs`設定オプションは、対応するアウトバウンドTLSクライアントのデフォルトCAバンドルを選択します。デフォルト値の`system_default`はOSのCAバンドルを使用します。カスタムCAバンドル（PEM形式）も設定可能です。

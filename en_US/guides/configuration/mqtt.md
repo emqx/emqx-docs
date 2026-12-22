@@ -86,6 +86,24 @@ listeners.tcp.legacy {
 
 Clients connected through other listeners continue to use strict validation. For more information about zones, see [Zone Override](./configuration.md#zone-override).
 
+### Client Statistics Refresh Interval <Badge type="tip" text="6.3.4+" />
+
+`mqtt.stats_emit_interval` controls how often EMQX refreshes certain statistics for active MQTT connections. The default is `15s`. Previously, EMQX used `mqtt.idle_timeout` for this interval, with a default of `15s`. Starting with EMQX 6.3.4, `mqtt.idle_timeout` only limits how long EMQX waits for a `CONNECT` packet on a new connection.
+
+EMQX uses this interval to refresh session metrics that the Dashboard and REST API report, such as the message queue length (`mqueue_len`) and the number of inflight messages (`inflight_cnt`).
+
+For TCP/TLS connections, EMQX also uses this interval to update the byte counters (`recv_oct` and `send_oct`). For WebSocket connections, EMQX updates the byte counters as it sends or receives data. Packet and message counters still update as EMQX sends or receives packets.
+
+If you previously set `mqtt.idle_timeout` to customize the refresh interval, set `mqtt.stats_emit_interval` to the desired interval in `etc/base.hocon` on each applicable node. For example, the following setting shortens the interval to 10 seconds. A shorter interval increases how often EMQX queries socket statistics for active TCP/TLS connections.
+
+```hocon
+mqtt.stats_emit_interval = 10s
+```
+
+### Minimum Heap Size for MQTT Connection Processes <Badge type="tip" text="6.3.4+" />
+
+`mqtt.min_heap_size` sets the minimum heap size for each new MQTT connection process on TCP and TLS listeners. You can set it globally or per zone. The default is `233` words. The Erlang runtime rounds the value up to a supported heap size. Changes apply only to new connections.
+
 ## Subscription Settings
 
 In EMQX, subscription refers to the process of a client subscribing to a topic on EMQX. When a client subscribes to a topic, it indicates that it wants to receive messages published to that topic.

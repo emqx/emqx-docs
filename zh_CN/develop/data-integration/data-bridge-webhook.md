@@ -1,116 +1,211 @@
-# 将 MQTT 数据发送到 HTTP 服务
+---
+description: "通过 EMQX 连接器、Sink 和规则将 MQTT 消息转发到 HTTP 端点，并在接收端验证请求。"
+---
 
-HTTP 服务数据集成提供了将 EMQX 与外部服务快速集成的方法。它支持灵活的配置请求方法和请求数据格式，提供了 HTTPS 安全的通信机制以及身份验证机制，能够实时传输客户端的消息和事件数据，高效、灵活地实现物联网设备状态推送、告警通知以及数据集成等场景。
+# 将 MQTT 消息发送到 HTTP Server
 
-本页详细介绍了 HTTP 服务数据集成的功能特性，并提供了实用的规则和 HTTP 服务 Sink 创建指导。
+创建规则，将 MQTT 消息正文通过 POST 请求发送给 HTTP 服务，再根据事件 ID 在接收端验证投递。
 
-::: tip
-对于那些需要集成 HTTP 服务但无需使用规则进行数据处理的用户，我们推荐使用 [Webhook](./webhook.md)，因为它更加简单易用。
-:::
+**验证环境**：macOS ARM64 主机上的 Docker、EMQX 企业版 6.3.1、MQTTX CLI 1.13.0 和 Python 3.13.7。原示例在 Dashboard 中创建了连接器、Sink 和规则，并在 HTTP 端点验证了两条不同的消息。
 
-## 工作原理
+只需转发消息或事件，无需编写规则 SQL 时，可以使用 [Webhook](webhook.md)。
 
-HTTP 服务数据集成是 EMQX 中开箱即用的功能，通过简单的配置即可实现 EMQX 与外部服务的集成。借助 HTTP 服务，用户可以使用自己熟悉的编程语言和框架编写代码，实现自定义的灵活和复杂的数据处理逻辑。
+## 前提条件
 
-![EMQX Webhook 集成](./assets/emqx-integration-http.png)
+准备可运行 Linux 容器的 Docker、[MQTTX CLI](https://mqttx.app/zh/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。用 `mqttx --version` 确认客户端已安装。本例使用 JSON 正文和临时 HTTP 接收服务。连接实际服务时，请使用其可访问的 URL、认证方式和 HTTPS 设置。
 
-EMQX 通过规则引擎与 Sink 将设备事件和数据转发至 HTTP 服务，其工作流程如下：
+如果其他集成练习已经创建并启动 `docs-di-lab` 和 `docs-di-emqx`，可以直接复用，继续[启动接收服务](#启动接收服务)。
 
-1. **设备连接到 EMQX**：物联网设备连接成功后将触发上线事件，事件包含设备 ID、来源 IP 地址以及其他属性等信息。
-2. **设备发布消息**：设备通过特定的主题发布遥测和状态数据，消息将触发规则引擎。
-3. **规则引擎处理消息**：通过内置的规则引擎，可以根据主题匹配处理特定来源的消息和事件。规则引擎会匹配对应的规则，并对消息和事件进行处理，例如转换数据格式、过滤掉特定信息或使用上下文信息丰富消息。
-4. **发送到 HTTP 服务**：规则触发将消息发送到 HTTP 服务事件的动作。用户可以从规则处理结果中提取数据，动态构造请求头、请求体甚至 URL，实现灵活的将数据与外部服务集成。
+如果[快速开始](../../get-started/quick-start.md)中的 `emqx-quickstart` 仍在运行，请先停止该容器，释放 `1883` 和 `18083`：
 
-事件和消息数据发送到 HTTP 服务后，您可以进行灵活的处理，例如：
+```bash
+docker stop emqx-quickstart
+```
 
-- 实现设备状态更新、事件记录，基于数据开发设备管理系统。
-- 将消息数据写入到数据库中，实现轻量级数据存储功能。
-- 对于规则 SQL 过滤的异常数据，可以直接通过 HTTP 服务调用告警通知系统，进行设备异常监控。
+停止容器会保留原数据和 MQTT 练习中的认证配置。本练习使用独立的 MQTT 服务端，结束后可以重新启动快速开始中的容器。如果端口被其他服务占用，请先处理冲突。
 
-## 特性与优势
+如需新建练习环境，请在本机执行：
 
-使用 EMQX 的 HTTP 服务集成可以为业务带来以下优势：
+```bash
+docker network create docs-di-lab
+docker run -d --name docs-di-emqx --network docs-di-lab --hostname docs-di.emqx.local -e EMQX_NODE_NAME=emqx@docs-di.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1883:1883 -p 127.0.0.1:18083:18083 emqx/emqx-enterprise:6.3.1
+docker exec docs-di-emqx emqx ctl status
+```
 
-- **将数据传递到更多的下游系统**：HTTP 服务可以将 MQTT 数据轻松集成到更多的外部系统中，比如分析平台、云服务等，实现多系统的数据分发。
+等待状态显示 **is started**。打开 [Dashboard](http://127.0.0.1:18083)。如果是新实例，使用 `admin` 和 `public` 登录，并按提示修改密码。`legacy` 安全配置方案允许匿名 MQTT 连接，此环境仅限本地试用。
 
-- **实时响应并触发业务流程**：通过 HTTP 服务，外部系统可以实时接收到 MQTT 数据并触发业务流程，实现快速响应。例如接收报警数据并触发业务工作流。
+<a id="1-start-a-receiving-service"></a>
 
-- **自定义处理数据**：外部系统可以根据需要对接收到的数据进行二次处理，实现更复杂的业务逻辑，不受 EMQX 功能限制。
+## 启动接收服务
 
-- **松耦合的集成方式**：HTTP 服务使用简单的 HTTP 接口，提供了一种松耦合的系统集成方式。
-
-总之，HTTP 服务为业务提供了实时、灵活、自定义的数据集成能力，可以满足灵活，丰富的应用开发需求。
-
-## 准备工作
-
-本节介绍了在 EMQX 中创建 HTTP 服务 Sink 之前需要做的准备工作，即如何使用 Dashboard 创建一个简单的 HTTP 服务。
-
-### 前置准备
-
-- 了解[规则](./rules.md)。
-- 了解[数据集成](./data-bridges.md)。
-
-### 搭建简易 HTTP 服务
-
-首先我们使用 Python 搭建一个简单的 HTTP 服务，用来接收 `POST /` 请求，该服务打印请求内容后返回 200 OK：
+在本机创建一个新目录，将以下内容保存为 `http_receiver.py`：
 
 ```python
-from flask import Flask, json, request
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-api = Flask(__name__)
 
-@api.route('/', methods=['POST'])
-def print_messages():
-  reply= {"result": "ok", "message": "success"}
-  print("got post request: ", request.get_data())
-  return json.dumps(reply), 200
+class Receiver(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+        try:
+            message = json.loads(body)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_error(400, "Expected JSON")
+            return
+        print(json.dumps({"path": self.path, "body": message}), flush=True)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b'{"received":true}')
 
-if __name__ == '__main__':
-  api.run()
+
+ThreadingHTTPServer(("0.0.0.0", 8080), Receiver).serve_forever()
 ```
 
-将上面的代码保存为 `http_server.py` 文件，文件所在目录运行如下命令：
+在该目录中运行以下命令，启动接收服务。无需安装第三方 Python 包。
 
-```shell
-# 安装 flask 依赖
-pip install flask
-
-# 启动服务
-python3 http_server.py
+```bash
+docker run -d --name docs-di-http --network docs-di-lab --network-alias http-receiver -v "$PWD/http_receiver.py:/app/http_receiver.py:ro" python:3.13.7-alpine python /app/http_receiver.py
 ```
 
-## 创建连接器
+接收服务监听容器内的端口，且未将端口映射到主机。EMQX 通过共享 Docker 网络访问它。该服务将请求打印到日志中，供本练习验证投递。
 
-在创建 Sink 之前，我们需要先创建一个 HTTP 服务连接器，用来指定 HTTP 服务的地址、请求方法和请求头等信息。
+<a id="2-create-the-http-connector"></a>
 
-1. 转到 Dashboard **集成** -> **连接器**页面。
-2. 点击页面右上角的**创建**。
-3. 在连接器类型中选择 **HTTP 服务**，点击**下一步**。
-4. 为连接器输入名称，名称应由大小写字母或数字组成，例如：`httpserver`。
-5. 将 **URL** 设置为 HTTP 服务器的地址。例如：`http://localhost:5000`。
-6. [可选] 在**请求头**中添加 HTTP 请求头。
-7. [可选] 开启 **OAuth2 客户端凭证**。EMQX 将获取 Access Token，并将其以 Bearer Token 的形式添加到发往目标 HTTP 服务的请求中。有关配置详情，参见[配置 OAuth2 客户端凭证认证](#配置-oauth2-客户端凭证认证)。
-8. [可选] 开启**启用 TLS**，对目标 HTTP 服务的连接启用 TLS。此开关独立于 OAuth2 Token 端点的**启用 TLS**开关。
-9. [可选] 在**高级设置**中配置连接相关选项。详细信息参见 [Sink 的特性](./data-bridges.md#sink-的特性)。
-10. 在点击**创建**之前，可以点击**测试连接性**，验证连接器是否能成功连接到 HTTP 服务器。
-11. 点击**创建**完成连接器配置。
+## 创建 HTTP 连接器
 
-### 配置 OAuth2 客户端凭证认证
+1. 进入**数据集成** -> **连接器**。如果列表为空，直接选择 **HTTP 服务**卡片。如果已有连接器，则点击**创建**，选择 **HTTP 服务**，再点击**下一步**。填写以下配置。
 
-从 EMQX 6.0.4 开始，HTTP 服务连接器支持 OAuth 2.0 客户端凭证模式（Client Credentials Grant）。启用 OAuth2 后，EMQX 从配置的 Token 端点（Token Endpoint）获取、缓存并自动刷新 Access Token。EMQX 调用目标 HTTP 服务时，会通过 `Authorization: Bearer <access_token>` 请求头携带该 Token，由目标服务验证 EMQX 的身份。
+   | 字段 | 值 |
+   | --- | --- |
+   | **连接器名称** | `docs_http` |
+   | **URL** | `http://http-receiver:8080` |
+   | **请求头** | `content-type: application/json` |
+   | **OAuth2 客户端凭据** | 本练习中关闭。 |
+   | **启用 TLS** | 本练习中关闭。 |
 
-创建或编辑连接器时，开启 **OAuth2 客户端凭证**，然后配置以下设置：
+2. 点击**测试连接**，确认通过后点击**创建**。在创建成功对话框中点击**返回连接器列表**，确认 `docs_http` 已连接。
 
-| Dashboard 配置项 | 说明 |
+如果使用其他部署，请将 URL 替换为各 EMQX 节点都能访问的地址。连接器 URL 中的 `localhost` 指运行 EMQX 的节点或容器。
+
+<a id="3-create-the-rule-and-sink"></a>
+
+## 创建规则和 Sink
+
+1. 进入**数据集成** -> **规则** -> **创建**。将**规则 ID** 设为 `docs_http_rule`，输入以下 SQL：
+
+   ```sql
+   SELECT payload
+   FROM "docs/http"
+   ```
+
+2. 点击**添加动作**。将**动作类型**设为 **HTTP 服务**，保留**动作**为**创建动作**。填写：
+
+   | 字段 | 值 |
+   | --- | --- |
+   | **名称** | `docs_http_sink` |
+   | **连接器** | `docs_http` |
+   | **URL 路径** | `/messages` |
+   | **请求方法** | `POST` |
+   | **请求体** | `${payload}` |
+   | **请求头** | `content-type: application/json` |
+
+3. 在动作表单中点击**创建**。确认**动作输出**中出现 `docs_http_sink`，再在规则主页面点击**保存**。
+
+   实际请求的 URL 为 `http://http-receiver:8080/messages`。`${payload}` 将规则选出的 MQTT 正文直接用作请求体。此接收服务要求正文是有效的 JSON。
+
+<a id="4-publish-and-verify-receipt"></a>
+
+## 发布并验证接收结果
+
+1. 在本机执行：
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/http -m '{"event_id":"http-001","temperature":21.5}'
+   docker logs docs-di-http
+   ```
+
+   在日志中查找路径和事件 ID 均匹配的请求：
+
+   ```json
+   {"path":"/messages","body":{"event_id":"http-001","temperature":21.5}}
+   ```
+
+2. 再发送一条包含不同事件 ID 的消息，以便和旧日志中的记录区分：
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/http -m '{"event_id":"http-002","temperature":21.5}'
+   docker logs docs-di-http
+   ```
+
+   查看是否出现一条发往 `/messages`、包含 `http-002` 和 `21.5` 的新请求。异步投递可能需要几秒，可再次查看日志。在 Dashboard 中打开 `docs_http_rule`，可检查匹配计数和动作成功计数。以接收服务收到的匹配请求为验收依据。本练习中，HTTP `200` 表示接收服务已解析并打印 JSON。其他业务系统是否写入成功，要另行验证。
+
+## 未收到请求时如何排查
+
+从 EMQX 6.3.3 起，HTTP 502、504 和 DNS 解析暂时失败均属于可恢复错误，动作缓冲区可以重试。在异步查询模式下，缓冲区按 `resume_interval` 和 `request_ttl` 控制可恢复 HTTP 错误的重试。使用 OAuth2 客户端凭据时，HTTP 401 会触发一次令牌刷新和重试，已配置的 HTTP 重试次数不会因此重置。
+
+| 现象 | 排查方法 |
 | --- | --- |
-| **Token 端点** | 必填。用于请求 Access Token 的 OAuth2 授权服务器端点。URL 必须使用 HTTP 或 HTTPS，且不能包含用户信息。 |
-| **客户端 ID** | 必填。请求 Access Token 时使用的 OAuth2 客户端 ID。 |
-| **客户端密钥** | 必填。请求 Access Token 时使用的 OAuth2 客户端密钥。 |
-| **授权范围** | 可选。请求 Access Token 时使用的 OAuth2 授权范围。 |
-| **Token 请求超时** | 向 Token 端点发送 HTTP 请求的超时时间。默认值为 `5` 秒。 |
-| **启用 TLS** | 开启后，对 Token 端点启用 TLS。此开关独立于 OAuth2 配置面板外用于目标 HTTP 服务的**启用 TLS**开关。 |
+| 连接器断开 | 检查接收服务容器、DNS 和网络、URL、端口、认证及 TLS。 |
+| 已连接但没有请求 | 检查规则是否启用、主题是否为 `docs/http`、Sink 是否绑定，以及动作的失败和排队计数。 |
+| 接收服务返回 HTTP 400 | 确认 MQTT 正文为 JSON，且 `${payload}` 外没有额外的字符串引号。 |
+| 实际服务返回 HTTP 401 或 403 | 检查必填请求头、令牌范围，以及目标服务是否接受当前认证方式。 |
+| 请求重复或超时 | 检查目标端延迟、请求 TTL 和重试行为。目标端需要去重时，可使用业务事件 ID。 |
 
-使用 HOCON 配置时，将 `oauth2` 配置块添加到 HTTP 服务连接器配置中，与 `url`、`headers` 和 `ssl` 同级：
+## 使用规则结果构造请求
+
+在连接器 URL 中设置协议、主机和端口。对每条规则结果，EMQX 渲染 URL 路径中的占位符，并拼接连接器路径和 Sink 的 **URL 路径**。EMQX 还会渲染请求头名称、请求头值和 Sink 的**请求体**。动作中设置的同名请求头会覆盖连接器中的请求头。
+
+例如，目标服务按客户端 ID 路由请求时，先在规则中选取模板引用的字段。
+
+```sql
+SELECT clientid, qos, timestamp,
+       json_encode(clientid) AS clientid_json,
+       json_encode(topic) AS topic_json,
+       json_encode(payload) AS payload_json
+FROM "t/#"
+```
+
+为该服务配置以下 Sink 字段。
+
+| Sink 字段 | 示例 |
+| --- | --- |
+| URL 路径 | `/devices/${clientid}/messages` |
+| 请求头 | `content-type: application/json` 和 `x-mqtt-client: ${clientid}` |
+| 请求体 | 下方 JSON 模板 |
+
+```json
+{
+  "topic": ${topic_json},
+  "payload": ${payload_json},
+  "clientid": ${clientid_json},
+  "qos": ${qos},
+  "timestamp": ${timestamp}
+}
+```
+
+此示例将 MQTT 正文作为 JSON 字符串发送。客户端 ID 应适合直接放入 URL 路径。规则将请求体中的字符串字段预先编码为 JSON。使用前文的本地接收服务测试时，请继续使用前文的固定路径和请求体。
+
+## 使用 OAuth2 保护请求
+
+从 EMQX 6.0.4 起，HTTP 连接器支持 OAuth2 客户端凭据。EMQX 获取并刷新令牌，然后向目标请求添加 `Authorization: Bearer <access_token>`。
+
+在连接器中开启 **OAuth2 客户端凭据**并配置以下参数。
+
+| 字段 | 说明 |
+| --- | --- |
+| **令牌端点** | 必填，填写不含用户信息的 HTTP(S) 令牌 URL。通过网络传输凭据时，请使用 HTTPS。 |
+| **客户端 ID 和客户端密钥** | 由授权服务器向 EMQX 签发的凭据。 |
+| **范围** | 可选，指定向授权服务器请求的权限范围。 |
+| **令牌请求超时** | 默认为 5 秒。 |
+| **启用 TLS** | 令牌端点的 TLS 设置，与目标 HTTP 服务的 TLS 设置分别配置。 |
+
+EMQX 向令牌端点发送 HTTP `POST` 请求，内容类型为 `application/x-www-form-urlencoded`。令牌端点必须以表单字段形式接收 `grant_type=client_credentials`、`client_id`、`client_secret` 和可选的 `scope`。响应须为 HTTP `200`，且 JSON 正文须包含 `access_token`。如果另有 `token_type` 或 `expires_in`，前者必须为 `Bearer`，后者必须为正整数。该流程不支持通过 HTTP Basic 请求头向令牌端点提供客户端凭据。
+
+启用 OAuth2 后，请勿在连接器或 Sink 中另加 `Authorization` 请求头，以免与 EMQX 自动生成的请求头冲突。无法获取令牌时，连接器健康检查会报告 `disconnected`。
+
+使用配置文件时，将以下 `oauth2` 配置段放在 HTTP 连接器内，与 `url`、`headers` 和 `ssl` 同级。请替换令牌端点地址和客户端凭据。`oauth2` 内的 `ssl` 配置用于连接令牌端点。
 
 ```hocon
 oauth2 {
@@ -127,108 +222,37 @@ oauth2 {
 }
 ```
 
-EMQX 使用 `POST` 方法向 Token Endpoint 发送 `application/x-www-form-urlencoded` 请求。请求体包含 `grant_type`、`client_id`、`client_secret` 和可选的 `scope`。Token Endpoint 必须返回状态码 `200`，JSON 响应体中必须包含 `access_token`，还可以包含 `token_type` 和 `expires_in`。如果返回 `token_type`，其值必须为 `Bearer`；如果返回 `expires_in`，其值必须为正整数。
+## 清理
 
-::: warning 重要提示
+只移除自己创建的资源。如果只是复用本页来准备练习环境，请跳过以下 HTTP 专用步骤。
 
-- 启用 OAuth2 后，不要在 HTTP 服务连接器或其 Sink 中配置 `Authorization` 请求头。此请求头与 EMQX 自动生成的 Bearer 认证请求头冲突，EMQX 会拒绝该配置。
-- Token Endpoint 必须从请求体的表单字段中接收 Client ID 和 Client Secret。不支持通过 HTTP Basic `Authorization` 请求头向 Token Endpoint 发送客户端凭证。
+在 Dashboard 中先删除 `docs_http_rule`，再删除 `docs_http_sink`，最后删除不再使用的 `docs_http` 连接器。停止并移除本例的接收服务：
 
-:::
+```bash
+docker stop docs-di-http
+docker rm docs-di-http
+```
 
-如果 EMQX 无法获取 Access Token，连接器健康检查会将连接器状态报告为 `disconnected`。
+如果还要练习 [PostgreSQL](data-bridge-pgsql.md) 或 [Kafka](data-bridge-kafka.md) 集成，请保留 `docs-di-emqx` 和 `docs-di-lab`。完成全部练习后，按各指南移除目标服务容器，再移除共享环境。下列命令会删除练习用 EMQX 的数据：
 
-连接器创建成功后，弹出一个对话框，询问是否使用此连接器创建规则。
+```bash
+docker stop docs-di-emqx
+docker rm -v docs-di-emqx
+docker network rm docs-di-lab
+```
 
-- 点击**创建规则**，直接进入规则创建页面并继续配置集成。
-- 或者，点击**返回连接器列表**，返回到连接器列表页面，稍后从**集成** -> **规则**中创建规则。
+如果此前停止了快速开始中的容器，可以在端口 `1883` 和 `18083` 释放后重新启动：
 
-在此示例中，点击**创建规则**继续。
+```bash
+docker start emqx-quickstart
+```
 
-## 创建 HTTP 服务 Sink 规则
+不再需要时，可以删除本例创建的 `http_receiver.py`。
 
-本节演示如何创建规则并配置 HTTP 服务器 Sink，将 MQTT 消息发送到 HTTP 服务器。
+## 下一步
 
-点击**创建规则**后，您将自动进入**创建规则**页面，页面右侧的动作添加面板（用于配置 HTTP 服务器 Sink）会自动弹出，并且连接器已经准备好使用。
-
-1. **动作类型**和**动作**会自动填充为 `HTTP 服务` 和`创建动作`以创建一个全新的 Sink 并添加到规则中。
-
-2. 输入 Sink 的名称与描述。**连接器**会自动填充为您之前创建的 `httpserver` 连接器。
-
-3. 配置 HTTP 请求：
-
-   - **URL 路径**：`/`
-   - **请求方法**： `POST`
-
-   最终的请求 URL 会由连接器的 URL 和此路径组合而成。
-
-4. 配置**请求体**，以将 MQTT 消息数据发送到 HTTP 服务器：
-
-   ```json
-   {
-     "topic": "${topic}",
-     "payload": ${payload},
-     "clientid": "${clientid}",
-     "qos": ${qos},
-     "timestamp": ${timestamp}
-   }
-   ```
-
-5. **备选动作（可选）**：如果您希望在消息投递失败时提升系统的可靠性，可以为 Sink 配置一个或多个备选动作。当 Sink 无法成功处理消息时，这些备选动作将被触发。更多信息请参见：[备选动作](./data-bridges.md#备选动作)。
-
-6. 在点击**创建**之前，您可以点击**测试连接**，验证 Sink 是否可以连接到 HTTP 服务器。
-
-7. 点击**创建**完成 Sink 配置。新创建的 Sink 将出现在**创建规则**页面中规则的**动作输出**部分。
-
-8. 输入规则 ID，该 ID 可以由系统随机生成，也可以由您自定义（可选），例如：`my_rule`。
-
-9. 在 **SQL 编辑器**中，输入以下 SQL 语句：
-
-   ```sql
-   SELECT 
-     *
-   FROM
-     "t/#"
-   ```
-
-   此规则匹配所有发布到 `t/#` 下的 MQTT 消息。
-
-   ::: tip
-
-   如果你想指定自定义 SQL 语法，请确保在 `SELECT` 部分包含 Sink 所需的所有字段。
-
-   :::
-
-10. 点击**保存**完成规则创建。
-
-规则创建后，发布到 `t/#` 下的消息将由规则处理，并转发到配置的 HTTP 服务器。
-
-您还可以进入**集成** -> **Flow 设计器**来查看规则和 HTTP 服务器 Sink 的数据流拓扑。
-
-## 测试规则
-
-1. 使用 MQTTX 向主题 `t/1` 发送一条消息，以触发上下线事件。
-
-   ```bash
-   mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello HTTP Server" }'
-   ```
-
-2. 转到 Dashboard 中的**规则**页面，点击规则名称查看其统计信息。指标应显示一条新的传入消息和一条新的传出消息，表示消息已成功被 HTTP 服务器 Sink 处理并转发。
-
-3. 验证 HTTP 服务器是否已接收到请求。
-
-   如果 Python HTTP 服务器正在运行，终端应显示类似以下内容：
-
-   ```text
-   python3 http_server.py
-    * Serving Flask app 'http_server'
-    * Environment: production
-      WARNING: This is a development server. Do not use it in a production deployment.
-      Use a production WSGI server instead.
-    * Debug mode: off
-    * Running on http://127.0.0.1:5000 (Press CTRL+C to quit)
-   
-   got post request:  b'{"topic":"t/1","payload":{"msg":"hello HTTP Server"},"clientid":"emqx_c","qos":0,"timestamp":1700000000000}'
-   ```
-
-   打印的内容显示，EMQX 已将 MQTT 消息以 JSON 格式转发到 HTTP 服务器。请求体中的字段对应 Sink 请求体模板中配置的变量。
+- [将数据写入 PostgreSQL](data-bridge-pgsql.md)，或[在 EMQX 和 Kafka 之间传输消息](data-bridge-kafka.md)。
+- [选择其他集成](data-bridges.md)。
+- [筛选和转换规则输出](rule-get-started.md)。
+- [了解重试、缓冲和备选动作](delivery.md)。
+- [使用 Webhook 转发事件](webhook.md)。
