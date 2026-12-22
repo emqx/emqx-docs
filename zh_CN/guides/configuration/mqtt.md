@@ -86,17 +86,21 @@ listeners.tcp.legacy {
 
 ### 客户端统计刷新间隔 <Badge type="tip" text="6.3.4+" />
 
-`mqtt.stats_emit_interval` 控制活跃 MQTT 连接中部分统计指标的刷新间隔，默认值为 `60s`。此前，EMQX 使用 `mqtt.idle_timeout` 控制该间隔，默认值为 `15s`。从 EMQX 6.3.4 开始，`mqtt.idle_timeout` 仅控制 EMQX 在新连接上等待 `CONNECT` 报文的最长时间。
+`mqtt.stats_emit_interval` 控制活跃 MQTT 连接中部分统计指标的刷新间隔，默认值为 `15s`。此前，EMQX 使用 `mqtt.idle_timeout` 控制该间隔，默认值为 `15s`。从 EMQX 6.3.4 开始，`mqtt.idle_timeout` 仅控制 EMQX 在新连接上等待 `CONNECT` 报文的最长时间。
 
 EMQX 按此间隔刷新 Dashboard 和 REST API 提供的会话指标，例如消息队列长度（`mqueue_len`）和飞行窗口中的消息数（`inflight_cnt`）。
 
 对于 TCP/TLS 连接，EMQX 也按此间隔刷新收发字节数（`recv_oct` 和 `send_oct`）。对于 WebSocket 连接，EMQX 在收发数据时更新字节计数。报文和消息计数仍随 EMQX 收发报文而更新。
 
-如需沿用原来的默认间隔，请在相应节点的 `etc/base.hocon` 中添加以下配置。缩短间隔后，EMQX 会更频繁地查询活跃 TCP/TLS 连接的套接字统计信息。
+如果您之前通过 `mqtt.idle_timeout` 自定义了刷新间隔，请在相应节点的 `etc/base.hocon` 中将 `mqtt.stats_emit_interval` 设置为所需的间隔。例如，以下配置将刷新间隔缩短至 10 秒。缩短间隔后，EMQX 会更频繁地查询活跃 TCP/TLS 连接的套接字统计信息。
 
 ```hocon
-mqtt.stats_emit_interval = 15s
+mqtt.stats_emit_interval = 10s
 ```
+
+### MQTT 连接进程的最小堆大小 <Badge type="tip" text="6.3.4+" />
+
+`mqtt.min_heap_size` 用于设置 TCP 和 TLS 监听器上每个新建 MQTT 连接进程的最小堆大小。您可以在全局或按配置区域（Zone）设置此参数。默认值为 `233` 个机器字（word）。Erlang 运行时会将该值向上取整至支持的堆大小。更改仅对新连接生效。
 
 ## 订阅设置
 

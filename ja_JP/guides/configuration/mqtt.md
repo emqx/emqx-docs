@@ -46,6 +46,8 @@ mqtt {
 | `retain_available`          | Retain Available           | リテインメッセージは、トピックに最後にパブリッシュされたメッセージを保持し、新規サブスクライバーが最新メッセージを受信できるようにします。<br /><br />リテイン機能を有効にするかどうかを設定します。 | `true`           | `true`, `false`          |
 | `strict_mode`               | Strict Mode                | 受信した MQTT パケットに対して追加のプロトコル準拠チェックを適用するかどうかを設定します。チェックに失敗したパケットはクライアント接続を切断します。 | `true`           | `true`, `false`          |
 
+<a id="strict-mqtt-packet-validation"></a>
+
 ### 厳格な MQTT パケット検証
 
 EMQX 6.3.0 以降、`strict_mode = true` がデフォルトで有効となっており、以下のような不正な MQTT パケットを EMQX は拒否します。
@@ -90,17 +92,23 @@ listeners.tcp.legacy {
 
 ### クライアント統計更新間隔 <Badge type="tip" text="6.3.4+" />
 
-`mqtt.stats_emit_interval` は、EMQX がアクティブな MQTT 接続の統計情報を更新する間隔を制御します。デフォルトは `60s` です。以前は `mqtt.idle_timeout`（デフォルト `15s`）がこの間隔に使われていましたが、EMQX 6.3.4 以降は `mqtt.idle_timeout` は新規接続の `CONNECT` パケット受信待ち時間制限にのみ使われます。
+`mqtt.stats_emit_interval` は、EMQX がアクティブな MQTT 接続の一部の統計情報を更新する間隔を制御します。デフォルトは `15s` です。以前は `mqtt.idle_timeout`（デフォルト `15s`）がこの間隔に使われていましたが、EMQX 6.3.4 以降は `mqtt.idle_timeout` は新規接続の `CONNECT` パケット受信待ち時間制限にのみ使われます。
 
 この間隔は、ダッシュボードや REST API が報告するセッションメトリクス（メッセージキュー長 `mqueue_len`、インフライトメッセージ数 `inflight_cnt` など）の更新に使われます。
 
 TCP/TLS 接続では、バイトカウンター（`recv_oct`、`send_oct`）の更新にもこの間隔が使われます。WebSocket 接続ではデータ送受信時にバイトカウンターを更新します。パケット・メッセージカウンターは送受信時に随時更新されます。
 
-以前のデフォルト間隔を使いたい場合は、各ノードの `etc/base.hocon` に以下を追加してください。短い間隔はアクティブな TCP/TLS 接続のソケット統計問い合わせ頻度を増加させます。
+以前 `mqtt.idle_timeout` で更新間隔を変更していた場合は、各ノードの `etc/base.hocon` で `mqtt.stats_emit_interval` を希望する間隔に設定してください。例えば、以下の設定では更新間隔を 10 秒に短縮します。間隔を短くすると、アクティブな TCP/TLS 接続のソケット統計情報をより頻繁に取得します。
 
 ```hocon
-mqtt.stats_emit_interval = 15s
+mqtt.stats_emit_interval = 10s
 ```
+
+<a id="minimum-heap-size-for-mqtt-connection-processes"></a>
+
+### MQTT 接続プロセスの最小ヒープサイズ <Badge type="tip" text="6.3.4+" />
+
+`mqtt.min_heap_size` は、TCP および TLS リスナーで新たに作成される MQTT 接続プロセスごとの最小ヒープサイズを設定します。グローバルまたはゾーン単位で設定できます。デフォルト値は `233` ワードです。Erlang ランタイムは、この値をサポートされるヒープサイズまで切り上げます。変更は新しい接続にのみ適用されます。
 
 <a id="subscription-settings"></a>
 
