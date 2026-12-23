@@ -63,7 +63,7 @@ CREATE TABLE SYSDBA.t_mqtt_msg (
    If DM8 requires certificate files, set **SSL Certificate Directory** to their directory on each EMQX node. If the client private key is encrypted, enter its password in **SSL Certificate Password**.
 
 3. Expand **Advanced Settings** and change **Health Check Interval** from the default of 15 seconds to 20 seconds.
-4. Click **Test Connectivity**. When the test succeeds, click **Create**. Confirm that `dameng` is connected in the connector list.
+4. Click **Test Connectivity**. When the test succeeds, click **Create**. In the **Created Successfully** dialog, click **Back to Connector List**. Confirm that `dameng` is connected.
 
 ## Create the Rule and Sink
 

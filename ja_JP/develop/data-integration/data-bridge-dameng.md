@@ -63,7 +63,7 @@ CREATE TABLE SYSDBA.t_mqtt_msg (
    DM8 が証明書を要求する場合、各 EMQX ノード上の証明書ディレクトリを **SSL Certificate Directory** に指定します。クライアント秘密鍵が暗号化されている場合は **SSL Certificate Password** に秘密鍵のパスワードを入力します。
 
 3. **Advanced Settings** を開き、**Health Check Interval** をデフォルトの 15 秒から 20 秒に変更します。
-4. **Test Connectivity** をクリックし、成功したら **Create** をクリックします。一覧で `dameng` が接続済みであることを確認します。
+4. **Test Connectivity** をクリックし、成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、一覧で `dameng` が接続済みであることを確認します。
 
 ## ルールと Sink の作成
 
