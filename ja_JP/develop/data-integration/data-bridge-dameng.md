@@ -1,77 +1,39 @@
-# MQTTデータを達夢データベースへ書き込む
+---
+description: "EMQX のルールと達夢 Sink を使って MQTT メッセージを達夢データベース（DM8）に保存します。"
+---
 
-[達夢データベース（DM8）](https://www.dameng.com/) は、政府・金融・電力・通信などの業界で広く使われている大型の汎用リレーショナルデータベースです。EMQXは達夢データベースとの統合により、MQTTメッセージやクライアントイベントを達夢データベースに保存し、データパイプラインの構築や分析、デバイス接続管理、システム統合に利用できます。
+# MQTT データを達夢データベースに書き込む
 
-本ページでは、EMQXと達夢データベースのデータ統合について説明し、ルールとSink（アクション）の作成ガイドを提供します。
+EMQX のルールと達夢 Sink を使って MQTT メッセージを[達夢データベース（DM8）](https://www.dameng.com/)に保存します。
 
-::: tip
+[ルールエンジン](rules.md)がトピック `docs/dameng` のメッセージからフィールドを選択し、Sink が ODBC 経由で `SYSDBA.t_mqtt_msg` に書き込みます。ルール SQL を使用して、書き込み前にデータを変換することもできます。テストメッセージを 2 件送信し、テーブルを照会して両方の書き込みを確認します。
 
-達夢SinkにはEMQX Enterprise 7.0以降が必要です。統合にはODBCドライバが必要です。EMQXを実行するマシンにunixODBCと達夢ODBCドライバを設定してください（下記参照）。
+## 前提条件
 
-:::
+EMQX Enterprise 7.0 以降で、Dashboard からコネクターとルールを管理できることを確認します。
+`mosquitto_pub` をインストールします。例では `127.0.0.1:1883` の `docs/dameng` に認証なしで送信します。環境に合わせて接続先と認証情報を変更してください。
+DM8 クライアントと各 EMQX ノードから接続できる DM8 インスタンスを用意します。テストでは `SYSDBA` を使用します。本番環境では列情報の取得と行の挿入が可能な専用ユーザーを使用し、各 SQL 例のスキーマ名を環境に合わせて変更してください。
 
-## 動作の仕組み
+## ODBC ドライバーのインストールと設定
 
-達夢データ統合は、EMQXのデバイス接続・メッセージ転送機能と達夢データベースのデータ保存機能を組み合わせた機能です。内蔵の[ルールエンジン](./rules.md)とSinkにより、MQTTメッセージやクライアントイベントを達夢データベースに保存できます。
+各 EMQX ノードに unixODBC と DM8 ODBC ドライバーをインストールし、`/etc/odbcinst.ini` にドライバーを登録します。ライブラリのパスは環境に合わせて変更してください。
 
-MQTTデータを達夢データベースへ取り込む流れ：
+```ini
+[DM8 ODBC DRIVER]
+Description = ODBC DRIVER FOR DM8
+Driver = /opt/dmdbms/bin/libdodbc.so
+```
 
-1. **メッセージの公開と受信**：産業IoTデバイスがMQTTでEMQXに接続し、リアルタイムデータを公開します。EMQXがメッセージを受信すると、ルールエンジンがマッチング処理を開始します。
-2. **メッセージ処理**：メッセージはルールで処理され、達夢データベースにルーティングするメッセージを決定します。ペイロード変換の指定があれば適用されます。
-3. **達夢データベースへの書き込み**：ルールが達夢データベースへ書き込むアクションをトリガーします。SQLテンプレートを使ってルール結果からデータを抽出し、ODBC経由で達夢データベースに送信し、対応するテーブルとカラムに書き込みます。
-4. **保存と活用**：データは達夢データベースに保存され、企業のさまざまなユースケースに利用できます。
+設定ファイルのパスとドライバーの登録を確認します。Erlang/OTP の `odbcserver` は `/etc/` から設定を読み取ります。ファイルが `/usr/local/etc/` にある場合は `/etc/` にシンボリックリンクを作成してください。
 
-## 特徴と利点
+```bash
+odbcinst -j
+odbcinst -q -d -n "DM8 ODBC DRIVER"
+```
 
-- **リアルタイムデータストリーム**：EMQXはリアルタイムストリーム向けに構築されており、ソースシステムから達夢データベースへの効率的で信頼性の高い転送を実現します。
-- **高性能とスケーラビリティ**：EMQXと達夢データベースはどちらも拡張性と信頼性を備え、大規模なIoTデータに対応します。
-- **柔軟なデータ変換**：EMQXのSQLベースのルールエンジンは、達夢データベースへの保存前処理を可能にします。
-- **バッチ書き込み**：`odbc:param_query`によるバッチのパラメータ化書き込みをサポートし、ネットワーク往復とデータベースのオーバーヘッドを大幅に削減します。
+## 書き込み先の準備
 
-## 事前準備
-
-達夢データ統合を作成する前に必要な準備（ODBCドライバのインストールと設定、達夢サーバのセットアップ、データベース・テーブルの作成）について説明します。
-
-### 前提条件
-
-- [ルール](./rules.md)を理解していること。
-- [データ統合](./data-bridges.md)を理解していること。
-
-### ODBCドライバのインストールと設定
-
-達夢データベースにアクセスするには、EMQXを実行するマシンにunixODBCと達夢ODBCドライバをインストール・設定する必要があります。
-
-::: tip 重要
-
-EMQXはErlang/OTPの`odbc`アプリケーションを使用して達夢に接続します。`odbc`の`odbcserver`ポートプログラムは、**`/etc/`**（`/usr/local/etc/`ではない）からODBC設定を読み取ります。したがって、**`odbcinst.ini`と`odbc.ini`は`/etc/`に配置**するか`/etc/`にシンボリックリンクする必要があります。そうしないと`DSN=`/ドライバ名の解決に失敗します。
-
-:::
-
-1. unixODBCと達夢ODBCドライバをインストールします（達夢のインストール先は`/opt/dmdbms`、ドライバは`/opt/dmdbms/bin/libdodbc.so`）。
-2. `/etc/odbcinst.ini`を編集して達夢ドライバを追加します：
-   ```
-   [DM8 ODBC DRIVER]
-   Description = ODBC DRIVER FOR DM8
-   Driver = /opt/dmdbms/bin/libdodbc.so
-   ```
-3. `/etc/odbc.ini`を編集してデータソース（DSN）を設定します：
-   ```
-   [dm8]
-   Description = DM ODBC DSN
-   Driver = DM8 ODBC DRIVER
-   SERVER = 192.168.1.10
-   UID = SYSDBA
-   PWD = あなたのパスワード
-   TCP_PORT = 5237
-   ```
-   ::: tip
-   DSNを使わず、コネクタで`driver`（ドライバ名または`.so`の絶対パス）と`server/port/username/password`を直接指定することもできます（フィールド接続文字列形式）。
-   :::
-4. 接続を確認します：`odbcinst -j`でunixODBCとドライバを確認し、`isql dm8 SYSDBA あなたのパスワード`で`select 1`を実行します。
-
-### 対象テーブルの作成
-
-アクションを作成する前に、DM8データベースクライアントで以下のSQLを実行してください。対象テーブルへの挿入権限を持つユーザーとスキーマを使用します。
+DM8 クライアントで、`SYSDBA` スキーマにテーブルを作成できるユーザーとして次の SQL を実行します。EMQX は Sink の作成時に列の型を確認するため、先にテーブルを作成します。
 
 ```sql
 CREATE TABLE SYSDBA.t_mqtt_msg (
@@ -82,32 +44,84 @@ CREATE TABLE SYSDBA.t_mqtt_msg (
 );
 ```
 
-## コネクタの作成
+## コネクターの作成
 
-以下のREST APIの例では、`EMQX_API_KEY`と`EMQX_API_SECRET`にEMQX APIの認証情報を設定してください。
+1. Dashboard で **Integration** > **Connectors** を開きます。一覧が空の場合は **DamengDB** を選択します。既存のコネクターがある場合は **Create** をクリックし、**DamengDB** を選択して **Next** をクリックします。
+2. **Configuration** で次の項目を設定します。DM8 のアドレス、待受ポート、認証情報は環境に合わせて変更してください。
 
-EMQXで以下のコマンドを実行して達夢コネクタを作成します：
+   | 項目 | 値 |
+   | --- | --- |
+   | **Connector Name** | `dameng` |
+   | **ODBC DSN** | サーバーを直接指定するため空欄にします。 |
+   | **Server Host** | `192.168.1.10` |
+   | **Server Port** | この例では `5237`。デフォルトは `5236` です。 |
+   | **ODBC Driver** | `DM8 ODBC DRIVER` |
+   | **Username** | `SYSDBA` |
+   | **Password** | DM8 ユーザーのパスワード |
+   | **Charset** | `utf8` |
+
+   DM8 が証明書を要求する場合、各 EMQX ノード上の証明書ディレクトリを **SSL Certificate Directory** に指定します。クライアント秘密鍵が暗号化されている場合は **SSL Certificate Password** に秘密鍵のパスワードを入力します。
+
+3. **Advanced Settings** を開き、**Health Check Interval** をデフォルトの 15 秒から 20 秒に変更します。
+4. **Test Connectivity** をクリックし、成功したら **Create** をクリックします。一覧で `dameng` が接続済みであることを確認します。
+
+## ルールと Sink の作成
+
+1. **Integration** > **Rules** > **Create** を開きます。ルール ID を `write_to_dameng` に設定し、**SQL Editor** に次の SQL を入力します。
+
+   ```sql
+   SELECT id, topic, qos, payload
+   FROM "docs/dameng"
+   ```
+
+2. **Add Action** をクリックし、**Type of Action** で **DamengDB** を選択します。**Action** は **Create Action** のままにします。
+3. **Name** に `dameng` と入力し、**Connectors** で `dameng` を選択します。**Undefined Vars As Null** はオフのままにします。
+4. **SQL Template** のテーブル名を `SYSDBA.t_mqtt_msg` に変更します。`id` は `msgid` 列に、残りのフィールドは同名の列に書き込まれます。プレースホルダーを引用符で囲まないでください。
+
+   ```sql
+   INSERT INTO SYSDBA.t_mqtt_msg(msgid, topic, qos, payload)
+   VALUES (${id}, ${topic}, ${qos}, ${payload})
+   ```
+
+5. **Advanced Settings** を開き、**Query Mode** をデフォルトの非同期（`async`）から同期（`sync`）に変更します。
+6. **Test Connectivity** をクリックし、成功したら **Create** をクリックします。ルール画面に戻り、アクションが追加されたことを確認して **Save** をクリックします。
+
+## パブリッシュと確認
+
+異なるペイロードのメッセージを QoS 0 で 2 件パブリッシュします。
 
 ```bash
-curl -XPOST http://localhost:18083/api/v5/connectors \
-  -u "$EMQX_API_KEY:$EMQX_API_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "dameng",
-    "name": "dameng",
-    "enable": true,
-    "server": "192.168.1.10",
-    "port": 5237,
-    "username": "SYSDBA",
-    "password": "あなたのパスワード",
-    "driver": "DM8 ODBC DRIVER",
-    "charset": "utf8",
-    "pool_size": 8,
-    "resource_opts": {"health_check_interval": "20s"}
-  }'
+mosquitto_pub -h 127.0.0.1 -p 1883 -t docs/dameng -q 0 -m 'dm8-001'
+mosquitto_pub -h 127.0.0.1 -p 1883 -t docs/dameng -q 0 -m 'dm8-002'
 ```
 
-主な接続パラメータ：
+DM8 クライアントでコネクターと同じインスタンスに対して次のクエリを実行します。
+
+```sql
+SELECT msgid, topic, qos, payload
+FROM SYSDBA.t_mqtt_msg
+WHERE topic = 'docs/dameng' AND payload IN ('dm8-001', 'dm8-002')
+ORDER BY payload;
+```
+
+`dm8-001` と `dm8-002` が 1 行ずつあり、メッセージ ID が異なることを確認します。どちらもトピックは `docs/dameng`、QoS は `0` です。配信のたびに行が追加されるため、再テスト時はコマンドとクエリの両方でペイロードを変更してください。
+
+## データが見つからない場合
+
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが未接続 | 各ノードのドライバー登録、アドレス、ポート、認証情報を確認します。 |
+| ルールに一致しない | ルールが有効で、正しいブローカーの `docs/dameng` に送信しているか確認します。 |
+| ルールに一致しても書き込みに失敗する | テーブルの権限、列の型、テンプレートが参照するルール出力を確認します。 |
+| 行が返されない | バッチの書き込み後に再試行し、インスタンス、スキーマ、ペイロードの検索条件を確認します。 |
+
+## テストリソースの削除
+
+Dashboard で テストルール `write_to_dameng`を削除し、次に Sink `dameng`、最後にコネクター `dameng` を削除します。共有リソースは残してください。`SYSDBA.t_mqtt_msg` は今回のテスト専用に作成し、データが不要になった場合にのみ削除します。
+
+## 設定オプションと配信動作
+
+### 接続設定
 
 | パラメータ | 説明 |
 | --- | --- |
@@ -121,36 +135,21 @@ curl -XPOST http://localhost:18083/api/v5/connectors \
 
 コネクタには`database`パラメータはありません。`server`/`port`または`dsn`でDM8インスタンスを選択し、INSERTテンプレートにスキーマ付きのテーブル名を指定します。
 
-## アクション（ルールSink）の作成
+DSN を使う場合は各ノードの `/etc/odbc.ini` に次の設定を追加し、ファイルへのアクセスを制限します。ユーザー名やパスワードにセミコロンが含まれる場合はこの方法を使用してください。
 
-EMQXで以下のコマンドを実行して達夢アクションを作成します：
-
-```bash
-curl -XPOST http://localhost:18083/api/v5/actions \
-  -u "$EMQX_API_KEY:$EMQX_API_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "dameng",
-    "name": "dameng",
-    "connector": "dameng",
-    "parameters": {
-      "sql": "insert into SYSDBA.t_mqtt_msg(msgid, topic, qos, payload) values ( ${id}, ${topic}, ${qos}, ${payload} )",
-      "undefined_vars_as_null": false
-    },
-    "resource_opts": {"batch_size": 100, "batch_time": "100ms", "query_mode": "sync"}
-  }'
+```ini
+[dm8]
+Description = DM ODBC DSN
+Driver = DM8 ODBC DRIVER
+SERVER = 192.168.1.10
+UID = SYSDBA
+PWD = your-password
+TCP_PORT = 5237
 ```
 
-アクションパラメータ：
+`isql dm8` を実行し、`SELECT 1;` が `1` を返すことを確認します。Dashboard の **ODBC DSN** に `dm8` と入力します。DSN の認証情報を使う場合は **Username** と **Password** を空欄にします。
 
-| パラメータ | 説明 |
-| --- | --- |
-| `sql` | `INSERT` SQLテンプレートのみを受け付けます。対象カラムを明示し、`VALUES`に`${...}`プレースホルダを指定します。アクション作成時にカラム型を確認します。 |
-| `undefined_vars_as_null` | `true`の場合、未マッチの変数は`null`として書き込まれます。`false`（デフォルト）の場合、未マッチはエラーとして扱われます。 |
-| `resource_opts.batch_size` | バッチ行数、デフォルト`100`。 |
-| `resource_opts.batch_time` | バッチ集約時間、デフォルト`100ms`。 |
-
-### サポートするSQL文
+### SQL テンプレートの互換性
 
 このリリースのアクションテンプレートは、`INSERT INTO ... (columns) VALUES (...)`のみをサポートします。対象カラムを明示的に列挙し、`VALUES`内で各カラムに`${...}`プレースホルダを1つ指定してください。テーブル名とカラム名は固定値とし、SQLキーワードは大文字・小文字を区別しません。
 
@@ -160,49 +159,19 @@ curl -XPOST http://localhost:18083/api/v5/actions \
 
 この制限は達夢アクションのSQLテンプレートに適用されます。ルールエンジンは引き続き`SELECT`でMQTTメッセージを選択し、コネクタは固定の`SELECT 1`で接続を確認します。データベースの管理や照会は、データベースクライアントから直接実行できます。
 
-### SQLテンプレート例
+文字、数値、真偽値、タイムスタンプのカラムをサポートします。バイナリ、CLOB/NCLOB、intervalのカラムはアクション作成時に拒否されます。カラムサイズを超える値やNULバイトを含む文字値も拒否されます。バイナリデータはBase64などのテキストに変換し、サポートする文字カラムに保存してください。
 
-```sql
-insert into SYSDBA.t_mqtt_msg(msgid, topic, qos, payload)
-values ( ${id}, ${topic}, ${qos}, ${payload} )
-```
+### バッチ書き込みと欠落フィールド
 
-- `${id}`、`${topic}`、`${qos}`、`${payload}`はルールの出力フィールドから取得されます。
-- 単一メッセージとバッチの両方でパラメータ化クエリ（`odbc:param_query`）を使用します。メッセージ値を手動でエスケープしたり、プレースホルダを引用符で囲んだりしないでください。
+| パラメータ | 説明 |
+| --- | --- |
+| `sql` | `INSERT` SQLテンプレートのみを受け付けます。対象カラムを明示し、`VALUES`に`${...}`プレースホルダを指定します。アクション作成時にカラム型を確認します。 |
+| `undefined_vars_as_null` | `true`の場合、未マッチの変数は`null`として書き込まれます。`false`（デフォルト）の場合、未マッチはエラーとして扱われます。 |
+| `resource_opts.batch_size` | バッチ行数、デフォルト`100`。 |
+| `resource_opts.batch_time` | バッチ集約時間、デフォルト`100ms`。 |
 
-## ルールの作成
+バッチ書き込みでは、1 回のリクエストで複数行のデータを書き込むことで、DM8 との通信の往復回数を削減できます。単一行とバッチのどちらも `odbc:param_query` を使用します。同じバッチの各行は列数をそろえてください。メッセージ値を手動でエスケープする必要はありません。
 
-EMQXでルールを作成し、`dameng`アクションを選択すると、一致したメッセージが達夢データベースに書き込まれます。
+クライアントイベントを記録する場合は、別のルールで[イベントフィールド](rule-sql-events-and-fields.md)を選択し、出力に合わせて Sink テンプレートを設定します。
 
-```bash
-curl -XPOST http://localhost:18083/api/v5/rules \
-  -u "$EMQX_API_KEY:$EMQX_API_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "write to dameng",
-    "sql": "SELECT * FROM \"t/#\"",
-    "actions": ["dameng:dameng"]
-  }'
-```
-
-## 例
-
-一致したトピックへメッセージを公開すると、達夢データベースにデータが書き込まれます：
-
-```bash
-mosquitto_pub -t 't/1' -m 'hello dameng'
-```
-
-達夢テーブルを検索：
-
-```sql
-SELECT * FROM SYSDBA.t_mqtt_msg;
-```
-
-## 注意事項
-
-- 文字、数値、真偽値、タイムスタンプのカラムをサポートします。バイナリ、CLOB/NCLOB、intervalのカラムはアクション作成時に拒否されます。カラムサイズを超える値やNULバイトを含む文字値も拒否されます。バイナリデータはBase64などのテキストに変換し、サポートする文字カラムに保存してください。
-- 達夢の接続文字列は`DSN=`形式とフィールド形式の両方をサポートします。フィールド形式では`Driver`にドライバ名または`.so`絶対パスを指定できます。
-- DSN/ドライバ名を使用する場合は、`/etc/odbcinst.ini`と`/etc/odbc.ini`が正しく設定されていることを確認してください（Erlangの`odbcserver`は`/etc/`を読み取ります）。
-- バッチ書き込みは`odbc:param_query`に依存し、すべての行のカラム数が一致している必要があります。
-- ルール出力フィールドが対象カラムと一致しない場合は、`undefined_vars_as_null: true`を設定して欠落フィールドを`null`で埋められます。
+API でコネクター、ルール、Sink（アクション）を管理するには、[REST API](../../guides/api.md) を参照してください。EMQX Dashboard の URL に `/api-spec.html` を追加すると、使用中のバージョンのエンドポイントとパラメーターを確認できます。

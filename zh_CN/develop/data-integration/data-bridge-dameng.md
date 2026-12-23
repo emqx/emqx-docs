@@ -1,79 +1,39 @@
-# 将 MQTT 数据写入到达梦数据库
+---
+description: "使用 EMQX 规则和达梦 Sink 将 MQTT 消息写入达梦数据库（DM8）。"
+---
 
-[达梦数据库（DM8）](https://www.dameng.com/) 是国产的大型通用数据库管理系统，被广泛应用于政务、金融、电力、电信等行业。EMQX 支持与达梦数据库集成，使您能够将 MQTT 消息和客户端事件保存到达梦数据库以便构建数据管道、进行分析，或进行设备连接管理与系统集成。
+# 将 MQTT 数据写入达梦数据库
 
-本页详细介绍了 EMQX 与达梦数据库的数据集成，并提供了实用的规则和动作创建指导。
+使用 EMQX 规则和达梦 Sink 将 MQTT 消息写入[达梦数据库（DM8）](https://www.dameng.com/)。
 
-::: tip
+[规则引擎](rules.md)从主题 `docs/dameng` 的消息中选取字段，Sink 通过 ODBC 将这些字段写入 `SYSDBA.t_mqtt_msg`。您还可以通过规则 SQL 在写入前转换数据。发布两条测试消息后，查询目标表，验证两条记录是否都已写入。
 
-达梦数据库 Sink 功能需要 EMQX Enterprise 7.0 或更高版本。达梦集成通过 ODBC 驱动完成，需要先在运行 EMQX 的机器上配置 unixODBC 与达梦 ODBC 驱动（见下文）。
+## 前提条件
 
-:::
+使用 EMQX Enterprise 7.0 或更高版本，确保有权在 Dashboard 中管理连接器和规则。
+安装 `mosquitto_pub`。示例通过 `127.0.0.1:1883` 免认证向 `docs/dameng` 发布消息。请根据部署环境调整地址和认证信息。
+准备 DM8 客户端和每个 EMQX 节点都能访问的 DM8 实例。本例使用 `SYSDBA` 测试。生产环境请使用有权读取列信息并插入记录的专用账号，并根据实际情况统一替换 SQL 示例中的模式名。
 
-## 工作原理
+## 安装并配置 ODBC 驱动
 
-达梦数据库数据集成是 EMQX 的开箱即用功能，结合了 EMQX 的设备接入、消息传输能力与达梦数据库强大的数据存储能力。通过内置的[规则引擎](./rules.md)组件和动作（Sink），您可以将 MQTT 消息和客户端事件存储到达梦数据库中。
+在每个 EMQX 节点上安装 unixODBC 和达梦 ODBC 驱动，在 `/etc/odbcinst.ini` 中注册驱动。请根据安装位置调整驱动路径。
 
-将 MQTT 数据摄取到达梦数据库的工作流程如下：
+```ini
+[DM8 ODBC DRIVER]
+Description = ODBC DRIVER FOR DM8
+Driver = /opt/dmdbms/bin/libdodbc.so
+```
 
-1. **消息发布和接收**：工业物联网设备通过 MQTT 协议成功连接到 EMQX，并根据其运行状态、读数或触发的事件，发布实时 MQTT 数据到 EMQX。当 EMQX 接收到这些消息时，它将在其规则引擎中启动匹配过程。
-2. **消息数据处理**：当消息到达时，通过规则引擎处理。规则根据预定义的标准确定哪些消息需要路由到达梦数据库。如果任何规则指定了载荷转换，那么这些转换将被应用。
-3. **数据写入到达梦数据库**：规则触发将消息写入达梦数据库的动作。借助 SQL 模板，用户可以从规则处理结果中提取数据来构造 SQL，并通过 ODBC 发送到达梦数据库执行，从而将消息的特定字段写入到数据库的相应表和列中。
-4. **数据存储和利用**：数据现存储在达梦数据库中，企业可以利用其查询能力应用于各种用例。
+检查配置文件路径和驱动注册信息。Erlang/OTP 的 `odbcserver` 进程从 `/etc/` 读取配置。如果文件位于 `/usr/local/etc/`，请在 `/etc/` 下创建指向相应文件的符号链接。
 
-## 特性与优势
+```bash
+odbcinst -j
+odbcinst -q -d -n "DM8 ODBC DRIVER"
+```
 
-与达梦数据库的数据集成提供了一系列特性和优势：
+## 准备目标数据库
 
-- **实时数据流**：EMQX 专为处理实时数据流而构建，确保从源系统到达梦数据库的数据传输的高效性和可靠性。
-- **高性能和可扩展性**：EMQX 和达梦数据库都具有扩展性和可靠性，适用于处理大规模的物联网数据。
-- **数据转换的灵活性**：EMQX 提供了强大的基于 SQL 的规则引擎，允许在将数据存储到达梦数据库之前进行预处理。
-- **批量写入**：集成使用 `odbc:param_query` 进行批量参数化写入，显著降低网络往返与数据库开销。
-
-## 准备工作
-
-本节介绍在 EMQX 中创建达梦数据集成之前需要做的准备工作，包括如何安装并配置 ODBC 驱动程序、设置达梦数据库服务器并创建数据库和数据表。
-
-### 前置准备
-
-- 了解[规则](./rules.md)。
-- 了解[数据集成](./data-bridges.md)。
-
-### 安装并配置 ODBC 驱动程序
-
-为了能够访问达梦数据库，您需要在运行 EMQX 的机器上安装并配置 unixODBC 与达梦 ODBC 驱动。
-
-::: tip 重要
-
-EMQX 使用 Erlang/OTP 的 `odbc` 应用与达梦建立连接。`odbc` 的 `odbcserver` 端口程序从 **`/etc/`**（而非 `/usr/local/etc/`）读取 ODBC 配置。因此 **`odbcinst.ini` 与 `odbc.ini` 必须放在 `/etc/` 下**（或软链到 `/etc/`），否则 `DSN=`/驱动名无法解析。
-
-:::
-
-1. 安装 unixODBC 与达梦 ODBC 驱动（达梦安装包位于 `/opt/dmdbms`，驱动为 `/opt/dmdbms/bin/libdodbc.so`）。
-2. 编辑 `/etc/odbcinst.ini`，加入达梦驱动：
-   ```
-   [DM8 ODBC DRIVER]
-   Description = ODBC DRIVER FOR DM8
-   Driver = /opt/dmdbms/bin/libdodbc.so
-   ```
-3. 编辑 `/etc/odbc.ini`，配置数据源（DSN）：
-   ```
-   [dm8]
-   Description = DM ODBC DSN
-   Driver = DM8 ODBC DRIVER
-   SERVER = 192.168.1.10
-   UID = SYSDBA
-   PWD = 你的密码
-   TCP_PORT = 5237
-   ```
-   ::: tip
-   也可以不配置 DSN，在连接器里直接填 `driver`（驱动名或 `.so` 绝对路径）和 `server/port/username/password`（字段连接串形式）。
-   :::
-4. 验证连接：`odbcinst -j` 确认 unixODBC 与驱动；用 `isql dm8 SYSDBA 你的密码` 执行 `select 1` 确认可达。
-
-### 创建目标表
-
-创建动作之前，先在 DM8 数据库客户端执行以下 SQL。请使用具有目标表插入权限的数据库用户和 schema。
+在 DM8 客户端中，使用有权在 `SYSDBA` 模式下建表的账号执行以下 SQL。创建 Sink 时 EMQX 会检查列类型，因此请先创建目标表。
 
 ```sql
 CREATE TABLE SYSDBA.t_mqtt_msg (
@@ -86,30 +46,82 @@ CREATE TABLE SYSDBA.t_mqtt_msg (
 
 ## 创建连接器
 
-执行下文的 REST API 示例前，请将 `EMQX_API_KEY` 和 `EMQX_API_SECRET` 设置为 EMQX API 凭据。
+1. 在 Dashboard 中进入**集成** > **连接器**。如果列表为空，选择**达梦数据库**。如果已有连接器，点击**创建**，选择**达梦数据库**，再点击**下一步**。
+2. 在**配置信息**中填写以下字段。请根据实际环境填写 DM8 的服务器地址、监听端口和登录凭据。
 
-在 EMQX 中执行以下命令创建达梦连接器：
+   | 字段 | 值 |
+   | --- | --- |
+   | **连接器名称** | `dameng` |
+   | **ODBC DSN** | 留空，直接指定服务器地址。 |
+   | **服务器地址** | `192.168.1.10` |
+   | **服务器端口** | 本例使用 `5237`，默认值为 `5236`。 |
+   | **ODBC 驱动** | `DM8 ODBC DRIVER` |
+   | **用户名** | `SYSDBA` |
+   | **密码** | DM8 账号的密码 |
+   | **字符集** | `utf8` |
+
+   如果 DM8 要求提供证书文件，请在 **SSL 证书目录**中填写各 EMQX 节点上的证书目录路径。如果客户端私钥已加密，请在 **SSL 证书密码**中填写私钥密码。
+
+3. 展开**高级设置**，将**健康检查间隔**从默认的 15 秒调整为 20 秒。
+4. 点击**测试连接**。测试通过后，点击**创建**。返回连接器列表，确认 `dameng` 的状态为已连接。
+
+## 创建规则和 Sink
+
+1. 进入**集成** > **规则** > **创建**，将规则 ID 设为 `write_to_dameng`，在 **SQL 编辑器**中输入以下语句。
+
+   ```sql
+   SELECT id, topic, qos, payload
+   FROM "docs/dameng"
+   ```
+
+2. 点击**添加动作**，将**动作类型**设为**达梦数据库**，在**动作**中保留**创建动作**。
+3. 在**名称**中输入 `dameng`，在**连接器**中选择刚创建的 `dameng`。保持**未定义变量作为 NULL** 关闭。
+4. 在 **SQL 模板**中，将默认表名替换为 `SYSDBA.t_mqtt_msg`。模板将规则输出的 `id` 写入 `msgid` 列，其余字段写入同名列。不要给占位符加引号。
+
+   ```sql
+   INSERT INTO SYSDBA.t_mqtt_msg(msgid, topic, qos, payload)
+   VALUES (${id}, ${topic}, ${qos}, ${payload})
+   ```
+
+5. 展开**高级设置**，将**请求模式**从默认的异步（`async`）改为同步（`sync`）。
+6. 点击**测试连接**。测试通过后，点击**创建**。返回规则页面，确认动作已添加，再点击**保存**。
+
+## 发布并验证
+
+以 QoS 0 发布两条消息，使用不同的消息体区分这两次写入。
 
 ```bash
-curl -XPOST http://localhost:18083/api/v5/connectors \
-  -u "$EMQX_API_KEY:$EMQX_API_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "dameng",
-    "name": "dameng",
-    "enable": true,
-    "server": "192.168.1.10",
-    "port": 5237,
-    "username": "SYSDBA",
-    "password": "你的密码",
-    "driver": "DM8 ODBC DRIVER",
-    "charset": "utf8",
-    "pool_size": 8,
-    "resource_opts": {"health_check_interval": "20s"}
-  }'
+mosquitto_pub -h 127.0.0.1 -p 1883 -t docs/dameng -q 0 -m 'dm8-001'
+mosquitto_pub -h 127.0.0.1 -p 1883 -t docs/dameng -q 0 -m 'dm8-002'
 ```
 
-主要连接参数：
+在 DM8 客户端中查询连接器所连接的实例。
+
+```sql
+SELECT msgid, topic, qos, payload
+FROM SYSDBA.t_mqtt_msg
+WHERE topic = 'docs/dameng' AND payload IN ('dm8-001', 'dm8-002')
+ORDER BY payload;
+```
+
+确认 `dm8-001` 和 `dm8-002` 各对应一条记录，消息 ID 不同，主题均为 `docs/dameng`，QoS 均为 `0`。每次投递都会插入新记录。复测时，请同步更换发布命令和查询条件中的消息体。
+
+## 排查未写入的数据
+
+| 现象 | 检查项 |
+| --- | --- |
+| 连接器未连接 | 检查每个节点的驱动注册信息、服务器地址、端口和凭据。 |
+| 规则未匹配 | 确认规则已启用，客户端向正确的 MQTT 服务器发布消息，主题为 `docs/dameng`。 |
+| 规则匹配但写入失败 | 检查目标表权限、列类型和模板引用的规则输出字段。 |
+| 查询结果为空 | 等待批量写入完成后重试，并核对实例、模式和消息体筛选条件。 |
+
+## 清理测试资源
+
+在 Dashboard 中删除测试规则 `write_to_dameng`，再依次删除 Sink `dameng` 和连接器 `dameng`。保留其他集成仍在使用的资源。仅当 `SYSDBA.t_mqtt_msg` 是本次测试专用表且无需保留数据时，才可删除该表。
+
+## 配置选项和投递行为
+
+### 连接设置
 
 | 参数 | 说明 |
 | --- | --- |
@@ -123,36 +135,21 @@ curl -XPOST http://localhost:18083/api/v5/connectors \
 
 连接器没有 `database` 参数。使用 `server`/`port` 或 `dsn` 选择 DM8 实例，并在 INSERT 模板中使用带 schema 的表名。
 
-## 创建动作（规则 Sink）
+如需使用 DSN，请在每个节点的 `/etc/odbc.ini` 中添加以下配置并限制文件访问权限。用户名或密码含分号时，请使用这种方式。
 
-在 EMQX 中执行以下命令创建达梦动作：
-
-```bash
-curl -XPOST http://localhost:18083/api/v5/actions \
-  -u "$EMQX_API_KEY:$EMQX_API_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "dameng",
-    "name": "dameng",
-    "connector": "dameng",
-    "parameters": {
-      "sql": "insert into SYSDBA.t_mqtt_msg(msgid, topic, qos, payload) values ( ${id}, ${topic}, ${qos}, ${payload} )",
-      "undefined_vars_as_null": false
-    },
-    "resource_opts": {"batch_size": 100, "batch_time": "100ms", "query_mode": "sync"}
-  }'
+```ini
+[dm8]
+Description = DM ODBC DSN
+Driver = DM8 ODBC DRIVER
+SERVER = 192.168.1.10
+UID = SYSDBA
+PWD = your-password
+TCP_PORT = 5237
 ```
 
-动作参数：
+运行 `isql dm8`，确认执行 `SELECT 1;` 返回 `1`。在 Dashboard 的连接器配置中，将 **ODBC DSN** 设为 `dm8`。如需使用 DSN 中的凭据，请将**用户名**和**密码**留空。
 
-| 参数 | 说明 |
-| --- | --- |
-| `sql` | 仅接受 `INSERT` SQL 模板。必须显式列出目标列，并在 `VALUES` 中使用 `${...}` 占位符。创建动作时检查目标列类型。 |
-| `undefined_vars_as_null` | 为 `true` 时，未匹配到的变量按 `null` 写入；为 `false`（默认）时，未匹配变量按错误处理。 |
-| `resource_opts.batch_size` | 批量行数，默认 `100`。 |
-| `resource_opts.batch_time` | 批量聚合时间，默认 `100ms`。 |
-
-### 支持的 SQL 语句
+### SQL 模板兼容性
 
 本版本的动作模板仅支持 `INSERT INTO ... (columns) VALUES (...)`。模板必须显式列出目标列，并在 `VALUES` 中为每列提供一个 `${...}` 占位符。表名和列名必须为静态名称，SQL 关键字不区分大小写。
 
@@ -162,49 +159,19 @@ curl -XPOST http://localhost:18083/api/v5/actions \
 
 此限制仅针对达梦动作的 SQL 模板。规则引擎仍然使用 `SELECT` 筛选 MQTT 消息，连接器也会使用固定的 `SELECT 1` 检查连接状态。数据库管理和数据查询可以直接在数据库客户端执行。
 
-### SQL 模板示例
+支持字符、数值、布尔和时间戳列。创建动作时会拒绝二进制、CLOB/NCLOB 和 interval 列；写入时会拒绝超出列大小的值，以及包含 NUL 字节的字符值。二进制数据可先编码为 Base64 等文本，再写入支持的字符列。
 
-```sql
-insert into SYSDBA.t_mqtt_msg(msgid, topic, qos, payload)
-values ( ${id}, ${topic}, ${qos}, ${payload} )
-```
+### 批量写入和缺失字段
 
-- `${id}`、`${topic}`、`${qos}`、`${payload}` 等占位符取自规则的输出字段。
-- 单条和批量写入均使用参数化查询（`odbc:param_query`）。不要手动转义消息值，也不要在占位符外添加引号。
+| 参数 | 说明 |
+| --- | --- |
+| `sql` | 仅接受 `INSERT` SQL 模板。必须显式列出目标列，并在 `VALUES` 中使用 `${...}` 占位符。创建动作时检查目标列类型。 |
+| `undefined_vars_as_null` | 为 `true` 时，未匹配到的变量按 `null` 写入；为 `false`（默认）时，未匹配变量按错误处理。 |
+| `resource_opts.batch_size` | 批量行数，默认 `100`。 |
+| `resource_opts.batch_time` | 批量聚合时间，默认 `100ms`。 |
 
-## 创建规则
+批量写入可以在一次请求中写入多行数据，从而减少与 DM8 之间的网络往返次数。单条和批量写入都使用 `odbc:param_query`。同一批次中每行的列数必须一致。无需手动转义消息值。
 
-在 EMQX 中创建规则，选择 `dameng` 动作，即可将匹配的消息写入达梦数据库。示例：
+如需记录客户端事件，请另建规则，选择[事件字段](rule-sql-events-and-fields.md)，并根据规则输出配置 Sink 模板。
 
-```bash
-curl -XPOST http://localhost:18083/api/v5/rules \
-  -u "$EMQX_API_KEY:$EMQX_API_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "写入达梦",
-    "sql": "SELECT * FROM \"t/#\"",
-    "actions": ["dameng:dameng"]
-  }'
-```
-
-## 达梦数据库数据集成示例
-
-发布一条消息到规则匹配的主题，即可看到数据写入达梦：
-
-```bash
-mosquitto_pub -t 't/1' -m 'hello dameng'
-```
-
-之后查询达梦表：
-
-```sql
-SELECT * FROM SYSDBA.t_mqtt_msg;
-```
-
-## 注意事项
-
-- 支持字符、数值、布尔和时间戳列。创建动作时会拒绝二进制、CLOB/NCLOB 和 interval 列；写入时会拒绝超出列大小的值，以及包含 NUL 字节的字符值。二进制数据可先编码为 Base64 等文本，再写入支持的字符列。
-- 达梦连接串支持 `DSN=` 与字段模式两种写法。字段模式下 `Driver` 可填驱动名或 `.so` 绝对路径。
-- 若使用 DSN/驱动名，务必保证 `/etc/odbcinst.ini` 与 `/etc/odbc.ini` 配置正确（Erlang `odbcserver` 读 `/etc/`）。
-- 批量写入依赖 `odbc:param_query`，所有行的列数必须一致。
-- 若规则输出字段与目标列不匹配，可设置 `undefined_vars_as_null: true` 以 `null` 填充缺失字段。
+如需通过 API 管理连接器、规则和 Sink（动作），请参阅 [REST API](../../guides/api.md)。在当前 EMQX Dashboard 地址后追加 `/api-spec.html`，即可查看对应版本的接口和参数。

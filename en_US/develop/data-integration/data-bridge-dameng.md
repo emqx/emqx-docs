@@ -1,77 +1,39 @@
-# Write MQTT Data into Dameng
+---
+description: "Use an EMQX rule and a Dameng Sink to store MQTT messages in Dameng Database (DM8)."
+---
 
-[Dameng Database (DM8)](https://www.dameng.com/) is a large-scale general-purpose relational database widely used in government, finance, energy and telecommunication industries. EMQX supports integration with the Dameng database so that you can store MQTT messages and client events into a Dameng database for data pipelines, analytics, device connection management and system integration.
+# Send MQTT Data to Dameng
 
-This page describes how to integrate EMQX with the Dameng database and provides practical guidance for creating rules and Sinks (actions).
+Use an EMQX rule and a Dameng Sink to store MQTT messages in [Dameng Database (DM8)](https://www.dameng.com/).
 
-::: tip
+The [rule engine](rules.md) selects fields from messages on `docs/dameng`. The Sink inserts them into `SYSDBA.t_mqtt_msg` through ODBC. You can also use rule SQL to transform data before writing it to DM8. Publish two messages and query the table to verify both writes.
 
-The Dameng Sink requires EMQX Enterprise 7.0 or later. The integration uses an ODBC driver, so unixODBC and the Dameng ODBC driver must be configured on the machine running EMQX (see below).
+## Before You Begin
 
-:::
+- Use EMQX Enterprise 7.0 or later with Dashboard access to manage connectors and rules.
+- Install `mosquitto_pub`. The example publishes to `docs/dameng` on `127.0.0.1:1883` without authentication. Adjust the address and credentials for your deployment.
+- Prepare a DM8 client and a DM8 instance accessible from every EMQX node. This example uses `SYSDBA` for testing. In production, use a dedicated account that can read column metadata and insert rows. Update the schema name in all SQL examples as needed.
 
-## How it works
+## Install and Configure the ODBC Driver
 
-The Dameng data integration is an out-of-the-box EMQX feature that combines EMQX's device access and message transport capabilities with Dameng's data storage. Through the built-in [rule engine](./rules.md) and Sink, you can store MQTT messages and client events into Dameng.
+Install unixODBC and the DM8 ODBC driver on each EMQX node. Register the driver in `/etc/odbcinst.ini`. Adjust the library path to match your installation.
 
-The workflow for ingesting MQTT data into Dameng:
+```ini
+[DM8 ODBC DRIVER]
+Description = ODBC DRIVER FOR DM8
+Driver = /opt/dmdbms/bin/libdodbc.so
+```
 
-1. **Publish & receive**: industrial IoT devices connect to EMQX over MQTT and publish real-time data. When EMQX receives a message, the rules engine starts the matching process.
-2. **Message processing**: the message is processed by the rules; rules decide which messages are routed to Dameng, and apply any payload transformations.
-3. **Write into Dameng**: the rule triggers the action that writes the message into Dameng. Using an SQL template, data from the rule result is extracted to build SQL, which is sent to Dameng via ODBC and written into the corresponding table and columns.
-4. **Storage & usage**: data is now stored in Dameng and can be used by the enterprise.
+Check the configuration paths and driver registration. The Erlang/OTP `odbcserver` process looks for these files in `/etc/`. If they are under `/usr/local/etc/`, link them into `/etc/`.
 
-## Features and benefits
+```bash
+odbcinst -j
+odbcinst -q -d -n "DM8 ODBC DRIVER"
+```
 
-- **Real-time data stream**: EMQX is built for real-time data streams, ensuring efficient and reliable transport from source to Dameng.
-- **High performance & scalability**: both EMQX and Dameng are scalable and reliable for large-scale IoT data.
-- **Flexible data transformation**: EMQX's SQL-based rules engine allows preprocessing before storing into Dameng.
-- **Batch write**: the integration uses `odbc:param_query` for batched parameterized writes, greatly reducing network round-trips and database overhead.
+## Prepare the Destination
 
-## Pre-requisites
-
-This section describes what is needed before creating a Dameng integration in EMQX, including installing and configuring the ODBC driver, setting up the Dameng server, and creating the database/table.
-
-### Prerequisites
-
-- Understand [rules](./rules.md).
-- Understand [data integration](./data-bridges.md).
-
-### Install and configure the ODBC driver
-
-To access a Dameng database you need to install and configure unixODBC and the Dameng ODBC driver on the machine that runs EMQX.
-
-::: tip Important
-
-EMQX uses the Erlang/OTP `odbc` application to connect to Dameng. The `odbcserver` port program reads ODBC configuration from **`/etc/`** (not `/usr/local/etc/`). Therefore **`odbcinst.ini` and `odbc.ini` must be placed in `/etc/`** (or symlinked there), otherwise `DSN=`/driver name resolution fails.
-
-:::
-
-1. Install unixODBC and the Dameng ODBC driver (the Dameng install path is `/opt/dmdbms`; the driver is `/opt/dmdbms/bin/libdodbc.so`).
-2. Edit `/etc/odbcinst.ini` and add the Dameng driver:
-   ```
-   [DM8 ODBC DRIVER]
-   Description = ODBC DRIVER FOR DM8
-   Driver = /opt/dmdbms/bin/libdodbc.so
-   ```
-3. Edit `/etc/odbc.ini` to configure the data source (DSN):
-   ```
-   [dm8]
-   Description = DM ODBC DSN
-   Driver = DM8 ODBC DRIVER
-   SERVER = 192.168.1.10
-   UID = SYSDBA
-   PWD = your-password
-   TCP_PORT = 5237
-   ```
-   ::: tip
-   Alternatively, skip the DSN and set `driver` (driver name or absolute `.so` path) together with `server/port/username/password` in the connector (field connection-string form).
-   :::
-4. Verify connectivity: `odbcinst -j` to confirm unixODBC and the driver; run `isql dm8 SYSDBA your-password` and execute `select 1`.
-
-### Create the target table
-
-Run the following SQL in a DM8 database client before creating the action. Use a schema and user with permission to insert into the table.
+In the DM8 client, use an account with permission to create tables in the `SYSDBA` schema. Create the table before the Sink so EMQX can check the column types.
 
 ```sql
 CREATE TABLE SYSDBA.t_mqtt_msg (
@@ -82,32 +44,84 @@ CREATE TABLE SYSDBA.t_mqtt_msg (
 );
 ```
 
-## Create the connector
+## Create the Connector
 
-For the REST API examples below, set `EMQX_API_KEY` and `EMQX_API_SECRET` to your EMQX API credentials.
+1. In the Dashboard, go to **Integration** > **Connectors**. If the list is empty, select **DamengDB**. Otherwise, click **Create**, select **DamengDB**, and click **Next**.
+2. Under **Configuration**, enter the following settings. Use your DM8 host, listening port, and credentials.
 
-Create a Dameng connector in EMQX:
+   | Field | Value |
+   | --- | --- |
+   | **Connector Name** | `dameng` |
+   | **ODBC DSN** | Leave blank to connect directly. |
+   | **Server Host** | `192.168.1.10` |
+   | **Server Port** | `5237` in this example. The default is `5236`. |
+   | **ODBC Driver** | `DM8 ODBC DRIVER` |
+   | **Username** | `SYSDBA` |
+   | **Password** | Password for the DM8 account |
+   | **Charset** | `utf8` |
+
+   If DM8 requires certificate files, set **SSL Certificate Directory** to their directory on each EMQX node. If the client private key is encrypted, enter its password in **SSL Certificate Password**.
+
+3. Expand **Advanced Settings** and change **Health Check Interval** from the default of 15 seconds to 20 seconds.
+4. Click **Test Connectivity**. When the test succeeds, click **Create**. Confirm that `dameng` is connected in the connector list.
+
+## Create the Rule and Sink
+
+1. Go to **Integration** > **Rules** > **Create**. Set the rule ID to `write_to_dameng` and enter the following query in **SQL Editor**.
+
+   ```sql
+   SELECT id, topic, qos, payload
+   FROM "docs/dameng"
+   ```
+
+2. Click **Add Action**. Set **Type of Action** to **DamengDB** and keep **Create Action** selected under **Action**.
+3. Enter `dameng` in **Name** and select `dameng` under **Connectors**. Leave **Undefined Vars As Null** off.
+4. In **SQL Template**, replace the default table name with `SYSDBA.t_mqtt_msg`. The template maps `id` to `msgid` and the remaining fields to columns of the same name. Leave the placeholders unquoted.
+
+   ```sql
+   INSERT INTO SYSDBA.t_mqtt_msg(msgid, topic, qos, payload)
+   VALUES (${id}, ${topic}, ${qos}, ${payload})
+   ```
+
+5. Expand **Advanced Settings** and change **Query Mode** from the default asynchronous mode (`async`) to synchronous mode (`sync`).
+6. Click **Test Connectivity**. When the test succeeds, click **Create**. Return to the rule page, confirm that the action is listed, and click **Save**.
+
+## Publish and Verify
+
+Publish two messages with distinct payloads at QoS 0.
 
 ```bash
-curl -XPOST http://localhost:18083/api/v5/connectors \
-  -u "$EMQX_API_KEY:$EMQX_API_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "dameng",
-    "name": "dameng",
-    "enable": true,
-    "server": "192.168.1.10",
-    "port": 5237,
-    "username": "SYSDBA",
-    "password": "your-password",
-    "driver": "DM8 ODBC DRIVER",
-    "charset": "utf8",
-    "pool_size": 8,
-    "resource_opts": {"health_check_interval": "20s"}
-  }'
+mosquitto_pub -h 127.0.0.1 -p 1883 -t docs/dameng -q 0 -m 'dm8-001'
+mosquitto_pub -h 127.0.0.1 -p 1883 -t docs/dameng -q 0 -m 'dm8-002'
 ```
 
-Main connection parameters:
+In the DM8 client, query the same instance used by the connector.
+
+```sql
+SELECT msgid, topic, qos, payload
+FROM SYSDBA.t_mqtt_msg
+WHERE topic = 'docs/dameng' AND payload IN ('dm8-001', 'dm8-002')
+ORDER BY payload;
+```
+
+Expect one row each for `dm8-001` and `dm8-002`, with distinct message IDs, topic `docs/dameng`, and QoS `0`. Each delivery inserts a row. Use new payloads in both the commands and the query when repeating the test.
+
+## If the Data Is Missing
+
+| Symptom | What to check |
+| --- | --- |
+| Connector disconnected | Check driver registration, server address, port, and credentials on each node. |
+| No rule matches | Check that the rule is enabled and the client publishes to `docs/dameng` on the correct broker. |
+| Rule matches but the Sink fails | Check table permissions, column types, and the rule fields referenced by the template. |
+| No rows returned | Wait for the batch to flush, then check the instance, schema, and payload filter. |
+
+## Clean Up
+
+In the Dashboard, delete the test rule `write_to_dameng`, then the `dameng` Sink and finally the `dameng` connector. Keep any shared resources. Remove `SYSDBA.t_mqtt_msg` only if you created it for this test and no longer need its data.
+
+## Options and Behavior
+
+### Connection Settings
 
 | Parameter | Description |
 | --- | --- |
@@ -121,36 +135,21 @@ Main connection parameters:
 
 There is no `database` connector parameter. Select the DM8 instance with `server`/`port` or `dsn`, and use a schema-qualified table name in the INSERT template.
 
-## Create the action (rule Sink)
+To use a DSN, add this entry to `/etc/odbc.ini` on each node and restrict file access. Use this method if the username or password contains a semicolon.
 
-Create a Dameng action in EMQX:
-
-```bash
-curl -XPOST http://localhost:18083/api/v5/actions \
-  -u "$EMQX_API_KEY:$EMQX_API_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "type": "dameng",
-    "name": "dameng",
-    "connector": "dameng",
-    "parameters": {
-      "sql": "insert into SYSDBA.t_mqtt_msg(msgid, topic, qos, payload) values ( ${id}, ${topic}, ${qos}, ${payload} )",
-      "undefined_vars_as_null": false
-    },
-    "resource_opts": {"batch_size": 100, "batch_time": "100ms", "query_mode": "sync"}
-  }'
+```ini
+[dm8]
+Description = DM ODBC DSN
+Driver = DM8 ODBC DRIVER
+SERVER = 192.168.1.10
+UID = SYSDBA
+PWD = your-password
+TCP_PORT = 5237
 ```
 
-Action parameters:
+Run `isql dm8` and verify that `SELECT 1;` returns `1`. In the Dashboard, enter `dm8` in **ODBC DSN**. Leave **Username** and **Password** blank to use the DSN credentials.
 
-| Parameter | Description |
-| --- | --- |
-| `sql` | Only an `INSERT` SQL template is accepted. Explicitly list the target columns and use `${...}` placeholders in `VALUES`. Column types are checked when the action is created. |
-| `undefined_vars_as_null` | When `true`, unmatched variables are written as `null`; when `false` (default), they are treated as an error. |
-| `resource_opts.batch_size` | Batch size, default `100`. |
-| `resource_opts.batch_time` | Batch aggregation time, default `100ms`. |
-
-### Supported SQL statements
+### SQL Template Compatibility
 
 Only `INSERT INTO ... (columns) VALUES (...)` action templates are supported in this release. The template must explicitly list the target columns, with one `${...}` placeholder per column in `VALUES`. Table and column names must be static. SQL keywords are case-insensitive.
 
@@ -160,49 +159,19 @@ For both single-message and batched writes, EMQX binds message values separately
 
 The restriction applies to the Dameng action template. The rule engine still uses `SELECT` to select MQTT messages; the connector uses a fixed `SELECT 1` for health checks. You can run SQL directly in a database client to administer or inspect the database.
 
-### SQL template example
+Character, numeric, boolean, and timestamp columns are supported. Binary, CLOB/NCLOB, and interval columns are rejected when creating the action. Values that exceed the declared column size or contain a NUL byte in character data are rejected. Encode binary data as text, such as Base64, and use a supported character column.
 
-```sql
-insert into SYSDBA.t_mqtt_msg(msgid, topic, qos, payload)
-values ( ${id}, ${topic}, ${qos}, ${payload} )
-```
+### Batch Writes and Missing Fields
 
-- `${id}`, `${topic}`, `${qos}`, `${payload}` are placeholders taken from the rule output fields.
-- Both single-message and batched writes use parameterized queries (`odbc:param_query`). Do not manually escape message values or add quotes around placeholders.
+| Parameter | Description |
+| --- | --- |
+| `sql` | Only an `INSERT` SQL template is accepted. Explicitly list the target columns and use `${...}` placeholders in `VALUES`. Column types are checked when the action is created. |
+| `undefined_vars_as_null` | When `true`, unmatched variables are written as `null`; when `false` (default), they are treated as an error. |
+| `resource_opts.batch_size` | Batch size, default `100`. |
+| `resource_opts.batch_time` | Batch aggregation time, default `100ms`. |
 
-## Create a rule
+Batch writes can reduce network round trips to DM8 by sending multiple rows in a single request. Single and batched writes use `odbc:param_query`. Each row in a batch must have the same number of columns. Do not escape message values manually.
 
-Create a rule in EMQX and select the `dameng` action to write matched messages into Dameng:
+To store client events, select the [event fields](rule-sql-events-and-fields.md) in a separate rule and match the Sink template to its output.
 
-```bash
-curl -XPOST http://localhost:18083/api/v5/rules \
-  -u "$EMQX_API_KEY:$EMQX_API_SECRET" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "write to dameng",
-    "sql": "SELECT * FROM \"t/#\"",
-    "actions": ["dameng:dameng"]
-  }'
-```
-
-## Example
-
-Publish a message to the matched topic and data is written into Dameng:
-
-```bash
-mosquitto_pub -t 't/1' -m 'hello dameng'
-```
-
-Then query the Dameng table:
-
-```sql
-SELECT * FROM SYSDBA.t_mqtt_msg;
-```
-
-## Notes
-
-- Character, numeric, boolean, and timestamp columns are supported. Binary, CLOB/NCLOB, and interval columns are rejected when creating the action. Values that exceed the declared column size or contain a NUL byte in character data are rejected. Encode binary data as text, such as Base64, and use a supported character column.
-- The Dameng connection string supports both `DSN=` and field (connection-string) forms. In the field form, `Driver` can be a driver name or an absolute `.so` path.
-- When using DSN/driver name, make sure `/etc/odbcinst.ini` and `/etc/odbc.ini` are correctly configured (the Erlang `odbcserver` reads `/etc/`).
-- Batch writes rely on `odbc:param_query`; all rows must have the same number of columns.
-- If the rule output fields do not match the target columns, set `undefined_vars_as_null: true` to fill missing fields with `null`.
+To manage connectors, rules, and Sinks (actions) programmatically, see [REST API](../../guides/api.md). Open `/api-spec.html` on your EMQX Dashboard host to view the endpoints and parameters for your version.
