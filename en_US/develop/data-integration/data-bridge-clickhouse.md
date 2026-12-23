@@ -10,9 +10,9 @@ Write MQTT payloads to a ClickHouse MergeTree table. Publish two identifiable me
 
 ## Before You Begin
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses ClickHouse 25.3.6.56 and EMQX Enterprise 6.3.1 in a disposable local lab.
+You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses ClickHouse 25.3.6.56 and EMQX Enterprise 6.3.1 in a disposable local test environment.
 
-Reuse `docs-di-lab` and `docs-di-emqx` from [the HTTP lab setup](data-bridge-webhook.md#before-you-begin). If they do not exist, complete only that setup section, then return here. You do not need the HTTP receiver. You can also continue from [InfluxDB](data-bridge-influxdb.md) using the same lab broker.
+If the shared Docker network `emqx-integration-network` already exists and the EMQX container `emqx-integration` is running on it, reuse this shared test environment. Otherwise, follow the [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial, then return here. You do not need to start the HTTP receiver or create an HTTP integration. You can also continue from [InfluxDB](data-bridge-influxdb.md) using the same environment.
 
 The database below has no published host port. EMQX reaches its HTTP interface through the shared Docker network. For production, use a stable address that resolves from every EMQX node, a database account with the required permissions, and HTTPS where appropriate.
 
@@ -23,11 +23,11 @@ The database below has no published host port. EMQX reaches its HTTP interface t
 Run on your computer:
 
 ```bash
-docker run -d --name docs-di-clickhouse --network docs-di-lab --network-alias clickhouse --ulimit nofile=262144:262144 -e CLICKHOUSE_DB=mqtt_data -e CLICKHOUSE_USER=setup -e CLICKHOUSE_PASSWORD=emqx-root-local-demo -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 clickhouse/clickhouse-server:25.3.6.56
+docker run -d --name docs-di-clickhouse --network emqx-integration-network --network-alias clickhouse --ulimit nofile=262144:262144 -e CLICKHOUSE_DB=mqtt_data -e CLICKHOUSE_USER=setup -e CLICKHOUSE_PASSWORD=emqx-root-local-demo -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 clickhouse/clickhouse-server:25.3.6.56
 docker exec docs-di-clickhouse clickhouse-client --user setup --password emqx-root-local-demo --query 'SELECT version()'
 ```
 
-Wait until the second command returns the server version. The passwords in this tutorial are public examples for this isolated lab.
+Wait until the second command returns the server version. The passwords in this tutorial are public examples for this isolated test environment.
 
 Use the setup account to create the table and an application account. Run this complete block on your computer:
 
@@ -42,15 +42,15 @@ GRANT INSERT, SELECT ON mqtt_data.messages TO emqx;
 SQL
 ```
 
-`DateTime64(3, 'UTC')` preserves millisecond timestamps. The Connector and verification queries use `emqx`, whose permissions are limited to inserting and selecting rows in this table. Do not rerun the creation block against an existing table or user; continue with those lab resources instead.
+`DateTime64(3, 'UTC')` preserves millisecond timestamps. The Connector and verification queries use `emqx`, whose permissions are limited to inserting and selecting rows in this table. Do not rerun the creation block against an existing table or user; continue with those test resources instead.
 
-Get the container's address on the shared lab network:
+Get the container's address on the shared Docker network:
 
 ```bash
-docker inspect --format '{{(index .NetworkSettings.Networks "docs-di-lab").IPAddress}}' docs-di-clickhouse
+docker inspect --format '{{(index .NetworkSettings.Networks "emqx-integration-network").IPAddress}}' docs-di-clickhouse
 ```
 
-Copy the returned IPv4 address for the next step. This local lab uses the address directly because hostname lookup in the Connector's HTTP client timed out on the tested Docker host. If you recreate the ClickHouse container, run this command again and update the Connector URL with its new address.
+Copy the returned IPv4 address for the next step. This local test environment uses the address directly because hostname lookup in the Connector's HTTP client timed out on the tested Docker host. If you recreate the ClickHouse container, run this command again and update the Connector URL with its new address.
 
 <a id="2-create-the-connector"></a>
 
@@ -131,7 +131,7 @@ For HTTPS connections to ClickHouse, **Enable TLS** lets you configure outbound 
 
 | Symptom | What to check |
 | --- | --- |
-| Connector is disconnected | Destination readiness, the current container address on `docs-di-lab`, port `8123`, credentials, and HTTP/HTTPS settings. |
+| Connector is disconnected | Destination readiness, the current container address on `emqx-integration-network`, port `8123`, credentials, and HTTP/HTTPS settings. |
 | A hostname times out but the database is reachable | Compare the Connector with the destination's current IP on the same network. If the IP works, investigate name resolution from EMQX before changing timeouts or choosing a stable production hostname. |
 | Rule does not match | Exact topic `docs/clickhouse`, rule enabled state, and the EMQX instance receiving the publication. |
 | Rule matches but the write fails | Table and column names, `INSERT` permission, the selected fields used by the template, and Sink error details. |
@@ -143,14 +143,14 @@ For HTTPS connections to ClickHouse, **Enable TLS** lets you configure outbound 
 
 Delete this tutorial's rule, then Sink `docs_clickhouse_sink`, then Connector `docs_clickhouse` in Dashboard. Check linked resources before removing a Connector used by another integration.
 
-The following commands remove this lab database, its accounts, and its data. Run them only for the container created above:
+The following commands remove the test database, its accounts, and its data. Run them only for the container created above:
 
 ```bash
 docker stop docs-di-clickhouse
 docker rm -v docs-di-clickhouse
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with another integration. When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
+Keep `emqx-integration` and `emqx-integration-network` if continuing with another integration. When all integration tutorials are finished, follow the [shared test environment cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
 
 ## Options and Behavior
 

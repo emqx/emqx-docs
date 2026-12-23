@@ -12,7 +12,7 @@ RabbitMQ キューからメッセージを受信し、各メッセージのボ�
 
 ## 前提条件
 
-[MQTT メッセージを RabbitMQ に送信する](data-bridge-rabbitmq.md) の使い捨て検証環境（EMQX Enterprise 6.3.1 と RabbitMQ 4.1.8）を使用します。Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、`curl`、および EMQX ダッシュボードへのアクセスが必要です。
+[MQTT メッセージを RabbitMQ に送信する](data-bridge-rabbitmq.md) の一時的なテスト環境（EMQX Enterprise 6.3.1 と RabbitMQ 4.1.8）を使用します。Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、`curl`、および EMQX ダッシュボードへのアクセスが必要です。
 
 ここから始める場合は、送信チュートリアルの [前提条件](data-bridge-rabbitmq.md#before-you-begin)、[RabbitMQ を準備する](data-bridge-rabbitmq.md#prepare-rabbitmq)、[コネクターを作成する](data-bridge-rabbitmq.md#create-the-connector) の手順を完了してからここに戻ってください。この受信タスクには送信用のエクスチェンジ、キュー、Sink、ルールは必要ありません。そこで準備したアプリケーションアカウントには、以下で使用する受信用キューに対する読み取り権限がすでに付与されています。
 
@@ -22,7 +22,7 @@ RabbitMQ キューからメッセージを受信し、各メッセージのボ�
 
 ## コネクターを作成する
 
-`docs_rabbitmq` がすでに接続されている場合は再利用します。それ以外の場合は、[コネクターを作成する](data-bridge-rabbitmq.md#create-the-connector) の手順に従ってから続行します。ローカル検証環境では、サーバー `rabbitmq`、ポート `5672`、仮想ホスト `docs-di`、およびアプリケーションアカウント `emqx` / `emqx-local-demo` を使用します。
+`docs_rabbitmq` がすでに接続されている場合は再利用します。それ以外の場合は、[コネクターを作成する](data-bridge-rabbitmq.md#create-the-connector) の手順に従ってから続行します。ローカルテスト環境では、サーバー `rabbitmq`、ポート `5672`、仮想ホスト `docs-di`、およびアプリケーションアカウント `emqx` / `emqx-local-demo` を使用します。
 
 1つのコネクターを双方向で使用できます。この例では、メッセージが送信ルートに戻らないよう、Source と Sink に別々のキューを使用します。複数ノードの設定およびメッセージプロパティについては、[RabbitMQ リファレンス](data-bridge-rabbitmq-reference.md) を参照してください。
 
@@ -32,7 +32,7 @@ RabbitMQ キューからメッセージを受信し、各メッセージのボ�
 
 ## 受信用キューを作成する
 
-コンピューター上で検証環境のセットアップ用アカウントを使用して、次を実行します。
+コンピューター上でテスト環境のセットアップ用アカウントを使用して、次を実行します。
 
 ```bash
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X PUT http://127.0.0.1:15672/api/queues/docs-di/docs_incoming -d '{"durable":true,"auto_delete":false,"arguments":{"x-queue-type":"classic"}}'
@@ -110,7 +110,7 @@ MQTT サブスクライバーが `docs/rabbitmq/incoming` で2件のイベント
 | 症状 | 確認事項 |
 | --- | --- |
 | Source が切断されている | コネクターの接続、既存のキュー `docs_incoming`、仮想ホストの一致、およびアプリケーションアカウントの読み取り権限を確認します。 |
-| パブリッシュで HTTP 405 が返される | この RabbitMQ 4.1.8 検証環境では、パブリッシュエンドポイントに `POST` を使用します。 |
+| パブリッシュで HTTP 405 が返される | この RabbitMQ 4.1.8 テスト環境では、パブリッシュエンドポイントに `POST` を使用します。 |
 | パブリッシュで `routed:false` が返される | パブリッシュリクエストのキュー名と仮想ホストを確認します。RabbitMQ がメッセージをルーティングするまで続行しないでください。 |
 | メッセージがキューに残る | Source が有効で接続されていること、キューのコンシューマー、および Source のエラーを確認します。 |
 | キューが空になるが MQTT メッセージが届かない | ルールのマッチ回数と Republish のエラー、正確な宛先トピック、パブリッシュ前にサブスクライバーが接続済みであることを確認します。セキュリティが設定された環境では、サブスクライバーのトピック権限を確認します。 |
@@ -122,7 +122,7 @@ MQTT サブスクライバーが `docs/rabbitmq/incoming` で2件のイベント
 
 **Ctrl+C** でサブスクライバーを停止します。ルール `docs_rabbitmq_receive` を削除し、その後 Source `docs_rabbitmq_source` を削除します。Sink が使用している間は共有コネクターを保持してください。
 
-両方の RabbitMQ タスクが終了したら、残りのデータ統合オブジェクトを削除し、[RabbitMQ 検証環境のクリーンアップ](data-bridge-rabbitmq.md#clean-up) の手順に従います。検証用コンテナを削除すると、キューと残りのメッセージが削除されます。別のデータ統合を続行する場合は共有 EMQX ブローカーとネットワークを保持してください。
+両方の RabbitMQ タスクが終了したら、残りのデータ統合オブジェクトを削除し、[RabbitMQ テスト環境のクリーンアップ](data-bridge-rabbitmq.md#clean-up) の手順に従います。テスト用コンテナを削除すると、キューと残りのメッセージが削除されます。別のデータ統合を続行する場合は共有 EMQX ブローカーとネットワークを保持してください。
 
 <a id="next-steps"></a>
 

@@ -15,9 +15,9 @@ Kafka Source で `testtopic-out` のレコードを消費し、メッセージ�
 ## 前提条件
 
 - Docker を起動し、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) をインストールします。
-- `docs-di-emqx` と `docs-di-lab` が実行されていない場合は、[データ統合の演習環境の準備](data-bridge-webhook.md#before-you-begin)を完了してからここに戻ります。
+- 共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用します。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。
 - `docs-di-kafka` が実行されていない場合は、[Kafka コンテナの準備](data-bridge-kafka.md#1-prepare-the-kafka-topic)を完了してからここに戻ります。この受信方向では送信用のコネクター、Sink、ルールは不要です。
-- コネクターとルールを作成できるアカウントで [ダッシュボード](http://127.0.0.1:18083) を開きます。ローカルの演習環境では匿名の MQTT クライアントを受け入れます。別のブローカーの場合は、MQTT 認証情報を指定し、サブスクライバーが `kafka/incoming` をサブスクライブできることを確認してください。
+- コネクターとルールを作成できるアカウントで [ダッシュボード](http://127.0.0.1:18083) を開きます。ローカルのテスト環境では匿名の MQTT クライアントを受け入れます。別のブローカーの場合は、MQTT 認証情報を指定し、サブスクライバーが `kafka/incoming` をサブスクライブできることを確認してください。
 
 既存の Kafka クラスターの場合は、アクセス可能なブートストラップアドレスと Broker が通知するアドレス、認証、TLS、クライアントツールを使用します。`testtopic-out` へのプロデュース権限と、EMQX がグループ `emqx-docs-check` でメッセージを消費する権限が必要です。他のアプリケーションが使用していない専用のテストトピックとグループを使用してください。
 
@@ -42,7 +42,7 @@ Kafka Source で `testtopic-out` のレコードを消費し、メッセージ�
    - **Connector Name**: `my-kafka-consumer`
    - **Bootstrap Hosts**: `kafka:9092`。IPv6 アドレスの形式と **IP Family** の設定については[ネットワーク要件](data-bridge-kafka-reference.md#network-requirements)を参照してください。
    - **Authentication**: **None** を選択します。
-   - **Enable TLS**: この演習環境では無効にします。
+   - **Enable TLS**: このテスト環境では無効にします。
 
 4. **Test Connectivity** を選択します。テストが成功したら **Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択し、コネクターが接続済みであることを確認します。
 
@@ -102,7 +102,7 @@ mqttx sub -h 127.0.0.1 -p 1883 -i kafka-check-sub -t kafka/incoming -q 1
 docker exec docs-di-kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group emqx-docs-check --state
 ```
 
-この単一ノードの演習環境では、グループが 1 メンバーの `Stable` 状態になるまで待ちます。その後 Kafka プロデューサーを起動します。
+この単一ノードのテスト環境では、グループが 1 メンバーの `Stable` 状態になるまで待ちます。その後 Kafka プロデューサーを起動します。
 
 ```bash
 docker exec -it docs-di-kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic testtopic-out
@@ -130,13 +130,13 @@ MQTT サブスクライバーが `kafka/incoming` でまったく同じペイロ
 
 Ctrl+C で Kafka プロデューサーと MQTT サブスクライバーを停止します。ダッシュボードで `kafka-to-mqtt`、`kafka-in`、未使用の `my-kafka-consumer` コネクターの順に削除します。
 
-送信チュートリアルも完了し、そのリソースをまだ削除していない場合は、`mqtt-to-kafka`、`kafka-send`、未使用の `my-kafka` コネクターの順に削除します。両方向のタスクが完了したら Kafka コンテナを削除します。以下のコマンドはこの演習環境の Kafka トピック、レコード、コンシューマーグループのオフセットを削除します。
+送信チュートリアルも完了し、そのリソースをまだ削除していない場合は、`mqtt-to-kafka`、`kafka-send`、未使用の `my-kafka` コネクターの順に削除します。両方向のタスクが完了したら Kafka コンテナを削除します。以下のコマンドはこのテスト環境の Kafka トピック、レコード、コンシューマーグループのオフセットを削除します。
 
 ```bash
 docker stop docs-di-kafka
 docker rm -v docs-di-kafka
 ```
 
-別のデータ統合を試す場合は `docs-di-emqx` と `docs-di-lab` を保持します。それ以外の場合は[共有演習環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。
+別のデータ統合を試す場合は `emqx-integration` と `emqx-integration-network` を保持します。それ以外の場合は[共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。
 
 次のステップとして、[別のデータ統合を選択する](data-bridges.md)、[MQTT メッセージを Kafka に送信する](data-bridge-kafka.md)に戻る、または [Kafka の設定](data-bridge-kafka-reference.md)と[配信動作](delivery.md)を確認できます。

@@ -15,13 +15,13 @@ description: "EMQX のコネクターと Sink を使用して MQTT メッセー�
 ## 前提条件
 
 - Docker を起動し、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) をインストールします。
-- `docs-di-emqx` と `docs-di-lab` が起動していない場合は、[データ統合のテスト環境のセットアップ](data-bridge-webhook.md#before-you-begin)を完了してから戻ってきてください。HTTP データ統合を作成する必要はありません。
+- 共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用します。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。
 - コネクターとルールを作成できるアカウントでローカルの [Dashboard](http://127.0.0.1:18083) を開きます。
 
 共有 Docker ネットワーク上で 2 台目のブローカーを起動します。手元のコンピューターで以下を実行します。
 
 ```bash
-docker run -d --name docs-di-remote --network docs-di-lab --network-alias mqtt-remote --hostname docs-remote.emqx.local -e EMQX_NODE_NAME=emqx@docs-remote.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1884:1883 emqx/emqx-enterprise:6.3.1
+docker run -d --name docs-di-remote --network emqx-integration-network --network-alias mqtt-remote --hostname docs-remote.emqx.local -e EMQX_NODE_NAME=emqx@docs-remote.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1884:1883 emqx/emqx-enterprise:6.3.1
 docker exec docs-di-remote emqx ctl status
 ```
 
@@ -123,6 +123,6 @@ docker stop docs-di-remote
 docker rm -v docs-di-remote
 ```
 
-別のデータ統合を続ける場合は `docs-di-emqx` と `docs-di-lab` を保持します。それ以外の場合は、すべての転送先コンテナを削除してから[共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。
+別のデータ統合を続ける場合は `emqx-integration` と `emqx-integration-network` を保持します。それ以外の場合は、すべての転送先コンテナを削除してから[共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。
 
 次のステップ：[リモート MQTT メッセージを受信する](data-bridge-mqtt-receive.md)、[別のデータ統合を選択する](data-bridges.md)、または [MQTT ブリッジの設定](data-bridge-mqtt-reference.md)を参照してください。

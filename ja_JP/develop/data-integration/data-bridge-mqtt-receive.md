@@ -15,7 +15,7 @@ description: "EMQX の Source を使用して別の MQTT ブローカーから�
 ## 前提条件
 
 - Docker を起動し、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) をインストールします。
-- `docs-di-emqx` と `docs-di-lab` を起動していない場合は、[データ統合のテスト環境のセットアップ](data-bridge-webhook.md#before-you-begin)を実施してから戻ってきてください。HTTP データ統合の作成は不要です。
+- 共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用します。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。
 - `docs-di-remote` を起動していない場合は、[2 台目のブローカーのセットアップ](data-bridge-mqtt.md#before-you-begin)を実施してから戻ってきてください。この方向の転送では送信用の Sink とルールは不要です。
 - コネクターとルールを作成できるアカウントでローカルの [Dashboard](http://127.0.0.1:18083) を開きます。ローカルのテスト環境では匿名クライアントが許可されています。他の環境を使用する場合は、ローカルのサブスクライバーが `sub/f/1` をサブスクライブする権限を持つ必要があります。
 
@@ -99,6 +99,6 @@ docker stop docs-di-remote
 docker rm -v docs-di-remote
 ```
 
-別のデータ統合を続ける場合は `docs-di-emqx` と `docs-di-lab` を保持します。それ以外の場合は、すべての転送先コンテナを削除した後に[共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。
+別のデータ統合を続ける場合は `emqx-integration` と `emqx-integration-network` を保持します。それ以外の場合は、すべての転送先コンテナを削除した後に[共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。
 
 次のステップ：[別のデータ統合を選択する](data-bridges.md)、[別の MQTT ブローカーへメッセージを送信する](data-bridge-mqtt.md)に戻る、または [MQTT Source のフィールドと Retain の動作](data-bridge-mqtt-reference.md)、[配信動作](delivery.md)を参照してください。

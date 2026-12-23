@@ -12,7 +12,7 @@ description: "将两条 MQTT 消息写入 MongoDB 集合，按事件 ID 查询�
 
 准备可运行 Linux 容器的 Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。示例使用临时本地环境和公开示例凭据。若使用现有部署，请使用每个 EMQX 节点都可访问的地址、具有相应集合权限的账号，并按需配置 TLS。
 
-如果 `docs-di-lab` 和 `docs-di-emqx` 已从其他集成教程启动，可复用该环境，直接准备 MongoDB。首次搭建时，只需完成 [HTTP 教程的前提条件](data-bridge-webhook.md#前提条件)，再返回本页。该节会启动共用的 EMQX 节点，并保留已有快速入门容器的数据。无需启动 HTTP 接收服务或创建 HTTP 集成。
+如果共享 Docker 网络 `emqx-integration-network` 已存在，且 EMQX 容器 `emqx-integration` 正在该网络中运行，可以直接复用该测试环境，继续[准备 MongoDB](#1-prepare-the-destination)。否则，请先按 HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)完成环境搭建，再返回本页。无需启动 HTTP 接收服务或创建 HTTP 集成。该步骤会启动共用的 EMQX 节点，并保留已有快速开始容器的数据。
 
 通过 [Dashboard](http://127.0.0.1:18083) 管理测试节点。此节点允许客户端无凭据连接，不沿用快速入门节点的认证和授权设置。请将其限制在本地使用。若要向其他机器开放部署，请先参阅[安全指南](../../guides/security-guide.md)。
 
@@ -20,10 +20,10 @@ description: "将两条 MQTT 消息写入 MongoDB 集合，按事件 ID 查询�
 
 ## 准备 MongoDB
 
-在本机运行以下命令。MongoDB 可通过共用网络 `docs-di-lab` 访问，端口不会发布到宿主机。示例环境变量仅在新容器首次启动时创建初始管理员并启用认证。
+在本机运行以下命令。MongoDB 可通过共用网络 `emqx-integration-network` 访问，端口不会发布到宿主机。示例环境变量仅在新容器首次启动时创建初始管理员并启用认证。
 
 ```bash
-docker run -d --name docs-di-mongodb --network docs-di-lab --network-alias mongodb -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=emqx-root-local-demo mongo:7.0.17
+docker run -d --name docs-di-mongodb --network emqx-integration-network --network-alias mongodb -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=emqx-root-local-demo mongo:7.0.17
 ```
 
 检查 MongoDB 是否已就绪。
@@ -168,7 +168,7 @@ docker stop docs-di-mongodb
 docker rm -v docs-di-mongodb
 ```
 
-若继续做 [InfluxDB 集成](data-bridge-influxdb.md)或其他集成教程，请保留 `docs-di-emqx` 和 `docs-di-lab`。所有教程完成后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共用资源，跳过未创建的 HTTP 专用资源。
+若继续做 [InfluxDB 集成](data-bridge-influxdb.md)或其他集成教程，请保留 `emqx-integration` 和 `emqx-integration-network`。所有教程完成后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共享测试环境中的资源，跳过未创建的 HTTP 专用资源。
 
 ## 配置选项和投递行为
 

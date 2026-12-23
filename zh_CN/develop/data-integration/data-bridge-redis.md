@@ -12,7 +12,7 @@ description: "使用 EMQX Sink 将各 MQTT 客户端的最新消息缓存到 Red
 
 准备可运行 Linux 容器的 Docker、[MQTTX CLI](https://mqttx.app/zh/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。本例使用 EMQX 企业版 6.3.1 和 Redis 7.4.2。Redis 在临时 Docker 网络中运行，无需认证，也不向主机映射端口。连接已有部署时，请使用每个 EMQX 节点均可访问的地址，并按要求配置凭据和 TLS。
 
-如果在 [MySQL](data-bridge-mysql.md) 或其他练习中已准备 `docs-di-lab` 和 `docs-di-emqx`，请复用它们，然后[准备目标库](#准备目标库)。如需从头搭建，仅完成 [HTTP 教程的前提条件](data-bridge-webhook.md#前提条件)即可。无需启动 HTTP 接收服务或创建 HTTP 集成。
+如果共享 Docker 网络 `emqx-integration-network` 已存在，且 EMQX 容器 `emqx-integration` 正在该网络中运行，可以直接复用该测试环境，继续[准备目标库](#准备目标库)。也可以复用 [MySQL](data-bridge-mysql.md) 教程中的共享测试环境。否则，请先按 HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)完成环境搭建，再返回本页。无需启动 HTTP 接收服务或创建 HTTP 集成。
 
 本例使用 [Dashboard](http://127.0.0.1:18083)。这个独立的 EMQX 实例允许匿名 MQTT 连接，且不会继承快速开始中的认证和授权设置。请将它限制在本地环境。如果要让其他计算机访问 EMQX，请先查看[安全指南](../../guides/security-guide.md)。
 
@@ -23,7 +23,7 @@ description: "使用 EMQX Sink 将各 MQTT 客户端的最新消息缓存到 Red
 在本机执行：
 
 ```bash
-docker run -d --name docs-di-redis --network docs-di-lab --network-alias redis redis:7.4.2
+docker run -d --name docs-di-redis --network emqx-integration-network --network-alias redis redis:7.4.2
 docker exec docs-di-redis redis-cli PING
 ```
 
@@ -121,7 +121,7 @@ docker stop docs-di-redis
 docker rm -v docs-di-redis
 ```
 
-如果还要继续 [MQTT 转发](data-bridge-mqtt.md)或其他练习，请保留 `docs-di-emqx` 和 `docs-di-lab`。所有练习完成后，按[共享环境清理步骤](data-bridge-webhook.md#清理)操作，只移除本次创建的 HTTP 专用资源。
+如果还要继续 [MQTT 转发](data-bridge-mqtt.md)或其他练习，请保留 `emqx-integration` 和 `emqx-integration-network`。所有练习完成后，按[共享测试环境清理步骤](data-bridge-webhook.md#清理)操作，跳过未创建的 HTTP 专用资源。
 
 ## 配置选项与行为
 

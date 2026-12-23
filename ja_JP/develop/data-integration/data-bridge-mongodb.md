@@ -14,9 +14,7 @@ MQTT メッセージを MongoDB コレクションに書き込むルールを作
 
 Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセスが必要です。このチュートリアルでは、公開サンプルの認証情報を用いて一時的なローカルテスト環境で EMQX Enterprise 6.3.1 と MongoDB 7.0.17 を使用します。既存の環境では、**すべての EMQX ノードから**アクセス可能なアドレスと必要なコレクション権限を持つアカウントを使用し、必要に応じて TLS を設定してください。
 
-別の統合チュートリアルで `docs-di-lab` と `docs-di-emqx` がすでに起動している場合は、それらを再利用し、以下の **対象システムを準備する** に進んでください。
-
-新しいテスト環境では、[HTTP チュートリアルの前提条件](data-bridge-webhook.md#before-you-begin)のみを完了して、このページに戻ります。そのセクションでは共有 EMQX ブローカーを起動し、既存のクイックスタートコンテナをデータを削除せずに処理します。HTTP レシーバーの起動や HTTP 統合の作成は不要です。
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用し、[対象システムを準備する](#1-prepare-the-destination)に進んでください。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。共有テスト環境では別の EMQX ブローカーを起動するため、既存のクイックスタート用コンテナのデータと認証設定は保持されます。
 
 このテスト環境では[ダッシュボード](http://127.0.0.1:18083)を使用します。独立した EMQX ノードは認証情報なしの MQTT クライアントを受け入れ、クイックスタートの認証・認可設定を継承しません。ローカルでのみ使用し、別のマシンからアクセス可能にする前に[セキュリティチェックリスト](../../guides/security-guide.md)を確認してください。
 
@@ -26,10 +24,10 @@ Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cl
 
 ## 対象システムを準備する
 
-コンピューターで次を実行します。MongoDB は `docs-di-lab` 内からアクセス可能で、ホストへのポート公開は行いません。これらの環境変数により、新しいコンテナの初回起動時に初期設定用の管理者が作成され、認証が有効になります。
+コンピューターで次を実行します。MongoDB は `emqx-integration-network` 内からアクセス可能で、ホストへのポート公開は行いません。これらの環境変数により、新しいコンテナの初回起動時に初期設定用の管理者が作成され、認証が有効になります。
 
 ```bash
-docker run -d --name docs-di-mongodb --network docs-di-lab --network-alias mongodb -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=emqx-root-local-demo mongo:7.0.17
+docker run -d --name docs-di-mongodb --network emqx-integration-network --network-alias mongodb -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=emqx-root-local-demo mongo:7.0.17
 ```
 
 起動状態を確認します。
@@ -186,7 +184,7 @@ docker stop docs-di-mongodb
 docker rm -v docs-di-mongodb
 ```
 
-[InfluxDB](data-bridge-influxdb.md) や別の統合を続ける場合は、`docs-di-emqx` と `docs-di-lab` を維持します。すべての統合チュートリアルが完了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースの手順はスキップします。
+[InfluxDB](data-bridge-influxdb.md) や別の統合を続ける場合は、`emqx-integration` と `emqx-integration-network` を維持します。すべての統合チュートリアルが完了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースの手順はスキップします。
 
 <a id="options-and-behavior"></a>
 

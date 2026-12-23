@@ -14,9 +14,7 @@ JSON 形式のテレメトリデータを PostgreSQL テーブルに書き込む
 
 Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセスが必要です。このチュートリアルでは一時的なローカルネットワークとサンプルの認証情報を使用します。既存の環境では、**EMQX から**アクセス可能なデータベースのアドレス、必要なテーブル権限を持つデータベースアカウントを使用し、必要に応じて TLS を設定してください。
 
-別の統合チュートリアルで `docs-di-lab` と `docs-di-emqx` がすでに起動している場合は、それらを再利用し、以下の **PostgreSQL を準備する** に進んでください。
-
-新しいテスト環境では、[HTTP チュートリアルの前提条件](data-bridge-webhook.md#before-you-begin)のみを完了して、このページに戻ります。そのセクションでは共有 EMQX ブローカーを起動し、既存のクイックスタートのコンテナをデータを削除せずに処理します。HTTP レシーバーの起動や HTTP 統合の作成は不要です。
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用し、[PostgreSQL を準備する](#1-prepare-postgresql)に進んでください。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。共有テスト環境では別の EMQX ブローカーを起動するため、既存のクイックスタート用コンテナのデータと認証設定は保持されます。
 
 この統合テスト環境では[ダッシュボード](http://127.0.0.1:18083)を使用します。独立したノードは認証情報なしの MQTT クライアントを受け入れ、クイックスタートの認証・認可設定を継承しません。ローカル環境で使用し、別のマシンからアクセス可能にする前に[セキュリティガイド](../../guides/security-guide.md)を確認してください。
 
@@ -26,10 +24,10 @@ Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cl
 
 ## PostgreSQL を準備する
 
-コンピューターで次を実行します。PostgreSQL には `docs-di-lab` 上の他のコンテナからアクセスできます。このコマンドではホストへのポート公開は行いません。
+コンピューターで次を実行します。PostgreSQL には `emqx-integration-network` 上の他のコンテナからアクセスできます。このコマンドではホストへのポート公開は行いません。
 
 ```bash
-docker run -d --name docs-di-postgres --network docs-di-lab --network-alias postgres -e POSTGRES_USER=emqx -e POSTGRES_PASSWORD=emqx-local-demo -e POSTGRES_DB=emqx_data postgres:17.9
+docker run -d --name docs-di-postgres --network emqx-integration-network --network-alias postgres -e POSTGRES_USER=emqx -e POSTGRES_PASSWORD=emqx-local-demo -e POSTGRES_DB=emqx_data postgres:17.9
 docker exec docs-di-postgres pg_isready -U emqx -d emqx_data
 ```
 
@@ -197,7 +195,7 @@ docker stop docs-di-postgres
 docker rm -v docs-di-postgres
 ```
 
-[Kafka](data-bridge-kafka.md) や別の統合を続ける場合は、`docs-di-emqx` と `docs-di-lab` を維持します。すべての統合チュートリアルが完了したら、[HTTP チュートリアル末尾の共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従い、テストブローカーとネットワークを削除して、保持していたクイックスタートコンテナを再起動します。HTTP 統合を作成していない場合は、HTTP 固有のクリーンアップコマンドをスキップします。
+[Kafka](data-bridge-kafka.md) や別の統合を続ける場合は、`emqx-integration` と `emqx-integration-network` を維持します。すべての統合チュートリアルが完了したら、[HTTP チュートリアル末尾の共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従い、テストブローカーとネットワークを削除して、保持していたクイックスタートコンテナを再起動します。HTTP 統合を作成していない場合は、HTTP 固有のクリーンアップコマンドをスキップします。
 
 <a id="next-steps"></a>
 

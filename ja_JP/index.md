@@ -1,7 +1,9 @@
 ---
 description: "EMQX Enterprise のドキュメントを参照し、MQTT クライアントの接続、メッセージングアプリケーションの開発、デプロイメントの運用を行います。"
 prev: false
-next: false
+next:
+  text: 新機能
+  link: ./get-started/new-features
 aside: false
 pageClass: enterprise-home-page
 ---
@@ -32,7 +34,7 @@ Docker で EMQX をローカルに起動し、トピックをサブスクライ�
 
   接続、メッセージの送受信、クライアントアクセス制御を順に学習します。
 
-- [クライアントを接続する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/developer-guide.md)
+- [クライアントを接続する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/connect-emqx/introduction.md)
 
   クライアントライブラリを選び、アプリケーションを EMQX に接続します。
 
@@ -40,9 +42,9 @@ Docker で EMQX をローカルに起動し、トピックをサブスクライ�
 
   プロトコルゲートウェイを設定し、アップリンクとダウンリンクのメッセージを確認します。
 
-- [アクセスを制御する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/authentication/index.md)
+- [アクセスを制御する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](guides/access-control/authn/authn.md)
 
-  [クライアントを認証](develop/authentication/index.md)し、[トピックへのアクセスを認可](develop/authorization/index.md)して、[TLS で接続を保護](develop/tls/index.md)します。
+  クライアントを認証し、トピックへのアクセスを認可し、TLS で接続を保護します。
 
 - [MQTT メッセージを処理・保持する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](get-started/messaging/introduction.md)
 

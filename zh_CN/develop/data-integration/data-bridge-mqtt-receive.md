@@ -13,7 +13,7 @@ description: "通过 MQTT Source 接收远端服务端的消息，并验证本�
 ## 前提条件
 
 - 启动 Docker 并安装 [MQTTX CLI](https://mqttx.app/zh/docs/cli/downloading-and-installation)。
-- 如果还没有 `docs-di-emqx` 或 `docs-di-lab`，请[准备数据集成练习环境](data-bridge-webhook.md#前提条件)，无需创建 HTTP 集成。
+- 如果共享 Docker 网络 `emqx-integration-network` 已存在，且 EMQX 容器 `emqx-integration` 正在该网络中运行，可以直接复用该测试环境。否则，请先按 HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)完成环境搭建，再返回本页。无需启动 HTTP 接收服务或创建 HTTP 集成。
 - 如果 `docs-di-remote` 尚未运行，请先[启动第二个服务端](data-bridge-mqtt.md#前提条件)，无需创建发送规则或 Sink。
 - 使用有权管理连接器和规则的账户打开本地 [Dashboard](http://127.0.0.1:18083)。本地练习环境允许匿名连接。如果使用自己的部署，请确保本地订阅者有权订阅 `sub/f/1`。
 
@@ -89,6 +89,6 @@ docker stop docs-di-remote
 docker rm -v docs-di-remote
 ```
 
-如果还要进行其他集成练习，请保留 `docs-di-emqx` 和 `docs-di-lab`。否则，在移除所有目标容器后[清理共享练习环境](data-bridge-webhook.md#清理)。
+如果还要进行其他集成练习，请保留 `emqx-integration` 和 `emqx-integration-network`。否则，在移除所有目标容器后[清理共享测试环境](data-bridge-webhook.md#清理)。
 
 接下来可以[选择其他集成](data-bridges.md)、[向远端发送 MQTT 消息](data-bridge-mqtt.md)，或查看 [Source 字段和 Retain 行为](data-bridge-mqtt-reference.md#source-字段和订阅选项)与[投递行为](delivery.md)。

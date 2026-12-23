@@ -11,7 +11,7 @@ description: "通过 Kafka Source 消费记录，将消息值重新发布给 MQT
 ## 前提条件
 
 - 启动 Docker 并安装 [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)。
-- 如果 `docs-di-emqx` 和 `docs-di-lab` 尚未运行，按 [HTTP 集成教程的前提条件](data-bridge-webhook.md#前提条件)准备共享环境。
+- 如果共享 Docker 网络 `emqx-integration-network` 已存在，且 EMQX 容器 `emqx-integration` 正在该网络中运行，可以直接复用该测试环境。否则，请先按 HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)完成环境搭建，再返回本页。无需启动 HTTP 接收服务或创建 HTTP 集成。
 - 如果 `docs-di-kafka` 尚未运行，先按[发送教程](data-bridge-kafka.md#1-prepare-the-kafka-topic)启动 Kafka 容器。本任务可跳过发送用的连接器、Sink 和规则。
 - 使用有权创建连接器和规则的账号登录 [Dashboard](http://127.0.0.1:18083)。此本地环境允许匿名 MQTT 连接。使用其他 Broker 时，请提供实际凭证，并确认客户端有权订阅 `kafka/incoming`。
 
@@ -123,6 +123,6 @@ docker stop docs-di-kafka
 docker rm -v docs-di-kafka
 ```
 
-如需继续其他集成测试，请保留 `docs-di-emqx` 和 `docs-di-lab`。否则，请按 [HTTP 集成教程的清理步骤](data-bridge-webhook.md#清理)删除共享环境。
+如需继续其他集成测试，请保留 `emqx-integration` 和 `emqx-integration-network`。否则，请按 [HTTP 集成教程的清理步骤](data-bridge-webhook.md#清理)删除共享测试环境。
 
 接下来可以[选择其他集成](data-bridges.md)、[发送消息到 Kafka](data-bridge-kafka.md)，或查看 [Kafka 集成参考](data-bridge-kafka-reference.md)和[投递与失败处理](delivery.md)。

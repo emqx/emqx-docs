@@ -14,9 +14,9 @@ RabbitMQ のエクスチェンジを経由して MQTT ペイロードをキュ�
 
 Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、`curl`、EMQX ダッシュボードへのアクセス権が必要です。このチュートリアルでは、公開されたサンプル認証情報を使用する一時的なローカル環境で EMQX Enterprise 6.3.1 と RabbitMQ 4.1.8 を使用します。既存のデプロイメントを使用する場合は、**すべての EMQX ノードから**アクセス可能なアドレス、必要な仮想ホスト権限を持つアカウント、必要に応じて TLS を使用してください。
 
-`docs-di-lab` と `docs-di-emqx` がすでに実行されている場合は再利用します。新しい演習環境の場合は、[HTTP チュートリアルの事前準備](data-bridge-webhook.md#before-you-begin)のみを完了してからここに戻ります。HTTP レシーバーの起動や HTTP データ統合の作成は不要です。
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用します。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。
 
-[ダッシュボード](http://127.0.0.1:18083)を開きます。この独立した演習用ブローカーは認証情報なしで MQTT 接続を受け入れます。クイックスタートの認証および認可設定は引き継がれません。
+[ダッシュボード](http://127.0.0.1:18083)を開きます。この独立したテスト用ブローカーは認証情報なしで MQTT 接続を受け入れます。クイックスタートの認証および認可設定は引き継がれません。
 
 <a id="prepare-rabbitmq"></a>
 
@@ -25,7 +25,7 @@ Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cl
 作業用マシンで実行します。AMQP リスナーは Docker ネットワーク内にとどまります。管理 API は作業用マシンのポート `15672` でのみ利用できます。
 
 ```bash
-docker run -d --name docs-di-rabbitmq --network docs-di-lab --network-alias rabbitmq --hostname docs-di-rabbitmq -e RABBITMQ_DEFAULT_USER=setup -e RABBITMQ_DEFAULT_PASS=emqx-root-local-demo -e RABBITMQ_DEFAULT_VHOST=docs-di -p 127.0.0.1:15672:15672 rabbitmq:4.1.8-management
+docker run -d --name docs-di-rabbitmq --network emqx-integration-network --network-alias rabbitmq --hostname docs-di-rabbitmq -e RABBITMQ_DEFAULT_USER=setup -e RABBITMQ_DEFAULT_PASS=emqx-root-local-demo -e RABBITMQ_DEFAULT_VHOST=docs-di -p 127.0.0.1:15672:15672 rabbitmq:4.1.8-management
 docker exec docs-di-rabbitmq rabbitmq-diagnostics -q ping
 ```
 
@@ -42,7 +42,7 @@ docker exec docs-di-rabbitmq rabbitmqctl add_user emqx emqx-local-demo
 docker exec docs-di-rabbitmq rabbitmqctl set_permissions -p docs-di emqx '^$' '^docs_out$' '^docs_incoming$'
 ```
 
-これらの権限により、`emqx` は仮想ホスト `docs-di` 内のエクスチェンジ `docs_out` にパブリッシュし、キュー `docs_incoming` から消費できます。このアカウントはリソースを作成できず、管理アクセス権もありません。`setup` アカウントはこの演習環境の準備と確認に使用します。コネクターには使用しないでください。公開された認証情報はこの一時的な環境でのみ使用します。RabbitMQ のデフォルトの `guest` アカウントへのリモートアクセスを有効にしないでください。
+これらの権限により、`emqx` は仮想ホスト `docs-di` 内のエクスチェンジ `docs_out` にパブリッシュし、キュー `docs_incoming` から消費できます。このアカウントはリソースを作成できず、管理アクセス権もありません。`setup` アカウントはこのテスト環境の準備と確認に使用します。コネクターには使用しないでください。公開された認証情報はこの一時的な環境でのみ使用します。RabbitMQ のデフォルトの `guest` アカウントへのリモートアクセスを有効にしないでください。
 
 <a id="1-create-the-exchange-and-queue"></a>
 
@@ -50,7 +50,7 @@ docker exec docs-di-rabbitmq rabbitmqctl set_permissions -p docs-di emqx '^$' '^
 
 ## エクスチェンジとキューを作成する
 
-演習環境のセットアップ用アカウントを使用して、作業用マシンで実行します。
+テスト環境のセットアップ用アカウントを使用して、作業用マシンで実行します。
 
 ```bash
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X PUT http://127.0.0.1:15672/api/exchanges/docs-di/docs_out -d '{"type":"direct","durable":true,"auto_delete":false,"internal":false,"arguments":{}}'
@@ -159,14 +159,14 @@ curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X P
 
 [RabbitMQ メッセージを MQTT で受信する](data-bridge-rabbitmq-receive.md)に進む場合は、RabbitMQ コンテナと共有コネクターを保持します。送信フローが不要になったら、ルール `docs_rabbitmq_send`、Sink `docs_rabbitmq_sink` の順に削除できます。
 
-両方の RabbitMQ タスクが完了したら、ルール、Sink、Source を削除してから未使用のコネクターを削除します。以下のコマンドは、この演習環境の RabbitMQ データ、アカウント、仮想ホスト、キュー、メッセージを削除します。上記で作成したコンテナに対してのみ実行してください。
+両方の RabbitMQ タスクが完了したら、ルール、Sink、Source を削除してから未使用のコネクターを削除します。以下のコマンドは、このテスト環境の RabbitMQ データ、アカウント、仮想ホスト、キュー、メッセージを削除します。上記で作成したコンテナに対してのみ実行してください。
 
 ```bash
 docker stop docs-di-rabbitmq
 docker rm -v docs-di-rabbitmq
 ```
 
-別のデータ統合を試す場合は `docs-di-emqx` と `docs-di-lab` を保持します。すべてのデータ統合チュートリアルが完了したら、[HTTP チュートリアルの共有演習環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースに関する手順はスキップします。
+別のデータ統合を試す場合は `emqx-integration` と `emqx-integration-network` を保持します。すべてのデータ統合チュートリアルが完了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースに関する手順はスキップします。
 
 <a id="next-steps"></a>
 

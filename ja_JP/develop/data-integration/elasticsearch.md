@@ -14,7 +14,7 @@ MQTT の JSON ペイロードを Elasticsearch インデックスに書き込み
 
 Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX Dashboard へのアクセスが必要です。このチュートリアルでは、一時的なローカルテスト環境で EMQX Enterprise 6.3.1 と Elasticsearch 8.17.5 を使用します。
 
-[HTTP テスト環境のセットアップ](data-bridge-webhook.md#before-you-begin)で作成した `docs-di-lab` と `docs-di-emqx` を再利用します。存在しない場合は、そのセットアップセクションのみを実施してから戻ってきてください。HTTP 受信サービスは不要です。同じブローカーを使用して [RabbitMQ](data-bridge-rabbitmq-receive.md) から続けることもできます。
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用します。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。[RabbitMQ](data-bridge-rabbitmq-receive.md) のチュートリアルで使用した環境も再利用できます。
 
 このテスト環境では Elasticsearch のホストポートを公開しません。EMQX は共有 Docker ネットワーク経由でアクセスします。認証は有効のままにし、TLS を使用しない HTTP はこの一時的なテスト環境内でのみ使用します。別の環境では、すべての EMQX ノードからアクセス可能なアドレス、認証情報、必要な TLS 設定を使用してください。
 
@@ -27,7 +27,7 @@ Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cl
 手元のコンピューターで以下を実行します。
 
 ```bash
-docker run -d --name docs-di-elasticsearch --network docs-di-lab --network-alias elasticsearch -m 2g -e discovery.type=single-node -e xpack.security.enabled=true -e xpack.security.http.ssl.enabled=false -e ELASTIC_PASSWORD=emqx-root-local-demo -e 'ES_JAVA_OPTS=-Xms512m -Xmx512m' docker.elastic.co/elasticsearch/elasticsearch:8.17.5
+docker run -d --name docs-di-elasticsearch --network emqx-integration-network --network-alias elasticsearch -m 2g -e discovery.type=single-node -e xpack.security.enabled=true -e xpack.security.http.ssl.enabled=false -e ELASTIC_PASSWORD=emqx-root-local-demo -e 'ES_JAVA_OPTS=-Xms512m -Xmx512m' docker.elastic.co/elasticsearch/elasticsearch:8.17.5
 docker exec docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo http://127.0.0.1:9200/
 ```
 
@@ -179,7 +179,7 @@ JSON
 docker rm -f -v docs-di-elasticsearch
 ```
 
-これによりコンテナとともにテスト用のインデックス、ユーザー、ロールが削除されます。共有の Elasticsearch 環境では、テスト用レコードとリソースのみを削除するよう管理者に依頼してください。次のチュートリアルに進む場合は `docs-di-emqx` と `docs-di-lab` を保持します。すべてのテストが終了したら[HTTP テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)を実施してください。
+これによりコンテナとともにテスト用のインデックス、ユーザー、ロールが削除されます。共有の Elasticsearch 環境では、テスト用レコードとリソースのみを削除するよう管理者に依頼してください。次のチュートリアルに進む場合は `emqx-integration` と `emqx-integration-network` を保持します。すべてのテストが終了したら[HTTP テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)を実施してください。
 
 <a id="options-and-behavior"></a>
 

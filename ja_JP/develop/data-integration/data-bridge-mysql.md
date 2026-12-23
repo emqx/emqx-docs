@@ -14,9 +14,7 @@ MQTT ペイロードを MySQL テーブルに書き込むルールを作成し�
 
 Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセス権が必要です。このチュートリアルでは、公開されたサンプル認証情報を使用する一時的なローカル環境で EMQX Enterprise 6.3.1 と MySQL 8.4.5 を使用します。既存のデプロイメントの場合は、**すべての EMQX ノードから**アクセス可能なアドレス、必要なテーブル権限を持つアカウント、必要に応じて TLS を使用してください。
 
-別のデータ統合チュートリアルで作成した `docs-di-lab` と `docs-di-emqx` がすでに動作している場合は再利用し、以下の**送信先の準備**に進みます。
-
-新しい演習環境を作成する場合は、[HTTP チュートリアルの事前準備](data-bridge-webhook.md#before-you-begin)のみを完了してからここに戻ります。そのセクションでは共有 EMQX ブローカーを起動し、既存のクイックスタート用コンテナをデータを削除せずに処理します。HTTP レシーバーを起動したり HTTP データ統合を作成したりする必要はありません。
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用し、[送信先の準備](#1-prepare-the-destination)に進んでください。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。共有テスト環境では別の EMQX ブローカーを起動するため、既存のクイックスタート用コンテナのデータと認証設定は保持されます。
 
 この演習には[ダッシュボード](http://127.0.0.1:18083)を使用します。この独立した EMQX ノードは認証情報なしで MQTT クライアントを受け入れ、クイックスタートの認証や認可設定は引き継ぎません。ローカルでのみ使用してください。デプロイメントを他のマシンに公開する前に[セキュリティガイド](../../guides/security-guide.md)を確認してください。
 
@@ -26,10 +24,10 @@ Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cl
 
 ## 送信先の準備
 
-作業用マシンで実行します。MySQL は `docs-di-lab` 内からアクセスでき、ポートはホストに公開されません。イメージの初回起動時にデータベース `emqx_data` とアプリケーションアカウント `emqx` が作成されます。
+作業用マシンで実行します。MySQL は `emqx-integration-network` 内からアクセスでき、ポートはホストに公開されません。イメージの初回起動時にデータベース `emqx_data` とアプリケーションアカウント `emqx` が作成されます。
 
 ```bash
-docker run -d --name docs-di-mysql --network docs-di-lab --network-alias mysql -e MYSQL_ROOT_PASSWORD=emqx-root-local-demo -e MYSQL_DATABASE=emqx_data -e MYSQL_USER=emqx -e MYSQL_PASSWORD=emqx-local-demo mysql:8.4.5 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+docker run -d --name docs-di-mysql --network emqx-integration-network --network-alias mysql -e MYSQL_ROOT_PASSWORD=emqx-root-local-demo -e MYSQL_DATABASE=emqx_data -e MYSQL_USER=emqx -e MYSQL_PASSWORD=emqx-local-demo mysql:8.4.5 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 ```
 
 アプリケーションアカウントを使用して準備完了を確認します。
@@ -155,14 +153,14 @@ EMQX コンテナ内の `127.0.0.1` はそのコンテナ自身を指します�
 
 ダッシュボードでこのチュートリアルのルール、Sink `docs_mysql_sink`、コネクター `docs_mysql` の順に削除します。以下のオプションのクライアントイベント用ルールを作成した場合は、そのルールと Sink を先に削除してください。他のデータ統合で使用しているコネクターを削除する前に、関連付けられたリソースを確認します。
 
-以下のコマンドはこの演習用データベースとそのデータを削除します。上記で作成したコンテナに対してのみ実行してください。
+以下のコマンドはこのテスト用データベースとそのデータを削除します。上記で作成したコンテナに対してのみ実行してください。
 
 ```bash
 docker stop docs-di-mysql
 docker rm -v docs-di-mysql
 ```
 
-[Redis](data-bridge-redis.md) や別のデータ統合を続ける場合は `docs-di-emqx` と `docs-di-lab` を保持します。すべてのデータ統合チュートリアルが完了したら、[HTTP チュートリアルの共有演習環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースの手順はスキップします。
+[Redis](data-bridge-redis.md) や別のデータ統合を続ける場合は `emqx-integration` と `emqx-integration-network` を保持します。すべてのデータ統合チュートリアルが完了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースの手順はスキップします。
 
 <a id="options-and-behavior"></a>
 

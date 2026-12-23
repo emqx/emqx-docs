@@ -14,7 +14,7 @@ MQTT ペイロードを ClickHouse の MergeTree テーブルに書き込みま�
 
 Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセス権が必要です。このチュートリアルでは一時的なローカル環境で ClickHouse 25.3.6.56 と EMQX Enterprise 6.3.1 を使用します。
 
-[HTTP の演習環境の準備](data-bridge-webhook.md#before-you-begin)で作成した `docs-di-lab` と `docs-di-emqx` を再利用します。存在しない場合は準備セクションのみを完了してからここに戻ります。HTTP レシーバーは不要です。[InfluxDB](data-bridge-influxdb.md) の手順の後、同じ演習用ブローカーを使用して続行することもできます。
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用します。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。[InfluxDB](data-bridge-influxdb.md) のチュートリアルで使用した環境も再利用できます。
 
 以下のデータベースはホストポートを公開していません。EMQX は共有 Docker ネットワーク経由で HTTP インターフェースにアクセスします。本番環境では、すべての EMQX ノードから名前解決可能な安定したアドレス、必要な権限を持つデータベースアカウント、必要に応じて HTTPS を使用してください。
 
@@ -27,11 +27,11 @@ Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cl
 作業用マシンで実行します。
 
 ```bash
-docker run -d --name docs-di-clickhouse --network docs-di-lab --network-alias clickhouse --ulimit nofile=262144:262144 -e CLICKHOUSE_DB=mqtt_data -e CLICKHOUSE_USER=setup -e CLICKHOUSE_PASSWORD=emqx-root-local-demo -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 clickhouse/clickhouse-server:25.3.6.56
+docker run -d --name docs-di-clickhouse --network emqx-integration-network --network-alias clickhouse --ulimit nofile=262144:262144 -e CLICKHOUSE_DB=mqtt_data -e CLICKHOUSE_USER=setup -e CLICKHOUSE_PASSWORD=emqx-root-local-demo -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 clickhouse/clickhouse-server:25.3.6.56
 docker exec docs-di-clickhouse clickhouse-client --user setup --password emqx-root-local-demo --query 'SELECT version()'
 ```
 
-2 番目のコマンドがサーバーのバージョンを返すまで待ちます。このチュートリアルのパスワードは隔離された演習環境用の公開サンプルです。
+2 番目のコマンドがサーバーのバージョンを返すまで待ちます。このチュートリアルのパスワードは隔離されたテスト環境用の公開サンプルです。
 
 セットアップ用アカウントを使用してテーブルとアプリケーションアカウントを作成します。作業用マシンで以下のブロック全体を実行します。
 
@@ -46,12 +46,12 @@ GRANT INSERT, SELECT ON mqtt_data.messages TO emqx;
 SQL
 ```
 
-`DateTime64(3, 'UTC')` はミリ秒単位のタイムスタンプを保持します。コネクターと確認用クエリは `emqx` を使用します。このアカウントの権限はこのテーブルへの行の挿入と選択に限定されます。既存のテーブルやユーザーに対して作成ブロックを再実行せず、その演習用リソースを使用して続行してください。
+`DateTime64(3, 'UTC')` はミリ秒単位のタイムスタンプを保持します。コネクターと確認用クエリは `emqx` を使用します。このアカウントの権限はこのテーブルへの行の挿入と選択に限定されます。既存のテーブルやユーザーに対して作成ブロックを再実行せず、そのテスト用リソースを使用して続行してください。
 
 共有演習ネットワーク上のコンテナのアドレスを取得します。
 
 ```bash
-docker inspect --format '{{(index .NetworkSettings.Networks "docs-di-lab").IPAddress}}' docs-di-clickhouse
+docker inspect --format '{{(index .NetworkSettings.Networks "emqx-integration-network").IPAddress}}' docs-di-clickhouse
 ```
 
 返された IPv4 アドレスを次の手順で使用するためにコピーします。テストした Docker ホストではコネクターの HTTP クライアントのホスト名検索がタイムアウトしたため、このローカル環境ではアドレスを直接使用します。ClickHouse コンテナを再作成する場合は、このコマンドを再実行し、コネクターの URL を新しいアドレスに更新してください。
@@ -143,7 +143,7 @@ ClickHouse への HTTPS 接続では、EMQX 6.3.3 以降、**Enable TLS** によ
 
 | 症状 | 確認事項 |
 | --- | --- |
-| コネクターが切断されている | 送信先の準備状態、`docs-di-lab` 上の現在のコンテナアドレス、ポート `8123`、認証情報、HTTP/HTTPS 設定。 |
+| コネクターが切断されている | 送信先の準備状態、`emqx-integration-network` 上の現在のコンテナアドレス、ポート `8123`、認証情報、HTTP/HTTPS 設定。 |
 | ホスト名ではタイムアウトするがデータベースにはアクセスできる | コネクターの設定と同じネットワーク上の送信先の現在の IP を比較します。IP で接続できる場合は、タイムアウトを変更したり本番用の安定したホスト名を選んだりする前に EMQX からの名前解決を調査します。 |
 | ルールがマッチしない | 正確なトピック `docs/clickhouse`、ルールの有効化、パブリッシュを受信する EMQX インスタンス。 |
 | ルールはマッチするが書き込みが失敗する | テーブル名と列名、`INSERT` 権限、テンプレートで使用する選択フィールド、Sink のエラー詳細。 |
@@ -157,14 +157,14 @@ ClickHouse への HTTPS 接続では、EMQX 6.3.3 以降、**Enable TLS** によ
 
 ダッシュボードでこのチュートリアルのルール、Sink `docs_clickhouse_sink`、コネクター `docs_clickhouse` の順に削除します。他のデータ統合で使用しているコネクターを削除する前に、関連付けられたリソースを確認してください。
 
-以下のコマンドはこの演習用データベース、アカウント、データを削除します。上記で作成したコンテナに対してのみ実行してください。
+以下のコマンドはこのテスト用データベース、アカウント、データを削除します。上記で作成したコンテナに対してのみ実行してください。
 
 ```bash
 docker stop docs-di-clickhouse
 docker rm -v docs-di-clickhouse
 ```
 
-別のデータ統合を試す場合は `docs-di-emqx` と `docs-di-lab` を保持します。すべてのデータ統合チュートリアルが完了したら、[HTTP チュートリアルの共有演習環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースに関する手順はスキップします。
+別のデータ統合を試す場合は `emqx-integration` と `emqx-integration-network` を保持します。すべてのデータ統合チュートリアルが完了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースに関する手順はスキップします。
 
 <a id="options-and-behavior"></a>
 

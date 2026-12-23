@@ -16,7 +16,7 @@ MQTT ペイロードを HTTP サービスに POST するルールを作成しま
 
 Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセスが必要です。`mqttx --version` でクライアントのインストール状況を確認します。このテスト環境では JSON ペイロードと一時的な HTTP レシーバーを使用します。実際のサービスに接続する場合は、アクセス可能な URL、認証要件、HTTPS 設定に合わせてください。
 
-別の統合チュートリアルで `docs-di-lab` と `docs-di-emqx` をすでに作成している場合は、それらを再利用し、**受信サービスを起動する** に進みます。
+データ統合の共有テスト環境では、Docker ネットワーク `emqx-integration-network` と EMQX コンテナ `emqx-integration` を使用します。このネットワーク上でコンテナがすでに稼働している場合は、そのまま[受信サービスを起動する](#start-a-receiving-service)に進んでください。それ以外の場合は、以下の手順で共有テスト環境を準備します。
 
 [クイックスタート](../../get-started/quick-start.md)から続けて `emqx-quickstart` が稼働している場合は、ポート `1883` と `18083` を解放するために、先に停止します。
 
@@ -24,14 +24,30 @@ Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cl
 docker stop emqx-quickstart
 ```
 
-停止してもデータと MQTT 入門レッスンの認証設定は保持されます。このチュートリアルでは独自の設定を持つ別のブローカーを使用します。テスト終了後にクイックスタートを再起動できます。他のサービスがこれらのポートを使用している場合は、続行する前に競合を解消してください。
+停止してもデータと MQTT 入門レッスンの認証設定は保持されます。このチュートリアルでは独自の設定を持つ別のブローカーを使用します。共有テスト環境の使用を終えたら、クイックスタートを再起動できます。他のサービスがこれらのポートを使用している場合は、続行する前に競合を解消してください。
 
-新しい統合テスト環境を使用する場合は、コンピューターで以下を実行します。
+共有 Docker ネットワークがまだ存在しない場合にのみ、以下のコマンドで作成します。
 
 ```bash
-docker network create docs-di-lab
-docker run -d --name docs-di-emqx --network docs-di-lab --hostname docs-di.emqx.local -e EMQX_NODE_NAME=emqx@docs-di.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1883:1883 -p 127.0.0.1:18083:18083 emqx/emqx-enterprise:6.3.1
-docker exec docs-di-emqx emqx ctl status
+docker network create emqx-integration-network
+```
+
+このネットワーク上に作成した `emqx-integration` コンテナが停止している場合は、新しいコンテナを作成せずに既存のコンテナを起動します。
+
+```bash
+docker start emqx-integration
+```
+
+`emqx-integration` コンテナが存在しない場合は、共有ネットワーク上に作成します。
+
+```bash
+docker run -d --name emqx-integration --network emqx-integration-network --hostname docs-di.emqx.local -e EMQX_NODE_NAME=emqx@docs-di.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1883:1883 -p 127.0.0.1:18083:18083 emqx/emqx-enterprise:6.3.1
+```
+
+EMQX が起動したことを確認します。
+
+```bash
+docker exec emqx-integration emqx ctl status
 ```
 
 **is started** が表示されるまで待ちます。[ダッシュボード](http://127.0.0.1:18083)を開きます。新しいインスタンスでは `admin` / `public` でログインし、要求されたらパスワードを変更してください。`legacy` プロファイルは匿名 MQTT 接続を受け入れます。このテスト環境はローカルでの評価専用です。
@@ -70,7 +86,7 @@ ThreadingHTTPServer(("0.0.0.0", 8080), Receiver).serve_forever()
 そのディレクトリでレシーバーを起動します。サードパーティーの Python パッケージは不要です。
 
 ```bash
-docker run -d --name docs-di-http --network docs-di-lab --network-alias http-receiver -v "$PWD/http_receiver.py:/app/http_receiver.py:ro" python:3.13.7-alpine python /app/http_receiver.py
+docker run -d --name docs-di-http --network emqx-integration-network --network-alias http-receiver -v "$PWD/http_receiver.py:/app/http_receiver.py:ro" python:3.13.7-alpine python /app/http_receiver.py
 ```
 
 サーバーはコンテナ内でリッスンします。そのポートはホストに公開しておらず、EMQX は共有 Docker ネットワーク経由でアクセスします。このレシーバーは検証用にリクエストを出力するもので、本番用アプリケーションサーバーではありません。
@@ -251,12 +267,12 @@ docker stop docs-di-http
 docker rm docs-di-http
 ```
 
-[PostgreSQL](data-bridge-pgsql.md) または [Kafka](data-bridge-kafka.md) を続ける場合は、`docs-di-emqx` と `docs-di-lab` を維持します。すべての統合チュートリアルが完了したら、各チュートリアルのクリーンアップ手順に従って対象システムのコンテナを削除し、共有テスト環境を削除します。以下のコマンドはテストブローカーのデータを削除します。
+[PostgreSQL](data-bridge-pgsql.md) または [Kafka](data-bridge-kafka.md) を続ける場合は、`emqx-integration` と `emqx-integration-network` を維持します。すべての統合チュートリアルが完了したら、各チュートリアルのクリーンアップ手順に従って対象システムのコンテナを削除し、共有テスト環境を削除します。以下のコマンドはテストブローカーのデータを削除します。
 
 ```bash
-docker stop docs-di-emqx
-docker rm -v docs-di-emqx
-docker network rm docs-di-lab
+docker stop emqx-integration
+docker rm -v emqx-integration
+docker network rm emqx-integration-network
 ```
 
 先にクイックスタートを停止していた場合は、テスト環境がポート `1883` と `18083` を解放した後に再開します。
@@ -271,7 +287,7 @@ docker start emqx-quickstart
 
 ## 次のステップ
 
-- [メッセージを PostgreSQL に保存する](data-bridge-pgsql.md)、続いて [Kafka にメッセージを送信する](data-bridge-kafka.md)および [Kafka メッセージを MQTT で受信する](data-bridge-kafka-receive.md)。チュートリアル間で統合テスト環境を再利用してください。
+- [メッセージを PostgreSQL に保存する](data-bridge-pgsql.md)、続いて [Kafka にメッセージを送信する](data-bridge-kafka.md)および [Kafka メッセージを MQTT で受信する](data-bridge-kafka-receive.md)。チュートリアル間で共有テスト環境を再利用してください。
 - [別の統合先を選択する](data-bridges.md)。
 - [ルール出力をフィルタリングして変換する](rule-get-started.md)。
 - [再試行、バッファリング、フォールバックアクションを理解する](delivery.md)。

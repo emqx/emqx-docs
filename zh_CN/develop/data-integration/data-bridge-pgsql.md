@@ -12,7 +12,7 @@ description: "使用 EMQX 规则和 Sink 将 MQTT 消息写入 PostgreSQL，并�
 
 准备可运行 Linux 容器的 Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。本教程使用临时本地网络和示例凭据。若使用现有部署，请使用 EMQX 可访问的数据库地址、具备相应表权限的数据库账号，并按需配置 TLS。
 
-如果其他集成教程已创建并启动 `docs-di-lab` 和 `docs-di-emqx`，可复用该环境，直接准备 PostgreSQL。首次搭建测试环境时，只需完成 [HTTP 教程的前提条件](data-bridge-webhook.md#前提条件)。该步骤会启动共用的 EMQX 节点，并保留已有快速入门容器的数据。随后返回本页，无需启动 HTTP 接收服务。
+如果共享 Docker 网络 `emqx-integration-network` 已存在，且 EMQX 容器 `emqx-integration` 正在该网络中运行，可以直接复用该测试环境，继续[准备 PostgreSQL](#1-prepare-postgresql)。否则，请先按 HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)完成环境搭建，再返回本页。无需启动 HTTP 接收服务或创建 HTTP 集成。该步骤会启动共用的 EMQX 节点，并保留已有快速开始容器的数据。
 
 通过 [Dashboard](http://127.0.0.1:18083) 管理测试节点。该节点允许客户端无凭据连接，不沿用快速入门节点的认证和授权设置。请将它限制在本地使用。若要向其他机器开放部署，请先参阅[安全指南](../../guides/security-guide.md)。
 
@@ -20,10 +20,10 @@ description: "使用 EMQX 规则和 Sink 将 MQTT 消息写入 PostgreSQL，并�
 
 ## 准备 PostgreSQL
 
-在本机运行以下命令。同一 `docs-di-lab` 网络内的容器可访问 PostgreSQL，示例不会向宿主机发布数据库端口。
+在本机运行以下命令。同一 `emqx-integration-network` 网络内的容器可访问 PostgreSQL，示例不会向宿主机发布数据库端口。
 
 ```bash
-docker run -d --name docs-di-postgres --network docs-di-lab --network-alias postgres -e POSTGRES_USER=emqx -e POSTGRES_PASSWORD=emqx-local-demo -e POSTGRES_DB=emqx_data postgres:17.9
+docker run -d --name docs-di-postgres --network emqx-integration-network --network-alias postgres -e POSTGRES_USER=emqx -e POSTGRES_PASSWORD=emqx-local-demo -e POSTGRES_DB=emqx_data postgres:17.9
 docker exec docs-di-postgres pg_isready -U emqx -d emqx_data
 ```
 
@@ -177,7 +177,7 @@ docker stop docs-di-postgres
 docker rm -v docs-di-postgres
 ```
 
-若继续做 [Kafka 集成](data-bridge-kafka.md)或其他集成教程，请保留 `docs-di-emqx` 和 `docs-di-lab`。所有教程完成后，按 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共用节点和网络，并重新启动此前保留的快速入门容器。如果未创建 HTTP 集成，跳过只用于 HTTP 的清理步骤。
+若继续做 [Kafka 集成](data-bridge-kafka.md)或其他集成教程，请保留 `emqx-integration` 和 `emqx-integration-network`。所有教程完成后，按 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共用节点和网络，并重新启动此前保留的快速入门容器。如果未创建 HTTP 集成，跳过只用于 HTTP 的清理步骤。
 
 ## 下一步
 

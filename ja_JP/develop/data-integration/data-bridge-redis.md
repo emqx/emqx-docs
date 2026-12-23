@@ -14,9 +14,7 @@ description: "クライアントごとの最新 MQTT メッセージを Redis �
 
 Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセスが必要です。このチュートリアルは、一時的なローカルテスト環境で EMQX Enterprise 6.3.1 と Redis 7.4.2 を使用します。Redis はテスト環境のネットワーク内で認証なしで実行され、ホストへのポート公開は行いません。既存の環境では、**すべての EMQX ノードから**アクセス可能なアドレスと設定済みの認証情報を使用し、必要に応じて TLS を設定してください。
 
-[MySQL](data-bridge-mysql.md) または他の統合チュートリアルで `docs-di-lab` と `docs-di-emqx` がすでに起動している場合は、それらを再利用し、以下の **対象システムを準備する** に進んでください。
-
-新しいテスト環境を使用する場合は、[HTTP チュートリアルの前提条件](data-bridge-webhook.md#before-you-begin)のみを完了して、このページに戻ります。HTTP レシーバーの起動や HTTP 統合の作成は不要です。
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用し、[対象システムを準備する](#1-prepare-the-destination)に進んでください。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。[MySQL](data-bridge-mysql.md) のチュートリアルで使用した環境も再利用できます。
 
 このテスト環境では[ダッシュボード](http://127.0.0.1:18083)を使用します。独立した EMQX ノードは認証情報なしの MQTT クライアントを受け入れ、クイックスタートの認証・認可設定を継承しません。ローカル環境でのみ使用してください。別のマシンからアクセス可能にする前に、[セキュリティガイド](../../guides/security-guide.md)を確認してください。
 
@@ -29,7 +27,7 @@ Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cl
 コンピューターで次を実行します。
 
 ```bash
-docker run -d --name docs-di-redis --network docs-di-lab --network-alias redis redis:7.4.2
+docker run -d --name docs-di-redis --network emqx-integration-network --network-alias redis redis:7.4.2
 docker exec docs-di-redis redis-cli PING
 ```
 
@@ -137,7 +135,7 @@ docker stop docs-di-redis
 docker rm -v docs-di-redis
 ```
 
-[MQTT ブリッジ](data-bridge-mqtt.md)や別の統合を続ける場合は、`docs-di-emqx` と `docs-di-lab` を維持します。すべての統合チュートリアルが完了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースの手順はスキップします。
+[MQTT ブリッジ](data-bridge-mqtt.md)や別の統合を続ける場合は、`emqx-integration` と `emqx-integration-network` を維持します。すべての統合チュートリアルが完了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースの手順はスキップします。
 
 <a id="options-and-behavior"></a>
 

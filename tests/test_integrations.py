@@ -334,7 +334,7 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
 
         chinese_groups = {
             '/': {'快速开始': [],
-                  'MQTT 入门练习': ['get-started/' + name for name in
+                  'MQTT 基础教程': ['get-started/' + name for name in
                                       ('connect-client', 'publish-subscribe', 'topics-and-wildcards', 'qos')],
                   '保护客户端访问': ['get-started/password-authentication', 'get-started/topic-permissions',
                               'get-started/connect-over-tls']},
@@ -645,6 +645,15 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                                 if not item.get('path', '').startswith(('develop/authentication/',
                                                                         'develop/authorization/'))
                             ]
+                # The revised homepage uses localized section labels while retaining its route.
+                home = next(item for item in value['sidebar']['/'] if item.get('path') == './')
+                current_title, snapshot_title = {
+                    'cn': ('产品概览', 'EMQX 概览'),
+                    'ja': ('はじめに', 'EMQX 概要'),
+                }[lang]
+                self.assertEqual(home['title'], current_title)
+                self.assertTrue(home['collapsed'])
+                home['title'] = snapshot_title
                 digest = hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
                 self.assertEqual(digest, BASELINE['locale_navigation'][edition + ':' + lang])
 

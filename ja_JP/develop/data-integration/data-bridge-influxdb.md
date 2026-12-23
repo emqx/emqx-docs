@@ -14,7 +14,7 @@ MQTT の測定データを InfluxDB v2 バケットに書き込みます。識�
 
 Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX Dashboard へのアクセスが必要です。このチュートリアルでは、一時的なローカルテスト環境で InfluxDB OSS 2.7.12 と EMQX Enterprise 6.3.1 を使用します。
 
-[HTTP テスト環境のセットアップ](data-bridge-webhook.md#before-you-begin)で作成した `docs-di-lab` と `docs-di-emqx` を再利用します。存在しない場合は、そのセットアップセクションのみを実施してから戻ってきてください。HTTP 受信サービスは不要です。同じテスト用ブローカーを使用して [MongoDB](data-bridge-mongodb.md) から続けることもできます。
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用します。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。[MongoDB](data-bridge-mongodb.md) のチュートリアルで使用した環境も再利用できます。
 
 以下のデータベースはホストポートを公開しません。EMQX は共有 Docker ネットワーク経由でアクセスします。既存の環境を使用する場合は、すべての EMQX ノードからアクセス可能なエンドポイント、対象バケットにスコープを限定したトークン、必要な TLS 設定を使用してください。
 
@@ -27,7 +27,7 @@ Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cl
 手元のコンピューターで以下を実行し、ローカルの InfluxDB v2 インスタンスを作成します。
 
 ```bash
-docker run -d --name docs-di-influxdb --network docs-di-lab --network-alias influxdb -e DOCKER_INFLUXDB_INIT_MODE=setup -e DOCKER_INFLUXDB_INIT_USERNAME=emqx -e DOCKER_INFLUXDB_INIT_PASSWORD=emqx-local-demo -e DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=emqx-influx-local-demo-admin-token -e DOCKER_INFLUXDB_INIT_ORG=emqx -e DOCKER_INFLUXDB_INIT_BUCKET=emqx_data influxdb:2.7.12
+docker run -d --name docs-di-influxdb --network emqx-integration-network --network-alias influxdb -e DOCKER_INFLUXDB_INIT_MODE=setup -e DOCKER_INFLUXDB_INIT_USERNAME=emqx -e DOCKER_INFLUXDB_INIT_PASSWORD=emqx-local-demo -e DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=emqx-influx-local-demo-admin-token -e DOCKER_INFLUXDB_INIT_ORG=emqx -e DOCKER_INFLUXDB_INIT_BUCKET=emqx_data influxdb:2.7.12
 docker exec docs-di-influxdb influx bucket list --org emqx --name emqx_data --token emqx-influx-local-demo-admin-token
 ```
 
@@ -67,7 +67,7 @@ INFLUX_DEMO_TOKEN='paste-the-bucket-token-here'
 
 2. **Test Connectivity** を選択し、続いて **Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択し、`docs_influxdb` が接続済みであることを確認します。対象のバケットにトークンで書き込めることは後で転送先へのクエリで確認します。
 
-ここでは `127.0.0.1:8086` を使用しないでください。EMQX コンテナ内では EMQX 自体のネットワーク名前空間を指します。ホスト名 `influxdb` は `docs-di-lab` 上の転送先コンテナに解決されます。
+ここでは `127.0.0.1:8086` を使用しないでください。EMQX コンテナ内では EMQX 自体のネットワーク名前空間を指します。ホスト名 `influxdb` は `emqx-integration-network` 上の転送先コンテナに解決されます。
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -154,7 +154,7 @@ docker rm -v docs-di-influxdb
 unset INFLUX_DEMO_TOKEN
 ```
 
-[ClickHouse](data-bridge-clickhouse.md) に進む場合は、`docs-di-emqx` と `docs-di-lab` を保持します。すべてのデータ統合チュートリアルが終了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースはスキップします。
+[ClickHouse](data-bridge-clickhouse.md) に進む場合は、`emqx-integration` と `emqx-integration-network` を保持します。すべてのデータ統合チュートリアルが終了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースはスキップします。
 
 <a id="options-and-behavior"></a>
 

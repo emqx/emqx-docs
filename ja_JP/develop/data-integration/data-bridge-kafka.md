@@ -13,7 +13,7 @@ description: "EMQX の Producer コネクターと Sink を使用して MQTT メ
 ## 前提条件
 
 - Docker を起動し、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) をインストールします。
-- `docs-di-emqx` と `docs-di-lab` がまだ起動していない場合は、[データ統合のテスト環境のセットアップ](data-bridge-webhook.md#before-you-begin)を完了してから戻ってきてください。このセットアップでは別のローカルブローカーが作成され、既存のクイックスタート用ブローカーの認証設定は維持されます。
+- 共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用します。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。共有テスト環境では別の EMQX ブローカーを起動するため、既存のクイックスタート用コンテナのデータと認証設定は保持されます。
 - コネクターとルールを作成できるアカウントで [Dashboard](http://127.0.0.1:18083) を開きます。この独立したテスト環境では匿名の MQTT 接続を受け入れます。別のブローカーを使用する場合は、その MQTT 認証情報を指定し、クライアントが `t/1` にパブリッシュできることを確認してください。
 
 すでに Kafka クラスターが存在する場合は、以下のコンテナを作成せず、そのクラスターの接続設定と Kafka クライアントツールを使用します。EMQX はブートストラップホスト**および Kafka メタデータで返されるすべてのブローカーアドレス**にアクセスできる必要があります。クラスターの TLS 設定、認証、トピック権限を使用してください。EMQX コンテナ内の `127.0.0.1` は他のコンテナや手元のコンピューターを指しません。
@@ -27,7 +27,7 @@ description: "EMQX の Producer コネクターと Sink を使用して MQTT メ
 手元のコンピューターで以下を実行します。受信チュートリアルで `docs-di-kafka` をすでに作成している場合は再利用し、コンテナ作成コマンドはスキップします。
 
 ```bash
-docker run -d --name docs-di-kafka --hostname kafka --network docs-di-lab --network-alias kafka \
+docker run -d --name docs-di-kafka --hostname kafka --network emqx-integration-network --network-alias kafka \
   -e KAFKA_NODE_ID=1 \
   -e KAFKA_PROCESS_ROLES=broker,controller \
   -e KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093 \
@@ -139,7 +139,7 @@ EMQX 6.3.4 以降を使用し、Kafka 環境で特定のクライアント ID �
 
 | 症状 | 確認事項 |
 | --- | --- |
-| コネクターが接続できない | 両方のコンテナが `docs-di-lab` 上にある必要があります。このテスト環境の Bootstrap Hosts は `kafka:9092` です。Kafka の起動ログを確認します。 |
+| コネクターが接続できない | 両方のコンテナが `emqx-integration-network` 上にある必要があります。このテスト環境の Bootstrap Hosts は `kafka:9092` です。Kafka の起動ログを確認します。 |
 | 接続は成功するが、その後の書き込みが失敗する | ブローカーの `advertised.listeners` アドレス、TLS、認証情報、トピック権限。 |
 | ルールがマッチしない | パブリッシュトピックが `t/1`、ルールフィルターが `t/#` であり、ルールが有効になっていることを確認します。 |
 | 不明なトピックまたはテンプレート展開エラー | `testtopic-in` を事前に作成し、テンプレートの各フィールドをルールの結果に含めます。 |
@@ -152,7 +152,7 @@ EMQX 6.3.4 以降を使用し、Kafka 環境で特定のクライアント ID �
 
 Ctrl+C でコンシューマーを停止します。Dashboard で `mqtt-to-kafka`、次に `kafka-send` を削除し、使用されていない場合は `my-kafka` を削除します。
 
-[Kafka メッセージを MQTT で受信する](data-bridge-kafka-receive.md)に進む場合は、`docs-di-kafka`、`docs-di-emqx`、`docs-di-lab` を起動したままにします。受信チュートリアルでは別の Kafka トピックとコネクターを使用します。
+[Kafka メッセージを MQTT で受信する](data-bridge-kafka-receive.md)に進む場合は、`docs-di-kafka`、`emqx-integration`、`emqx-integration-network` を起動したままにします。受信チュートリアルでは別の Kafka トピックとコネクターを使用します。
 
 Kafka の双方向の転送テストが終了したら、`kafka-to-mqtt`、`kafka-in`、使用されなくなった `my-kafka-consumer` コネクターを作成している場合は、それらを削除します。続いて Kafka コンテナを削除します。以下のコマンドはこのテスト環境の Kafka レコードを削除します。
 
