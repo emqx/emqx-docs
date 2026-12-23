@@ -14,7 +14,7 @@ description: "通过 EMQX 连接器、Sink 和规则将 MQTT 消息转发到 HTT
 
 准备可运行 Linux 容器的 Docker、[MQTTX CLI](https://mqttx.app/zh/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。用 `mqttx --version` 确认客户端已安装。本例使用 JSON 正文和临时 HTTP 接收服务。连接实际服务时，请使用其可访问的 URL、认证方式和 HTTPS 设置。
 
-如果其他集成练习已经创建并启动 `docs-di-lab` 和 `docs-di-emqx`，可以直接复用，继续[启动接收服务](#启动接收服务)。
+数据集成教程共用一个测试环境，其中 Docker 网络名为 `emqx-integration-network`，EMQX 容器名为 `emqx-integration`。如果该网络已存在，且 EMQX 容器正在该网络中运行，可以直接复用，继续[启动接收服务](#启动接收服务)。否则，请按下方步骤搭建共享测试环境。
 
 如果[快速开始](../../get-started/quick-start.md)中的 `emqx-quickstart` 仍在运行，请先停止该容器，释放 `1883` 和 `18083`：
 
@@ -24,12 +24,28 @@ docker stop emqx-quickstart
 
 停止容器会保留原数据和 MQTT 练习中的认证配置。本练习使用独立的 MQTT 服务端，结束后可以重新启动快速开始中的容器。如果端口被其他服务占用，请先处理冲突。
 
-如需新建练习环境，请在本机执行：
+如果共享 Docker 网络尚未创建，请在本机执行以下命令：
 
 ```bash
-docker network create docs-di-lab
-docker run -d --name docs-di-emqx --network docs-di-lab --hostname docs-di.emqx.local -e EMQX_NODE_NAME=emqx@docs-di.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1883:1883 -p 127.0.0.1:18083:18083 emqx/emqx-enterprise:6.3.1
-docker exec docs-di-emqx emqx ctl status
+docker network create emqx-integration-network
+```
+
+如果此前已在该网络中创建 `emqx-integration` 容器，且容器目前处于停止状态，请直接启动已有容器：
+
+```bash
+docker start emqx-integration
+```
+
+如果容器尚未创建，请在共享网络中创建容器：
+
+```bash
+docker run -d --name emqx-integration --network emqx-integration-network --hostname docs-di.emqx.local -e EMQX_NODE_NAME=emqx@docs-di.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1883:1883 -p 127.0.0.1:18083:18083 emqx/emqx-enterprise:6.3.1
+```
+
+检查 EMQX 是否已启动：
+
+```bash
+docker exec emqx-integration emqx ctl status
 ```
 
 等待状态显示 **is started**。打开 [Dashboard](http://127.0.0.1:18083)。如果是新实例，使用 `admin` 和 `public` 登录，并按提示修改密码。`legacy` 安全配置方案允许匿名 MQTT 连接，此环境仅限本地试用。
@@ -66,7 +82,7 @@ ThreadingHTTPServer(("0.0.0.0", 8080), Receiver).serve_forever()
 在该目录中运行以下命令，启动接收服务。无需安装第三方 Python 包。
 
 ```bash
-docker run -d --name docs-di-http --network docs-di-lab --network-alias http-receiver -v "$PWD/http_receiver.py:/app/http_receiver.py:ro" python:3.13.7-alpine python /app/http_receiver.py
+docker run -d --name docs-di-http --network emqx-integration-network --network-alias http-receiver -v "$PWD/http_receiver.py:/app/http_receiver.py:ro" python:3.13.7-alpine python /app/http_receiver.py
 ```
 
 接收服务监听容器内的端口，且未将端口映射到主机。EMQX 通过共享 Docker 网络访问它。该服务将请求打印到日志中，供本练习验证投递。
@@ -224,7 +240,7 @@ oauth2 {
 
 ## 清理
 
-只移除自己创建的资源。如果只是复用本页来准备练习环境，请跳过以下 HTTP 专用步骤。
+只移除自己创建的资源。如果只是复用本页来准备共享测试环境，请跳过以下 HTTP 专用步骤。
 
 在 Dashboard 中先删除 `docs_http_rule`，再删除 `docs_http_sink`，最后删除不再使用的 `docs_http` 连接器。停止并移除本例的接收服务：
 
@@ -233,12 +249,12 @@ docker stop docs-di-http
 docker rm docs-di-http
 ```
 
-如果还要练习 [PostgreSQL](data-bridge-pgsql.md) 或 [Kafka](data-bridge-kafka.md) 集成，请保留 `docs-di-emqx` 和 `docs-di-lab`。完成全部练习后，按各指南移除目标服务容器，再移除共享环境。下列命令会删除练习用 EMQX 的数据：
+如果还要练习 [PostgreSQL](data-bridge-pgsql.md) 或 [Kafka](data-bridge-kafka.md) 集成，请保留 `emqx-integration` 和 `emqx-integration-network`。完成全部练习后，按各指南移除目标服务容器，再移除共享测试环境。下列命令会删除练习用 EMQX 的数据：
 
 ```bash
-docker stop docs-di-emqx
-docker rm -v docs-di-emqx
-docker network rm docs-di-lab
+docker stop emqx-integration
+docker rm -v emqx-integration
+docker network rm emqx-integration-network
 ```
 
 如果此前停止了快速开始中的容器，可以在端口 `1883` 和 `18083` 释放后重新启动：

@@ -12,7 +12,7 @@ description: "将 MQTT JSON 消息体写入 Elasticsearch 索引，并查询两�
 
 准备能够运行 Linux 容器的 Docker 环境、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)，以及可在 EMQX Dashboard 中创建连接器和规则的账号。
 
-复用 [HTTP 教程的测试网络和 EMQX 容器](data-bridge-webhook.md#前提条件) `docs-di-lab` 和 `docs-di-emqx`。如果尚未创建，请先完成该教程的环境准备步骤，再返回本页继续。
+如果共享 Docker 网络 `emqx-integration-network` 已存在，且 EMQX 容器 `emqx-integration` 正在该网络中运行，可以直接复用该测试环境。否则，请先按 HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)完成环境搭建，再返回本页。无需启动 HTTP 接收服务或创建 HTTP 集成。也可以复用 [RabbitMQ 接收教程](data-bridge-rabbitmq-receive.md)中的共享测试环境。
 
 Elasticsearch 容器通过共享网络向 EMQX 提供服务，未向宿主机映射端口。此本地测试环境启用了认证，使用明文 HTTP。连接其他部署时，请填写每个 EMQX 节点均可访问的地址，并按部署要求配置认证和 TLS。
 
@@ -23,7 +23,7 @@ Elasticsearch 容器通过共享网络向 EMQX 提供服务，未向宿主机映
 在宿主机上启动 Elasticsearch，检查服务是否已就绪。
 
 ```bash
-docker run -d --name docs-di-elasticsearch --network docs-di-lab --network-alias elasticsearch -m 2g -e discovery.type=single-node -e xpack.security.enabled=true -e xpack.security.http.ssl.enabled=false -e ELASTIC_PASSWORD=emqx-root-local-demo -e 'ES_JAVA_OPTS=-Xms512m -Xmx512m' docker.elastic.co/elasticsearch/elasticsearch:8.17.5
+docker run -d --name docs-di-elasticsearch --network emqx-integration-network --network-alias elasticsearch -m 2g -e discovery.type=single-node -e xpack.security.enabled=true -e xpack.security.http.ssl.enabled=false -e ELASTIC_PASSWORD=emqx-root-local-demo -e 'ES_JAVA_OPTS=-Xms512m -Xmx512m' docker.elastic.co/elasticsearch/elasticsearch:8.17.5
 docker exec docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo http://127.0.0.1:9200/
 ```
 
@@ -166,7 +166,7 @@ JSON
 docker rm -f -v docs-di-elasticsearch
 ```
 
-该操作会随容器删除测试索引、用户和角色。如果使用共享 Elasticsearch，请由管理员仅清理此测试创建的记录和资源。如需继续其他教程，可以复用 `docs-di-emqx` 和 `docs-di-lab`。结束全部练习后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共用资源。
+该操作会随容器删除测试索引、用户和角色。如果使用共享 Elasticsearch，请由管理员仅清理此测试创建的记录和资源。如需继续其他教程，可以复用 `emqx-integration` 和 `emqx-integration-network`。结束全部练习后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共享测试环境中的资源。
 
 ## 配置选项和投递行为
 

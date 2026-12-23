@@ -10,11 +10,11 @@ Write MQTT JSON payloads to an Elasticsearch index. Publish two identifiable mes
 
 ## Before You Begin
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and Elasticsearch 8.17.5 in a disposable local lab.
+You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and Elasticsearch 8.17.5 in a disposable local test environment.
 
-Reuse `docs-di-lab` and `docs-di-emqx` from [the HTTP lab setup](data-bridge-webhook.md#before-you-begin). If they do not exist, complete only that setup section, then return here. You do not need the HTTP receiver. You can also continue from [RabbitMQ](data-bridge-rabbitmq-receive.md) using the same broker.
+If the shared Docker network `emqx-integration-network` already exists and the EMQX container `emqx-integration` is running on it, reuse this shared test environment. Otherwise, follow the [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial, then return here. You do not need to start the HTTP receiver or create an HTTP integration. You can also continue from [RabbitMQ](data-bridge-rabbitmq-receive.md) using the same environment.
 
-Elasticsearch has no published host port in this lab. EMQX reaches it over the shared Docker network. Authentication remains enabled; HTTP without TLS is used only inside this disposable lab. For another deployment, use an address reachable from every EMQX node, its credentials, and the required TLS settings.
+Elasticsearch has no published host port in this test environment. EMQX reaches it over the shared Docker network. Authentication remains enabled; HTTP without TLS is used only inside this disposable test environment. For another deployment, use an address reachable from every EMQX node, its credentials, and the required TLS settings.
 
 <a id="1-prepare-the-destination"></a>
 
@@ -23,11 +23,11 @@ Elasticsearch has no published host port in this lab. EMQX reaches it over the s
 Run on your computer:
 
 ```bash
-docker run -d --name docs-di-elasticsearch --network docs-di-lab --network-alias elasticsearch -m 2g -e discovery.type=single-node -e xpack.security.enabled=true -e xpack.security.http.ssl.enabled=false -e ELASTIC_PASSWORD=emqx-root-local-demo -e 'ES_JAVA_OPTS=-Xms512m -Xmx512m' docker.elastic.co/elasticsearch/elasticsearch:8.17.5
+docker run -d --name docs-di-elasticsearch --network emqx-integration-network --network-alias elasticsearch -m 2g -e discovery.type=single-node -e xpack.security.enabled=true -e xpack.security.http.ssl.enabled=false -e ELASTIC_PASSWORD=emqx-root-local-demo -e 'ES_JAVA_OPTS=-Xms512m -Xmx512m' docker.elastic.co/elasticsearch/elasticsearch:8.17.5
 docker exec docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo http://127.0.0.1:9200/
 ```
 
-Repeat the second command until it returns JSON containing `version.number`. The public passwords below are examples for this lab. Use the administrator only to prepare the index and application account.
+Repeat the second command until it returns JSON containing `version.number`. The public passwords below are examples for this test environment. Use the administrator only to prepare the index and application account.
 
 Create `device_data` with explicit mappings. Run this complete block on your computer:
 
@@ -78,7 +78,7 @@ JSON
    | Server | `elasticsearch:9200` |
    | Username | `emqx` |
    | Password | `emqx-local-demo` |
-   | TLS | Disabled for this local lab |
+   | TLS | Disabled for this local test environment |
 
    Enter a host and port, without an `http://` prefix. `127.0.0.1` here would refer to the EMQX container, not Elasticsearch.
 
@@ -165,7 +165,7 @@ If you created the disposable Elasticsearch container above and no longer need i
 docker rm -f -v docs-di-elasticsearch
 ```
 
-This deletes the lab index, user, and role with the container. For a shared Elasticsearch deployment, ask its administrator to remove only the test records and resources instead. Keep `docs-di-emqx` and `docs-di-lab` for the next tutorial; use [the HTTP lab cleanup](data-bridge-webhook.md#clean-up) when finished with the complete lab.
+This deletes the test index, user, and role with the container. For a shared Elasticsearch deployment, ask its administrator to remove only the test records and resources instead. Keep `emqx-integration` and `emqx-integration-network` for the next tutorial; use [the shared test environment cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up) when finished with the entire shared test environment.
 
 ## Options and Behavior
 

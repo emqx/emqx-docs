@@ -12,20 +12,18 @@ Create a rule that writes JSON telemetry to a PostgreSQL table. Publish a messag
 
 You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and access to EMQX Dashboard. This tutorial uses a disposable local network and sample credentials. For an existing deployment, use a database address reachable **from EMQX**, a database account with the required table privileges, and TLS as appropriate.
 
-If `docs-di-lab` and `docs-di-emqx` are already running from another integration tutorial, reuse them and continue to **Prepare PostgreSQL** below.
+If the shared Docker network `emqx-integration-network` already exists and the EMQX container `emqx-integration` is running on it, reuse this shared test environment and continue to [Prepare PostgreSQL](#1-prepare-postgresql) below. Otherwise, follow the [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial, then return here. You do not need to start the HTTP receiver or create an HTTP integration. The setup starts the shared EMQX broker and preserves the data in any existing Quick Start container.
 
-For a new lab, complete only [Before you begin in the HTTP tutorial](data-bridge-webhook.md#before-you-begin), then return here. That section starts the shared EMQX broker and handles an existing Quick Start container without removing its data. You do not need to start the HTTP receiver or create an HTTP integration.
-
-Use [Dashboard](http://127.0.0.1:18083) for this integration lab. This separate node accepts MQTT clients without credentials; it does not inherit authentication or authorization settings from Quick Start. Keep it local and review the [security guide](../../guides/security-guide.md) before exposing a deployment to other computers.
+Use [Dashboard](http://127.0.0.1:18083) for this shared test environment. This separate node accepts MQTT clients without credentials; it does not inherit authentication or authorization settings from Quick Start. Keep it local and review the [security guide](../../guides/security-guide.md) before exposing a deployment to other computers.
 
 <a id="1-prepare-postgresql"></a>
 
 ## Prepare PostgreSQL
 
-Run on your computer. PostgreSQL is reachable by other containers on `docs-di-lab`; this command does not publish its port to the host.
+Run on your computer. PostgreSQL is reachable by other containers on `emqx-integration-network`; this command does not publish its port to the host.
 
 ```bash
-docker run -d --name docs-di-postgres --network docs-di-lab --network-alias postgres -e POSTGRES_USER=emqx -e POSTGRES_PASSWORD=emqx-local-demo -e POSTGRES_DB=emqx_data postgres:17.9
+docker run -d --name docs-di-postgres --network emqx-integration-network --network-alias postgres -e POSTGRES_USER=emqx -e POSTGRES_PASSWORD=emqx-local-demo -e POSTGRES_DB=emqx_data postgres:17.9
 docker exec docs-di-postgres pg_isready -U emqx -d emqx_data
 ```
 
@@ -63,11 +61,11 @@ Enter `\q` to leave `psql`. The application-level `event_id` makes the test mess
    | Database Name | `emqx_data` |
    | Username | `emqx` |
    | Password | `emqx-local-demo` |
-   | Enable TLS | Off for this isolated local lab |
+   | Enable TLS | Off for this isolated local test environment |
 
 2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_postgres` is connected before continuing.
 
-`127.0.0.1` inside the EMQX container refers to that container, not PostgreSQL; use the network alias `postgres` in this lab.
+`127.0.0.1` inside the EMQX container refers to that container, not PostgreSQL; use the network alias `postgres` in this test environment.
 
 <a id="3-route-messages-to-the-table"></a>
 
@@ -112,7 +110,7 @@ Select **Create** in the Action form. Confirm `docs_postgres_sink` appears in **
    docker exec docs-di-postgres psql -U emqx -d emqx_data -c "SELECT event_id, client_id, topic, temperature FROM mqtt_messages WHERE event_id = 'pg-001';"
    ```
 
-   The result must contain `pg-001`, `docs-integration-pub`, `docs/postgresql`, and `21.5`. Writes in this lab are asynchronous. If the row is not visible immediately, wait a few seconds and repeat the query. Allow for any batching delay you configure.
+   The result must contain `pg-001`, `docs-integration-pub`, `docs/postgresql`, and `21.5`. Writes in this test environment are asynchronous. If the row is not visible immediately, wait a few seconds and repeat the query. Allow for any batching delay you configure.
 
 3. Publish a second event and query both IDs to distinguish a new receipt from the first row:
 
@@ -172,18 +170,18 @@ Connect and disconnect a client with an identifiable client ID, then query that 
 
 Delete this tutorial's rules, then their Sinks, then Connector `docs_postgres` in Dashboard. Removing a Connector used elsewhere affects those integrations, so check its linked resources first.
 
-The following command removes this lab database and its data. Run it only for the container created above:
+The following command removes the test database and its data. Run it only for the container created above:
 
 ```bash
 docker stop docs-di-postgres
 docker rm -v docs-di-postgres
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with [Kafka](data-bridge-kafka.md) or another integration. When all integration tutorials are finished, follow the [shared-lab cleanup at the end of the HTTP tutorial](data-bridge-webhook.md#clean-up) to remove the lab broker and network and restart a preserved Quick Start container. Skip the HTTP-specific cleanup commands if you did not create that integration.
+Keep `emqx-integration` and `emqx-integration-network` if continuing with [Kafka](data-bridge-kafka.md) or another integration. When all integration tutorials are finished, follow the [shared test environment cleanup at the end of the HTTP tutorial](data-bridge-webhook.md#clean-up) to remove the test broker and network and restart a preserved Quick Start container. Skip the HTTP-specific cleanup commands if you did not create that integration.
 
 ## Next Steps
 
-- [Send messages to Kafka](data-bridge-kafka.md), then [receive Kafka messages in MQTT](data-bridge-kafka-receive.md), reusing the integration lab.
+- [Send messages to Kafka](data-bridge-kafka.md), then [receive Kafka messages in MQTT](data-bridge-kafka-receive.md), reusing the shared test environment.
 - [Send messages to HTTP](data-bridge-webhook.md) if you started here and want to try an endpoint next.
 - [Transform or filter rule output](rule-get-started.md).
 - [Inspect delivery failures and metrics](delivery.md#metrics-and-health).

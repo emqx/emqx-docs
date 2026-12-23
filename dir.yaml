@@ -1154,9 +1154,9 @@
     title_ja: 製品ライフサイクル終了日
     path: release-notes/eol-ee
 /:
-- title_en: EMQX Enterprise
-  title_cn: EMQX 概览
-  title_ja: EMQX 概要
+- title_en: Get Started
+  title_cn: 产品概览
+  title_ja: はじめに
   path: ./
   collapsed: true
   children:
@@ -1201,7 +1201,8 @@
   title_cn: 快速开始
   path: get-started/quick-start
 - title_en: MQTT Essentials
-  title_cn: MQTT 入门练习
+  title_cn: MQTT 基础教程
+  collapsed: true
   children:
   - get-started/connect-client
   - get-started/publish-subscribe
@@ -1209,6 +1210,7 @@
   - get-started/qos
 - title_en: Secure Your Clients
   title_cn: 保护客户端访问
+  collapsed: true
   children:
   - get-started/password-authentication
   - get-started/topic-permissions

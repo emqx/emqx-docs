@@ -12,7 +12,7 @@ description: "使用 EMQX 规则和 Sink 将 MQTT 消息体写入 MySQL，再查
 
 准备可运行 Linux 容器的 Docker 环境、[MQTTX CLI](https://mqttx.app/zh/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。示例使用临时本地环境和公开测试凭据。如果使用现有部署，请填写每个 EMQX 节点均可访问的 MySQL 地址，配置具有目标表权限的账号，并按部署要求启用 TLS。
 
-如果其他集成教程已创建并启动 `docs-di-lab` 和 `docs-di-emqx`，可复用该环境。首次搭建时，只需完成 [HTTP 教程的环境准备](data-bridge-webhook.md#前提条件)，然后返回本页。该步骤会启动共用的 EMQX 节点，并保留已有快速入门容器的数据。
+如果共享 Docker 网络 `emqx-integration-network` 已存在，且 EMQX 容器 `emqx-integration` 正在该网络中运行，可以直接复用该测试环境，继续[准备目标数据库](#1-prepare-the-destination)。否则，请先按 HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)完成环境搭建，再返回本页。无需启动 HTTP 接收服务或创建 HTTP 集成。该步骤会启动共用的 EMQX 节点，并保留已有快速开始容器的数据。
 
 本地示例使用 [Dashboard](http://127.0.0.1:18083)。该独立节点接受无凭据的 MQTT 连接，并且不会继承快速入门中的认证和授权设置。请将此环境限制在本地。对外提供访问前，请参阅[安全指南](../../guides/security-guide.md)。
 
@@ -20,10 +20,10 @@ description: "使用 EMQX 规则和 Sink 将 MQTT 消息体写入 MySQL，再查
 
 ## 准备目标数据库
 
-在宿主机上运行以下命令。MySQL 仅通过共享网络 `docs-di-lab` 提供服务，容器首次启动时会创建数据库 `emqx_data` 和应用账号 `emqx`。
+在宿主机上运行以下命令。MySQL 仅通过共享网络 `emqx-integration-network` 提供服务，容器首次启动时会创建数据库 `emqx_data` 和应用账号 `emqx`。
 
 ```bash
-docker run -d --name docs-di-mysql --network docs-di-lab --network-alias mysql -e MYSQL_ROOT_PASSWORD=emqx-root-local-demo -e MYSQL_DATABASE=emqx_data -e MYSQL_USER=emqx -e MYSQL_PASSWORD=emqx-local-demo mysql:8.4.5 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+docker run -d --name docs-di-mysql --network emqx-integration-network --network-alias mysql -e MYSQL_ROOT_PASSWORD=emqx-root-local-demo -e MYSQL_DATABASE=emqx_data -e MYSQL_USER=emqx -e MYSQL_PASSWORD=emqx-local-demo mysql:8.4.5 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 ```
 
 使用应用账号检查服务是否就绪。
@@ -144,7 +144,7 @@ docker stop docs-di-mysql
 docker rm -v docs-di-mysql
 ```
 
-如果还要继续 [Redis 教程](data-bridge-redis.md)或其他集成示例，请保留 `docs-di-emqx` 和 `docs-di-lab`。完成所有测试后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共用资源，跳过未创建的 HTTP 专用资源。
+如果还要继续 [Redis 教程](data-bridge-redis.md)或其他集成示例，请保留 `emqx-integration` 和 `emqx-integration-network`。完成所有测试后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共享测试环境中的资源，跳过未创建的 HTTP 专用资源。
 
 ## 配置选项和投递行为
 
