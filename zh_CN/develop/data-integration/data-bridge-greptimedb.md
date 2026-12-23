@@ -121,10 +121,13 @@ docker run -p 127.0.0.1:4000-4003:4000-4003 \
 
    <!--对于 **Line Protocol** 格式，请通过一段语句指定数据点的 Measurement、Fields、Timestamp 与 Tags，键值均支持变量，可按照[行协议](https://docs.influxdata.com/influxdb/v2.3/reference/syntax/line-protocol/)进行设置。-->
 
-   ::: tip
+   - **字段值**。字符串使用双引号。如果未加引号的字段模板没有 `i` 或 `u` 类型后缀，且求值结果为单个整数，EMQX 会将该值按 `float64` 写入。
+   - **标签值**。自 EMQX 6.0.5 起，EMQX 默认将标签值写为字符串。如果标签值仅由一个占位符组成，且该占位符取到布尔值，则保留布尔类型。
+   - **整数类型后缀**。在单个值占位符后紧跟字面量 `i`（有符号）或 `u`（无符号）。当 `payload.n` 为 `65` 时，`tag=${payload.n}i` 写入整数 `65`。如果使用 `tag=${payload.n}${payload.suffix}`，并将 `payload.suffix` 设为 `i`，EMQX 则写入字符串 `65i`。
 
-   - 如希望输入带符号的整型值，请在占位符后添加 `i` 作为类型标识，例如 `${payload.int}i`。
-   - 对于无符号整型值，请在占位符后添加 `u` 作为类型标识，例如 `${payload.uint}u`。
+   ::: tip 升级兼容性
+
+   已有的数值或布尔类型标签列保留原类型。如果模板现在为已有标签列生成字符串，导致 GreptimeDB 拒绝写入，请在写入语法中改用新的测量名称。GreptimeDB 会在首次成功写入新测量时，按写入值的类型创建标签列。已有数据行会保留。
 
    :::
 
