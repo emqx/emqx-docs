@@ -46,6 +46,8 @@ The following changes can alter the behavior of an existing deployment.
 
 - [#20005](https://github.com/emqx/emqx/pull/20005) [#20584](https://github.com/emqx/emqx/pull/20584) [#19787](https://github.com/emqx/emqx/pull/19787) Use `mqtt.min_heap_size` to set the minimum heap size for new TCP and TLS MQTT connection processes globally or per zone. The default is 233 words. Smaller cache keys for translated configuration and API descriptions save about 1.5 MB per node at startup.
 
+- [#20601](https://github.com/emqx/emqx/pull/20601) MQTT connections on TCP, TLS, and QUIC listeners now perform a minor garbage collection after 50 ms of mailbox inactivity by default. Previously, this behavior applied only to TCP connections using the `socket` backend, with a default delay of 10 ms. Existing explicit settings for `mqtt.minor_gc_after` still apply. Set it to `infinity` to disable this behavior.
+
 - [#19818](https://github.com/emqx/emqx/pull/19818) [#19909](https://github.com/emqx/emqx/pull/19909) [#20501](https://github.com/emqx/emqx/pull/20501) EMQX now delivers retained messages more efficiently under heavy subscription load and reduces the overhead of checking the retained-message count limit during publishing.
 
   **Delivery on subscription.** Subscriptions to topics without wildcards receive retained messages without going through the wildcard dispatcher or its delivery rate limit. Wildcard lookups run outside the connection process. Lookups that find no retained messages consume no delivery quota. `retainer.max_dispatcher_queue_length` limits each dispatcher queue. If a queue fills up, a new subscription may miss its retained messages, and EMQX logs a warning.
