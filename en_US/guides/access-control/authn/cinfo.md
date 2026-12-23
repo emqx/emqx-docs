@@ -59,3 +59,37 @@ More match expression examples:
 - Match clients whose attribute `client_attrs.group` is not `g0`: `str_neq(client_attrs.group, 'g0')`
 - Match client IDs that start with the zone name:`regex_match(clientid, concat(['^', zone, '.+$']))`
 
+## Validate Client ID and Username Formats
+
+Use a Client-Info authenticator to restrict client ID and username formats before password verification, especially when MQTT strict mode is disabled. See the [Security Checklist](../security-checklist.md).
+
+This example requires non-empty client IDs and usernames containing only ASCII letters (A-Z, a-z), digits, underscores, and hyphens. Add the following authenticator as the first element of the `authentication` array for the applicable MQTT authentication chain, immediately followed by the password-based authenticator.
+
+```hocon
+{
+  mechanism = cinfo
+  checks = [
+    {
+      is_match = [
+        "regex_match(clientid, '^[A-Za-z0-9_-]+\\z')",
+        "regex_match(username, '^[A-Za-z0-9_-]+\\z')"
+      ]
+      result = ignore
+    },
+    {
+      is_match = "true"
+      result = deny
+    }
+  ]
+}
+```
+
+EMQX evaluates the checks in order:
+
+- If both fields match the regular expression, the first check returns `ignore` and EMQX continues to the password-based authenticator.
+- If either field fails the format check, the second check matches and returns `deny`. EMQX rejects the connection.
+
+This example uses `\z` to anchor the match to the absolute end of the string, so trailing line feeds also cause the match to fail. Use `\\z` in HOCON quoted strings and `\z` in Dashboard match conditions.
+
+These checks apply to the client ID and username when Client-Info runs, including any client ID assigned before authentication. If a later authenticator overrides the client ID, ensure that the replacement also conforms to the required format. See [Sources of Identity Fields](./authn.md#sources-of-identity-fields).
+
