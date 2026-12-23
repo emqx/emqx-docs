@@ -57,6 +57,7 @@ Namespaceは、ダッシュボードやREST APIで明示的に作成された場
 
   - 管理ユーザーは特定のNamespaceに限定したロール（例：`ns:team_a::administrator`）で作成可能です。
   - 名前空間付きユーザーは、自身の割り当てられたNamespace内で、ロールとスコープに応じてルール、コネクター、アクション、ソースなどのNamespace対応リソースを閲覧・管理できます。
+  - EMQX 6.1.6以降、Namespace管理者は自身のNamespace内で `rule_engine.rules` のルールを作成・編集・削除できます。その他の `rule_engine` 設定はクラスター全体に適用されます。
   - MQTTサブスクリプション情報などのクラスター全体のメタデータは、ユーザーのロール、スコープ、エンドポイント制限に応じてNamespace間で閲覧可能です。
   - Namespace対応されていないクラスター設定は名前空間付きユーザーには読み取り専用で表示され、グローバル管理者のみが変更可能です。
   - EMQX 6.0.4以降、名前空間付き管理者は[自身のNamespace内でAPIキーを管理可能](../api.md#manage-api-keys-as-a-namespaced-administrator)です。グローバルキーや他Namespaceのキーにはアクセスできません。

@@ -124,7 +124,7 @@ APIキーとシークレットを持っていない場合は、以下のコマ�
 ```bash
 $ confluent api-key create --resource <kafka_cluster_id>
 
-It may take a couple of minutes for the API key to be ready.
+APIキーが使用可能になるまで数分かかる場合があります。
 Save the API key and secret. The secret is not retrievable later.
 +------------+------------------------------------------------------------------+
 | API Key    | YZ6R7YO6Q2WK35X7                                                 |
