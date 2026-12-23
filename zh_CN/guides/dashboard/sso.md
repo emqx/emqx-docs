@@ -30,6 +30,25 @@ EMQX Dashboard 允许您集成支持 OIDC 的身份提供商服务实现单点�
 4. 登录成功后，EMQX Dashboard 会根据用户信息创建会话，用户即可访问 Dashboard。如果该后端开启了 `force_mfa`，用户还需完成 TOTP 验证后才能获得会话凭据。
 5. 管理员为不同用户分配角色与权限，用户刷新登录后即可访问对应的资源。
 
+## 删除 SSO 用户
+
+SSO 用户通过身份提供商认证后，如果对应的 Dashboard 账号不存在，EMQX 会自动创建该账号。仅在 EMQX 中删除该账号无法阻止用户再次登录。下次用户通过身份提供商认证时，EMQX 会重新创建该账号。
+
+如需撤销 SSO 用户对 Dashboard 的访问权限，请执行以下操作：
+
+1. 在 LDAP 目录或 SAML、OIDC 身份提供商中禁用该用户账号。您也可以将该用户移出授予 EMQX 访问权限的用户组，或取消为该用户分配的 EMQX 应用。
+2. 在 Dashboard 中进入**系统设置** -> **用户**，删除对应的 SSO 用户，或执行以下 CLI 命令：
+
+   ```bash
+   emqx ctl admins del <Username> <Backend>
+   ```
+
+   `<Backend>` 为 `ldap`、`saml` 或 `oidc`。
+
+::: warning 重要提示
+从 EMQX 6.0.6 起，删除 SSO 用户会同时终止该用户已有的 Dashboard 会话。在早期版本中，删除用户后，已有会话可能仍然有效。
+:::
+
 ## 为 SSO 用户启用 MFA
 
 EMQX 5.10 起支持为 SSO 用户强制启用多因素认证（MFA），通过在各 SSO 后端配置 `force_mfa` 要求用户在完成 IdP 认证后额外通过 TOTP 验证。详情参见[为 SSO 用户强制启用 MFA](../multi-factor-authn/multi-factor-authentication.md#为-sso-用户强制启用-mfa)。

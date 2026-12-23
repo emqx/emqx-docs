@@ -30,6 +30,25 @@ With OIDC SSO, users authenticate with the Identity Provider, which returns an I
 4. After a successful login, EMQX Dashboard creates a session based on user information, allowing users to access the Dashboard. If `force_mfa` is enabled for the backend, users are also required to complete TOTP verification before the session is issued.
 5. Administrators assign roles and permissions to different users. Users can access corresponding resources after refreshing their login.
 
+## Remove an SSO User
+
+When an SSO user successfully authenticates with the identity provider, EMQX automatically creates a Dashboard account if one does not already exist. Deleting the account in EMQX alone does not prevent future logins. EMQX recreates the account the next time the user successfully authenticates with the identity provider.
+
+To revoke an SSO user's access to the Dashboard:
+
+1. Disable the user account in the LDAP directory or at the SAML or OIDC identity provider. Alternatively, remove the user from the group that grants access to EMQX or unassign the EMQX application from the user.
+2. In the Dashboard, go to **System** -> **Users** and delete the SSO user, or run the following CLI command:
+
+   ```bash
+   emqx ctl admins del <Username> <Backend>
+   ```
+
+   `<Backend>` is `ldap`, `saml` or `oidc`.
+
+::: warning Important Notice
+Starting with EMQX 6.0.6, deleting an SSO user also ends the user's existing Dashboard sessions. In earlier versions, these sessions may remain active after deletion.
+:::
+
 ## MFA for SSO Users
 
 Starting from EMQX 5.10, you can require SSO users to complete a TOTP second factor at login by enabling `force_mfa` on each SSO backend. For details, see [Forced MFA for SSO Users](../multi-factor-authn/multi-factor-authentication.md#forced-mfa-for-sso-users).
