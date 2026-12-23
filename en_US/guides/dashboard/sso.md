@@ -46,7 +46,7 @@ To revoke an SSO user's access to the Dashboard:
    `<Backend>` is `ldap`, `saml` or `oidc`.
 
 ::: warning Important Notice
-Deleting an SSO user also ends the user's existing Dashboard sessions starting with EMQX 6.0.6, 6.1.7, 6.2.5, and 6.3.5 in their respective release series. In earlier patch versions of each series, existing sessions may remain active after deletion.
+Starting with EMQX 6.0.6, deleting an SSO user also ends the user's existing Dashboard sessions. In earlier versions, these sessions may remain active after deletion.
 :::
 
 ## MFA for SSO Users
