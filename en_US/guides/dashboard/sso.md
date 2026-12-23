@@ -32,18 +32,22 @@ With OIDC SSO, users authenticate with the Identity Provider, which returns an I
 
 ## Remove an SSO User
 
-EMQX creates a Dashboard user for an SSO user at their first successful login. Deleting that user in EMQX does not stop the person from logging in again: their next successful SSO login creates the user again.
+When an SSO user successfully authenticates with the identity provider, EMQX automatically creates a Dashboard account if one does not already exist. Deleting the account in EMQX alone does not prevent future logins. EMQX recreates the account the next time the user successfully authenticates with the identity provider.
 
-To remove a person's access to the Dashboard:
+To revoke an SSO user's access to the Dashboard:
 
-1. Disable the user at the identity provider: in the LDAP directory, or in the SAML or OIDC identity provider. Alternatively, remove the user from the group or application assignment that grants access to EMQX.
-2. Delete the user in EMQX, on the **Users** page of the Dashboard or with the CLI:
+1. Disable the user account in the LDAP directory or at the SAML or OIDC identity provider. Alternatively, remove the user from the group that grants access to EMQX or unassign the EMQX application from the user.
+2. In the Dashboard, go to **System** -> **Users** and delete the SSO user, or run the following CLI command:
 
    ```bash
    emqx ctl admins del <Username> <Backend>
    ```
 
    `<Backend>` is `ldap`, `saml` or `oidc`.
+
+::: warning Important Notice
+Deleting an SSO user also ends the user's existing Dashboard sessions starting with EMQX 6.0.6, 6.1.7, 6.2.5, and 6.3.5 in their respective release series. In earlier patch versions of each series, existing sessions may remain active after deletion.
+:::
 
 ## MFA for SSO Users
 

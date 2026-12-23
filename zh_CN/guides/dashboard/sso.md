@@ -32,18 +32,22 @@ EMQX Dashboard 允许您集成支持 OIDC 的身份提供商服务实现单点�
 
 ## 删除 SSO 用户
 
-SSO 用户首次登录成功时，EMQX 会自动为其创建 Dashboard 用户。仅在 EMQX 中删除该用户并不能阻止其再次登录：该用户下一次通过 SSO 登录成功时，EMQX 会重新创建该用户。
+SSO 用户通过身份提供商认证后，如果对应的 Dashboard 账号不存在，EMQX 会自动创建该账号。仅在 EMQX 中删除该账号无法阻止用户再次登录。下次用户通过身份提供商认证时，EMQX 会重新创建该账号。
 
-如需撤销某人对 Dashboard 的访问权限：
+如需撤销 SSO 用户对 Dashboard 的访问权限，请执行以下操作：
 
-1. 在身份提供商侧禁用该用户：在 LDAP 目录中，或在 SAML、OIDC 身份提供商中。也可以将该用户从授予 EMQX 访问权限的用户组或应用分配中移除。
-2. 在 EMQX 中删除该用户，可在 Dashboard 的**用户**页面操作，或使用 CLI：
+1. 在 LDAP 目录或 SAML、OIDC 身份提供商中禁用该用户账号。您也可以将该用户移出授予 EMQX 访问权限的用户组，或取消为该用户分配的 EMQX 应用。
+2. 在 Dashboard 中进入**系统设置** -> **用户**，删除对应的 SSO 用户，或执行以下 CLI 命令：
 
    ```bash
    emqx ctl admins del <Username> <Backend>
    ```
 
    `<Backend>` 为 `ldap`、`saml` 或 `oidc`。
+
+::: warning 重要提示
+在 EMQX 6.0、6.1、6.2 和 6.3 系列中，分别从 6.0.6、6.1.7、6.2.5 和 6.3.5 起，删除 SSO 用户会同时终止该用户已有的 Dashboard 会话。在各系列的早期补丁版本中，删除用户后，已有会话可能仍然有效。
+:::
 
 ## 为 SSO 用户启用 MFA
 
