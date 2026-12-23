@@ -101,7 +101,7 @@ docker run -d --name docs-di-http --network emqx-integration-network --network-a
    | **OAuth2 客户端凭据** | 本练习中关闭。 |
    | **启用 TLS** | 本练习中关闭。 |
 
-2. 点击**测试连接**，确认通过后点击**创建**。在创建成功对话框中点击**返回连接器列表**，确认 `docs_http` 已连接。
+2. 点击**测试连接**，确认通过后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认 `docs_http` 已连接。
 
 如果使用其他部署，请将 URL 替换为各 EMQX 节点都能访问的地址。连接器 URL 中的 `localhost` 指运行 EMQX 的节点或容器。
 

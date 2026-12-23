@@ -47,7 +47,7 @@ docker exec -it pulsar bin/pulsar-admin topics create-partitioned-topic persiste
    | **启用 TLS** | 如果使用加密连接，请配置[出站 TLS](../tls/index.md#出站-tls)。 |
 
 4. 点击**测试连接**。如果测试失败，请参阅[排查连接测试失败](connector.md#排查连接测试失败)，修正后重试。
-5. 测试通过后点击**创建**。
+5. 测试通过后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器状态为**已连接**。
 
 ## 创建规则和 Pulsar Sink
 

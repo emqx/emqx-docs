@@ -38,7 +38,7 @@ description: "通过 Kafka Source 消费记录，将消息值重新发布给 MQT
    - **认证**：选择**无**。
    - **启用 TLS**：本示例中关闭。
 
-4. 点击**测试连接**。测试通过后点击**创建**，返回连接器列表并确认连接器已连接。
+4. 点击**测试连接**。测试通过后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器已连接。
 
 Kafka Consumer 和 Kafka Producer 使用不同类型的连接器。其他部署的配置见[认证方式](data-bridge-kafka-reference.md#authentication-method)。
 

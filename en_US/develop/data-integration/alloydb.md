@@ -54,7 +54,7 @@ CREATE TABLE t_mqtt_msg (
    Start the connector name with a letter or number. It can contain letters, numbers, hyphens, and underscores. If you enable TLS, follow [Configure Outbound TLS](connector.md#configure-outbound-tls) to configure certificate verification. Use **Advanced Settings** to adjust connection pool size, idle timeout, and request timeout as needed.
 
 4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
+5. After the test passes, click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 <a id="3-create-the-rule-and-sink"></a>
 

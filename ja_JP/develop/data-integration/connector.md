@@ -16,7 +16,10 @@ The diagram uses MySQL as an example to show how a rule can invoke multiple Sink
 2. Choose the external system, then click **Next**.
 3. Enter a unique name, an optional description, and the connection settings from the system's [integration guide](data-bridges.md#choose-an-integration).
 4. If the form provides **Test Connectivity**, run the test. If it fails, [troubleshoot the connection](#troubleshoot-a-failed-connection-test) and retry.
-5. Click **Create**, then return to the Connector list and confirm its status is **Connected**.
+5. Click **Create**. In the **Created Successfully** dialog, choose one of the following options.
+
+   - Select **Create Rule** to open the rule creation page and configure a rule and its actions.
+   - Select **Back to Connector List** to confirm that the Connector is **Connected**. You can create a rule later.
 
 When creating a Sink or Source, select an existing compatible Connector or create one from the same form. One Connector can serve several compatible Sinks or Sources. Follow the integration guide to verify a sample message at the destination.
 

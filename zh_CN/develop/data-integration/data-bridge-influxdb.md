@@ -59,7 +59,7 @@ INFLUX_DEMO_TOKEN='paste-the-bucket-token-here'
    | **Bucket** | `emqx_data` |
    | **启用 TLS** | 本地隔离测试环境中关闭。 |
 
-2. 点击**测试连接**，然后点击**创建**。返回连接器列表，确认 `docs_influxdb` 已连接。Token 能否写入目标 Bucket 将在后续步骤中验证。
+2. 点击**测试连接**，然后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认 `docs_influxdb` 已连接。Token 能否写入目标 Bucket 将在后续步骤中验证。
 
 EMQX 容器中的 `127.0.0.1:8086` 指向容器自身。此处使用主机名 `influxdb`，通过 `emqx-integration-network` 访问目标容器。
 

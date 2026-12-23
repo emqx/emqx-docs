@@ -47,7 +47,7 @@ Successful assignments return the metric and tag UIDs. An already assigned name 
    | Server | Your OpenTSDB HTTP endpoint; local example `http://127.0.0.1:4242` |
 
 4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. Wait for the Connector to become **Connected** before publishing. This checks the connection; the later destination query checks the write.
+5. After the test passes, click **Create**. In the **Created Successfully** dialog, click **Back to Connector List**. Wait for the Connector to become **Connected** before publishing.
 
 For HTTPS connections to OpenTSDB, **Enable TLS** lets you configure outbound TLS starting in EMQX 6.3.3. Server certificate verification is enabled by default. Supply the issuing CA if your endpoint uses a private CA. See [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
 

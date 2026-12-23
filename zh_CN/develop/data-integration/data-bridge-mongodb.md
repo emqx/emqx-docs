@@ -85,7 +85,7 @@ docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authent
    | **Srv 记录** | 关闭 |
    | **启用 TLS** | 在本地隔离测试环境中关闭。 |
 
-2. 点击**测试连接**。确认成功后点击**创建**，返回连接器列表，确认 `docs_mongodb` 已连接。
+2. 点击**测试连接**。确认成功后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认 `docs_mongodb` 已连接。
 
 EMQX 容器中的 `127.0.0.1` 指向容器自身。此处使用 MongoDB 容器在共用网络中的别名 `mongodb`。本例将写入模式从默认的 `unsafe` 改为等待数据库确认的 `safe`。
 
