@@ -1,5 +1,363 @@
 # EMQX 企业版 v5 版本
 
+## 5.10.6
+
+*发布日期：2026-12-07*
+
+### 概述
+
+EMQX 企业版 5.10.6 降低了空闲 MQTT 连接的内存占用，修复了集群网络分区恢复后共享订阅无法恢复的问题，并改进了插件和数据集成的恢复流程。此版本还新增了 Ubuntu 26.04 安装包。升级前，请检查混合版本集群的设置、CONNECT 用户属性数量限制，以及后端响应可能较慢的 HTTP 动作。
+
+### 升级说明
+
+- [#19454](https://github.com/emqx/emqx/pull/19454) 如果集群中仍有节点运行早于 5.3.0 的版本，请在升级前检查日志中是否出现 `gen_rpc_insecure_fallback`。`rpc.insecure_fallback` 的默认值已从 `true` 改为 `false`。如需让这些旧版本节点保持连接，请在所有节点上显式设置 `rpc.insecure_fallback = true`。
+
+- [#18983](https://github.com/emqx/emqx/pull/18983) 默认情况下，MQTT 5 客户端可在 CONNECT 属性和遗嘱属性中各发送最多 100 对用户属性。如需提高上限，请调整 `mqtt.max_connect_user_properties`。将其设为 `infinity` 可取消限制。MQTT 监听器现在要求首个报文必须是 CONNECT。
+
+- [#19253](https://github.com/emqx/emqx/pull/19253) 对于请求超时时间较长的 HTTP 类连接器，请将 `max_inactive` 设为不小于预期的最长响应时间。如果连接上还有请求等待响应，EMQX 也可以在距上次发送请求的时间达到重连阈值时重新建立连接。这个阈值取 60 秒和 `max_inactive` 中的较大值。默认超时设置不受影响。
+
+- [#19716](https://github.com/emqx/emqx/pull/19716) [#20116](https://github.com/emqx/emqx/pull/20116) 请检查使用内置 CA 信任库发送 HTTPS 请求的连接器。此版本将内置 CA 信任库更新为 Mozilla 截至 2026-10-20 的 CA 集合，并更新了 Hackney 的证书路径验证逻辑。如果连接器需要使用特定的信任锚，请显式设置 `cacertfile`。
+
+- [#20156](https://github.com/emqx/emqx/pull/20156) 请检查会发送较大 HTTP 请求头的客户端和集成。Dashboard、REST API 和 WebSocket 监听器将解码后的 HTTP/2 请求头大小限制为 32 KB，并在 HTTP/1.1 请求头超过 100 行时返回 HTTP 431。EMQX 从 ExHook 和 ExProto 服务器接收的 gRPC 响应头和尾部字段同样受 32 KB 限制。
+
+- [#20192](https://github.com/emqx/emqx/pull/20192) 如需更改 `plugins.install_dir`，请在配置文件中或通过环境变量 `EMQX_PLUGINS__INSTALL_DIR` 设置安装目录，然后重启节点。
+
+- [#19883](https://github.com/emqx/emqx/pull/19883) 如果规则通过 `jq` 读取进程环境变量，请更新相关 SQL。在规则引擎 SQL 的 `jq` 函数中，`env` 和 `$ENV` 现在会求值为空对象。
+
+- [#19030](https://github.com/emqx/emqx/pull/19030) [#19305](https://github.com/emqx/emqx/pull/19305) 通过 `GET /api/v5/configs` 导出明文配置时，请使用全局管理员账户。下载备份文件仅限管理员。Viewer 仍可访问已脱敏的 JSON 格式配置，并列出备份文件。
+
+### 增强
+
+#### 内存与网络
+
+- [#19850](https://github.com/emqx/emqx/pull/19850) MQTT 连接空闲一段时间后会进入休眠。等待时间为 `mqtt.idle_timeout` 的一半，最短 3 秒，最长 15 秒。连接可在两次保活检查之间保持休眠，保活超时的判定时间不变。
+
+- [#19750](https://github.com/emqx/emqx/pull/19750) [#19852](https://github.com/emqx/emqx/pull/19852) 全局垃圾回收默认每 15 分钟执行一次。每轮回收会在该周期的前半段分批执行，降低 CPU 使用峰值。将 `node.global_gc_interval` 设为 `disabled` 可关闭周期性全局垃圾回收。
+
+- [#19764](https://github.com/emqx/emqx/pull/19764) Erlang 分布式通信和集群 RPC 的套接字缓冲区默认大小现为 1088 KiB。这样可减少读取较大的数据块后改读较小数据块时仍占用的内存。
+
+#### 插件与部署
+
+- [#19106](https://github.com/emqx/emqx/pull/19106) [#19285](https://github.com/emqx/emqx/pull/19285) 发布钩子可报告插件已持久化某条消息。收到这一结果后，即使没有匹配的订阅，HTTP 发布 API 也会返回 HTTP 200 和消息 ID。使用集群连接时，持久化状态仅保留在存储该消息的集群中。
+
+- [#19972](https://github.com/emqx/emqx/pull/19972) 新增了 Ubuntu 26.04 安装包。
+
+### 修复
+
+#### MQTT 与集群
+
+- [#20065](https://github.com/emqx/emqx/pull/20065) [#20142](https://github.com/emqx/emqx/pull/20142) 使用 v3 路由 Schema 时，核心节点之间的网络分区恢复后，共享订阅也会恢复。EMQX 会跳过已判定为宕机或已离开集群的节点上的共享订阅成员，不再向这些成员投递消息。对于已离开集群的节点，以及持续宕机达 15 分钟的副本节点，EMQX 会清理其共享订阅成员。
+
+- [#19147](https://github.com/emqx/emqx/pull/19147) [#20141](https://github.com/emqx/emqx/pull/20141) 客户端在扫描期间断开连接时，EMQX 仍会继续清理会话注册表。节点重启后不久连接的客户端也会保留注册记录，之后使用同一客户端 ID 建立的连接可以接管该会话。
+
+- [#19643](https://github.com/emqx/emqx/pull/19643) [#19730](https://github.com/emqx/emqx/pull/19730) [#20140](https://github.com/emqx/emqx/pull/20140) 修复了 WebSocket 上的 MQTT 报文顺序问题。一个 WebSocket 帧包含完整报文，后面紧跟不完整或无效报文时，EMQX 会按正确顺序处理这些报文。EMQX 也统一了对格式错误的变长字节整数和用户属性的处理。节点疏散或再平衡后，会话正常过期时不再记录错误日志。
+
+- [#20239](https://github.com/emqx/emqx/pull/20239) 修复了核心节点加入或离开集群，或节点正常关闭时，本地路由分片偶发崩溃的问题。
+
+- [#20029](https://github.com/emqx/emqx/pull/20029) [#20203](https://github.com/emqx/emqx/pull/20203) MQTT-SN QoS -1 发布消息现在与其他发布消息一样，需要经过网关认证和发布授权。集群连接会校验路由复制操作的类型。
+
+- [#20124](https://github.com/emqx/emqx/pull/20124) [#20233](https://github.com/emqx/emqx/pull/20233) 将内置 Erlang/OTP 升级至 27.3.4.2-11。此次升级修复了 HTTP 客户端的内存泄漏。刷新 JWKS 的 JWT 认证器等长期运行的进程会受到该泄漏影响。此次升级也提高了 Erlang 外部项格式（ETF）数据解码的可靠性。
+
+- [#19431](https://github.com/emqx/emqx/pull/19431) [#19989](https://github.com/emqx/emqx/pull/19989) [#20149](https://github.com/emqx/emqx/pull/20149) [#20194](https://github.com/emqx/emqx/pull/20194) 更新了 QUIC 协议栈，并将 `gen_rpc` 升级至 3.5.4，以加强集群 RPC 的安全性。
+
+#### 数据集成
+
+- [#18976](https://github.com/emqx/emqx/pull/18976) [#19490](https://github.com/emqx/emqx/pull/19490) [#20111](https://github.com/emqx/emqx/pull/20111) GreptimeDB 动作不再重试永久被拒绝的写入。如果同一批次中的部分消息在 EMQX 本地转换失败，EMQX 仍会把有效数据点发送给 GreptimeDB，并保留每条失败消息的错误原因。连接器也统一了对带引号的字符串、整数取值范围和标签模板的处理。GreptimeDB 无法更改现有标签列的类型。如需将数值型或布尔型标签列改为字符串类型，请写入新的 measurement。
+
+- [#19534](https://github.com/emqx/emqx/pull/19534) [#19107](https://github.com/emqx/emqx/pull/19107) [#20061](https://github.com/emqx/emqx/pull/20061) [#19081](https://github.com/emqx/emqx/pull/19081) HTTP 动作将可恢复的 HTTP 响应错误返回给动作缓冲区，由 `resume_interval` 和 `request_ttl` 控制重试。连接暂时断开时，HTTP 动作和 GCP PubSub 生产者也会重试。测试 GCP PubSub 消费者连接时，正在运行的数据源不再断开连接。
+
+- [#19921](https://github.com/emqx/emqx/pull/19921) 连接器在健康检查中成功添加动作或数据源后，会取消尚未执行的重试，避免在恢复过程中重复添加同一通道。
+
+- [#19369](https://github.com/emqx/emqx/pull/19369) [#20084](https://github.com/emqx/emqx/pull/20084) PostgreSQL 动作在健康检查和 SQL 预处理结束后释放表锁。PostgreSQL 客户端连接使用应用名称 `emqx`。
+
+- [#19994](https://github.com/emqx/emqx/pull/19994) [#20145](https://github.com/emqx/emqx/pull/20145) [#19844](https://github.com/emqx/emqx/pull/19844) 修复了禁用确认（`required_acks = none`）时 Kafka 和 Confluent 生产者动作的内存占用持续增长问题。重新创建 RocketMQ 动作时，EMQX 会丢弃旧的生产者选项。移除了 MongoDB 动作中可能导致从连接池获取连接超时的冗余健康检查。
+
+#### 插件、Dashboard 与运维
+
+- [#18957](https://github.com/emqx/emqx/pull/18957) [#19364](https://github.com/emqx/emqx/pull/19364) [#19406](https://github.com/emqx/emqx/pull/19406) [#20115](https://github.com/emqx/emqx/pull/20115) 插件上传支持从未完成的安装中恢复。上传被拒绝或失败时，EMQX 会保留已安装的插件包。如果插件包包含 EMQX 已提供的应用，插件会使用 EMQX 已加载的副本。安装失败时，错误信息会指出冲突的插件版本，并给出处理方法。
+
+- [#19368](https://github.com/emqx/emqx/pull/19368) [#19372](https://github.com/emqx/emqx/pull/19372) 插件集群同步会让指定版本继续运行。插件应用启动时，不会将节点本地的 `plugins.states` 设置同步到其他节点。
+
+- [#18886](https://github.com/emqx/emqx/pull/18886) [#19617](https://github.com/emqx/emqx/pull/19617) Backup Sync 会检查同步间隔和超时设置，HTTP 同步成功后不再误报 TLS 证书路径错误。导出备份时，仅以数据目录名开头的配置值不再触发警告。
+
+- [#19003](https://github.com/emqx/emqx/pull/19003) [#18877](https://github.com/emqx/emqx/pull/18877) 部分更新 API 密钥时，EMQX 只更新请求体中提供的字段。对于因基于角色的访问控制而被拒绝的请求，审计记录会包含已认证的请求方身份及请求的路径参数。
+
+- [#20088](https://github.com/emqx/emqx/pull/20088) [#19056](https://github.com/emqx/emqx/pull/19056) [#20135](https://github.com/emqx/emqx/pull/20135) [#20189](https://github.com/emqx/emqx/pull/20189) Dashboard 用户可从用户菜单修改自己的密码。更新 OIDC 配置时，如果提交的 JWKS 文件字段值已脱敏，EMQX 会保留原有文件。管理员可下载 SAML 服务提供方元数据。LDAP 单点登录遇到空密码时，EMQX 会判定认证失败。
+
+- [#20165](https://github.com/emqx/emqx/pull/20165) 修复了 Dashboard 和 REST API 在 HTTP/2 下返回的认证响应头和 CORS 响应头。
+
+- [#19773](https://github.com/emqx/emqx/pull/19773) [#19802](https://github.com/emqx/emqx/pull/19802) [#19564](https://github.com/emqx/emqx/pull/19564) [#19896](https://github.com/emqx/emqx/pull/19896) 对于 TCP、TLS 和 WebSocket 连接收到的大块数据，调试日志只记录开头的一小段。GCP PubSub 生产者的请求体会在日志和追踪中脱敏。日志处理器设置 `payload_encode = hidden` 时，格式化程序可对 Erlang 项载荷脱敏，不再因此崩溃。许可证信息可以正确显示非 ASCII 名称。
+
+## 5.10.5
+
+*发布日期：2026-09-17*
+
+升级至 EMQX 5.10.5 前，请务必查看不兼容变更和已知问题。
+
+### 增强
+
+#### 插件
+
+- [#17449](https://github.com/emqx/emqx/pull/17449) 新增 EMQX Backup Sync 插件，可通过数据备份 API 定期将选定配置和受支持的表数据从主集群同步到备集群。该插件仅安装并运行在备集群上，并支持配置 TLS 选项以通过 HTTPS 连接主集群。该插件不支持同步 Dashboard 用户或 API 密钥。
+
+- [#17887](https://github.com/emqx/emqx/pull/17887) 新增 `emqx_sync_request` 插件，支持通过 EMQX REST API 实现同步 MQTT 请求/响应流程。该插件还提供节点本地 CLI 诊断功能，用于查看请求计数器和当前待处理状态。
+
+#### 性能
+
+- [#17964](https://github.com/emqx/emqx/pull/17964) 不再为认证器和授权器资源创建缓冲工作进程池。这些资源始终通过 `simple_sync_query` 查询，该函数会绕过缓冲工作进程，因此此前创建的工作进程一直处于空闲状态，从未被使用。
+
+- [#18138](https://github.com/emqx/emqx/pull/18138) [#18186](https://github.com/emqx/emqx/pull/18186) 通过在每个目标节点的内存中汇总订阅记录，改进了订阅 HTTP API 的深分页查询，从而避免每批分页查询都执行一次 RPC。
+
+#### 访问控制
+
+- [#17864](https://github.com/emqx/emqx/pull/17864) Dashboard 用户和 API 密钥端点现在会拒绝将权限型 scope（`system`、`user_management`、`api_key_management`、`sso_management`）与其他 scope 混合使用的 scope 列表。这 4 个权限型 scope 实际上都等同于管理员权限，因此将其与受限 scope 列表组合并不能有效限制账户权限。请根据账户是否需要管理员级权限，选择仅包含权限型 scope 或仅包含非权限型 scope 的列表。已有的混合 scope 记录在下次更新前仍可继续使用；下次更新时必须拆分该列表才能成功。
+
+#### 数据集成
+
+- [#17948](https://github.com/emqx/emqx/pull/17948) DynamoDB 连接器新增对 AWS IAM 角色凭证的支持。
+
+  如果同时省略访问密钥 ID 和秘密访问密钥，EMQX 将从 ECS 任务角色或 EC2 实例元数据中获取临时凭证，并在凭证过期前进行刷新。
+
+- [#17472](https://github.com/emqx/emqx/pull/17472) 使用有界版本查询替代每次健康检查时列出所有数据库，降低了 IoTDB REST API 连接器健康检查的开销。
+
+- [#18917](https://github.com/emqx/emqx/pull/18917) 为 Kafka、Confluent 和 Azure Event Hubs 连接器新增 IPv6 支持。
+
+  - `bootstrap_hosts` 支持使用方括号括起的 IPv6 地址，例如 `[::1]:9092` 或 `[fd00::5]:9092,host2:9093`。
+  - 连接器现在可以访问仅解析为 IPv6 地址的主机名，以及公布 IPv6 地址的 Broker。
+  - 新增 `socket_opts.ip_family` 选项，用于选择 IP 地址族。使用默认值 `auto` 时，连接器会先尝试通过 IPv4 连接主机名，再尝试 IPv6。将其设置为 `ipv6` 可仅通过 IPv6 连接，设置为 `ipv4` 可仅通过 IPv4 连接。
+
+  升级 Kafka 客户端库还修复了在仍有请求待处理时执行 SASL 重新认证可能导致同步生产请求超时的问题。
+
+#### 部署
+
+- [#17593](https://github.com/emqx/emqx/pull/17593) 为 `emqx ctl relup upgrade` 新增 `--force` 参数。默认情况下，如果 `data/patches/` 中包含会覆盖升级目标模块的 `*.beam` 热补丁文件，升级将拒绝继续。使用 `--force` 可保留这些补丁并继续升级。
+
+- [#18031](https://github.com/emqx/emqx/pull/18031) 新增适用于 Red Hat Enterprise Linux 10、Rocky Linux 10 及兼容发行版的 Enterprise Linux 10（EL10）安装包。
+
+- [#18118](https://github.com/emqx/emqx/pull/18118) 开始发布 macOS 26（Tahoe）安装包。
+
+### 修复
+
+#### 核心 MQTT 功能
+
+- [#17729](https://github.com/emqx/emqx/pull/17729) 修复了更新 WS 或 WSS 监听器选项时可能出现短暂的“address already in use”错误的问题，例如轮换 TLS 证书时。更新此类监听器需要重新绑定端口，而操作系统可能尚未释放旧套接字；EMQX 现在会短暂重试绑定，而不是使更新失败。
+
+- [#17522](https://github.com/emqx/emqx/pull/17522) 新增限速的后台扫描机制，用于清理全局会话注册表中的陈旧记录。当会话所属进程终止但未正常注销时，这些记录可能会持续残留。扫描速率限制为每个节点每秒最多 500 条注册表记录，且执行间隔不少于 10 分钟，以限制清理开销。
+
+- [#17573](https://github.com/emqx/emqx/pull/17573) 将 MQTT v5 用户属性的解析开销从二次方复杂度降低为线性复杂度。
+
+  此前，当 CONNECT、PUBLISH 或 SUBSCRIBE 报文携带大量用户属性时，由于解析每个属性时都会将其追加到累计列表末尾，所属连接进程的调度器耗时会呈超线性增长。现在，解析耗时随属性数量线性增长，同时保持属性在报文中的原始顺序。
+
+- [#18356](https://github.com/emqx/emqx/pull/18356) 节点启动完成前，EMQX 现在会拒绝 MQTT 连接，避免监听器在认证、授权和插件安全钩子生效前处理流量。在此启动阶段，`GET /status` 端点会返回 HTTP 503，负载均衡器可据此避开尚未就绪的节点。
+
+- [#18538](https://github.com/emqx/emqx/pull/18538) 修复了持久会话在不同命名空间下重新连接后，多租户客户端列表未随之更新的问题。
+
+  此前，客户端在命名空间变更后恢复现有会话（`clean_start=false`）时，`GET /api/v5/mt/ns/{ns}/client_list` 仍会将客户端列在旧命名空间下，而新命名空间的列表中没有该客户端。现在，客户端列表和各命名空间的客户端数量始终反映客户端连接时所使用的命名空间。
+
+- [#18623](https://github.com/emqx/emqx/pull/18623) 节点关闭时，先停止 MQTT 监听器，再停止应用。
+
+  此前，在发布路径所依赖的应用已经停止后，监听器仍会继续接受并处理客户端流量。之后数秒内，发布消息的客户端可能会在日志中触发大量 `hook_callback_exception` 错误，例如来自规则引擎的错误。现在监听器会先停止，因此应用关闭期间不会再处理客户端流量。
+
+  节点开始关闭后，`GET /status` 会立即将其报告为未运行状态，以便负载均衡器停止向其路由新连接。
+
+- [#18676](https://github.com/emqx/emqx/pull/18676) 在 CONNECT 报文之前收到格式错误的报文时，现在会关闭连接，而不会导致连接进程崩溃。
+
+#### 安全加固
+
+- [#18205](https://github.com/emqx/emqx/pull/18205) 加强了导入数据备份归档文件时的验证，确保备份文件中的内容仅恢复到其对应的目标表中。
+
+- [#17451](https://github.com/emqx/emqx/pull/17451) [#17553](https://github.com/emqx/emqx/pull/17553) 限制备份文件下载：只有 Dashboard 管理员可以下载包含 Dashboard 账户或 API 密钥记录的归档文件；API 密钥调用方仍可下载不含这些敏感记录的归档文件。
+
+- [#17531](https://github.com/emqx/emqx/pull/17531) 将 `jiffy` 升级至 1.1.4，修复了一个罕见的内存安全问题，该问题可能导致 EMQX 在处理 JSON 时因段错误而终止。
+
+- [#17652](https://github.com/emqx/emqx/pull/17652) 修复了 Prometheus 配置 API 在推送网关请求头中返回已存储 `Authorization` 值的安全问题。该 API 现在会在响应中对这些值进行脱敏。
+
+- [#17857](https://github.com/emqx/emqx/pull/17857) 改进了日志和追踪中的敏感数据脱敏，包括认证和授权后端查询追踪、JWT 签名密钥材料、HTTP 连接器中的敏感请求头以及 Redis Sentinel 密码。
+
+- [#18835](https://github.com/emqx/emqx/pull/18835) 集群配置同步的调试日志不再包含成功配置变更的结果。
+
+  该结果可能包含已编译的运行时状态，例如 HTTP 认证器请求头模板，其中可能含有日志脱敏未覆盖的敏感信息。
+
+- [#18336](https://github.com/emqx/emqx/pull/18336) 只读 REST 端点不再以明文返回敏感信息：
+
+  - `GET /listeners` 和 `GET /listeners/{id}` 现在会将监听器的 `ssl_options.password` 显示为 `******`。
+  - `GET /exhooks` 和 `GET /exhooks/{name}` 现在会将 gRPC 客户端的 `ssl.password` 显示为 `******`。
+  - `POST /license` 的审计日志条目现在会将请求体记录为 `******`，因此许可证密钥不会出现在 `GET /audit` 结果中。
+
+  使用包含 `******` 占位符的请求体更新监听器或 ExHook 服务时，已存储的密码保持不变。
+
+  HOCON 已升级至 0.46.3。该版本会将数组类型配置字段中的敏感值显示为 `******`，并且不再在配置验证错误日志中输出敏感字段值。
+
+- [#18262](https://github.com/emqx/emqx/pull/18262) [#18867](https://github.com/emqx/emqx/pull/18867) 将 QUIC 协议栈升级至 quicer 0.4.9（msquic 2.5.7），其中包含 CVE-2026-32179 的安全修复。
+
+#### 访问控制
+
+- [#17645](https://github.com/emqx/emqx/pull/17645) 修复了严格遵循规范的身份提供商（如 PingFederate）无法获取 JWKS 的问题。这些身份提供商可能会拒绝 Erlang/OTP HTTP 客户端发送的空 `TE` 请求头，并返回 `503` 响应或重置 TCP 连接。除非用户已配置 `TE` 请求头，否则 EMQX 现在会在 JWKS 请求中发送 `TE: trailers`。
+
+- [#17643](https://github.com/emqx/emqx/pull/17643) 修复了 `plain` 密码哈希算法在认证时接受仅字母大小写不同的密码的问题。
+
+- [#17651](https://github.com/emqx/emqx/pull/17651) 修复了通过 `POST /authentication` 创建认证器时，新认证器配置未对提供商敏感信息进行脱敏的问题，例如 JWT HMAC 密钥、HTTP `Authorization` 请求头和请求体密码。创建响应现在会采用与列表和查询端点相同的脱敏方式。
+
+- [#18147](https://github.com/emqx/emqx/pull/18147) 通过采用与 HTTP 路由器相同的方式规范化请求路径，加强了 Dashboard 和管理 API 基于 scope 的授权：逐段执行百分号解码，并解析 `.` 和 `..` 路径段。对于带有显式 scope 限制的 Dashboard 用户，如果请求路径无法映射到已知 API 路由，现在会拒绝该请求。
+
+- [#18200](https://github.com/emqx/emqx/pull/18200) 修复了更新创建时未设置显式 scope 的 API 密钥会失败的问题。现在，创建和更新 API 密钥的请求会将 `unset` 或与角色默认值相同的 scope 列表视为未设置显式 scope，从而允许重新提交读取操作返回的结果，并保留可向前兼容的隐式 scope。
+
+  默认管理员现在也使用角色默认的隐式 scope（`unset`），而不再使用固定的显式列表。启动时，具有显式角色默认 scope 列表的现有默认管理员记录会被转换为 `unset`。
+
+- [#18997](https://github.com/emqx/emqx/pull/18997) 修复了保存 scope 与其角色默认 scope 集合相同的 Dashboard 用户时发生的错误。
+
+  此前，将 API 返回的 scope 列表原样提交时，可能无法保存对用户其他字段的修改。在管理员和查看者之间切换用户角色时，也可能返回 `Privilege scopes cannot be combined with other scopes` 或 `Non-administrator users cannot hold admin-only scopes` 而失败。用户 API 现在会将 `unset` 或与请求中指定角色的默认值匹配的 scope 列表视为未设置显式 scope。此后，该用户会继承角色默认 scope 的后续变化，而不会保留固定列表。
+
+- [#18963](https://github.com/emqx/emqx/pull/18963) 修复了请求体中省略可选字段 `desc` 或 `enable` 时，`POST /api/v5/api_key` 返回 HTTP 500 的问题。现在创建 API 密钥时，备注默认为空，并且默认启用。未知的请求字段仍会被忽略；例如，`description` 不会被视为 `desc` 的别名。
+
+#### 数据集成
+
+- [#17538](https://github.com/emqx/emqx/pull/17538) 修复了 Redis Sentinel 资源共享同一个全局 Sentinel 管理器的问题。同一节点上的多个 Redis Sentinel 资源现在各自保存独立的 Sentinel 服务器列表和凭证，防止某一资源通过另一资源的 Sentinel 配置建立连接。
+
+- [#17627](https://github.com/emqx/emqx/pull/17627) 修复了禁用预处理语句时 PostgreSQL 连接器的批量执行问题。
+
+  此前，在原始 SQL 批量执行过程中，使用不同 SQL 模板的并发批量动作可能会在同一 PostgreSQL 连接上交错执行，从而导致 `protocol_violation` 或 `invalid_sql_statement_name` 错误。
+
+- [#17701](https://github.com/emqx/emqx/pull/17701) 修复了 PostgreSQL 动作的批量 SQL 模板返回数据行（例如 `SELECT ...`）时出现含义不清的 `badarith` 错误的问题。
+
+  PostgreSQL 动作的批处理不支持返回数据行的 SQL。EMQX 现在会明确提示该 SQL 不受支持，而不会使批量结果处理程序崩溃。
+
+- [#17954](https://github.com/emqx/emqx/pull/17954) 修复了低写入速率下，GreptimeDB 异步批次可能在健康检查后一直未刷出的问题。
+
+- [#17414](https://github.com/emqx/emqx/pull/17414) 修复了 Azure Blob Storage 连接器健康检查在存储账户包含过多容器时可能超时或产生大量带宽费用的问题。这是对 #16935 的配套修复。
+
+- [#17567](https://github.com/emqx/emqx/pull/17567) 将 Kafka 客户端库 `brod` 从 4.5.4 升级至 4.5.5。
+
+  修复了连接 Kafka 2.2.0 时 Kafka 消费者组加入失败的问题。此前，Broker 返回 `member_id_required` 时，brod 会丢弃分配的成员 ID，而不是在重试时使用该 ID。
+
+- [#17597](https://github.com/emqx/emqx/pull/17597) 修复了启用认证时无法连接 MongoDB 8.0 及更高版本的问题。此前，驱动会在认证前查询 `buildInfo` 以选择认证机制，但 MongoDB 8.0 将该命令限制为仅允许已认证调用方使用。驱动现在会跳过此探测，直接使用所有受支持 MongoDB 版本均接受的 SCRAM-SHA-1。
+
+- [#17605](https://github.com/emqx/emqx/pull/17605) 修复了 Oracle 动作的预处理和状态检查，使其在不执行 SQL 的情况下解析动作 SQL，并拒绝不受支持的顶层 DDL、DCL 和 TCL 语句。此外，当 payload 占位符是最后一个绑定参数时，改进了对超过 4000 字节文本 payload 的支持。
+
+- [#17624](https://github.com/emqx/emqx/pull/17624) 修复了 GCP PubSub 消费者 Source 使用缺少必要权限的服务账户创建后，即使随后向该账户授予了为所配置 topic 创建订阅所需的权限，仍无法进入 `connected` 状态的问题。
+
+- [#17716](https://github.com/emqx/emqx/pull/17716) 为 Confluent 生产者连接器新增启用 TLS 对端验证的选项。
+
+- [#17720](https://github.com/emqx/emqx/pull/17720) 为 GCP PubSub 生产者和消费者连接器新增启用 TLS 对端验证的选项。
+
+- [#17947](https://github.com/emqx/emqx/pull/17947) 修复了更新 HTTP 连接器后，其动作缓冲工作进程可能因连接器重新创建而阻塞的问题，导致消息持续排队直至下一个重试间隔。
+
+- [#17961](https://github.com/emqx/emqx/pull/17961) 修复了 Kafka 和 Pulsar 连接器在健康检查超时后进入 `disconnected` 状态的问题。连接器现在会进入 `connecting` 状态，从而避免可能导致内部缓冲消息丢失的资源重启。
+
+- [#17994](https://github.com/emqx/emqx/pull/17994) 修复了 Kafka 生产者动作的重试指标。动作指标中的 `retried`、`retried.success` 和 `retried.failed` 计数器现在会反映 Broker 重连后内部缓冲区重新发送的消息，因此运维人员可以判断重试消息最终成功还是失败。此前，无论内部发生多少次重试，这些计数器都保持为 `0`。`success` 和 `failed` 计数器不受影响，也不会被重复计数。
+
+- [#18082](https://github.com/emqx/emqx/pull/18082) Kafka 生产者的 `max_linger_time` 现在重新对内存模式缓冲区生效（Kafka 客户端库 wolff 已升级至 4.1.11）。当缓冲消息不足一个完整批次时，生产者会等待最多 `max_linger_time` 以收集更多消息，再生成 Produce 请求，从而在高消息速率下降低 Produce 请求频率；缓冲数据达到完整批次大小时会立即发送，并且发布路径不会被延迟。默认配置 `max_linger_time = 0` 会保持此前的立即发送行为。
+
+  此变更也适用于使用同一客户端库的 Azure Event Hubs 和 Confluent 生产者连接器。
+
+- [#18251](https://github.com/emqx/emqx/pull/18251) 修复了工作进程被强制停止后遗留陈旧 gRPC 通道时，GreptimeDB 连接器可能无法重启的问题。
+
+- [#18920](https://github.com/emqx/emqx/pull/18920) 修复了 GreptimeDB 连接器在高写入负载下于 `connected` 和 `disconnected` 状态之间反复切换的问题。健康检查不再因待处理写入而等待，因此仅在 GreptimeDB 无响应时失败。
+
+- [#18301](https://github.com/emqx/emqx/pull/18301) Elasticsearch 动作的 `index` 和 `id` 值现在会在组成请求路径时进行 URL 编码，因此模板值中的 `#` 或 `/` 等字符会被视为单个路径段中的字面文本，而不会改变请求目标。JSON 请求体不受影响。
+
+- [#18317](https://github.com/emqx/emqx/pull/18317) 修复了 GCP PubSub 生产者和消费者连接器 API 响应未对 `service_account_json` 值进行脱敏的问题。创建或读取连接器时，该值现在返回为 `******`。
+
+- [#18328](https://github.com/emqx/emqx/pull/18328) Snowflake 连接器现在会在连接 Snowflake 端点时应用配置的 `ssl` 选项。此前，连接器会忽略 `ssl` 设置，并且不验证服务器证书。
+
+- [#18465](https://github.com/emqx/emqx/pull/18465) 改进了以下模板化 `INSERT` 语句的验证和安全渲染：ClickHouse、TDengine 和 SQL Server 动作中的语句，以及启用批量插入时 MySQL 动作中的语句。EMQX 现在会根据插值所在的 SQL 上下文对值进行转义。
+
+  ClickHouse、TDengine 和 SQL Server 会在创建动作时拒绝无效模板。MySQL 会记录解析错误，但仍可能创建动作；使用不受支持模板的批量请求会在运行时失败。
+
+  这是一项破坏兼容性的变更。包含注释或使用不受支持 SQL 语法的现有模板必须更新后才能用于新的解析器。支持的语法包括常量、字符串和字符串插值、算术运算、函数、条件和条件运算符。MySQL 还支持 `ON DUPLICATE KEY UPDATE`；ClickHouse 支持 `FORMAT Values` 和 `FORMAT JSONCompactEachRow`；TDengine 支持 `INSERT ... USING ... TAGS` 和表标识符插值。
+
+  MySQL Bridge 现在会对所有连接禁用 `ANSI_QUOTES` 和 `NO_BACKSLASH_ESCAPES`。ClickHouse Bridge 现在会根据 SQL 模板推断批量值分隔符，并忽略配置的 `batch_value_separator`。
+
+- [#18846](https://github.com/emqx/emqx/pull/18846) 修复了数据集成中的 SQL 模板渲染问题。Doris 批量插入现在会对文本和二进制值使用兼容 Doris 的语法和转义方式。MySQL 模板现在可以正确处理转义的美元符号。
+
+- [#18762](https://github.com/emqx/emqx/pull/18762) 修复了 TDengine 动作返回错误时使用错误 ID 的问题。此前，找不到动作时，错误信息显示连接器 ID 而不是动作 ID，使有效的连接器 ID 看起来无效。
+
+#### 插件
+
+- [#17875](https://github.com/emqx/emqx/pull/17875) 修复了插件管理 HTTP API 未忽略陈旧的已解压插件目录的问题。这些目录既不存在于集群插件配置中，也未在本地运行。
+
+  此类陈旧软件包不再出现在插件列表、详情、配置或 Schema 响应中，无法通过插件操作 API 对其执行操作，也不再阻止通过 HTTP 安装 API 重新安装同一软件包。已配置的预安装插件仍然可见，并继续遵循文档说明的预安装流程。
+
+  当插件包已解压，但在 `plugins.states` 中既未启用也未禁用时，EMQX 现在会在启动和访问 HTTP API 时记录错误。
+
+- [#17710](https://github.com/emqx/emqx/pull/17710) 修复了通过 CLI 安装插件时产生多余 `failed_to_get_plugin_config_from_cluster` 警告的问题。
+
+  `emqx ctl plugins install` 命令现在会使用 `fresh_install` 模式安装插件，与 HTTP API 的行为一致。该模式会跳过新安装插件的集群配置查询，避免集群各节点重复出现 `config_not_found_on_node` 警告。
+
+  为 `emqx ctl plugins install` 新增 `--cluster` 参数，用于在整个集群中安装插件。指定该参数后，插件包会通过一条命令分发并安装到所有正在运行的节点。
+
+- [#17934](https://github.com/emqx/emqx/pull/17934) 修复了插件包安装流程，使其在加载任何代码前先验证插件包的应用声明、配置 Schema 和默认配置。
+
+- [#18334](https://github.com/emqx/emqx/pull/18334) 修复了节点重启后插件可能无法启动的问题。
+
+  如果插件将 `emqx_plugins` 应用声明为依赖项，每次重启后节点启动时间会增加 10 秒，并且插件会保持启用但未运行的状态。EMQX 现在会忽略此依赖声明并记录警告。内置插件不再声明该依赖项。当插件未能在启动超时时间内启动时，错误日志现在会列出声明但未运行的应用。
+
+- [#18338](https://github.com/emqx/emqx/pull/18338) 调整了启动顺序，使插件在所有 EMQX 应用启动完成后再启动。插件现在可以在其 `applications` 列表中声明任意 EMQX 应用。此前，如果插件声明了在启动流程后期才启动的应用（例如 `emqx_management`），节点重启后该插件会启动失败。
+
+- [#18469](https://github.com/emqx/emqx/pull/18469) 热升级（relup）插件现在会在修改任何文件前验证目标版本字符串并检查升级路径兼容性。不兼容或格式错误的升级包会被拒绝，且不会删除或覆盖已安装的版本。
+
+#### 网关
+
+- [#17885](https://github.com/emqx/emqx/pull/17885) 修复了 LwM2M 网关可能在注册/更新 MQTT 报告中包含 `password`、`secret`、`private_key` 和 `access_token` 等敏感 REGISTER 查询字段的问题。
+
+- [#18044](https://github.com/emqx/emqx/pull/18044) 对结构化 CoAP 报文调试日志中的敏感字段进行脱敏，包括 LwM2M 注册查询参数。
+
+- [#17395](https://github.com/emqx/emqx/pull/17395) 修复了 CoAP 网关 Observe 通知未遵循 `gateway.coap.notify_type` 设置的问题。当其他通知正在等待 ACK 时，待处理的需确认 Observe 通知现在会进入队列，而不会被静默丢弃。
+
+- [#17427](https://github.com/emqx/emqx/pull/17427) 修复了 JT/T 808 网关的 Schema 验证：当 `allow_anonymous` 设置为 `true` 时，允许 `registry` 和 `authentication` URL 为空或省略。此前，无论 `allow_anonymous` 如何设置，这两个字段都会应用 `not_empty` 验证器，导致即使匿名模式下不会使用这些 URL，提交空字符串仍会返回 400 错误。
+
+- [#17581](https://github.com/emqx/emqx/pull/17581) 修复了 JT/T 808 网关的连接身份处理，使其使用认证过程中接受的手机号作为连接身份。使用注册阶段获得的鉴权码进行认证时，如果手机号不匹配，认证尝试会被拒绝；随后使用不同手机号发送的上行帧也会被拒绝。
+
+- [#18825](https://github.com/emqx/emqx/pull/18825) 修复了 CoAP Observe 通知在未收到 ACK 后不重传的问题，该问题可能导致后续通知阻塞在待处理队列中。
+
+- [#18652](https://github.com/emqx/emqx/pull/18652) MQTT-SN 现在会在休眠客户端的休眠期限到期时发布已配置的遗嘱消息，并且在客户端正常断开连接时不再发布遗嘱消息。
+
+#### 集群
+
+- [#17770](https://github.com/emqx/emqx/pull/17770) 修复了底层集群 RPC 层因意外原因中止时，配置更新命令（REST API 和 CLI）因 `function_clause` 而崩溃的问题。例如，节点启动或恢复期间集群 RPC 表尚不可用时，可能出现 `{no_exists, cluster_rpc_mfa}`。此类故障现在会作为结构化错误返回给调用方。
+
+- [#18000](https://github.com/emqx/emqx/pull/18000) 修复了使用社区版（单节点）许可证的节点加入具有集群许可证的集群时可能出现的启动崩溃循环。
+
+  此前，如果在对端节点的许可证同步至新加入节点前已建立集群成员关系，该节点会因 `SINGLE_NODE_LICENSE` 错误拒绝启动；在自动重启监控进程下，节点会不断崩溃并重启。现在，节点会在启动前等待一段有限的宽限时间，以便同步集群许可证。如果宽限时间结束后集群中仍没有任何节点获得集群许可证，加入操作仍会被拒绝。
+
+- [#18013](https://github.com/emqx/emqx/pull/18013) 修复了节点加入集群时，集群中持久化的 `mqtt.max_packet_size` 与节点本地配置不同时可能导致节点终止的问题。EMQX 现在会在监听器启动前跳过配置更新触发的监听器刷新操作，并在 EMQX 应用启动时使用同步后的配置创建监听器。
+
+- [#18861](https://github.com/emqx/emqx/pull/18861) 新增对传给 `emqx_router_tool:scan_missing_routes/1` 和 `emqx_router_tool:reconcile_missing_routes/1` 的选项的验证。
+
+  此前，无效的 `chunk` 或 `sleep_ms` 值可能会静默禁用扫描限速，也可能触发底层运行时错误。现在，工具会拒绝无效值和未知选项键（例如拼写错误的 `chunks`），并通过错误信息指出有问题的选项。
+
+#### 可观测性
+
+- [#17709](https://github.com/emqx/emqx/pull/17709) 修复了 JSON 日志格式化程序崩溃的问题，该问题可能会将部分调试级日志和追踪事件替换为一行 `FORMATTER CRASH`。
+
+  当日志字段包含元组值，例如 `authenticator_result` 和 `authentication_result` 认证追踪事件中的 `result` 字段，并且当前格式化程序配置中没有 `chars_limit` 设置时，会发生崩溃。因此，用于显示哪个认证器接受或拒绝连接的事件不会出现在输出中。现在，这些事件可以正确格式化。
+
+- [#17886](https://github.com/emqx/emqx/pull/17886) 通过 Prometheus 公开 PUBLISH 配额超限报文指标 `emqx_packets_publish_quota_exceeded`。
+
+- [#18107](https://github.com/emqx/emqx/pull/18107) 修复了节点加入集群期间，Dashboard 指标 API（`GET /api/v5/monitor_current` 和 `GET /api/v5/monitor`）返回 `500 INTERNAL_ERROR` 的问题。
+
+  新加入的节点重启其应用期间，指标采样会失败；现在系统可以容忍该故障：API 会返回其余可达节点的聚合结果并记录警告，而不会使整个请求失败。
+
+  此外，修复了每次成功执行 `DELETE /api/v5/monitor` 请求时都会误报 `clear_monitor_metrics_rpc_errors` 警告的问题。
+
+- [#18694](https://github.com/emqx/emqx/pull/18694) 修复了结果页面包含由 SSO 认证用户创建的审计记录时，`GET /api/v5/audit` 返回 HTTP 500 的问题。
+
+#### API
+
+- [#18067](https://github.com/emqx/emqx/pull/18067) 修复了文件传输文件 API（`GET /api/v5/file_transfer/files`）无法列出文件名包含非 ASCII 字符（例如中文）的文件的问题。
+
+- [#18385](https://github.com/emqx/emqx/pull/18385) 修复了通过 `PUT /configs` 提交包含无效 Unicode 转义序列的配置时返回内部错误的问题。此类请求现在会返回验证错误，并指出无效的转义序列。
+
+- [#18816](https://github.com/emqx/emqx/pull/18816) [#18820](https://github.com/emqx/emqx/pull/18820) 修复了请求体缺少 `enable` 字段时，`PUT /api/v5/telemetry/status` 返回带有 Erlang 堆栈追踪的 `500 INTERNAL_ERROR` 的问题。
+
+  该端点现在会返回 `400 BAD_REQUEST` 和验证消息。API 文档已将 `enable` 标记为必填字段，并且不再显示默认值，因为该端点从未应用过该默认值。
+
+#### CLI
+
+- [#18823](https://github.com/emqx/emqx/pull/18823) 修复了 `emqx ctl listeners` 输出中的字段名拼写错误。
+
+  此前，该命令将监听器的启用标志输出为 `enbale`。现在会正确输出为 `enable`。解析此输出的脚本必须进行更新，以匹配修正后的字段名。
+
 ## 5.10.4
 
 *发布日期：2026-06-01*
@@ -836,6 +1194,385 @@
 
 - [#15216](https://github.com/emqx/emqx/pull/15216) 修复当插件被启用时，`emqx_telemetry` 进程崩溃的问题。
 
+## 5.9.4
+
+*发布日期：2026-11-27*
+
+升级前请查看已知问题列表和不兼容变更列表。
+
+### 增强
+
+#### 平台支持与许可证
+
+- [#16853](https://github.com/emqx/emqx/pull/16853) EMQX v5 的许可证解析器现在兼容 v6 许可证密钥。
+
+- [#18031](https://github.com/emqx/emqx/pull/18031) 新增了适用于 Red Hat Enterprise Linux 10、Rocky Linux 10 及兼容发行版的 Enterprise Linux 10（EL10）安装包。
+
+- [#19972](https://github.com/emqx/emqx/pull/19972) 新增了 Ubuntu 26.04 安装包。
+
+#### 可观测性与性能
+
+- [#16746](https://github.com/emqx/emqx/pull/16746) `os_mon` 默认只收集系统级内存统计信息，减少逐进程扫描的开销。
+
+- [#16911](https://github.com/emqx/emqx/pull/16911) 避免重复查询 Mria 统计信息，降低 Prometheus 指标采集开销。
+
+- [#16961](https://github.com/emqx/emqx/pull/16961) 改进了 Kafka Source 的轮询行为。没有可用记录时，拉取请求会短暂等待数据，减少空批次和不必要的轮询延迟。
+
+- [#17573](https://github.com/emqx/emqx/pull/17573) 将 MQTT v5 用户属性解析的时间复杂度从二次降为线性。
+
+  此前，CONNECT、PUBLISH 或 SUBSCRIBE 报文包含大量用户属性时，连接进程会将每个解析出的属性追加到列表末尾，导致调度开销随属性数量超线性增长。现在解析开销随属性数量线性增长，并保留报文中的属性顺序。
+
+- [#17964](https://github.com/emqx/emqx/pull/17964) 不再为认证和授权后端创建未使用的缓冲区工作进程池，减少了空闲进程和内存开销。
+
+- [#18186](https://github.com/emqx/emqx/pull/18186) 改进了订阅 HTTP API 的深分页查询。各目标节点现在会在内存中累积订阅记录，避免每批分页数据都发起一次 RPC。
+
+#### 安全加固
+
+- [#17200](https://github.com/emqx/emqx/pull/17200) 安装插件时，EMQX 会阻止将插件包中的文件解压到插件安装目录之外。通过 `emqx ctl plugins allow <name-vsn>` 授予的安装权限在 5 分钟后过期，也可限定为指定 SHA-256 摘要的插件包。
+
+- [#17202](https://github.com/emqx/emqx/pull/17202) 通过 `POST /api/v5/plugins/install` 或 Dashboard 成功安装插件后，EMQX 会立即撤销通过 `emqx ctl plugins allow <name-vsn>` 授予的集群级安装权限。该授权只能用于一次成功安装，5 分钟的有效期仍然适用。
+
+- [#17039](https://github.com/emqx/emqx/pull/17039) 限制 API key 访问 Dashboard 用户账号管理端点。
+
+  此前，具有 `administrator` 角色的 API key 可以通过 HTTP Basic 认证调用 `POST/DELETE /users/:username/mfa` 和 `POST /users/:username/change_pwd`，从而重置或禁用其他 Dashboard 用户的 MFA，或修改其密码。
+
+  使用 API key 调用这些端点时，EMQX 会返回 `401 API_KEY_NOT_ALLOW`，与 `/users`、`/users/:username`、`/logout` 和 `/api_key` 的访问策略一致。Dashboard 用户仍可通过登录会话（JWT Bearer 令牌）管理自己的 MFA 和密码。
+
+- [#17169](https://github.com/emqx/emqx/pull/17169) 限制 API key 通过备份端点导出或导入 Dashboard 账号和 API key。
+
+  使用 API key 调用 `POST /data/export` 时，备份文件会省略 Mnesia 的 `dashboard_users` 和 `api_keys` 表。使用 API key 调用 `POST /data/import` 时，如果备份包含任一表，EMQX 会返回 `403 FORBIDDEN`。
+
+  通过 Dashboard 登录取得 Bearer 令牌的用户仍可备份和恢复完整数据，包括 Dashboard 用户和 API key。
+
+  使用 API key 访问数据备份端点时，适用与 `/users` 和 `/api_key` 相同的访问规则。
+
+- [#17188](https://github.com/emqx/emqx/pull/17188) 从无需认证的 `GET /status?format=json` 响应中移除了 EMQX 发布版本号（`rel_vsn`），避免向未认证的调用方披露 Broker 版本。需要认证的节点信息 API 仍会提供版本信息。
+
+- [#17276](https://github.com/emqx/emqx/pull/17276) 加固了 EMQX 官方 Docker 镜像。
+
+  - 构建运行时镜像时应用 Debian 安全更新，以纳入修补后的 `libssl3t64`。
+  - 移除了未使用的 `libgnutls30t64`。EMQX 通过 Erlang/OTP 使用 OpenSSL 处理 TLS。GnuTLS 只是原 `curl` 软件包的间接依赖。
+  - 以 [stunnel/static-curl](https://github.com/stunnel/static-curl) 的静态链接版本替换 Debian `curl` 软件包，避免通过 `librtmp1` 重新引入 `libgnutls30t64`。该版本支持 OpenSSL、HTTP/2 和 HTTP/3，未包含 RTMP 和 GnuTLS。使用 `curl` 的容器健康检查保持原有行为。
+
+- [#17314](https://github.com/emqx/emqx/pull/17314) EMQX 会校验通过 PROXY protocol v2 接收的证书身份字段，以及 HTTP 认证和授权后端渲染的请求头。
+
+- [#17322](https://github.com/emqx/emqx/pull/17322) EMQX 会校验 TLS 服务器名称、客户端属性和 HTTP 动作渲染的请求头。
+
+- [#17539](https://github.com/emqx/emqx/pull/17539) 将 `esaml` 更新至 1.1.5，并在读取 SAML 响应和元数据时禁用 XML 实体展开。
+
+- [#17581](https://github.com/emqx/emqx/pull/17581) JT/T 808 网关会校验客户端提供的手机号是否与认证时为该连接确定的手机号一致。
+
+- [#17857](https://github.com/emqx/emqx/pull/17857) 改进了日志、追踪和 API 响应中的敏感数据脱敏。
+
+  现在会在所有受影响位置统一隐藏敏感信息，包括认证和授权后端的查询追踪、`jose_jwk` 记录中包含的 JWT 签名密钥材料、HTTP 连接器请求头、Prometheus 配置 API 响应以及认证器创建响应。
+
+- [#18205](https://github.com/emqx/emqx/pull/18205) 加强了数据备份归档导入时的校验，确保备份文件的内容只会恢复到其所属的数据表。
+
+- [#18317](https://github.com/emqx/emqx/pull/18317) 对于使用 JSON 服务账号认证的 GCP PubSub 生产者和消费者连接器，HTTP API 现在会在响应中对 `service_account_json` 进行脱敏。
+
+- [#18328](https://github.com/emqx/emqx/pull/18328) Snowflake 连接器现在会在连接 Snowflake 端点时应用所配置的 `ssl` 选项。此前，连接器会忽略 `ssl` 设置，且不会验证服务器证书。
+
+- [#18336](https://github.com/emqx/emqx/pull/18336) 只读 REST API 端点不再以明文返回敏感信息：
+
+  - `GET /listeners` 和 `GET /listeners/{id}` 现在会将监听器的 `ssl_options.password` 显示为 `******`。
+  - `GET /exhooks` 和 `GET /exhooks/{name}` 现在会将 gRPC 客户端的 `ssl.password` 显示为 `******`。
+  - `POST /license` 的审计日志现在会将请求体记录为 `******`，因此许可证密钥不会出现在 `GET /audit` 的结果中。
+
+  使用包含 `******` 占位符的请求体更新监听器或 ExHook 服务时，已存储的敏感信息保持不变。
+
+  HOCON 已升级到 0.46.3。该版本会将数组类型配置字段中的敏感值显示为 `******`，并且不再在配置校验错误日志中输出敏感字段值。
+
+- [#18356](https://github.com/emqx/emqx/pull/18356) 节点启动完成前，EMQX 现在会拒绝 MQTT 连接，避免监听器在认证、授权和插件安全钩子就绪前处理流量。在此启动阶段，`GET /status` 端点会返回 HTTP 503，使负载均衡器能够在节点就绪前将流量路由到其他节点。
+
+- [#19003](https://github.com/emqx/emqx/pull/19003) 加固了 `PUT /api/v5/api_key/:name`，使其只更新请求体中提供的字段。此前，部分更新还可能改写请求中未提及的字段，导致管理员在未逐项检查所有字段时意外更改指定 API key 的权限。调用此端点仍需管理员权限。
+
+- [#19030](https://github.com/emqx/emqx/pull/19030) 非管理员 Dashboard 用户和 API key 通过 `GET /api/v5/configs` 以 `text/plain` 格式请求全局配置时，现在会收到 `403` 响应。只有管理员可以导出该文档，该文档是 `GET /configs` -> `PUT /configs` 工作流中的明文配置。此端点的脱敏 `application/json` 响应保持不变，所有已认证用户仍可访问。
+
+- [#17451](https://github.com/emqx/emqx/pull/17451), [#17553](https://github.com/emqx/emqx/pull/17553), [#19305](https://github.com/emqx/emqx/pull/19305) 将备份文件下载（`GET /api/v5/data/files/:filename`）限制为仅管理员可用。Viewer API key 现在与 Dashboard Viewer 一样会收到 403 响应。Viewer 仍可通过 `GET /api/v5/data/files` 列出备份文件。
+
+- [#19716](https://github.com/emqx/emqx/pull/19716) 将内置 CA 信任库更新为 Mozilla 截至 2026-10-20 的 CA 集合。
+
+  信任库从 certifi 2.10.0 的 142 个证书调整为 118 个。移除的根证书包括 `emSign ECC Root CA - G3`、`AAA Certificate Services`、`emSign Root CA - C1`、`emSign ECC Root CA - C3`、`SecureSign Root CA12` 和 `Atos TrustedRoot 2011`；新增了 Mozilla 此后加入的根证书，例如 `SECOM TLS RSA Root CA 2024`、`SECOM TLS ECC Root CA 2024`、`Telia RSA TLS Root CA v3` 和 `Telia EC TLS Root CA v3`。
+
+  Hackney 默认使用内置 CA 证书验证 HTTPS 服务器证书。如果连接器支持为此类请求设置 `cacertfile`，可通过该参数指定自定义 CA 文件。
+
+- [#19802](https://github.com/emqx/emqx/pull/19802) 修复了 GCP PubSub 生产者请求体未在日志和追踪中正确脱敏的问题。请求体较大时，可能增加 CPU 和内存使用量，并触发 `long_schedule` 和 `large_heap` 警告。这些警告会指向正在格式化日志消息的 `ehttpc` 进程。
+
+- [#19883](https://github.com/emqx/emqx/pull/19883) 在规则引擎 SQL 的 `jq` 函数中，`env` 和 `$ENV` 现在会求值为空对象。
+
+- [#20029](https://github.com/emqx/emqx/pull/20029) MQTT-SN QoS -1 发布消息现在与其他发布消息一样，需要经过网关认证和发布授权。
+
+- [#20116](https://github.com/emqx/emqx/pull/20116) 更新了 Hackney，使其使用内置 CA 证书执行标准 TLS 证书路径验证。
+
+- [#16452](https://github.com/emqx/emqx/pull/16452), [#19989](https://github.com/emqx/emqx/pull/19989), [#20149](https://github.com/emqx/emqx/pull/20149), [#20194](https://github.com/emqx/emqx/pull/20194) 为加强集群 RPC 的安全性，将 `gen_rpc` 升级到 3.5.4。认证报文格式保持不变。对端节点不可达时，EMQX 会缩短连接失败日志并限制记录频率。
+
+- [#20155](https://github.com/emqx/emqx/pull/20155) 加强了 Dashboard、REST API 和 WebSocket 监听器的 HTTP 请求解析：
+
+  - HTTP/2 请求解码后的请求头大小上限为 32 KB。超限时，EMQX 会以错误码 `ENHANCE_YOUR_CALM` 重置该 HTTP/2 流，同一连接上的其他请求不受影响。
+  - HTTP/2 请求头块中编码的整数超过 38 位时，EMQX 会返回连接错误。
+  - HTTP/1.1 请求头超过 100 行时，EMQX 会返回 431。重复的请求头名称也计入行数。
+  - HTTP/1.1 请求体的分块长度字段超过 16 个十六进制数字时，EMQX 会拒绝请求。
+  - multipart 请求体中，单个部分的请求头块超过 2048 字节时，EMQX 会拒绝请求。
+
+  EMQX 收到的 HTTP/2 响应（如 ExHook 和 ExProto gRPC 服务返回的响应）的响应头和尾部字段也受 32 KB 限制。gRPC 服务返回的元数据超限时，调用会失败。
+
+- [#20188](https://github.com/emqx/emqx/pull/20188) Dashboard LDAP 单点登录和使用 `bind` 方式的 LDAP 认证遇到空密码时，EMQX 会直接判定为密码错误，无需向 LDAP 服务器发送绑定请求。
+
+- [#20203](https://github.com/emqx/emqx/pull/20203) 集群连接会校验路由复制操作的类型。
+
+### 修复
+
+#### 核心 MQTT 功能
+
+- [#16349](https://github.com/emqx/emqx/pull/16349) 修复了处理请求响应信息（Request Response Information）属性时，类型不匹配导致 MQTT v5 连接崩溃的问题。
+
+- [#16671](https://github.com/emqx/emqx/pull/16671) 修复了会话接管或丢弃期间 `disconnected_at` 可能晚于 `connected_at` 的问题。
+
+  此前，`ensure_disconnected` 记录旧会话断开时间时，新会话可能已经记录了连接时间，导致 `disconnected_at > connected_at`，影响外部系统追踪客户端在线状态。现在，EMQX 在接管开始或收到丢弃请求时立即记录断开时间。
+
+  如果两个事件来自不同的集群节点，观测到的顺序还取决于节点间的时钟同步。
+
+- [#17097](https://github.com/emqx/emqx/pull/17097) 恢复了 `retainer.enable` 对保留消息子系统的运行时控制。部署可以保留 MQTT 协议的保留消息支持，同时关闭保留消息存储。通过 `mqtt.retain_available` 禁用该协议功能，则可能在协议层拒绝发布保留消息。
+
+- [#17386](https://github.com/emqx/emqx/pull/17386) 会话接管后，待接管消息重放完成，Dashboard 和 REST API 中的通道信息（`mqueue_len`、`inflight_cnt`）会立即更新，无需等待下一次 15 秒统计刷新。
+
+- [#17424](https://github.com/emqx/emqx/pull/17424) 修复了全局会话注册表泄漏可能为同一个客户端 ID 留下重复或过期条目的问题。
+
+  当目标进程已退出时，丢弃会话和接管踢出操作的 RPC 处理程序也会删除注册表条目。连接时的注册限流逻辑会识别并清理没有本地通道状态的残留条目，避免同一客户端 ID 的新连接被无限期阻止。
+
+- [#18538](https://github.com/emqx/emqx/pull/18538) 修复了多租户场景中，客户端使用新的命名空间恢复持久会话后，客户端列表仍显示在原命名空间的问题。此前，客户端以 `clean_start=false` 恢复会话时，`GET /api/v5/mt/ns/{ns}/client_list` 可能仍将其列在旧命名空间下。现在，客户端列表及各命名空间的客户端计数以客户端实际连接时使用的命名空间为准。
+
+- [#18623](https://github.com/emqx/emqx/pull/18623) 节点关闭时，现在会先停止 MQTT 监听器，再停止应用。
+
+  此前，支撑发布路径的应用停止后，监听器仍会继续接受并处理客户端流量。在监听器于数秒后停止前，发布客户端可能触发大量 `hook_callback_exception` 错误日志，例如来自规则引擎的错误。现在监听器会先停止，因此应用关闭期间不会再处理客户端流量。
+
+  节点开始关闭后，`GET /status` 也会立即将节点报告为非运行状态，使负载均衡器停止向其路由新连接。
+
+- [#18676](https://github.com/emqx/emqx/pull/18676) 修复了在 CONNECT 报文之前收到格式错误的报文时连接进程崩溃的问题。现在 EMQX 会关闭连接。
+
+- [#19643](https://github.com/emqx/emqx/pull/19643) 修复了 WebSocket 上的 MQTT 报文顺序问题：当一个 WebSocket 消息包含完整报文，后面紧跟不完整或无效报文时，EMQX 现在会按正确顺序处理报文，并避免连接进程在处理无效报文时崩溃。
+
+  同时修复了节点疏散或再平衡后会话过期时产生不必要错误日志的问题。
+
+- [#19730](https://github.com/emqx/emqx/pull/19730), [#19809](https://github.com/emqx/emqx/pull/19809) 修复了 MQTT 报文中剩余长度（Remaining Length）为 0 时，不同编码形式的处理不一致的问题，并改进了对不完整的 MQTT 5.0 用户属性的错误处理。
+
+- [#20140](https://github.com/emqx/emqx/pull/20140) 现在会将剩余长度字段超过 4 个字节的 MQTT 报文作为格式错误报文拒绝。MQTT 规范规定该字段最多使用 4 个字节。
+
+#### 数据集成
+
+- [#16263](https://github.com/emqx/emqx/pull/16263) Kafka Source 连接器现在只检查分配给当前 EMQX 节点的分区 Leader 的连通性。此前，健康检查覆盖所有分区。在集群中，未分配给当前节点的分区连接长期空闲，Kafka 关闭这些连接后（默认超时 10 分钟），可能触发误报。
+
+- [#16336](https://github.com/emqx/emqx/pull/16336) 修复了从 Dashboard 测试连接或停止连接器时，可能因竞态条件而超时的问题。
+
+- [#16383](https://github.com/emqx/emqx/pull/16383) 使用 REST API 驱动的 IoTDB 连接器现在会在健康检查时发送一条空操作查询，以便尽早发现客户端凭据配置错误。此前健康检查不会验证凭据。
+
+- [#16415](https://github.com/emqx/emqx/pull/16415) 将 Apache Pulsar 客户端升级至 2.1.2。当 Pulsar 生产者动作的 `batch_size` 为 `1` 时，生产者会按单条消息编码，避免生成只含一条消息的批次，使消费者能够使用 Key Share 策略分摊负载。
+
+- [#16508](https://github.com/emqx/emqx/pull/16508) 修复了 MQTT Source 的连接器重连后未重新订阅主题的问题。此前需要重启连接器才能恢复 Source，现在 Source 会在重连时重新订阅。
+
+- [#16618](https://github.com/emqx/emqx/pull/16618) Kafka 请求超时会自动设为至少元数据请求超时的两倍，且不低于 30 秒。这可减少元数据请求耗时较长时不必要的重连和重试，尤其是在元数据请求超时设置较短时。
+
+- [#16724](https://github.com/emqx/emqx/pull/16724) 修复了 RabbitMQ 的部分连接或通道进程意外退出后，连接器、动作或 Source 一直显示已断开、需要重启才能恢复的问题。
+
+- [#16935](https://github.com/emqx/emqx/pull/16935) 修复了容器中 Blob 数量过多时，聚合模式下的 Azure Blob Storage 动作健康检查可能超时的问题。
+
+- [#16971](https://github.com/emqx/emqx/pull/16971) HTTP 和 GCP PubSub 动作将原因为 `closing` 的临时连接错误视为可恢复错误，减少了日志噪声。
+
+- [#17085](https://github.com/emqx/emqx/pull/17085) 修复了 MQTT Source 的连接器以 `clean_start = false` 重连并恢复包含消息的会话后，这些消息未触发规则动作的问题。
+
+- [#17109](https://github.com/emqx/emqx/pull/17109) 修复了关闭预处理语句时 PostgreSQL 连接器的查询执行问题。此前，并发查询可能交错执行并报错。
+
+- [#17112](https://github.com/emqx/emqx/pull/17112) 改进了 RocketMQ 连接器的隔离性。此前，单个连接器的配置有误或 Broker 不可达时，可能阻塞共享客户端监督进程长达 60 秒，导致同一节点上的其他连接器反复出现 `resource_health_check_timed_out`，并使 Dashboard 操作无响应。
+
+  默认 TCP/TLS 连接超时也从 60 秒缩短到 10 秒，便于更快发现配置错误。
+
+- [#17184](https://github.com/emqx/emqx/pull/17184) 修复了高负载下调用 MongoDB 进程超时时，错误被判为不可恢复而导致消息未重试的问题。现在遇到此类超时会重试消息。
+
+  此前可能出现如下日志：
+
+  ```text
+  {"stacktrace":["{emqx_mongodb,on_query,3,[{file,\"emqx_mongodb.erl\"},{line,236}]}","{emqx_resource_buffer_worker,apply_query_fun,9,[{file,\"emqx_resource_buffer_worker.erl\"},{line,1514}]}","{emqx_resource_buffer_worker,call_query2,8,[{file,\"emqx_resource_buffer_worker.erl\"},{line,1355}]}","{emqx_resource_buffer_worker,do_flush,2,[{file,\"emqx_resource_buffer_worker.erl\"},{line,768}]}","{gen_statem,loop_state_callback,11,[{file,\"gen_statem.erl\"},{line,3735}]}","{proc_lib,init_p_do_apply,3,[{file,\"proc_lib.erl\"},{line,329}]}"],"request":"...","name":"call_query","id":"action:mongodb:xxx:connector:mongodb:xxx","error":"{error,{case_clause,{error,{timeout,{gen_server,call,[<0.215642180.3>,{checkout,#Ref<0.2539918795.141557761.165483>,true},5000]}}}}}"}...
+  ```
+
+- [#17210](https://github.com/emqx/emqx/pull/17210) 在 `$events/client/connack` 规则事件中补充了 `connected_at` 字段，与文档中的字段说明一致。
+
+- [#17302](https://github.com/emqx/emqx/pull/17302) 将 Kafka 客户端库 `brod` 从 4.5.2 升级到 4.5.4，将 `wolff` 从 4.1.7 升级到 4.1.10。
+
+  - 修复了 SASL 重新认证期间的连接竞态，避免丢弃排队中的生产请求以及 `sync` 生产调用超时。
+  - 改进了分区 Leader 连接的重连处理，避免在空闲连接断开后立即返回已失效的连接。
+
+- [#17346](https://github.com/emqx/emqx/pull/17346) 将 RocketMQ 客户端依赖升级到 `v0.7.2`，修复异步生产请求导致内存占用增长的问题。
+
+- [#17414](https://github.com/emqx/emqx/pull/17414) 修复了存储账户中容器过多时，Azure Blob Storage 连接器健康检查可能超时或消耗大量带宽的问题。这与 #16935 的动作健康检查修复相配套。
+
+- [#17567](https://github.com/emqx/emqx/pull/17567) 将 Kafka 客户端库 `brod` 从 4.5.4 升级到 4.5.5。
+
+  修复了加入 Kafka 2.2.0 消费组可能失败的问题。此前，Broker 返回 `member_id_required` 时，`brod` 会丢弃分配到的成员 ID，未用它重试。
+
+- [#17597](https://github.com/emqx/emqx/pull/17597) 修复了开启认证的 MongoDB 8.0 及以上版本可能连接失败的问题。此前驱动会先查询 `buildInfo` 再选择认证机制，而 MongoDB 8.0 只允许已认证的调用方执行该命令。驱动现在跳过该探测，直接使用所有受支持 MongoDB 版本都接受的 SCRAM-SHA-1。
+
+- [#17605](https://github.com/emqx/emqx/pull/17605) 修复了 Oracle 动作的 SQL 预处理和状态检查：检查过程现在只解析动作 SQL，不会执行 SQL，并会拒绝不支持的顶层 DDL、DCL 和 TCL 语句。同时改进了以下场景的支持：文本 payload 超过 4000 字节，且 payload 占位符是最后一个绑定参数。
+
+- [#17624](https://github.com/emqx/emqx/pull/17624) 修复了创建 GCP PubSub 消费者 Source 时，如果服务账号最初没有为指定主题创建订阅的权限，后续补授权限后 Source 仍无法进入 `connected` 状态的问题。
+
+- [#17716](https://github.com/emqx/emqx/pull/17716) Confluent 生产者连接器现在支持配置 TLS 对端验证。
+
+- [#17720](https://github.com/emqx/emqx/pull/17720) GCP PubSub 生产者和消费者连接器现在支持配置 TLS 对端验证。
+
+- [#17947](https://github.com/emqx/emqx/pull/17947) 修复了更新 HTTP 连接器后，其动作缓冲区工作进程可能在连接器重新创建后保持阻塞的问题。该问题会导致消息持续排队，直到下一个重试间隔。
+
+- [#17954](https://github.com/emqx/emqx/pull/17954) 修复了低写入速率下，GreptimeDB 异步批次在健康检查后可能一直无法写入的问题。
+
+- [#17994](https://github.com/emqx/emqx/pull/17994) 修复了 Kafka 生产者动作的重试指标。动作的 `retried`、`retried.success` 和 `retried.failed` 计数器现在会统计 Broker 重连后由内部缓冲区重新发送的消息，使运维人员能够判断重试消息最终成功还是失败。此前，无论发生多少次内部重试，这些计数器都保持为 `0`。`success` 和 `failed` 计数器不受影响，也不会重复计数。
+
+- [#18082](https://github.com/emqx/emqx/pull/18082) Kafka 生产者的内存模式缓冲区现在会重新遵循 `max_linger_time`（Kafka 客户端库 wolff 已升级到 4.1.11）。当缓冲消息不足一个完整批次时，生产者最多等待 `max_linger_time`，以便收集更多消息后再生成生产请求，从而在高消息速率下降低生产请求频率。缓冲消息达到完整批次时会立即发送，且不会延迟发布路径。默认值 `max_linger_time = 0` 保持此前立即发送的行为。
+
+  使用同一客户端库的 Azure Event Hubs 和 Confluent 生产者连接器也适用此变更。
+
+- [#18301](https://github.com/emqx/emqx/pull/18301) Elasticsearch 动作在构造请求路径时，现在会对 `index` 和 `id` 值进行 URL 编码。因此，模板值中的 `#` 或 `/` 等字符会被视为单个路径段中的普通文本，而不会改变请求目标。JSON 请求体不受影响。
+
+- [#18465](https://github.com/emqx/emqx/pull/18465) 修复了 ClickHouse、TDengine、SQL Server 和 MySQL Sink 在启用批量插入时对模板化 INSERT SQL 语句的处理问题。
+
+  此前，手动输入的模板本身存在语法错误或插值处理不正确时，渲染 SQL 模板经常会生成格式错误的 SQL。
+
+  现在，创建动作时会完整解析 SQL 语句并拒绝无效 SQL。渲染期间会强制执行正确的转义。为提供一致且可预测的行为，EMQX 限制了可使用的 SQL 功能。其中，SQL 语句不能包含注释。EMQX 仍支持大量常用语法，包括常量值、字符串和字符串插值、算术运算、函数、条件以及条件运算符。
+
+  MySQL 还支持 `ON DUPLICATE KEY UPDATE`，ClickHouse 支持 `FORMAT Values` 和 `FORMAT JSONCompactEachRow`，TDengine 支持 `INSERT ... USING ... TAGS` 和表标识符插值。
+
+  为确保 MySQL 模板渲染结果一致，MySQL Sink 会在所有连接中无条件禁用 `ANSI_QUOTES` 和 `NO_BACKSLASH_ESCAPES` 模式，并按此规则处理语句。
+
+  ClickHouse Sink 现在会从 SQL 模板推断批量值分隔符，并忽略所配置的 `batch_value_separator` 值。
+
+- [#18762](https://github.com/emqx/emqx/pull/18762) 修复了 TDengine 动作的错误信息引用了错误 ID 的问题。找不到动作时，错误信息此前显示的是连接器 ID，而不是动作 ID，导致有效的连接器 ID 看起来像无效 ID。
+
+- [#18920](https://github.com/emqx/emqx/pull/18920) 修复了 GreptimeDB 连接器在高写入负载下反复在已连接和已断开状态之间切换的问题。健康检查不再排在待处理写入之后，只有 GreptimeDB 未响应时才会失败。
+
+- [#19107](https://github.com/emqx/emqx/pull/19107) 在少数情况下，远端服务器在高负载下关闭连接时，GCP PubSub 生产者和 HTTP 动作可能报告原因为 `{error,closed}` 的不可恢复错误。此类错误现在会被视为可恢复错误。
+
+- [#19369](https://github.com/emqx/emqx/pull/19369) 此前，PostgreSQL 动作及其派生类型在健康检查期间用于验证数据表是否存在的事务会一直保持活动状态并锁定目标表，直到下一次健康检查。现在，该事务会在数据表存在性探测结束后立即关闭。
+
+- [#19534](https://github.com/emqx/emqx/pull/19534) HTTP 动作不再在异步查询中立即重试可恢复的 HTTP 响应。两个连接器回调现在都会将这些错误返回给动作缓冲区，由 `resume_interval` 和 `request_ttl` 控制重试。
+
+- [#19844](https://github.com/emqx/emqx/pull/19844) 移除了 MongoDB 动作执行的冗余健康检查。此前，每个动作都会执行一次额外的健康检查，因此检查次数会随关联到连接器的动作数量增加。这可能导致超时和连接池争用，并产生 `mongodb_connector_pool_checkout_timeout` 错误。
+
+- [#19994](https://github.com/emqx/emqx/pull/19994) 修复了禁用确认（`required_acks = none`）时 Kafka 和 Confluent 生产者动作的内存占用持续增长问题。
+
+- [#20061](https://github.com/emqx/emqx/pull/20061) 在少数情况下，远端服务器在高负载下关闭连接时，GCP PubSub 生产者和 HTTP 动作可能报告原因为 `{error,einval}` 的不可恢复错误。此类错误现在会被视为可恢复错误。
+
+- [#20084](https://github.com/emqx/emqx/pull/20084) 此前，创建 PostgreSQL 动作或其派生动作时，解析所配置 SQL 的过程会在目标表上留下锁，导致无法修改该表。现在，解析事务会在解析完成后立即结束。
+
+  PostgreSQL 客户端连接现在会使用应用名称 `emqx` 进行标记。
+
+#### 网关
+
+- [#16606](https://github.com/emqx/emqx/pull/16606) 修复了 CoAP 网关在使用 DTLS 的连接模式下无法正常工作的问题。
+
+- [#17426](https://github.com/emqx/emqx/pull/17426) JT/T 808 网关在 `allow_anonymous` 为 `true` 时允许 `registry` 和 `authentication` URL 留空或省略。此前，即使匿名模式不使用这两个字段，也会应用 `not_empty` 校验，提交空字符串会返回 400。
+
+- [#18652](https://github.com/emqx/emqx/pull/18652) MQTT-SN 现在会在客户端的休眠时间超过所配置的休眠时长时发布遗嘱消息，并且不再在客户端正常断开连接时发布遗嘱消息。
+
+#### 访问控制
+
+- [#16541](https://github.com/emqx/emqx/pull/16541) 保存 OIDC issuer URL 时会保留原有的末尾斜杠设置，以便与身份提供商的发现文档保持一致。
+
+- [#16304](https://github.com/emqx/emqx/pull/16304) 修复了从 5.3.0 之前的版本升级后，因登录用户的数据库记录不兼容而无法启用多因素认证（MFA）的问题。
+
+- [#16690](https://github.com/emqx/emqx/pull/16690) 修复了 `emqx_crl_cache:evict/1` 未完全清除 CRL 缓存内部 URL 状态的问题。清除缓存后，同一 URL 在下次使用时会重新注册并恢复刷新定时器，避免每次连接都重复发起 HTTP 请求。
+
+- [#17012](https://github.com/emqx/emqx/pull/17012) 修复了 CONNECT 报文未携带密码时，密码认证后端会立即拒绝连接的问题。现在会继续尝试认证链中的后续认证器。
+
+  此前，认证链中的首个密码认证器（内置数据库、MySQL、PostgreSQL、MongoDB、Redis 或 LDAP）会返回错误，导致后续认证器无法执行。
+
+- [#17645](https://github.com/emqx/emqx/pull/17645) 修复了 JWT 认证获取 JWKS 时的 HTTP/1.1 协议兼容性问题。此前，Erlang/OTP 的 `inets` HTTP 客户端默认发送值为空的 `TE:` 请求头，部分身份提供商（例如 PingFederate）会返回 `503` 或重置 TCP 连接。该默认行为已在 inets 9.4.2 / OTP 28.1 修复。EMQX 获取 JWKS 时会显式发送有效的 `TE: trailers` 请求头。
+
+#### Erlang 运行时
+
+- [#20124](https://github.com/emqx/emqx/pull/20124), [#20233](https://github.com/emqx/emqx/pull/20233) 将 Erlang/OTP 升级至 27.3.4.2-11。此次升级修复了影响 JWKS 刷新的 HTTP 客户端内存泄漏，以及解码无效的 Erlang 外部项格式（ETF）数据时可能发生的节点崩溃。
+
+#### 集群
+
+- [#16269](https://github.com/emqx/emqx/pull/16269) 修复了集群连接的路由复制恢复流程中，对端需要重新同步时错误跳过初始化的问题。
+
+- [#16317](https://github.com/emqx/emqx/pull/16317) 修复了集群连接清理过期路由复制状态时，可能从内部路由表误删仍然有效的路由的问题。该问题只会出现在配置了多个独立集群连接，且其中部分连接长时间中断的情况下。
+
+- [#16543](https://github.com/emqx/emqx/pull/16543) 修复了节点启动时关闭集群自动清理后，运行时更新配置也无法启用该功能的问题。
+
+- [#16729](https://github.com/emqx/emqx/pull/16729) 缩短了集群所有节点同时重启后的恢复时间。内置的 Mria 数据库不再等待用于生成事务同步事件的内部表完成全量同步。
+
+- [#17770](https://github.com/emqx/emqx/pull/17770) 修复了配置更新命令（REST API 和 CLI）在底层集群 RPC 层因意外原因中止时产生带有 `function_clause` 的崩溃报告的问题，例如节点启动或恢复期间集群 RPC 表尚不可用时出现 `{no_exists, cluster_rpc_mfa}`。此类失败现在会作为结构化错误返回给调用方。
+
+- [#18000](https://github.com/emqx/emqx/pull/18000) 修复了使用社区版（单节点）许可证的节点加入具有集群许可证的集群时，可能反复启动失败的问题。
+
+  此前，如果节点已建立集群成员关系，但尚未收到对端同步的许可证，启动可能因 `SINGLE_NODE_LICENSE` 失败。启用自动重启时，节点可能反复重启。现在，节点会在启动时等待集群许可证同步。如果等待超时后仍未取得支持集群功能的许可证，节点会因 `SINGLE_NODE_LICENSE` 启动失败。
+
+- [#18013](https://github.com/emqx/emqx/pull/18013) 修复了节点加入集群时，如果集群持久化的 `mqtt.max_packet_size` 与本地设置不同，节点可能退出的问题。EMQX 会在监听器启动前跳过相关的刷新操作，并在应用启动时使用同步后的配置创建监听器。
+
+- [#18385](https://github.com/emqx/emqx/pull/18385) 修复了通过 `PUT /configs` 提交包含无效 Unicode 转义序列的配置时返回内部错误的问题。此类请求现在会返回校验错误，并指出无效的转义序列。
+
+#### 可观测性
+
+- [#16535](https://github.com/emqx/emqx/pull/16535) 修复了记录某些 `gen_rpc` 错误（如传输超时）时，日志格式化器可能报出 `FORMATTER CRASH` 的问题。
+
+- [#16672](https://github.com/emqx/emqx/pull/16672) 确保 Erlang 进程 ID（PID）作为日志数据字段输出。
+
+- [#16699](https://github.com/emqx/emqx/pull/16699) 改进了规则动作在重新配置期间上报指标时的诊断日志。
+
+- [#17220](https://github.com/emqx/emqx/pull/17220) 避免运行 `bin/emqx` 或 `bin/emqx_ctl` 时，在运行中的 Broker 上触发 `nodeup` 或 `nodedown` 事件并误报 `cm_registry_node_down`。脚本启动的临时辅助节点会注册为隐藏 Erlang 节点。
+
+- [#17255](https://github.com/emqx/emqx/pull/17255) 改进了容器内的内存用量统计。EMQX 会在 cgroup v2、cgroup v1 和宿主机的 `/proc/meminfo` 提供的内存读数中，选择非零总量最小的一组。总量相同则取使用率较高的一组。此前，用宿主机读数可能高估或低估容器用量，而未设置 cgroup 内存限制时，cgroup 读数可能使使用率接近 0%。过载保护阈值和内存用量指标现在基于实际限制进程的内存读数。
+
+- [#17709](https://github.com/emqx/emqx/pull/17709) 修复了 JSON 日志格式化器崩溃的问题。该问题可能导致部分 debug 级别日志和追踪事件被替换为 `FORMATTER CRASH` 行。
+
+  当日志字段包含元组值（例如 `authenticator_result` 和 `authentication_result` 认证追踪事件中的 `result` 字段），且当前格式化器配置中没有 `chars_limit` 设置时，会发生此崩溃。因此，用于显示哪个认证器接受或拒绝连接的事件不会出现在输出中。现在这些事件可以正确格式化。
+
+- [#17886](https://github.com/emqx/emqx/pull/17886) 在 Prometheus 中公开了发布配额超限报文指标 `emqx_packets_publish_quota_exceeded`。
+
+- [#18107](https://github.com/emqx/emqx/pull/18107) 修复了节点加入集群期间，Dashboard 指标 API（`GET /api/v5/monitor_current` 和 `GET /api/v5/monitor`）返回 `500 INTERNAL_ERROR` 的问题。
+
+  加入中的节点重启应用时，指标采样会失败。EMQX 现在会忽略这类采样失败。API 会返回其他可达节点的聚合结果并记录警告日志，而不会使整个请求失败。
+
+  同时修复了每次成功执行 `DELETE /api/v5/monitor` 请求时都会错误记录 `clear_monitor_metrics_rpc_errors` 警告的问题。
+
+- [#18835](https://github.com/emqx/emqx/pull/18835) 集群配置同步的 debug 日志不再包含配置变更成功后的结果。
+
+  该结果可能包含编译后的运行时状态，例如 HTTP 认证器的请求头模板，其中可能保存日志脱敏未覆盖的敏感信息。
+
+- [#18877](https://github.com/emqx/emqx/pull/18877) 对于因基于角色的访问控制而被拒绝的请求，审计记录现在会包含已认证的 Dashboard 用户或 API key，以及请求的路径参数。
+
+  此前，通过认证但被基于角色的访问控制拒绝的请求会以空 `source` 记录，且不包含 `http_request.bindings`，导致 `GET /api/v5/audit` 无法显示请求方及其目标。未认证请求的记录方式保持不变。
+
+- [#20253](https://github.com/emqx/emqx/pull/20253) 明确了 `follow_traceparent` 的配置说明。启用此设置后，EMQX 会使用传入 MQTT 报文中的 `traceparent` 用户属性，将端到端追踪关联到已有的追踪。
+
+#### 管理
+
+- [#16732](https://github.com/emqx/emqx/pull/16732) 修复了存在共享订阅时运行 `emqx ctl subscriptions list` 可能失败并且无输出的问题。现在该命令可以列出普通订阅和共享订阅。
+
+- [#17306](https://github.com/emqx/emqx/pull/17306) 修复了导入包含不完整 `node` 段的 `cluster.hocon` 时，配置校验可能报 `required_field: node.cookie` 的问题。数据导入前，EMQX 会从导入配置中移除只读的 `node` 和 `rpc` 根配置项，并使用运行中节点的值进行校验。
+
+- [#18067](https://github.com/emqx/emqx/pull/18067) 修复了文件传输的文件列表 API（`GET /api/v5/file_transfer/files`）无法列出名称包含非 ASCII 字符（例如中文）的文件的问题。
+
+- [#18719](https://github.com/emqx/emqx/pull/18719) 遥测现在会报告节点运行的是哪种 EMQX 发行版。
+
+- [#18820](https://github.com/emqx/emqx/pull/18820) 修复了 `PUT /api/v5/telemetry/status` 请求体省略 `enable` 字段时返回带有 Erlang 堆栈跟踪的 `500 INTERNAL_ERROR` 的问题。
+
+  该端点现在会返回包含校验错误信息的 `400 BAD_REQUEST` 响应。API 文档将 `enable` 标记为必填字段，并且不再显示默认值，因为该端点从未应用该默认值。
+
+- [#18823](https://github.com/emqx/emqx/pull/18823) 修复了 `emqx ctl listeners` 输出中的字段名拼写错误。
+
+  该命令此前将监听器的启用标志输出为 `enbale`，现在会输出 `enable`。解析此输出的脚本必须更新为使用修正后的字段名。
+
+- [#19617](https://github.com/emqx/emqx/pull/19617) 修复了备份导出期间错误记录 `failed_to_read_data_file` 警告的问题。对于仅以数据目录名开头的配置值（例如 Tablestore 动作中的 `data_source`），此前会记录该警告。导出的备份始终正确，只有日志有误。
+
+- [#19896](https://github.com/emqx/emqx/pull/19896) 修复了 `emqx ctl license info` 中非 ASCII 客户名称显示不正确的问题。
+
+- [#20179](https://github.com/emqx/emqx/pull/20179) 修正了 `mqtt.response_information` 的配置说明。客户端请求响应信息时，EMQX 会在 `CONNACK` 报文中返回配置值。此设置不会授予主题访问权限，也不会添加 ACL 规则。
+
+#### 插件
+
+- [#16785](https://github.com/emqx/emqx/pull/16785) 减少了单节点部署启动时的插件警告。同步集群配置时，EMQX 不再尝试从本地节点获取插件配置，避免反复记录 `config_not_found_on_node`。
+
+- [#18957](https://github.com/emqx/emqx/pull/18957) 插件上传支持从未完成的安装中恢复。Dashboard 在替换残留文件前会检查安装允许列表，上传失败时会保留现有插件包。要替换正在运行的插件，需先停止该插件。
+
 ## 5.9.2
 
 *发布日期 2025-11-14*
@@ -1460,6 +2197,219 @@
 #### MQTT over QUIC
 
 - [#14775](https://github.com/emqx/emqx/pull/14775) 修复配置热重载后 QUIC 监听器未正确应用 zone 配置的问题。
+
+## 5.8.12
+
+*发布日期：2026-11-26*
+
+### 增强
+
+#### 平台支持
+
+- [#18031](https://github.com/emqx/emqx/pull/18031) 新增了适用于 Red Hat Enterprise Linux 10、Rocky Linux 10 及兼容发行版的 Enterprise Linux 10（EL10）安装包。
+
+- [#19972](https://github.com/emqx/emqx/pull/19972) 新增了 Ubuntu 26.04 安装包。
+
+#### 可观测性与性能
+
+- [#17964](https://github.com/emqx/emqx/pull/17964) 不再为认证和授权后端创建未使用的缓冲区工作进程池，减少了空闲进程和内存开销。
+
+- [#18186](https://github.com/emqx/emqx/pull/18186) 改进了订阅 HTTP API 的深分页查询。各目标节点现在会在内存中累积订阅记录，避免每批分页数据都发起一次 RPC。
+
+#### 安全加固
+
+- [#18205](https://github.com/emqx/emqx/pull/18205) 加强了数据备份归档导入时的校验，确保备份文件的内容只会恢复到其所属的数据表。
+
+- [#17857](https://github.com/emqx/emqx/pull/17857) 改进了日志、追踪和 API 响应中的敏感数据脱敏。
+
+  现在会在所有受影响位置统一隐藏敏感信息，包括认证和授权后端的查询追踪、`jose_jwk` 记录中包含的 JWT 签名密钥材料、HTTP 连接器请求头、Prometheus 配置 API 响应以及认证器创建响应。
+
+- [#18317](https://github.com/emqx/emqx/pull/18317) 对于使用 JSON 服务账号认证的 GCP PubSub 生产者和消费者连接器，HTTP API 现在会在响应中对 `service_account_json` 进行脱敏。
+
+- [#18328](https://github.com/emqx/emqx/pull/18328) Snowflake 连接器现在会在连接 Snowflake 端点时应用所配置的 `ssl` 选项。此前，连接器会忽略 `ssl` 设置，且不会验证服务器证书。
+
+- [#18336](https://github.com/emqx/emqx/pull/18336) 只读 REST API 端点不再以明文返回敏感信息：
+
+  - `GET /listeners` 和 `GET /listeners/{id}` 现在会将监听器的 `ssl_options.password` 显示为 `******`。
+  - `GET /exhooks` 和 `GET /exhooks/{name}` 现在会将 gRPC 客户端的 `ssl.password` 显示为 `******`。
+  - `POST /license` 的审计日志现在会将请求体记录为 `******`，因此许可证密钥不会出现在 `GET /audit` 的结果中。
+
+  使用包含 `******` 占位符的请求体更新监听器或 ExHook 服务时，已存储的敏感信息保持不变。
+
+  HOCON 已升级到 0.46.3。该版本会将数组类型配置字段中的敏感值显示为 `******`，并且不再在配置校验错误日志中输出敏感字段值。
+
+- [#18356](https://github.com/emqx/emqx/pull/18356) 节点启动完成前，EMQX 现在会拒绝 MQTT 连接，避免监听器在认证、授权和插件安全钩子就绪前处理流量。在此启动阶段，`GET /status` 端点会返回 HTTP 503，使负载均衡器能够在节点就绪前将流量路由到其他节点。
+
+- [#18835](https://github.com/emqx/emqx/pull/18835) 集群配置同步的 debug 日志不再包含配置变更成功后的结果。
+
+  该结果可能包含编译后的运行时状态，例如 HTTP 认证器的请求头模板，其中可能保存日志脱敏未覆盖的敏感信息。
+
+- [#18958](https://github.com/emqx/emqx/pull/18958) 如果 MQTT 连接收到的第一个报文不是 CONNECT，监听器现在会立即关闭连接，不再读取该报文的剩余内容。
+
+- [#19716](https://github.com/emqx/emqx/pull/19716) 将内置 CA 信任库更新为 Mozilla 截至 2026-10-20 的 CA 集合。
+
+  信任库从 certifi 2.10.0 的 142 个证书调整为 118 个。移除的根证书包括 `emSign ECC Root CA - G3`、`AAA Certificate Services`、`emSign Root CA - C1`、`emSign ECC Root CA - C3`、`SecureSign Root CA12` 和 `Atos TrustedRoot 2011`；新增了 Mozilla 此后加入的根证书，例如 `SECOM TLS RSA Root CA 2024`、`SECOM TLS ECC Root CA 2024`、`Telia RSA TLS Root CA v3` 和 `Telia EC TLS Root CA v3`。
+
+  发送 HTTP 请求且未配置 `cacertfile` 的连接器会使用此信任库。若要自行固定出站连接的信任锚，请设置 `cacertfile`。
+
+- [#19883](https://github.com/emqx/emqx/pull/19883) 在规则引擎 SQL 的 `jq` 函数中，`env` 和 `$ENV` 现在会求值为空对象。
+
+- [#20029](https://github.com/emqx/emqx/pull/20029) MQTT-SN QoS -1 发布消息现在与其他发布消息一样，需要经过网关认证和发布授权。
+
+- [#20116](https://github.com/emqx/emqx/pull/20116) 更新了 Hackney，使其使用内置 CA 证书执行标准 TLS 证书路径验证。
+
+- [#20149](https://github.com/emqx/emqx/pull/20149), [#20194](https://github.com/emqx/emqx/pull/20194) 将 `gen_rpc` 升级到 3.5.4。集群 RPC 连接的认证握手现在会限制认证报文大小，并对质询交换执行更严格的检查。集群 RPC 使用专用解码器解析认证报文，报文格式保持不变。
+
+- [#20188](https://github.com/emqx/emqx/pull/20188) Dashboard LDAP 单点登录和使用 `bind` 方式的 LDAP 认证遇到空密码时，EMQX 会直接判定为密码错误，无需向 LDAP 服务器发送绑定请求。
+
+- [#20154](https://github.com/emqx/emqx/pull/20154) 加强了 Dashboard、REST API 和 WebSocket 监听器的 HTTP 请求解析：
+
+  - HTTP/2 请求解码后的请求头大小上限为 32 KB。请求头超过该限制时，EMQX 会使用错误码 `ENHANCE_YOUR_CALM` 重置 HTTP/2 流，同一连接上的其他请求不受影响。
+  - 分多个帧发送的 HTTP/2 请求头块上限为 32 KB。
+  - 如果 HTTP/2 请求头块中编码的整数超过 38 位，EMQX 会返回连接错误。
+  - HTTP/1.1 请求的请求头行数超过 100 行时，EMQX 会返回 431 状态码；重复的请求头名称也计入行数。
+  - HTTP/1.1 请求体中的分块大小超过 16 个十六进制数字时，请求会被拒绝。
+  - multipart 请求体中单个部分的请求头块超过 2048 字节时，请求会被拒绝。
+
+  对于 EMQX 接收的 HTTP/2 响应（例如来自 ExHook 和 ExProto gRPC 服务的响应），请求头及尾部字段同样受 32 KB 限制。如果 gRPC 服务返回的元数据超过该限制，gRPC 调用会失败。
+
+- [#20203](https://github.com/emqx/emqx/pull/20203) 集群连接会校验路由复制操作的类型。
+
+- [#20209](https://github.com/emqx/emqx/pull/20209) 通过 REST API 或 Dashboard 上传插件包时，EMQX 现在会校验文件名。如果文件名不符合插件命名规则，EMQX 会拒绝上传并返回 `BAD_PLUGIN_INFO`。
+
+### 修复
+
+#### 核心 MQTT 功能
+
+- [#18623](https://github.com/emqx/emqx/pull/18623) 节点关闭时，现在会先停止 MQTT 监听器，再停止应用。
+
+  此前，支撑发布路径的应用停止后，监听器仍会继续接受并处理客户端流量。在监听器于数秒后停止前，发布客户端可能触发大量 `hook_callback_exception` 错误日志，例如来自规则引擎的错误。现在监听器会先停止，因此应用关闭期间不会再处理客户端流量。
+
+  节点开始关闭后，`GET /status` 也会立即将节点报告为非运行状态，使负载均衡器停止向其路由新连接。
+
+- [#18676](https://github.com/emqx/emqx/pull/18676) 修复了在 CONNECT 报文之前收到格式错误的报文时连接进程崩溃的问题。现在 EMQX 会关闭连接。
+
+- [#19643](https://github.com/emqx/emqx/pull/19643) 修复了 WebSocket 上的 MQTT 报文顺序问题：当一个 WebSocket 消息包含完整报文，后面紧跟不完整或无效报文时，EMQX 现在会按正确顺序处理报文，并避免连接进程在处理无效报文时崩溃。
+
+  同时修复了节点疏散或再平衡后会话过期时产生不必要错误日志的问题。
+
+- [#19730](https://github.com/emqx/emqx/pull/19730) 修复了三类格式错误的 MQTT 报文的处理。EMQX 现在会将这些报文作为协议错误拒绝并关闭连接，而不会再导致连接进程异常终止。
+
+  - 剩余长度为零但使用多个字节编码的报文，例如编码为 `10 80 00` 的 CONNECT。采用此编码的 DISCONNECT 或 PINGREQ 现在会按普通的 DISCONNECT 或 PINGREQ 处理。
+  - 变长字节整数（例如属性长度）的最后一个字节仍设置了延续位，或长度超过 4 个字节。
+  - MQTT 5.0 用户属性在键之后结束，缺少完整的值长度。
+
+- [#20140](https://github.com/emqx/emqx/pull/20140) 现在会将剩余长度字段超过 4 个字节的 MQTT 报文作为格式错误报文拒绝。MQTT 规范规定该字段最多使用 4 个字节。
+
+#### 数据集成
+
+- [#17605](https://github.com/emqx/emqx/pull/17605) 修复了 Oracle 动作的 SQL 预处理和状态检查：检查过程现在只解析动作 SQL，不会执行 SQL，并会拒绝不支持的顶层 DDL、DCL 和 TCL 语句。同时改进了以下场景的支持：文本 payload 超过 4000 字节，且 payload 占位符是最后一个绑定参数。
+
+- [#17716](https://github.com/emqx/emqx/pull/17716) Confluent 生产者连接器现在支持配置 TLS 对端验证。
+
+- [#17720](https://github.com/emqx/emqx/pull/17720) GCP PubSub 生产者和消费者连接器现在支持配置 TLS 对端验证。
+
+- [#17954](https://github.com/emqx/emqx/pull/17954) 修复了低写入速率下，GreptimeDB 异步批次在健康检查后可能一直无法写入的问题。
+
+- [#17947](https://github.com/emqx/emqx/pull/17947) 修复了更新 HTTP 连接器后，其动作缓冲区工作进程可能在连接器重新创建后保持阻塞的问题。该问题会导致消息持续排队，直到下一个重试间隔。
+
+- [#17994](https://github.com/emqx/emqx/pull/17994) 修复了 Kafka 生产者动作的重试指标。动作的 `retried`、`retried.success` 和 `retried.failed` 计数器现在会统计 Broker 重连后由内部缓冲区重新发送的消息，使运维人员能够判断重试消息最终成功还是失败。此前，无论发生多少次内部重试，这些计数器都保持为 `0`。`success` 和 `failed` 计数器不受影响，也不会重复计数。
+
+- [#18082](https://github.com/emqx/emqx/pull/18082) Kafka 生产者的内存模式缓冲区现在会重新遵循 `max_linger_time`（Kafka 客户端库 wolff 已升级到 4.1.11）。当缓冲消息不足一个完整批次时，生产者最多等待 `max_linger_time`，以便收集更多消息后再生成生产请求，从而在高消息速率下降低生产请求频率。缓冲消息达到完整批次时会立即发送，且不会延迟发布路径。默认值 `max_linger_time = 0` 保持此前立即发送的行为。
+
+  使用同一客户端库的 Azure Event Hubs 和 Confluent 生产者连接器也适用此变更。
+
+- [#18301](https://github.com/emqx/emqx/pull/18301) Elasticsearch 动作在构造请求路径时，现在会对 `index` 和 `id` 值进行 URL 编码。因此，模板值中的 `#` 或 `/` 等字符会被视为单个路径段中的普通文本，而不会改变请求目标。JSON 请求体不受影响。
+
+- [#18465](https://github.com/emqx/emqx/pull/18465) 修复了 ClickHouse、TDengine、SQL Server 和 MySQL Sink 在启用批量插入时对模板化 INSERT SQL 语句的处理问题。
+
+  此前，手动输入的模板本身存在语法错误或插值处理不正确时，渲染 SQL 模板经常会生成格式错误的 SQL。
+
+  现在，创建动作时会完整解析 SQL 语句并拒绝无效 SQL。渲染期间会强制执行正确的转义。为提供一致且可预测的行为，EMQX 限制了可使用的 SQL 功能。其中，SQL 语句不能包含注释。EMQX 仍支持大量常用语法，包括常量值、字符串和字符串插值、算术运算、函数、条件以及条件运算符。
+
+  MySQL 还支持 `ON DUPLICATE KEY UPDATE`，ClickHouse 支持 `FORMAT Values` 和 `FORMAT JSONCompactEachRow`，TDengine 支持 `INSERT ... USING ... TAGS` 和表标识符插值。
+
+  为确保 MySQL 模板渲染结果一致，MySQL Sink 会在所有连接中无条件禁用 `ANSI_QUOTES` 和 `NO_BACKSLASH_ESCAPES` 模式，并按此规则处理语句。
+
+  ClickHouse Sink 现在会从 SQL 模板推断批量值分隔符，并忽略所配置的 `batch_value_separator` 值。
+
+- [#18762](https://github.com/emqx/emqx/pull/18762) 修复了 TDengine 动作的错误信息引用了错误 ID 的问题。找不到动作时，错误信息此前显示的是连接器 ID，而不是动作 ID，导致有效的连接器 ID 看起来像无效 ID。
+
+- [#18920](https://github.com/emqx/emqx/pull/18920) 修复了 GreptimeDB 连接器在高写入负载下反复在已连接和已断开状态之间切换的问题。健康检查不再排在待处理写入之后，只有 GreptimeDB 未响应时才会失败。
+
+- [#19107](https://github.com/emqx/emqx/pull/19107) 在少数情况下，远端服务器在高负载下关闭连接时，GCP PubSub 生产者和 HTTP 动作可能报告原因为 `{error,closed}` 的不可恢复错误。此类错误现在会被视为可恢复错误。
+
+- [#19369](https://github.com/emqx/emqx/pull/19369) 此前，PostgreSQL 动作及其派生类型在健康检查期间用于验证数据表是否存在的事务会一直保持活动状态并锁定目标表，直到下一次健康检查。现在，该事务会在数据表存在性探测结束后立即关闭。
+
+- [#19534](https://github.com/emqx/emqx/pull/19534) HTTP 动作不再在异步查询中立即重试可恢复的 HTTP 响应。两个连接器回调现在都会将这些错误返回给动作缓冲区，由 `resume_interval` 和 `request_ttl` 控制重试。
+
+- [#19802](https://github.com/emqx/emqx/pull/19802) 修复了 GCP PubSub 生产者请求体未在日志和追踪中正确脱敏的问题。请求体较大时，可能增加 CPU 和内存使用量，并触发 `long_schedule` 和 `large_heap` 警告。这些警告会指向正在格式化日志消息的 `ehttpc` 进程。
+
+- [#19844](https://github.com/emqx/emqx/pull/19844) 移除了 MongoDB 动作执行的冗余健康检查。此前，每个动作都会执行一次额外的健康检查，因此检查次数会随关联到连接器的动作数量增加。这可能导致超时和连接池争用，并产生 `mongodb_connector_pool_checkout_timeout` 错误。
+
+- [#19994](https://github.com/emqx/emqx/pull/19994) 修复了禁用确认（`required_acks = none`）时 Kafka 和 Confluent 生产者动作的内存占用持续增长问题。
+
+- [#20061](https://github.com/emqx/emqx/pull/20061) 在少数情况下，远端服务器在高负载下关闭连接时，GCP PubSub 生产者和 HTTP 动作可能报告原因为 `{error,einval}` 的不可恢复错误。此类错误现在会被视为可恢复错误。
+
+- [#20084](https://github.com/emqx/emqx/pull/20084) 此前，创建 PostgreSQL 动作或其派生动作时，解析所配置 SQL 的过程会在目标表上留下锁，导致无法修改该表。现在，解析事务会在解析完成后立即结束。
+
+  PostgreSQL 客户端连接现在会使用应用名称 `emqx` 进行标记。
+
+#### 网关
+
+- [#18652](https://github.com/emqx/emqx/pull/18652) MQTT-SN 现在会在客户端的休眠时间超过所配置的休眠时长时发布遗嘱消息，并且不再在客户端正常断开连接时发布遗嘱消息。
+
+#### 访问控制
+
+- [#19003](https://github.com/emqx/emqx/pull/19003) 加固了 `PUT /api/v5/api_key/:name`，使其只更新请求体中提供的字段。此前，部分更新还可能改写请求中未提及的字段，导致管理员在未逐项检查所有字段时意外更改指定 API key 的权限。调用此端点仍需管理员权限。
+
+- [#19030](https://github.com/emqx/emqx/pull/19030) 非管理员 Dashboard 用户和 API key 通过 `GET /api/v5/configs` 以 `text/plain` 格式请求全局配置时，现在会收到 `403` 响应。只有管理员可以导出该文档，该文档是 `GET /configs` -> `PUT /configs` 工作流中的明文配置。此端点的脱敏 `application/json` 响应保持不变，所有已认证用户仍可访问。
+
+- [#19305](https://github.com/emqx/emqx/pull/19305) 将备份文件下载（`GET /api/v5/data/files/:filename`）限制为仅管理员可用。Viewer API key 现在与 Dashboard Viewer 一样会收到 403 响应。Viewer 仍可通过 `GET /api/v5/data/files` 列出备份文件。
+
+#### Erlang 运行时
+
+- [#20123](https://github.com/emqx/emqx/pull/20123), [#20231](https://github.com/emqx/emqx/pull/20231) 将 Erlang/OTP 升级至 26.2.5.14-3。此次升级修复了影响 JWKS 刷新的 HTTP 客户端内存泄漏，以及解码无效的 Erlang 外部项格式（ETF）数据时可能发生的节点崩溃。
+
+#### 集群
+
+- [#17770](https://github.com/emqx/emqx/pull/17770) 修复了配置更新命令（REST API 和 CLI）在底层集群 RPC 层因意外原因中止时产生带有 `function_clause` 的崩溃报告的问题，例如节点启动或恢复期间集群 RPC 表尚不可用时出现 `{no_exists, cluster_rpc_mfa}`。此类失败现在会作为结构化错误返回给调用方。
+
+- [#18385](https://github.com/emqx/emqx/pull/18385) 修复了通过 `PUT /configs` 提交包含无效 Unicode 转义序列的配置时返回内部错误的问题。此类请求现在会返回校验错误，并指出无效的转义序列。
+
+#### 可观测性
+
+- [#17709](https://github.com/emqx/emqx/pull/17709) 修复了 JSON 日志格式化器崩溃的问题。该问题可能导致部分 debug 级别日志和追踪事件被替换为 `FORMATTER CRASH` 行。
+
+  当日志字段包含元组值（例如 `authenticator_result` 和 `authentication_result` 认证追踪事件中的 `result` 字段），且当前格式化器配置中没有 `chars_limit` 设置时，会发生此崩溃。因此，用于显示哪个认证器接受或拒绝连接的事件不会出现在输出中。现在这些事件可以正确格式化。
+
+- [#17886](https://github.com/emqx/emqx/pull/17886) 在 Prometheus 中公开了发布配额超限报文指标 `emqx_packets_publish_quota_exceeded`。
+
+- [#18107](https://github.com/emqx/emqx/pull/18107) 修复了节点加入集群期间，Dashboard 指标 API（`GET /api/v5/monitor_current` 和 `GET /api/v5/monitor`）返回 `500 INTERNAL_ERROR` 的问题。
+
+  加入中的节点重启应用时，指标采样会失败。EMQX 现在会忽略这类采样失败。API 会返回其他可达节点的聚合结果并记录警告日志，而不会使整个请求失败。
+
+  同时修复了每次成功执行 `DELETE /api/v5/monitor` 请求时都会错误记录 `clear_monitor_metrics_rpc_errors` 警告的问题。
+
+- [#18877](https://github.com/emqx/emqx/pull/18877) 对于因基于角色的访问控制而被拒绝的请求，审计记录现在会包含已认证的 Dashboard 用户或 API key，以及请求的路径参数。
+
+  此前，通过认证但被基于角色的访问控制拒绝的请求会以空 `source` 记录，且不包含 `http_request.bindings`，导致 `GET /api/v5/audit` 无法显示请求方及其目标。未认证请求的记录方式保持不变。
+
+#### 管理
+
+- [#18067](https://github.com/emqx/emqx/pull/18067) 修复了文件传输的文件列表 API（`GET /api/v5/file_transfer/files`）无法列出名称包含非 ASCII 字符（例如中文）的文件的问题。
+
+- [#18820](https://github.com/emqx/emqx/pull/18820) 修复了 `PUT /api/v5/telemetry/status` 请求体省略 `enable` 字段时返回带有 Erlang 堆栈跟踪的 `500 INTERNAL_ERROR` 的问题。
+
+  该端点现在会返回包含校验错误信息的 `400 BAD_REQUEST` 响应。API 文档将 `enable` 标记为必填字段，并且不再显示默认值，因为该端点从未应用该默认值。
+
+- [#18823](https://github.com/emqx/emqx/pull/18823) 修复了 `emqx ctl listeners` 输出中的字段名拼写错误。
+
+  该命令此前将监听器的启用标志输出为 `enbale`，现在会输出 `enable`。解析此输出的脚本必须更新为使用修正后的字段名。
+
+- [#19617](https://github.com/emqx/emqx/pull/19617) 修复了备份导出期间错误记录 `failed_to_read_data_file` 警告的问题。对于仅以数据目录名开头的配置值（例如 Tablestore 动作中的 `data_source`），此前会记录该警告。导出的备份始终正确，只有日志有误。
+
+- [#19896](https://github.com/emqx/emqx/pull/19896) 修复了 `emqx ctl license info` 中非 ASCII 客户名称显示不正确的问题。
 
 ## 5.8.11
 

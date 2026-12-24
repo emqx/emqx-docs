@@ -176,7 +176,7 @@ curl -X 'PUT' 'http://127.0.0.1:18083/api/v5/gateway/exproto' \
 
 **TCP 设置**
 
-- **ActiveN**: 设置套接字的 `{active, N}` 选项，即套接字可以主动处理的传入数据包数量。详细信息请参阅 [Erlang文档 - setopts/2](https://erlang.org/doc/man/inet.html#setopts-2)。
+- **ActiveN**: 设置套接字的 `{active, N}` 选项，即套接字可以主动处理的传入数据包数量。详细信息请参阅 [Erlang文档 - setopts/2](https://www.erlang.org/doc/apps/kernel/inet.html#setopts/2)。
 - **Buffer**: 设置用于存储传入和传出数据包的缓冲区大小，单位：KB。
 - **TCP_NODELAY**: 设置连接的 TCP_NODELAY 标识。默认值：`false`。
 - **SO_REUSEADDR**: 设置是否允许本地重用端口号。默认值：`true`。<!--不太确定这是什么意思-->

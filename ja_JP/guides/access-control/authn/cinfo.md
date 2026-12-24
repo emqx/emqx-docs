@@ -58,3 +58,37 @@ authentication = [
 - パスワードが環境変数 `EMQXVAR_SECRET` とクライアントIDを連結した文字列の `sha1` ハッシュと一致するクライアントにマッチ：`str_eq(password, hash(sha1, concat([clientid, getenv('SECRET')])))`
 - 属性 `client_attrs.group` が `g0` でないクライアントにマッチ：`str_neq(client_attrs.group, 'g0')`
 - クライアントIDがゾーン名で始まるクライアントにマッチ：`regex_match(clientid, concat(['^', zone, '.+$']))`
+
+## クライアントIDとユーザー名の形式検証
+
+Client-Info 認証器を使用して、パスワード検証前にクライアントIDとユーザー名の形式を制限できます。特に MQTT の厳格モードが無効な場合に有効です。詳細は [セキュリティチェックリスト](../security-checklist.md) を参照してください。
+
+以下の例は、クライアントIDとユーザー名が空でなく、ASCII の英字（A-Z, a-z）、数字、アンダースコア、ハイフンのみを含むことを要求します。該当する MQTT 認証チェーンの `authentication` 配列の最初の要素としてこの認証器を追加し、その直後にパスワード認証器を配置してください。
+
+```hocon
+{
+  mechanism = cinfo
+  checks = [
+    {
+      is_match = [
+        "regex_match(clientid, '^[A-Za-z0-9_-]+\\z')",
+        "regex_match(username, '^[A-Za-z0-9_-]+\\z')"
+      ]
+      result = ignore
+    },
+    {
+      is_match = "true"
+      result = deny
+    }
+  ]
+}
+```
+
+EMQX はチェックを順に評価します：
+
+- 両方のフィールドが正規表現にマッチすると、最初のチェックは `ignore` を返し、EMQX はパスワード認証器へ進みます。
+- いずれかのフィールドが形式チェックに失敗すると、2番目のチェックがマッチして `deny` を返し、EMQX は接続を拒否します。
+
+この例では `\z` を使用して文字列の絶対末尾にマッチさせているため、末尾の改行もマッチ失敗となります。HOCON のクォート文字列では `\\z` を、ダッシュボードのマッチ条件では `\z` を使用してください。
+
+これらのチェックは Client-Info 実行時のクライアントIDとユーザー名に適用され、認証前に割り当てられたクライアントIDも含みます。後続の認証器でクライアントIDが上書きされる場合は、置き換え後の値も形式要件を満たすことを確認してください。[身元フィールドのソース](./authn.md#身元フィールドのソース)を参照してください。
