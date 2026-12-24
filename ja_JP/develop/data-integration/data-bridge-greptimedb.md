@@ -36,7 +36,7 @@ EMQXから到達可能なgRPCエンドポイントを持つGreptimeDBのデプ�
    | Username / Password | GreptimeDBの認証情報 |
    | TLS | GreptimeCloudのセキュアエンドポイントの場合は有効にする |
 
-4. **Test Connectivity**をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシュート](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
+4. **Test Connectivity**をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシュート](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
 5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
@@ -72,13 +72,13 @@ MQTTクライアントのマシンから以下を実行します。`MQTT_HOST`�
 
 ```bash
 MQTT_HOST=127.0.0.1
-mqttx pub -h "$MQTT_HOST" -p 1883 -i docs_greptimedb-001 -t t/1 -m '{"temp":27.5,"hum":41.8}'
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-greptimedb-001 -t t/1 -m '{"temp":27.5,"hum":41.8}'
 ```
 
 GreptimeDBダッシュボードで、コネクターのデータベースを選択し、以下を実行します。
 
 ```sql
-SELECT * FROM mqtt_readings WHERE clientid = 'docs_greptimedb-001';
+SELECT * FROM mqtt_readings WHERE clientid = 'docs-greptimedb-001';
 ```
 
 新しい行に`temp=27.5`と`hum=41.8`が含まれていることを確認してください。
@@ -91,7 +91,7 @@ SELECT * FROM mqtt_readings WHERE clientid = 'docs_greptimedb-001';
 | --- | --- |
 | コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバーやクライアントライブラリを確認してください。 |
 | ルールがマッチしない | パブリッシュがこのブローカーに届いているか、ルールが有効か、トピックフィルターとネームスペースがこのクライアントを含むかを確認してください。 |
-| ルールはマッチするが書き込みが失敗する | シンクのエラーを確認してください。ルールSQLで選択されたフィールドとテンプレート変数を比較し、宛先のオブジェクト名、フィールド型、アカウント権限をチェックしてください。アップグレード後にタグ型の衝突が発生した場合は[アップグレード互換性](#upgrade-compatibility)を参照してください。 |
+| ルールはマッチするが書き込みが失敗する | シンクのエラーを確認してください。ルールSQLで選択されたフィールドとテンプレート変数を比較し、宛先のオブジェクト名、フィールド型、アカウント権限をチェックしてください。アップグレード後にタグ型の衝突が発生した場合は[アップグレード互換性](#アップグレード互換性)を参照してください。 |
 | 宛先固有の確認 | ペイロードにLine Protocolのフィールドが存在するか確認し、コネクターデータベースの`mqtt_readings`テーブルをクエリしてください。 |
 
 ## クリーンアップ

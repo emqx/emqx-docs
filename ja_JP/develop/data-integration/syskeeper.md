@@ -46,7 +46,7 @@ Nari SysKeeper経由でMQTTメッセージを配信するには、ゾーンIII�
 
 5. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがSysKeeperプロキシに接続できるかテストできます。
 
-6. **Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細は[SysKeeper Forwarder Sinkを使ったルールの作成](#create-a-rule-with-syskeeper-forwarder-sink)を参照してください。
+6. **Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細は[SysKeeper Forwarder Sinkを使ったルールの作成](#syskeeper-forwarder-sinkを使ったルールの作成)を参照してください。
 
 ## SysKeeper Forwarder Sinkを使ったルールの作成
 
@@ -65,7 +65,7 @@ Nari SysKeeper経由でMQTTメッセージを配信するには、ゾーンIII�
      "t/#"
    ```
 
-   [ダッシュボードのSQLテスト](rule-get-started.md#test-the-sql-before-adding-an-action)でサンプルデータを使ってルールを検証できます。
+   [ダッシュボードのSQLテスト](rule-get-started.md#アクション追加前にsqlをテストする)でサンプルデータを使ってルールを検証できます。
 
 5. + **Add Action**ボタンをクリックして、ルールにトリガーされるアクションを定義します。このアクションでEMQXはルールで処理したデータをSysKeeperに送信します。
 
@@ -81,7 +81,7 @@ Nari SysKeeper経由でMQTTメッセージを配信するには、ゾーンIII�
    - **QoS**：例として`1`を入力します。
    - **Message Template**：MQTTペイロードを保持するため`${payload}`を入力します。
 
-10. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリSinkがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
+10. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリSinkがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](delivery.md#フォールバックアクション)を参照してください。
 
 11. **Create**をクリックしてSinkの作成を完了します。**Create Rule**ページに戻ると、**Action Outputs**タブに新しいSinkが表示されます。
 

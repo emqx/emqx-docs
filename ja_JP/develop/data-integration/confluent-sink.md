@@ -41,7 +41,7 @@ confluent kafka topic create testtopic-in
 3. 名前と説明を入力します（例：`my-confluent`）。名前はコネクターとConfluentシンクの紐付けに使われ、クラスター内で一意である必要があります。
 
 4. Confluent Cloudへの接続に必要なパラメーターを設定します：
-   - **Bootstrap Hosts**：Confluent Cloudクラスター設定ページの**Endpoints**セクションからエンドポイント情報を入力します。EMQX 6.3.3以降、IPv6のみのブローカーやIPv6アドレスを広告するブローカーに対応しています。IPv6リテラルを指定する場合は角括弧で囲みます（例：`[2001:db8::5]:9092`）。
+   - **Bootstrap Hosts**：Confluent Cloudクラスター設定ページの**Endpoints**セクションからエンドポイント情報を入力します。EMQX 6.3.3以降、IPv6のみのブローカーやIPv6アドレスを広告するブローカーに対応しています。`bootstrap_hosts` に IPv6 リテラルを指定する場合は角括弧で囲みます（例：`[2001:db8::5]:9092`）。
    - **IP Family** (`socket_opts.ip_family`)：EMQX 6.3.3以降で利用可能です。
      - **Auto** (`auto`, デフォルト)：IPアドレスの場合はそのアドレスファミリーを使用。ホスト名の場合はIPv4を優先し、失敗時にIPv6にフォールバックします。
      - **IPv4** (`ipv4`)：IPv4のみで接続します。
@@ -51,7 +51,7 @@ confluent kafka topic create testtopic-in
      - **Basic auth**：Confluent Cloudで作成したAPIキーとAPIシークレットに対応する**Username**と**Password**を入力します。
      - **OAuth**：Confluent CloudのOAuth/OIDC設定に従い、トークンエンドポイント、クライアントID、クライアントシークレットなどのOAuthパラメーターを設定します。
 
-       OAuth設定はKafkaコネクターと同じです。詳細は[Authentication Method](data-bridge-kafka-reference.md#authentication-method)を参照してください。
+       OAuth設定はKafkaコネクターと同じです。詳細は[Authentication Method](data-bridge-kafka-reference.md#認証方式)を参照してください。
 
    - **Request Timeout**：EMQXがConfluentからの応答を待つ時間を秒単位で指定します。デフォルトは`30`秒です。タイムアウトを超えるとEMQXは接続を古いとみなし再確立します。値が小さすぎるとConfluentはパブリッシュ要求を受け入れても応答を遅延させることがあり、EMQXは再接続後に再送信して重複メッセージや過剰な下流データ量を引き起こす可能性があります。
    - Confluent CloudにはTLSを有効にし、サーバー証明書を検証してください。
@@ -83,19 +83,19 @@ confluent kafka topic create testtopic-in
 
 6. シンクの名前と説明を対応するテキストボックスに入力します。
 
-7. **Connector**のドロップダウンから先ほど作成した`my-confluent`コネクターを選択します。ドロップダウン横のボタンをクリックすると、ポップアップで新しいコネクターを素早く作成できます。設定パラメーターは[コネクターの作成](#create-a-connector)を参照してください。
+7. **Connector**のドロップダウンから先ほど作成した`my-confluent`コネクターを選択します。ドロップダウン横のボタンをクリックすると、ポップアップで新しいコネクターを素早く作成できます。設定パラメーターは[コネクターの作成](#コネクターの作成)を参照してください。
 
 8. シンクのデータ送信方法を設定します：
-   - **Kafka Topic**：`testtopic-in`を入力します。EMQX v5.7.2以降、このフィールドは動的トピック設定にも対応しています。詳細は[Kafkaの動的トピック設定](data-bridge-kafka-reference.md#configure-kafka-dynamic-topics)を参照してください。
+   - **Kafka Topic**：`testtopic-in`を入力します。EMQX v5.7.2以降、このフィールドは動的トピック設定にも対応しています。詳細は[Kafkaの動的トピック設定](data-bridge-kafka-reference.md#kafka動的トピックの設定)を参照してください。
    - **Kafka Headers**：Kafkaメッセージに関連するメタデータやコンテキスト情報を入力します（任意）。プレースホルダーの値はオブジェクトである必要があります。ヘッダー値のエンコードタイプは**Kafka Header Value Encod Type**のドロップダウンから選択可能です。**Add**をクリックしてキー・バリューのペアを追加できます。
    - **Message Key**：Kafkaメッセージのキーです。純粋な文字列か、プレースホルダー（${var}）を含む文字列を入力できます。
    - **Message Value**：この例では`${payload}`を入力します。
    - **Partition Strategy**：パブリッシャーがKafkaパーティションにメッセージを分配する方法を選択します。
    - **Compression**：Kafkaメッセージ内のレコードを圧縮／解凍するための圧縮アルゴリズムを指定します。
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
+9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](delivery.md#フォールバックアクション)を参照してください。
 
-10. **詳細設定（任意）**：詳細は[詳細設定](confluent-sink.md#advanced-settings)を参照してください。
+10. **詳細設定（任意）**：詳細は[詳細設定](confluent-sink.md#詳細設定)を参照してください。
 
 11. **Create**ボタンをクリックしてシンクの作成を完了します。作成後は**Create Rule**画面に戻り、新しいシンクがルールアクションに追加されます。
 
@@ -119,7 +119,7 @@ confluent kafka topic create testtopic-in
 
 ## 詳細設定
 
-ConfluentはKafkaパブリッシャーのパーティション選択、アック、リトライ、バッチ処理、バッファリングを制御します。共通パラメーターの詳細は[Kafkaリファレンス](data-bridge-kafka-reference.md#producer-parameters)および[パブリッシャーバッファ](data-bridge-kafka-reference.md#producer-buffer)を参照してください。
+ConfluentはKafkaパブリッシャーのパーティション選択、アック、リトライ、バッチ処理、バッファリングを制御します。共通パラメーターの詳細は[Kafkaリファレンス](data-bridge-kafka-reference.md#パブリッシャーパラメーター)および[パブリッシャーバッファ](data-bridge-kafka-reference.md#パブリッシャーバッファ)を参照してください。
 
 Confluentコネクターはさらに、**Allow Auto Topic Creation**、**Connect Timeout**、**Start Timeout**、**Health Check Interval**、**Min Metadata Refresh Interval**、**Metadata Request Timeout**、ソケット送受信バッファサイズ、**No Delay**、**TCP Keepalive**を公開しています。クラスターやネットワークに合わせて設定してください。本チュートリアルではトピックを事前作成しています。
 

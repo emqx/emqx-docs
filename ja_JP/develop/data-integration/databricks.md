@@ -62,7 +62,7 @@ EMQXはS3を通じて通常のファイルを書き込みます。この手順�
        "t/#"
    ```
 
-   [ダッシュボードのSQLテスト](rule-get-started.md#test-the-sql-before-adding-an-action)でサンプルデータを使ってルールを確認してください。
+   [ダッシュボードのSQLテスト](rule-get-started.md#アクション追加前にsqlをテストする)でサンプルデータを使ってルールを確認してください。
 
 3. 右側の**+ Add Action**をクリックします。**Add Action**パネルで、**Type of Action**ドロップダウンから`Amazon S3`を選択し、**Action**はデフォルトの`Create Action`のままにします。
 
@@ -107,7 +107,7 @@ EMQXはS3を通じて通常のファイルを書き込みます。この手順�
      - **`${datetime_until.{format}}`**：集約終了日時。上記と同様のフォーマット指定。
      - **`${sequence}`**：同一時間間隔内の集約アップロードの連番（必須）。
 
-   - **Aggregation Type**：シンクとDatabricksリーダーがサポートする形式を選択します。Parquet設定は[Parquetフォーマットオプション](s3.md#parquet-format-options)を参照してください。以下の形式はParquetスキーマ不要です。
+   - **Aggregation Type**：シンクとDatabricksリーダーがサポートする形式を選択します。Parquet設定は[Parquetフォーマットオプション](s3.md#parquetフォーマットオプション)を参照してください。以下の形式はParquetスキーマ不要です。
      - `CSV`：カンマ区切りCSV形式でS3に書き込みます。
      - `JSON Lines`：[JSON Lines](https://jsonlines.org/)形式でS3に書き込みます。
 
@@ -121,9 +121,9 @@ EMQXはS3を通じて通常のファイルを書き込みます。この手順�
 
    ::::
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
+9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](delivery.md#フォールバックアクション)を参照してください。
 
-10. **Advanced Settings**を展開し、必要に応じて詳細設定を行います（任意）。詳細は[バッファと有効期限](delivery.md#buffers-and-expiry)を参照してください。
+10. **Advanced Settings**を展開し、必要に応じて詳細設定を行います（任意）。詳細は[バッファと有効期限](delivery.md#バッファと有効期限)を参照してください。
 
 11. 残りの設定はデフォルト値を使用します。**Create**をクリックする前に、**Test Connectivity**をクリックしてシンクがS3サービスに接続できるか確認できます。
 

@@ -19,7 +19,7 @@ MQTTメッセージを`mqtt.emqx_messages`テーブルに書き込みます。
 
 ## 宛先の準備
 
-ローカルテスト環境の場合は、[Apache Doris Docker Composeクイックスタート](https://doris.apache.org/docs/dev/getting-started/quick-start/#quick-deployment-with-docker)を参照してください。MySQLクライアントでフロントエンドに接続し、以下のSQLを実行します。
+ローカルテスト環境の場合は、[Apache Doris Docker Composeクイックスタート](https://doris.apache.org/docs/dev/getting-started/quick-start/#quick-deployment-with-docker)を参照してください。[MySQL クライアント](https://doris.apache.org/docs/dev/getting-started/quick-start/#run-your-first-query)でフロントエンドに接続し、以下のSQLを実行します。
 
 MySQL互換のエンドポイントにアクセス可能なApache Dorisデプロイメントを用意してください。フロントエンドにMySQLクライアントで接続し、テスト用データベースとテーブルを作成できる権限のある認証情報を使用します。本番環境では、コネクターに必要なテーブル権限を持つ別アカウントを使用してください。
 
@@ -50,7 +50,7 @@ CREATE TABLE emqx_messages (
    | Database Name | `mqtt` |
    | Username / Password | このテーブル用にプロビジョニングされたDorisアカウント |
 
-4. **Test Connectivity** をクリックします。テストが失敗した場合は、[接続テスト失敗のトラブルシュート](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
+4. **Test Connectivity** をクリックします。テストが失敗した場合は、[接続テスト失敗のトラブルシュート](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
 5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
@@ -164,6 +164,6 @@ SELECT * FROM emqx_client_events WHERE clientid = 'docs-apache-doris-001';
 
 ### コネクターとシンクのチューニング
 
-コネクターの**Advanced Settings**で接続プールサイズ、起動タイムアウト、ヘルスチェック間隔を調整できます。接続プールサイズはEMQXノードごとに設定します。[接続プールのサイズ設定](connector.md#size-a-connection-pool)を参照してください。
+コネクターの**Advanced Settings**で接続プールサイズ、起動タイムアウト、ヘルスチェック間隔を調整できます。接続プールサイズはEMQXノードごとに設定します。[接続プールのサイズ設定](connector.md#コネクションプールのサイズ設定)を参照してください。
 
 シンクではバッファプールサイズ、ワーカーごとのキュー容量、リクエストTTL、バッチサイズ、クエリモード、インフライトウィンドウを調整できます。バッチサイズ`1`はレコードを個別送信します。バッチングを有効にする前にこのページのSQLテンプレート互換性を確認してください。非同期モードではパブリッシュ後に宛先テーブルを確認し、配信を検証してください。

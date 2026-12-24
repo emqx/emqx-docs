@@ -9,14 +9,14 @@ description: "my-iot-core からメッセージを受信し、そのデータを
 ## はじめに
 
 - Google Cloud で、テストプロジェクト内に `my-iot-core` という名前の Pub/Sub トピックを作成します。パブリッシュする識別情報はこのトピックにパブリッシュできる必要があり、コンシュームする識別情報はトピックの検査および EMQX が使用するサブスクリプションの作成・消費ができる必要があります。
-- [サービスアカウントJSON、Workload Identity Federation、またはアタッチされたサービスアカウント](data-bridge-gcp-pubsub-reference.md#authentication)のいずれかを選択し、対象リソースの IAM を設定し、各 EMQX ノードからのアウトバウンド HTTPS を許可してください。
+- [サービスアカウントJSON、Workload Identity Federation、またはアタッチされたサービスアカウント](data-bridge-gcp-pubsub-reference.md#認証)のいずれかを選択し、対象リソースの IAM を設定し、各 EMQX ノードからのアウトバウンド HTTPS を許可してください。
 - 既存の EMQX Enterprise デプロイメントと統合を管理できるダッシュボードアカウントを使用します。[MQTTX CLI](https://mqttx.app/cli)をインストールしてください。ローカルテストコマンドは MQTT リスナーが `127.0.0.1:1883` であることを前提としています。ホスト、TLS、認証情報はご自身の環境に合わせて変更してください。
 
 <a id="1-create-the-consumer-connector"></a>
 
 ## コンシューマーコネクターの作成
 
-**Integration -> Connectors** で、`my-pubsub-consumer` という名前の **Google PubSub Consumer** コネクターを作成します。認証方法を選択し、[認証フィールド](data-bridge-gcp-pubsub-reference.md#authentication)を入力してください。**Test Connectivity** と **Create** を実行します。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
+**Integration -> Connectors** で、`my-pubsub-consumer` という名前の **Google PubSub Consumer** コネクターを作成します。認証方法を選択し、[認証フィールド](data-bridge-gcp-pubsub-reference.md#認証)を入力してください。**Test Connectivity** と **Create** を実行します。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="2-add-the-source-to-a-rule"></a>
 

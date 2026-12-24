@@ -51,9 +51,9 @@ CREATE TABLE t_mqtt_msg (
    | Username / Password | `emqx_user`とそのパスワード |
    | TLS | サービスの暗号化およびCA要件に合わせる |
 
-   コネクター名は英数字で始め、英数字、ハイフン、アンダースコアを含めることができます。TLSを有効にする場合は、[アウトバウンドTLSの設定](connector.md#configure-outbound-tls)に従い証明書検証を設定してください。**Advanced Settings**で接続プールサイズ、アイドルタイムアウト、リクエストタイムアウトを必要に応じて調整します。
+   コネクター名は英数字で始め、英数字、ハイフン、アンダースコアを含めることができます。TLSを有効にする場合は、[アウトバウンドTLSの設定](connector.md#アウトバウンドtlsの設定)に従い証明書検証を設定してください。**Advanced Settings**で接続プールサイズ、アイドルタイムアウト、リクエストタイムアウトを必要に応じて調整します。
 
-4. **Test Connectivity**をクリックします。テストが失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
+4. **Test Connectivity**をクリックします。テストが失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
 5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>

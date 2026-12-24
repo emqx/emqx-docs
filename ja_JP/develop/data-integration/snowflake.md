@@ -317,9 +317,9 @@ Snowflake Sinkでaggregatedアップロードモードを使用する場合、Sn
 
      - **Proxy Port**：プロキシサーバーのポート番号。
 
-6. Snowflake HTTPSエンドポイントに対してTLSを有効にします。TLS接続の詳細は[TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。StreamingモードではHTTPS通信のためTLS必須です。
+6. Snowflake HTTPSエンドポイントに対してTLSを有効にします。TLS接続の詳細は[TLS for External Resource Access](../../guides/network/overview.md#外部リソースアクセス向けtls)を参照してください。StreamingモードではHTTPS通信のためTLS必須です。
 
-7. 詳細設定（任意）：[Advanced Settings](#advanced-settings)を参照してください。
+7. 詳細設定（任意）：[Advanced Settings](#詳細設定)を参照してください。
 
 8. **Create**をクリックする前に、**Test Connectivity**でSnowflakeへの接続テストが可能です。
 
@@ -355,9 +355,9 @@ Snowflake Sinkでstreamingアップロードモードを使用する場合、Sno
 
      - **Proxy Port**：プロキシサーバーのポート番号。
 
-6. Snowflake HTTPSエンドポイントに対してTLSを有効にします。TLS接続の詳細は[TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。StreamingモードではHTTPS通信のためTLS必須です。
+6. Snowflake HTTPSエンドポイントに対してTLSを有効にします。TLS接続の詳細は[TLS for External Resource Access](../../guides/network/overview.md#外部リソースアクセス向けtls)を参照してください。StreamingモードではHTTPS通信のためTLS必須です。
 
-7. 詳細設定（任意）：[Advanced Settings](#advanced-settings)を参照してください。
+7. 詳細設定（任意）：[Advanced Settings](#詳細設定)を参照してください。
 
 8. **Create**をクリックする前に、**Test Connectivity**でSnowflakeへの接続テストが可能です。
 
@@ -383,15 +383,15 @@ Snowflake Sinkでstreamingアップロードモードを使用する場合、Sno
        "t/#"
    ```
 
-   [ダッシュボードのSQLテスト](rule-get-started.md#test-the-sql-before-adding-an-action)でサンプルデータを使いルールを確認してください。
+   [ダッシュボードのSQLテスト](rule-get-started.md#アクション追加前にsqlをテストする)でサンプルデータを使いルールを確認してください。
 
    **Snowflake連携では、選択するフィールドがSnowflakeのテーブルで定義されたカラム数と名前に正確に一致することが重要です。余分なフィールドを追加したり`*`で選択しないでください。**
 
 4. ルールにアクションを追加し、Sinkを設定します。
 
-   - AggregatedアップロードモードでSnowflakeに書き込む場合は[Add Snowflake Sink with Aggregated Upload Mode](#add-snowflake-sink-with-aggregated-upload-mode)を参照してください。
+   - AggregatedアップロードモードでSnowflakeに書き込む場合は[Add Snowflake Sink with Aggregated Upload Mode](#aggregatedアップロードモードでsnowflake-sinkを追加)を参照してください。
 
-   - StreamingアップロードモードでSnowflakeに書き込む場合は[Add Snowflake Sink with Streaming Upload Mode](#add-snowflake-sink-with-streaming-upload-mode)を参照してください。
+   - StreamingアップロードモードでSnowflakeに書き込む場合は[Add Snowflake Sink with Streaming Upload Mode](#streamingアップロードモードでsnowflake-sinkを追加)を参照してください。
 
 5. アクション追加後、**Action Outputs**セクションに新しいSinkが表示されます。**Create Rule**ページで**Save**をクリックし、ルール作成を完了します。
 
@@ -403,7 +403,7 @@ Snowflake Sinkでstreamingアップロードモードを使用する場合、Sno
 
 3. Sink名（例：`snowflake_sink`）と簡単な説明を入力します。
 
-4. **Connectors**ドロップダウンから前述で作成した`my-snowflake`コネクターを選択します。隣の作成ボタンをクリックしてポップアップで新規コネクターを作成することも可能です。必要な設定パラメータは[Create a Snowflake Connector for Aggregated Mode](#create-a-snowflake-connector-for-aggregated-mode)を参照してください。
+4. **Connectors**ドロップダウンから前述で作成した`my-snowflake`コネクターを選択します。隣の作成ボタンをクリックしてポップアップで新規コネクターを作成することも可能です。必要な設定パラメータは[Create a Snowflake Connector for Aggregated Mode](#aggregatedモード用snowflakeコネクターの作成)を参照してください。
 
 5. Aggregatedアップロードモードの設定を行います。
 
@@ -439,9 +439,9 @@ Snowflake Sinkでstreamingアップロードモードを使用する場合、Sno
 
      - **Proxy Port**：プロキシサーバーのポート番号。
 
-6. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリSinkがメッセージ処理に失敗した場合にこれらがトリガーされます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
+6. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリSinkがメッセージ処理に失敗した場合にこれらがトリガーされます。詳細は[フォールバックアクション](delivery.md#フォールバックアクション)を参照してください。
 
-7. **Advanced Settings**を展開し、必要に応じて詳細設定を行います（任意）。詳細は[Advanced Settings](#advanced-settings)を参照してください。
+7. **Advanced Settings**を展開し、必要に応じて詳細設定を行います（任意）。詳細は[Advanced Settings](#詳細設定)を参照してください。
 
 8. **Create**をクリックする前に、**Test Connectivity**でSinkがSnowflakeサーバーに接続できるかテストできます。
 
@@ -455,7 +455,7 @@ Snowflake Sinkでstreamingアップロードモードを使用する場合、Sno
 
 3. Sink名（例：`snowflake_sink_streaming`）と簡単な説明を入力します。
 
-4. コネクタードロップダウンから前述で作成した`my-snowflake-streaming`コネクターを選択します。隣の作成ボタンをクリックしてポップアップで新規コネクターを作成することも可能です。必要な設定パラメータは[Create a Snowflake Streaming Connector](#create-a-snowflake-streaming-connector)を参照してください。
+4. コネクタードロップダウンから前述で作成した`my-snowflake-streaming`コネクターを選択します。隣の作成ボタンをクリックしてポップアップで新規コネクターを作成することも可能です。必要な設定パラメータは[Create a Snowflake Streaming Connector](#snowflake-streamingコネクターの作成)を参照してください。
 
 5. Streamingアップロードモードの設定を行います。
 
@@ -473,9 +473,9 @@ Snowflake Sinkでstreamingアップロードモードを使用する場合、Sno
 
    - **Max Inactive**：アイドル状態の接続が閉じられるまでの最大時間（秒）。デフォルトは`10`秒。
 
-6. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリSinkがメッセージ処理に失敗した場合にこれらがトリガーされます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
+6. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリSinkがメッセージ処理に失敗した場合にこれらがトリガーされます。詳細は[フォールバックアクション](delivery.md#フォールバックアクション)を参照してください。
 
-7. **Advanced Settings**を展開し、必要に応じて詳細設定を行います（任意）。詳細は[Advanced Settings](#advanced-settings)を参照してください。
+7. **Advanced Settings**を展開し、必要に応じて詳細設定を行います（任意）。詳細は[Advanced Settings](#詳細設定)を参照してください。
 
 8. **Create**をクリックする前に、**Test Connectivity**でSinkがSnowflakeサーバーに接続できるかテストできます。
 
@@ -518,7 +518,7 @@ LIMIT 10;
 | `batch_time` | `10ms` | アクションバッチが満たされるまでの最大待機時間。 |
 | `inflight_window` | `100` | 非同期モードでワーカーごとに応答待ち可能な最大同時リクエスト数。 |
 
-Aggregatedモードではファイル集約設定がEMQXがファイルをアップロード用に確定するタイミングを別途決定します。AggregatedコネクターもODBCヘルスチェック用に独自の`resource_opts.health_check_timeout`を使用します。[バッチ処理](delivery.md#batching)および[バッファと有効期限設定](delivery.md#buffers-and-expiry)を参照してください。
+Aggregatedモードではファイル集約設定がEMQXがファイルをアップロード用に確定するタイミングを別途決定します。AggregatedコネクターもODBCヘルスチェック用に独自の`resource_opts.health_check_timeout`を使用します。[バッチ処理](delivery.md#バッチ処理)および[バッファと有効期限設定](delivery.md#バッファと有効期限)を参照してください。
 
 ## レコードが届かない場合
 
