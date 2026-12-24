@@ -16,3 +16,13 @@ description: Review emqx-docs pages, pull requests, diffs, translations, review 
 
 - When evaluating a review comment, independently verify both the reported issue and its cited evidence against the target release. Check whether the suggested wording or example is also correct before recommending it.
 - Before finalizing a review, compare removed or rewritten passages against the base. For each removed technical fact, check whether it is preserved elsewhere or superseded by verified behavior. Report any unexplained loss, including missing prerequisites, conditions, limits, exceptions, or observable results.
+
+## Review Screenshot Redaction
+
+- Check that screenshots use obvious placeholders or verified mock values for sensitive fields. Examples include documentation IP addresses (`192.0.2.10`, `198.51.100.10`, `203.0.113.10`), `db.example.com`, `demo_user`, `<YOUR_PASSWORD>`, and `<YOUR_API_TOKEN>`. Recommend replacing realistic key prefixes to avoid scanner false positives and accidental reuse. A prefix alone does not prove exposure.
+- Compare in-scope localized screenshots side by side. Check for consistent mock values and details that reveal sensitive information only when combined. If the same real credentials were masked separately across locales, recommend recapturing all affected variants with the same mock data.
+- Inspect each image for exposed edges. Check account menus for email addresses and avatars, browser URLs for tenant IDs, and local paths for usernames. Look for repeated values in sidebars, dialogs, logs, and terminal prompts. Check filenames, alt text, and any original or layered files included in the change.
+- Flag pixelation, blur, or translucent strokes used to hide sensitive data even when the text is unreadable. Recommend recapturing with mock data, cropping out the area, or covering the full value area with a 100% opaque solid rectangle and exporting a flattened PNG or WebP.
+- Classify suggestions about how well the fill color matches the UI as **Optional**. Color choice alone is never a security issue or a reason to block publication.
+- If you cannot inspect the image or establish whether the concealed data is sensitive, report **Needs confirmation** and specify what to verify. Avoid reproducing sensitive values in findings. If a real credential has already been shared, recommend revoking or rotating it immediately, then removing exposed copies.
+- If you suspect a previous exposure, check the affected images in Git history, PR attachments, old public image URLs, and CDN caches where accessible. Report any checks you could not complete. Keep the review read-only. Rewriting Git history or purging caches requires separate explicit authorization.
