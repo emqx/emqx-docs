@@ -9,7 +9,9 @@
 ## Prepare Screenshots for Publication
 
 - Before capture, replace sensitive values with obvious placeholders or verified mock data. Examples include documentation IP addresses (`192.0.2.10`, `198.51.100.10`, `203.0.113.10`), `db.example.com`, `demo_user`, `<YOUR_PASSWORD>`, and `<YOUR_API_TOKEN>`. Avoid realistic key prefixes that could trigger secret scanners or lead readers to mistake examples for usable credentials.
-- Use the same mock values for corresponding screenshots across locales. Never capture the same real credentials for separate redaction in each locale. Compare the final images together for details that could reveal a sensitive value when combined.
+- Keep mock data consistent across related steps, screenshots, and accompanying text. Reuse technical values such as account IDs, resource IDs, IP addresses, CIDR blocks, and hostnames wherever they refer to the same resource. Localize non-sensitive examples such as member notes when the meaning stays the same and each locale is internally consistent.
+- Check other screenshots in the same workflow, including unchanged ones, for exposed values and conflicting examples. Report issues outside the agreed editing scope.
+- Never capture the same real credentials for separate redaction in each locale. Compare the final images together for details that could reveal a sensitive value when combined.
 - Crop out unrelated sensitive areas. If you cannot retake a screenshot, cover the entire sensitive value area, including surrounding whitespace, with a 100% opaque solid rectangle. Leave field labels visible when useful. Never rely on pixelation, blur, or translucent strokes for redaction.
 - Prefer a neutral fill that blends with the surrounding UI, such as light gray for light themes or dark blue-gray for dark themes. Avoid distracting colors.
 - Export a flattened PNG or WebP and reopen it to inspect the edges of each redacted area. Check account menus for email addresses and avatars, browser URLs for tenant IDs, and local paths for usernames. Look for repeated values in sidebars, dialogs, logs, and terminal prompts.
