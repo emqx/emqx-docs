@@ -1,41 +1,40 @@
 # Azure IoT Hub から EMQX への移行
 
-本ガイドでは、Azure IoT Hub から EMQX への IoT デバイス移行の実践的な手順を説明します。移行には以下の2つのパスがあります。
+本ガイドでは、Azure IoT Hub から EMQX への IoT デバイス移行の実践的な手順を説明します。以下の2つの移行パスをカバーしています。
 
-1. **X.509 証明書認証**：クライアント証明書を使用するデバイス向け  
+1. **X.509 証明書認証**：クライアント証明書を使用するデバイス向け
 2. **SAS トークン認証**：HTTP ベース認証で Shared Access Signature（SAS）トークンを使用するデバイス向け
 
 ## 移行の概要
 
-X.509 証明書を使用するデバイスの場合、移行は主に設定の変更です。デバイスの証明書と秘密鍵は変更せず、ブローカーのエンドポイントとサーバー CA 証明書のみを更新します。EMQX は Azure と同じ CA を信頼し、証明書の Common Name (CN) を deviceId とする Azure の ID マッピングモデルを再現する必要があります。
+X.509 証明書を使用するデバイスの場合、移行は主に設定の変更です。デバイス証明書と秘密鍵は変更せず、ブローカーのエンドポイントとサーバー CA 証明書のみを更新します。EMQX は Azure が信頼するのと同じ CA を信頼するよう設定し、証明書の Common Name (CN) を deviceId とする Azure の ID マッピングモデルを再現する必要があります。
 
-移行プロセスは以下の3つのフェーズに分かれます。
+移行プロセスは主に以下の3フェーズで構成されます。
 
-1. **CA 証明書の特定**：デバイス証明書に署名した CA 証明書を特定します。  
-2. **EMQX の mTLS 設定**：EMQX ブローカーで SSL/TLS リスナーを設定し、ピア認証を必須にして CA を信頼し、証明書の CN を deviceId にマッピングします。  
-3. **デバイスクライアントの更新**：デバイスコードを EMQX エンドポイントに接続するよう更新し、EMQX サーバー CA 証明書を信頼させます。デバイスは Azure IoT SDK を使い続けるか、標準 MQTT クライアントを利用できます。
+1. **CA 証明書の特定**：デバイス証明書に署名した CA 証明書を探します。
+2. **EMQX の mTLS 設定**：EMQX ブローカーで SSL/TLS リスナーを設定し、ピア認証を必須化、CA 証明書を信頼し、証明書 CN を deviceId にマッピングする設定を行います。
+3. **デバイスクライアントの更新**：デバイスのコードを EMQX エンドポイントに接続するよう更新し、EMQX サーバー CA 証明書を信頼させます。デバイスは引き続き Azure IoT SDK を使うか、標準の MQTT クライアントを利用可能です。
 
-以下の表はパラメータの変更点をまとめたものです。
+以下の表はパラメーター変更の概要です。
 
-| **パラメータ** | **Azure IoT Hub（例）** | **EMQX（例）** | **備考** |
-| -------------- | ----------------------- | -------------- | -------- |
+| **パラメーター** | **Azure IoT Hub（例）** | **EMQX（例）** | **備考** |
+| ------------- | -------------------------- | ------------------ | --------- |
 | **エンドポイントホスト名** | `my-hub.azure-devices.net` | `mqtt.example.com` | デバイスクライアントコードを更新 |
 | **デバイス証明書** | `device-001.cert.pem` | `device-001.cert.pem` | 変更なし。既存証明書を継続使用 |
 | **デバイス秘密鍵** | `device-001.key.pem` | `device-001.key.pem` | 変更なし。既存秘密鍵を継続使用 |
 | **サーバー検証**（デバイスがサーバーを信頼） | デバイスは Azure の公開 CA を信頼 | デバイスは `emqx-server-ca.pem` を信頼 | EMQX サーバー CA をデバイスに配布 |
-| **クライアント検証**（サーバーがデバイスを信頼） | Azure はアップロード済み CA を信頼 | EMQX の `cacertfile` に同じ CA を設定 | Azure と同じ CA を使用 |
-| **ID マッピング** | Azure は `CN=deviceId` を抽出 | `mqtt.peer_cert_as_clientid = cn` を有効化 | deviceId ベースの認可を保持 |
+| **クライアント検証**（サーバーがデバイスを信頼） | Azure はアップロード済み CA を信頼 | EMQX の `cacertfile` に同じ CA を設定 | Azure と同じ CA を利用 |
+| **ID マッピング** | Azure は `CN=deviceId` を抽出 | `mqtt.peer_cert_as_clientid = cn` を有効化 | deviceId ベースの認可を維持 |
 
 ## フェーズ 1：CA 証明書の特定
 
-**準備するもの**：デバイス証明書に署名した CA 証明書（PEM 形式、例：`device-ca.pem`）。EMQX が mTLS 認証時にデバイスの身元を検証するために必要です。
+**必要なもの**：デバイス証明書に署名した CA 証明書（PEM 形式、例：`device-ca.pem`）。EMQX が mTLS 認証時にデバイスの識別に使用します。
 
 Azure IoT Hub では X.509 登録方法が2種類あります。
+- **CA 登録**：CA を Azure IoT Hub にアップロード済み。元の CA ファイルを特定する必要があります。
+- **サムプリント登録**：各デバイスを証明書のサムプリントで個別登録。CA はアップロードされていませんが、デバイス証明書は内部 CA、自己署名 CA、企業 PKI などの CA によって署名されています。署名元 CA を特定する必要があります。
 
-- **CA 登録**：CA を Azure IoT Hub にアップロード済み。アップロードした CA ファイルを特定してください。  
-- **サムプリント登録**：各デバイスを証明書のサムプリントで個別登録。Azure に CA はアップロードされていませんが、デバイス証明書は内部 CA、自己署名 CA、または企業 PKI などの CA によって署名されています。署名元の CA を特定してください。
-
-いずれの場合も証明書階層は同じで、デバイスは常に自社 CA によって署名されています。EMQX で検証するため、この CA 証明書を入手する必要があります。
+どちらの場合も証明書階層は同じで、デバイスは常に自社の CA によって署名されています。EMQX で検証するため、この CA 証明書を入手してください。
 
 ### デバイス証明書を署名した CA の特定
 
@@ -55,7 +54,7 @@ issuer=CN = Azure-Device-CA
 
 ### 証明書要件の検証
 
-Azure は証明書の Subject Common Name (CN) が deviceId（モジュールの場合は `deviceId/moduleId`）と一致することを要求します。以下のコマンドで確認できます。
+Azure は証明書の Subject Common Name (CN) が deviceId（モジュールの場合は `deviceId/moduleId`）と一致することを要求します。以下で確認可能です。
 
 ```bash
 openssl x509 -in device-001.cert.pem -noout -subject
@@ -67,26 +66,25 @@ openssl x509 -in device-001.cert.pem -noout -subject
 subject=CN = device-001
 ```
 
-EMQX は mTLS 認証時にこの CN を抽出し、デバイスの ID として使用します。
+EMQX は mTLS 認証時にこの CN を抽出し、デバイスの識別子として使用します。
 
-### デバイス認証情報のアクセス確認
+### デバイスの認証情報アクセスの確認
 
 各デバイスは以下の認証情報を安全に保持しています。
-
-- デバイスのリーフ証明書（`device-001.cert.pem`）  
+- デバイスのリーフ証明書（`device-001.cert.pem`）
 - デバイスの秘密鍵（`device-001.key.pem`）
 
-Azure IoT Hub と EMQX は共に標準の X.509 認証を使用するため、この移行パスでは証明書の再プロビジョニングは不要です。
+Azure IoT Hub と EMQX は標準的な X.509 認証を使用するため、この移行パスでは証明書の再プロビジョニングは不要です。
 
-## フェーズ 2：Azure 互換の mTLS 用に EMQX を設定
+## フェーズ 2：Azure 互換の mTLS 用 EMQX 設定
 
 EMQX を Azure IoT Hub と同じ CA と ID マッピングルールでデバイス認証できるよう設定します。
 
 ### mTLS リスナーの有効化と設定
 
-EMQX の SSL リスナーで双方向 SSL/TLS 認証（mTLS）を有効にします。SSL/TLS 設定の詳細は [Enable SSL/TLS Connections](../../guides/network/emqx-mqtt-tls.md) を参照してください。
+EMQX で双方向 SSL/TLS 認証（mTLS）を有効化します。SSL/TLS 設定の詳細は[Enable SSL/TLS Connections](../../develop/tls/enable.md)を参照してください。
 
-EMQX 設定ファイル（`emqx.conf`）を開き、SSL/TLS リスナーを設定するか、ダッシュボードの **Management** -> **Listeners** から設定します。
+EMQX 設定ファイル（`emqx.conf`）またはダッシュボード（**Management** -> **Listeners**）で SSL/TLS リスナーを設定します。
 
 ```hocon
 listeners.ssl.default {
@@ -107,20 +105,20 @@ listeners.ssl.default {
     # クライアント証明書検証を有効化
     verify = verify_peer
 
-    # 証明書を提示しないクライアントを拒否
+    # クライアント証明書未提示を拒否
     fail_if_no_peer_cert = true
   }
 }
 ```
 
 ::: tip
-Azure IoT Hub と EMQX は共に TLS/SSL 上の MQTT にデフォルトでポート `8883` を使用しているため、デバイス側のポート変更は不要です。
+Azure IoT Hub と EMQX は共に TLS/SSL 上の MQTT のデフォルトポートとして `8883` を使用しているため、デバイス側でポート変更は不要です。
 :::
 
-**主な設定パラメータ**：
-* `cacertfile`：CA 証明書（または自己署名デバイス証明書のバンドル）へのパス。EMQX はこれを使ってデバイス証明書を検証します。  
-* `verify`：`verify_peer` に設定し、mTLS を有効化します。  
-* `fail_if_no_peer_cert`：`true` に設定し、証明書未提示のクライアントを拒否します。
+**主な設定パラメーター**：
+* `cacertfile`：CA 証明書（または自己署名デバイス証明書のバンドル）へのパス。EMQX はこれを使いデバイス証明書を検証します。
+* `verify`：`verify_peer` に設定し mTLS を有効化。
+* `fail_if_no_peer_cert`：`true` に設定し証明書の提示を強制。
 
 ### Azure の CN=deviceId ID マッピングを再現
 
@@ -132,14 +130,13 @@ mqtt.peer_cert_as_username = cn
 ```
 
 この設定により：
+- MQTT ClientID が証明書の CN（deviceId）に自動設定されます。
+- ユーザー名も証明書の CN に設定されます。
+- `${clientid}` や `${username}` を使った EMQX ACL ルールで deviceId ベースの認可モデルを再現可能です。
 
-- MQTT ClientID が証明書 CN（deviceId）に自動設定される  
-- ユーザー名も証明書 CN に設定される  
-- `${clientid}` や `${username}` を使った EMQX ACL ルールで deviceId ベースの認可モデルを再現可能
+モジュール（`deviceId/moduleId`）を使う場合も、CN に両方の識別子が含まれており、そのまま ACL に利用できます。
 
-モジュール（`deviceId/moduleId`）を使うデバイスも、CN 全体を ID として ACL で利用できます。
-
-### 設定変更の適用
+### 設定の反映
 
 設定ファイルを更新後、設定をリロードします。
 
@@ -147,7 +144,7 @@ mqtt.peer_cert_as_username = cn
 emqx ctl conf reload
 ```
 
-ダッシュボードで変更した場合は **Update** をクリックしてください。リスナーは自動的に再起動され、新設定が反映されます。
+ダッシュボードで変更した場合は **Update** をクリックし、リスナーが自動的に再起動して設定を反映します。
 
 mTLS が有効か確認するには：
 
@@ -159,11 +156,11 @@ openssl s_client -connect mqtt.example.com:8883 -showcerts
 
 ## フェーズ 3：デバイスクライアントの更新と移行検証
 
-最後に、デバイスクライアントコードを Azure IoT Hub から EMQX へ接続するよう更新します。
+最終フェーズは、デバイスクライアントコードを Azure IoT Hub から EMQX へ接続するよう更新することです。
 
 ### EMQX サーバー CA 証明書の準備
 
-デバイスコード更新前に、EMQX サーバーの CA 証明書を入手してください。これは EMQX サーバーの TLS 証明書に署名した CA です。
+デバイスコード更新前に、EMQX サーバーの CA 証明書を入手してください。これは EMQX サーバー TLS 証明書に署名した CA です。
 
 **自己署名の EMQX サーバー証明書の場合**、デバイスの信頼証明書ストアにサーバー CA を追加する必要があります。
 
@@ -190,117 +187,117 @@ Import-Certificate -FilePath emqx-server-ca.pem -CertStoreLocation Cert:\LocalMa
 ```
 
 ::: tip
-EMQX サーバーが Let's Encrypt などの公開 CA 証明書を使っている場合、この手順は不要です。システムが既に CA を信頼しています。
+EMQX サーバーが Let's Encrypt などの公開 CA 証明書を使用している場合、この手順は不要です。システムが既に CA を信頼しています。
 :::
 
 ### デバイスクライアントコードの更新
 
-Azure IoT SDK（Python など）は `server_verification_cert` とカスタム `hostname` パラメータを使い、カスタム MQTT ブローカーへの接続をサポートしています。コード変更は最小限ですみます。
+Azure IoT SDK（Python など）は `server_verification_cert` とカスタム `hostname` パラメーターを使い、カスタム MQTT ブローカーへの接続をサポートしています。これによりコード変更は最小限です。
 
 **Python の例**：
 
 ```python
 from azure.iot.device import IoTHubDeviceClient, X509
 
-# デバイス認証情報を読み込み
+# デバイス認証情報の読み込み
 x509 = X509(
     cert_file="certs/device-001.cert.pem",
     key_file="certs/device-001.key.pem"
 )
 
-# EMQX サーバー CA 証明書を読み込み
+# EMQX サーバー CA 証明書の内容を読み込み
 with open("certs/emqx-server-ca.pem", "r") as f:
     emqx_server_ca = f.read()
 
-# EMQX を指すクライアントを作成
+# EMQX を指すクライアント作成
 client = IoTHubDeviceClient.create_from_x509_certificate(
     x509=x509,
     hostname="mqtt.example.com",  # Azure ではなく EMQX ホスト名
     device_id="device-001",
-    server_verification_cert=emqx_server_ca  # 証明書内容を文字列で指定
+    server_verification_cert=emqx_server_ca  # 証明書内容を文字列で渡す
 )
 
-# 接続し、従来通り使用
+# 接続し、従来通り利用
 client.connect()
 client.send_message("Hello from migrated device")
 ```
 
 ::: tip
-- `server_verification_cert` はファイルパスではなく、**証明書の内容を文字列で渡す**必要があります。  
-- EMQX サーバー CA をシステムの信頼ストアに追加済みの場合、このパラメータは省略可能で、システムが検証を行います。  
-- Azure IoT SDK を使い続けることで既存アプリケーションコードの構造を維持でき、設定変更のみで移行可能です。X.509 認証を使うデバイスにとって最も簡単な移行パスです。
+- `server_verification_cert` パラメーターは証明書ファイルパスではなく、**証明書の文字列内容**を期待します。
+- EMQX サーバー CA をシステムの信頼証明書ストアに追加済みの場合、このパラメーターは省略可能で、システムが検証を行います。
+- Azure IoT SDK を使うことで既存アプリケーションコードの構造を維持しつつ設定変更のみで移行可能です。X.509 認証デバイスにとって最も簡単な移行パスです。
 :::
 
-### デバイス側パラメータまとめ
+### デバイス側パラメーターまとめ
 
-変更が必要なパラメータは以下の通りです。
+必要なパラメーター変更は以下の通りです。
 
-1. **エンドポイント／ホスト名**  
-   - Azure：`my-hub.azure-devices.net`  
+1. **エンドポイント／ホスト名**：
+   - Azure：`my-hub.azure-devices.net`
    - EMQX：`mqtt.example.com`
 
-2. **サーバー CA 証明書**  
-   - Azure：システムの信頼ストアまたは Azure CA を使用  
-   - EMQX：`emqx-server-ca.pem` を明示的に指定
+2. **サーバー CA 証明書**：
+   - Azure：システム信頼ストアまたは Azure CA を使用
+   - EMQX：明示的に `emqx-server-ca.pem` を提供
 
-3. **デバイス認証情報**（変更なし）  
-   - 証明書：既存のデバイス証明書を継続使用  
+3. **デバイス認証情報**（変更なし）：
+   - 証明書：既存のデバイス証明書を継続使用
    - 秘密鍵：既存の秘密鍵を継続使用
 
 4. **ClientId**：証明書 CN と一致する deviceId に設定
 
-### 移行検証チェックリスト
+### 検証チェックリスト
 
-- デバイスが EMQX ダッシュボードに `clientid = deviceId` で表示される  
-- TLS ハンドシェイクが成功し、デバイス証明書が検証されている  
-- デバイスが許可されたトピックにパブリッシュできる  
-- デバイスが許可されたトピックをサブスクライブできる  
+- デバイスが EMQX ダッシュボードに `clientid = deviceId` で表示される
+- TLS ハンドシェイクが成功し、デバイス証明書が検証される
+- デバイスが許可されたトピックにパブリッシュ可能
+- デバイスが許可されたトピックをサブスクライブ可能
 - EMQX ログに認証エラーがない
 
 ## 標準移行パスのバリエーション
 
-上記の基本的な移行フローに加え、X.509 ベースの移行プロセス内で対応可能な一般的なバリエーションを2つ紹介します。これらはデバイス証明書やファームウェアの変更を必要としません。
+上記の基本的な移行フロー以外に、X.509 ベースの移行プロセスに適合する簡単なバリエーションもあります。以下に2つの代表例を示し、EMQX がどのように対応するか説明します。
 
 ### CA 署名済みデバイス群
 
-- CA 証明書を EMQX にアップロードするだけで、該当 CA によって署名されたすべてのデバイスが自動的に信頼されます。  
-- 証明書のライフサイクル管理が集中化され、シンプルになります。  
-- 新規デバイスも EMQX の設定変更なしに追加可能です。
+- CA 証明書を EMQX にアップロードするだけで、その CA によって署名された全デバイスを自動的に信頼可能です。
+- 証明書のライフサイクル管理が集中化され、簡単になります。
+- 新規デバイス追加時に EMQX 側の設定変更は不要です。
 
-このシナリオは Azure IoT Hub の CA ベースプロビジョニングモデルと同様で、大規模デバイス群の移行に最適です。
+このシナリオは Azure IoT Hub の CA ベースプロビジョニングモデルと同様で、大規模デバイス群の最もスケーラブルな移行パスです。
 
-### モジュール付きデバイス（`deviceId/moduleId`）
+### モジュール使用デバイス（`deviceId/moduleId`）
 
-- 証明書の CN に `deviceId/moduleId` 形式を含むデバイスを完全にサポートします。  
-- EMQX は CN 全体を ID として認証・マッピング可能です。  
+- CN に `deviceId/moduleId` 形式を含む証明書を持つデバイスを完全サポートします。
+- EMQX は CN 全体を ID マッピングと認証に利用可能です。
 - ACL ルールは CN 全体を参照でき、Azure のモジュールレベルアクセス制御を維持できます。
 
 Azure のモジュール階層を使うデバイスも、証明書変更やカスタム ID ロジックなしでシームレスに移行可能です。
 
-## 代替案：HTTP 認証を使った SAS トークン認証
+## 代替：HTTP 認証を使った SAS トークン認証
 
-デバイスが Azure SAS トークンを使っている場合、EMQX で HTTP 認証サービスを実装して同様の認証を継続可能です。HTTP 認証の詳細は [Use HTTP Service](../../guides/access-control/authn/http.md) を参照してください。
+デバイスが Azure SAS トークンを使う場合、EMQX で HTTP 認証サービスを実装することで同様の認証を継続可能です。HTTP 認証の詳細は [Use HTTP Service](../../guides/access-control/authn/http.md) を参照してください。
 
 ### SAS トークン認証の仕組み
 
-Azure IoT Hub は MQTT のユーザー名とパスワードフィールドに SAS 資格情報を送信します。
+Azure IoT Hub は MQTT のユーザー名とパスワードに SAS 資格情報を送信します。
 
-- **ユーザー名**：`{iothubhostname}/{deviceId}/?api-version=2021-04-12`  
+- **ユーザー名**：`{iothubhostname}/{deviceId}/?api-version=2021-04-12`
 - **パスワード**：`SharedAccessSignature sr={resource}&sig={signature}&se={expiry}`
 
-EMQX はこれらの値を HTTP サービスに転送し、実際の SAS トークン検証を行います。
+EMQX はこれらの値を HTTP 認証サービスに転送し、実際の SAS トークン検証を行います。
 
 ### SAS トークン用 HTTP 認証サービスの実装
 
-1. HTTP 認証サービスを作成し、以下を実装します。  
-   - EMQX から受け取ったユーザー名とパスワードを受信  
-   - ユーザー名から `deviceId` を抽出  
-   - パスワードから SAS トークンを解析  
-   - デバイスの対称鍵を使いトークン署名を検証  
-   - トークンの有効期限（`se` フィールド）をチェック  
+1. HTTP 認証サービスを作成し、以下を実装します。
+   - EMQX から受け取ったユーザー名とパスワードを受信
+   - ユーザー名から `deviceId` を抽出
+   - パスワードから SAS トークンを解析
+   - デバイスの対称鍵を使いトークン署名を検証
+   - トークンの有効期限（`se` フィールド）をチェック
    - 検証結果に応じて `{"result": "allow"}` または `{"result": "deny"}` を返す
 
-2. EMQX の HTTP 認証機能を設定し、上記サービスを利用します。ダッシュボードまたは設定ファイルに以下を追加：
+2. EMQX HTTP 認証プラグインを設定し、HTTP サービスを利用するようにします。ダッシュボードまたは設定ファイルで以下のように設定します。
 
 ```hocon
 authentication = [
@@ -321,7 +318,7 @@ authentication = [
 ]
 ```
 
-3. デバイス認証情報のプロビジョニング。Azure IoT Hub の ID レジストリからデバイス ID と対称鍵をエクスポートし、HTTP 認証サービスのデータベースに登録して SAS 署名検証に利用します。
+3. デバイス認証情報のプロビジョニング。Azure IoT Hub の ID レジストリからデバイス ID と対称鍵をエクスポートし、HTTP 認証サービスのデータベースに保存して SAS 署名検証に利用します。
 
 ### HTTP 認証サービスのレスポンス例
 
@@ -338,29 +335,29 @@ authentication = [
 ```
 
 ::: tip
-この方法により、SAS トークン認証デバイスはファームウェア変更なしに移行可能です。ただし、長期的な移植性とセキュリティ強化のためには、X.509 証明書認証への移行を推奨します。
+この方法により、SAS トークン認証デバイスはファームウェア変更なしで移行可能です。ただし、長期的な移植性とセキュリティ向上のためには X.509 証明書認証への移行を推奨します。
 :::
 
 ## まとめ
 
-Azure IoT Hub から EMQX へのデバイス移行は、現在のプロビジョニング方法に応じて2つの認証パスがあります。
+Azure IoT Hub から EMQX へのデバイス移行は、デバイスのプロビジョニング方法に応じて2つの認証パスがあります。
 
 ### X.509 証明書ベースのデバイス
 
-最も簡単かつ直接的な移行パスです。既存の証明書と秘密鍵は変更せず、以下を更新します。
+最もシンプルで直接的な移行パスです。既存のデバイス証明書と秘密鍵は変更せず、以下の更新のみ必要です。
 
-- Azure と同じ CA を EMQX に信頼させる  
-- mTLS と証明書ベースの ID マッピングを有効化  
+- Azure と同じ CA を EMQX が信頼するよう設定
+- mTLS と証明書ベースの ID マッピングを有効化
 - デバイスの接続先エンドポイントとサーバー CA 証明書を更新
 
 これにより、同じセキュリティモデルと証明書ワークフローを維持しつつ EMQX に接続可能です。
 
 ### SAS トークンベースのデバイス
 
-HTTP 認証サービスを実装し、トークン署名と有効期限を検証することで EMQX でも SAS トークン認証を継続可能です。ファームウェア変更は不要です。
+Azure SAS トークンを使うデバイスは、HTTP 認証サービスを実装することで EMQX でも継続利用可能です。ファームウェア変更なしで移行できます。
 
-しかし、長期的な移植性とセキュリティ強化のためには、X.509 証明書への移行を推奨します。
+ただし、長期的な移植性とセキュリティ強化のため、X.509 証明書への移行を推奨します。
 
 ::: tip
-X.509 と SAS トークン両方のデバイスが混在する場合、まず X.509 デバイス群を移行して検証を加速し、その後 SAS トークンデバイスを HTTP 認証サービスで対応するか、X.509 へ移行するかを検討してください。
+X.509 と SAS トークンの両方を含む環境の場合、まず X.509 デバイス群を優先的に移行し、検証を加速してください。その後、SAS トークンデバイスを HTTP 認証サービスで対応するか、X.509 へ移行するかを検討すると良いでしょう。
 :::

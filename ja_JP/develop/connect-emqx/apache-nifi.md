@@ -1,69 +1,69 @@
-# Use Apache NiFi with EMQX
+# EMQXでApache NiFiを使用する
 
-Connect Apache NiFi to EMQX as an MQTT client. In this example, NiFi publishes a test FlowFile through `PublishMQTT` and receives it through `ConsumeMQTT`. An independent MQTT client verifies each direction.
+Apache NiFiをMQTTクライアントとしてEMQXに接続します。この例では、NiFiが`PublishMQTT`を通じてテスト用のFlowFileをパブリッシュし、`ConsumeMQTT`で受信します。双方向の動作は独立したMQTTクライアントで検証します。
 
-## Before You Begin
+## はじめに
 
-- Prepare a running EMQX broker and an MQTT listener reachable from NiFi. The example uses `tcp://localhost:1883` for NiFi and EMQX running on the same host. For a container or remote installation, use the broker address reachable from NiFi.
-- If EMQX requires authentication, create a NiFi client credential. If authorization is enabled, allow this client to publish and subscribe to `nifi/demo/logs`. Give your test client permission to use the same topic.
-- Install Java 21 for the NiFi 2.6.0 setup shown in the screenshots, and check it with `java -version`. For another NiFi version, check its Java requirements.
+- NiFiから到達可能なEMQXブローカーとMQTTリスナーを準備してください。この例では、NiFiとEMQXが同じホスト上で動作し、`tcp://localhost:1883`を使用しています。コンテナやリモート環境の場合は、NiFiから到達可能なブローカーのアドレスを使用してください。
+- EMQXで認証が必要な場合は、NiFiクライアントの認証情報を作成してください。認可が有効な場合は、このクライアントに`nifi/demo/logs`へのパブリッシュおよびサブスクライブ権限を付与してください。テスト用クライアントにも同じトピックの使用権限を与えてください。
+- スクリーンショットで示したNiFi 2.6.0のセットアップにはJava 21が必要です。`java -version`で確認してください。別のNiFiバージョンを使用する場合は、そのJava要件を確認してください。
 
-## Start Apache NiFi
+## Apache NiFiの起動
 
-1. Download and extract a binary distribution from the [Apache NiFi download page](https://nifi.apache.org/download/). For an older release, use the archive linked from that page.
-2. From the extracted directory, configure the single-user credentials and start NiFi. Use a password of at least 12 characters and replace both placeholder values.
+1. [Apache NiFiダウンロードページ](https://nifi.apache.org/download/)からバイナリ配布をダウンロードして展開します。古いリリースを使う場合は、同ページのアーカイブリンクを利用してください。
+2. 展開したディレクトリから、シングルユーザー認証情報を設定し、NiFiを起動します。パスワードは12文字以上にし、プレースホルダーを置き換えてください。
 
    ```bash
    ./bin/nifi.sh set-single-user-credentials 'your-nifi-user' 'your-nifi-password'
    ./bin/nifi.sh start
    ```
 
-3. Open `https://localhost:8443/nifi` and sign in. For a remote instance listening on loopback, use an SSH tunnel and open the same URL locally.
+3. `https://localhost:8443/nifi`を開き、サインインします。リモートインスタンスでループバックのみリッスンしている場合は、SSHトンネルを作成して同じURLにローカルからアクセスしてください。
 
    ```bash
    ssh -N -L 8443:localhost:8443 your-user@your-nifi-host
    ```
 
-For a shared deployment, follow the [NiFi administration guide](https://nifi.apache.org/nifi-docs/administration-guide.html) to configure HTTPS with a certificate that matches the hostname you use to access NiFi.
+共有環境でのデプロイの場合は、[NiFi管理ガイド](https://nifi.apache.org/nifi-docs/administration-guide.html)に従い、NiFiアクセス時のホスト名に合致する証明書でHTTPSを設定してください。
 
-## Build the MQTT Flow
+## MQTTフローの構築
 
-1. Add **GenerateFlowFile**, [**PublishMQTT**](https://nifi.apache.org/components/org.apache.nifi.processors.mqtt.PublishMQTT/), [**ConsumeMQTT**](https://nifi.apache.org/components/org.apache.nifi.processors.mqtt.ConsumeMQTT/), and **LogAttribute** to the canvas.
-2. In **GenerateFlowFile**, set **Data Format** to **Text**, **Unique FlowFiles** to `false`, and **Custom Text** to `nifi-generated-test`. Under **Scheduling**, set **Run Schedule** to `5 sec`. Connect its `success` relationship to **PublishMQTT**.
-3. Configure both MQTT processors.
+1. キャンバスに**GenerateFlowFile**、[**PublishMQTT**](https://nifi.apache.org/components/org.apache.nifi.processors.mqtt.PublishMQTT/)、[**ConsumeMQTT**](https://nifi.apache.org/components/org.apache.nifi.processors.mqtt.ConsumeMQTT/)、および**LogAttribute**を追加します。
+2. **GenerateFlowFile**で、**Data Format**を**Text**、**Unique FlowFiles**を`false`、**Custom Text**を`nifi-generated-test`に設定します。**Scheduling**の**Run Schedule**は`5 sec`に設定し、`success`のリレーションシップを**PublishMQTT**に接続します。
+3. 両方のMQTTプロセッサを設定します。
 
-   | Setting | PublishMQTT | ConsumeMQTT |
+   | 設定項目 | PublishMQTT | ConsumeMQTT |
    | --- | --- | --- |
    | Broker URI | `tcp://localhost:1883` | `tcp://localhost:1883` |
    | Client ID | `nifi-demo-pub` | `nifi-demo-sub` |
-   | Topic / Topic Filter | `nifi/demo/logs` | `nifi/demo/logs` |
-   | MQTT Specification Version | MQTT 5 | MQTT 5 |
-   | Quality of Service (QoS) | `1` | `1` |
+   | トピック / トピックフィルター | `nifi/demo/logs` | `nifi/demo/logs` |
+   | MQTT仕様バージョン | MQTT 5 | MQTT 5 |
+   | QoS（サービス品質） | `1` | `1` |
 
-   Enter **Username** and **Password** if the listener requires them. Leave **Record Reader** unset in **ConsumeMQTT** to forward the original payload.
+   リスナーが認証を要求する場合は**Username**と**Password**を入力してください。**ConsumeMQTT**の**Record Reader**は未設定のままにして、元のペイロードを転送します。
 
-4. Connect the **ConsumeMQTT** `Message` relationship to **LogAttribute**, and enable **Log Payload** for the sample messages. In this test flow, auto-terminate the unused relationships on **PublishMQTT**, **ConsumeMQTT**, and **LogAttribute**. For a production flow, route failures to an appropriate handler.
+4. **ConsumeMQTT**の`Message`リレーションシップを**LogAttribute**に接続し、サンプルメッセージの**Log Payload**を有効にします。このテストフローでは、**PublishMQTT**、**ConsumeMQTT**、**LogAttribute**の未使用リレーションシップは自動終了に設定しています。実運用では失敗を適切なハンドラーにルーティングしてください。
 
-The following NiFi 2.6.0 screenshot shows the same four processors. It additionally routes publisher output and the parse-failure relationship to **LogAttribute**.
+以下のNiFi 2.6.0のスクリーンショットは同じ4つのプロセッサを示しており、パブリッシャーの出力と解析失敗のリレーションシップも**LogAttribute**にルーティングしています。
 
-![NiFi canvas showing GenerateFlowFile, PublishMQTT, ConsumeMQTT, and LogAttribute](./assets/apache_nifi_example.png)
+![GenerateFlowFile、PublishMQTT、ConsumeMQTT、LogAttributeを表示したNiFiキャンバス](./assets/apache_nifi_example.png)
 
-## Verify Publishing and Subscribing
+## パブリッシュとサブスクライブの検証
 
-1. Click **Start** for **LogAttribute** and **ConsumeMQTT** and confirm that both are **Running**. In [MQTTX](https://mqttx.app/), connect to the same broker and subscribe to `nifi/demo/logs`.
-2. Start **PublishMQTT**, then **GenerateFlowFile**. Verify that MQTTX receives `nifi-generated-test`.
-3. Publish `mqttx-to-nifi-test` to the same topic from MQTTX. Verify that **ConsumeMQTT** produces a FlowFile and that `logs/nifi-app.log` contains the distinct payload `mqttx-to-nifi-test`. Stop **GenerateFlowFile** when the test is complete.
+1. **LogAttribute**と**ConsumeMQTT**の**Start**をクリックし、両方が**Running**になっていることを確認します。[MQTTX](https://mqttx.app/)で同じブローカーに接続し、`nifi/demo/logs`をサブスクライブします。
+2. **PublishMQTT**を開始し、続けて**GenerateFlowFile**を開始します。MQTTXで`nifi-generated-test`が受信されることを確認してください。
+3. MQTTXから同じトピックに`mqttx-to-nifi-test`をパブリッシュします。**ConsumeMQTT**がFlowFileを生成し、`logs/nifi-app.log`に異なるペイロード`mqttx-to-nifi-test`が記録されていることを確認してください。テスト完了後は**GenerateFlowFile**を停止してください。
 
-## Connect NiFi to EMQX over TLS
+## TLS経由でNiFiをEMQXに接続する
 
-For a TLS listener such as `ssl://broker.example.com:8883`, configure a shared **SSL Context Service** for both MQTT processors. NiFi supports `tcp`, `ssl`, `ws`, and `wss` broker URI schemes. Use the scheme supported by the selected EMQX listener.
+`ssl://broker.example.com:8883`のようなTLSリスナーを使用する場合は、両方のMQTTプロセッサで共有の**SSL Context Service**を設定します。NiFiは`tcp`、`ssl`、`ws`、`wss`のブローカーURIスキームをサポートしており、使用するEMQXリスナーが対応するスキームを選択してください。
 
-1. Obtain the CA certificate that signed the EMQX server certificate. Import it into a JKS truststore on the NiFi host.
+1. EMQXサーバー証明書を署名したCA証明書を取得し、NiFiホスト上のJKSトラストストアにインポートします。
 
    ```bash
    keytool -importcert -alias emqx-ca -file emqx-ca.crt \
      -keystore truststore.jks -storetype JKS
    ```
 
-2. Create a **StandardRestrictedSSLContextService** and set **Truststore Filename**, **Truststore Password**, and **Truststore Type** (`JKS`). Use a path readable by NiFi. Enable the service.
-3. Select it in **SSL Context Service** on both MQTT processors and update **Broker URI**. Use a broker hostname that matches its server certificate. If the listener requires mutual TLS, also configure the client certificate and private key through the service's keystore settings.
+2. **StandardRestrictedSSLContextService**を作成し、**Truststore Filename**、**Truststore Password**、**Truststore Type**（`JKS`）を設定します。NiFiが読み取れるパスを指定し、サービスを有効化してください。
+3. 両方のMQTTプロセッサの**SSL Context Service**にこのサービスを選択し、**Broker URI**を更新します。サーバー証明書に合致するブローカーホスト名を使用してください。リスナーが相互TLSを要求する場合は、サービスのキーストア設定でクライアント証明書と秘密鍵も設定してください。

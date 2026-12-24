@@ -1,52 +1,52 @@
 ---
-description: "Choose an MQTT client authentication method in EMQX and understand authentication chain behavior and configuration prerequisites."
+description: "EMQXでMQTTクライアントの認証方法を選択し、認証チェーンの動作と設定前提条件を理解します。"
 ---
 
-# Authenticate MQTT Clients
+# MQTTクライアントの認証
 
-Choose how EMQX verifies a client's identity before it opens an MQTT session. Then configure [authorization](../authorization/index.md) to control which topics that client can publish to or subscribe to.
+EMQXがMQTTセッションを開始する前にクライアントの身元をどのように検証するかを選択します。その後、[認可](../authorization/index.md)を設定して、そのクライアントがどのトピックにパブリッシュまたはサブスクライブできるかを制御します。
 
-For a first local setup, follow [Authenticate with a Username and Password](../../get-started/password-authentication.md). For an existing identity service, choose its method below.
+最初のローカルセットアップには、[ユーザー名とパスワードによる認証](../../get-started/password-authentication.md)を参照してください。既存のアイデンティティサービスがある場合は、以下の方法から選択してください。
 
-## Before You Configure Authentication
+## 認証を設定する前に
 
-- Identify the EMQX version and active [security profile](../../guides/access-control/security-profile.md). An empty or fully disabled authentication chain accepts connections under `legacy` and rejects them under `hardened`. A listener with `enable_authn = false` explicitly bypasses MQTT authentication.
-- Use TLS when credentials cross a network. Password authentication does not encrypt the connection.
-- Use a disposable broker for the examples. Changing a shared authentication chain affects new connections across its scope.
-- Create ordinary test users with `is_superuser = false`. A superuser bypasses topic authorization; it is not a Dashboard administrator.
+- EMQXのバージョンと有効な[セキュリティプロファイル](../../guides/access-control/security-profile.md)を確認してください。空または完全に無効化された認証チェーンは、`legacy`では接続を許可し、`hardened`では拒否します。`enable_authn = false`のリスナーは明示的にMQTT認証をバイパスします。
+- 資格情報がネットワークを越えて送信される場合はTLSを使用してください。パスワード認証は接続を暗号化しません。
+- 例では使い捨てのブローカーを使用してください。共有認証チェーンを変更すると、その範囲内の新しい接続すべてに影響します。
+- `is_superuser = false`の通常のテストユーザーを作成してください。スーパーユーザーはトピック認可をバイパスしますが、ダッシュボード管理者ではありません。
 
-## Choose an Authentication Method
+## 認証方法を選択する
 
-Choose a guide below. TLS methods are listed alongside MQTT methods for discovery, but run at a different layer.
+以下のガイドから選択してください。TLS方式はMQTT方式と並べて記載していますが、異なるレイヤーで動作します。
 
-| Identity Source or Requirement | Guide | Where the Check Runs |
+| アイデンティティのソースまたは要件 | ガイド | チェックが実行される場所 |
 | --- | --- | --- |
-| A username or client ID and a password | [Password-based authentication](password-backends.md) | MQTT authentication chain |
-| Signed tokens issued by your identity service | [JWT](../../guides/access-control/authn/jwt.md) | MQTT authentication chain |
-| MQTT 5 challenge/response using SCRAM | [SCRAM with built-in database](../../guides/access-control/authn/scram.md) or [SCRAM with HTTP](../../guides/access-control/authn/scram_restapi.md) | MQTT enhanced authentication |
-| Kerberos tickets and compatible MQTT 5 clients | [Kerberos](../../guides/access-control/authn/kerberos.md) | MQTT enhanced authentication |
-| Rules over connection metadata | [Client info](../../guides/access-control/authn/cinfo.md) | MQTT authentication chain |
-| Client certificates issued by a trusted CA | [X.509 client certificates](../../guides/access-control/authn/x509.md) | TLS handshake, before MQTT authentication |
-| Clients that support TLS pre-shared keys | [TLS-PSK](../tls/psk.md) | TLS handshake, before MQTT authentication |
+| ユーザー名またはクライアントIDとパスワード | [パスワード認証](password-backends.md) | MQTT認証チェーン |
+| アイデンティティサービスが発行する署名付きトークン | [JWT](../../guides/access-control/authn/jwt.md) | MQTT認証チェーン |
+| MQTT 5のチャレンジ/レスポンス方式（SCRAM） | [組み込みデータベースによるSCRAM](../../guides/access-control/authn/scram.md) または [HTTPによるSCRAM](../../guides/access-control/authn/scram_restapi.md) | MQTT拡張認証 |
+| Kerberosチケットと対応するMQTT 5クライアント | [Kerberos](../../guides/access-control/authn/kerberos.md) | MQTT拡張認証 |
+| 接続メタデータに基づくルール | [クライアント情報](../../guides/access-control/authn/cinfo.md) | MQTT認証チェーン |
+| 信頼されたCAが発行したクライアント証明書 | [X.509クライアント証明書](../../guides/access-control/authn/x509.md) | TLSハンドシェイク（MQTT認証の前） |
+| TLS事前共有鍵をサポートするクライアント | [TLS-PSK](../tls/psk.md) | TLSハンドシェイク（MQTT認証の前） |
 
-## Combine Methods Deliberately
+## 方法を意図的に組み合わせる
 
-An authentication chain tries authenticators in order. A successful authenticator ends the chain; an explicit rejection also ends it. Combining two methods does not require the client to pass both.
+認証チェーンは認証器を順に試行します。認証に成功するとチェーンは終了し、明示的な拒否も終了します。2つの方法を組み合わせてもクライアントは両方を通過する必要はありません。
 
-Use [chain evaluation](../../guides/access-control/authn/authn.md#authentication-chain) to decide which clients reach each method, then [manage the chain](../../guides/access-control/authn/authn.md#configure-authentication). When JWT and password-based clients share the MQTT `password` field, set the JWT authenticator's precondition to `is_jwt(password)` so that ordinary passwords skip it and reach a later password authenticator.
+[チェーン評価](../../guides/access-control/authn/authn.md#authentication-chain)を使ってどのクライアントが各方法に到達するかを決め、[チェーンの管理](../../guides/access-control/authn/authn.md#configure-authentication)を行います。JWTとパスワード認証のクライアントが共にMQTTの`password`フィールドを使う場合は、JWT認証器の前提条件を`is_jwt(password)`に設定し、通常のパスワードはスキップして後のパスワード認証器に到達させます。
 
-Backend failures are different from “user not found” or an explicit `ignore`. Starting in EMQX 6.3.3, `authentication_settings.ignore_backend_failures` defaults to `per_security_profile`. The `legacy` profile skips a failed backend and continues to the next authenticator. The `hardened` profile denies the client. An explicitly stored `false` denies the client under either profile. See [authentication backend failure handling](../../guides/access-control/authn/authn.md#configure-authentication-backend-failure-handling) for upgrade and API details.
+バックエンドの障害は「ユーザーが見つからない」や明示的な`ignore`とは異なります。EMQX 6.3.3以降、`authentication_settings.ignore_backend_failures`はデフォルトで`per_security_profile`です。`legacy`プロファイルは障害があっても次の認証器に進みますが、`hardened`プロファイルはクライアントを拒否します。明示的に`false`を設定するとどちらのプロファイルでも拒否します。アップグレードとAPIの詳細は[認証バックエンド障害処理](../../guides/access-control/authn/authn.md#configure-authentication-backend-failure-handling)を参照してください。
 
-## Verify Acceptance and Rejection
+## 受け入れと拒否を検証する
 
-For each method, test a valid identity, an incorrect credential, and an unknown identity. When methods are chained, also test a missing credential, a skipped precondition, and an unavailable backend. Confirm that a failed check cannot unexpectedly reach a permissive later method.
+各方法について、有効なアイデンティティ、不正な資格情報、未知のアイデンティティをテストしてください。方法がチェーンされている場合は、資格情報の欠如、スキップされた前提条件、利用不可のバックエンドもテストしてください。失敗したチェックが意図せず許容的な後続方法に到達しないことを確認してください。
 
-An accepted MQTT connection proves authentication only. Follow [the authorization guide](../authorization/index.md) to prove that an ordinary client can deliver an allowed message and cannot publish or subscribe outside its permissions.
+MQTT接続が受け入れられた場合、それは認証が成功したことを証明します。[認可ガイド](../authorization/index.md)に従い、通常のクライアントが許可されたメッセージを配信でき、権限外のパブリッシュやサブスクライブができないことを確認してください。
 
-## Operate Authentication
+## 認証の運用
 
-- [Create, reorder, and inspect authenticators](../../guides/access-control/authn/authn.md#configure-authentication).
-- [Manage built-in users through the API](../../guides/access-control/authn/user_management.md).
-- [Control external authentication caching](../../guides/access-control/authn/authn.md#external-resource-cache).
-- [Return a trusted replacement Client ID](../../guides/access-control/authn/authn.md#override-client-ids-from-authentication-results).
-- [Return permissions with HTTP authentication or JWT](../../guides/access-control/authn/acl.md).
+- [認証器の作成、順序変更、確認](../../guides/access-control/authn/authn.md#configure-authentication)
+- [APIを通じた組み込みユーザーの管理](../../guides/access-control/authn/user_management.md)
+- [外部認証キャッシュの制御](../../guides/access-control/authn/authn.md#external-resource-cache)
+- [信頼できる置換クライアントIDの返却](../../guides/access-control/authn/authn.md#override-client-ids-from-authentication-results)
+- [HTTP認証またはJWTでの権限返却](../../guides/access-control/authn/acl.md)

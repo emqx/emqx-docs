@@ -1,16 +1,16 @@
 ---
-description: "Decode a Protobuf Person message and route it by name. Then encode JSON into the same Protobuf message type and verify the binary output in a subscriber."
+description: "ProtobufのPersonメッセージをデコードして名前でルーティングします。次にJSONを同じProtobufメッセージタイプにエンコードし、サブスクライバーでバイナリ出力を検証します。"
 ---
 
-# Convert Protobuf Messages to and from JSON
+# ProtobufメッセージをJSONに変換およびJSONからProtobufに変換する
 
-Decode a Protobuf `Person` message and route it by name. Then encode JSON into the same Protobuf message type and verify the binary output in a subscriber.
+Protobufの`Person`メッセージをデコードして名前でルーティングします。次にJSONを同じProtobufメッセージタイプにエンコードし、サブスクライバーでバイナリ出力を検証します。
 
-## Before You Begin
+## はじめに
 
-Use a test EMQX Enterprise deployment, Dashboard access to Schema Registry and Rules, MQTTX CLI, and Python 3.12. The example uses `protobuf==4.25.3`, `grpcio-tools==1.62.2`, and `paho-mqtt==2.1.0` with callback API version 2.
+テスト用のEMQX Enterpriseデプロイメント、スキーマレジストリおよびルールへのダッシュボードアクセス、MQTTX CLI、Python 3.12を使用します。例では`protobuf==4.25.3`、`grpcio-tools==1.62.2`、`paho-mqtt==2.1.0`（コールバックAPIバージョン2）を使用しています。
 
-The clients use a local broker at `127.0.0.1:1883` without authentication. Adapt the connection, credentials, and TLS for your deployment. In an empty workstation directory, create a virtual environment:
+クライアントは認証なしでローカルのブローカー`127.0.0.1:1883`を使用します。接続情報、認証情報、TLSは環境に合わせて調整してください。空の作業ディレクトリで仮想環境を作成します。
 
 ```bash
 python3 -m venv .venv
@@ -20,9 +20,9 @@ python -m pip install protobuf==4.25.3 grpcio-tools==1.62.2 paho-mqtt==2.1.0
 
 <a id="1-register-and-compile-the-message-definition"></a>
 
-## Register and Compile the Message Definition
+## メッセージ定義の登録とコンパイル
 
-Save this as `person.proto`:
+以下を`person.proto`として保存します。
 
 ```protobuf
 syntax = "proto2";
@@ -33,23 +33,23 @@ message Person {
 }
 ```
 
-In Dashboard, open **Smart Data Hub -> Schema Registry -> Internal -> Create**. Set **Name** to `protobuf_person`, **Type** to **Protobuf**, and **Creation Method** to **Input**. Paste the same definition and create the schema.
+ダッシュボードで **Smart Data Hub -> スキーマレジストリ -> Internal -> 作成** を開きます。**Name**に`protobuf_person`、**Type**に**Protobuf**、**Creation Method**に**Input**を設定します。同じ定義を貼り付けてスキーマを作成します。
 
-For a multi-file schema, choose **Upload Protobuf Bundle**, upload the `.tar.gz`, and specify **Root Proto File**. The entry file must be at the root of the bundle. This example uses a single input file.
+マルチファイルスキーマの場合は**Upload Protobuf Bundle**を選択し、`.tar.gz`をアップロードして**Root Proto File**を指定します。エントリファイルはバンドルのルートにある必要があります。この例では単一の入力ファイルを使用します。
 
-Compile the device-side Python module in the example directory:
+例のディレクトリでデバイス側のPythonモジュールをコンパイルします。
 
 ```bash
 python -m grpc_tools.protoc -I. --python_out=. person.proto
 ```
 
-This creates `person_pb2.py`. The message type passed to the EMQX codec functions must match the definition's `Person` name.
+これにより`person_pb2.py`が作成されます。EMQXのコーデック関数に渡すメッセージタイプは定義の`Person`名と一致している必要があります。
 
 <a id="2-prepare-the-client"></a>
 
-## Prepare the Client
+## クライアントの準備
 
-Save this complete program as `protobuf_client.py` beside `person_pb2.py`:
+以下の完全なプログラムを`person_pb2.py`の隣に`protobuf_client.py`として保存します。
 
 ```python
 import json
@@ -115,9 +115,9 @@ if __name__ == "__main__":
 
 <a id="3-decode-protobuf-into-json"></a>
 
-## Decode Protobuf Into JSON
+## ProtobufをJSONにデコードする
 
-In Dashboard, open **Integration → Rules → Create**. Set **Rule ID** to `decode_protobuf_person` and enter the following SQL.
+ダッシュボードで **Integration → ルール → 作成** を開きます。**Rule ID**に`decode_protobuf_person`を設定し、以下のSQLを入力します。
 
 ```sql
 SELECT
@@ -126,21 +126,21 @@ FROM "t/protobuf"
 WHERE person.name = 'Shawn'
 ```
 
-Add **Republish** with topic `person/${person.name}`, payload `${person}`, QoS `0`, retain `false`, and Direct Dispatch enabled. Save the rule.
+**Republish**を追加し、トピックを`person/${person.name}`、ペイロードを`${person}`、QoSを`0`、retainを`false`、Direct Dispatchを有効にします。ルールを保存します。
 
-In terminal A, subscribe and wait for confirmation:
+ターミナルAでサブスクライブして確認を待ちます。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -i protobuf-json-sub -t person/Shawn
 ```
 
-In terminal B, activate the environment and run:
+ターミナルBで環境を有効にして次を実行します。
 
 ```bash
 python protobuf_client.py publish-binary
 ```
 
-The subscriber should receive:
+サブスクライバーは以下を受信します。
 
 ```json
 {"name":"Shawn","id":1,"email":"shawn@example.com"}
@@ -150,9 +150,9 @@ The subscriber should receive:
 
 <a id="4-encode-json-into-protobuf"></a>
 
-## Encode JSON Into Protobuf
+## JSONをProtobufにエンコードする
 
-Return to **Integration → Rules → Create**. Set **Rule ID** to `encode_protobuf_person` and enter the following SQL.
+再び **Integration → ルール → 作成** に戻ります。**Rule ID**に`encode_protobuf_person`を設定し、以下のSQLを入力します。
 
 ```sql
 SELECT
@@ -160,24 +160,24 @@ SELECT
 FROM "protobuf_in"
 ```
 
-Add **Republish** with topic `protobuf_out`, payload `${protobuf_person}`, QoS `0`, retain `false`, and Direct Dispatch enabled. Save the rule.
+**Republish**を追加し、トピックを`protobuf_out`、ペイロードを`${protobuf_person}`、QoSを`0`、retainを`false`、Direct Dispatchを有効にします。ルールを保存します。
 
-Start the binary subscriber before sending the input:
+入力を送信する前にバイナリサブスクライバーを起動します。
 
 ```bash
 python protobuf_client.py receive-binary
 ```
 
-Wait for `Subscribed to protobuf_out; publish the JSON input now`. In another terminal, publish:
+`Subscribed to protobuf_out; publish the JSON input now`が表示されるのを待ちます。別のターミナルで次をパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -i protobuf-json-pub -t protobuf_in -m '{"name":"Shawn","id":1,"email":"shawn@example.com"}'
 ```
 
-The Python client should print `protobuf_out` and the same `name`, `id`, and `email`, then exit. Its successful decode checks the receiving side of the conversion.
+Pythonクライアントは`protobuf_out`と同じ`name`、`id`、`email`を表示し、終了します。これにより受信側の変換が正常に行われたことを確認できます。
 
-## Diagnose and Clean Up
+## トラブルシューティングとクリーンアップ
 
-If the rule fails, check the schema name, `Person` message type, and required fields. Send Protobuf bytes to `t/protobuf` and JSON to `protobuf_in`. If no result arrives, check enabled rules, subscription timing, topic authorization, and the `name = 'Shawn'` filter.
+ルールが失敗する場合は、スキーマ名、`Person`メッセージタイプ、必須フィールドを確認してください。Protobufバイトは`t/protobuf`に、JSONは`protobuf_in`に送信します。結果が届かない場合は、ルールの有効化、サブスクリプションのタイミング、トピックの認可、`name = 'Shawn'`フィルターを確認してください。
 
-Stop the MQTTX subscriber. In **Integration → Rules**, disable the two sample rules to keep their configuration for later use, or delete them if you are done with the example. Before deleting `protobuf_person`, confirm that no rules or other configurations still reference it, including any sample rules you kept. Keep `.proto` and generated client files together when maintaining an application.
+MQTTXサブスクライバーを停止します。**Integration → ルール**で2つのサンプルルールを無効化して設定を保持するか、例の使用が終わったら削除してください。`protobuf_person`を削除する前に、ルールや他の設定で参照されていないことを確認してください。アプリケーションを維持する場合は`.proto`ファイルと生成されたクライアントファイルを一緒に保管してください。

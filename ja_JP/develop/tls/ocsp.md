@@ -1,22 +1,31 @@
 ---
-description: "Configure OCSP stapling on an EMQX MQTT TLS listener and verify the server certificate status response."
+description: "EMQX MQTT TLSリスナーでOCSPステープリングを設定し、サーバー証明書のステータス応答を検証します。"
 ---
 
-# Staple the Server Certificate's OCSP Status
+# サーバー証明書のOCSPステータスをステープルする
 
-Configure EMQX to fetch an OCSP response for its server certificate and include that response in TLS handshakes. This helps clients check the **server** certificate's revocation status. To reject revoked **client** certificates, use [CRL checking](crl.md).
+EMQXを設定してサーバー証明書のOCSPレスポンスを取得し、そのレスポンスをTLSハンドシェイクに含めるようにします。これによりクライアントは**サーバー**証明書の失効状況を確認できます。失効した**クライアント**証明書を拒否するには、[CRLチェック](crl.md)を使用してください。
 
-## Before You Begin
+## はじめに
 
-OCSP stapling is supported for MQTT `ssl` listeners from EMQX Enterprise 5.0.3. WSS and QUIC listeners do not support this listener option.
+OCSPステープリングはEMQX Enterprise 5.0.3以降のMQTT `ssl`リスナーでサポートされています。WSSおよびQUICリスナーではこのリスナーオプションはサポートされていません。
 
-Prepare the server certificate/key, the certificate of its issuing CA, and a reachable OCSP responder URL. The certificate's Authority Information Access extension can identify the responder. This configuration requires an explicit server `certfile`; dynamic selection using a managed-certificate list is rejected when OCSP stapling is enabled.
+サーバー証明書／鍵、発行元CAの証明書、および到達可能なOCSPレスポンダーのURLを準備してください。証明書のAuthority Information Access拡張でレスポンダーを特定できます。この設定では明示的なサーバー`certfile`が必要であり、OCSPステープリング有効時は管理証明書リストによる動的選択は拒否されます。
 
-## Configure the Listener
+## リスナーの設定
 
-In **Management** -> **Listeners**, edit the SSL listener and enable **OCSP Stapling**. Enter the responder URL, issuer certificate, refresh interval, and HTTP timeout, then save.
+**Management** -> **Listeners**でSSLリスナーを編集し、**Enable OCSP Stapling**を有効にします。以下の項目を設定して保存してください。
 
-The file-managed equivalent is below. Replace the certificate paths and responder URL before applying it through the [configuration workflow](../../guides/configuration/configuration.md).
+![OCSP Stapling configuration](./assets/OCSP.png)
+
+スクリーンショットは15分の更新間隔の例です。
+
+- **OCSP Responder URL**：OCSPレスポンダーサービスのURL
+- **OCSP Issuer Certificate**：サーバー証明書を発行したCAのPEM証明書
+- **OCSP Refresh Interval**：OCSPレスポンスの更新間隔。デフォルトは5分です。
+- **OCSP Refresh HTTP Timeout**：OCSPリクエストのタイムアウト。デフォルトは15秒です。
+
+ファイル管理による同等の設定例は以下の通りです。証明書パスとレスポンダーURLを適宜置き換え、[設定ワークフロー](../../guides/configuration/configuration.md)で適用してください。
 
 ```hocon
 listeners.ssl.default {
@@ -37,19 +46,19 @@ listeners.ssl.default {
 }
 ```
 
-This example retains server-only TLS authentication. Configure the peer-verification and CA settings separately if you also require mutual TLS.
+この例はサーバーのみのTLS認証を維持しています。相互TLSが必要な場合は、ピア検証およびCA設定を別途構成してください。
 
-| Field Under `ssl_options.ocsp` | Value |
+| `ssl_options.ocsp` 配下の項目 | 内容 |
 | --- | --- |
-| `enable_ocsp_stapling` | `true` to enable; disabled by default. |
-| `issuer_pem` | PEM file containing the CA certificate that issued the server certificate. |
-| `responder_url` | OCSP service for that issuer/certificate. |
-| `refresh_interval` | Default `5m`; choose an interval compatible with response validity and responder limits. |
-| `refresh_http_timeout` | Default `15s`. |
+| `enable_ocsp_stapling` | 有効にする場合は`true`。デフォルトは無効。 |
+| `issuer_pem` | サーバー証明書を発行したCA証明書のPEMファイル。 |
+| `responder_url` | 当該発行者／証明書向けのOCSPサービスURL。 |
+| `refresh_interval` | デフォルトは`5m`。レスポンスの有効期間やレスポンダーの制限に合わせて設定。 |
+| `refresh_http_timeout` | デフォルトは`15s`。 |
 
-## Verify the Stapled Response
+## ステープルされたレスポンスの検証
 
-From a client with OpenSSL, request certificate status and verify the expected hostname:
+OpenSSLを使用するクライアントから証明書のステータスをリクエストし、期待するホスト名を検証します。
 
 ```bash
 openssl s_client -connect mqtt.example.com:8883 \
@@ -57,15 +66,15 @@ openssl s_client -connect mqtt.example.com:8883 \
   -CAfile rootCA.crt -verify_return_error -status < /dev/null
 ```
 
-This command verifies the server certificate chain and hostname and displays the stapled OCSP response. It does not by itself validate the OCSP response's signature or enforce its status. Inspect the displayed response for the expected certificate, successful response status, certificate status `good`, and valid update times. A completed TLS handshake by itself does not prove that a response was stapled or that your MQTT client enforces OCSP validation.
+このコマンドはサーバー証明書チェーンとホスト名を検証し、ステープルされたOCSPレスポンスを表示します。ただしOCSPレスポンスの署名検証やステータスの強制は行いません。表示されたレスポンスに期待する証明書、成功したレスポンスステータス、証明書ステータス`good`、有効な更新時刻が含まれているかを確認してください。TLSハンドシェイクが完了しただけではレスポンスがステープルされていることや、MQTTクライアントがOCSP検証を強制していることの証明にはなりません。
 
-Repeat after certificate renewal and with the responder temporarily unavailable in a staging environment. Distinguish these cases:
+証明書更新後やレスポンダーが一時的に利用不可の場合はステージング環境で繰り返し検証してください。以下のケースを区別してください。
 
-| Condition | EMQX Behavior | Client Check |
+| 状況 | EMQXの動作 | クライアントのチェック |
 | --- | --- | --- |
-| Responder is unreachable and a response is cached for the server certificate | A failed refresh does not immediately remove the cached response; EMQX can continue stapling it. | Validate the response's signature, certificate match, status, and validity times. A cached response is not necessarily still valid. |
-| Responder is unreachable and the node's OCSP response cache is empty | EMQX can continue the TLS handshake without a stapled response; fetch failure alone does not force connection rejection. | Verify that the client handles a missing response according to your required OCSP policy. |
+| レスポンダーが到達不能でサーバー証明書のレスポンスがキャッシュされている | 更新失敗でもキャッシュされたレスポンスは直ちに削除されず、EMQXは引き続きステープル可能 | レスポンスの署名、証明書の一致、ステータス、有効期間を検証。キャッシュされたレスポンスが必ずしも有効とは限らない。 |
+| レスポンダーが到達不能でノードのOCSPレスポンスキャッシュが空 | EMQXはステープルレスポンスなしでTLSハンドシェイクを継続可能。取得失敗だけで接続拒否はしない | クライアントがレスポンス欠如をポリシー通りに処理するか検証。 |
 
-The MQTT client is responsible for validating the stapled response and applying its policy when the response is missing or expired, or reports an `unknown` or `revoked` certificate status. Enabling stapling on EMQX does not configure that client policy. Check broker fetch errors and test the intended client's rejection behavior with your PKI tooling before depending on this control.
+MQTTクライアントはステープルレスポンスの検証および、レスポンスが欠如・期限切れ、または`unknown`や`revoked`の証明書ステータスの場合のポリシー適用を担当します。EMQXでステープリングを有効にしてもクライアント側のポリシーは設定されません。ブローカーの取得エラーを確認し、PKIツールで意図したクライアントの拒否動作をテストしてから本機能に依存してください。
 
-If no response is stapled, check the issuer file, responder URL, network access from EMQX, server certificate configuration, and broker logs. To roll back the feature, disable stapling on that listener and recheck normal TLS connections.
+レスポンスがステープルされない場合は、発行者ファイル、レスポンダーURL、EMQXからのネットワークアクセス、サーバー証明書設定、ブローカーのログを確認してください。機能を元に戻すには該当リスナーでステープリングを無効化し、通常のTLS接続を再確認してください。

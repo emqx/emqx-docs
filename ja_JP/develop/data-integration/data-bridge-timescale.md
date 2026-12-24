@@ -1,29 +1,29 @@
 ---
-description: "Write MQTT readings to a TimescaleDB hypertable."
+description: "MQTTの読み取り値をTimescaleDBのハイパーテーブルに書き込む方法。"
 ---
 
-# Send MQTT Data to TimescaleDB
+# MQTTデータをTimescaleDBに送信する
 
-Write MQTT readings to a TimescaleDB hypertable.
+MQTTの読み取り値をTimescaleDBのハイパーテーブルに書き込みます。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして、送信先で確認します。
 
-Applies to EMQX Enterprise 6.3.1. The table creation, hypertable conversion, and MQTT write below were verified with TimescaleDB 2.17.2 on PostgreSQL 16.6. For another version, check its hypertable API before applying the schema.
+EMQX Enterprise 6.3.1に適用されます。以下のテーブル作成、ハイパーテーブル変換、MQTT書き込みはTimescaleDB 2.17.2（PostgreSQL 16.6上）で検証済みです。別バージョンの場合は、スキーマ適用前にハイパーテーブルAPIを確認してください。
 
-## Before You Begin
+## はじめに
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+- 既存のEMQX Enterpriseのデプロイメントと、コネクター、ルール、アクション（シンク）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセス（ポート、認証、TLS要件を含む）。`127.0.0.1`は現在のプロセス／コンテナを指し、同じネットワークネームスペースを共有している場合のみ別コンテナに到達します。
+- MQTTクライアント（例：MQTTX CLI）と、以下で使用するトピックへのパブリッシュ権限。CLI例はポート`1883`のプレーンテキストローカルリスナーを使用しているため、ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- 専用のテスト送信先、または既存の送信先にテストデータを追加する権限。データベースオブジェクトは管理者権限で作成し、コネクターはアプリケーションアカウントを使用してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+## 送信先の準備
 
-For a managed deployment, create a service in the Tiger Data console. Save its password and copy the database name, host, port, and username from the service overview. Connect with `psql` using the service connection URI with `sslmode=require`, then run the SQL below. For a self-hosted deployment, install and start TimescaleDB before running the SQL.
+マネージドデプロイメントの場合はTiger Dataコンソールでサービスを作成し、パスワードを保存、サービス概要からデータベース名、ホスト、ポート、ユーザー名をコピーします。`psql`でサービス接続URI（`sslmode=require`付き）を使って接続し、以下のSQLを実行してください。セルフホスト型の場合はTimescaleDBをインストール・起動後にSQLを実行します。
 
-Connect a PostgreSQL client to the target database (`tsdb` in this example). As a database administrator, enable the installed extension if it is not already enabled, then create the table:
+PostgreSQLクライアントをターゲットデータベース（例：`tsdb`）に接続し、管理者権限で拡張機能が有効でなければ有効化し、テーブルを作成します。
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS timescaledb;
@@ -36,7 +36,7 @@ CREATE TABLE sensor_data (
 SELECT create_hypertable('sensor_data', 'time');
 ```
 
-Confirm that this database contains the hypertable before configuring EMQX:
+EMQX設定前に、このデータベースにハイパーテーブルが存在することを確認します。
 
 ```sql
 SELECT hypertable_schema, hypertable_name
@@ -44,32 +44,32 @@ FROM timescaledb_information.hypertables
 WHERE hypertable_name = 'sensor_data';
 ```
 
-Expect `public` and `sensor_data` when using the default schema. Give the Connector's database account permission to insert into this table; it does not need to be the administrator that installed the extension.
+デフォルトスキーマ使用時は`public`と`sensor_data`が返るはずです。コネクターのデータベースアカウントにこのテーブルへのINSERT権限を付与してください。拡張機能をインストールした管理者である必要はありません。
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+## コネクターの作成
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **TimescaleDB** and name the Connector `docs_timescaledb`.
-3. Configure the connection settings.
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **TimescaleDB**を選択し、コネクター名を`docs_timescaledb`にします。
+3. 接続設定を構成します。
 
-   | Field | Value for this task |
+   | フィールド | 本タスクの値 |
    | --- | --- |
-   | Server Host | TimescaleDB SQL endpoint and port |
+   | Server Host | TimescaleDBのSQLエンドポイントとポート |
    | Database Name | `tsdb` |
-   | Username / Password | Your TimescaleDB user |
-   | TLS | Match the service’s connection requirements |
+   | Username / Password | TimescaleDBのユーザー |
+   | TLS | サービスの接続要件に合わせる |
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
+4. **Test Connectivity**をクリックします。失敗した場合は[接続テスト失敗のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
+5. テストが成功したら**Create**をクリックします。ここで接続を確認し、後の送信先クエリで書き込みを検証します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+## ルールとシンクの作成
 
-1. Go to **Integration -> Rules -> Create** and use `docs_timescaledb_send` as the rule ID.
-2. Enter this rule SQL:
+1. **Integration -> Rules -> Create**に移動し、ルールIDを`docs_timescaledb_send`にします。
+2. 以下のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -80,8 +80,8 @@ Expect `public` and `sensor_data` when using the default schema. Give the Connec
        "t/#"
    ```
 
-3. Click **Add Action**, choose **TimescaleDB**, and create a new Action (Sink). Name it `docs_timescaledb_sink` and select the Connector created above.
-4. Set **SQL Template** to the INSERT below. This example uses the database clock for the `time` column. Leave prepared-statement placeholders unquoted and omit a trailing semicolon.
+3. **Add Action**をクリックし、**TimescaleDB**を選択して新規アクション（シンク）を作成します。名前は`docs_timescaledb_sink`、先ほど作成したコネクターを選択します。
+4. **SQL Template**に以下のINSERT文を設定します。この例では`time`列にデータベースのクロックを使用しています。プリペアドステートメントのプレースホルダーは引用符なしで、末尾のセミコロンは省略してください。
 
    ```sql
    INSERT INTO
@@ -90,44 +90,44 @@ Expect `public` and `sensor_data` when using the default schema. Give the Connec
      (NOW(), ${location}, ${temp}, ${humidity})
    ```
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. シンクを作成し、ルールを保存します。シンクはルールのアクション出力に表示される必要があります。基本的な書き込みが成功するまでは、オプションのフォールバックやチューニング設定は変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+## パブリッシュと確認
 
-Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+MQTTクライアントマシンで以下を実行します。`MQTT_HOST`はブローカーの到達可能なアドレスに設定し、認証やTLSオプションが必要な場合は追加してください。
 
 ```bash
 MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-timescaledb-001 -t t/1 -m '{"temp":24,"humidity":30,"location":"docs-timescaledb-001"}'
 ```
 
-In the database client, run:
+データベースクライアントで以下を実行します。
 
 ```sql
 SELECT * FROM sensor_data WHERE location = 'docs-timescaledb-001' ORDER BY time DESC;
 ```
 
-Confirm the row contains `temperature=24` and `humidity=30`.
+`temperature=24`および`humidity=30`を含む行があることを確認してください。
 
-Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+テストを繰り返す場合は、古い結果と混同しないように異なるサンプルマーカーやテスト値を使用してください。EMQXではルールとシンクの統計情報で障害箇所を特定できますが、送信先の結果が完了確認となります。
 
-## If the Data Is Missing
+## データが見つからない場合
 
-| Symptom | What to check |
+| 症状 | チェックポイント |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
-| Destination-specific check | Connect to database `tsdb`, query `public.sensor_data`, and remember that `NOW()` records the database write time. |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認してください。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに届いているか、ルールが有効か、トピックフィルターとネームスペースがこのクライアントを含んでいるか確認してください。 |
+| ルールはマッチするが書き込みに失敗する | シンクのエラーを調査し、選択したSQLフィールドとテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限を比較してください。 |
+| 送信先固有のチェック | データベース`tsdb`に接続し、`public.sensor_data`をクエリしてください。`NOW()`はデータベース書き込み時刻を記録します。 |
 
-## Clean Up
+## クリーンアップ
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+テストパブリッシャーを停止します。不要になったらテストルールを無効化してください。シンクを削除する前に保留中のリクエストや配信結果を確認し、他のアクションやソースが使用していなければコネクターも削除します。送信先のレコードやオブジェクトはテスト用に作成し不要になった場合のみ削除してください。ルールを削除しても送信先の既存データは削除されません。
 
-## Options and Behavior
+## オプションと動作
 
-The insertion template uses database `NOW()` for the row time. This is write time, not the original device sampling time. For a managed Timescale service, use its endpoint, port, credentials, and TLS requirements; a local `postgres` account is not a managed-service default.
+挿入テンプレートは行の時間にデータベースの`NOW()`を使用しています。これは書き込み時刻であり、元のデバイスのサンプリング時刻ではありません。マネージドTimescaleサービスの場合は、そのエンドポイント、ポート、認証情報、TLS要件を使用してください。ローカルの`postgres`アカウントはマネージドサービスのデフォルトではありません。
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+アック境界、リトライ、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。成功例を配信保証とせず、測定した要件に基づいた本番構成を選択してください。

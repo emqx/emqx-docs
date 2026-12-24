@@ -1,30 +1,30 @@
 ---
-description: "Send MQTT payloads to an HTTP endpoint with an EMQX Connector, Sink, and rule, then verify the received requests."
+description: "EMQXコネクター、シンク、およびルールを使用してMQTTペイロードをHTTPエンドポイントに送信し、受信したリクエストを検証します。"
 ---
 
-# Send MQTT Messages to an HTTP Endpoint
+# MQTTメッセージをHTTPエンドポイントに送信する
 
-Create a rule that posts MQTT payloads to an HTTP service. Verify delivery by finding the message's event ID in the receiving service.
+MQTTペイロードをHTTPサービスにポストするルールを作成します。受信サービスでメッセージのイベントIDを確認して配信を検証します。
 
-**Tested environment:** EMQX Enterprise 6.3.1, MQTTX CLI 1.13.0, and Python 3.13.7 on a macOS ARM64 Docker host. The Connector, Sink, and rule were created in Dashboard, and two distinct messages were received at the HTTP endpoint.
+**動作確認済み環境:** EMQX Enterprise 6.3.1、MQTTX CLI 1.13.0、macOS ARM64のDockerホスト上のPython 3.13.7。コネクター、シンク、ルールはダッシュボードで作成し、HTTPエンドポイントで2つの異なるメッセージを受信しました。
 
-For simple message/event forwarding without custom rule SQL, use the [Webhook workflow](webhook.md).
+カスタムルールSQLを使わずにシンプルなメッセージ／イベント転送を行う場合は、[Webhookワークフロー](webhook.md)を利用してください。
 
-## Before You Begin
+## はじめに
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. Check the client installation with `mqttx --version`. This lab uses JSON payloads and a disposable HTTP receiver. For a real service, use its reachable URL, authentication requirements, and HTTPS settings.
+Linuxコンテナを実行できるDocker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、およびEMQXダッシュボードへのアクセスが必要です。`mqttx --version`でクライアントのインストールを確認してください。このラボではJSONペイロードと使い捨てのHTTP受信サービスを使用します。実際のサービスを使う場合は、その到達可能なURL、認証要件、およびHTTPS設定を使用してください。
 
-If you already created `docs-di-lab` and `docs-di-emqx` for another integration tutorial, keep using them and continue to **Start a receiving service**.
+すでに別の統合チュートリアルで`docs-di-lab`と`docs-di-emqx`を作成している場合は、それらを引き続き使用し、**受信サービスの起動**に進んでください。
 
-If you are continuing from [Quick Start](../../get-started/quick-start.md) with `emqx-quickstart` still running, stop it first to free ports `1883` and `18083`:
+[クイックスタート](../../get-started/quick-start.md)から続けていて`emqx-quickstart`がまだ動作中の場合は、ポート`1883`と`18083`を解放するために先に停止してください：
 
 ```bash
 docker stop emqx-quickstart
 ```
 
-Stopping preserves its data and the authentication settings from the MQTT lessons. This tutorial uses a separate broker with its own configuration; you can restart Quick Start after this lab. If another service uses these ports, resolve that conflict before continuing.
+停止してもMQTTレッスンのデータや認証設定は保持されます。このチュートリアルでは独立したブローカーと設定を使います。ラボ終了後にクイックスタートを再起動できます。他のサービスがこれらのポートを使用している場合は、続行前に競合を解決してください。
 
-For a new integration lab, run on your computer:
+新規統合ラボを実行するには、以下をコンピューターで実行します：
 
 ```bash
 docker network create docs-di-lab
@@ -32,13 +32,13 @@ docker run -d --name docs-di-emqx --network docs-di-lab --hostname docs-di.emqx.
 docker exec docs-di-emqx emqx ctl status
 ```
 
-Wait for **is started**. Open [Dashboard](http://127.0.0.1:18083); on a fresh instance, sign in with `admin` / `public` and change the password when prompted. The `legacy` profile accepts anonymous MQTT connections; this lab is for local evaluation only.
+**is started**が表示されるまで待ちます。[ダッシュボード](http://127.0.0.1:18083)を開き、新規インスタンスの場合は`admin` / `public`でサインインし、パスワード変更を求められたら変更してください。`legacy`プロファイルは匿名MQTT接続を許可します。このラボはローカル評価用です。
 
 <a id="1-start-a-receiving-service"></a>
 
-## Start a Receiving Service
+## 受信サービスの起動
 
-Save the following as `http_receiver.py` in a new directory on your computer:
+以下を新しいディレクトリに`http_receiver.py`として保存してください：
 
 ```python
 import json
@@ -63,46 +63,46 @@ class Receiver(BaseHTTPRequestHandler):
 ThreadingHTTPServer(("0.0.0.0", 8080), Receiver).serve_forever()
 ```
 
-From that directory, start the receiver. No third-party Python packages are needed:
+そのディレクトリから受信サービスを起動します。サードパーティのPythonパッケージは不要です：
 
 ```bash
 docker run -d --name docs-di-http --network docs-di-lab --network-alias http-receiver -v "$PWD/http_receiver.py:/app/http_receiver.py:ro" python:3.13.7-alpine python /app/http_receiver.py
 ```
 
-The server listens inside its container. Its port is not published to your host; EMQX reaches it through the shared Docker network. This receiver prints requests for verification and is not a production application server.
+このサーバーはコンテナ内で待ち受けます。ポートはホストに公開されていません。EMQXは共有Dockerネットワーク経由でアクセスします。この受信サービスは検証用にリクエストを出力し、プロダクション用のアプリケーションサーバーではありません。
 
 <a id="2-create-the-http-connector"></a>
 
-## Create the HTTP Connector
+## HTTPコネクターの作成
 
-1. Open **Integration -> Connectors**. On an empty Connector list, select the **HTTP Server** card. If Connectors already exist, select **Create -> HTTP Server -> Next**. Configure:
+1. **Integration -> Connectors**を開きます。コネクターが空の場合は**HTTP Server**カードを選択します。既存のコネクターがある場合は**Create -> HTTP Server -> Next**を選択し、以下を設定します：
 
-   | Setting | Value |
+   | 設定項目 | 値 |
    | --- | --- |
    | Connector Name | `docs_http` |
    | URL | `http://http-receiver:8080` |
    | Header | `content-type: application/json` |
-   | OAuth2 Client Credentials | Off for this lab |
-   | Enable TLS | Off for this lab |
+   | OAuth2 Client Credentials | このラボではオフ |
+   | Enable TLS | このラボではオフ |
 
-2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_http` is connected before continuing.
+2. **Test Connectivity**を選択して成功を確認し、**Create**を選択します。**Created Successfully**ダイアログで**Back to Connector List**を選択し、`docs_http`が接続済みであることを確認して続行します。
 
-In another deployment, replace the URL with an address reachable from each EMQX node. `localhost` in the Connector URL refers to the EMQX node or container, not your computer or another container.
+別の環境では、URLを各EMQXノードから到達可能なアドレスに置き換えてください。コネクターURLの`localhost`はEMQXノードまたはコンテナを指し、あなたのコンピューターや別のコンテナではありません。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+## ルールとシンクの作成
 
-1. Open **Integration -> Rules -> Create**. Set **ID** to `docs_http_rule` and replace the SQL with:
+1. **Integration -> Rules -> Create**を開き、**ID**に`docs_http_rule`を設定し、SQLを以下に置き換えます：
 
    ```sql
    SELECT payload
    FROM "docs/http"
    ```
 
-2. Select **Add Action**. Set **Type of Action** to **HTTP Server** and leave **Action** at **Create Action**. Configure the new Sink:
+2. **Add Action**を選択し、**Type of Action**を**HTTP Server**に設定、**Action**は**Create Action**のままにします。新しいシンクを以下のように設定します：
 
-   | Setting | Value |
+   | 設定項目 | 値 |
    | --- | --- |
    | Name | `docs_http_sink` |
    | Connectors | `docs_http` |
@@ -111,53 +111,53 @@ In another deployment, replace the URL with an address reachable from each EMQX 
    | Body | `${payload}` |
    | Header | `content-type: application/json` |
 
-3. Select **Create** in the Action form. The form closes and adds `docs_http_sink` to **Action Outputs**. Confirm it is listed, then select **Save** on the main rule page.
+3. アクションフォームで**Create**を選択します。フォームが閉じて`docs_http_sink`が**Action Outputs**に追加されます。リストにあることを確認し、メインのルールページで**Save**を選択します。
 
-   The final URL is `http://http-receiver:8080/messages`. `${payload}` sends the selected MQTT payload as the request body; this receiver requires that payload to be valid JSON.
+   最終的なURLは`http://http-receiver:8080/messages`です。`${payload}`は選択されたMQTTペイロードをリクエストボディとして送信します。この受信サービスはペイロードが有効なJSONであることを要求します。
 
 <a id="4-publish-and-verify-receipt"></a>
 
-## Publish and Verify Receipt
+## パブリッシュと受信確認
 
-1. Run on your computer:
+1. コンピューターで以下を実行します：
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/http -m '{"event_id":"http-001","temperature":21.5}'
    docker logs docs-di-http
    ```
 
-   Look for a received request with the matching path and event ID:
+   パスとイベントIDが一致する受信リクエストを探します：
 
    ```json
    {"path":"/messages","body":{"event_id":"http-001","temperature":21.5}}
    ```
 
-2. Publish a second payload to distinguish a new receipt from earlier logs:
+2. 2つ目のペイロードをパブリッシュし、以前のログと区別します：
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/http -m '{"event_id":"http-002","temperature":21.5}'
    docker logs docs-di-http
    ```
 
-   Find a new `/messages` request containing `http-002` and `21.5`. Allow a few seconds for asynchronous delivery and repeat the log command if needed. In Dashboard, open `docs_http_rule` to inspect its matched and successful action counts. These counters are intermediate checkpoints; the receiver's matching request confirms this flow. In this lab, HTTP `200` means the receiver parsed and printed the JSON, not that another business system committed it.
+   `http-002`と`21.5`を含む新しい`/messages`リクエストを探します。非同期配信のため数秒待ち、必要に応じてログコマンドを繰り返してください。ダッシュボードで`docs_http_rule`を開き、マッチしたアクション数と成功したアクション数を確認できます。これらのカウンターは中間チェックポイントであり、受信サービスのリクエストがこのフローを確認します。このラボではHTTP `200`は受信サービスがJSONを解析し出力したことを意味し、別の業務システムでのコミットを示すものではありません。
 
-## If the Request Does Not Arrive
+## リクエストが届かない場合
 
-Starting in EMQX 6.3.3, HTTP 502 and 504 responses and temporary DNS resolution failures are recoverable and can be retried by the Action buffer. In asynchronous query mode, the buffer controls retries for recoverable HTTP responses using `resume_interval` and `request_ttl`. With OAuth2 client credentials, an HTTP 401 triggers a token refresh and one retry without resetting the configured HTTP retry budget.
+EMQX 6.3.3以降、HTTP 502および504レスポンスや一時的なDNS解決失敗は回復可能で、アクションバッファによって再試行されます。非同期クエリモードでは、バッファが`resume_interval`と`request_ttl`を使って回復可能なHTTPレスポンスの再試行を制御します。OAuth2クライアントクレデンシャル使用時は、HTTP 401でトークンリフレッシュと1回の再試行が行われ、設定されたHTTP再試行予算はリセットされません。
 
-| Symptom | Check |
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector disconnected | Receiver container, DNS/network reachability, URL, port, authentication, and TLS. |
-| Connected but no request | Rule enabled state and exact topic `docs/http`; then Sink binding and its failed/queued counters. |
-| HTTP 400 from this receiver | MQTT payload must be JSON. Use `${payload}` without wrapping it in another quoted string. |
-| HTTP 401/403 from a real service | Required headers/token scopes and whether the target accepts the configured authentication method. |
-| Duplicate requests or timeout | Check target latency, request TTL, and retry behavior. Use an application event ID if the target must deduplicate. |
+| コネクターが切断されている | 受信コンテナ、DNS／ネットワーク到達性、URL、ポート、認証、TLS設定 |
+| 接続済みだがリクエストがない | ルールの有効状態と正確なトピック`docs/http`、シンクのバインディングおよび失敗／キューイングカウンター |
+| この受信サービスからHTTP 400 | MQTTペイロードはJSONである必要があります。`${payload}`を二重引用符で囲まないでください。 |
+| 実際のサービスからHTTP 401/403 | 必要なヘッダー／トークンスコープ、ターゲットが設定認証方式を受け入れているか |
+| 重複リクエストやタイムアウト | ターゲットのレイテンシ、リクエストTTL、再試行動作。ターゲット側で重複排除が必要ならアプリケーションイベントIDを使う |
 
-## Build Requests from Rule Results
+## ルール結果からリクエストを構築する
 
-Set the scheme, host, and port in the Connector URL. For each rule result, EMQX renders placeholders in the URL path and joins the Connector's path with the Sink's **URL Path**. It also renders header names and values and the Sink's **Body**. An action header overrides a Connector header with the same name.
+コネクターURLでスキーム、ホスト、ポートを設定します。ルール結果ごとにEMQXはURLパスのプレースホルダーをレンダリングし、コネクターのパスとシンクの**URL Path**を結合します。ヘッダー名と値、シンクの**Body**もレンダリングされます。アクションヘッダーは同名のコネクターヘッダーを上書きします。
 
-For example, to forward messages to a service that routes requests by client ID, select the template fields in the rule:
+例えば、クライアントIDでリクエストをルーティングするサービスにメッセージを転送するには、ルールで以下のテンプレートフィールドを選択します：
 
 ```sql
 SELECT clientid, qos, timestamp,
@@ -167,13 +167,13 @@ SELECT clientid, qos, timestamp,
 FROM "t/#"
 ```
 
-Use these settings for that service:
+そのサービス向けの設定例：
 
-| Sink field | Example |
+| シンク項目 | 例 |
 | --- | --- |
 | URL Path | `/devices/${clientid}/messages` |
-| Headers | `content-type: application/json` and `x-mqtt-client: ${clientid}` |
-| Body | The JSON template below |
+| Headers | `content-type: application/json` と `x-mqtt-client: ${clientid}` |
+| Body | 以下のJSONテンプレート |
 
 ```json
 {
@@ -185,27 +185,27 @@ Use these settings for that service:
 }
 ```
 
-This example includes the MQTT payload as a JSON string. Use a client ID that is safe in a URL path. The rule pre-encodes string values for the JSON body. Keep the fixed path and body from the earlier example when testing with its local receiver.
+この例ではMQTTペイロードをJSON文字列として含めています。URLパスで安全なクライアントIDを使用してください。ルールはJSONボディの文字列値を事前にエンコードします。ローカル受信サービスでテストする場合は、前述の固定パスとボディを維持してください。
 
-## Secure Requests with OAuth2
+## OAuth2でリクエストを保護する
 
-HTTP Connectors support OAuth2 Client Credentials from EMQX 6.0.4. EMQX obtains and refreshes a token, then adds `Authorization: Bearer <access_token>` to target requests.
+HTTPコネクターはEMQX 6.0.4以降でOAuth2クライアントクレデンシャルをサポートします。EMQXはトークンを取得・更新し、ターゲットリクエストに`Authorization: Bearer <access_token>`を追加します。
 
-In the Connector, turn on **OAuth2 Client Credentials**:
+コネクターで**OAuth2 Client Credentials**を有効にします：
 
-| Setting | Contract |
+| 設定項目 | 内容 |
 | --- | --- |
-| Token Endpoint | Required HTTP(S) token URL, without user information. Use HTTPS for credentials in transit. |
-| Client ID / Client Secret | Credentials issued for EMQX by the authorization server. |
-| Scope | Optional scope requested from that server. |
-| Token Request Timeout | Token-request timeout; documented default is 5 seconds. |
-| Enable TLS | TLS configuration for the token endpoint, separate from the target HTTP server's TLS configuration. |
+| Token Endpoint | ユーザー情報なしの必須HTTP(S)トークンURL。認証情報の送信にはHTTPSを使用してください。 |
+| Client ID / Client Secret | 認可サーバーからEMQXに発行されたクレデンシャル。 |
+| Scope | 認可サーバーに要求するオプションのスコープ。 |
+| Token Request Timeout | トークンリクエストのタイムアウト。デフォルトは5秒。 |
+| Enable TLS | トークンエンドポイント用のTLS設定。ターゲットHTTPサーバーのTLS設定とは別。 |
 
-EMQX sends an HTTP `POST` to the token endpoint with the `application/x-www-form-urlencoded` content type. The endpoint must accept `grant_type=client_credentials`, `client_id`, `client_secret`, and optional `scope` as form fields. It must return HTTP `200` with JSON containing `access_token`; if included, `token_type` must be `Bearer` and `expires_in` must be a positive integer. Client authentication using an HTTP Basic header at the token endpoint is not supported by this flow.
+EMQXは`application/x-www-form-urlencoded`コンテンツタイプでトークンエンドポイントにHTTP `POST`を送信します。エンドポイントは`grant_type=client_credentials`、`client_id`、`client_secret`、およびオプションの`scope`をフォームフィールドとして受け入れる必要があります。HTTP `200`で`access_token`を含むJSONを返す必要があります。含まれる場合、`token_type`は`Bearer`、`expires_in`は正の整数でなければなりません。トークンエンドポイントでのHTTP Basicヘッダーによるクライアント認証はこのフローではサポートされていません。
 
-Do not add an `Authorization` header to the Connector or Sink when OAuth2 is enabled: it conflicts with EMQX's generated header. Failure to obtain a token makes the Connector health check report `disconnected`.
+OAuth2を有効にした場合、コネクターやシンクに`Authorization`ヘッダーを追加しないでください。EMQXが生成するヘッダーと競合します。トークン取得に失敗するとコネクターのヘルスチェックは`disconnected`を報告します。
 
-For configuration-file deployments, add the following `oauth2` block inside the HTTP Connector, alongside `url`, `headers`, and `ssl`. Replace the token URL and client credentials with the values issued for your deployment. The nested `ssl` block applies to the token endpoint.
+設定ファイルでデプロイする場合は、HTTPコネクターの`url`、`headers`、`ssl`と並んで以下の`oauth2`ブロックを追加します。トークンURLとクライアントクレデンシャルは環境に合わせて置き換えてください。ネストされた`ssl`ブロックはトークンエンドポイントに適用されます。
 
 ```hocon
 oauth2 {
@@ -222,18 +222,18 @@ oauth2 {
 }
 ```
 
-## Clean Up
+## クリーンアップ
 
-Remove only resources you created. If you used this page only to prepare the shared lab, skip the HTTP-specific steps below.
+作成したリソースのみ削除してください。このページを共有ラボの準備だけに使った場合は、以下のHTTP固有の手順はスキップして構いません。
 
-Delete `docs_http_rule`, then `docs_http_sink`, then the now-unused `docs_http` Connector in Dashboard. Stop and remove this tutorial's receiver:
+ダッシュボードで`docs_http_rule`、次に`docs_http_sink`、最後に未使用の`docs_http`コネクターを削除します。このチュートリアルの受信サービスを停止・削除します：
 
 ```bash
 docker stop docs-di-http
 docker rm docs-di-http
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with [PostgreSQL](data-bridge-pgsql.md) or [Kafka](data-bridge-kafka.md). When all integration tutorials are finished, remove their destination containers using each tutorial's cleanup steps, then remove the shared lab. The following commands delete the lab broker's data:
+[PostgreSQL](data-bridge-pgsql.md)や[Kafka](data-bridge-kafka.md)の統合チュートリアルを続ける場合は`docs-di-emqx`と`docs-di-lab`を保持してください。すべての統合チュートリアルが終了したら、それぞれのチュートリアルのクリーンアップ手順で宛先コンテナを削除し、共有ラボを削除します。以下のコマンドはラボブローカーのデータを削除します：
 
 ```bash
 docker stop docs-di-emqx
@@ -241,18 +241,18 @@ docker rm -v docs-di-emqx
 docker network rm docs-di-lab
 ```
 
-If you stopped Quick Start earlier, resume it after the lab releases ports `1883` and `18083`:
+先にクイックスタートを停止していた場合は、ラボでポート`1883`と`18083`が解放された後に再開してください：
 
 ```bash
 docker start emqx-quickstart
 ```
 
-You can also remove the `http_receiver.py` file you created for this tutorial when you no longer need it.
+このチュートリアル用に作成した`http_receiver.py`ファイルは不要になったら削除して構いません。
 
-## Next Steps
+## 次のステップ
 
-- [Store messages in PostgreSQL](data-bridge-pgsql.md), then [send messages to Kafka](data-bridge-kafka.md) and [receive Kafka messages in MQTT](data-bridge-kafka-receive.md). Reuse the integration lab between tutorials.
-- [Choose another integration](data-bridges.md).
-- [Filter and transform rule output](rule-get-started.md).
-- [Understand retries, buffering, and fallback actions](delivery.md).
-- [Forward events with Webhooks](webhook.md).
+- [PostgreSQLにメッセージを保存](data-bridge-pgsql.md)し、続けて[Kafkaにメッセージを送信](data-bridge-kafka.md)、[KafkaメッセージをMQTTで受信](data-bridge-kafka-receive.md)します。統合ラボをチュートリアル間で再利用可能です。
+- [他の統合を選択](data-bridges.md)します。
+- [ルール出力のフィルターと変換](rule-get-started.md)を学びます。
+- [再試行、バッファリング、フォールバックアクションを理解](delivery.md)します。
+- [Webhookでイベントを転送](webhook.md)します。

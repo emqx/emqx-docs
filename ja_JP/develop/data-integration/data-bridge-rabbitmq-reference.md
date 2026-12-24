@@ -1,65 +1,65 @@
 ---
-description: "Look up connection failover, AMQP message properties, source fields, and acknowledgment boundaries."
+description: "接続のフェイルオーバー、AMQPメッセージプロパティ、ソースフィールド、およびアック境界を参照します。"
 ---
 
-# RabbitMQ Integration Reference
+# RabbitMQ インテグレーションリファレンス
 
-Look up connection failover, AMQP message properties, source fields, and acknowledgment boundaries.
+接続のフェイルオーバー、AMQPメッセージプロパティ、ソースフィールド、およびアック境界を参照します。
 
-## Scope
+## 範囲
 
-The RabbitMQ integration supports both a sending Sink and a consuming Source in EMQX Enterprise 6.3. The Source is explicitly present in the 6.3.1 runtime API schema. Use the [send](data-bridge-rabbitmq.md) or [receive](data-bridge-rabbitmq-receive.md) task.
+RabbitMQインテグレーションは、EMQX Enterprise 6.3で送信Sinkと受信Sourceの両方をサポートしています。Sourceは6.3.1のランタイムAPIスキーマに明示的に存在します。[send](data-bridge-rabbitmq.md)または[receive](data-bridge-rabbitmq-receive.md)タスクを使用してください。
 
-## Connections and Failover
+## 接続とフェイルオーバー
 
-Starting in EMQX 6.3.3, the Connector passes `heartbeat` to the AMQP client in seconds. Review the configured value after upgrading if idle connections previously timed out or reconnected repeatedly.
+EMQX 6.3.3以降、コネクターはAMQPクライアントに秒単位の`heartbeat`を渡します。アップグレード後、アイドル接続が以前にタイムアウトしたり再接続を繰り返していた場合は、設定値を確認してください。
 
-**Servers** accepts comma-separated `host[:port]` entries. The default port is `5672`; set TLS and the appropriate listener for encrypted connections. Choose the virtual host and credentials deliberately.
+**Servers**はカンマ区切りの`host[:port]`のエントリを受け付けます。デフォルトポートは`5672`です。TLSを設定し、暗号化接続用の適切なリスナーを設定してください。仮想ホストと認証情報は慎重に選択してください。
 
-Since EMQX 6.0.4, multiple RabbitMQ nodes can be configured. A failed connection attempt proceeds to another configured node, and pool workers start at different list positions. This is connection-establishment failover; an established AMQP connection is not migrated between nodes. Legacy single-node `server` and `port` settings remain compatible.
+EMQX 6.0.4以降、複数のRabbitMQノードを設定可能です。接続試行が失敗した場合は、他の設定済みノードに切り替わり、プールワーカーはリストの異なる位置から開始します。これは接続確立時のフェイルオーバーであり、確立済みのAMQP接続がノード間で移行されることはありません。従来の単一ノードの`server`および`port`設定も引き続き互換性があります。
 
-## Sink Parameters
+## Sinkパラメータ
 
-| Parameter | Meaning | Default in 6.3.1 |
+| パラメータ | 意味 | 6.3.1のデフォルト |
 | --- | --- | --- |
-| `delivery_mode` | The delivery mode for messages published to RabbitMQ. Delivery mode non_persistent (1) is suitable for messages that don't require persistence across RabbitMQ restarts, whereas delivery mode persistent (2) is designed for messages that must survive RabbitMQ restarts. | `non_persistent` |
-| `exchange` | The name of the RabbitMQ exchange where the messages will be sent. Supports templates (e.g.: `e-${payload.e}`). Leave blank and configure `routing_key` to the specified Queue to use RabbitMQ's default Exchange. | `` |
-| `headers_template` | Template for message headers. | `[]` |
-| `payload_template` | The template for formatting the payload of the message before sending it to RabbitMQ. Template placeholders, such as ${field1.sub_field}, will be substituted with the respective field's value. When left empty, the entire input message will be used as the payload, formatted as a JSON text. This behavior is equivalent to specifying ${.} as the payload template. | `` |
-| `properties_template` | Template for message properties. See also: <https://www.rabbitmq.com/docs/publishers#message-properties> | `[]` |
-| `publish_confirmation_timeout` | The timeout for waiting on the connection to be established. | `30s` |
-| `routing_key` | The routing key used to route messages to the correct queue in the RabbitMQ exchange. Supports templates (e.g.: `k-${payload.r}`). | `—` |
-| `wait_for_publish_confirmations` | A boolean value that indicates whether to wait for RabbitMQ to confirm message publication when using publisher confirms. | `true` |
+| `delivery_mode` | RabbitMQにパブリッシュされるメッセージの配信モード。`non_persistent` (1) はRabbitMQの再起動後の永続化が不要なメッセージに適し、`persistent` (2) はRabbitMQの再起動後もメッセージを保持する必要がある場合に使用します。 | `non_persistent` |
+| `exchange` | メッセージを送信するRabbitMQのエクスチェンジ名。テンプレートをサポート（例：`e-${payload.e}`）。空欄にして`routing_key`を指定されたキューに設定すると、RabbitMQのデフォルトエクスチェンジを使用します。 | `` |
+| `headers_template` | メッセージヘッダーのテンプレート。 | `[]` |
+| `payload_template` | RabbitMQに送信する前のメッセージペイロードのフォーマットテンプレート。`${field1.sub_field}`のようなテンプレートプレースホルダーは対応するフィールドの値に置換されます。空欄の場合は入力メッセージ全体がJSONテキストとしてペイロードに使用されます。これは`${.}`を指定した場合と同等です。 | `` |
+| `properties_template` | メッセージプロパティのテンプレート。詳細は <https://www.rabbitmq.com/docs/publishers#message-properties> を参照してください。 | `[]` |
+| `publish_confirmation_timeout` | 接続確立の待機タイムアウト。 | `30s` |
+| `routing_key` | RabbitMQエクスチェンジ内でメッセージを正しいキューにルーティングするためのルーティングキー。テンプレートをサポート（例：`k-${payload.r}`）。 | `—` |
+| `wait_for_publish_confirmations` | パブリッシャー確認を使用する際にRabbitMQのメッセージパブリッシュ確認を待つかどうかの真偽値。 | `true` |
 
-Dynamic exchange and routing-key templates use the rule result. In a batch, the resolved exchange and routing key must be consistent across its messages. Ensure target exchanges and bindings exist. An empty payload template serializes the full rule result; `${payload}` sends only the selected payload.
+動的なエクスチェンジおよびルーティングキーのテンプレートはルール結果を使用します。バッチ内では解決されたエクスチェンジとルーティングキーはメッセージ間で一貫している必要があります。対象のエクスチェンジとバインディングが存在することを確認してください。空のペイロードテンプレートは完全なルール結果をシリアライズし、`${payload}`は選択されたペイロードのみを送信します。
 
-## Headers and Properties
+## ヘッダーとプロパティ
 
-Starting from EMQX 6.0, you can define custom RabbitMQ Headers and Properties when creating a RabbitMQ Sink action. This enhances message compatibility and routing flexibility within RabbitMQ by allowing metadata to be attached directly to the message.
+EMQX 6.0以降、RabbitMQ Sinkアクション作成時にカスタムRabbitMQヘッダーおよびプロパティを定義可能です。これにより、メッセージに直接メタデータを付与でき、RabbitMQ内でのメッセージ互換性やルーティングの柔軟性が向上します。
 
-These fields can be templated using variables from the rule SQL result (e.g., `${payload.device_id}`). Header and property templates are optional. If you leave these fields empty, no additional metadata is added to the message.
+これらのフィールドはルールSQL結果の変数（例：`${payload.device_id}`）を用いたテンプレート化が可能です。ヘッダーおよびプロパティテンプレートは任意であり、空欄の場合は追加のメタデータはメッセージに付与されません。
 
-### How to Set Headers Template
+### ヘッダーテンプレートの設定方法
 
-You can add one or more key-value pairs as RabbitMQ Headers. These headers are user-defined and can carry custom metadata to be interpreted by RabbitMQ consumers.
+RabbitMQヘッダーとして1つ以上のキー・バリューのペアを追加できます。これらのヘッダーはユーザー定義であり、RabbitMQのコンシューマーが解釈するカスタムメタデータを運ぶことができます。
 
-- **Key**: The header name. Must be a string.
-- **Value**: The value associated with the key. You can use static strings or dynamic values via template variables.
+- **キー**：ヘッダー名。文字列である必要があります。
+- **値**：キーに関連付けられる値。静的な文字列またはテンプレート変数を使用可能です。
 
-For example, to include the device ID from the MQTT payload:
+例：MQTTペイロードからデバイスIDを含める場合
 
-| Key         | Value                  |
-| ----------- | ---------------------- |
-| `device_id` | `${payload.device_id}` |
+| キー           | 値                      |
+| -------------- | ----------------------- |
+| `device_id`    | `${payload.device_id}`  |
 
-### How to Set Properties Template
+### プロパティテンプレートの設定方法
 
-RabbitMQ supports a standard set of message properties. EMQX lets you define these properties to provide message-level metadata such as content type or correlation ID.
+RabbitMQは標準のメッセージプロパティセットをサポートしています。EMQXではこれらのプロパティを定義し、コンテンツタイプや相関IDなどのメッセージレベルのメタデータを付与できます。
 
-- **Key**: Select from the predefined valid property keys listed below (invalid keys are ignored).
-- **Value**: Set a static value or use a template variable.
+- **キー**：以下に示す有効なプロパティキーから選択してください（無効なキーは無視されます）。
+- **値**：静的値またはテンプレート変数を設定可能です。
 
-Valid property keys include:
+有効なプロパティキー：
 
 - `content_type`
 - `content_encoding`
@@ -74,16 +74,16 @@ Valid property keys include:
 - `app_id`
 - `cluster_id`
 
-Example: To specify a content type and an application ID:
+例：コンテンツタイプとアプリケーションIDを指定する場合
 
-| Key            | Value              |
-| -------------- | ------------------ |
-| `content_type` | `application/json` |
-| `app_id`       | `my_iot_app`       |
+| キー            | 値                   |
+| --------------- | -------------------- |
+| `content_type`  | `application/json`   |
+| `app_id`        | `my_iot_app`         |
 
-### Example Use Case
+### 利用例
 
-Suppose your MQTT message payload is:
+MQTTメッセージペイロードが以下の場合：
 
 ```json
 {
@@ -92,53 +92,53 @@ Suppose your MQTT message payload is:
 }
 ```
 
-And you want to set:
+以下を設定したいとします：
 
-- A header `device_id` based on the MQTT payload
-- A property `app_id` with a static value
+- MQTTペイロードに基づくヘッダー`device_id`
+- 静的値のプロパティ`app_id`
 
-Then your configuration would look like:
+設定例：
 
-**Headers Template**:
+**ヘッダーテンプレート**：
 
-| Key         | Value                  |
-| ----------- | ---------------------- |
-| `device_id` | `${payload.device_id}` |
+| キー           | 値                      |
+| -------------- | ----------------------- |
+| `device_id`    | `${payload.device_id}`  |
 
-**Properties Template**:
+**プロパティテンプレート**：
 
-| Key      | Value    |
-| -------- | -------- |
-| `app_id` | `my_app` |
+| キー       | 値         |
+| ---------- | ---------- |
+| `app_id`   | `my_app`   |
 
-This configuration ensures that every message forwarded to RabbitMQ includes:
+この設定により、RabbitMQに転送されるすべてのメッセージには以下が含まれます：
 
-- Custom metadata (`Headers`) for consumer logic
-- Standardized metadata (`Properties`) for message handling or debugging
+- コンシューマーロジック向けのカスタムメタデータ（ヘッダー）
+- メッセージ処理やデバッグ用の標準化されたメタデータ（プロパティ）
 
-## Source Parameters and Fields
+## Sourceパラメータとフィールド
 
-| Parameter | Meaning | Default in 6.3.1 |
+| パラメータ | 意味 | 6.3.1のデフォルト |
 | --- | --- | --- |
-| `no_ack` | Whether to use no_ack mode when consuming messages from the RabbitMQ broker. | `true` |
-| `queue` | The queue name of the RabbitMQ broker. | `—` |
-| `wait_for_publish_confirmations` | A boolean value that indicates whether to wait for RabbitMQ to confirm message publication when using publisher confirms. | `true` |
+| `no_ack` | RabbitMQブローカーからメッセージを消費する際にno_ackモードを使用するかどうか。 | `true` |
+| `queue` | RabbitMQブローカーのキュー名。 | `—` |
+| `wait_for_publish_confirmations` | パブリッシャー確認を使用する際にRabbitMQのメッセージパブリッシュ確認を待つかどうかの真偽値。 | `true` |
 
-| Source field | Meaning |
+| Sourceフィールド | 意味 |
 | --- | --- |
-| `payload` | AMQP message body |
-| `event` | Source event topic, such as `$sources/rabbitmq:<source-name>` |
-| `metadata` | Rule metadata |
-| `timestamp` | AMQP message timestamp when the publisher sets that property; otherwise EMQX event time in milliseconds. Do not assume one unit for both cases. |
-| `node` | EMQX node processing the rule event |
-| `queue`, `exchange`, `routing_key` | RabbitMQ delivery route |
+| `payload` | AMQPメッセージボディ |
+| `event` | ソースイベントトピック（例：`$sources/rabbitmq:<source-name>`） |
+| `metadata` | ルールメタデータ |
+| `timestamp` | パブリッシャーが設定した場合のAMQPメッセージタイムスタンプ。未設定の場合はミリ秒単位のEMQXイベント時間。両者で単位が異なるため同一単位と仮定しないでください。 |
+| `node` | ルールイベントを処理するEMQXノード |
+| `queue`, `exchange`, `routing_key` | RabbitMQの配信ルート |
 
-Dashboard 6.3.1 generates `FROM "$sources/rabbitmq:<source-name>"` for a RabbitMQ Source. Older examples may use `$bridges/rabbitmq:<source-name>`; use the topic generated by Dashboard when creating a new rule.
+ダッシュボード6.3.1はRabbitMQ Source用に`FROM "$sources/rabbitmq:<source-name>"`を生成します。古い例では`$bridges/rabbitmq:<source-name>`を使用している場合がありますが、新規ルール作成時はダッシュボードが生成するトピックを使用してください。
 
-For a consistent EMQX processing time, select `now_timestamp('millisecond') AS received_at` in the rule. RabbitMQ [AMQP timestamps use seconds](https://www.rabbitmq.com/docs/4.1/conversions); the integration forwards the supplied value. Other AMQP properties, including `content_type`, `correlation_id`, `message_id`, and `headers`, are available when present in the incoming message.
+一貫したEMQX処理時間を得るために、ルール内で`now_timestamp('millisecond') AS received_at`を選択してください。RabbitMQの[AMQPタイムスタンプは秒単位](https://www.rabbitmq.com/docs/4.1/conversions)ですが、インテグレーションは指定された値をそのまま転送します。`content_type`、`correlation_id`、`message_id`、`headers`などの他のAMQPプロパティも、受信メッセージに存在すれば利用可能です。
 
-## Delivery Boundaries
+## 配信境界
 
-Publisher confirms acknowledge publication at RabbitMQ. They do not acknowledge downstream business processing, and a confirmed publication can still be unroutable to the intended queue. Combine a valid binding, durable queue/exchange, and persistent message mode when those persistence properties are needed.
+パブリッシャー確認はRabbitMQでのパブリッシュをアックしますが、下流の業務処理をアックするものではありません。確認済みのパブリッシュでも、意図したキューにルーティングされない場合があります。永続化が必要な場合は、有効なバインディング、耐久性のあるキュー／エクスチェンジ、および永続的なメッセージモードを組み合わせてください。
 
-For a Source, `no_ack = true` means RabbitMQ need not wait for the consumer acknowledgment. `wait_for_publish_confirmations` is exposed in the Source schema, but it is not a substitute for consumer acknowledgment or an acknowledgment from the eventual MQTT subscriber. Keep those checkpoints separate. See [delivery behavior](delivery.md).
+Sourceの`no_ack = true`はRabbitMQがコンシューマーのアックを待たないことを意味します。`wait_for_publish_confirmations`はSourceスキーマに公開されていますが、コンシューマーのアックや最終的なMQTTサブスクライバーからのアックの代わりにはなりません。これらのチェックポイントは別々に管理してください。[配信動作](delivery.md)を参照してください。

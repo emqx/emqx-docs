@@ -1,40 +1,40 @@
 ---
-description: "Understand how EMQX rules select inputs, transform fields, and invoke actions, including Republish and namespace behavior."
+description: "EMQXルールがどのように入力を選択し、フィールドを変換し、Republishやネームスペースの動作を含むアクションを呼び出すかを理解します。"
 ---
 
-# How EMQX Rules Work
+# EMQXルールの動作
 
-A rule selects data from an MQTT message, a broker event, or an integration Source. It transforms that data with SQL and passes each result to one or more actions.
+ルールはMQTTメッセージ、ブローカーイベント、または統合ソースからデータを選択します。そのデータをSQLで変換し、各結果を1つ以上のアクションに渡します。
 
-## Rule SQL Processing
+## ルールのSQL処理
 
-A rule uses SQL to select its input, filter data, and shape the results. EMQX runs the rule's configured actions for each result. The table below shows how each part of the rule contributes to this process.
+ルールはSQLを使って入力を選択し、データをフィルタリングし、結果を整形します。EMQXはルールに設定されたアクションを各結果に対して実行します。以下の表は、ルールの各部分がこの処理にどのように寄与するかを示しています。
 
-| Part | Configure | Example |
+| 部分 | 設定内容 | 例 |
 | --- | --- | --- |
-| Input | `FROM` topic filter or event | `"sensors/temperature"` or `"$events/client/disconnected"` |
-| Output fields | `SELECT` expressions and aliases | `payload.temperature AS temperature` |
-| Input filter | `WHERE` tests whether the input meets the rule condition | `payload.temperature > 30` |
-| Array processing | `FOREACH` iterates over an array. `INCASE` filters individual elements, and `DO` defines the output for each retained element. Both clauses are optional. | Produce one result per retained sensor |
-| Destination | One or more actions | Republish to MQTT, send through a Sink, or print for debugging |
+| 入力 | `FROM` トピックフィルターまたはイベント | `"sensors/temperature"` または `"$events/client/disconnected"` |
+| 出力フィールド | `SELECT` 式とエイリアス | `payload.temperature AS temperature` |
+| 入力フィルター | `WHERE` で入力がルール条件を満たすか判定 | `payload.temperature > 30` |
+| 配列処理 | `FOREACH` で配列を反復。`INCASE` は個々の要素をフィルタリングし、`DO` は保持された各要素の出力を定義。両方の句は任意。 | 保持された各センサーごとに1つの結果を生成 |
+| 宛先 | 1つ以上のアクション | MQTTへのRepublish、Sink経由の送信、またはデバッグ用の出力 |
 
-If the SQL produces no result, EMQX skips the actions for that input. For example, the input might fail the `WHERE` condition, or no array elements might pass the `INCASE` condition.
+SQLが結果を生成しない場合、EMQXはその入力に対するアクションをスキップします。例えば、入力が`WHERE`条件を満たさなかったり、配列要素が`INCASE`条件を通過しなかった場合です。
 
-An action template references selected fields as `${field}`. For example, `SELECT payload.temperature AS temperature` makes `${temperature}` available to the action. It does not automatically include every field from the original payload.
+アクションテンプレートは選択されたフィールドを`${field}`として参照します。例えば、`SELECT payload.temperature AS temperature`はアクションで`${temperature}`を利用可能にします。元のペイロードのすべてのフィールドが自動的に含まれるわけではありません。
 
-## Choose an Action
+## アクションの選択
 
-| Action | Use it to | Behavior to account for |
+| アクション | 用途 | 挙動に注意すべき点 |
 | --- | --- | --- |
-| [Republish](rule-get-started.md#add-republish-action) | Send a result to another MQTT topic | The original publication still reaches its original subscribers. Direct Dispatch prevents the republished message from triggering further rules. |
-| [Forward through a Sink](data-bridges.md#choose-an-integration) | Send a result to an external system | The Sink defines the payload mapping and delivery behavior; its Connector holds connection settings. |
-| [Console Output](manage-rules.md#inspect-console-output) | Inspect selected data while debugging | Remove it after debugging; continuous output can affect performance. |
+| [Republish](rule-get-started.md#add-republish-action) | 結果を別のMQTTトピックに送信 | 元のパブリッシュは元のサブスクライバーに届きます。Direct DispatchはRepublishされたメッセージのパブリッシュイベントにマッチするルールをスキップします。メッセージ配信イベントにマッチするルールは実行されます。 |
+| [Sink経由で転送](data-bridges.md#choose-an-integration) | 結果を外部システムに送信 | Sinkがペイロードマッピングと配信動作を定義し、Connectorが接続設定を保持します。 |
+| [コンソール出力](manage-rules.md#inspect-console-output) | デバッグ時に選択データを確認 | デバッグ後は削除してください。継続的な出力はパフォーマンスに影響を与える可能性があります。 |
 
-For each result, EMQX invokes actions in the order configured in the rule. An asynchronous action can finish after a later action, so invocation order does not guarantee delivery order. This does not establish a transaction across destinations or prove that downstream consumers have received the data. Verify the payload at each required destination and review the integration's delivery settings.
+EMQXは各結果に対してルールで設定された順序でアクションを呼び出します。非同期アクションは後のアクションより後に完了することがあるため、呼び出し順序が配信順序を保証するわけではありません。これは宛先間のトランザクションを確立するものでも、下流の消費者がデータを受信したことを証明するものでもありません。必要な各宛先でペイロードを検証し、統合の配信設定を確認してください。
 
 <a id="example-select-one-field-from-a-clients-messages"></a>
 
-## Example: Select One Field From a Client's Messages
+## 例：クライアントのメッセージから1つのフィールドを選択
 
 ```sql
 SELECT
@@ -43,19 +43,19 @@ FROM "t/#"
 WHERE clientid = 'foo'
 ```
 
-This rule selects messages published by client `foo` on topics matching `t/#`. It extracts `data` from the payload as `d`; an action can use `${d}`.
+このルールは、クライアント`foo`が`"t/#"`にマッチするトピックにパブリッシュしたメッセージを選択します。ペイロードの`data`を`d`として抽出し、アクションは`${d}`を利用できます。
 
-Dot notation requires JSON or a decoded map. For a binary payload, decode it with [Schema Registry functions](schema-registry.md) before selecting its fields.
+ドット表記はJSONまたはデコード済みマップが必要です。バイナリペイロードの場合は、[スキーマレジストリ関数](schema-registry.md)でデコードしてからフィールドを選択してください。
 
-## Namespace Behavior
+## ネームスペースの動作
 
-Starting in EMQX 6.0.3, `rule_engine.limit_selects_in_namespace` is enabled by default. With namespaces enabled, a rule in a namespace is triggered only by messages and client-related events from clients in that namespace. Review [namespace isolation](../../guides/multi-tenancy/namespace-overview.md#isolation-mechanisms) when a rule appears not to match.
+EMQX 6.0.3以降、`rule_engine.limit_selects_in_namespace`はデフォルトで有効です。ネームスペースが有効な場合、ネームスペース内のルールはそのネームスペースのクライアントからのメッセージおよびクライアント関連イベントによってのみトリガーされます。ルールがマッチしない場合は、[ネームスペースの分離](../../guides/multi-tenancy/namespace-overview.md#isolation-mechanisms)を確認してください。
 
-Starting in 6.1.5, the same setting also confines a namespaced rule's Republish output to its namespace: EMQX prefixes `<namespace>/` unless the rendered topic already has that prefix. This is independent of `mqtt.namespace_as_mountpoint`. Global rules and deployments with `rule_engine.limit_selects_in_namespace = false` use the rendered topic directly. For the complete isolation rules, see [Rule Namespace Isolation](../../guides/multi-tenancy/namespace-overview.md#rule-namespace-isolation).
+6.1.5以降、この設定はネームスペース内のルールのRepublish出力もそのネームスペースに制限します。EMQXはレンダリングされたトピックにすでにそのプレフィックスがない限り、`<namespace>/`をプレフィックスとして付加します。これは`mqtt.namespace_as_mountpoint`とは独立しています。グローバルルールおよび`rule_engine.limit_selects_in_namespace = false`のデプロイメントはレンダリングされたトピックを直接使用します。完全な分離ルールは[ルールのネームスペース分離](../../guides/multi-tenancy/namespace-overview.md#rule-namespace-isolation)を参照してください。
 
-## Choose the Next Task
+## 次のタスクを選択
 
-- [Filter and Republish MQTT Messages](rule-get-started.md) to create and verify a rule.
-- [Look up SQL syntax](rule-sql-syntax.md), [input fields](rule-sql-events-and-fields.md), or [functions](rule-sql-builtin-functions.md).
-- [Transform JSON with jq](rule-sql-jq.md).
-- [Validate or transform publications before routing](smart-data-hub.md).
+- [MQTTメッセージのフィルターとRepublish](rule-get-started.md)でルールを作成し検証する。
+- [SQL構文](rule-sql-syntax.md)、[入力フィールド](rule-sql-events-and-fields.md)、または[関数](rule-sql-builtin-functions.md)を参照する。
+- [jqでJSONを変換](rule-sql-jq.md)する。
+- [ルーティング前にパブリッシュを検証または変換](smart-data-hub.md)する。

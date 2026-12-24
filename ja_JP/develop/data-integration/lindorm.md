@@ -1,27 +1,27 @@
 ---
-description: "Send MQTT device readings to the Lindorm demo_sensor table through its MySQL-compatible endpoint."
+description: "MQTTデバイスの読み取り値を、MySQL互換のエンドポイントを介してLindormのdemo_sensorテーブルに送信します。"
 ---
 
-# Send MQTT Data to Lindorm
+# MQTTデータをLindormに送信する
 
-Send MQTT device readings to the Lindorm `demo_sensor` table through its MySQL-compatible endpoint.
+MQTTデバイスの読み取り値を、LindormのMySQL互換エンドポイントを介して`demo_sensor`テーブルに送信します。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして、送信先で確認します。
 
-## Before You Begin
+## はじめに
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+- 既存のEMQX Enterpriseのデプロイメントと、コネクター、ルール、アクション（シンク）を作成できるダッシュボードアカウントがあること。
+- **すべてのEMQXノード**から送信先へのネットワークアクセス（ポート、認証、TLS要件を含む）があること。`127.0.0.1`は現在のプロセス／コンテナを指し、同じネットワークネームスペースを共有している場合のみ別のコンテナに到達します。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックへのパブリッシュ権限があること。CLIの例ではポート`1883`のプレーンテキストローカルリスナーを使用しています。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- 専用のテスト送信先、または既存の送信先にテストデータを追加する権限があること。データベースオブジェクトは管理者アカウントで作成し、コネクターはアプリケーションアカウントを使用してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+## 送信先の準備
 
-Use a Lindorm instance with its SQL endpoint enabled. Allow each EMQX node through the instance access whitelist. Use the internal endpoint for a reachable Alibaba Cloud VPC; use a public endpoint only when that is your configured access path.
+SQLエンドポイントが有効なLindormインスタンスを使用します。各EMQXノードをインスタンスのアクセスホワイトリストに追加してください。Alibaba Cloud VPC内で到達可能な場合は内部エンドポイントを使用し、設定されたアクセス経路がパブリックエンドポイントの場合のみそちらを使用します。
 
-In a SQL client, create database `emqx_data`, select it, and create:
+SQLクライアントでデータベース`emqx_data`を作成し、選択して以下を作成します。
 
 ```sql
 CREATE TABLE demo_sensor (
@@ -34,35 +34,35 @@ CREATE TABLE demo_sensor (
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+## コネクターの作成
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **MySQL** and name the Connector `docs_lindorm`.
-3. Configure the connection settings.
+1. EMQXダッシュボードで、**Integration -> Connectors -> Create** に移動します。
+2. **MySQL**を選択し、コネクター名を`docs_lindorm`とします。
+3. 接続設定を構成します。
 
-   | Field | Value for this task |
+   | フィールド | このタスクの値 |
    | --- | --- |
-   | Server Host | Lindorm MySQL-compatible SQL endpoint and port |
+   | Server Host | LindormのMySQL互換SQLエンドポイントとポート |
    | Database Name | `emqx_data` |
-   | Username / Password | Your Lindorm database account |
+   | Username / Password | Lindormのデータベースアカウント |
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
+4. **Test Connectivity**をクリックします。テストが失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
+5. テストが成功したら、**Create**をクリックします。これにより接続が確認され、後で送信先クエリで書き込みもチェックされます。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+## ルールとシンクの作成
 
-1. Go to **Integration -> Rules -> Create** and use `docs_lindorm_send` as the rule ID.
-2. Enter this rule SQL:
+1. **Integration -> Rules -> Create** に移動し、ルールIDを`docs_lindorm_send`とします。
+2. 以下のルールSQLを入力します。
 
    ```sql
    SELECT clientid AS device_id, timestamp AS time, payload.msg AS msg
    FROM "sensor/#"
    ```
 
-3. Click **Add Action**, choose **MySQL**, and create a new Action (Sink). Name it `docs_lindorm_sink` and select the Connector created above.
-4. Select **MySQL** as the Action type and configure the SQL template below. Keep the rule output names `device_id`, `time`, and `msg` aligned with its placeholders.
+3. **Add Action**をクリックし、**MySQL**を選択して新しいアクション（シンク）を作成します。名前を`docs_lindorm_sink`とし、上で作成したコネクターを選択します。
+4. アクションタイプに**MySQL**を選択し、以下のSQLテンプレートを設定します。ルールの出力名`device_id`、`time`、`msg`とプレースホルダーを一致させてください。
 
    ```sql
    INSERT INTO demo_sensor(device_id, time, msg) VALUES (
@@ -72,46 +72,46 @@ CREATE TABLE demo_sensor (
    )
    ```
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. シンクを作成し、ルールを保存します。シンクはルールのアクション出力に表示されるはずです。基本的な書き込みが成功するまでは、オプションのフォールバックやチューニング設定は変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+## パブリッシュと確認
 
-Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+MQTTクライアントのマシンから以下を実行します。`MQTT_HOST`をブローカーの到達可能なアドレスに設定し、必要に応じて認証やTLSオプションを追加してください。
 
 ```bash
 MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-lindorm-001 -t sensor/1 -m '{"msg":"docs-lindorm-001"}'
 ```
 
-In the database client, run:
+データベースクライアントで以下を実行します。
 
 ```sql
 SELECT * FROM demo_sensor WHERE device_id = 'docs-lindorm-001';
 ```
 
-Confirm the row contains `docs-lindorm-001` in `msg`.
+`msg`に`docs-lindorm-001`が含まれる行があることを確認してください。
 
-Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+テストを繰り返す場合は、異なるサンプルマーカーやテスト値を使用し、古い結果と新しい書き込みが混同されないようにしてください。EMQXではルールとシンクの統計情報が障害箇所の特定に役立ちますが、送信先の結果が完了の確認となります。
 
-## If the Data Is Missing
+## データが見つからない場合
 
-| Symptom | What to check |
+| 症状 | 確認すべきこと |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
-| Destination-specific check | Verify the Lindorm access whitelist includes each EMQX node and you used its MySQL-compatible SQL endpoint. |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認してください。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに届いているか、ルールが有効であるか、トピックフィルターとネームスペースがこのクライアントを含んでいるか確認してください。 |
+| ルールはマッチするが書き込みに失敗する | シンクのエラーを確認し、選択したSQLフィールドとテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限を比較してください。 |
+| 送信先固有のチェック | Lindormのアクセスホワイトリストに各EMQXノードが含まれているか、MySQL互換SQLエンドポイントを使用しているか確認してください。 |
 
-## Clean Up
+## クリーンアップ
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+テストパブリッシャーを停止してください。不要になったらテストルールを無効化します。シンクを削除する前に保留中のリクエストや配信結果を確認し、他のアクションやソースで使用されていなければコネクターを削除します。送信先のレコードやオブジェクトは、このテスト用に作成され不要になった場合のみ削除してください。ルールを削除しても、以前に書き込まれた送信先データは削除されません。
 
-## Options and Behavior
+## オプションと動作
 
-Select **MySQL** for both the Connector and Action; Lindorm is reached through its MySQL-compatible SQL endpoint. Use the actual endpoint port, database, and credentials from Lindorm. The sample route is limited to `sensor/#`, so unrelated MQTT traffic is not written to this table.
+コネクターとアクションの両方で**MySQL**を選択します。LindormにはMySQL互換のSQLエンドポイントを介して接続します。実際のエンドポイントのポート、データベース、認証情報をLindormから取得してください。サンプルトピックは`sensor/#`に限定しているため、関係のないMQTTトラフィックはこのテーブルに書き込まれません。
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+アック境界、リトライ、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。成功例を配信保証とみなさず、計測した要件に基づいて本番設定を選択してください。
 
-Use **Undefined Vars as Null** when missing rule values should be written as SQL `NULL`. With this option disabled, missing values can be written as the string `undefined`. Make sure the target column can accept the result.
+ルール値が欠落した場合にSQLの`NULL`として書き込みたい場合は、**Undefined Vars as Null**を使用してください。このオプションを無効にすると、欠落値は文字列`undefined`として書き込まれる可能性があります。対象カラムが結果を受け入れられることを確認してください。

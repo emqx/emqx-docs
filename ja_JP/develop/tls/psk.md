@@ -1,36 +1,36 @@
 ---
-description: "Configure TLS pre-shared key authentication in EMQX and verify accepted and rejected handshakes separately from MQTT authentication."
+description: "EMQXでTLS事前共有鍵認証を設定し、MQTT認証とは別に受け入れられたハンドシェイクと拒否されたハンドシェイクを検証します。"
 ---
 
-# Authenticate TLS Connections with a Pre-Shared Key
+# 事前共有鍵によるTLS接続の認証
 
-Configure a TLS listener that looks up a pre-shared key by client identity. Verify both a successful handshake and rejection of an unknown identity or incorrect key before sending MQTT traffic.
+クライアントIDで事前共有鍵を検索するTLSリスナーを設定します。MQTTトラフィックを送信する前に、成功したハンドシェイクと未知のIDまたは誤った鍵による拒否の両方を検証します。
 
-This feature authenticates the TLS transport; the MQTT authentication chain and topic authorization still need an explicit policy.
+この機能はTLSトランスポートの認証を行います。MQTTの認証チェーンおよびトピック認可は、明示的なポリシー設定が依然として必要です。
 
-## Before You Begin
+## はじめに
 
-Use a client TLS stack that supports the selected TLS 1.2 PSK cipher suite. Confirm the actual cipher list supported by both the EMQX runtime and client; a client that supports TLS 1.3 resumption PSKs does not necessarily support this external PSK lookup feature.
+選択したTLS 1.2 PSK暗号スイートをサポートするクライアントTLSスタックを使用してください。EMQXランタイムとクライアントの両方が実際にサポートする暗号リストを確認してください。TLS 1.3の再開PSKをサポートするクライアントでも、この外部PSK検索機能を必ずしもサポートしているわけではありません。
 
-This procedure selects `RSA-PSK-AES128-GCM-SHA256`, one of the documented RSA-PSK suites. RSA-PSK still requires an RSA server certificate and its private key. For a certificate-free PSK suite, confirm runtime/client cipher compatibility first rather than removing the certificate from an RSA-PSK configuration. See [RFC 4279, RSA-PSK](https://www.rfc-editor.org/rfc/rfc4279.html#section-4).
+この手順では、ドキュメント化されたRSA-PSKスイートの1つである`RSA-PSK-AES128-GCM-SHA256`を選択しています。RSA-PSKは依然としてRSAサーバー証明書とその秘密鍵を必要とします。証明書不要のPSKスイートを使用する場合は、RSA-PSK構成から証明書を削除するのではなく、まずランタイムとクライアントの暗号互換性を確認してください。詳細は[RFC 4279, RSA-PSK](https://www.rfc-editor.org/rfc/rfc4279.html#section-4)を参照してください。
 
-Save the existing listener configuration and use a dedicated test listener. Obtain a randomly generated shared secret and provision it securely to the approved client and EMQX. Do not reuse the illustrative identity across real devices with a shared fleet-wide secret.
+既存のリスナー設定は保存し、専用のテスト用リスナーを使用してください。ランダムに生成された共有シークレットを取得し、承認済みクライアントとEMQXに安全にプロビジョニングしてください。実際のデバイス群で共通のフリート全体のシークレットとして、この例示的なIDを再利用しないでください。
 
-## Create the PSK File
+## PSKファイルの作成
 
-On the EMQX node, create a protected file such as `data/psk_file.txt`. Each line has one identity and secret separated by `:`; do not include a heading or comment line:
+EMQXノード上で、`data/psk_file.txt`のような保護されたファイルを作成します。各行は1つのIDとシークレットを`:`で区切って記述し、ヘッダーやコメント行は含めないでください。
 
 ```text
 psk-device-001:replace-with-a-random-test-secret
 ```
 
-Replace the sample secret before use. The file importer treats the bytes after the separator as the shared secret, rather than interpreting a hex-looking string as hexadecimal key bytes. Configure the client with exactly those bytes. If the client accepts only a hexadecimal PSK argument, hex-encode the literal secret bytes for that argument.
+使用前にサンプルシークレットを置き換えてください。ファイルインポーターは区切り文字以降のバイト列を共有シークレットとして扱い、16進文字列として解釈しません。クライアントにはまさにそのバイト列を設定してください。クライアントが16進PSK引数のみを受け入れる場合は、その引数用にリテラルのシークレットバイトを16進エンコードしてください。
 
-PSK material is input to the TLS key schedule; do not infer its required length solely from the AES cipher's name. Meet your TLS implementation's PSK limits and entropy requirements. Protect the file so only the EMQX service and authorized administrators can read it, and provision its path in the runtime/container where EMQX reads configuration.
+PSKの材料はTLSキー・スケジュールの入力となるため、AES暗号名だけで必要な長さを推測しないでください。TLS実装のPSK制限とエントロピー要件を満たしてください。ファイルはEMQXサービスと認可された管理者のみが読み取れるように保護し、EMQXが設定を読み込むランタイムやコンテナ内でそのパスをプロビジョニングしてください。
 
-## Enable PSK Authentication
+## PSK認証の有効化
 
-Add the following group to `base.hocon`, following the [configuration workflow](../../guides/configuration/configuration.md). Set `init_file` to the PSK file's path as seen by the EMQX process:
+[設定ワークフロー](../../guides/configuration/configuration.md)に従い、`base.hocon`に以下のグループを追加します。`init_file`にはEMQXプロセスから見たPSKファイルのパスを設定してください。
 
 ```hocon
 psk_authentication {
@@ -39,9 +39,9 @@ psk_authentication {
 }
 ```
 
-## Configure the TLS Listener
+## TLSリスナーの設定
 
-Add a dedicated TLS listener with the selected RSA-PSK cipher suite:
+選択したRSA-PSK暗号スイートを用いた専用のTLSリスナーを追加します。
 
 ```hocon
 listeners.ssl.psk_devices {
@@ -55,38 +55,38 @@ listeners.ssl.psk_devices {
 }
 ```
 
-These are configuration groups to merge into your managed configuration, not a replacement for all existing settings. The example binds a separate port to avoid changing an existing 8883 listener. Place the RSA server certificate and private key at the configured paths on every node that serves this listener.
+これらは管理された設定にマージする設定グループであり、既存のすべての設定を置き換えるものではありません。例では既存の8883リスナーを変更しないように別ポートをバインドしています。このリスナーを提供するすべてのノードにRSAサーバー証明書と秘密鍵を設定されたパスに配置してください。
 
-This example restricts the listener to TLS 1.2 and the specified RSA-PSK cipher suite so that a successful handshake verifies this PSK configuration rather than negotiating another TLS authentication method. Keep TLS 1.3 disabled for this example. TLS 1.0 and 1.1 are unnecessary for this TLS 1.2 path.
+この例はTLS 1.2および指定のRSA-PSK暗号スイートにリスナーを制限し、成功したハンドシェイクがこのPSK設定の検証となるようにしています。TLS 1.3はこの例では無効のままにしてください。TLS 1.0および1.1はこのTLS 1.2経路には不要です。
 
-Apply the configuration through the [configuration workflow](../../guides/configuration/configuration.md), then check node/listener status and logs for PSK file or cipher errors. See [listener configuration](enable.md) and the [configuration reference](https://docs.emqx.com/en/enterprise/v6.3.1/hocon/) for additional settings.
+[設定ワークフロー](../../guides/configuration/configuration.md)を通じて設定を適用し、ノードやリスナーの状態およびログでPSKファイルや暗号のエラーを確認してください。追加設定については[リスナー設定](enable.md)および[設定リファレンス](https://docs.emqx.com/en/enterprise/v6.3.1/hocon/)を参照してください。
 
-## Verify the Connection
+## 接続の検証
 
-Set the broker hostname, port `8884`, TLS version 1.2, matching cipher, PSK identity `psk-device-001`, and the exact shared-secret bytes from the [PSK file](#create-the-psk-file). For RSA-PSK, configure the trusted server CA and server-hostname verification as required by your client library.
+ブローカーのホスト名、ポート`8884`、TLSバージョン1.2、マッチする暗号、PSK ID `psk-device-001`、および[PSKファイル](#pskファイルの作成)の正確な共有シークレットバイトを設定してください。RSA-PSKの場合、クライアントライブラリの要件に応じて信頼済みサーバーCAおよびサーバーホスト名検証を設定してください。
 
-Do not send the PSK identity as an MQTT password and expect TLS to use it. The PSK identity belongs to the TLS handshake. After the handshake, the client sends MQTT CONNECT with any username/password or other credentials required by your [authentication policy](../authentication/index.md). PSK transport authentication does not automatically create a topic authorization policy or a particular MQTT client ID.
+PSK IDをMQTTパスワードとして送信し、TLSがそれを使用すると期待しないでください。PSK IDはTLSハンドシェイクに属します。ハンドシェイク後、クライアントは任意のユーザー名/パスワードやその他の認証情報を含むMQTT CONNECTを送信し、[認証ポリシー](../authentication/index.md)で要求される認証を行います。PSKトランスポート認証は自動的にトピック認可ポリシーや特定のMQTTクライアントIDを作成しません。
 
-Check the negotiated protocol and cipher, then verify the following cases:
+ネゴシエートされたプロトコルと暗号を確認し、以下のケースを検証してください。
 
-| Test | Expected Checkpoint |
+| テスト | 期待される結果 |
 | --- | --- |
-| Configured identity, exact key, matching cipher and TLS version | TLS handshake succeeds; check the negotiated protocol and cipher |
-| Configured identity, incorrect key | TLS handshake fails |
-| Unknown PSK identity | TLS handshake fails |
-| Client offers only TLS 1.3 or no common PSK suite | TLS handshake fails. |
-| Valid PSK, invalid MQTT credentials when the chain requires them | TLS succeeds, but MQTT authentication fails |
+| 設定済みID、正確な鍵、マッチする暗号およびTLSバージョン | TLSハンドシェイク成功；ネゴシエートされたプロトコルと暗号を確認 |
+| 設定済みID、誤った鍵 | TLSハンドシェイク失敗 |
+| 未知のPSK ID | TLSハンドシェイク失敗 |
+| クライアントがTLS 1.3のみ提供、または共通PSKスイートなし | TLSハンドシェイク失敗 |
+| 有効なPSK、チェーンでMQTT認証が必要な場合に無効なMQTT認証情報 | TLS成功、しかしMQTT認証失敗 |
 
-Use a fresh TLS connection for each case. Do not reuse an existing connection to test a changed key. Then connect with the intended MQTT identity and verify permitted and denied topic operations using a non-superuser policy.
+各ケースで新しいTLS接続を使用してください。鍵を変更した場合は既存の接続を再利用しないでください。その後、意図したMQTT IDで接続し、非スーパーユーザーポリシーを用いて許可・拒否されるトピック操作を検証してください。
 
-## Update PSK Data
+## PSKデータの更新
 
-Imported identities and secrets are stored in a persistent database. Importing a file adds identities or overwrites the secret for an existing identity; it does not replace the complete database. Removing an identity from the file and importing it again does not delete the stored identity. Restarting EMQX does not clear these persisted records either, so neither operation should be treated as key revocation.
+インポートされたIDとシークレットは永続的なデータベースに保存されます。ファイルをインポートするとIDが追加されるか、既存IDのシークレットが上書きされますが、データベース全体は置き換えられません。ファイルからIDを削除して再インポートしても保存済みIDは削除されません。EMQXの再起動でもこれらの永続化されたレコードはクリアされないため、これらの操作を鍵の失効とみなさないでください。
 
-A file edit by itself is not evidence that the active key database has been reloaded. Verify new handshakes after every key change. Deleting the initialization file alone is not a verified revocation procedure.
+ファイル編集だけではアクティブな鍵データベースがリロードされた証拠にはなりません。鍵変更後は必ず新しいハンドシェイクを検証してください。初期化ファイルの削除だけでは検証済みの失効手順とはなりません。
 
-## Troubleshooting and Cleanup
+## トラブルシューティングとクリーンアップ
 
-For handshake failure, compare the exact identity, raw key bytes versus hex text, runtime file location and permissions, TLS version, common cipher, and RSA certificate/key requirements. Check both TLS logs and EMQX startup/import errors. If the handshake succeeds but MQTT CONNECT fails, inspect the separate MQTT authentication chain.
+ハンドシェイク失敗時は、IDの正確さ、生の鍵バイトと16進テキストの違い、ランタイムのファイル場所と権限、TLSバージョン、共通暗号、RSA証明書/鍵の要件を比較してください。TLSログとEMQXの起動・インポートエラーを確認してください。ハンドシェイク成功後にMQTT CONNECTが失敗する場合は、別のMQTT認証チェーンを調査してください。
 
-Disconnect test clients and remove the dedicated listener or restore its saved settings. Disable the PSK feature only if no other listener or client depends on it. Do not assume that these steps remove imported PSK records; see [Update PSK Data](#update-psk-data). If test keys must be revoked, confirm the supported removal procedure for your deployment and verify that new connections using those keys are rejected.
+テストクライアントの切断後、専用リスナーを削除するか保存済み設定に戻してください。PSK機能は他のリスナーやクライアントが依存していない場合のみ無効化してください。これらの手順でインポート済みPSKレコードが削除されるとは限りません。[PSKデータの更新](#pskデータの更新)を参照してください。テスト鍵を失効する必要がある場合は、デプロイ環境に応じた削除手順を確認し、それらの鍵を使用した新規接続が拒否されることを検証してください。

@@ -1,47 +1,47 @@
 # MQTT 5.0 強化認証 - Kerberos
 
-Kerberosは、「チケット」を使用してノード間で安全に相互認証を行うネットワーク認証プロトコルです。秘密鍵暗号方式を用いてクライアント／サーバーアプリケーションに強力な認証を提供するよう設計されています。
+Kerberos は、ノード同士が非安全なネットワーク上で安全に自身の身元を証明するために「チケット」を使用するネットワーク認証プロトコルです。秘密鍵暗号方式を用いてクライアント／サーバーアプリケーションに強力な認証を提供することを目的としています。
 
-EMQXはRFC 4422のSASL/GSSAPIメカニズムに従い、Kerberos認証を統合しています。Generic Security Services Application Program Interface（GSSAPI）はKerberosプロトコルの詳細を抽象化した標準化されたAPIを提供し、MQTTクライアントとサーバー間でKerberos認証の詳細をアプリケーションが管理することなく安全な通信を可能にします。
+EMQX は RFC 4422 の SASL/GSSAPI メカニズムに従って Kerberos 認証を統合しています。Generic Security Services Application Program Interface（GSSAPI）は、Kerberos プロトコルの詳細を抽象化した標準化された API を提供し、MQTT クライアントとサーバー間の安全な通信を可能にします。これにより、アプリケーション側で Kerberos 認証の詳細を管理する必要がありません。
 
-本ページでは、EMQXでのKerberos認証器の設定方法を紹介します。
+本ページでは、EMQX における Kerberos 認証器の設定方法を紹介します。
 
 ::: tip
-MQTTの強化認証はプロトコルバージョン5以降でのみサポートされています。
+MQTT における強化認証はプロトコルバージョン 5 以降でのみサポートされています。
 
-メカニズムのネゴシエーションがないため、クライアントは認証メカニズムとして明示的に`GSSAPI-KERBEROS`を指定する必要があります。
+メカニズムのネゴシエーションがないため、クライアントは認証メカニズムとして明示的に `GSSAPI-KERBEROS` を指定する必要があります。
 
 :::
 
-::: warning CONNECTのUsername要件
-EMQX 6.3.4以降では、Cyrus SASLが返す認証済みの正規SASLユーザー名は、再認証時を含めて空でないMQTTセッションのユーザー名と一致している必要があります。デフォルトでは、`CONNECT`パケットに一致するユーザー名を送信してください。`peer_cert_as_username`がセッションユーザー名を提供する場合は、証明書由来のユーザー名を認証に使用します。その場合、`CONNECT`のユーザー名は任意であり、異なっていても構いません。
+::: warning CONNECT Username の要件
+EMQX 6.3.4 以降、Cyrus SASL が返す認証済みの正規化された SASL ユーザー名は、再認証時も含めて空でない MQTT セッションユーザー名と一致している必要があります。通常は `CONNECT` パケットで一致するユーザー名を送信してください。`peer_cert_as_username` がセッションユーザー名を提供する場合は、証明書由来のユーザー名を認証に使用します。その場合、`CONNECT` のユーザー名は任意で異なっていても構いません。
 
-以下の例はCyrus SASL 2.1.28およびMIT Kerberosを使用しています。環境でCyrus SASLが返す正確なユーザー名を使用してください。
+以下の例は Cyrus SASL 2.1.28 と MIT Kerberos を使用しています。環境で Cyrus SASL が返す正確なユーザー名を使用してください。
 
-| リーム | クライアントプリンシパル | MQTT `CONNECT` の `Username` |
+| Realm | クライアントプリンシパル | MQTT `CONNECT` の `Username` |
 | --- | --- | --- |
-| サーバーのデフォルトリーム (`EXAMPLE.COM`) | `client1@EXAMPLE.COM` | `client1` |
-| 信頼された外部リーム (`PARTNER.EXAMPLE.NET`) | `client1@PARTNER.EXAMPLE.NET` | `client1@PARTNER.EXAMPLE.NET` |
+| サーバーのデフォルト Realm (`EXAMPLE.COM`) | `client1@EXAMPLE.COM` | `client1` |
+| 信頼された外部 Realm (`PARTNER.EXAMPLE.NET`) | `client1@PARTNER.EXAMPLE.NET` | `client1@PARTNER.EXAMPLE.NET` |
 
 :::
 
-## 設定の前提条件
+## 設定前提条件
 
-EMQXでKerberos認証を設定する前に、必須ライブラリのインストールやKerberosシステムの適切なセットアップなど、環境が要件を満たしていることを確認してください。
+EMQX で Kerberos 認証を設定する前に、必須ライブラリのインストールや Kerberos システムの適切なセットアップなど、環境が要件を満たしていることを確認してください。
 
-### Kerberosライブラリのインストール
+### Kerberos ライブラリのインストール
 
-Kerberos認証器を設定する前に、EMQXノードにMIT Kerberosライブラリをインストールする必要があります。
+Kerberos 認証器を設定する前に、EMQX ノードに MIT Kerberos ライブラリをインストールする必要があります。
 
-- Debian/Ubuntuでは、必要なパッケージは`libsasl2-2`と`libsasl2-modules-gssapi-mit`です。
+- Debian/Ubuntu 系では、必要なパッケージは `libsasl2-2` と `libsasl2-modules-gssapi-mit` です。
 
-- Redhatでは、必要なパッケージは`krb5-libs`と`cyrus-sasl-gssapi`です。
+- Redhat 系では、必要なパッケージは `krb5-libs` と `cyrus-sasl-gssapi` です。
 
-### Kerberosライブラリの設定
+### Kerberos ライブラリの設定
 
-Kerberosライブラリの設定ファイルは`/etc/krb5.conf`です。このファイルにはKerberosライブラリの設定情報（リームやKey Distribution Center（KDC））が含まれており、ライブラリはこのファイルを使ってKDCやリームを特定します。
+Kerberos ライブラリの設定ファイルは `/etc/krb5.conf` です。このファイルには Kerberos ライブラリの設定情報、特に Realm と Key Distribution Center（KDC）が記載されています。Kerberos ライブラリはこのファイルを参照して KDC と Realm を特定します。
 
-以下は`krb5.conf`ファイルの例です。
+以下は `krb5.conf` ファイルの例です。
 
 ```ini
 [libdefaults]
@@ -55,37 +55,37 @@ Kerberosライブラリの設定ファイルは`/etc/krb5.conf`です。この�
    }
 ```
 
-### Keytabファイル
+### Keytab ファイル
 
-Kerberos認証器を設定するには、稼働中のKDC（Key Distribution Center）サーバーと、サーバーおよびクライアントの有効なkeytabファイルが必要です。keytabファイルはサーバープリンシパルに関連付けられた暗号鍵を格納し、パスワードを手動で入力することなくサーバーがKerberos KDCに認証できるようにします。
+Kerberos 認証器を設定するには、稼働中の KDC（Key Distribution Center）サーバーと、サーバーおよびクライアント用の有効な keytab ファイルが必要です。keytab ファイルはサーバープリンシパルに関連付けられた暗号鍵を保存し、サーバーが手動でパスワードを入力せずに Kerberos KDC に認証できるようにします。
 
-EMQXはデフォルトの場所にあるkeytabファイルのみをサポートします。環境変数`KRB5_KTNAME`を使うか、`/etc/krb5.conf`の`default_keytab_name`を設定してシステムのデフォルト値を変更できます。
+EMQX はデフォルトの場所にある keytab ファイルのみサポートしています。環境変数 `KRB5_KTNAME` を使用するか、`/etc/krb5.conf` の `default_keytab_name` を設定することでシステムのデフォルト値を変更できます。
 
-::: tip 補足
+::: tip 注意
 
-keytabファイルはEMQXノード上に配置し、EMQXサービスを実行するユーザーが読み取り権限を持っている必要があります。
+keytab ファイルは EMQX ノード上に配置し、EMQX サービスを実行するユーザーがファイルを読み取れる権限を持っている必要があります。
 
 :::
 
 ## ダッシュボードからの設定
 
-1. EMQXダッシュボードの左メニューから **アクセス制御** -> **認証** に移動し、**認証**ページを開きます。
+1. EMQX ダッシュボードの左メニューから **アクセス制御** -> **認証** に移動し、**認証** ページを開きます。
 
-2. 右上の **作成** をクリックし、**メカニズム**に **GSSAPI**、**バックエンド**に **Kerberos** を選択します。
+2. 右上の **作成** をクリックし、**メカニズム** に **GSSAPI**、**バックエンド** に **Kerberos** を選択します。
 
 3. **次へ** をクリックして **設定** ステップに進みます。
 
 4. 以下の項目を設定します。
 
-   - **Principal**: サーバーのKerberosプリンシパルを設定し、Kerberos認証システム内でのサーバーの識別子を定義します。例：`mqtt/cluster1.example.com@EXAMPLE.COM`。
+   - **Principal**: サーバーの Kerberos プリンシパルを設定します。これは Kerberos 認証システム内でサーバーの識別に使われます。例：`mqtt/cluster1.example.com@EXAMPLE.COM`。
 
-     注意：使用するリームはEMQXノードの`/etc/krb5.conf`に設定されている必要があります。
+     注：使用する Realm は EMQX ノードの `/etc/krb5.conf` に設定されている必要があります。
    
-   - **Precondition**: [Variform式](../../configuration/configuration.md#variform-expressions)で、Kerberos認証器をクライアント接続に適用するか制御します。式はクライアントの属性（`username`、`clientid`、`listener`など）に対して評価され、結果が文字列の`"true"`の場合のみ認証器が呼び出されます。詳細は[認証の前提条件](./authn.md#authentication-preconditions)を参照してください。
+   - **Precondition**: [Variform 式](../../configuration/configuration.md#variform-expressions)で、Kerberos 認証器をクライアント接続に適用するかどうかを制御します。クライアントの属性（`username`、`clientid`、`listener` など）に対して評価され、結果が文字列 `"true"` の場合のみ認証器が呼び出されます。そうでなければスキップされます。詳細は [認証の前提条件](./authn.md#authenticator-preconditions) を参照してください。
 
 5. **作成** をクリックして設定を完了します。
 
-## 設定項目による設定
+## 設定ファイルによる設定
 
 設定例：
 
@@ -97,11 +97,11 @@ keytabファイルはEMQXノード上に配置し、EMQXサービスを実行す
   }
 ```
 
-`principal`はサーバープリンシパルであり、システムのデフォルトkeytabファイルに存在している必要があります。
+`principal` はサーバープリンシパルであり、システムのデフォルト keytab ファイルに存在している必要があります。
 
 ## 認証フロー
 
-以下の図はKerberos認証が成功した際のMQTTパケット交換の流れを示しています。
+以下の図は、Kerberos 認証が成功した際の MQTT パケット交換の流れを示しています。
 
 ```mermaid
 sequenceDiagram
@@ -120,56 +120,56 @@ sequenceDiagram
 
 ## よくある問題とトラブルシューティング
 
-EMQXでKerberos認証を設定する際に発生しやすい問題とその対処法を以下に示します。
+EMQX で Kerberos 認証を設定する際に遭遇しやすい問題とその解決策を以下に示します。
 
 ### `enhanced_auth_username_mismatch`
 
-EMQXは初回接続時の`CONNACK`パケットや再認証時の`DISCONNECT`パケットで`Not authorized`（`0x87`）を返します。`authentication_failure`ログには`enhanced_auth_username_mismatch`と認証メソッドが記録されます。
+EMQX は初回接続時の `CONNACK` パケットや再認証時の `DISCONNECT` パケットで `Not authorized`（`0x87`）を返します。`authentication_failure` ログには `enhanced_auth_username_mismatch` と認証メソッドが含まれます。
 
-**原因:** MQTTセッションのユーザー名が空、または認証済みのIDと異なっている。
+**原因:** MQTT セッションのユーザー名が空、または認証済みの ID と異なっています。
 
-**対処法:** Cyrus SASLが返す正規ユーザー名をMQTTセッションのユーザー名として使用し、再認証時も同じIDを使ってください。
+**対処:** Cyrus SASL が返す正規化されたユーザー名を MQTT セッションユーザー名として使用し、再認証時も同じ ID を使用してください。
 
 ### `Keytab contains no suitable keys for mqtt/cluster1.example.com@EXAMPLE.COM`
 
-**原因:** keytabファイルにプリンシパルに必要な鍵が含まれていない。
+**原因:** keytab ファイルに指定されたプリンシパルの必要な鍵が含まれていません。
 
-**対処法:**
+**対処:**
 
-- デフォルトのkeytabファイルが正しく設定されているか確認してください。
+- デフォルトの keytab ファイルが正しく設定されていることを確認してください。
 
-- `klist -k`コマンドでkeytabファイルを確認します。例：`klist -kte /etc/krb5.keytab`。
+- `klist -k` コマンドで keytab ファイルを確認します。例：`klist -kte /etc/krb5.keytab`。
 
-  EMQXは現在、デフォルトの場所にあるkeytabファイルのみサポートしています。このエラーが発生した場合、エラーメッセージに現在のデフォルトkeytabファイルのパスが表示されます。
+  現状 EMQX はデフォルトの場所にある keytab ファイルのみサポートしています。このエラーが発生した場合、エラーメッセージに現在のデフォルト keytab ファイルのパスが表示されます。
 
-- 環境変数`KRB5_KTNAME`を使うか、`/etc/krb5.conf`の`default_keytab_name`を設定してシステムのデフォルトkeytabファイルパスを指定してください。
+- 環境変数 `KRB5_KTNAME` を使用するか、`/etc/krb5.conf` の `default_keytab_name` を設定してシステムのデフォルト keytab ファイルパスを指定してください。
 
 ### `invalid_server_principal_string`
 
-**原因:** Kerberosプリンシパル文字列の形式が誤っている。
+**原因:** Kerberos プリンシパル文字列の形式が誤っています。
 
-**対処法:** Kerberosプリンシパル文字列が正しい形式（`service/SERVER-FQDN@REALM.NAME`）であることを確認してください。
+**対処:** Kerberos プリンシパル文字列が正しい形式（`service/SERVER-FQDN@REALM.NAME`）になっていることを確認してください。
 
 ### `Cannot find KDC for realm "EXAMPLE.COM"`
 
-**原因:** 指定されたKerberosリーム（`EXAMPLE.COM`）が`/etc/krb5.conf`の`realms`セクションに記載されていない。
+**原因:** 指定された Kerberos Realm（`EXAMPLE.COM`）が `/etc/krb5.conf` の `realms` セクションに記載されていません。
 
-**対処法:** `/etc/krb5.conf`の`realms`セクションに該当リームの情報を追加してください。
+**対処:** `/etc/krb5.conf` の `realms` セクションに該当 Realm の情報を追加してください。
 
 ### `Cannot contact any KDC for realm "EXAMPLE.COM"`
 
-**原因:** 指定されたリームのKDCサービスが起動していないか、到達できない。
+**原因:** 指定された Realm の KDC サービスが稼働していないか、到達できません。
 
-**対処法:** KDCサービスが稼働中でアクセス可能か確認し、ネットワーク接続やKDCサーバーの設定を見直してください。
+**対処:** KDC サービスが稼働中でアクセス可能か確認し、ネットワーク接続や KDC サーバーの設定を見直してください。
 
 ### `Resource temporarily unavailable`
 
-**原因:** `/etc/krb5.conf`で設定されたKDCサービスが起動していないか、到達できない。
+**原因:** `/etc/krb5.conf` に設定された KDC サービスが稼働していないか、到達できません。
 
-**対処法:** KDCサービスが正常に稼働し、EMQXノードから通信可能であることを確認してください。
+**対処:** KDC サービスが正常に動作しており、EMQX ノードから通信可能であることを確認してください。
 
 ### `Preauthentication failed`
 
-**原因:** サーバーチケットが無効である。keytabファイルが古い可能性がある。
+**原因:** サーバーチケットが無効である可能性があり、keytab ファイルが古い場合があります。
 
-**対処法:** keytabファイルが最新で正しい資格情報を含んでいることを確認してください。
+**対処:** keytab ファイルが最新で正しい資格情報を含んでいることを確認してください。

@@ -1,33 +1,33 @@
 ---
-description: "EMQX provides schema validation, message transformation, and payload codecs to check and process MQTT data before delivery or integration with external systems."
+description: "EMQXはスキーマ検証、メッセージ変換、ペイロードコーデックを提供し、MQTTデータを配信または外部システムとの統合前にチェックおよび処理します。"
 ---
 
-# Validate and Transform MQTT Data
+# MQTTデータの検証と変換
 
-EMQX provides schema validation, message transformation, and payload codecs to check and process MQTT data before delivery or integration with external systems.
+EMQXはスキーマ検証、メッセージ変換、ペイロードコーデックを提供し、MQTTデータを配信または外部システムとの統合前にチェックおよび処理します。
 
-In Dashboard, **Smart Data Hub** contains **Schema Registry**, **Schema Validation**, and **Message Transform**.
+ダッシュボードの**Smart Data Hub**には、**スキーマレジストリ**、**スキーマ検証**、および**メッセージ変換**が含まれています。
 
-| Your goal | Use | Effect |
+| 目的 | 利用機能 | 効果 |
 | --- | --- | --- |
-| Reject payloads that do not match a schema or condition | [Schema Validation](schema-validation.md) | Applies to publications on configured topic filters; failure handling can drop a message or disconnect its publisher. |
-| Change a payload, topic, QoS, retain flag, or user property before routing | [Message Transformation](message-transformation.md) | Changes the publication before subsequent rule processing and subscriber delivery. |
-| Decode or encode a structured payload | [Schema Registry](schema-registry.md) | Stores schemas for validation, encoding, and decoding. Also supports Avro schemas from an [external Confluent registry](schema-registry.md#external-schema-registry). |
-| Filter or reshape the data delivered by a rule action | [Rule SQL](rule-get-started.md) | Produces action results; a filter does not reject the original MQTT publication. |
+| スキーマや条件に合わないペイロードを拒否する | [スキーマ検証](schema-validation.md) | 設定されたトピックフィルターへのパブリッシュに適用されます。失敗時の処理はメッセージの破棄またはパブリッシャーの切断が可能です。 |
+| ルーティング前にペイロード、トピック、QoS、リテインフラグ、ユーザープロパティを変更する | [メッセージ変換](message-transformation.md) | ルール処理やサブスクライバーへの配信の前にパブリッシュ内容を変更します。 |
+| 構造化されたペイロードをデコードまたはエンコードする | [スキーマレジストリ](schema-registry.md) | 検証、エンコード、デコード用のスキーマを格納します。また、[外部Confluentレジストリ](schema-registry.md#external-schema-registry)のAvroスキーマもサポートします。 |
+| ルールアクションで配信されるデータをフィルターまたは整形する | [ルールSQL](rule-get-started.md) | アクション結果を生成します。フィルターは元のMQTTパブリッシュを拒否しません。 |
 
-If your deployment explicitly configures `EMQX_FEATURES`, enable the features required by your task: `schema_validation`, `message_transformation`, or `data_integration` for rule processing. Their dependencies are enabled automatically. The default `FULL` preset requires no additional configuration. See [Feature Gates](../../get-started/deploy/feature-gates.md).
+デプロイで明示的に`EMQX_FEATURES`を設定している場合は、タスクに必要な機能（`schema_validation`、`message_transformation`、またはルール処理用の`data_integration`）を有効にしてください。依存関係は自動的に有効になります。デフォルトの`FULL`プリセットでは追加設定は不要です。[Feature Gates](../../get-started/deploy/feature-gates.md)を参照してください。
 
-## Processing Order
+## 処理順序
 
-For an authorized publication, EMQX runs matching validators first, then matching transformations, followed by rule processing and subscriber delivery. A validation or transformation failure can stop the message, depending on the configured failure action.
+認可されたパブリッシュに対して、EMQXはまず該当する検証を実行し、その後該当する変換を実行し、続いてルール処理とサブスクライバーへの配信を行います。検証または変換の失敗は、設定された失敗時の処理によってメッセージを停止させることがあります。
 
-Validation checks the incoming payload before any transformations run. Validation conditions therefore need to match the data format sent by the publisher. Multiple transformations run in their configured order.
+検証は変換が実行される前に受信ペイロードをチェックします。したがって、検証条件はパブリッシャーが送信するデータ形式に合致している必要があります。複数の変換は設定された順序で実行されます。
 
-## Payload Formats and Processing Examples
+## ペイロード形式と処理例
 
-- [JSON Schema](schema-registry-example-json.md): filter rule input by checking it against a registered schema.
-- [Avro](schema-registry-example-avro.md): convert between binary records and JSON.
-- [Protobuf](schema-registry-example-protobuf.md): convert a named message type between binary and JSON.
-- [Sparkplug B](sparkplug.md): decode metrics and resolve metric aliases.
-- [Custom HTTP codec](schema-registry-example-external-http.md): delegate conversion to a service you operate.
-- [jq](rule-sql-jq.md): iterate over, split, or filter JSON data in rule SQL.
+- [JSONスキーマ](schema-registry-example-json.md)：登録済みスキーマに照らしてルール入力をフィルターします。
+- [Avro](schema-registry-example-avro.md)：バイナリレコードとJSON間の変換を行います。
+- [Protobuf](schema-registry-example-protobuf.md)：名前付きメッセージタイプをバイナリとJSON間で変換します。
+- [Sparkplug B](sparkplug.md)：メトリクスをデコードし、メトリックエイリアスを解決します。
+- [カスタムHTTPコーデック](schema-registry-example-external-http.md)：運用しているサービスに変換処理を委任します。
+- [jq](rule-sql-jq.md)：ルールSQL内でJSONデータを反復処理、分割、フィルターします。

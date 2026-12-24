@@ -1,142 +1,141 @@
 ---
-description: "Cache the latest MQTT message for each client in Redis and verify sequential updates from an EMQX Sink."
+description: "Redisに各クライアントの最新MQTTメッセージをキャッシュし、EMQX Sinkからの連続更新を検証します。"
 ---
 
-# Cache MQTT Messages in Redis
+# RedisにMQTTメッセージをキャッシュする
 
-Cache the most recent MQTT message from each client in Redis. Publish two different values from the same client and confirm the second replaces the first.
+Redisに各クライアントからの最新MQTTメッセージをキャッシュします。同じクライアントから異なる2つの値をパブリッシュし、2回目の値が1回目を置き換えることを確認します。
 
-**Tested environment:** EMQX Enterprise 6.3.1, Redis 7.4.2, and MQTTX CLI 1.13.0 on a macOS ARM64 Docker host. The Connector, Sink, and rule were created in Dashboard. Both messages were read from the same Redis key in sequence, confirming that the second payload and timestamp replaced the first.
+**検証環境:** EMQX Enterprise 6.3.1、Redis 7.4.2、MQTTX CLI 1.13.0（macOS ARM64 Dockerホスト上）。Connector、Sink、およびルールはダッシュボードで作成しました。両方のメッセージは同じRedisキーから順に読み取り、2回目のペイロードとタイムスタンプが1回目を置き換えたことを確認しました。
 
-## Before You Begin
+## はじめに
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and Redis 7.4.2 in a disposable local lab. Redis runs without authentication inside the lab network and has no published host port. For an existing deployment, use an address reachable **from every EMQX node**, the configured credentials, and TLS as appropriate.
+Linuxコンテナを実行するDocker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、およびEMQXダッシュボードへのアクセスが必要です。このチュートリアルでは、使い捨てのローカルラボ環境でEMQX Enterprise 6.3.1とRedis 7.4.2を使用します。Redisはラボネットワーク内で認証なしで動作し、ホストポートは公開していません。既存のデプロイメントの場合は、**すべてのEMQXノードから到達可能な**アドレス、設定済みの認証情報、および必要に応じてTLSを使用してください。
 
-If `docs-di-lab` and `docs-di-emqx` are already running from [MySQL](data-bridge-mysql.md) or another integration tutorial, reuse them and continue to **Prepare the destination** below.
+[MySQL](data-bridge-mysql.md)や他の統合チュートリアルから`docs-di-lab`と`docs-di-emqx`がすでに起動している場合は、それらを再利用し、以下の**宛先の準備**に進んでください。
 
-For a new lab, complete only [Before you begin in the HTTP tutorial](data-bridge-webhook.md#before-you-begin), then return here. You do not need to start the HTTP receiver or create an HTTP integration.
+新しいラボの場合は、[HTTPチュートリアルのはじめに](data-bridge-webhook.md#before-you-begin)だけを完了し、ここに戻ってきてください。HTTPレシーバーの起動やHTTP統合の作成は不要です。
 
-Use [Dashboard](http://127.0.0.1:18083) for this lab. The separate EMQX node accepts MQTT clients without credentials and does not inherit authentication or authorization settings from Quick Start. Keep it local; review the [security guide](../../guides/security-guide.md) before exposing a deployment to other computers.
+このラボでは[ダッシュボード](http://127.0.0.1:18083)を使用します。別のEMQXノードは認証なしでMQTTクライアントを受け入れ、Quick Startの認証・認可設定を継承しません。ローカルに保ち、他のコンピューターに公開する前に[セキュリティガイド](../../guides/security-guide.md)を確認してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+## 宛先の準備
 
-Run on your computer:
+以下をコンピューターで実行してください。
 
 ```bash
 docker run -d --name docs-di-redis --network docs-di-lab --network-alias redis redis:7.4.2
 docker exec docs-di-redis redis-cli PING
 ```
 
-Wait for `PONG`. No table creation is needed: `HSET` creates the hash on the first write. This task uses **single** mode and database `0`.
+`PONG`が返るまで待ちます。テーブル作成は不要です：`HSET`は最初の書き込み時にハッシュを作成します。このタスクでは**single**モードとデータベース`0`を使用します。
 
-For a Redis deployment that requires authentication, the Connector must be allowed to run `HSET`; your verification client needs `HGETALL`. For password-only Redis configured with `requirepass`, use the configured/default user. Do not supply an `admin` username unless you created that ACL user.
+認証が必要なRedisの場合、Connectorは`HSET`を実行できる必要があり、検証クライアントは`HGETALL`を実行できる必要があります。`requirepass`でパスワードのみ設定されたRedisの場合は、設定済みまたはデフォルトのユーザーを使用してください。`admin`ユーザーは、ACLユーザーとして作成していない限り指定しないでください。
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+## Connectorの作成
 
-1. In Dashboard, open **Integration -> Connectors**. On an empty list, select the **Redis** card. If Connectors already exist, select **Create -> Redis -> Next**. Enter:
+1. ダッシュボードで **Integration -> Connectors** を開きます。空のリストの場合は **Redis** カードを選択します。すでにConnectorがある場合は **Create -> Redis -> Next** を選択し、以下を入力します。
 
-   | Setting | Value |
+   | 設定項目 | 値 |
    | --- | --- |
-   | Connector Name | `docs_redis` |
-   | Redis Mode | **Single** |
-   | Server Host | `redis:6379` |
-   | Username / Password | Leave both empty for this isolated local lab |
-   | Database Name | `0` |
-   | Enable TLS | Off for this isolated local lab |
+   | Connector名 | `docs_redis` |
+   | Redisモード | **Single** |
+   | サーバーホスト | `redis:6379` |
+   | ユーザー名 / パスワード | このローカルラボ環境では空欄のまま |
+   | データベース名 | `0` |
+   | TLSを有効化 | このローカルラボ環境ではオフ |
 
-2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_redis` is connected before continuing.
+2. **Test Connectivity** を選択し成功を確認後、**Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択し、`docs_redis`が接続されていることを確認して続行します。
 
-`127.0.0.1` inside the EMQX container refers to that container, not Redis. Use the network alias `redis` in this lab.
+EMQXコンテナ内の`127.0.0.1`はそのコンテナ自身を指し、Redisではありません。このラボではネットワークエイリアス`redis`を使用してください。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+## ルールとSinkの作成
 
-1. Open **Integration -> Rules -> Create**. Set **ID** to `docs_redis_send` and replace the SQL with:
+1. **Integration -> Rules -> Create** を開きます。**ID**に`docs_redis_send`を設定し、SQLを以下に置き換えます。
 
    ```sql
    SELECT clientid, payload, timestamp
    FROM "docs/redis"
    ```
 
-2. Select **Add Action**. Set **Type of Action** to **Redis** and leave **Action** at **Create Action**. Set **Name** to `docs_redis_sink` and select `docs_redis` in **Connectors**. Set **Redis Command Template** to:
+2. **Add Action** を選択します。**Type of Action**を**Redis**にし、**Action**は**Create Action**のままにします。**Name**に`docs_redis_sink`を設定し、**Connectors**で`docs_redis`を選択します。**Redis Command Template**に以下を設定します。
 
    ```text
    HSET emqx_messages:${clientid} payload ${payload} timestamp ${timestamp}
    ```
 
-   The key includes the client ID. Each message from the same client updates that key's `payload` and `timestamp` fields.
+   キーにはクライアントIDが含まれます。同じクライアントからの各メッセージは、そのキーの`payload`と`timestamp`フィールドを更新します。
 
-3. Select **Create** in the Action form. Confirm `docs_redis_sink` appears in **Action Outputs**, then select **Save** on the main rule page. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+3. アクションフォームで**Create**を選択し、`docs_redis_sink`が**Action Outputs**に表示されることを確認後、ルールのメインページで**Save**を選択します。基本的な書き込みが成功するまではオプションのフォールバックやチューニング設定は変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+## パブリッシュと検証
 
-Run on your computer:
+以下をコンピューターで実行します。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-redis-pub -t docs/redis -m '{"event_id":"redis-001","temperature":21.5}'
 docker exec docs-di-redis redis-cli -n 0 HGETALL emqx_messages:docs-redis-pub
 ```
 
-Confirm `payload` contains `redis-001` and temperature `21.5`, and `timestamp` contains a recent Unix timestamp in milliseconds. With the default asynchronous query mode, the write may not be visible immediately. Wait a few seconds and repeat the read if needed.
+`payload`に`redis-001`と温度`21.5`が含まれ、`timestamp`に最近のUnixミリ秒タイムスタンプが含まれていることを確認します。デフォルトの非同期クエリモードでは、書き込みがすぐに反映されない場合があります。数秒待ってから再度読み取りを行ってください。
 
-After confirming the first value, publish a second event **with the same client ID**, then read the same key:
+1回目の値を確認後、**同じクライアントIDで**2回目のイベントをパブリッシュし、同じキーを読み取ります。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-redis-pub -t docs/redis -m '{"event_id":"redis-002","temperature":22.5}'
 docker exec docs-di-redis redis-cli -n 0 HGETALL emqx_messages:docs-redis-pub
 ```
 
-The `payload` must now contain `redis-002` and `22.5`; the timestamp must be updated. The previous `redis-001` value is replaced. This template is a last-value cache, not a message history.
+`payload`は`redis-002`と`22.5`を含み、タイムスタンプも更新されているはずです。前の`redis-001`の値は置き換えられています。このテンプレートは最新値のキャッシュであり、メッセージ履歴ではありません。
 
-Use new event IDs when repeating the test so a previous value cannot be mistaken for a new write. In Dashboard, inspect `docs_redis_send` and its Sink statistics if a write fails. A connected Connector or an increased matched count is an intermediate check; the changed Redis value confirms the result.
+テストを繰り返す際は、新しいイベントIDを使用してください。前の値が新しい書き込みと誤認されるのを防ぎます。書き込みが失敗した場合は、ダッシュボードで`docs_redis_send`とそのSinkの統計を確認してください。Connectorが接続されているか、マッチカウントが増えているかは中間チェックです。Redisの値が変わっていることが結果の確証となります。
 
-## If the Data Is Missing
+## データが欠落している場合
 
-| Symptom | What to check |
+| 症状 | 確認すべき事項 |
 | --- | --- |
-| Connector is disconnected | Redis readiness, `redis:6379`, shared Docker network, mode, credentials, and TLS settings. |
-| Rule does not match | Exact topic `docs/redis`, rule enabled state, and the EMQX instance receiving the publication. |
-| Rule matches but the write fails | Sink error details, selected fields, command arguments, and Redis account permissions. A key of another data type causes a `WRONGTYPE` error; use a dedicated hash key. |
-| Read is empty or still shows the first event | Read database `0` and key `emqx_messages:docs-redis-pub` on this Redis instance. Keep the same publishing client ID and allow for asynchronous delivery or batching delay. |
+| Connectorが切断されている | Redisの準備状況、`redis:6379`、共有Dockerネットワーク、モード、認証情報、TLS設定。 |
+| ルールがマッチしない | 正確なトピック`docs/redis`、ルールの有効状態、パブリッシュを受信しているEMQXインスタンス。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラー詳細、選択フィールド、コマンド引数、Redisアカウントの権限。異なるデータ型のキーは`WRONGTYPE`エラーを引き起こすため、専用のハッシュキーを使用してください。 |
+| 読み取りが空、または最初のイベントのまま | Redisインスタンスのデータベース`0`とキー`emqx_messages:docs-redis-pub`を読み取っているか。パブリッシュクライアントIDが同じか。非同期配信やバッチ遅延を考慮してください。 |
 
-## Clean Up
+## クリーンアップ
 
-Delete rule `docs_redis_send`, then Sink `docs_redis_sink`, then Connector `docs_redis` in Dashboard. Check linked resources before removing a Connector used by another integration.
+ダッシュボードでルール`docs_redis_send`、次にSink`docs_redis_sink`、最後にConnector`docs_redis`を削除します。別の統合で使用されているConnectorを削除する前に、関連リソースを確認してください。
 
-If keeping this Redis container, remove only the tutorial key after stopping the rule:
+このRedisコンテナを保持する場合は、ルール停止後にチュートリアル用のキーだけを削除します。
 
 ```bash
 docker exec docs-di-redis redis-cli -n 0 DEL emqx_messages:docs-redis-pub
 ```
 
-If finished with the disposable Redis container, remove it and its data instead:
+使い捨てRedisコンテナを終了する場合は、コンテナとデータを削除します。
 
 ```bash
 docker stop docs-di-redis
 docker rm -v docs-di-redis
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with [MQTT bridging](data-bridge-mqtt.md) or another integration. When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
+[MQTTブリッジング](data-bridge-mqtt.md)や他の統合を続ける場合は`docs-di-emqx`と`docs-di-lab`を保持してください。すべての統合チュートリアルが終了したら、[HTTPチュートリアルの共有ラボクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していないHTTP固有のリソースはスキップしてください。
 
-## Options and Behavior
+## オプションと動作
 
-The key is based on client ID; every message from that client updates the same hash. Choose a different data model if you need history. This template does not set an expiration time; add an explicit expiration policy if your application requires one.
+キーはクライアントIDに基づいており、そのクライアントからのすべてのメッセージが同じハッシュを更新します。履歴が必要な場合は別のデータモデルを選択してください。このテンプレートは有効期限を設定しません。アプリケーションで必要な場合は明示的な有効期限ポリシーを追加してください。
 
-To count dropped messages per topic, create a separate rule with `SELECT topic FROM "$events/message/dropped"`. Reuse the Redis Connector in a new Sink, and set the **Redis Command Template** to `HINCRBY emqx_message_dropped_count ${topic} 1`. The command increments the hash field for that topic when a matching event reaches Redis. These counts track broker drop events. To inspect a counter, run `HGET emqx_message_dropped_count <topic>`.
+トピックごとのドロップメッセージ数をカウントするには、`SELECT topic FROM "$events/message/dropped"`の別ルールを作成します。Redis Connectorを新しいSinkで再利用し、**Redis Command Template**を`HINCRBY emqx_message_dropped_count ${topic} 1`に設定します。このコマンドは、マッチしたイベントがRedisに到達した際にそのトピックのハッシュフィールドをインクリメントします。これらのカウントはブローカーのドロップイベントを追跡します。カウンターを確認するには`HGET emqx_message_dropped_count <topic>`を実行してください。
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). A successful cache update does not establish a delivery guarantee for failures or restarts.
+アック境界、リトライ、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。キャッシュの更新成功は、障害や再起動時の配信保証を意味しません。
 
+## 次のステップ
 
-## Next Steps
-
-- [Forward messages to another MQTT broker](data-bridge-mqtt.md), then [receive messages from it](data-bridge-mqtt-receive.md).
-- [Store message history in MySQL](data-bridge-mysql.md).
-- [Transform or filter rule output](rule-get-started.md).
-- [Choose another integration](data-bridges.md).
+- [メッセージを別のMQTTブローカーに転送する](data-bridge-mqtt.md)、続いて[そこからメッセージを受信する](data-bridge-mqtt-receive.md)。
+- [メッセージ履歴をMySQLに保存する](data-bridge-mysql.md)。
+- [ルール出力を変換またはフィルタリングする](rule-get-started.md)。
+- [他の統合を選択する](data-bridges.md)。

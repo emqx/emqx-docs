@@ -1,43 +1,43 @@
 ---
-description: "Connect MQTTX CLI through a prepared TLS listener, validate the server certificate, and verify MQTT message delivery."
+description: "準備済みのTLSリスナーを介してMQTTX CLIを接続し、サーバー証明書を検証し、MQTTメッセージの送受信を確認します。"
 next: false
 ---
 
-# Connect over TLS
+# TLS経由で接続する
 
-Connect through a prepared MQTT TLS listener, validate its certificate, and exchange a message. TLS protects the transport; keep the MQTT credentials and topic permissions required by that listener.
+準備済みのMQTT TLSリスナーを介して接続し、その証明書を検証してメッセージを交換します。TLSはトランスポートを保護します。リスナーで必要なMQTT認証情報とトピック権限は維持してください。
 
-This is an optional exercise. Complete this lesson when you have a TLS endpoint ready. Otherwise, continue to [MQTT Basics](../develop/mqtt/basics.md); you have already completed the basic connection, messaging, and access-control exercises.
+これは任意の演習です。TLSエンドポイントが準備できている場合にこのレッスンを完了してください。そうでなければ、[MQTTの基本](../develop/mqtt/basics.md)に進んでください。基本的な接続、メッセージ送受信、アクセス制御の演習はすでに完了しています。
 
-## Prepare the TLS Endpoint
+## TLSエンドポイントの準備
 
-The Quick Start Docker command maps only ports `1883` and `18083`. It does **not** map port `8883` or prepare the certificate files used below. Changing the MQTTX port alone is not enough.
+Quick StartのDockerコマンドは`1883`と`18083`のポートのみをマッピングしています。`8883`ポートのマッピングや以下で使用する証明書ファイルの準備は行われていません。MQTTXのポートを変更するだけでは不十分です。
 
-Docker port mappings are set when a container is created. Adding `8883` therefore requires a replacement container; restarting the current one does not add the port. A fresh container does not inherit your MQTT accounts or authorization rules. Keep your existing learning broker until you have planned its data mounts and configuration, or use a separate TLS test deployment with its own credentials. Follow the [Docker deployment guide](deploy/install-docker.md) for persistent data and port mappings.
+Dockerのポートマッピングはコンテナ作成時に設定されます。`8883`を追加するにはコンテナを置き換える必要があり、現在のコンテナを再起動してもポートは追加されません。新しいコンテナは既存のMQTTアカウントや認可ルールを引き継ぎません。データマウントや設定を計画するまでは既存の学習用ブローカーを維持するか、独自の認証情報を持つ別のTLSテスト用デプロイメントを利用してください。永続データやポートマッピングについては[Dockerデプロイガイド](deploy/install-docker.md)を参照してください。
 
-Before running the client commands, you need:
+クライアントコマンドを実行する前に、以下が必要です：
 
-- A reachable TLS listener with a server certificate and its private key configured.
-- The CA trust bundle for that certificate, available on your computer.
-- A hostname or IP address covered by the certificate's Subject Alternative Name (SAN).
-- MQTT credentials accepted by that broker and permission to publish and subscribe on `docs/tls`.
+- サーバー証明書と秘密鍵が設定された到達可能なTLSリスナー
+- その証明書のCAトラストバンドルがコンピューター上にあること
+- 証明書のSubject Alternative Name（SAN）に含まれるホスト名またはIPアドレス
+- そのブローカーで受け入れられるMQTT認証情報と、`docs/tls`トピックのパブリッシュおよびサブスクライブ権限
 
-For the exact local example below, the listener must be reachable at `127.0.0.1:8883`, the server certificate must cover IP address `127.0.0.1`, and the trust bundle must be named `rootCA.crt` in your current terminal directory. Using the explicit IPv4 address matches the loopback Docker mapping; `localhost` can resolve to IPv6 `::1` instead. On another deployment, replace the host, port, and CA path with those supplied by your operator.
+以下のローカル例では、リスナーは`127.0.0.1:8883`で到達可能である必要があり、サーバー証明書はIPアドレス`127.0.0.1`をカバーし、トラストバンドルは現在のターミナルディレクトリに`rootCA.crt`という名前で存在する必要があります。IPv4の明示的なアドレスを使うのは、ループバックのDockerマッピングに合わせるためです。`localhost`はIPv6の`::1`に解決される場合があります。別のデプロイメントでは、ホスト名、ポート、CAパスを運用者から提供されたものに置き換えてください。
 
-If you need to prepare your own endpoint, continue in Develop to [create test certificates](../develop/tls/certificates.md#create-a-private-test-ca) and [configure the TLS listener](../develop/tls/enable.md#enable-server-authentication). For Docker, also meet the [container networking and certificate-file prerequisites](../develop/tls/enable.md#before-you-begin). Return here once the listener and trust bundle are ready. You can continue with [MQTT Basics](../develop/mqtt/basics.md) without completing TLS setup.
+独自のエンドポイントを準備する必要がある場合は、Developの[テスト証明書の作成](../develop/tls/certificates.md#create-a-private-test-ca)と[TLSリスナーの設定](../develop/tls/enable.md#enable-server-authentication)を参照してください。Dockerの場合は、[コンテナのネットワーク設定と証明書ファイルの前提条件](../develop/tls/enable.md#before-you-begin)も満たしてください。リスナーとトラストバンドルが準備できたらここに戻ってください。TLS設定を完了しなくても[MQTTの基本](../develop/mqtt/basics.md)は続けられます。
 
-## Keep Authentication and Permissions in Place
+## 認証と権限を維持する
 
-If this is the broker used in the previous exercises, keep the `mqtt-user` account. Complete the [authorization exercise's cleanup](topic-permissions.md#restore-the-local-learning-policy) before this test so that `docs/tls` is permitted under the restored local policy.
+前回の演習で使用したブローカーの場合、`mqtt-user`アカウントを維持してください。このテストの前に[認可演習のクリーンアップ](topic-permissions.md#restore-the-local-learning-policy)を完了し、`docs/tls`が復元されたローカルポリシーで許可されていることを確認してください。
 
-For that authenticated local broker, add `-u mqtt-user -P 'Example-only-password!'` to **both** client commands below. These are the disposable credentials from the earlier lesson. If you use a different broker, use its configured credentials and topic policy instead; the account on your Quick Start instance does not exist there automatically.
+認証済みのローカルブローカーの場合、以下の両方のクライアントコマンドに`-u mqtt-user -P 'Example-only-password!'`を追加してください。これは前のレッスンで使った使い捨ての認証情報です。別のブローカーを使う場合は、その設定済み認証情報とトピックポリシーを使用してください。Quick Startインスタンスのアカウントは自動的には存在しません。
 
 <!-- include: ../develop/tls/enable.md#verify-a-message-exchange -->
 
 <!-- include: ../develop/tls/enable.md#troubleshoot-and-clean-up -->
 
-## Continue Learning
+## 学習を続ける
 
-Next, review [MQTT Basics](../develop/mqtt/basics.md), followed by [connections and sessions](messaging/mqtt-concepts.md).
+次に、[MQTTの基本](../develop/mqtt/basics.md)を確認し、その後に[接続とセッション](messaging/mqtt-concepts.md)を学習してください。
 
-For client certificates and mutual TLS, [continue in Develop](../develop/tls/enable.md#require-mutual-tls). When you finish the learning path, remove the disposable broker with [Quick Start cleanup](quick-start.md#clean-up).
+クライアント証明書と相互TLSについては、[Developで続けてください](../develop/tls/enable.md#require-mutual-tls)。学習パスを終えたら、[Quick Startのクリーンアップ](quick-start.md#clean-up)で使い捨てブローカーを削除してください。

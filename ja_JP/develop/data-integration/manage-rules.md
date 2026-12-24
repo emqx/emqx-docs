@@ -1,51 +1,51 @@
 ---
-description: "Inspect rule execution, test SQL changes, and manage EMQX rules with destination-side verification and dependency checks."
+description: "ルールの実行を検査し、SQLの変更をテストし、宛先側の検証や依存関係チェックを行いながらEMQXルールを管理します。"
 ---
 
-# Inspect, Change, and Troubleshoot Rules
+# ルールの検査、変更、およびトラブルシューティング
 
-Find a rule, inspect its processing and Action metrics, and make a controlled change. To build your first rule, start with [Create a rule](rule-get-started.md).
+ルールを検索し、その処理状況やアクションのメトリクスを確認し、制御された変更を加えます。最初のルールを作成するには、[ルールの作成](rule-get-started.md)から始めてください。
 
-Use the correct namespace and an account with Data Integration permissions. Changes to an active rule affect live data processing; capture its SQL and Action configuration before editing it.
+適切なネームスペースとデータ統合権限を持つアカウントを使用してください。アクティブなルールの変更はライブデータ処理に影響するため、編集前にSQLとアクションの設定を必ず保存してください。
 
-## Find the Rule
+## ルールの検索
 
-Open **Integration -> Rules**. Search by rule ID, input topic or wildcard, enabled state, note, or associated actions and sources. ID and note support fuzzy search; topic search supports wildcard matching.
+**Integration -> Rules** を開きます。ルールID、入力トピックまたはワイルドカード、有効状態、メモ、関連するアクションやソースで検索できます。IDとメモはあいまい検索をサポートし、トピック検索はワイルドカードマッチングに対応しています。
 
-The list shows the rule ID, input sources, note, enabled state, and creation time. Open the rule ID for metrics, use **Settings** to edit it, or use **More** to duplicate or delete it. You can also create a rule from a Connector's **Create Rule** action. You can also [view and edit the same rule in Flow Designer](../flow-designer/introduction.md#understand-and-edit-the-graph).
+一覧にはルールID、入力ソース、メモ、有効状態、作成日時が表示されます。ルールIDを開くとメトリクスを確認でき、**Settings** で編集、**More** で複製や削除が可能です。コネクターの **Create Rule** アクションからもルールを作成できます。また、[Flowデザイナーで同じルールを表示・編集](../flow-designer/introduction.md#understand-and-edit-the-graph)することも可能です。
 
-## Inspect Execution
+## 実行の検査
 
-| Observation | Interpretation / next check |
+| 観察内容 | 解釈／次の確認事項 |
 | --- | --- |
-| No matching events | Check SQL `FROM`, namespace, event/topic spelling, and whether the input arrives. |
-| Matched but not passed | Check `WHERE` conditions and field conversion. |
-| Rule failures | Inspect SQL expressions, missing fields, and runtime logs. |
-| Action failures or growing queues | Check the Connector, credentials, downstream errors, buffers, and retry policy. See [Metrics and Health](delivery.md#metrics-and-health) for queue, retry, and drop counters. |
-| Rule or Action reports success | Verify the actual receiver or downstream record for the expected unique payload. |
+| マッチするイベントがない | SQLの`FROM`、ネームスペース、イベント／トピックのスペル、入力の到着を確認してください。 |
+| マッチしたが通過しない | `WHERE`条件やフィールド変換を確認してください。 |
+| ルールの失敗 | SQL式、欠落フィールド、実行時ログを調査してください。 |
+| アクションの失敗やキューの増加 | コネクター、認証情報、下流のエラー、バッファ、リトライポリシーを確認してください。[メトリクスとヘルス](delivery.md#metrics-and-health)でキュー、リトライ、ドロップのカウンターも参照してください。 |
+| ルールまたはアクションが成功を報告 | 実際の受信先や下流のレコードで期待されるユニークなペイロードを検証してください。 |
 
-Refresh metrics over a known test interval. Rule metrics, Action acknowledgement, and business-system consumption describe different stages; do not infer end-to-end delivery from a rule match count.
+既知のテスト期間でメトリクスを更新してください。ルールメトリクス、アクションのアック、および業務システムの消費は異なる段階を示すため、ルールのマッチ数からエンドツーエンドの配信を推測しないでください。
 
-Changing an action or redefining its data source resets the rule's statistics.
+アクションの変更やデータソースの再定義はルールの統計をリセットします。
 
-## Trace a Rule Execution
+## ルール実行のトレース
 
-Use **Rule** mode to trace SQL and action execution for a saved rule. Simulated input in this mode can execute the configured actions, including republishing to MQTT topics or writing to external systems. Use the [SQL test](#edit-and-test-sql) to check SQL output without running actions.
+保存済みルールのSQLとアクション実行をトレースするには、**Rule**モードを使用します。このモードのシミュレート入力は、MQTTトピックへの再パブリッシュや外部システムへの書き込みなど、設定されたアクションを実行できます。アクションを実行せずにSQL出力だけを確認するには、[SQLテスト](#edit-and-test-sql)を使用してください。
 
-1. Save the rule, turn on **Try It Out**, select **Rule**, and click **Start Test**.
-2. Trigger the rule in one of two ways:
-   - **Client data**: Keep the page open and use a client to trigger an event that matches the rule's `FROM` clause.
-   - **Simulated data**: Click **Input Simulated Data**, select the data source that matches the rule's `FROM` clause, and fill in the event fields. For an MQTT publication, enter a concrete topic that matches the filter. Click **Submit Test**.
+1. ルールを保存し、**Try It Out** をオンにして **Rule** を選択し、**Start Test** をクリックします。
+2. ルールをトリガーする方法は2つあります：
+   - **クライアントデータ**：ページを開いたままにして、ルールの`FROM`句にマッチするイベントをクライアントでトリガーします。
+   - **シミュレートデータ**：**Input Simulated Data** をクリックし、ルールの`FROM`句にマッチするデータソースを選択し、イベントフィールドを入力します。MQTTパブリッシュの場合は、フィルターに合致する具体的なトピックを入力してください。**Submit Test** をクリックします。
 
-Select an execution record on the left to inspect the message or event and the SQL result. Expand an action on the right to see its result and logs. If SQL or an action fails, the record is marked failed. An action result is an intermediate check; confirm receipt at the destination as well.
+左側の実行レコードを選択してメッセージやイベント、SQL結果を検査します。右側のアクションを展開すると結果やログが表示されます。SQLまたはアクションが失敗するとレコードは失敗としてマークされます。アクション結果は中間チェックであり、宛先での受信も確認してください。
 
-Click **Stop Test** when you finish inspecting execution records.
+検査が終わったら **Stop Test** をクリックします。
 
-### Inspect Console Output
+### コンソール出力の検査
 
-Use **Console Output** only while debugging. It prints the selected result (`Action Data`), the rule ID, and execution context (`Envs`); the context is not a list of operating-system environment variables.
+**Console Output** はデバッグ時のみ使用してください。選択された結果（`Action Data`）、ルールID、実行コンテキスト（`Envs`）を出力します。コンテキストはOSの環境変数一覧ではありません。
 
-Docker foreground or console mode writes output to the console. For a systemd deployment, inspect the service journal. Remove this action after debugging because logging every message can affect performance.
+Dockerのフォアグラウンドやコンソールモードではコンソールに出力されます。systemdデプロイメントの場合はサービスジャーナルを確認してください。すべてのメッセージをログに出すとパフォーマンスに影響するため、デバッグ後はこのアクションを削除してください。
 
 ```text
 [rule action] rule_id1
@@ -53,10 +53,10 @@ Docker foreground or console mode writes output to the console. For a systemd de
     Envs: #{key1 => val1, key2 => val2}
 ```
 
-## Edit and Test SQL
+## SQLの編集とテスト
 
-1. Open the rule's **Settings** and record its current SQL and output configuration.
-2. Edit the SQL. The MQTT `FROM` value is a topic filter, not a literal topic to publish to. For example:
+1. ルールの**Settings**を開き、現在のSQLと出力設定を記録します。
+2. SQLを編集します。MQTTの`FROM`値はトピックフィルターであり、パブリッシュ先のリテラルトピックではありません。例えば：
 
 ```sql
 SELECT payload, topic, clientid
@@ -64,36 +64,36 @@ FROM "operations/example/#"
 WHERE payload.kind = 'sample'
 ```
 
-3. Enable **Try It Out**, choose **SQL** as the test target and the matching data source, enter representative test data, and select **Run Test**. For this example, choose **Message Publish**, set **Topic** to `operations/example/device1`, and set **Payload** to `{"kind":"sample"}`. Repeat with `{"kind":"other"}` to check that the input does not match.
-4. Inspect **Output Result**, including missing or malformed fields and the case that should not pass.
-5. Review the Action outputs, save the intended change, and run a scoped end-to-end test with a unique payload.
+3. **Try It Out** を有効にし、テスト対象に **SQL** を選択、マッチするデータソースを選び、代表的なテストデータを入力して **Run Test** を選択します。この例では **Message Publish** を選び、**Topic** に `operations/example/device1`、**Payload** に `{"kind":"sample"}` を設定します。`{"kind":"other"}` でも繰り返し、入力がマッチしないことを確認します。
+4. **Output Result** を検査し、欠落や不正なフィールド、通過すべきでないケースを確認します。
+5. アクションの出力を確認し、意図した変更を保存し、ユニークなペイロードを用いてスコープを限定したエンドツーエンドテストを実行します。
 
-If the test reports **SQL Not Match** (HTTP `412`), check that the selected event source or MQTT publication topic matches `FROM`, then check that the input satisfies `WHERE`, if present. Use the end-to-end test to verify downstream delivery.
+テストで **SQL Not Match**（HTTP `412`）が報告された場合は、選択したイベントソースやMQTTパブリッシュトピックが`FROM`に合致しているか、続いて`WHERE`条件を満たしているかを確認してください。エンドツーエンドテストで下流の配信を検証します。
 
-### Choose the Correct Event Source
+### 正しいイベントソースの選択
 
-| Event | SQL source |
+| イベント | SQLソース |
 | --- | --- |
-| MQTT publication | A topic filter such as `operations/example/#`. |
-| Delivered / acknowledged / dropped message | `$events/message/delivered`, `$events/message/acked`, `$events/message/dropped`. |
-| Connected / disconnected / CONNACK | `$events/client/connected`, `$events/client/disconnected`, `$events/client/connack`. |
-| Authentication / authorization complete | `$events/auth/check_authn_complete`, `$events/auth/check_authz_complete`. |
-| Subscribed / unsubscribed | `$events/session/subscribed`, `$events/session/unsubscribed`. |
+| MQTTパブリッシュ | `operations/example/#` のようなトピックフィルター。 |
+| 配信済み／アック済み／ドロップ済みメッセージ | `$events/message/delivered`、`$events/message/acked`、`$events/message/dropped`。 |
+| 接続／切断／CONNACK | `$events/client/connected`、`$events/client/disconnected`、`$events/client/connack`。 |
+| 認証／認可完了 | `$events/auth/check_authn_complete`、`$events/auth/check_authz_complete`。 |
+| サブスクライブ／サブスクライブ解除 | `$events/session/subscribed`、`$events/session/unsubscribed`。 |
 
-Use the matching event schema from [events and fields](rule-sql-events-and-fields.md). SQL can read multiple sources when the statement and data fields support them. See [syntax](rule-sql-syntax.md) and [functions](rule-sql-builtin-functions.md) for expressions.
+[events and fields](rule-sql-events-and-fields.md) の対応するイベントスキーマを使用してください。SQLは文とデータフィールドが対応すれば複数のソースを読み取れます。[syntax](rule-sql-syntax.md) と [functions](rule-sql-builtin-functions.md) で式を参照してください。
 
-## Change Outputs
+## 出力の変更
 
-In **Action Outputs**, add the required Action: a built-in Action such as republish/console output or a supported Sink Action for an external destination. A Source supplies incoming data and is not interchangeable with an output Action. For a Sink, find the guide for your destination under [Choose an Integration](data-bridges.md#choose-an-integration) and follow it to configure and test the Connector.
+**Action Outputs** で必要なアクションを追加します。再パブリッシュやコンソール出力などの組み込みアクション、または外部宛先向けのサポートされるシンクアクションです。ソースは受信データを供給し、出力アクションとは互換性がありません。シンクの場合は [Choose an Integration](data-bridges.md#choose-an-integration) で宛先のガイドを見つけ、コネクターの設定とテストを行ってください。
 
-Use console output only with data appropriate for your logs. Verify republish Actions at a subscriber and external Actions at the destination. Check failure behavior and duplicate handling before changing a production route.
+コンソール出力はログに適したデータでのみ使用してください。再パブリッシュアクションはサブスクライバーで、外部アクションは宛先で検証してください。運用ルートを変更する前に失敗時の挙動や重複処理も確認してください。
 
-## Enable, Disable, Duplicate, or Delete
+## 有効化、無効化、複製、削除
 
-Disabling a rule stops it from processing new matching events through that rule. It does not recall data already delivered or undo queued downstream work. Duplicating an enabled rule can produce duplicate output if both rules match the same input; choose state and filters deliberately.
+ルールを無効化すると、そのルールによる新しいマッチイベントの処理が停止します。すでに配信済みのデータやキューに入った下流処理は取り消されません。有効なルールを複製すると、両方のルールが同じ入力にマッチした場合に重複出力が発生する可能性があるため、状態やフィルターは慎重に選択してください。
 
-Before deletion, preserve the definition and identify any shared Connectors or Actions. After a change, verify intended input, rule metrics, Action status, and downstream results. Restore the saved definition if needed, while accounting for data already emitted during the change window.
+削除前に定義を保存し、共有されているコネクターやアクションを特定してください。変更後は、意図した入力、ルールメトリクス、アクションの状態、下流結果を検証してください。必要に応じて保存した定義を復元しますが、変更期間中にすでに出力されたデータを考慮してください。
 
-## Manage Associated Sinks and Sources
+## 関連するシンクとソースの管理
 
-The **Actions (Sink)** and **Sources** tabs list connection and enabled states, associated rules, and creation/modification times. **View Rules** shows dependent rules. Enable, disable, reconnect, or edit an item through its row; **More** provides deletion and rule creation. Filter by name, connection status, or enabled state. Click a column header’s sort control to change the order. Open the item by name to view its statistics and rate metrics. Review dependencies before removing a shared Sink, Source, or Connector.
+**Actions (Sink)** と **Sources** タブには接続状態、有効状態、関連ルール、作成・変更日時が一覧表示されます。**View Rules** で依存ルールを表示可能です。行から有効化、無効化、再接続、編集ができ、**More** から削除やルール作成が可能です。名前、接続状態、有効状態でフィルターできます。列ヘッダーのソート操作で順序を変更できます。名前をクリックすると統計やレートメトリクスを確認できます。共有されているシンク、ソース、コネクターを削除する前に依存関係を必ず確認してください。

@@ -1,62 +1,62 @@
 ---
-description: "Store each MQTT payload as a document in Couchbase and query it."
+description: "各MQTTペイロードをCouchbaseのドキュメントとして保存し、クエリを実行します。"
 ---
 
-# Send MQTT Data to Couchbase
+# MQTTデータをCouchbaseに送信する
 
-Store each MQTT payload as a document in Couchbase and query it.
+各MQTTペイロードをCouchbaseのドキュメントとして保存し、クエリを実行します。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして、宛先で確認します。
 
-## Before You Begin
+## はじめに
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+- 既存のEMQX Enterpriseのデプロイメントと、コネクター、ルール、アクション（シンク）を作成できるダッシュボードアカウントがあること。
+- **すべてのEMQXノード**から宛先へのネットワークアクセス（ポート、認証、TLS要件を含む）があること。`127.0.0.1`は現在のプロセス／コンテナを指し、同じネットワークネームスペースを共有している場合のみ別のコンテナに到達します。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックへのパブリッシュ権限があること。CLIの例はポート`1883`のプレーンテキストローカルリスナーを使用しています。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- 専用のテスト宛先、または既存宛先にテストデータを追加する権限があること。データベースオブジェクトは管理者権限で作成し、コネクターにはアプリケーションアカウントを使用してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+## 宛先の準備
 
-If you do not already have a test cluster and EMQX runs on the local host, start a disposable Couchbase Server container. The Web Console and Query Service ports in this command are bound to localhost.
+テスト用クラスターがまだなく、EMQXがローカルホストで動作している場合は、使い捨てのCouchbase Serverコンテナを起動します。このコマンドではWebコンソールとクエリサービスのポートがlocalhostにバインドされています。
 
 ```bash
 docker run -d --name docs-couchbase -p 127.0.0.1:8091:8091 -p 127.0.0.1:8093:8093 couchbase/server:enterprise-7.2.0
 ```
 
-Open `http://localhost:8091` in a browser. Select **Setup New Cluster**, enter the cluster name and administrator credentials, accept the terms, and select **Finish with Defaults**. Verify that the Data, Query, and Index services are enabled. If EMQX runs in another container, use a shared network and the Query Service address reachable from EMQX.
+ブラウザで`http://localhost:8091`を開きます。**Setup New Cluster**を選択し、クラスター名と管理者資格情報を入力、利用規約に同意して**Finish with Defaults**を選択します。Data、Query、Indexサービスが有効になっていることを確認してください。EMQXが別コンテナで動作している場合は、共有ネットワークを使用し、EMQXから到達可能なクエリサービスのアドレスを指定してください。
 
-In the Couchbase Web Console, open **Buckets** → **Add Bucket** and create `emqx_data`. Use its `_default` scope and `_default` collection. Create a primary index in the Query workbench so the verification query can find the document:
+Couchbase Webコンソールで**Buckets** → **Add Bucket**を開き、`emqx_data`を作成します。スコープは`_default`、コレクションも`_default`を使用します。検証クエリがドキュメントを見つけられるように、クエリワークベンチでプライマリインデックスを作成します。
 
 ```sql
 CREATE PRIMARY INDEX ON default:emqx_data._default._default;
 ```
 
-Use credentials allowed to write and query this collection. The bucket name must be `emqx_data` throughout this example.
+このコレクションへの書き込みとクエリが許可された資格情報を使用してください。バケット名はこの例全体で`emqx_data`である必要があります。
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+## コネクターの作成
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **Couchbase** and name the Connector `docs_couchbase`.
-3. Configure the connection settings.
+1. EMQXダッシュボードで、**Integration -> Connectors -> Create**に移動します。
+2. **Couchbase**を選択し、コネクター名を`docs_couchbase`とします。
+3. 接続設定を構成します。
 
-   | Field | Value for this task |
+   | フィールド | このタスクの値 |
    | --- | --- |
-   | Server Host | Couchbase Query Service address, for example `127.0.0.1:8093` in the local test |
-   | Username / Password | Credentials with access to the target bucket |
+   | Server Host | Couchbaseクエリサービスのアドレス。ローカルテストでは例として`127.0.0.1:8093` |
+   | Username / Password | 対象バケットへのアクセス権を持つ資格情報 |
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
+4. **Test Connectivity**をクリックします。テストが失敗した場合は[接続テスト失敗時のトラブルシュート](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
+5. テストが成功したら**Create**をクリックします。接続を確認し、後続の宛先クエリで書き込みを検証します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+## ルールとシンクの作成
 
-1. Go to **Integration -> Rules -> Create** and use `docs_couchbase_send` as the rule ID.
-2. Enter this rule SQL:
+1. **Integration -> Rules -> Create**に移動し、ルールIDを`docs_couchbase_send`とします。
+2. 以下のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -65,63 +65,63 @@ Use credentials allowed to write and query this collection. The bucket name must
      "t/#"
    ```
 
-3. Click **Add Action**, choose **Couchbase**, and create a new Action (Sink). Name it `docs_couchbase_sink` and select the Connector created above.
-4. Set **SQL Template** to the INSERT below. `${.id}` is the MQTT message ID; `${.payload}` is its payload. The bucket and query target are both `emqx_data`.
+3. **Add Action**をクリックし、**Couchbase**を選択して新しいアクション（シンク）を作成します。名前は`docs_couchbase_sink`、上記で作成したコネクターを選択します。
+4. **SQL Template**に以下のINSERT文を設定します。`${.id}`はMQTTメッセージID、`${.payload}`はペイロードです。バケット名とクエリ対象はどちらも`emqx_data`です。
 
    ```sql
    insert into emqx_data (key, value) values (${.id}, ${.payload})
    ```
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. シンクを作成し、ルールを保存します。シンクはルールのアクション出力に表示される必要があります。基本的な書き込みが成功するまでは、オプションのフォールバックやチューニング設定は変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+## パブリッシュと検証
 
-Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+MQTTクライアントのマシンから以下を実行します。`MQTT_HOST`はブローカーの到達可能なアドレスに設定し、必要に応じて認証やTLSオプションを追加してください。
 
 ```bash
 MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-couchbase-001 -t t/test -m 'docs-couchbase-001'
 ```
 
-In the Couchbase Query workbench, run:
+Couchbaseクエリワークベンチで以下を実行します。
 
 ```sql
 SELECT META(d).id, d FROM emqx_data._default._default AS d LIMIT 20;
 ```
 
-Find the document value `docs-couchbase-001`. Allow the index to catch up before diagnosing a missing result; the message ID used as its key is generated by EMQX.
+ドキュメントの値`docs-couchbase-001`を見つけてください。結果が見つからない場合は、インデックスの追いつきを待ってから原因を調査してください。キーとして使われるメッセージIDはEMQXによって生成されます。
 
-Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+テストを繰り返す場合は、古い結果と混同しないように別のサンプルマーカーやテスト値を使用してください。EMQXではルールとシンクの統計情報で障害箇所を特定できますが、宛先の結果が完了確認となります。
 
-## If the Data Is Missing
+## データが見つからない場合
 
-| Symptom | What to check |
+| 症状 | チェックポイント |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
-| Destination-specific check | Confirm the bucket is named `emqx_data` in the index, INSERT, and query; allow the query index to catch up. |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、資格情報、TLS証明書、必要なドライバー／クライアントライブラリを確認してください。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達しているか、ルールが有効か、トピックフィルターとネームスペースがこのクライアントを含んでいるか確認してください。 |
+| ルールはマッチするが書き込みが失敗する | シンクのエラーを調査し、選択されたSQLフィールドとテンプレート変数、宛先オブジェクト名、フィールド型、アカウント権限を比較してください。 |
+| 宛先固有のチェック | インデックス、INSERT、クエリでバケット名が`emqx_data`であることを確認し、クエリインデックスの追いつきを待ってください。 |
 
-## Clean Up
+## クリーンアップ
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+テストパブリッシャーを停止します。不要になったらテストルールを無効化してください。シンクを削除する前に保留中のリクエストや配信結果を確認し、他のアクションやソースで使用されていなければコネクターを削除します。宛先のレコードやオブジェクトはテスト用に作成し不要になった場合のみ削除してください。ルールを削除しても、既に書き込まれた宛先データは削除されません。
 
-## Options and Behavior
+## オプションと動作
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+アック境界、リトライ、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。成功例を配信保証とせず、測定した要件に基づいて本番構成を選択してください。
 
-### Tune Connector Settings
+### コネクター設定のチューニング
 
-Use the Connector’s **Advanced Settings** to tune these parameters for your workload.
+コネクターの**詳細設定**で、ワークロードに応じて以下のパラメーターを調整できます。
 
-| Setting | What it controls |
+| 設定 | 制御内容 |
 | --- | --- |
-| **HTTP Pipelining** | The number of requests a connection can send without waiting for responses. Set it to `1` to wait for each response before sending another request. |
-| **Connection Pool Size** | The number of connections per EMQX node. See [Size a Connection Pool](connector.md#size-a-connection-pool). |
-| **Connect Timeout** | How long to wait when establishing a connection to Couchbase. |
-| **Start Timeout** | How long to wait for the resource to become healthy when creating the Connector. |
-| **Health Check Interval** | How often EMQX checks the connection. |
+| **HTTPパイプライニング** | レスポンスを待たずに送信できるリクエスト数。`1`に設定すると、各レスポンスを待ってから次のリクエストを送信します。 |
+| **コネクションプールサイズ** | EMQXノードごとのコネクション数。[コネクションプールのサイズ設定](connector.md#size-a-connection-pool)を参照してください。 |
+| **接続タイムアウト** | Couchbaseへの接続確立時の待機時間。 |
+| **開始タイムアウト** | コネクター作成時にリソースが正常になるまでの待機時間。 |
+| **ヘルスチェック間隔** | EMQXが接続状態をチェックする頻度。 |
 
-For encrypted connections, use the TLS-enabled Query Service endpoint provided by your Couchbase deployment. See [Configure Outbound TLS](connector.md#configure-outbound-tls).
+暗号化接続には、Couchbaseデプロイメントで提供されるTLS対応のクエリサービスエンドポイントを使用してください。[アウトバウンドTLSの設定](connector.md#configure-outbound-tls)を参照してください。
