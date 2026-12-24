@@ -196,7 +196,7 @@ OCPP 网关仅支持 Websocket 和 Websocket over TLS 类型的监听器。
 
 **TCP 设置**
 
-- **ActiveN**：设置 socket 的 `{active, N}` 参数，详情请参考 [Erlang Documentation -  setopts/2](https://erlang.org/doc/man/inet.html#setopts-2)。
+- **ActiveN**：设置 socket 的 `{active, N}` 参数，详情请参考 [Erlang Documentation -  setopts/2](https://www.erlang.org/doc/apps/kernel/inet.html#setopts/2)。
 - **Buffer**：设置用于存储传入/传出数据包的缓冲区大小，单位为 KB。
 - **TCP_NODELAY**：设置是否为启用 `TCP_NODELAY` 标志，即在发送数据时是否进行一个短的等待以降低 I/O 访问次数。默认值为false。
 - **SO_REUSEADDR**：设置是否允许本地端口号重用。
