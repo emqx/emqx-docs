@@ -1,94 +1,94 @@
 ---
-description: "Receive messages from another MQTT broker through an EMQX Source and verify local republishing without forwarding loops."
+description: "EMQXのSourceを介して別のMQTTブローカーからメッセージを受信し、ローカルでの再パブリッシュを確認して転送ループが発生しないことを検証します。"
 ---
 
-# Receive Messages From Another MQTT Broker
+# 別のMQTTブローカーからメッセージを受信する
 
-Subscribe to `f/#` on a second broker and republish those messages locally under `sub/`. Confirm delivery in a client connected to the local EMQX broker.
+2台目のブローカーで `f/#` をサブスクライブし、そのメッセージをローカルで `sub/` の下に再パブリッシュします。ローカルのEMQXブローカーに接続されたクライアントで配信を確認してください。
 
-**Tested environment:** Two EMQX Enterprise 6.3.1 brokers in Docker and MQTTX CLI 1.13.0 on a macOS ARM64 host. The Connector, Source, and rule were created in Dashboard. Two distinct messages published to the second broker reached the local subscriber at QoS 1.
+**テスト環境:** Docker上のEMQX Enterprise 6.3.1を2台、macOS ARM64ホスト上のMQTTX CLI 1.13.0。コネクター、Source、ルールはダッシュボードで作成しました。2台目のブローカーにパブリッシュされた2つの異なるメッセージがQoS 1でローカルのサブスクライバーに届きました。
 
-You can continue from [Send messages to another MQTT broker](data-bridge-mqtt.md) or start with the setup below.
+[別のMQTTブローカーへメッセージを送信する](data-bridge-mqtt.md)から続けるか、以下のセットアップから開始してください。
 
-## Before You Begin
+## はじめに
 
-- Start Docker and install [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation).
-- If `docs-di-emqx` and `docs-di-lab` are not running, complete the [integration lab setup](data-bridge-webhook.md#before-you-begin), then return here. You do not need to create an HTTP integration.
-- If `docs-di-remote` is not running, complete the [second-broker setup](data-bridge-mqtt.md#before-you-begin), then return here. The sending Sink and rule are not required for this direction.
-- Open the local [Dashboard](http://127.0.0.1:18083) with an account that can create Connectors and rules. The local lab accepts anonymous clients; your local subscriber must be allowed to subscribe to `sub/f/1` if you use another deployment.
+- Dockerを起動し、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)をインストールしてください。
+- `docs-di-emqx` と `docs-di-lab` が起動していない場合は、[統合ラボのセットアップ](data-bridge-webhook.md#before-you-begin)を完了してからここに戻ってください。HTTP統合の作成は不要です。
+- `docs-di-remote` が起動していない場合は、[2台目ブローカーのセットアップ](data-bridge-mqtt.md#before-you-begin)を完了してからここに戻ってください。この方向では送信側のSinkとルールは不要です。
+- ローカルの[ダッシュボード](http://127.0.0.1:18083)を開き、コネクターとルールを作成可能なアカウントでログインしてください。ローカルラボは匿名クライアントを許可しています。別のデプロイメントを使う場合は、ローカルのサブスクライバーが `sub/f/1` をサブスクライブできるようにしてください。
 
-Clients reach the local broker at `127.0.0.1:1883` and the second broker at `127.0.0.1:1884`. The Connector reaches the second broker within Docker at `mqtt-remote:1883`. For your own remote service, use its reachable TCP/TLS listener and credentials authorized to subscribe to `f/#`. The Connector does not use WebSocket or QUIC.
+クライアントはローカルブローカーに `127.0.0.1:1883`、2台目ブローカーに `127.0.0.1:1884` で接続します。コネクターはDocker内の2台目ブローカーに `mqtt-remote:1883` で接続します。ご自身のリモートサービスを使う場合は、接続可能なTCP/TLSリスナーと `f/#` のサブスクライブ権限を持つ認証情報を使用してください。コネクターはWebSocketやQUICを使用しません。
 
-The sending tutorial uses local `t/#` -> remote `pub/t/#`. This tutorial uses remote `f/#` -> local `sub/f/#`. Keep these inputs and outputs separate when running both directions.
+送信チュートリアルはローカルの `t/#` -> リモートの `pub/t/#` ですが、本チュートリアルはリモートの `f/#` -> ローカルの `sub/f/#` です。両方向を同時に実行する場合は入力と出力を混同しないようにしてください。
 
-## Create the Shared Connector
+## 共有コネクターの作成
 
-Reuse `my-mqtt-bridge` from the sending tutorial. If it does not exist, follow [Create the shared connector](data-bridge-mqtt.md#create-the-shared-connector), then return here. Use `mqtt-remote:1883`, MQTT `5.0`, **Connection Pool Size** `1`, and TLS off for this lab. Confirm the Connector is connected before adding the Source.
+送信チュートリアルの `my-mqtt-bridge` を再利用します。存在しない場合は、[共有コネクターの作成](data-bridge-mqtt.md#create-the-shared-connector)に従い作成してからここに戻ってください。設定は `mqtt-remote:1883`、MQTT `5.0`、**Connection Pool Size** を `1`、TLSはオフにしてください。このラボではコネクターが接続済みであることを確認してからSourceを追加します。
 
-## Create the Source and Rule
+## Sourceとルールの作成
 
-1. Open **Integration -> Rules -> Create** and set **ID** to `remote-to-mqtt`.
-2. Under **Data Inputs**, select the default **Message** card, select **Delete**, and confirm. This removes the MQTT input from the unsaved rule.
-3. Select **Add Input**. Set **Input Type** to **MQTT Broker** and leave **Source** at **Create Source**.
-4. Set **Name** to `mqtt-in` and **Connectors** to `my-mqtt-bridge`.
-5. Set **Topic** to `f/#` and **QoS** to `1`. Keep **No Local** off and **Retain As Published** on; the separate topic paths prevent reflection through these tutorial rules.
-6. Select **Create**. The form closes and adds the Source to **Data Inputs**. Confirm the generated SQL refers to the actual Source name:
+1. **Integration -> Rules -> Create** を開き、**ID** に `remote-to-mqtt` を設定します。
+2. **Data Inputs** のデフォルトの **Message** カードを選択し、**Delete** をクリックして削除します。これで未保存のルールからMQTT入力が削除されます。
+3. **Add Input** を選択し、**Input Type** を **MQTT Broker** に設定、**Source** は **Create Source** のままにします。
+4. **Name** に `mqtt-in`、**Connectors** に `my-mqtt-bridge` を設定します。
+5. **Topic** に `f/#`、**QoS** に `1` を設定します。**No Local** はオフ、**Retain As Published** はオンのままにしてください。別々のトピックパスなので、このチュートリアルのルールでは反射は発生しません。
+6. **Create** を選択します。フォームが閉じてSourceが **Data Inputs** に追加されます。生成されたSQLが実際のSource名を参照していることを確認してください。
 
 ```sql
 SELECT * FROM "$sources/mqtt:mqtt-in"
 ```
 
-For a cluster or multiple Connector connections, use `$share/emqx-docs/f/#` if the remote service supports shared subscriptions. Otherwise, each matching subscription can receive its own copy. Confirm the remote service's shared-subscription and authorization behavior before changing the single-connection lab.
+クラスターや複数のコネクター接続がある場合、リモートサービスが共有サブスクリプションをサポートしていれば `$share/emqx-docs/f/#` を使います。そうでなければ、各サブスクリプションが独自のコピーを受け取ります。単一接続ラボを変更する前にリモートサービスの共有サブスクリプションと認可の挙動を確認してください。
 
-Select **Action Outputs**, then **Add Action**. Set **Type of Action** to **Republish** and configure:
+**Action Outputs** を選択し、**Add Action** をクリックします。**Type of Action** を **Republish** に設定し、以下を設定します。
 
-| Field | Value |
+| フィールド | 値 |
 | --- | --- |
 | Topic | `sub/${topic}` |
 | QoS | `${qos}` |
 | Retain | `false` |
 | Payload | `${payload}` |
-| Direct Dispatch | `false`; keep the default |
+| Direct Dispatch | `false`（デフォルトのまま） |
 
-Select **Add**. Confirm **Republish** appears under **Action Outputs**, then select **Save** on the main rule page. Source data is not published to local MQTT subscribers until the Republish Action runs. The Source's retain flag is `${retain}`; `${flags.retain}` belongs to local MQTT-message input. This tutorial explicitly uses `false` to avoid retaining the republished test messages.
+**Add** を選択します。**Republish** が **Action Outputs** に表示されていることを確認し、メインのルールページで **Save** を選択します。SourceのデータはRepublishアクションが実行されるまでローカルMQTTサブスクライバーにパブリッシュされません。Sourceのretainフラグは `${retain}` ですが、`${flags.retain}` はローカルMQTTメッセージ入力に属します。このチュートリアルでは再パブリッシュされたテストメッセージを保持しないために明示的に `false` を使っています。
 
-## Verify the Local MQTT Message
+## ローカルMQTTメッセージの検証
 
-In a terminal on your computer, subscribe on the **local** EMQX listener first and leave the subscriber running:
+ご自身のPCのターミナルで、まず**ローカル**のEMQXリスナーにサブスクライブし、サブスクライバーを起動したままにします。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i local-check-sub -t 'sub/f/1' -q 1
 ```
 
-Wait for the subscription to succeed and for the Source to connect. In another terminal on your computer, publish to the **second broker** on port `1884`:
+サブスクリプションが成功し、Sourceが接続されるのを待ちます。別のターミナルで**2台目ブローカー**のポート `1884` にパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1884 -V 5.0 -i remote-check-pub -t 'f/1' -q 1 -m '{"test_id":"mqtt-in-001","temperature":25.6}'
 ```
 
-Confirm the local subscriber receives `mqtt-in-001` and `25.6` on `sub/f/1`. Publish a second message:
+ローカルサブスクライバーが `mqtt-in-001` と `25.6` を `sub/f/1` で受信することを確認してください。2つ目のメッセージをパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1884 -V 5.0 -i remote-check-pub -t 'f/1' -q 1 -m '{"test_id":"mqtt-in-002","temperature":25.6}'
 ```
 
-Confirm `mqtt-in-002` arrives on the same local topic. Use new test IDs when repeating the tutorial. A connected Source or increasing rule counters alone does not confirm that a local subscriber received the message.
+同じローカルトピックで `mqtt-in-002` が届くことを確認してください。チュートリアルを繰り返す際は新しいテストIDを使ってください。Sourceが接続されている、またはルールのカウンターが増えているだけではローカルサブスクライバーがメッセージを受信したことの証明にはなりません。
 
-If nothing arrives, check that the publisher uses port `1884`, the subscriber uses `1883`, the rule is enabled, and the Republish payload is `${payload}`. For duplicate copies, inspect Connector pool size and cluster subscriptions. If repeated forwarding develops, disable the affected rules and compare both directions' input and output topics. **No Local** is limited to messages published by the same MQTT 5.0 connection; it does not prevent every cross-broker loop.
+メッセージが届かない場合は、パブリッシャーがポート `1884`、サブスクライバーが `1883` を使っているか、ルールが有効か、Republishのペイロードが `${payload}` かを確認してください。重複コピーがある場合はコネクターのプールサイズやクラスターのサブスクリプションを調査してください。転送が繰り返される場合は影響を受けるルールを無効化し、両方向の入力・出力トピックを比較してください。**No Local** は同じMQTT 5.0接続からパブリッシュされたメッセージに限定され、すべてのクロスブローカーループを防ぐものではありません。
 
-## Clean Up
+## クリーンアップ
 
-Stop the subscriber with Ctrl+C. In Dashboard, delete `remote-to-mqtt`, then `mqtt-in`.
+Ctrl+Cでサブスクライバーを停止します。ダッシュボードで `remote-to-mqtt` と `mqtt-in` を削除してください。
 
-If you also completed the sending tutorial and have not already removed its resources, delete `mqtt-to-remote`, then `mqtt-send`. Delete `my-mqtt-bridge` only after neither direction uses it. For a remote service with persistent sessions, inspect its subscriptions and session expiry according to your Clean Start/session settings.
+送信チュートリアルも完了していてまだリソースを削除していない場合は、`mqtt-to-remote` と `mqtt-send` を削除してください。`my-mqtt-bridge` はどちらの方向も使っていないことを確認してから削除します。永続セッションを持つリモートサービスの場合は、Clean Startやセッション設定に従いサブスクリプションとセッションの有効期限を確認してください。
 
-When finished with both directions, remove the second broker. These commands delete its lab data:
+両方向の作業が終わったら2台目ブローカーを削除します。以下のコマンドでラボデータを削除します。
 
 ```bash
 docker stop docs-di-remote
 docker rm -v docs-di-remote
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with another integration. Otherwise, follow the [shared lab cleanup](data-bridge-webhook.md#clean-up) after removing all destination containers.
+別の統合を続ける場合は `docs-di-emqx` と `docs-di-lab` を残してください。そうでなければ、すべての宛先コンテナを削除後に[共有ラボのクリーンアップ](data-bridge-webhook.md#clean-up)を実行してください。
 
-Next: [Choose another integration](data-bridges.md), return to [Send messages to another MQTT broker](data-bridge-mqtt.md), or review [MQTT Source fields and retain behavior](data-bridge-mqtt-reference.md) and [delivery behavior](delivery.md).
+次へ: [別の統合を選択](data-bridges.md)、[別のMQTTブローカーへメッセージを送信する](data-bridge-mqtt.md)に戻る、または [MQTT Sourceのフィールドとretain挙動](data-bridge-mqtt-reference.md) と [配信挙動](delivery.md) を確認してください。

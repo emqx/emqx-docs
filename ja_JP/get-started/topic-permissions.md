@@ -1,48 +1,48 @@
 ---
-description: "Configure topic permissions on a local EMQX broker and use MQTTX CLI to verify allowed and denied publish and subscribe operations."
+description: "ローカルのEMQXブローカーでトピック権限を設定し、MQTTX CLIを使って許可および拒否されたパブリッシュとサブスクライブの操作を検証します。"
 ---
 
-# Control Access to Topics
+# トピックへのアクセス制御
 
-Configure topic permissions for MQTT user `mqtt-user`. Allow the user to publish and subscribe within `docs/authz/allowed/#`, then verify that operations outside this subtree are rejected.
+MQTTユーザー `mqtt-user` のトピック権限を設定します。ユーザーが `docs/authz/allowed/#` 内でパブリッシュおよびサブスクライブできるように許可し、このサブツリー外の操作が拒否されることを確認します。
 
-First, complete [Authenticate with a Username and Password](password-authentication.md). Reuse the account and password you created.
+まず、[ユーザー名とパスワードによる認証](password-authentication.md)を完了してください。作成したアカウントとパスワードを再利用します。
 
-## Before You Change the Policy
+## ポリシー変更前の準備
 
-Use only the disposable, loopback-bound Quick Start broker. Keep the EMQX Dashboard open and use MQTTX CLI from the previous task. These authorization changes affect existing connections as well as new ones.
+使い捨てのループバック限定のQuick Startブローカーのみを使用してください。EMQXダッシュボードは開いたままにし、前のタスクで使ったMQTTX CLIを使用します。これらの認可変更は既存の接続および新規接続の両方に影響します。
 
-1. Reuse `mqtt-user` from the previous task. Keep **Is superuser** unchecked and do not attach an authentication-time ACL to this account.
-2. Open **Access Control** -> **Authorization**. Record the authorizers, their order and enabled states, **No Match Action**, **Deny Action**, and client authorization cache settings. If the `mqtt-user` rule set already exists, record its contents too. You will restore these values after the test.
-3. Open **Settings**, set **No Match Action** to `deny` and **Deny Action** to `ignore`, and save. A denied operation will not close the connection.
-4. Turn off **Enable Client Cache** and save. Use **Clear Client Cache** to clear cached decisions. If you use an external backend, also disable its external resource cache, or clear both caches before each policy change. See [cache controls](../guides/access-control/authz/authz.md#client-authorization-cache).
-5. Disable unrelated authorizers for this test. An enabled file authorizer with a final allow rule can permit a request that the built-in database authorizer does not match.
+1. 前のタスクで使用した `mqtt-user` を再利用します。**スーパーユーザーである** はチェックせず、このアカウントに認証時ACLを付与しないでください。
+2. **アクセス制御** -> **認可** を開きます。オーソライザーの種類、順序、有効状態、**No Match Action**、**Deny Action**、クライアント認可キャッシュ設定を記録してください。もし `mqtt-user` のルールセットが既に存在する場合は、その内容も記録してください。テスト後にこれらの値を復元します。
+3. **設定**を開き、**No Match Action** を `deny` に、**Deny Action** を `ignore` に設定して保存します。拒否された操作でも接続は切断されません。
+4. **クライアントキャッシュを有効にする** をオフにして保存します。**クライアントキャッシュをクリア** を使ってキャッシュされた判定をクリアしてください。外部バックエンドを使用している場合は、その外部リソースキャッシュも無効化するか、ポリシー変更ごとに両方のキャッシュをクリアしてください。[キャッシュ制御](../guides/access-control/authz/authz.md#client-authorization-cache)を参照してください。
+5. このテストでは無関係なオーソライザーを無効にしてください。最終的に許可ルールを持つ有効なファイルオーソライザーは、組み込みのデータベースオーソライザーがマッチしないリクエストを許可する場合があります。
 
-`no_match = deny` rejects an operation only when no authorizer returns a matching rule. The shipped file policy permits otherwise unmatched operations under the `legacy` security profile. Existing files may also end in `{allow, all}.` Changing the fallback alone does not override an allow rule.
+`no_match = deny` は、どのオーソライザーもマッチするルールを返さなかった場合にのみ操作を拒否します。標準のファイルポリシーは `legacy` セキュリティプロファイルの下でそれ以外の未マッチ操作を許可します。既存のファイルは `{allow, all}` で終わる場合もあります。フォールバックを変更するだけでは許可ルールを上書きしません。
 
 <!-- include: ../develop/authorization/built-in-database.md#create-the-authorizer-in-the-dashboard -->
 
-## Configure Authorization Rules
+## 認可ルールの設定
 
 <!-- include: ../develop/authorization/built-in-database.md#add-a-username-rule -->
 
-## Verify Authorization Rules
+## 認可ルールの検証
 
 <!-- include: ../develop/authorization/index.md#verify-with-mqttx-cli -->
 
-## Restore the Local Learning Policy
+## ローカル学習ポリシーの復元
 
-1. Disconnect the test clients.
-2. Delete only the `mqtt-user` authorization rule set created for this task, or restore its previous contents if it already existed. Keep the authentication account and its password.
-3. Restore the authorizers, their order and enabled states, **No Match Action**, **Deny Action**, and cache settings to the recorded values. Remove an authorizer only if you created it for this task. Clear any remaining affected cached decisions before reconnecting.
-4. Reconnect with the valid `mqtt-user` credentials and verify the expected local policy. Before a later TLS test on this broker, confirm that publish and subscribe are permitted on `docs/tls`.
+1. テストクライアントの接続を切断します。
+2. このタスクで作成した `mqtt-user` の認可ルールセットのみを削除するか、既に存在していた場合は元の内容に戻します。認証アカウントとパスワードは保持してください。
+3. オーソライザー、順序、有効状態、**No Match Action**、**Deny Action**、キャッシュ設定を記録した値に復元します。このタスクで作成したオーソライザーのみ削除してください。再接続前に影響を受けるキャッシュされた判定をすべてクリアしてください。
+4. 有効な `mqtt-user` 資格情報で再接続し、期待されるローカルポリシーを検証します。後のTLSテストの前に、このブローカーで `docs/tls` へのパブリッシュとサブスクライブが許可されていることを確認してください。
 
-The original Quick Start policy is intentionally permissive for a disposable broker bound to your computer. Restoring it is not a production authorization configuration. Keep the ports bound to `127.0.0.1`.
+元のQuick Startポリシーは、あなたのコンピューターにバインドされた使い捨てブローカー用に意図的に寛容です。復元しても本番環境の認可設定ではありません。ポートは必ず `127.0.0.1` にバインドしたままにしてください。
 
-## Continue Learning
+## 学習を続ける
 
-For a TLS connection, follow [Connect over TLS](connect-over-tls.md) after preparing the listener, trusted certificates, and Docker port mappings. Changing the client port alone is not enough. For MQTT concepts and session behavior, see [MQTT Basics](../develop/mqtt/basics.md).
+TLS接続については、リスナー、信頼済み証明書、Dockerポートマッピングの準備後に [TLS経由の接続](connect-over-tls.md) を参照してください。クライアントポートの変更だけでは不十分です。MQTTの概念とセッション動作については、[MQTTの基本](../develop/mqtt/basics.md) をご覧ください。
 
-<!-- Migration follow-up: Replace the MQTT concept link after its introductory task is migrated. -->
+<!-- 移行フォローアップ: 入門タスク移行後にMQTT概念リンクを差し替えます。 -->
 
-For other rule scopes, backend choices, and policy evaluation, see [MQTT Authorization](../develop/authorization/index.md). When you finish using the test broker, follow [Quick Start: Clean Up](quick-start.md#clean-up).
+その他のルールスコープ、バックエンドの選択、ポリシー評価については [MQTT認可](../develop/authorization/index.md) を参照してください。テストブローカーの使用が終わったら、[Quick Start: クリーンアップ](quick-start.md#clean-up) に従ってください。

@@ -1,16 +1,16 @@
 ---
-description: "Decode an Avro MQTT payload and republish it as JSON. Then reverse the direction: publish JSON and verify that a device-side decoder receives the same record in Avro format."
+description: "Avro MQTTペイロードをデコードしてJSONとして再パブリッシュします。次に逆方向としてJSONをパブリッシュし、デバイス側のデコーダーが同じレコードをAvro形式で受信することを検証します。"
 ---
 
-# Convert Avro Records to and from JSON
+# AvroレコードとJSONの相互変換
 
-Decode an Avro MQTT payload and republish it as JSON. Then reverse the direction: publish JSON and verify that a device-side decoder receives the same record in Avro format.
+Avro MQTTペイロードをデコードしてJSONとして再パブリッシュします。次に逆方向としてJSONをパブリッシュし、デバイス側のデコーダーが同じレコードをAvro形式で受信することを検証します。
 
-## Before You Begin
+## はじめに
 
-Use a test EMQX Enterprise deployment with Schema Registry, Dashboard access, MQTTX CLI, and Python 3.12. The sample uses `avro==1.11.3` and `paho-mqtt==2.1.0` with callback API version 2. It connects to a local broker at `127.0.0.1:1883` without authentication; adapt the client connection, credentials, and TLS for another deployment.
+Schema Registry、ダッシュボードアクセス、MQTTX CLI、Python 3.12を備えたテスト用EMQX Enterpriseデプロイメントを使用してください。サンプルでは`avro==1.11.3`と`paho-mqtt==2.1.0`（コールバックAPIバージョン2）を使用しています。認証なしでローカルブローカー`127.0.0.1:1883`に接続します。別のデプロイメントの場合はクライアント接続、認証情報、TLSを適宜調整してください。
 
-Run the Python setup on your workstation in an empty example directory:
+空の例ディレクトリでPythonセットアップを実行します。
 
 ```bash
 python3 -m venv .venv
@@ -20,9 +20,9 @@ python -m pip install avro==1.11.3 paho-mqtt==2.1.0
 
 <a id="1-register-the-avro-schema"></a>
 
-## Register the Avro Schema
+## Avroスキーマの登録
 
-Save this as `user.avsc`. In Dashboard, open **Smart Data Hub -> Schema Registry -> Internal -> Create**. Set **Name** to `avro_user`, **Type** to **Avro**, and paste the same schema, then create it.
+以下を`user.avsc`として保存します。ダッシュボードで **Smart Data Hub -> Schema Registry -> Internal -> Create** を開きます。**Name**に`avro_user`、**Type**に**Avro**を設定し、同じスキーマを貼り付けて作成してください。
 
 ```json
 {
@@ -36,13 +36,13 @@ Save this as `user.avsc`. In Dashboard, open **Smart Data Hub -> Schema Registry
 }
 ```
 
-The device and EMQX must use compatible schemas. This example uses the same record definition in both places.
+デバイスとEMQXは互換性のあるスキーマを使用する必要があります。この例では両者で同じレコード定義を使用しています。
 
 <a id="2-prepare-the-client"></a>
 
-## Prepare the Client
+## クライアントの準備
 
-Save the following complete program as `avro_client.py` beside `user.avsc`. It can publish the binary test record or subscribe to `avro_out` and decode one received record.
+以下の完全なプログラムを`user.avsc`の隣に`avro_client.py`として保存してください。バイナリのテストレコードをパブリッシュするか、`avro_out`をサブスクライブして受信したレコードをデコードできます。
 
 ```python
 import io
@@ -112,9 +112,9 @@ if __name__ == "__main__":
 
 <a id="3-decode-avro-into-json"></a>
 
-## Decode Avro Into JSON
+## AvroをJSONにデコードする
 
-In Dashboard, open **Integration → Rules → Create**. Set **Rule ID** to `decode_avro_user` and enter the following SQL.
+ダッシュボードで **Integration → Rules → Create** を開きます。**Rule ID**に`decode_avro_user`を設定し、以下のSQLを入力します。
 
 ```sql
 SELECT
@@ -123,21 +123,21 @@ FROM "t/avro"
 WHERE avro_user.name = 'Shawn'
 ```
 
-Add **Republish** with topic `avro_user/${avro_user.name}`, payload `${avro_user}`, QoS `0`, retain `false`, and Direct Dispatch enabled. Save the rule.
+**Republish**を追加し、トピックを`avro_user/${avro_user.name}`、ペイロードを`${avro_user}`、QoSを`0`、retainを`false`、Direct Dispatchを有効にします。ルールを保存してください。
 
-In terminal A, subscribe and wait for confirmation:
+ターミナルAでサブスクライブし、確認を待ちます。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -i avro-json-sub -t avro_user/Shawn
 ```
 
-In terminal B, using the virtual environment and example directory, publish the binary record:
+ターミナルBで仮想環境と例ディレクトリを使用し、バイナリレコードをパブリッシュします。
 
 ```bash
 python avro_client.py publish-binary
 ```
 
-Terminal A should receive this JSON on `avro_user/Shawn` (field order may differ):
+ターミナルAは`avro_user/Shawn`で以下のJSONを受信します（フィールド順は異なる場合があります）。
 
 ```json
 {"name":"Shawn","favorite_number":666,"favorite_color":"red"}
@@ -147,40 +147,40 @@ Terminal A should receive this JSON on `avro_user/Shawn` (field order may differ
 
 <a id="4-encode-json-into-avro"></a>
 
-## Encode JSON Into Avro
+## JSONをAvroにエンコードする
 
-Return to **Integration → Rules → Create**. Set **Rule ID** to `encode_avro_user` and enter the following SQL.
+再度 **Integration → Rules → Create** を開きます。**Rule ID**に`encode_avro_user`を設定し、以下のSQLを入力します。
 
 ```sql
 SELECT schema_encode('avro_user', json_decode(payload)) AS avro_user
 FROM "avro_in"
 ```
 
-The encoder takes a decoded map, so `json_decode` is required for the JSON input. Add **Republish** with topic `avro_out`, payload `${avro_user}`, QoS `0`, retain `false`, and Direct Dispatch enabled. Save the rule.
+エンコーダーはデコード済みマップを受け取るため、JSON入力には`json_decode`が必要です。**Republish**を追加し、トピックを`avro_out`、ペイロードを`${avro_user}`、QoSを`0`、retainを`false`、Direct Dispatchを有効にします。ルールを保存してください。
 
-Start the binary subscriber in terminal B:
+ターミナルBでバイナリサブスクライバーを起動します。
 
 ```bash
 python avro_client.py receive-binary
 ```
 
-Wait for `Subscribed to avro_out; publish the JSON input now`. In another terminal, publish:
+`Subscribed to avro_out; publish the JSON input now`を待ちます。別のターミナルで以下をパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -i avro-json-pub -t avro_in -m '{"name":"Shawn","favorite_number":666,"favorite_color":"red"}'
 ```
 
-The Python subscriber should print `avro_out` followed by the same three record fields and then exit. This receiver-side decode verifies the binary result; a Connected status or publisher acknowledgment does not.
+Pythonサブスクライバーは`avro_out`と同じ3つのレコードフィールドを表示して終了します。この受信側のデコードがバイナリ結果を検証します。Connected状態やパブリッシャーのアックは検証になりません。
 
-## If Conversion Fails
+## 変換に失敗した場合
 
-| Symptom | Check |
+| 症状 | 確認事項 |
 | --- | --- |
-| Rule SQL error | Match the schema name exactly and ensure the device uses the same schema. |
-| JSON decoder error | Send JSON to `avro_in`; send raw Avro bytes to `t/avro`. |
-| No decoded message | Check that the subscriber was ready, the rule is enabled, and `name` is `Shawn`. |
-| Device cannot decode the result | Confirm the Republish payload is `${avro_user}` and the receiver loads the same `user.avsc`. |
+| ルールSQLエラー | スキーマ名が正確に一致しているか、デバイスが同じスキーマを使用しているか確認してください。 |
+| JSONデコーダーエラー | JSONは`avro_in`に送信し、生のAvroバイトは`t/avro`に送信してください。 |
+| デコードされたメッセージがない | サブスクライバーが準備できているか、ルールが有効か、`name`が`Shawn`か確認してください。 |
+| デバイスが結果をデコードできない | Republishのペイロードが`${avro_user}`であること、受信側が同じ`user.avsc`を読み込んでいることを確認してください。 |
 
-## Clean Up
+## クリーンアップ
 
-Stop the MQTTX subscriber. In **Integration → Rules**, disable the two sample rules to keep their configuration for later use, or delete them if you are done with the example. Before deleting `avro_user`, confirm that no rules or other configurations still reference it, including any sample rules you kept. Keep the schema and client as application source if you plan to use this format. For a schema hosted outside EMQX, see [External Confluent Schema Registry](schema-registry.md#external-schema-registry).
+MQTTXサブスクライバーを停止します。**Integration → Rules**で2つのサンプルルールを無効にして設定を保持するか、例の使用が終わったら削除してください。`avro_user`を削除する前に、ルールや他の設定で参照されていないことを確認してください。スキーマとクライアントは、この形式を使用する場合はアプリケーションソースとして保持してください。EMQX外部でホストされるスキーマについては、[External Confluent Schema Registry](schema-registry.md#external-schema-registry)を参照してください。

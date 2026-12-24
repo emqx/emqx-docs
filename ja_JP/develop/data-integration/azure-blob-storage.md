@@ -1,49 +1,49 @@
 ---
-description: "Write MQTT payloads to blobs in the iot-data container, then download a blob and compare its content."
+description: "MQTTペイロードをiot-dataコンテナ内のBlobに書き込み、その後Blobをダウンロードして内容を比較します。"
 ---
 
-# Store MQTT Messages in Azure Blob Storage
+# Azure Blob StorageにMQTTメッセージを保存する
 
-Write MQTT payloads to blobs in the `iot-data` container, then download a blob and compare its content.
+MQTTペイロードを`iot-data`コンテナ内のBlobに書き込み、その後Blobをダウンロードして内容を比較します。
 
-## Before You Begin
+## はじめに
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Prepare an Azure Storage account, a private container, and its account key. Use a separate test destination and credentials with access to it.
-- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
-- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
+- 既存のEMQX Enterpriseデプロイメントと、コネクター、ルール、アクション（シンク）を作成できるダッシュボードアカウントが必要です。
+- Azure Storageアカウント、プライベートコンテナ、およびそのアカウントキーを準備してください。アクセス権のある別のテスト用の宛先と認証情報を使用してください。
+- この統合を実行するすべてのEMQXノードからの接続を許可してください。コネクター内の`127.0.0.1`は、そのEMQXノードまたはコンテナを指し、あなたのPCではありません。別々のコンテナの場合は共有ネットワークとサービス名を使用し、ホストサービスの場合はコンテナから到達可能なアドレスを使用してください。
+- テストコマンドを実行するマシンに[MQTTX CLI](https://mqttx.app/cli)をインストールしてください。以下のコマンドはEMQXのMQTTリスナーが`127.0.0.1:1883`で到達可能であることを前提としています。異なる場合はリスナーのアドレス、TLS設定、認証情報を指定してください。
 
-## Create a Container in Azure Storage
+## Azure Storageにコンテナを作成する
 
-1. To access Azure Storage, you'll need an Azure subscription. If you don't already have a subscription, create a [free account](https://azure.microsoft.com/free/) before you begin.
+1. Azure StorageにアクセスするにはAzureサブスクリプションが必要です。まだお持ちでない場合は、[無料アカウント](https://azure.microsoft.com/free/)を作成してください。
 
-2. All access to Azure Storage takes place through a storage account. For this quickstart, create a storage account using the [Azure portal](https://portal.azure.com/), Azure PowerShell, or Azure CLI. For help creating a storage account, see [Create a storage account](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-create).
+2. Azure Storageへのすべてのアクセスはストレージアカウントを通じて行われます。このクイックスタートでは、[Azureポータル](https://portal.azure.com/)、Azure PowerShell、またはAzure CLIを使用してストレージアカウントを作成します。ストレージアカウントの作成方法については[ストレージアカウントの作成](https://learn.microsoft.com/en-us/azure/storage/common/storage-account-create)を参照してください。
 
-3. In the Azure portal, open the storage account and go to **Data storage** > **Containers**. Select **+ Container**, enter `iot-data` under **Name**, leave **Anonymous access level** set to **Private (no anonymous access)**, and click **Create**.
+3. Azureポータルでストレージアカウントを開き、**データストレージ** > **コンテナ**に移動します。**+ コンテナ**を選択し、**名前**に`iot-data`を入力し、**匿名アクセスレベル**は**プライベート（匿名アクセスなし）**のままにして、**作成**をクリックします。
 
-   ![Create the private iot-data container in the Azure portal](./assets/azure-storage-container-create.png)
+   ![Azureポータルでプライベートiot-dataコンテナを作成](./assets/azure-storage-container-create.png)
 
-4. Go to **Security + networking** > **Access keys** and copy the **Key** for the EMQX Connector.
+4. **セキュリティ + ネットワーク** > **アクセスキー**に移動し、EMQXコネクター用に**キー**をコピーします。
 
-## Create a Connector
+## コネクターを作成する
 
-1. Go to the Dashboard **Integration** -> **Connector** page.
-2. Click the **Create** button in the top right corner.
-3. Select **Azure Blob Storage** as the connector type and click next.
-4. Enter the connector name, a combination of upper and lowercase letters and numbers. Here, enter `my-azure`.
-5. Enter the connection information.
-   - **Account Name**: Your Storage Account name
-   - **Account Key**: Your Storage Account key from previous step
-6. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Azure Storage.
-7. Click the **Create** button at the bottom to complete the connector creation.
+1. ダッシュボードの**統合** -> **コネクター**ページに移動します。  
+2. 右上の**作成**ボタンをクリックします。  
+3. コネクタータイプとして**Azure Blob Storage**を選択し、次へ進みます。  
+4. コネクター名を入力します。大文字・小文字の英数字の組み合わせです。ここでは`my-azure`と入力します。  
+5. 接続情報を入力します。  
+   - **アカウント名**：ストレージアカウント名  
+   - **アカウントキー**：前の手順で取得したストレージアカウントキー  
+6. **作成**をクリックする前に、**接続テスト**をクリックしてコネクターがAzure Storageに接続できるか確認できます。  
+7. 下部の**作成**ボタンをクリックしてコネクター作成を完了します。
 
-## Create a Rule with Azure Blob Storage Sink
+## Azure Blob Storageシンクを持つルールを作成する
 
-1. Go to the Dashboard **Integration** -> **Rules** page.
+1. ダッシュボードの**統合** -> **ルール**ページに移動します。  
 
-2. Click the **Create** button in the top right corner.
+2. 右上の**作成**ボタンをクリックします。  
 
-3. Enter the rule ID `my_rule`, and input the following rule SQL in the SQL editor:
+3. ルールIDに`my_rule`を入力し、SQLエディターに以下のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -52,112 +52,110 @@ Write MQTT payloads to blobs in the `iot-data` container, then download a blob a
        "t/#"
    ```
 
-   Use [the Dashboard SQL test](rule-get-started.md#test-the-sql-before-adding-an-action) to check the rule with sample data.
+   [ダッシュボードのSQLテスト](rule-get-started.md#test-the-sql-before-adding-an-action)を使ってサンプルデータでルールを検証してください。
 
-4. Add an action, select `Azure Blob Storage` from the **Action Type** dropdown list, keep the action dropdown as the default `create action` option, or choose a previously created Azure Blob Storage action from the action dropdown. Here, create a new Sink and add it to the rule.
+4. アクションを追加し、**アクションタイプ**のドロップダウンから`Azure Blob Storage`を選択します。アクションのドロップダウンはデフォルトの`create action`のままにするか、既存のAzure Blob Storageアクションを選択します。ここでは新しいシンクを作成し、ルールに追加します。
 
-5. Enter the Sink's name and description.
+5. シンクの名前と説明を入力します。
 
-6. Select the `my-azure` connector created earlier from the connector dropdown. You can also click the create button next to the dropdown to quickly create a new connector in the pop-up box. The required configuration parameters can be found in [Create a Connector](#create-a-connector).
+6. 先ほど作成した`my-azure`コネクターをコネクタードロップダウンから選択します。ドロップダウン横の作成ボタンをクリックすると、ポップアップで新しいコネクターを素早く作成できます。必要な設定パラメーターは[コネクターの作成](#create-a-connector)を参照してください。
 
-7. Set the **Container** by entering `iot-data`.
+7. **コンテナ**に`iot-data`を入力します。
 
-8. Select the **Upload Method**. The differences between the two methods are as follows:
+8. **アップロード方法**を選択します。2つの方法の違いは以下の通りです：
 
-   - **Direct Upload**: Each time the rule is triggered, data is uploaded directly to Azure Blob Storage according to the preset object key and content. This method is suitable for storing binary or large text data. However, it may generate a large number of files.
-   - **Aggregated Upload**: This method packages the results of multiple rule triggers into a single file (such as a CSV file) and uploads it to Azure Blob Storage, making it suitable for storing structured data. It can reduce the number of files and improve write efficiency.
+   - **直接アップロード**：ルールがトリガーされるたびに、設定済みのオブジェクトキーと内容に従いデータを直接Azure Blob Storageにアップロードします。バイナリや大きなテキストデータの保存に適していますが、多数のファイルが生成される可能性があります。  
+   - **集約アップロード**：複数のルールトリガーの結果を1つのファイル（例：CSVファイル）にまとめてAzure Blob Storageにアップロードします。構造化データの保存に適し、ファイル数を減らし書き込み効率を向上させます。
 
-   The configuration parameters differ for each method. Please configure according to the selected method:
+   設定パラメーターは選択した方法によって異なります。以下のタブから選択した方法に応じて設定してください。
 
    :::: tabs type
 
-   ::: tab Direct Upload
+   ::: tab 直接アップロード
 
-   Direct Upload requires configuring the following fields:
+   直接アップロードでは以下の項目を設定します：
 
-   - **Blob Name**: Defines the object's location to be uploaded to the container. It supports placeholders in the format of `${var}` and can use `/` to specify storage directories. It's also necessary to set the object's suffix for management and differentiation. Here, enter `msgs/${clientid}_${timestamp}.json`, where `${clientid}` is the client ID and `${timestamp}` is the timestamp of the message. Two messages with the same client ID and timestamp can still collide; use a unique identifier when each message needs a distinct object.
-   - **Object Content**: By default, this is in JSON text format containing all fields. It supports placeholders in the format of `${var}`. Here, enter `${payload}` to use the message body as the object content. The storage format of the object depends on the format of the message body, supporting compressed files, images, or other binary formats.
+   - **Blob名**：コンテナにアップロードするオブジェクトの場所を定義します。`${var}`形式のプレースホルダーをサポートし、`/`でストレージ内のディレクトリを指定できます。管理や区別のためにオブジェクトのサフィックスも設定してください。ここでは`msgs/${clientid}_${timestamp}.json`を入力します。`${clientid}`はクライアントID、`${timestamp}`はメッセージのタイムスタンプです。同じクライアントIDとタイムスタンプの2つのメッセージは衝突する可能性があるため、メッセージごとに一意の識別子が必要な場合はそれを使用してください。  
+   - **オブジェクト内容**：デフォルトはすべてのフィールドを含むJSONテキスト形式です。`${var}`形式のプレースホルダーをサポートします。ここでは`${payload}`を入力し、メッセージ本文をオブジェクト内容として使用します。オブジェクトの保存形式はメッセージ本文の形式に依存し、圧縮ファイル、画像、その他のバイナリ形式もサポートします。
 
    :::
 
-   ::: tab Aggregate Upload
+   ::: tab 集約アップロード
 
-   Aggregate Upload requires configuring the following parameters:
+   集約アップロードでは以下のパラメーターを設定します：
 
-   - **Blob Name**: Used to specify the storage path of the object. The following variables can be used:
+   - **Blob名**：オブジェクトの保存パスを指定します。以下の変数が使用可能です：
 
-     - **`${action}`**: Action name (required).
-     - **`${node}`**: Name of the EMQX node performing the upload (required).
-     - **`${datetime.{format}}`**: Start date and time of the aggregation, with the format specified by the `{format}` string (required):
-       - **`${datetime.rfc3339utc}`**: RFC3339 date and time in UTC format.
-       - **`${datetime.rfc3339}`**: RFC3339 date and time in local time zone format.
-       - **`${datetime.unix}`**: Unix timestamp.
-     - **`${datetime_until.{format}}`**: End date and time of the aggregation, with format options as above.
-     - **`${sequence}`**: Sequence number for aggregated uploads within the same time interval (required).
+     - **`${action}`**：アクション名（必須）  
+     - **`${node}`**：アップロードを実行するEMQXノード名（必須）  
+     - **`${datetime.{format}}`**：集約の開始日時。`{format}`でフォーマットを指定（必須）  
+       - **`${datetime.rfc3339utc}`**：UTC形式のRFC3339日時  
+       - **`${datetime.rfc3339}`**：ローカルタイムゾーン形式のRFC3339日時  
+       - **`${datetime.unix}`**：Unixタイムスタンプ  
+     - **`${datetime_until.{format}}`**：集約の終了日時。フォーマットは上記と同様  
+     - **`${sequence}`**：同じ時間間隔内の集約アップロードのシーケンス番号（必須）
 
-     Note that if all placeholders marked as required are not used in the template, these placeholders will be automatically added to the Blob Name as path suffixes to avoid duplication. All other placeholders are considered invalid.
+     必須とマークされたプレースホルダーがテンプレートに含まれていない場合、これらは自動的にBlob名のパスサフィックスとして追加され、重複を避けます。その他のプレースホルダーは無効とみなされます。
 
-   - **Aggregation Type**: Defines the format of the data file used to store batched MQTT messages in Azure Storage. Supported values:
+   - **集約タイプ**：Azure Storageに保存するバッチ化されたMQTTメッセージのデータファイル形式を定義します。サポートされる値：
 
-      - `CSV`: Data will be written to Azure Blob Storage in comma-separated CSV format.
+      - `CSV`：カンマ区切りのCSV形式でAzure Blob Storageに書き込みます。  
+      - `JSON Lines`：[JSON Lines](https://jsonlines.org/)形式で書き込みます。  
+      - `parquet`：[Apache Parquet](https://parquet.apache.org/)形式で書き込みます。列指向で大規模データの分析クエリに最適化されています。
 
-      - `JSON Lines`: Data will be written to Azure Blob Storage in [JSON Lines](https://jsonlines.org/) format.
+        > スキーマ定義、圧縮、行グループ設定など詳細な構成オプションは[Parquetフォーマットオプション](#parquet-format-options)を参照してください。
 
-      - `parquet`: Data will be written to Azure Blob Storage in [Apache Parquet](https://parquet.apache.org/) format, which is column-based and optimized for analytical queries over large datasets.
+   - **カラム順序**（`CSV`用）：ルール結果のカラム順序をドロップダウンで調整できます。生成されるCSVファイルは選択されたカラムでまずソートされ、未選択のカラムはアルファベット順で続きます。
 
-        > For detailed configuration options, including schema definition, compression, and row group settings, see [Parquet Format Options](#parquet-format-options).
+   - **最大レコード数**：最大レコード数に達すると、単一ファイルの集約が完了してアップロードされ、時間間隔がリセットされます。
 
-   - **Column Order** (for `CSV`): Adjust the order of rule result columns through a dropdown selection. The generated CSV file will first be sorted by the selected columns, with unselected columns sorted alphabetically following the selected columns.
-
-   - **Max Records**: When the maximum number of records is reached, the aggregation of a single file will be completed and uploaded, resetting the time interval.
-
-   - **Time Interval**: When the time interval is reached, even if the maximum number of records has not been reached, the aggregation of a single file will be completed and uploaded, resetting the maximum number of records.
+   - **時間間隔**：時間間隔に達した場合、最大レコード数に達していなくても単一ファイルの集約が完了してアップロードされ、最大レコード数がリセットされます。
 
    :::
 
    ::::
 
-9. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
+9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリシンクがメッセージ処理に失敗した場合にこれらのアクションがトリガーされます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
 
-10. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
+10. **詳細設定**を展開し、必要に応じて高度な設定オプションを構成します（任意）。詳細は[詳細設定](#advanced-settings)を参照してください。
 
-11. Use the default values for the remaining settings. Click the **Create** button to complete the Sink creation. After successful creation, the page will return to the rule creation, and the new Sink will be added to the rule actions.
+11. 残りの設定はデフォルト値を使用し、**作成**ボタンをクリックしてシンク作成を完了します。作成成功後、ページはルール作成に戻り、新しいシンクがルールのアクションに追加されます。
 
-12. Back on the rule creation page, confirm the Sink appears in **Action Outputs**, then click **Save**.
+12. ルール作成ページに戻り、**アクション出力**にシンクが表示されていることを確認し、**保存**をクリックします。
 
-## Verify Delivery
+## 配信の検証
 
-For this first check, choose **Direct Upload**, set the content to `${payload}`, and use the key or blob name `msgs/${clientid}_${timestamp}.json`.
+最初の確認では**直接アップロード**を選択し、内容を`${payload}`に設定、キーまたはBlob名を`msgs/${clientid}_${timestamp}.json`に設定します。
 
-1. On the MQTT client machine, publish:
+1. MQTTクライアントのマシンで以下をパブリッシュします：
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"azure-blob-001","temperature":25.6}'
    ```
 
-2. Open `iot-data` in the storage console, find the new object under `msgs/`, and download it. Confirm that the downloaded content contains the test ID `azure-blob-001` and temperature `25.6`.
+2. ストレージコンソールの`iot-data`を開き、`msgs/`以下の新しいオブジェクトを見つけてダウンロードします。ダウンロードした内容にテストID `azure-blob-001` と温度 `25.6` が含まれていることを確認してください。
 
-   For **Aggregated Upload**, wait for the configured **Time Interval** or **Max Records** threshold, download the new file, and inspect a row with the matching test ID. Select fields in the rule that match the configured file schema.
+   **集約アップロード**の場合は、設定した**時間間隔**または**最大レコード数**の閾値を待ち、新しいファイルをダウンロードしてテストIDに一致する行を検査してください。ルールで選択したフィールドは設定したファイルスキーマに合致させてください。
 
-## Parquet Format Options
+## Parquetフォーマットオプション
 
-When the **Aggregation Type** is set to `parquet`, EMQX stores aggregated rule results in the Apache Parquet format, a columnar, compressed file format optimized for analytical workloads.
+**集約タイプ**が`parquet`に設定されている場合、EMQXはApache Parquet形式で集約されたルール結果を保存します。Parquetは列指向で圧縮されたファイル形式で、分析ワークロードに最適化されています。
 
-### Parquet Schema (Avro)
+### Parquetスキーマ（Avro）
 
-This option defines how MQTT message fields are mapped to the columns in the Parquet file. EMQX uses the Apache Avro schema specification to describe the structure of the Parquet data.
+このオプションはMQTTメッセージのフィールドをParquetファイルのカラムにマッピングする方法を定義します。EMQXはApache Avroスキーマ仕様を使ってParquetデータの構造を記述します。
 
-You can choose one of the following options:
+以下のいずれかを選択できます：
 
-- **Avro Schema That Lives in Schema Registry**: Use an existing [Avro schema](schema-registry-example-avro.md) managed in EMQX [Schema Registry](schema-registry.md).
+- **スキーマレジストリに存在するAvroスキーマ**：EMQXの[スキーマレジストリ](schema-registry.md)で管理されている既存の[Avroスキーマ](schema-registry-example-avro.md)を使用します。
 
-  When this option is chosen, you must also specify a **Schema Name**, which identifies the schema to use for serialization.
+  このオプションを選択した場合は、シリアライズに使用するスキーマを識別するために**スキーマ名**を指定する必要があります。
 
-  **Use this option if you manage schemas centrally in a registry and want consistent schema evolution across multiple systems.**
+  **複数システムで一貫したスキーマ進化を管理したい場合にこのオプションを使用してください。**
 
-- **Avro Schema Defined**: Define the Avro schema directly within EMQX by entering the schema JSON structure in the **Schema Definition** field.
+- **Avroスキーマを直接定義**：EMQX内でスキーマJSON構造を**スキーマ定義**フィールドに直接入力して定義します。
 
-  Example:
+  例：
 
   ```json
   {
@@ -171,45 +169,45 @@ You can choose one of the following options:
   }
   ```
 
-**Ensure that the field names and data types match the fields returned by your rule SQL. Incorrect or missing fields may cause serialization errors when writing to Parquet.**
+**フィールド名とデータ型はルールSQLが返すフィールドと一致させてください。不正または不足しているフィールドはParquet書き込み時のシリアライズエラーの原因となります。**
 
-### Parquet Default Compression
+### Parquetデフォルト圧縮
 
-This option specifies the compression algorithm applied to Parquet data pages within each row group. Compression helps reduce storage space and can improve I/O efficiency when querying data.
+このオプションはParquetの各行グループ内のデータページに適用される圧縮アルゴリズムを指定します。圧縮によりストレージ容量を削減し、データクエリ時のI/O効率が向上します。
 
-Supported values:
+サポートされる値：
 
-| Value              | Description                                                  |
-| ------------------ | ------------------------------------------------------------ |
-| `snappy` (default) | A balanced choice offering fast compression and decompression with good compression ratio. Recommended for most cases. |
-| `zstd`             | Provides a higher compression ratio with moderate CPU usage. Ideal for large-scale analytical data or long-term storage. |
-| `None`             | Disables compression. Suitable only for debugging or when compression is not desired. |
+| 値                  | 説明                                                         |
+| ------------------- | ------------------------------------------------------------ |
+| `snappy`（デフォルト） | 高速な圧縮・解凍と良好な圧縮率のバランスが取れた選択肢。ほとんどの場合に推奨されます。 |
+| `zstd`              | 中程度のCPU使用率でより高い圧縮率を提供。大規模分析データや長期保存に最適です。 |
+| `None`              | 圧縮を無効化。デバッグ時や圧縮不要の場合にのみ使用してください。 |
 
-### Parquet Max Row Group Bytes
+### Parquet最大行グループサイズ（バイト）
 
-This option specifies the maximum size (in bytes) for each Parquet row group, which is the fundamental unit of work for reading and writing data. Once the buffered data size exceeds this threshold, EMQX flushes the current row group and starts a new one.
+このオプションはParquetの行グループの最大サイズ（バイト単位）を指定します。行グループは読み書きの基本単位で、バッファされたデータサイズがこの閾値を超えるとEMQXは現在の行グループをフラッシュし新しい行グループを開始します。
 
-- **Default value:** `128 MB`
+- **デフォルト値:** `128 MB`
 
-Guidelines:
+ガイドライン：
 
-- **Increase the value** to improve read performance for analytical queries, especially when using Athena or Spark.
-- **Reduce the value** to limit memory usage during writing or when using small datasets.
+- AthenaやSparkなど分析クエリの読み取り性能を向上させるために値を大きくしてください。  
+- 書き込み時のメモリ使用量を抑えたい場合や小規模データセットの場合は値を小さくしてください。
 
-**Parquet readers load data at the row group level. Larger row groups typically reduce metadata overhead and improve analytical query performance.**
+**Parquetリーダーは行グループ単位でデータを読み込みます。大きな行グループはメタデータのオーバーヘッドを減らし分析クエリの性能を向上させます。**
 
-## Advanced Settings
+## 詳細設定
 
-For **Aggregated Upload**, the action resource settings default to a batch size of `100` and a batch time of `10ms`. **Max Records** and **Time Interval** in the upload mode control when EMQX finalizes a blob. See [batching](delivery.md#batching) and [buffer and expiry settings](delivery.md#buffers-and-expiry).
+**集約アップロード**の場合、アクションリソース設定はデフォルトでバッチサイズ`100`、バッチ時間`10ms`です。**最大レコード数**と**時間間隔**はアップロードモードでEMQXがBlobを確定するタイミングを制御します。詳細は[バッチ処理](delivery.md#batching)および[バッファと有効期限設定](delivery.md#buffers-and-expiry)を参照してください。
 
-## If the Record Does Not Arrive
+## レコードが届かない場合
 
-Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at azure-blob. A Connected status alone does not prove delivery.
+ルールのマッチ数と失敗数を確認し、アクションの状態とエラー詳細を確認してください。ルールにマッチしない場合はMQTTトピックがSQLフィルターと異なる可能性があります。マッチはしているが配信されない場合は宛先名、認証情報、ネットワークアクセス、ペイロードやスキーマのエラーを確認してください。原因を修正後、新しいテストIDでパブリッシュしazure-blobで確認してください。接続済み状態だけでは配信成功を保証しません。
 
-## Clean Up
+## クリーンアップ
 
-Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+まずテストルールを無効にし、その後アクションとこのテストでのみ使用したコネクターを削除してください。共有の宛先や認証情報は他のアプリケーションで使用している場合は残してください。検証後はローカルのテストコンテナを停止してください。クラウドリソースは削除するまで料金が発生し続けます。
 
-## Delivery and Failure Behavior
+## 配信と失敗時の挙動
 
-Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.
+[配信、バッファリング、リトライ、フォールバックアクション](delivery.md)を確認してください。MQTTのパブリッシュ成功は宛先への受け入れやアプリケーションでの消費とは異なるチェックポイントです。リトライ、重複、容量制限、復旧をそれぞれの境界で計画してください。

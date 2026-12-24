@@ -1,35 +1,35 @@
 ---
-description: "Write MQTT payloads to a ClickHouse MergeTree table. Publish two identifiable messages, then query their contents and arrival times to confirm delivery."
+description: "MQTTペイロードをClickHouseのMergeTreeテーブルに書き込みます。識別可能な2つのメッセージをパブリッシュし、その内容と到着時間をクエリして配信を確認します。"
 ---
 
-# Send MQTT Data to ClickHouse
+# MQTTデータをClickHouseに送信する
 
-Write MQTT payloads to a ClickHouse MergeTree table. Publish two identifiable messages, then query their contents and arrival times to confirm delivery.
+MQTTペイロードをClickHouseのMergeTreeテーブルに書き込みます。識別可能な2つのメッセージをパブリッシュし、その内容と到着時間をクエリして配信を確認します。
 
-**Tested environment:** EMQX Enterprise 6.3.1, ClickHouse 25.3.6.56, and MQTTX CLI 1.13.0 on a macOS ARM64 Docker host. The Connector, Sink, and rule were created in Dashboard. Two payloads reached the table with matching event IDs and millisecond timestamps; an apostrophe and backslash were preserved.
+**動作確認済み環境:** EMQX Enterprise 6.3.1、ClickHouse 25.3.6.56、MQTTX CLI 1.13.0（macOS ARM64 Dockerホスト）。コネクター、シンク、ルールはダッシュボードで作成しました。2つのペイロードはイベントIDとミリ秒単位のタイムスタンプが一致してテーブルに到達し、アポストロフィとバックスラッシュも保持されました。
 
-## Before You Begin
+## はじめる前に
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses ClickHouse 25.3.6.56 and EMQX Enterprise 6.3.1 in a disposable local lab.
+Linuxコンテナを実行できるDocker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、およびEMQXダッシュボードへのアクセスが必要です。本チュートリアルではClickHouse 25.3.6.56とEMQX Enterprise 6.3.1を使った使い捨てのローカルラボを使用します。
 
-Reuse `docs-di-lab` and `docs-di-emqx` from [the HTTP lab setup](data-bridge-webhook.md#before-you-begin). If they do not exist, complete only that setup section, then return here. You do not need the HTTP receiver. You can also continue from [InfluxDB](data-bridge-influxdb.md) using the same lab broker.
+[HTTPラボセットアップ](data-bridge-webhook.md#before-you-begin)の`docs-di-lab`と`docs-di-emqx`を再利用してください。存在しない場合は、そのセットアップ部分だけ完了してからここに戻ってください。HTTPレシーバーは不要です。また、同じラボブローカーを使って[InfluxDB](data-bridge-influxdb.md)から続けることもできます。
 
-The database below has no published host port. EMQX reaches its HTTP interface through the shared Docker network. For production, use a stable address that resolves from every EMQX node, a database account with the required permissions, and HTTPS where appropriate.
+以下のデータベースは公開ホストポートを持ちません。EMQXは共有Dockerネットワーク経由でHTTPインターフェースにアクセスします。本番環境では、すべてのEMQXノードから解決可能な安定したアドレス、必要な権限を持つデータベースアカウント、および適切にHTTPSを使用してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+## 宛先の準備
 
-Run on your computer:
+ご自身のコンピューターで以下を実行してください。
 
 ```bash
 docker run -d --name docs-di-clickhouse --network docs-di-lab --network-alias clickhouse --ulimit nofile=262144:262144 -e CLICKHOUSE_DB=mqtt_data -e CLICKHOUSE_USER=setup -e CLICKHOUSE_PASSWORD=emqx-root-local-demo -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 clickhouse/clickhouse-server:25.3.6.56
 docker exec docs-di-clickhouse clickhouse-client --user setup --password emqx-root-local-demo --query 'SELECT version()'
 ```
 
-Wait until the second command returns the server version. The passwords in this tutorial are public examples for this isolated lab.
+2つ目のコマンドがサーバーバージョンを返すまで待ちます。本チュートリアルのパスワードはこの分離されたラボ用の公開例です。
 
-Use the setup account to create the table and an application account. Run this complete block on your computer:
+セットアップアカウントを使ってテーブルとアプリケーションアカウントを作成します。ご自身のコンピューターで以下のブロックをまとめて実行してください。
 
 ```bash
 docker exec -i docs-di-clickhouse clickhouse-client --user setup --password emqx-root-local-demo --multiquery <<'SQL'
@@ -42,71 +42,71 @@ GRANT INSERT, SELECT ON mqtt_data.messages TO emqx;
 SQL
 ```
 
-`DateTime64(3, 'UTC')` preserves millisecond timestamps. The Connector and verification queries use `emqx`, whose permissions are limited to inserting and selecting rows in this table. Do not rerun the creation block against an existing table or user; continue with those lab resources instead.
+`DateTime64(3, 'UTC')`はミリ秒単位のタイムスタンプを保持します。コネクターと検証クエリは`emqx`を使用し、このユーザーの権限はこのテーブルへの行の挿入と選択に限定されています。既存のテーブルやユーザーに対して作成ブロックを再実行しないでください。既存のラボリソースを使い続けてください。
 
-Get the container's address on the shared lab network:
+共有ラボネットワーク上のコンテナのアドレスを取得します。
 
 ```bash
 docker inspect --format '{{(index .NetworkSettings.Networks "docs-di-lab").IPAddress}}' docs-di-clickhouse
 ```
 
-Copy the returned IPv4 address for the next step. This local lab uses the address directly because hostname lookup in the Connector's HTTP client timed out on the tested Docker host. If you recreate the ClickHouse container, run this command again and update the Connector URL with its new address.
+返されたIPv4アドレスを次のステップで使用します。このローカルラボでは、テストしたDockerホストでコネクターのHTTPクライアントのホスト名解決がタイムアウトしたため、アドレスを直接使っています。ClickHouseコンテナを再作成した場合はこのコマンドを再度実行し、コネクターのURLを新しいアドレスに更新してください。
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+## コネクターの作成
 
-1. Open **Integration -> Connectors**. On an empty list, select the **ClickHouse** card. If Connectors already exist, select **Create -> ClickHouse -> Next**. Configure:
+1. **Integration -> Connectors** を開きます。リストが空の場合は **ClickHouse** カードを選択します。既にコネクターがある場合は **Create -> ClickHouse -> Next** を選択し、以下を設定します。
 
-   | Setting | Value |
+   | 設定項目 | 値 |
    | --- | --- |
    | Connector Name | `docs_clickhouse` |
-   | Server URL | `http://CLICKHOUSE_IP:8123` — replace `CLICKHOUSE_IP` with the address above |
+   | Server URL | `http://CLICKHOUSE_IP:8123` — 上記で取得したアドレスに置き換えてください |
    | Database Name | `mqtt_data` |
    | Username | `emqx` |
    | Password | `emqx-local-demo` |
 
-2. Select **Test Connectivity**, then **Create**. In the **Created Successfully** dialog, select **Back to Connector List** and confirm `docs_clickhouse` is connected before continuing.
+2. **Test Connectivity** を選択し、続けて **Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択し、`docs_clickhouse` が接続済みであることを確認してから続行してください。
 
-The Connector uses ClickHouse's HTTP port `8123`, not its native client port `9000`. `localhost` or `127.0.0.1` in this URL would refer to the EMQX container, not ClickHouse.
+コネクターはClickHouseのネイティブクライアントポート`9000`ではなく、HTTPポート`8123`を使用します。このURLの`localhost`や`127.0.0.1`はEMQXコンテナを指し、ClickHouseではありません。
 
-For HTTPS connections to ClickHouse, **Enable TLS** lets you configure outbound TLS starting in EMQX 6.3.3. Server certificate verification is enabled by default. Supply the issuing CA if your endpoint uses a private CA. See [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
+ClickHouseへのHTTPS接続の場合、EMQX 6.3.3以降で利用可能な**Enable TLS**によりアウトバウンドTLSを設定できます。サーバー証明書の検証はデフォルトで有効です。プライベートCAを使用する場合は発行元CAを提供してください。詳細は[外部リソースアクセスのTLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+## ルールとシンクの作成
 
-1. Open **Integration -> Rules -> Create**. Set **ID** to `docs_clickhouse_send` and replace the SQL with:
+1. **Integration -> Rules -> Create** を開きます。**ID**に`docs_clickhouse_send`を設定し、SQLを以下に置き換えます。
 
    ```sql
    SELECT payload AS data, timestamp
    FROM "docs/clickhouse"
    ```
 
-2. Select **Add Action**. Set **Type of Action** to **ClickHouse**, leave **Action** at **Create Action**, and name the Sink `docs_clickhouse_sink`. Select `docs_clickhouse` in **Connectors** and replace **SQL Template** with:
+2. **Add Action** を選択します。**Type of Action**を**ClickHouse**にし、**Action**は**Create Action**のままにしてシンク名を`docs_clickhouse_sink`とします。**Connectors**で`docs_clickhouse`を選択し、**SQL Template**を以下に置き換えます。
 
    ```sql
    INSERT INTO messages(data, arrived) VALUES ('${data}', fromUnixTimestamp64Milli(toInt64(${timestamp})))
    ```
 
-   The rule selects the MQTT payload as `data` and the message timestamp in milliseconds. The ClickHouse conversion preserves those milliseconds in `arrived`; inserting the raw integer into a seconds-based timestamp field would use the wrong unit. EMQX 6.3.1 escapes `${data}` for its SQL string context, so keep the template's single quotes and pass the original payload without manually SQL-escaping it.
+   ルールはMQTTペイロードを`data`として、メッセージのミリ秒単位タイムスタンプを選択します。ClickHouseの変換により`arrived`にミリ秒が保持されます。秒単位のタイムスタンプフィールドに生の整数を挿入すると単位が異なり誤ります。EMQX 6.3.1は`${data}`をSQL文字列コンテキスト用にエスケープするため、テンプレートのシングルクォートはそのままにし、ペイロードを手動でSQLエスケープしないでください。
 
-   Under **Advanced Settings**, set **Batch Size** to `1` for this first test and leave other settings unchanged. Select **Create** in the Action form, confirm `docs_clickhouse_sink` appears in **Action Outputs**, then select **Save** on the main rule page. Creating the Sink alone does not save the rule.
+   **Advanced Settings**で**Batch Size**を`1`に設定し、他は変更せずに最初のテストを行います。アクションフォームで**Create**を選択し、`docs_clickhouse_sink`が**Action Outputs**に表示されていることを確認してから、ルールのメインページで**Save**を選択します。シンクを作成しただけではルールは保存されません。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+## パブリッシュと検証
 
-1. Run on your computer:
+1. ご自身のコンピューターで以下を実行します。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-clickhouse-pub -t docs/clickhouse -m '{"event_id":"clickhouse-001","temperature":21.5}'
    docker exec docs-di-clickhouse clickhouse-client --user emqx --password emqx-local-demo --query "SELECT data, arrived FROM mqtt_data.messages WHERE JSONExtractString(data, 'event_id') IN ('clickhouse-001', 'clickhouse-002') ORDER BY arrived FORMAT JSONEachRow"
    ```
 
-   The result must contain `clickhouse-001`, temperature `21.5`, and a recent UTC `arrived` timestamp with millisecond precision. Writes are asynchronous by default; if the result is empty, wait a few seconds and repeat the query.
+   結果に`clickhouse-001`、温度`21.5`、ミリ秒精度の最近のUTC `arrived`タイムスタンプが含まれている必要があります。書き込みはデフォルトで非同期です。結果が空の場合は数秒待ってクエリを繰り返してください。
 
-2. Publish a second payload containing an apostrophe and a JSON-escaped backslash. The quoted block below keeps these characters intact in your shell:
+2. アポストロフィとJSONエスケープされたバックスラッシュを含む2つ目のペイロードをパブリッシュします。以下の引用ブロックはこれらの文字をシェルで保持します。
 
    ```bash
    CLICKHOUSE_TEST_PAYLOAD=$(cat <<'JSON'
@@ -117,63 +117,63 @@ For HTTPS connections to ClickHouse, **Enable TLS** lets you configure outbound 
    unset CLICKHOUSE_TEST_PAYLOAD
    ```
 
-   Repeat the query and confirm both event IDs. To inspect the second payload's decoded values, run:
+   クエリを繰り返して両方のイベントIDを確認してください。2つ目のペイロードのデコード済み値を確認するには以下を実行します。
 
    ```bash
    docker exec docs-di-clickhouse clickhouse-client --user emqx --password emqx-local-demo --query "SELECT JSONExtractString(data, 'event_id') AS event_id, JSONExtractFloat(data, 'temperature') AS temperature, JSONExtractString(data, 'note') AS note, JSONExtractString(data, 'path') AS path, arrived FROM mqtt_data.messages WHERE JSONExtractString(data, 'event_id') = 'clickhouse-002' FORMAT Vertical"
    ```
 
-   Expect `event_id: clickhouse-002`, `temperature: 22.5`, `note: O'Brien`, and `path: C:\lab`. The timestamp must cover the new publication. Use new event IDs when repeating the test so an older row cannot be mistaken for a new write. This MergeTree example does not implement event-ID deduplication.
+   `event_id: clickhouse-002`、`temperature: 22.5`、`note: O'Brien`、`path: C:\lab`が期待されます。タイムスタンプは新しいパブリッシュをカバーしている必要があります。テストを繰り返す際は新しいイベントIDを使い、古い行が新規書き込みと誤認されないようにしてください。このMergeTreeの例はイベントIDの重複排除を実装していません。
 
-   In Dashboard, inspect `docs_clickhouse_send` and its Sink statistics if delivery fails. A connected Connector or an increased matched count is an intermediate check; the matching database rows confirm this flow.
+   ダッシュボードで`docs_clickhouse_send`とそのシンク統計を確認し、配信に失敗した場合は調査してください。コネクターが接続済みか、マッチ数が増えていることは中間チェックです。データベースの行が一致していることがこのフローの確認となります。
 
-## If the Data Is Missing
+## データが見つからない場合
 
-| Symptom | What to check |
+| 症状 | 確認すべきこと |
 | --- | --- |
-| Connector is disconnected | Destination readiness, the current container address on `docs-di-lab`, port `8123`, credentials, and HTTP/HTTPS settings. |
-| A hostname times out but the database is reachable | Compare the Connector with the destination's current IP on the same network. If the IP works, investigate name resolution from EMQX before changing timeouts or choosing a stable production hostname. |
-| Rule does not match | Exact topic `docs/clickhouse`, rule enabled state, and the EMQX instance receiving the publication. |
-| Rule matches but the write fails | Table and column names, `INSERT` permission, the selected fields used by the template, and Sink error details. |
-| Query is empty | Query `mqtt_data.messages` on the same ClickHouse instance. Match the current event ID and allow for asynchronous delivery. |
-| Arrival time is wrong | Keep the millisecond conversion in the Sink template and `DateTime64(3, 'UTC')` in the table definition. |
-| A quoted payload fails or changes | Use the template above without adding your own SQL escaping. Inspect the stored `data` and Sink errors; JSON escaping and SQL escaping are different layers. |
+| コネクターが切断されている | 宛先の準備状況、`docs-di-lab`上の現在のコンテナアドレス、ポート`8123`、認証情報、HTTP/HTTPS設定。 |
+| ホスト名がタイムアウトするがデータベースには接続できる | 同じネットワーク上でコネクターの宛先IPと比較。IPが有効ならEMQXからの名前解決を調査し、タイムアウトや安定した本番ホスト名の変更は後回しに。 |
+| ルールがマッチしない | 正確なトピック`docs/clickhouse`、ルールの有効状態、パブリッシュを受信しているEMQXインスタンス。 |
+| ルールはマッチするが書き込みに失敗する | テーブル・カラム名、`INSERT`権限、テンプレートで使用される選択フィールド、シンクのエラー詳細。 |
+| クエリが空 | 同じClickHouseインスタンスの`mqtt_data.messages`をクエリ。現在のイベントIDに合致し、非同期配信を考慮。 |
+| 到着時間が誤っている | シンクテンプレートのミリ秒変換とテーブル定義の`DateTime64(3, 'UTC')`を維持。 |
+| 引用されたペイロードが失敗または変化する | 上記テンプレートを使い、自身でSQLエスケープを追加しない。保存された`data`とシンクのエラーを調査。JSONエスケープとSQLエスケープは異なる層。 |
 
-## Clean Up
+## クリーンアップ
 
-Delete this tutorial's rule, then Sink `docs_clickhouse_sink`, then Connector `docs_clickhouse` in Dashboard. Check linked resources before removing a Connector used by another integration.
+このチュートリアルのルール、次にシンク`docs_clickhouse_sink`、最後にコネクター`docs_clickhouse`をダッシュボードで削除してください。別の統合で使われているコネクターを削除する前に関連リソースを確認してください。
 
-The following commands remove this lab database, its accounts, and its data. Run them only for the container created above:
+以下のコマンドはこのラボのデータベース、アカウント、データを削除します。上記で作成したコンテナに対してのみ実行してください。
 
 ```bash
 docker stop docs-di-clickhouse
 docker rm -v docs-di-clickhouse
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with another integration. When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
+別の統合を続ける場合は`docs-di-emqx`と`docs-di-lab`を保持してください。すべての統合チュートリアルが完了したら、[HTTPチュートリアルの共有ラボクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していないHTTP固有のリソースはスキップしてください。
 
-## Options and Behavior
+## オプションと動作
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). A successful sample write does not establish a delivery guarantee for failures or restarts.
+アック境界、リトライ、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。成功したサンプル書き込みは障害や再起動時の配信保証を確立しません。
 
-### SQL Template Compatibility
+### SQLテンプレートの互換性
 
-Starting from EMQX 6.3.1, EMQX parses the SQL template when creating the Sink, escapes placeholder values based on their SQL context, and rejects unsupported syntax. The template must be a single ClickHouse `INSERT` statement using `VALUES`, `FORMAT Values`, or `FORMAT JSONCompactEachRow`. Placeholders are supported in value positions and inside string literals. SQL comments, additional statements, and placeholders in identifiers are not supported.
+EMQX 6.3.1以降、シンク作成時にSQLテンプレートを解析し、SQLコンテキストに基づいてプレースホルダー値をエスケープし、非対応の構文を拒否します。テンプレートは単一のClickHouse `INSERT`文で、`VALUES`、`FORMAT Values`、または`FORMAT JSONCompactEachRow`を使用する必要があります。プレースホルダーは値の位置および文字列リテラル内でサポートされます。SQLコメント、追加文、識別子内のプレースホルダーはサポートされません。
 
-This validation can reject templates that earlier versions accepted. Revise any incompatible templates before upgrading. As of EMQX 6.3.1, the legacy **Batch Value Separator** setting is retained for compatibility. The SQL format determines the separator.
+この検証により、以前のバージョンで受け入れられたテンプレートが拒否される場合があります。アップグレード前に互換性のないテンプレートを修正してください。EMQX 6.3.1時点でレガシーの**Batch Value Separator**設定は互換性のため残されています。SQLフォーマットがセパレーターを決定します。
 
-### Handle Undefined Variables
+### 未定義変数の扱い
 
-**Undefined Vars as Null** (`undefined_vars_as_null`) controls how the SQL template handles missing rule-output fields. In an unquoted value position, enabling it renders SQL `NULL`, and disabling it renders the string `undefined`. In JSON format, the corresponding values are JSON `null` and the string `"undefined"`. Inside a SQL string literal, the rendered text remains part of that string. To write SQL `NULL`, use an unquoted placeholder and check that the destination column is nullable.
+**Undefined Vars as Null** (`undefined_vars_as_null`)は、ルール出力フィールドが欠落した場合のSQLテンプレートの動作を制御します。引用されていない値の位置で有効にするとSQLの`NULL`をレンダリングし、無効にすると文字列`undefined`をレンダリングします。JSONフォーマットでは対応する値はJSONの`null`と文字列`"undefined"`です。SQL文字列リテラル内ではレンダリングされたテキストはその文字列の一部のままです。SQLの`NULL`を書きたい場合は引用されていないプレースホルダーを使い、宛先カラムがNULL可能であることを確認してください。
 
-### Tune the Connector and Sink
+### コネクターとシンクの調整
 
-In the Connector’s **Advanced Settings**, adjust the per-node [connection pool size](connector.md#size-a-connection-pool), ClickHouse connection timeout, start timeout, and health check interval. The connection timeout limits the time allowed to establish a connection. The Sink’s request TTL controls how long a buffered request remains valid.
+コネクターの**Advanced Settings**でノードあたりの[接続プールサイズ](connector.md#size-a-connection-pool)、ClickHouse接続タイムアウト、開始タイムアウト、ヘルスチェック間隔を調整できます。接続タイムアウトは接続確立に許される時間を制限します。シンクのリクエストTTLはバッファされたリクエストの有効期間を制御します。
 
-In the Sink’s **Advanced Settings**, adjust the buffer pool size, per-worker buffer capacity, request TTL, batch size, query mode, and inflight window. Set the batch size to `1` to send records individually. Verify writes before tuning [batching](delivery.md#batching) and [buffers and expiry](delivery.md#buffers-and-expiry) for your workload.
+シンクの**Advanced Settings**でバッファプールサイズ、ワーカーごとのバッファ容量、リクエストTTL、バッチサイズ、クエリモード、インフライトウィンドウを調整可能です。バッチサイズを`1`に設定するとレコードを個別に送信します。負荷に応じて[バッチ処理](delivery.md#batching)や[バッファと有効期限](delivery.md#buffers-and-expiry)を調整する前に書き込みを検証してください。
 
-## Next Steps
+## 次のステップ
 
-- [Choose another integration](data-bridges.md).
-- [Store MQTT documents in MongoDB](data-bridge-mongodb.md) or [time-series readings in InfluxDB](data-bridge-influxdb.md).
-- [Transform or filter rule output](rule-get-started.md).
+- [他の統合を選択する](data-bridges.md)
+- [MQTTドキュメントをMongoDBに保存する](data-bridge-mongodb.md) または [時系列データをInfluxDBに保存する](data-bridge-influxdb.md)
+- [ルール出力を変換またはフィルタリングする](rule-get-started.md)

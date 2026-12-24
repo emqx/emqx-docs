@@ -1,119 +1,119 @@
 ---
-description: "Look up EMQX Kafka authentication, dynamic topics, producer buffers, consumer offsets, and acknowledgment behavior."
+description: "EMQXのKafka認証、動的トピック、パブリッシャーバッファ、コンシューマーオフセット、およびアック動作を参照します。"
 ---
 
-# Kafka Integration Reference
+# Kafka統合リファレンス
 
-Look up authentication, message mapping, producer buffers, and consumer offsets without repeating the setup in both directions.
+認証、メッセージマッピング、パブリッシャーバッファ、コンシューマーオフセットを両方向で設定を繰り返すことなく参照します。
 
-## Scope and Flow
+## 範囲とフロー
 
-The Producer connector and Sink send rule results to Kafka. The Consumer connector and Source read records from Kafka; a separate Action republishes them to MQTT. These are independent flows with separate credentials and consumer-group behavior.
+ProducerコネクターとSinkはルール結果をKafkaに送信します。ConsumerコネクターとSourceはKafkaからレコードを読み取り、別のActionがそれらをMQTTに再パブリッシュします。これらは独立したフローであり、認証情報やコンシューマーグループの動作も別々です。
 
-Use [Send MQTT messages to Kafka](data-bridge-kafka.md) or [Receive Kafka messages in MQTT](data-bridge-kafka-receive.md) for the complete procedure. Check the parameter defaults against your deployment's configuration schema when changing settings.
+完全な手順については、[Send MQTT messages to Kafka](data-bridge-kafka.md) または [Receive Kafka messages in MQTT](data-bridge-kafka-receive.md) を参照してください。設定変更時は、デプロイメントの設定スキーマとパラメーターのデフォルト値を必ず確認してください。
 
-## Network Requirements
+## ネットワーク要件
 
-Starting in EMQX 6.3.3, Kafka connectors support IPv6 broker connections and let you select an IP address family.
+EMQX 6.3.3以降、KafkaコネクターはIPv6ブローカー接続をサポートし、IPアドレスファミリーを選択可能です。
 
-`bootstrap_hosts` accepts bracketed IPv6 addresses such as `[::1]:9092`, including in comma-separated broker lists. IPv6-only DNS names and IPv6 addresses advertised by brokers are also supported.
+`bootstrap_hosts` は `[::1]:9092` のような角括弧付きIPv6アドレスを受け入れ、カンマ区切りのブローカーリストにも対応します。IPv6専用のDNS名やブローカーが広告するIPv6アドレスもサポートされています。
 
-Use the connector’s **IP Family** (`socket_opts.ip_family`) setting to select the address family. The default is **Auto** (`auto`). For an IP address, EMQX uses that address family. For a hostname, EMQX tries IPv4 first and falls back to IPv6 if the IPv4 connection fails. Select **IPv4** (`ipv4`) or **IPv6** (`ipv6`) to restrict connections to that address family.
+コネクターの **IP Family** (`socket_opts.ip_family`) 設定でアドレスファミリーを選択します。デフォルトは **Auto** (`auto`) です。IPアドレスの場合はそのファミリーを使用し、ホスト名の場合はIPv4を優先し、失敗時にIPv6にフォールバックします。接続を特定のファミリーに限定するには **IPv4** (`ipv4`) または **IPv6** (`ipv6`) を選択してください。
 
-EMQX must reach bootstrap hosts and every broker address advertised in Kafka metadata. Configure Kafka `advertised.listeners` for the network where EMQX runs. A successful bootstrap TCP connection does not validate every partition leader's address. Configure TLS independently from SASL authentication.
+EMQXはブートストラップホストおよびKafkaメタデータで広告されるすべてのブローカーアドレスに到達可能である必要があります。EMQXが動作するネットワークに合わせてKafkaの `advertised.listeners` を設定してください。ブートストラップTCP接続が成功してもすべてのパーティションリーダーのアドレスが検証されるわけではありません。TLSはSASL認証とは独立して設定してください。
 
-## Authentication Method
+## 認証方式
 
-When creating a Kafka connector in EMQX, you can choose from several authentication methods depending on your Kafka cluster’s security setup:
+EMQXでKafkaコネクターを作成する際、Kafkaクラスターのセキュリティ設定に応じて以下の認証方式を選択できます。
 
-- **None**: No authentication is required.
+- **None**：認証不要。
 
-- **MSK IAM**: For connecting to Amazon MSK clusters when EMQX is deployed on Amazon EC2 instances.
+- **MSK IAM**：EMQXがAmazon EC2インスタンス上で動作し、Amazon MSKクラスターに接続する場合に使用。
 
-  This method uses the AWS EC2 instance metadata service to generate authentication tokens based on the IAM policies attached to the instance.
+  この方式はAWS EC2インスタンスメタデータサービスを利用し、インスタンスに紐づくIAMポリシーに基づく認証トークンを生成します。
 
-  **Important Notice**
+  **重要なお知らせ**
 
-  MSK IAM authentication is supported only when EMQX is running on EC2 instances connecting to MSK clusters, as it relies on the EC2 instance metadata service.
+  MSK IAM認証は、EC2インスタンス上で動作しMSKクラスターに接続する場合のみサポートされます。EC2インスタンスメタデータサービスに依存しているためです。
 
-  If you apply host-level egress filtering with `iptables` or `nftables`, do not block `169.254.169.254`. EMQX must reach the instance metadata service to obtain credentials for MSK IAM authentication. The same exception applies to other AWS-based connectors that retrieve credentials from EC2 instance metadata, such as S3, S3 Tables, DynamoDB, and Kinesis. See [Mitigate SSRF with Rule Engine Policy and Firewall Rules](../../guides/cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules).
+  `iptables` や `nftables` でホストレベルのアウトバウンドフィルタリングを行う場合、`169.254.169.254` へのアクセスをブロックしないでください。EMQXはMSK IAM認証のためにインスタンスメタデータサービスにアクセスする必要があります。同様の例外は、S3、S3 Tables、DynamoDB、Kinesisなど、EC2インスタンスメタデータから認証情報を取得する他のAWSベースのコネクターにも適用されます。[Mitigate SSRF with Rule Engine Policy and Firewall Rules](../../guides/cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules) を参照してください。
 
-- **MSK IAM Roles Anywhere**: For connecting to Amazon MSK clusters from environments outside EC2, such as on-premises deployments, by using the AWS IAM Roles Anywhere credential helper.
+- **MSK IAM Roles Anywhere**：EC2外の環境（オンプレミスなど）からAmazon MSKクラスターに接続する場合に、AWS IAM Roles Anywhere認証ヘルパーを使用。
 
-  With this method, the credential helper process must run in `serve` mode and expose its HTTP API to EMQX. EMQX obtains temporary AWS credentials from this API and uses them to generate SASL/OAUTHBEARER tokens for MSK IAM authentication.
+  この方式では、認証ヘルパープロセスを `serve` モードで起動し、HTTP APIをEMQXに公開する必要があります。EMQXはこのAPIから一時的なAWS認証情報を取得し、MSK IAM認証用のSASL/OAUTHBEARERトークンを生成します。
 
-  This method requires:
+  必須項目：
 
-  - **Roles Anywhere Endpoint**: The endpoint where the AWS IAM Roles Anywhere credential helper serves its API. Enter a full HTTP endpoint with scheme and port, for example, `http://127.0.0.1:9911`.
-  - **AWS Region**: The AWS region where the MSK cluster is running.
+  - **Roles Anywhere Endpoint**：AWS IAM Roles Anywhere認証ヘルパーがAPIを提供するエンドポイント。スキームとポートを含む完全なHTTPエンドポイントを指定（例：`http://127.0.0.1:9911`）。
+  - **AWS Region**：MSKクラスターが稼働するAWSリージョン。
 
-- **OAuth**: Uses OAuth 2.0–based authentication to connect EMQX to Kafka clusters that support OAuth or OIDC (such as Confluent Cloud or self-managed Kafka with OAuth enabled).
+- **OAuth**：OAuth 2.0ベースの認証で、OAuthまたはOIDCをサポートするKafkaクラスター（Confluent CloudやOAuth有効化済みのセルフマネージドKafkaなど）に接続。
 
-  With this method, EMQX acts as an OAuth 2.0 client and periodically retrieves access tokens from an OAuth authorization server. These tokens are then used to authenticate with the Kafka broker via the SASL/OAUTHBEARER mechanism.
+  EMQXはOAuth 2.0クライアントとして動作し、OAuth認可サーバーから定期的にアクセストークンを取得します。これらのトークンを用いてSASL/OAUTHBEARERメカニズムでKafkaブローカーに認証します。
 
-  This method requires:
+  必須項目：
 
-  - **OAuth Grant Type**: The OAuth 2.0 grant type used to obtain access tokens. (currently, only `client_credentials` is supported).
+  - **OAuth Grant Type**：アクセストークン取得に使用するOAuth 2.0のグラントタイプ（現状は `client_credentials` のみ対応）。
+  - **OAuth Token Endpoint URI**：OAuth/OIDCプロバイダーのトークンエンドポイント。トークン取得リクエストを送信。
+  - **OAuth Client ID**：OAuth認可サーバーに登録されたクライアントID。
+  - **OAuth Client Secret**：トークン取得時にEMQXを認証するためのクライアントシークレット。
+  - **OAuth Request Scope**：（任意）トークンリクエストに含めるスコープ。
+  - **SASL Extensions**：（高度な設定、任意）
 
-  - **OAuth Token Endpoint URI**: The token endpoint of the OAuth/OIDC provider. EMQX sends token requests to this endpoint to obtain access tokens.
-
-  - **OAuth Client ID**: The client identifier registered with the OAuth authorization server.
-
-  - **OAuth Client Secret**: The client secret associated with the OAuth client ID. This value is used to authenticate EMQX when requesting tokens.
-
-  - **OAuth Request Scope**: (optional) The scope to include in the token request, if required by the OAuth provider.
-
-  - **SASL Extensions**: (advanced, optional)
-
-  - Additional key-value pairs sent as SASL extensions during authentication. These are required by some Kafka providers (for example, Confluent Cloud) to pass metadata such as:
+    認証時にSASL拡張として送信する追加のキー・バリュー。Confluent Cloudなど一部のKafkaプロバイダーで、以下のようなメタデータを渡すために必要です：
 
     - `logicalCluster`
     - `identityPoolId`
 
-    The required extensions and their values depend on the Kafka cluster and OAuth provider configuration. For a complete description of OAuth / OIDC authentication in Confluent Cloud, refer to the [official documentation](https://docs.confluent.io/cloud/current/security/authenticate/workload-identities/identity-providers/oauth/overview.html).
-- **Basic Auth**: Uses a username and password for authentication.
+    必要な拡張と値はKafkaクラスターおよびOAuthプロバイダーの設定に依存します。Confluent CloudのOAuth/OIDC認証の詳細は[公式ドキュメント](https://docs.confluent.io/cloud/current/security/authenticate/workload-identities/identity-providers/oauth/overview.html)を参照してください。
 
-  When this method is selected, you must provide:
-  - **Mechanism**: Choose from `plain`, `scram_sha_256`, or `scram_sha_512`.
-  - **Username** and **Password**: Credentials to authenticate with the Kafka cluster.
+- **Basic Auth**：ユーザー名とパスワードによる認証。
 
-- **Kerberos**: Uses Kerberos GSSAPI for authentication.
+  選択時は以下を指定：
 
-  This method requires:
-  - **Kerberos Principal**: The Kerberos identity used for authentication.
-  - **Kerberos Keytab File**: The file path to the keytab used for non-interactive authentication.
+  - **Mechanism**：`plain`、`scram_sha_256`、`scram_sha_512`から選択。
+  - **Username** と **Password**：Kafkaクラスター認証用の資格情報。
 
-  **Important Notice**
+- **Kerberos**：Kerberos GSSAPI認証。
 
-  The Kerberos keytab file must be located at the same path on all EMQX nodes, and the EMQX service user must have read permissions for the file.
+  必須項目：
 
-## Configure the Kafka Producer Client ID <Badge type="tip" text="6.3.4+" />
+  - **Kerberos Principal**：認証に使用するKerberosプリンシパル。
+  - **Kerberos Keytab File**：非対話認証に用いるkeytabファイルのパス。
 
-Set `kafka_client_id` on a Kafka Producer connector to specify the client ID EMQX uses when sending requests to Kafka. In HOCON, use `connectors.kafka_producer.<name>.kafka_client_id`, where `<name>` is the connector name.
+  **重要なお知らせ**
 
-The client ID can be up to 32,767 bytes in UTF-8. If the field is omitted or empty, EMQX uses the connector's resource ID. Connectors can share a client ID while keeping separate connections.
+  Kerberos keytabファイルはすべてのEMQXノードで同じパスに配置し、EMQXサービスユーザーが読み取り権限を持つ必要があります。
 
-## Configure Kafka Dynamic Topics
+## Kafka Producer Client IDの設定 <Badge type="tip" text="6.3.4+" />
 
-Starting from EMQX v5.7.2, you can dynamically configure the Kafka topics in the Kafka Producer Sink configuration using the environment variables or variable templates. This section introduces these two use cases in dynamic topic configuration.
+Kafka Producerコネクターで `kafka_client_id` を設定すると、EMQXがKafkaへリクエストを送信する際のクライアントIDを指定できます。HOCON形式では `connectors.kafka_producer.<name>.kafka_client_id` に設定します。`<name>` はコネクター名です。
 
-### Use Environment Variables
+クライアントIDはUTF-8で最大32,767バイトまで指定可能です。省略または空の場合、EMQXはコネクターのリソースIDを使用します。複数のコネクターが同じクライアントIDを共有しつつ、接続は別々に維持可能です。
 
-EMQX v5.7.2 introduces a new functionality of dynamically assigning the values retrieved from [environment variables](../../guides/configuration/configuration.md#environment-variables) to a field within messages during the SQL processing phase. This functionality uses the [getenv](rule-sql-builtin-functions.md#system-function) function from the built-in SQL functions of the rule engine to retrieve environment variables from EMQX. The values of the variables are then set into SQL processing results. As an application of this feature, when configuring Kafka topics in Kafka Sink rule actions, you can reference fields from rule output results to set the Kafka topic. The following is a demonstration of this application:
+## Kafka動的トピックの設定
 
-To prevent leakage of other system environment variables, the names of environment variables used by rule engine must have a fixed prefix `EMQXVAR_`. For example, if the variable name read by `getenv` function is `KAFKA_TOPIC`, the environment variable name must be set to `EMQXVAR_KAFKA_TOPIC`.
+EMQX v5.7.2以降、Kafka Producer Sink設定で環境変数や変数テンプレートを使い、Kafkaトピックを動的に設定できます。本節ではこれら2つのユースケースを紹介します。
 
-1. Start Kafka and pre-create a Kafka topic named `testtopic-in`. Use the topic-creation step in the sending task.
+### 環境変数の利用
 
-2. Start EMQX and configure environment variables. Assuming EMQX is installed via zip, you can directly specify environment variables during startup. For example, set Kafka topic `testtopic-in` as the value of environment variable `EMQXVAR_KAFKA_TOPIC`:
+EMQX v5.7.2では、ルールエンジンのSQL処理段階でメッセージ内のフィールドに環境変数の値を動的に割り当てる機能が追加されました。この機能はルールエンジンの組み込みSQL関数の [getenv](rule-sql-builtin-functions.md#system-function) を用いてEMQXの環境変数を取得します。取得した変数値はSQL処理結果に設定されます。
+
+この機能を応用し、Kafka SinkルールアクションのKafkaトピック設定にルール出力結果のフィールドを参照してトピックを指定できます。以下はその例です。
+
+他のシステム環境変数の漏洩を防ぐため、ルールエンジンで使用する環境変数名は固定プレフィックス `EMQXVAR_` を付ける必要があります。例えば、`getenv` 関数で読み取る変数名が `KAFKA_TOPIC` の場合、環境変数名は `EMQXVAR_KAFKA_TOPIC` としてください。
+
+1. Kafkaを起動し、`testtopic-in` というKafkaトピックを事前作成します。送信タスクのトピック作成手順を参照してください。
+
+2. EMQXを起動し、環境変数を設定します。zipインストールの場合、起動時に直接環境変数を指定可能です。例としてKafkaトピック `testtopic-in` を環境変数 `EMQXVAR_KAFKA_TOPIC` に設定：
 
    ```bash
    EMQXVAR_KAFKA_TOPIC=testtopic-in bin/emqx start
    ```
 
-3. Create a connector. Use the connector step in the sending task.
+3. コネクターを作成します。送信タスクのコネクター手順を参照してください。
 
-4. Configure a Kafka Sink rule. Enter the following statement in the **SQL Editor**:
+4. Kafka Sinkルールを設定し、**SQLエディター**に以下の文を入力します：
 
    ```sql
    SELECT
@@ -123,20 +123,22 @@ To prevent leakage of other system environment variables, the names of environme
      "t/#"
    ```
 
-5. Enable the SQL test. Verify that the environment variable value `testtopic-in` is successfully retrieved.
+5. SQLテストを有効にし、環境変数値 `testtopic-in` が正しく取得されていることを確認します。
 
-6. Add an action to the Kafka Producer Sink. Under **Action Outputs** on the right-hand side of the rule, click **Add Action** to proceed.
+6. Kafka Producer Sinkにアクションを追加します。ルール右側の **Action Outputs** で **Add Action** をクリックします。
 
-   - **Connector**: Select the previously created connector `my-kafka`.
-   - **Kafka Topic**: Configure using the variable template format `${kafka_topic}` based on the SQL rule output.
+   - **Connector**：先ほど作成したコネクター `my-kafka` を選択。
+   - **Kafka Topic**：SQLルール出力の変数テンプレート形式 `${kafka_topic}` で設定。
 
-7. Complete the remaining settings using [Create the Rule and Sink](data-bridge-kafka.md#create-the-rule-and-sink). Select **Create** in the Action form, then **Save** on the main rule page.
+7. 残りの設定は [Create the Rule and Sink](data-bridge-kafka.md#create-the-rule-and-sink) を参照し、アクションフォームで **Create**、ルールメインページで **Save** を選択して完了します。
 
-### Use Variable Templates
+### 変数テンプレートの利用
 
-Except for setting static topic names in the **Kafka Topic** field, you can also generate dynamic topics using variable templates. This enables constructing Kafka topics based on message content, facilitating flexible message processing and distribution. For example, you can specify formats like `device-${payload.device}` in the field to easily send messages from a specific device to topics suffixed with the device ID, such as `device-1`.
+**Kafka Topic** フィールドに静的なトピック名を設定する以外に、変数テンプレートを使って動的にトピックを生成できます。これによりメッセージ内容に基づいたKafkaトピックの構築が可能となり、柔軟なメッセージ処理や振り分けが実現します。
 
-For this specific example, ensure that the message payload sent to Kafka contains a `device` key to correctly render the topic. Below is an example payload:
+例えば、`device-${payload.device}` のような形式を指定すると、特定デバイスからのメッセージをデバイスIDを付加したトピック（例：`device-1`）に簡単に送信できます。
+
+この例では、Kafkaに送信するメッセージのペイロードに `device` キーが含まれている必要があります。以下は例のペイロードです：
 
 ```json
 {
@@ -149,69 +151,69 @@ For this specific example, ensure that the message payload sent to Kafka contain
 }
 ```
 
-Failure to include this key will result in topic rendering failure, leading to message drops that cannot be recovered.
+このキーが含まれていないとトピックのレンダリングに失敗し、メッセージは回復不能なドロップとなります。
 
-You also need to pre-create all resolved topics in Kafka, such as `device-1`, `device-2`, and so on. If the template resolves to a topic name that does not exist in Kafka, messages will also be dropped due to unrecoverable errors.
+また、`device-1`、`device-2` など、テンプレートで解決されるすべてのトピックをKafkaに事前作成しておく必要があります。Kafkaに存在しないトピック名に解決された場合も、メッセージは回復不能なドロップとなります。
 
-## Producer Parameters
+## パブリッシャーパラメーター
 
-Fields below are configuration/API names; the Dashboard groups them into Sink and advanced settings. A missing default (—) means this table does not prescribe a value.
+以下のフィールドは設定名/API名です。ダッシュボードではSinkや詳細設定に分類されています。デフォルト値がない（—）場合、この表で値は指定されていません。
 
-| Parameter | Meaning | Default in 6.3.1 |
+| パラメーター | 意味 | 6.3.1のデフォルト |
 | --- | --- | --- |
-| `buffer` | Configure producer message buffer. Tell Kafka producer how to buffer messages when EMQX has more messages to send than Kafka can keep up, or when Kafka is down. | `—` |
-| `compression` | Specify the method of compression. | `no_compression` |
-| `kafka_ext_headers` | Provide more key-value pairs for message headers. The key-value pairs here will be combined with the value of kafka_headers field before producing. | `—` |
-| `kafka_header_value_encode_mode` | The encoding mode for headers. - `none`: Add only strings are added as header values - `json`: Encode header values as JSON string | `none` |
-| `kafka_headers` | Provide a placeholder for message headers. e.g. ${pub_props} Note that the value of the placeholder must be either an object: {"foo": "bar"} or an array of key-value pairs: [{"key": "foo", "value": "bar"}] . | `—` |
-| `max_batch_age` | Maximum duration a message may stay in the producer buffer before it is dropped instead of being sent to Kafka. A message batch is dropped only when all of its messages have stayed in the buffer longer than this duration; this applies both to messages still queued (including while the connection is down) and to messages awaiting acknowledgement when the connection is lost. Each dropped message counts towards the dropped.expired metric. When set to infinity , messages never expire (they are retained until sent, or until the buffer overflows). | `infinity` |
-| `max_batch_bytes` | Maximum bytes to collect in a Kafka message batch. Most of the Kafka brokers default to a limit of 1 MB batch size. EMQX's default value is less than 1 MB in order to compensate Kafka message encoding overheads (especially when each individual message is very small). When a single message is over the limit, it is still sent (as a single element batch). | `896KB` |
-| `max_inflight` | The maximum number of message batches that the producer can send to each partition before it must wait for an acknowledgement. Setting a higher number can enhance throughput. However, value above 1 may lead to potential message reordering risks. | `10` |
-| `max_linger_bytes` | Maximum number of bytes a per-partition producer accumulates while waiting before it stops waiting and sends the batch. | `10MB` |
-| `max_linger_time` | Maximum duration a per-partition producer waits to accumulate more messages into a larger batch. The default value `0` means no wait (messages are sent as soon as they arrive); it is optimized for messaging latency. If a small delay is acceptable, configuring one is encouraged to help lower the number of requests per second towards Kafka. The wait ends early as soon as a full batch's worth of data has accumulated, so a busy producer is never delayed. When buffering to disk, the wait happens before writing to the buffer; configuring at least `5ms` is advised there to reduce disk IOPS. | `0ms` |
-| `max_retries` | Maximum number of times to retry sending a message batch after Kafka responds with a retryable error (for example, when the partition leader has changed). After the initial attempt and this many retries have all failed, the batch is dropped and each of its messages counts towards the failed metric. The retry counter is incremented only when Kafka explicitly responds with an error code; resends triggered by a connection loss do not increment it (those are bounded by max_batch_age ). When set to infinity , retries are unlimited. | `infinity` |
-| `message` | Template for rendering a message. | `—` |
-| `partition_count_refresh_interval` | The time interval for Kafka producer to discover increased number of partitions. After the number of partitions is increased in Kafka, EMQX will start taking the discovered partitions into account when dispatching messages per partition_strategy . | `60s` |
-| `partition_strategy` | Partition strategy is to tell the producer how to dispatch messages to partitions. random : Randomly pick a partition for each message. key_dispatch : Assigns messages to partitions based on a hash of the message key, ensuring consistent partition for messages with the same key. | `random` |
-| `partitions_limit` | Limit the number of partitions to produce data for the given topic. The special value `all_partitions` is to utilize all partitions for the topic. Setting this to a value which is greater than the total number of partitions has no effect. | `all_partitions` |
-| `query_mode` | Query mode. Optional 'sync' or 'async', default is 'async'. | `async` |
-| `reconnect_delay` | Delay before the producer attempts to reconnect to Kafka after a connection loss. While disconnected, messages continue to accumulate in the buffer, subject to the buffer limits and max_batch_age . | `2s` |
-| `required_acks` | The acknowledgement criteria for the partition leader. It determines the level of confirmation required from partition replicas before sending an acknowledgement back to the producer. all_isr : Require all in-sync replicas to acknowledge. leader_only : Require only the partition-leader's acknowledgement. none : No need for Kafka to acknowledge at all. | `all_isr` |
-| `sync_query_timeout` | This parameter defines the timeout limit for synchronous queries. It applies only when the query mode is configured to 'sync'. | `5s` |
-| `topic` | Kafka topic name. Supports templates (e.g.: `t-${payload.t}`). | `—` |
+| `buffer` | パブリッシャーメッセージバッファの設定。EMQXがKafkaの処理速度を上回るメッセージを送信する際やKafkaがダウン時にメッセージをどのようにバッファするか指定。 | `—` |
+| `compression` | 圧縮方式の指定。 | `no_compression` |
+| `kafka_ext_headers` | メッセージヘッダーに追加するキー・バリューペア。`kafka_headers` フィールドの値と組み合わせてパブリッシュ時に使用。 | `—` |
+| `kafka_header_value_encode_mode` | ヘッダーのエンコード方式。 - `none`：文字列のみをヘッダー値として追加 - `json`：ヘッダー値をJSON文字列としてエンコード | `none` |
+| `kafka_headers` | メッセージヘッダー用のプレースホルダー。例：`${pub_props}`。プレースホルダーの値はオブジェクト（`{"foo": "bar"}`）またはキー・バリューペア配列（`[{"key": "foo", "value": "bar"}]`）である必要あり。 | `—` |
+| `max_batch_age` | メッセージがパブリッシャーバッファに滞留できる最大時間。期限切れの場合は送信せず破棄。バッチ内のすべてのメッセージがこの時間を超えた場合にバッチ全体が破棄される。接続断中のキューイングやアック待ちも含む。破棄されたメッセージは `dropped.expired` メトリクスにカウント。`infinity` 設定でメッセージは期限切れなし（送信されるかバッファオーバーフローまで保持）。 | `infinity` |
+| `max_batch_bytes` | Kafkaメッセージバッチの最大バイト数。多くのKafkaブローカーは1MBがデフォルト上限。EMQXはKafkaのメッセージエンコードオーバーヘッドを考慮し1MB未満に設定。単一メッセージが上限を超える場合は単一要素バッチとして送信。 | `896KB` |
+| `max_inflight` | パーティションごとにパブリッシャーが送信可能な未アックバッチ数の最大。大きい値はスループット向上に寄与。ただし1超はメッセージの順序入れ替わりリスクあり。 | `10` |
+| `max_linger_bytes` | パーティションごとにバッチを蓄積する最大バイト数。これを超えると待機をやめてバッチ送信。 | `10MB` |
+| `max_linger_time` | パーティションごとにバッチを大きくするために待機する最大時間。デフォルト `0` は待機なし（到着次第送信）、レイテンシ最適化。多少の遅延を許容できる場合は設定推奨。待機はバッチが満杯になれば早期終了し、負荷の高いパブリッシャーは遅延しない。ディスクバッファリング時は書き込み前の待機なので、IOPS削減のため最低 `5ms` 設定推奨。 | `0ms` |
+| `max_retries` | Kafkaからリトライ可能なエラー応答を受けた際の再送最大回数。初回送信とこの回数の再試行がすべて失敗するとバッチは破棄され、各メッセージは失敗メトリクスにカウント。リトライカウンターはKafkaの明示的なエラー応答時のみ増加。接続断による再送は増加しない（`max_batch_age` と接続回復により制御）。`infinity` 設定で無制限リトライ。 | `infinity` |
+| `message` | メッセージレンダリング用テンプレート。 | `—` |
+| `partition_count_refresh_interval` | Kafkaプロデューサーがパーティション数増加を検知する間隔。Kafkaでパーティション数が増加した後、EMQXはこの間隔で検知し、`partition_strategy` に従いメッセージ振り分けに反映。 | `60s` |
+| `partition_strategy` | メッセージをパーティションに振り分ける戦略。`random`：ランダムにパーティション選択。`key_dispatch`：メッセージキーのハッシュに基づき一貫したパーティション割り当て。 | `random` |
+| `partitions_limit` | 指定トピックに対してデータを送信するパーティション数の制限。`all_partitions` は全パーティションを使用。指定値がパーティション総数を超えても影響なし。 | `all_partitions` |
+| `query_mode` | クエリモード。オプションで `sync` または `async`。デフォルトは `async`。 | `async` |
+| `reconnect_delay` | 接続断後、プロデューサーがKafkaに再接続を試みるまでの遅延時間。切断中もメッセージはバッファに蓄積されるが、バッファ制限と `max_batch_age` の影響を受ける。 | `2s` |
+| `required_acks` | パーティションリーダーからのアック基準。パーティションレプリカからの確認レベルを指定。`all_isr`：全てのインシンクレプリカからのアックを要求。`leader_only`：リーダーのみのアック。`none`：アック不要。 | `all_isr` |
+| `sync_query_timeout` | 同期クエリのタイムアウト時間。`query_mode` が `sync` の場合に適用。 | `5s` |
+| `topic` | Kafkaトピック名。テンプレート対応（例：`t-${payload.t}`）。 | `—` |
 
-## Producer Buffer
+## パブリッシャーバッファ
 
-| Parameter | Meaning | Default in 6.3.1 |
+| パラメーター | 意味 | 6.3.1のデフォルト |
 | --- | --- | --- |
-| `memory_overload_protection` | Applicable when buffer mode is set to memory . EMQX will drop old buffered messages under high memory pressure. The high memory threshold is defined in config sysmon.os.sysmem_high_watermark . NOTE: This config only works on Linux. | `true` |
-| `mode` | Message buffer mode. memory : Buffer all messages in memory. The messages will be lost in case of EMQX node restart. disk : Buffer all messages on disk. The messages on disk are able to survive EMQX node restart. hybrid : Buffer message in memory first, when up to certain limit (see segment_bytes config for more information), then start offloading messages to disk. Like memory mode, the messages will be lost in case of EMQX node restart. | `memory` |
-| `per_partition_limit` | Number of bytes allowed to buffer for each partition. When this limit is exceeded, older messages will be discarded to make room for new messages to be buffered. | `256MB` |
-| `segment_bytes` | Applicable when buffer mode is set to disk or hybrid . This setting specifies the size of each buffer file stored on disk. | `10MB` |
+| `memory_overload_protection` | バッファモードが `memory` の場合に適用。EMQXは高メモリ圧迫時に古いバッファメッセージを破棄。高メモリ閾値は設定 `sysmon.os.sysmem_high_watermark` で定義。注意：Linuxのみ対応。 | `true` |
+| `mode` | メッセージバッファモード。`memory`：すべてメモリにバッファ。EMQXノード再起動時にメッセージは失われる。`disk`：すべてディスクにバッファ。ノード再起動後もメッセージ保持可能。`hybrid`：メモリにバッファし、一定容量（`segment_bytes` 設定参照）を超えるとディスクにオフロード。メモリモード同様、ノード再起動時にメッセージは失われる。 | `memory` |
+| `per_partition_limit` | 各パーティションごとにバッファ可能な最大バイト数。超過時は古いメッセージを破棄し新規メッセージのバッファ領域を確保。 | `256MB` |
+| `segment_bytes` | バッファモードが `disk` または `hybrid` の場合に適用。ディスク上に保存するバッファファイルのサイズ。 | `10MB` |
 
-Disk buffering protects data only within its documented storage and restart conditions. It is not a promise that any node loss, disk loss, full buffer, or delivery deadline can be recovered.
+ディスクバッファリングは、ドキュメント化された保存条件や再起動条件の範囲内でのみデータ保護を提供します。ノード障害、ディスク障害、バッファ満杯、配信期限切れなどの回復を保証するものではありません。
 
-## Consumer Parameters
+## コンシューマーパラメーター
 
-| Parameter | Meaning | Default in 6.3.1 |
+| パラメーター | 意味 | 6.3.1のデフォルト |
 | --- | --- | --- |
-| `group_id` | Consumer group identifier to be used for this source. If omitted, one based off the source name will be automatically generated. | `—` |
-| `key_encoding_mode` | Defines how the key from the Kafka message is encoded before being forwarded via MQTT. none : Uses the key from the Kafka message unchanged. Note: in this case, the key must be a valid UTF-8 string. base64 : Uses base-64 encoding on the received key. | `none` |
-| `max_batch_bytes` | Set how many bytes to pull from Kafka in each fetch request. Messages are fetched in batches by the consumer, and if the first record batch in the first non-empty partition of the fetch is larger than this value, the record batch will still be returned to ensure that the consumer can make progress. As such, this is not an absolute maximum. Set `1` for minimal latency. | `896KB` |
-| `max_wait_time` | Maximum amount of time that is waited for the Kafka broker to send a fetch response. | `1s` |
-| `offset_commit_interval_seconds` | Defines the time interval between two offset commit requests sent for each consumer group. | `5s` |
-| `offset_reset_policy` | Defines from which offset a consumer should start fetching when there is no commit history or when the commit history becomes invalid. | `latest` |
-| `topic` | Kafka topic to consume from. | `—` |
-| `value_encoding_mode` | Defines how the value from the Kafka message is encoded before being forwarded via MQTT. none Uses the value from the Kafka message unchanged. Note: in this case, the value must be a valid UTF-8 string. base64 Uses base-64 encoding on the received value. | `none` |
+| `group_id` | このSourceで使用するコンシューマーグループID。省略時はSource名に基づく自動生成。 | `—` |
+| `key_encoding_mode` | KafkaメッセージのキーをMQTT転送前にどのようにエンコードするか。`none`：Kafkaのキーをそのまま使用（UTF-8有効文字列である必要あり）。`base64`：受信したキーをBase64エンコード。 | `none` |
+| `max_batch_bytes` | Kafkaからのフェッチリクエストで取得する最大バイト数。コンシューマーはバッチ単位でメッセージを取得。最初の非空パーティションの最初のレコードバッチがこの値を超えても返されるため、絶対最大値ではない。最小レイテンシを求める場合は `1` に設定。 | `896KB` |
+| `max_wait_time` | Kafkaブローカーがフェッチ応答を返すまでの最大待機時間。 | `1s` |
+| `offset_commit_interval_seconds` | コンシューマーグループごとにオフセットコミット要求を送信する間隔。 | `5s` |
+| `offset_reset_policy` | コミット履歴がないか無効な場合にコンシューマーがどのオフセットから取得を開始するか。 | `latest` |
+| `topic` | 消費対象のKafkaトピック。 | `—` |
+| `value_encoding_mode` | Kafkaメッセージの値をMQTT転送前にどのようにエンコードするか。`none`：Kafkaの値をそのまま使用（UTF-8有効文字列である必要あり）。`base64`：受信した値をBase64エンコード。 | `none` |
 
-Consumer records expose `ts_type`, `topic`, `ts`, `event`, `headers`, `key`, `metadata`, `value`, `timestamp`, `offset`, and `node`. Select every field referenced by the Republish template. With encoding `none`, key/value content must be valid UTF-8; use `base64` when needed for binary data.
+コンシューマーレコードは `ts_type`、`topic`、`ts`、`event`、`headers`、`key`、`metadata`、`value`、`timestamp`、`offset`、`node` を公開します。Republishテンプレートで参照するすべてのフィールドを選択してください。エンコードが `none` の場合、キー/値は有効なUTF-8である必要があります。バイナリデータの場合は `base64` を使用してください。
 
-## Acknowledgment, Replay, and Ordering
+## アック、リプレイ、および順序制御
 
-- `required_acks` controls the Kafka broker acknowledgment boundary, not downstream consumption.
-- A short Request Timeout can trigger reconnection and resend after Kafka accepted a batch but before EMQX saw its acknowledgment.
-- `max_retries` counts explicit retryable Kafka error responses. Connection-loss resends are governed by connection recovery and `max_batch_age` instead.
-- Partition keys constrain partition selection; they do not establish ordering across all partitions, clients, or topics. Increasing `max_inflight` above 1 can permit reordering.
-- Consumer-group committed offsets and reset policy determine where reading resumes. MQTT subscriber receipt is a later, separate checkpoint.
+- `required_acks` はKafkaブローカーのアック境界を制御し、下流の消費には影響しません。
+- 短いRequest Timeoutは、Kafkaがバッチを受理した後でEMQXがアックを受信する前に再接続と再送を引き起こす可能性があります。
+- `max_retries` はKafkaの明示的なリトライ可能エラー応答のみをカウントします。接続断による再送は接続回復と `max_batch_age` によって制御されます。
+- パーティションキーはパーティション選択を制約しますが、すべてのパーティション、クライアント、トピック間での順序を保証しません。`max_inflight` を1より大きくすると順序入れ替わりが起こる可能性があります。
+- コンシューマーグループのコミット済みオフセットとリセットポリシーが読み取り再開位置を決定します。MQTTサブスクライバーの受信はさらに後の別のチェックポイントです。
 
-See [shared delivery behavior](delivery.md) before selecting durability and fallback policies.
+耐久性とフォールバックポリシーを選択する前に、[shared delivery behavior](delivery.md) をご確認ください。

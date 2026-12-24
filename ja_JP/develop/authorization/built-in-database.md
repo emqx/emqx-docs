@@ -1,33 +1,33 @@
 ---
-description: "Configure authorization rules in the EMQX built-in database, manage permissions, and verify allowed and denied MQTT operations."
+description: "EMQX組み込みデータベースで認可ルールを設定し、権限を管理し、許可および拒否されたMQTT操作を検証します。"
 ---
 
-# Authorize MQTT Operations with the Built-in Database
+# 組み込みデータベースによるMQTT操作の認可
 
-Store permission rules in EMQX and manage them through the EMQX Dashboard or management API. This example allows the authenticated user `mqtt-user` to publish and subscribe within `docs/authz/allowed/#`.
+EMQXに権限ルールを保存し、EMQXダッシュボードまたは管理APIを通じて管理します。この例では、認証済みユーザー `mqtt-user` が `docs/authz/allowed/#` 内でパブリッシュおよびサブスクライブできるように設定します。
 
-## Prerequisites
+## 前提条件
 
-Complete the [controlled test setup](index.md#prepare-a-controlled-test): use a normal authenticated user, remove conflicting test authorizers, set `no_match = deny`, and disable caches while verifying the policy. The authorization database stores rules; it does not create an MQTT password or authenticate a connection.
+[制御されたテストセットアップ](index.md#prepare-a-controlled-test)を完了してください：通常の認証ユーザーを使用し、競合するテスト認可者を削除し、`no_match = deny` を設定し、ポリシー検証時はキャッシュを無効にします。認可データベースはルールを保存しますが、MQTTパスワードの作成や接続の認証は行いません。
 
-## Create the Authorizer in the Dashboard
+## ダッシュボードで認可者を作成する
 
-1. Open **Access Control** -> **Authorization**.
-2. Select **Create** -> **Built-in Database** -> **Next**. If it already exists, edit that authorizer.
-3. Keep **Max Rules** at `100` for this example. This is the maximum number of rules per client or user.
-4. Leave **Precondition** empty, confirm that the authorizer is enabled, and save the configuration.
-5. Open **Permissions** from the authorizer's **Actions** column.
+1. **アクセス制御** -> **認可** を開きます。
+2. **作成** -> **組み込みデータベース** -> **次へ** を選択します。既に存在する場合は、その認可者を編集します。
+3. この例では **最大ルール数** を `100` のままにします。これはクライアントまたはユーザーごとの最大ルール数です。
+4. **前提条件** は空欄のままにし、認可者が有効であることを確認して設定を保存します。
+5. 認可者の **操作** 列から **権限** を開きます。
 
-For configuration details, see [Authorizer Options](#authorizer-options).
+設定の詳細は [認可者オプション](#authorizer-options) を参照してください。
 
-## Authorizer Options
+## 認可者オプション
 
-- **Max Rules** (`max_rules`): Maximum number of rules per client or user. The default is `100`. A high rule count may affect performance; test the policy under the expected load before increasing the limit.
-- **Precondition** (`precondition`): Optional Variform expression that selects when EMQX invokes this authorizer. Omit it or leave it empty to apply no precondition. If it does not evaluate to `true`, EMQX skips the authorizer. See [Authorizer Preconditions](../../guides/access-control/authz/authz.md#authorizer-preconditions).
+- **最大ルール数** (`max_rules`): クライアントまたはユーザーごとの最大ルール数。デフォルトは `100` です。ルール数が多いとパフォーマンスに影響する可能性があるため、制限を増やす前に想定負荷下でポリシーをテストしてください。
+- **前提条件** (`precondition`): EMQXがこの認可者を呼び出す条件を選択する任意のVariform式です。省略または空欄の場合、前提条件は適用されません。`true` と評価されない場合、EMQXは認可者をスキップします。詳細は [認可者の前提条件](../../guides/access-control/authz/authz.md#authorizer-preconditions) を参照してください。
 
-## Create the Authorizer with a Configuration File
+## 設定ファイルで認可者を作成する
 
-Use this method instead of creating the authorizer in the Dashboard. The authorizer object below belongs in `authorization.sources`; adding it does not populate the rule database:
+ダッシュボードで認可者を作成する代わりに、この方法を使用できます。以下の認可者オブジェクトは `authorization.sources` に配置しますが、追加してもルールデータベースは自動的に作成されません。
 
 ```hocon
 {
@@ -37,85 +37,86 @@ Use this method instead of creating the authorizer in the Dashboard. The authori
 }
 ```
 
-Manage permission records separately through the Dashboard or API. See [configuration ownership and authorizer order](../../guides/access-control/authz/authz.md#manage-authorizers).
+権限レコードはダッシュボードまたはAPIで別途管理します。詳細は [設定の所有権と認可者の順序](../../guides/access-control/authz/authz.md#manage-authorizers) を参照してください。
 
-## Configure Authorization Rules
+## 認可ルールの設定
 
-Use the Dashboard to choose a rule scope and configure its permissions. For an API workflow, see [Use the Management API](#use-the-management-api).
+ダッシュボードでルールのスコープを選択し、権限を設定します。APIでの操作は [管理APIの使用](#use-the-management-api) を参照してください。
 
-### Choose the Rule Scope
+### ルールスコープの選択
 
-| Scope | Selector | Use |
+| スコープ | セレクター | 用途 |
 | --- | --- | --- |
-| Client ID | Exact client ID | Permissions for connections using a specific client ID. |
-| Username | Exact username | Permissions for connections using a specific username. |
-| All Users | No required exact identity | Common rules, optionally constrained by identity patterns, IP range, listener, or zone. |
+| クライアントID | 正確なクライアントID | 特定のクライアントIDを使用する接続の権限設定。 |
+| ユーザー名 | 正確なユーザー名 | 特定のユーザー名を使用する接続の権限設定。 |
+| 全ユーザー | 正確なID不要 | 共通ルール。IDパターン、IP範囲、リスナー、ゾーンで制限可能。 |
 
-Within a rule list, order matters: the first matching rule decides. Keep overlapping scope policies deliberate and test the effective result instead of assuming that every matching scope is combined.
+ルールリスト内では順序が重要です：最初にマッチしたルールが適用されます。重複するスコープポリシーは意図的に設定し、すべてのマッチするスコープが結合されるとは限らないため、実際の結果をテストしてください。
 
-### Common Rule Fields
+### 共通ルールフィールド
 
-The following Dashboard fields are available across rule scopes:
+以下のダッシュボードフィールドはすべてのスコープで利用可能です：
 
-| Field | Description and Options |
+| フィールド | 説明とオプション |
 | --- | --- |
-| **Action** | Operation to match: **Publish**, **Subscribe**, or **Publish & Subscribe**. |
-| **Permission** | Decision for a matching operation: **Allow** or **Deny**. |
-| **Topic** | Topic or topic filter to match. Supports `+`, `#`, and [topic placeholders](../../guides/access-control/authz/authz.md#topic-placeholders). See [topic matching](../../guides/access-control/authz/authz.md) for subscription and literal `eq` matching semantics. |
-| **QoS** | QoS levels to match. Select one or more of `0`, `1`, and `2`. |
-| **Retain** | Publishing Retain flag to match: `true`, `false`, or **All**. This restriction applies to publishing, not subscribing. |
-| **IP Address Range** | Exact client IP address or CIDR range, such as `192.168.1.0/24`. |
-| **Listener** | Listener in `{type}:{name}` format, such as `tcp:default` or `ws:default`. |
-| **Zone** | Zone in which the rule applies. |
+| **アクション** | マッチする操作：**Publish**、**Subscribe**、または **Publish & Subscribe**。 |
+| **権限** | マッチした操作に対する決定：**Allow** または **Deny**。 |
+| **トピック** | マッチするトピックまたはトピックフィルター。`+`、`#`、および [トピックプレースホルダー](../../guides/access-control/authz/authz.md#topic-placeholders) をサポート。サブスクライブおよびリテラルの `eq` マッチングの意味は [トピックマッチング](../../guides/access-control/authz/authz.md) を参照。 |
+| **QoS** | マッチするQoSレベル。`0`、`1`、`2` のいずれかまたは複数を選択。 |
+| **Retain** | パブリッシュ時のRetainフラグのマッチ：`true`、`false`、または **All**。この制限はサブスクライブには適用されません。 |
+| **IPアドレス範囲** | 正確なクライアントIPアドレスまたはCIDR範囲（例：`192.168.1.0/24`）。 |
+| **リスナー** | `{type}:{name}` 形式のリスナー（例：`tcp:default`、`ws:default`）。 |
+| **ゾーン** | ルールが適用されるゾーン。 |
 
-### Scope-Specific Fields
+### スコープ固有のフィールド
 
-| Scope | Required Field | Optional Identity Filters |
+| スコープ | 必須フィールド | 任意のIDフィルター |
 | --- | --- | --- |
-| **Client ID** | **Client ID**: Exact client ID. | **Username Pattern**: Regular expression matching usernames. |
-| **Username** | **Username**: Exact username. | **Client ID Pattern**: Regular expression matching client IDs. |
-| **All Users** | No exact client ID or username. | **Client ID Pattern** and **Username Pattern**. |
+| **クライアントID** | **Client ID**：正確なクライアントID。 | **Username Pattern**：ユーザー名にマッチする正規表現。 |
+| **ユーザー名** | **Username**：正確なユーザー名。 | **Client ID Pattern**：クライアントIDにマッチする正規表現。 |
+| **全ユーザー** | 正確なクライアントIDまたはユーザー名なし。 | **Client ID Pattern** と **Username Pattern**。 |
 
-For example, `^device-user-.*` matches usernames starting with `device-user-`; `^sensor-.*` matches client IDs starting with `sensor-`. These patterns are regular expressions, not MQTT topic filters.
+例：`^device-user-.*` は `device-user-` で始まるユーザー名にマッチし、`^sensor-.*` は `sensor-` で始まるクライアントIDにマッチします。これらのパターンは正規表現であり、MQTTトピックフィルターではありません。
 
-### Add a Username Rule
+### ユーザー名ルールの追加
 
-1. On the authorizer's **Permissions** page, select **Username** and choose **Add**.
-2. Enter username `mqtt-user`. Leave **Namespace** off for this global test account.
-3. Add a permission with these values:
+1. 認可者の **権限** ページで **Username** を選択し、**追加** をクリックします。
+2. ユーザー名に `mqtt-user` を入力します。グローバルテストアカウントなので **ネームスペース** はオフのままにします。
+3. 以下の値で権限を追加します：
 
-   | Field | Value |
+   | フィールド | 値 |
    | --- | --- |
-   | Action | Publish & Subscribe |
-   | Permission | Allow |
-   | Topic | `docs/authz/allowed/#` |
+   | アクション | Publish & Subscribe |
+   | 権限 | Allow |
+   | トピック | `docs/authz/allowed/#` |
    | QoS | `0`, `1`, `2` |
    | Retain | All |
-4. Select **Add** to save the rule. Do not add an allow-all rule for this test.
 
-The topic grants both operations within that subtree. A request outside it finds no matching rule in this policy and is denied by the explicit final fallback.
+4. **追加** を選択してルールを保存します。このテストでは全許可ルールは追加しないでください。
 
-![Username authorization rule configuration](assets/built-in-database-username-rule.jpg)
+このトピックはそのサブツリー内で両方の操作を許可します。範囲外のリクエストはこのポリシー内にマッチするルールがなく、明示的な最終フォールバックにより拒否されます。
 
-### Order Permissions
+![ユーザー名認可ルール設定](assets/built-in-database-username-rule.jpg)
 
-When adding or editing a rule set, click **Add Permission** to add more permissions. Use **Up** and **Down** to arrange their evaluation order, then save the rule set.
+### 権限の順序付け
 
-For **All Users** rules, use the **More** menu in the rule row's **Actions** column to select **Move Up**, **Move Down**, **Move to Top**, or **Move to Bottom**. Rules are evaluated from top to bottom; the first matching rule decides. This changes rule order within the built-in database, not the order of authorizers in the authorization chain.
+ルールセットの追加または編集時に **権限を追加** をクリックして権限を増やせます。**上へ**、**下へ** ボタンで評価順を調整し、ルールセットを保存してください。
 
-### Edit or Delete Rules
+**全ユーザー** ルールの場合は、ルール行の **操作** 列にある **その他** メニューから **上へ移動**、**下へ移動**、**先頭へ移動**、**末尾へ移動** を選択できます。ルールは上から順に評価され、最初にマッチしたルールが適用されます。これは組み込みデータベース内のルール順序を変更し、認可チェーン内の認可者の順序を変更するものではありません。
 
-1. On the **Permissions** page, find the rule in its scope tab.
-2. In **Actions**, click **Edit** to change its permissions, matching patterns, or IP range, then save. To remove a rule that is no longer needed, click **Delete**.
-3. Clear affected authorization caches as needed and [verify both allowed and denied operations](index.md#verify-authorization-rules). See [when rule changes take effect](../../guides/access-control/authz/authz.md#when-authorization-rule-changes-take-effect).
+### ルールの編集または削除
 
-## Use the Management API
+1. **権限** ページで該当するスコープタブからルールを探します。
+2. **操作** で **編集** をクリックし、権限、マッチパターン、IP範囲を変更して保存します。不要なルールは **削除** をクリックして削除してください。
+3. 必要に応じて影響を受ける認可キャッシュをクリアし、[許可および拒否された操作の検証](index.md#verify-authorization-rules)を行います。ルール変更の反映タイミングは [ルール変更の反映時期](../../guides/access-control/authz/authz.md#when-authorization-rule-changes-take-effect) を参照してください。
 
-Use the API as an alternative to Dashboard rule management. If the authorizer already exists, skip its creation request and manage its rules through the endpoints below. After applying the rules, continue to [Verify the Policy](#verify-the-policy).
+## 管理APIの使用
 
-Authenticate the management request with an authorized API key or the supported bearer-token flow. See [management API authentication](../../guides/api.md). MQTT user credentials are not management API credentials.
+ダッシュボードによるルール管理の代わりにAPIを使用できます。認可者が既に存在する場合は作成リクエストをスキップし、以下のエンドポイントでルールを管理してください。ルール適用後は [ポリシーの検証](#verify-the-policy) に進みます。
 
-To create the authorizer, send this JSON body to `POST /api/v5/authorization/sources`:
+管理リクエストは認可されたAPIキーまたはサポートされるベアラートークンフローで認証してください。詳細は [管理API認証](../../guides/api.md) を参照。MQTTユーザー認証情報は管理APIの認証情報ではありません。
+
+認可者を作成するには、以下のJSONボディを `POST /api/v5/authorization/sources` に送信します：
 
 ```json
 {
@@ -125,7 +126,7 @@ To create the authorizer, send this JSON body to `POST /api/v5/authorization/sou
 }
 ```
 
-To create the example username rules, send this JSON body to `POST /api/v5/authorization/sources/built_in_database/rules/users`:
+例のユーザー名ルールを作成するには、以下のJSONボディを `POST /api/v5/authorization/sources/built_in_database/rules/users` に送信します：
 
 ```json
 [
@@ -144,19 +145,19 @@ To create the example username rules, send this JSON body to `POST /api/v5/autho
 ]
 ```
 
-The body shapes differ between endpoints:
+エンドポイントごとにボディの形式が異なります：
 
-| Operation | Method and Path After `/api/v5` | Body |
+| 操作 | `/api/v5` 以下のメソッドとパス | ボディ |
 | --- | --- | --- |
-| Create username rules | `POST /authorization/sources/built_in_database/rules/users` | Array of objects containing `username` and `rules`. |
-| Replace one user's rules | `PUT /authorization/sources/built_in_database/rules/users/{username}` | One object containing `username` and the complete replacement `rules`. |
-| Create client-ID rules | `POST /authorization/sources/built_in_database/rules/clients` | Array of objects containing `clientid` and `rules`. |
-| Replace one client's rules | `PUT /authorization/sources/built_in_database/rules/clients/{clientid}` | One object containing `clientid` and the complete replacement `rules`. |
-| Create or replace All Users rules | `POST /authorization/sources/built_in_database/rules/all` | One object containing `rules`, not an array of rule sets. |
+| ユーザー名ルールの作成 | `POST /authorization/sources/built_in_database/rules/users` | `username` と `rules` を含むオブジェクトの配列。 |
+| 1ユーザーのルール置換 | `PUT /authorization/sources/built_in_database/rules/users/{username}` | 1つのオブジェクトで `username` と完全な `rules` を置換。 |
+| クライアントIDルールの作成 | `POST /authorization/sources/built_in_database/rules/clients` | `clientid` と `rules` を含むオブジェクトの配列。 |
+| 1クライアントのルール置換 | `PUT /authorization/sources/built_in_database/rules/clients/{clientid}` | 1つのオブジェクトで `clientid` と完全な `rules` を置換。 |
+| 全ユーザールールの作成または置換 | `POST /authorization/sources/built_in_database/rules/all` | 配列ではなく、`rules` を含む1つのオブジェクト。 |
 
-The PUT operations above replace the complete rule list for the specified user or client. The All Users POST operation also replaces the complete All Users rule list. Rules omitted from a replacement are removed, so save the existing rules before replacing them.
+上記のPUT操作は指定したユーザーまたはクライアントのルールリスト全体を置換します。全ユーザーPOST操作も全ユーザールールリストを置換します。置換時に省略されたルールは削除されるため、置換前に既存ルールを保存してください。
 
-For example, the body below replaces the All Users rule list with a deny rule. This separate example is not required for the username walkthrough. Do not apply it to an existing policy unless you intend to replace all of its All Users rules:
+例として、以下のボディは全ユーザールールリストを拒否ルールに置換します。この例はユーザー名の手順には不要です。既存ポリシーに適用すると全ユーザールールが置換されるため、意図しない限り適用しないでください：
 
 ```json
 {
@@ -166,16 +167,16 @@ For example, the body below replaces the All Users rule list with a deny rule. T
 }
 ```
 
-A rule requires `permission`, `action`, and `topic`. Optional fields include `qos` (an integer array), `retain` (`true`, `false`, or `"all"`), `username_re`, `clientid_re`, `ipaddr`, `listener`, `listener_re`, `zone`, and `zone_re`. If `qos` is omitted, the rule applies to all QoS levels. See [filter and placeholder semantics](../../guides/access-control/authz/authz.md).
+ルールには `permission`、`action`、`topic` が必須です。任意フィールドには `qos`（整数配列）、`retain`（`true`、`false`、または `"all"`）、`username_re`、`clientid_re`、`ipaddr`、`listener`、`listener_re`、`zone`、`zone_re` があります。`qos` を省略するとすべてのQoSレベルに適用されます。詳細は [フィルターとプレースホルダーの意味](../../guides/access-control/authz/authz.md) を参照してください。
 
-## Verify the Policy
+## ポリシーの検証
 
-Run the [allowed and denied operation test](index.md#verify-authorization-rules). Confirm payload `authz-allowed-001` arrives, the broader subscription `#` is rejected, and the denied publish produces a broker-side denial or MQTT 5 negative acknowledgement.
+[許可および拒否された操作のテスト](index.md#verify-authorization-rules)を実行します。ペイロード `authz-allowed-001` が到達し、広範囲のサブスクリプション `#` が拒否され、拒否されたパブリッシュはブローカー側の拒否またはMQTT 5の否定応答を生成することを確認してください。
 
-If a denied operation succeeds, inspect other rule scopes and authorizers, superuser status, authentication ACLs, and caches. A `Connected` authorizer is not proof that its rules handled this operation.
+拒否された操作が成功する場合は、他のルールスコープや認可者、スーパーユーザー権限、認証ACL、キャッシュを確認してください。`Connected` な認可者がその操作を処理した証明にはなりません。
 
-## Clean Up
+## クリーンアップ
 
-Disconnect the test clients when finished. If you changed the configuration only for a temporary test, restore the recorded authorization chain, **No Match Action**, **Deny Action**, and cache settings. Restore any existing rules you changed to their previous contents, clear affected cached decisions, and verify the intended policy.
+テストクライアントの接続を切断してください。設定を一時的なテスト用に変更した場合は、記録した認可チェーン、**No Match Action**、**Deny Action**、キャッシュ設定を元に戻してください。変更した既存ルールは元の内容に復元し、影響を受けるキャッシュをクリアして意図したポリシーを検証してください。
 
-Remove only test rules and accounts that you created for this exercise and no longer need. Keep rules and accounts that are still in use, including the account needed to continue the learning path.
+この演習で作成したテスト用ルールとアカウントのみを削除し、引き続き使用するルールやアカウント（学習パスを継続するために必要なアカウントを含む）は保持してください。

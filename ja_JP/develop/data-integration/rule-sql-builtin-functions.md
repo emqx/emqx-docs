@@ -1,65 +1,67 @@
 ---
-description: "Look up EMQX rule SQL function signatures, constraints, version boundaries, and transformation examples."
+description: "EMQXのルールSQL関数のシグネチャ、制約、バージョン境界、変換例を参照できます。"
 ---
 
-# Built-in SQL Functions
+# 組み込みSQL関数
 
-Use these functions in rule SQL expressions to transform selected fields and filter messages. Signatures, constraints, version boundaries, and examples are grouped by task:
+これらの関数はルールSQL式内で使用し、選択したフィールドの変換やメッセージのフィルタリングに利用します。シグネチャ、制約、バージョン境界、例はタスク別に分類されています：
 
-- [Mathematical](#mathematical-functions)
-- [Data Type Judgment](#data-type-judgment-functions)
-- [Data Type Conversion](#data-type-conversion-functions)
-- [String Operations](#string-operation-functions)
-- [Map Operations](#map-operation-functions)
-- [Array Operations](#array-operation-functions)
-- [Hashing](#hashing-functions)
-- [Compression and Decompression](#compression-and-decompression-functions)
-- [Bit Operations](#bit-operation-functions)
-- [Bit Sequence Operations](#bit-sequence-operation-functions)
-- [Encoding and Decoding](#encoding-and-decoding-functions)
-- [Date and Time Conversion](#date-and-time-conversion-functions)
-- [UUID Functions](#uuid-functions)
-- [System Function](#system-function)
-- [Conditional Functions](#conditional-functions)
+- [数学関数](#mathematical-functions)
+- [データ型判定関数](#data-type-judgment-functions)
+- [データ型変換関数](#data-type-conversion-functions)
+- [文字列操作関数](#string-operation-functions)
+- [マップ操作関数](#map-operation-functions)
+- [配列操作関数](#array-operation-functions)
+- [ハッシュ関数](#hashing-functions)
+- [圧縮・解凍関数](#compression-and-decompression-functions)
+- [ビット操作関数](#bit-operation-functions)
+- [ビット列操作関数](#bit-sequence-operation-functions)
+- [エンコード・デコード関数](#encoding-and-decoding-functions)
+- [日時変換関数](#date-and-time-conversion-functions)
+- [UUID関数](#uuid-functions)
+- [システム関数](#system-function)
+- [条件関数](#conditional-functions)
 
-Read function signatures as `name(argument: type) -> return type`. A vertical bar means that more than one type is accepted:
+ルールSQLから独自関数を呼び出すには、[ルールSQLユーザー定義関数（UDF）プラグイン](../../guides/extensions/plugin-catalog/6.3/emqx-rule-udf.md)を使用してください。
+
+関数シグネチャは `name(argument: type) -> return type` の形式で読みます。縦棒は複数の型を受け入れることを示します：
 
 ```text
 FuncName(Arg 1: Type 1 | ..., ...) -> Type 1 | ...
 ```
 
-For instance, `acos(X: integer | float) -> float` implies that the data type of argument `X` can be either integer or float, and the return value's data type is float.
+例えば、`acos(X: integer | float) -> float` は引数 `X` のデータ型が整数または浮動小数点数であり、戻り値のデータ型は浮動小数点数であることを意味します。
 
-Be aware that if the provided argument exceeds the stipulated range or employs an unsupported data type, it will result in the current SQL execution failing, incrementing the failure count by one.
+指定された引数が定められた範囲を超えるか、サポートされていないデータ型を使用すると、現在のSQL実行が失敗し、失敗回数が1増加します。
 
-::: tip Note
+::: tip 注意
 
-1. Some escape sequences need to be unescaped when used, see [unescape function](#unescapestring-string---string).
-2. Since EMQX 5.0 version, EMQX also supports using  [jq Syntax](https://jqlang.org/manual/) for complex data transformation, you may read the [jq Function](rule-sql-jq.md) section for more information.
+1. 一部のエスケープシーケンスは使用時にアンエスケープが必要です。詳細は[unescape関数](#unescapestring-string---string)を参照してください。
+2. EMQX 5.0以降、複雑なデータ変換に[jq構文](https://jqlang.org/manual/)もサポートしています。詳細は[jq関数](rule-sql-jq.md)を参照してください。
 
 :::
 
-## Mathematical Functions
+## 数学関数
 
-EMQX supports a wide range of mathematical functions:
+EMQXは幅広い数学関数をサポートしています：
 
-- Trigonometric and hyperbolic functions, include sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, asinh, acosh, atanh.
-- Numerical functions, include abs, ceil, floor, round, sqrt, fmod.
-- Exponential and logarithmic functions, include exp, power, log, log10, log2.
+- 三角関数・双曲線関数：sin, cos, tan, asin, acos, atan, sinh, cosh, tanh, asinh, acosh, atanh
+- 数値関数：abs, ceil, floor, round, sqrt, fmod
+- 指数・対数関数：exp, power, log, log10, log2
 
 <a id="absx-integer---integer"></a>
 
 ### abs(X: integer) -> integer
 
-Returns the absolute value of integer `X`. Example:
+整数 `X` の絶対値を返します。例：
 
 ```text
 abs(-12) = 12
 ```
 
-::: tip Note
+::: tip 注意
 
-This function accepts integers. Passing a floating-point argument raises a SQL function argument error.
+この関数は整数を受け入れます。浮動小数点数を渡すとSQL関数引数エラーになります。
 
 :::
 
@@ -67,7 +69,7 @@ This function accepts integers. Passing a floating-point argument raises a SQL f
 
 ### acos(X: integer | float) -> float
 
-Returns the arc cosine of `X`, expressed in radians. The range of `X` is `[-1, 1]`. Example:
+`X` のアークコサインをラジアンで返します。`X` の範囲は `[-1, 1]` です。例：
 
 ```text
 acos(0.5) = 1.0471975511965976
@@ -77,7 +79,7 @@ acos(0.5) = 1.0471975511965976
 
 ### acosh(X: integer | float) -> float
 
-Returns the hyperbolic arccosine of `X`, expressed in radians. `X` must be greater than or equal to 1. Example:
+`X` の双曲線アークコサインをラジアンで返します。`X` は1以上でなければなりません。例：
 
 ```text
 acosh(1.5) = 0.9624236501192069
@@ -87,7 +89,7 @@ acosh(1.5) = 0.9624236501192069
 
 ### asin(X: integer | float) -> float
 
-Returns the arc sine of `X`, expressed in radians. The range of `X` is `[-1, 1]`. Example:
+`X` のアークサインをラジアンで返します。`X` の範囲は `[-1, 1]` です。例：
 
 ```text
 asin(0.5) = 0.5235987755982988
@@ -97,7 +99,7 @@ asin(0.5) = 0.5235987755982988
 
 ### asinh(X: integer | float) -> float
 
-Returns the hyperbolic arcsine of `X`. Example:
+`X` の双曲線アークサインを返します。例：
 
 ```text
 asinh(0.5) = 0.48121182505960347
@@ -107,7 +109,7 @@ asinh(0.5) = 0.48121182505960347
 
 ### atan(X: integer | float) -> float
 
-Returns the arc tangent of `X`, expressed in radians. Example:
+`X` のアークタンジェントをラジアンで返します。例：
 
 ```text
 atan(0.5) = 0.46364760900080615
@@ -117,7 +119,7 @@ atan(0.5) = 0.46364760900080615
 
 ### atanh(X: integer | float) -> float
 
-Returns the hyperbolic arctangent of `X`, where `X` ranges between `(-1, 1)`. Example:
+`X` の双曲線アークタンジェントを返します。`X` の範囲は `(-1, 1)` です。例：
 
 ```text
 atanh(0.5) = 0.5493061443340549
@@ -127,7 +129,7 @@ atanh(0.5) = 0.5493061443340549
 
 ### ceil(X: integer | float) -> integer
 
-Rounds upward, yielding the smallest integer greater than or equal to the given `X`. Example:
+`X` 以上の最小の整数に切り上げます。例：
 
 ```text
 ceil(0.8) = 1
@@ -137,7 +139,7 @@ ceil(0.8) = 1
 
 ### cos(X: integer | float) -> float
 
-Returns the cosine of the angle `X` expressed in radians. Example:
+角度 `X`（ラジアン）のコサインを返します。例：
 
 ```text
 cos(0.5) = 0.8775825618903728
@@ -147,7 +149,7 @@ cos(0.5) = 0.8775825618903728
 
 ### cosh(X: integer | float) -> float
 
-Returns the hyperbolic cosine of `X`. Example:
+`X` の双曲線コサインを返します。例：
 
 ```text
 cosh(0.5) = 1.1276259652063807
@@ -157,7 +159,7 @@ cosh(0.5) = 1.1276259652063807
 
 ### exp(X: integer | float) -> float
 
-Returns the natural number e to the power of `X`, i.e., `e^X`. Example:
+自然対数の底 `e` の `X` 乗を返します。例：
 
 ```text
 exp(1) = 2.718281828459045
@@ -167,7 +169,7 @@ exp(1) = 2.718281828459045
 
 ### floor(X: integer | float) -> integer
 
-Returns the largest integer less than or equal to the given `X`. Example:
+`X` 以下の最大の整数を返します。例：
 
 ```text
 floor(3.6) = 3
@@ -177,7 +179,7 @@ floor(3.6) = 3
 
 ### fmod(X: integer | float, Y: integer | float) -> float
 
-Returns the remainder of `X` divided by `Y` as a floating-point number. Example:
+`X` を `Y` で割った余りを浮動小数点数で返します。例：
 
 ```text
 fmod(6.5, 2.5) = 1.5
@@ -187,7 +189,7 @@ fmod(6.5, 2.5) = 1.5
 
 ### log(X: integer | float) -> float
 
-Returns the natural logarithm of the number `X`, where `X` must be greater than 0. Example:
+`X` の自然対数を返します。`X` は0より大きい必要があります。例：
 
 ```text
 log(7.38905609893065) = 2.0
@@ -197,7 +199,7 @@ log(7.38905609893065) = 2.0
 
 ### log10(X: integer | float) -> float
 
-Returns the logarithm base 10 of the number `X`, where `X` must be greater than 0. Example:
+`X` の常用対数（底10）を返します。`X` は0より大きい必要があります。例：
 
 ```text
 log10(100) = 2.0
@@ -207,7 +209,7 @@ log10(100) = 2.0
 
 ### log2(X: integer | float) -> float
 
-Returns the logarithm base 2 of the number `X`, where `X` must be greater than 0. Example:
+`X` の底2の対数を返します。`X` は0より大きい必要があります。例：
 
 ```text
 log2(8) = 3.0
@@ -218,7 +220,7 @@ log2(8.5) = 3.0874628412503395
 
 ### round(X: integer | float) -> integer
 
-Rounds the number `X` to the nearest integer. Example:
+`X` を最も近い整数に丸めます。例：
 
 ```text
 round(4.5) = 5
@@ -228,7 +230,7 @@ round(4.5) = 5
 
 ### power(X: integer | float, Y: integer | float) -> float
 
-Returns `X` to the power of `Y`, i.e., `X^Y`. Example:
+`X` の `Y` 乗を返します。例：
 
 ```text
 power(2, 3) = 8.0
@@ -236,7 +238,7 @@ power(2, 3) = 8.0
 
 ### random() -> float
 
-Returns a random floating-point number in the range `[0, 1)`. Example:
+`[0, 1)` の範囲のランダムな浮動小数点数を返します。例：
 
 ```text
 random() = 0.5400050092601868
@@ -246,7 +248,7 @@ random() = 0.5400050092601868
 
 ### sin(X: integer | float) -> float
 
-Returns the sine of angle `X`, expressed in radians. Example:
+角度 `X`（ラジアン）のサインを返します。例：
 
 ```text
 sin(0.5) = 0.479425538604203
@@ -256,7 +258,7 @@ sin(0.5) = 0.479425538604203
 
 ### sinh(X: integer | float) -> float
 
-Returns the hyperbolic sine of `X`. Example:
+`X` の双曲線サインを返します。例：
 
 ```text
 sinh(0.5) = 0.5210953054937474
@@ -266,7 +268,7 @@ sinh(0.5) = 0.5210953054937474
 
 ### sqrt(X: integer | float) -> float
 
-Returns the square root of the number `X`. Example:
+`X` の平方根を返します。例：
 
 ```text
 sqrt(9) = 3.0
@@ -276,7 +278,7 @@ sqrt(9) = 3.0
 
 ### tan(X: integer | float) -> float
 
-Returns the tangent of angle `X` (expressed in radians). Example:
+角度 `X`（ラジアン）のタンジェントを返します。例：
 
 ```text
 tan(0.5) = 0.5463024898437905
@@ -286,23 +288,23 @@ tan(0.5) = 0.5463024898437905
 
 ### tanh(X: integer | float) -> float
 
-Returns the hyperbolic tangent of `X`. Example:
+`X` の双曲線タンジェントを返します。例：
 
 ```text
 tanh(0.5) = 0.46211715726000974
 ```
 
-## Data Type Judgment Functions
+## データ型判定関数
 
-Data type judgment functions can be used to check the data type of a specified field and indicate whether the field conforms to the specified data type through a boolean value.
+データ型判定関数は指定したフィールドのデータ型を判定し、指定した型に合致するかを真偽値で示します。
 
 <a id="is_arrayterm-any---boolean"></a>
 
 ### is_array(Term: any) -> boolean
 
-> 'any' signifies all data types.
+> 'any' はすべてのデータ型を意味します。
 
-Determine whether `Term` is of array type. Example:
+`Term` が配列型かどうかを判定します。例：
 
 ```text
 is_array([1, 2]) = true
@@ -316,7 +318,7 @@ is_array('[1, 2]') = false
 
 ### is_bool(Term: any) -> boolean
 
-Determine whether `Term` is of boolean type. Example:
+`Term` がブール型かどうかを判定します。例：
 
 ```text
 is_bool(true) = true
@@ -328,7 +330,7 @@ is_bool('true') = false
 
 ### is_float(Term: any) -> boolean
 
-Determine whether `Term` is of float type. Example:
+`Term` が浮動小数点型かどうかを判定します。例：
 
 ```text
 is_float(123.4) = true
@@ -339,7 +341,7 @@ is_float(123) = false
 
 ### is_int(Term: any) -> boolean
 
-Determine whether `Term` is of integer type. Example:
+`Term` が整数型かどうかを判定します。例：
 
 ```text
 is_int(123) = true
@@ -350,7 +352,7 @@ is_int(123.4) = false
 
 ### is_map(Term: any) -> boolean
 
-Determine whether `Term` is of map type. Example:
+`Term` がマップ型かどうかを判定します。例：
 
 ```text
 is_map(json_decode('{"value": 1}')) = true
@@ -361,10 +363,10 @@ is_map(json_decode('[{"value": 1}]')) = false
 
 ### is_null(Term: any) -> boolean
 
-Determine whether the variable `Term` is undefined.
-This function is used to determine whether a variable is assigned a value, but the value can be JSON `null`.
+変数 `Term` が未定義かどうかを判定します。  
+この関数は変数に値が割り当てられているかを判定しますが、値がJSONの `null` であっても未定義とはみなしません。
 
-Example:
+例：
 
 ```sql
 is_null(this_is_an_unassigned_variable) = true
@@ -376,8 +378,7 @@ is_null(map_get('b', json_decode('{"b": null}'))) = false
 
 ### is_null_var(Term: any) -> boolean
 
-Determine whether the variable `Term` is undefined, or `null`.
-Example:
+変数 `Term` が未定義または `null` かどうかを判定します。例：
 
 ```sql
 is_null_var(this_is_an_unassigned_variable) = true
@@ -389,13 +390,13 @@ is_null_var(map_get('b', json_decode('{"b": null}'))) = true
 
 ### is_not_null_var(Term: any) -> boolean
 
-The inverse of `is_null_var`, determine whether the variable `Term` is defined and not `null`.
+`is_null_var` の逆で、変数 `Term` が定義されており、かつ `null` でないかを判定します。
 
 <a id="is_numterm-any---boolean"></a>
 
 ### is_num(Term: any) -> boolean
 
-Determine whether `Term` is of integer or float type. Example:
+`Term` が整数型または浮動小数点型かどうかを判定します。例：
 
 ```text
 is_num(123) = true
@@ -407,7 +408,7 @@ is_num('123') = false
 
 ### is_str(Term: any) -> boolean
 
-Determine whether `Term` is of string type. Example:
+`Term` が文字列型かどうかを判定します。例：
 
 ```text
 is_str('123') = true
@@ -418,7 +419,7 @@ is_str(123) = false
 
 ### is_empty(Array or Map) -> boolean
 
-Determine whether an `Array` or a `Map` is empty. Example:
+`Array` または `Map` が空かどうかを判定します。例：
 
 ```text
 is_empty(json_decode('{}')) = true
@@ -428,23 +429,23 @@ is_empty(map_get('key', '{"key" : []}')) = true
 is_empty(map_get('key', '{"key" : [1]}')) = false
 ```
 
-## Data Type Conversion Functions
+## データ型変換関数
 
 <a id="boolterm-boolean-integer-string---boolean"></a>
 
 ### bool(Term: boolean | integer | string) -> boolean
 
-Convert `Term` to a boolean. `Term` can only be boolean type, integer type with 0 and 1, or string type with true and false.
+`Term` をブール型に変換します。`Term` はブール型、0または1の整数型、または文字列型の `true` と `false` のみ許容されます。
 
-Example:
+例：
 
 ```text
-# Correct
+# 正しい例
 bool(true) = true
 bool(0) = false
 bool('false') = false
 
-# Wrong
+# 誤った例
 bool(20)
 bool('True')
 ```
@@ -453,11 +454,11 @@ bool('True')
 
 ### float(Term: float | integer | string) -> float
 
-Convert `Term` to a float.
+`Term` を浮動小数点数に変換します。
 
-if the type of `Term` is string, scientific notation can be used, such as `float('3.14e4')`. The float type supports up to 16 significant digits. When the valid digits of the floating-point number represented by the string 'Term' exceed 16, rounding errors may occur in the conversion.
+`Term` が文字列の場合、科学的記数法も使用可能です。例：`float('3.14e4')`。浮動小数点数は最大16桁の有効数字をサポートします。文字列で表現された浮動小数点数の有効数字が16桁を超えると、変換時に丸め誤差が発生する可能性があります。
 
-Example:
+例：
 
 ```text
 float(20) = 20.0
@@ -468,7 +469,7 @@ float('3.14e+4') = 31400
 float('3.14e-4') = 0.000314
 float('3.14E-4') = 0.000314
 
-# Once the significant digits exceed 16, due to rounding errors, disparate inputs may yield identical outputs.
+# 有効数字が16桁を超えると丸め誤差により異なる入力が同じ出力になる場合があります。
 float('0.12345678901234566') = 0.12345678901234566
 float('0.12345678901234567') = 0.12345678901234566
 ```
@@ -477,7 +478,7 @@ float('0.12345678901234567') = 0.12345678901234566
 
 ### float(Term: float | integer | string, Decimals: integer) -> float
 
-Convert `Term` to a floating-point number containing at most `Decimals` digits after the decimal point, with the range of `Decimals` being `(0, 253]`. The other behavior is the same as `float/1`. Example:
+`Term` を小数点以下最大 `Decimals` 桁の浮動小数点数に変換します。`Decimals` の範囲は `(0, 253]` です。その他の動作は `float/1` と同じです。例：
 
 ```text
 float('3.1415926', 3) = 3.142
@@ -488,11 +489,11 @@ float('0.000012345', 5) = 0.00001
 
 ### float2str(Float: float, Decimals: integer) -> string
 
-Convert the floating-point number `Float` to a string, at most containing `Decimals` digits following the decimal point, with trailing zeros being truncated. The range for `Decimals` is `[0, 253]`. If the significant digits of `Float` exceed 16, rounding errors may occur during the conversion.
+浮動小数点数 `Float` を文字列に変換します。小数点以下最大 `Decimals` 桁を含み、末尾のゼロは切り捨てられます。`Decimals` の範囲は `[0, 253]` です。`Float` の有効数字が16桁を超えると変換時に丸め誤差が発生する可能性があります。
 
-Since floating-point numbers cannot be stored precisely in computers, when `Decimals` is greater than the number of decimal places in `Float` (including leading zeros), `float2str` may return a decimal representation of the binary approximation of `Float`.
+コンピュータ上で浮動小数点数は正確に保存できないため、`Decimals` が `Float` の小数桁数（先行ゼロ含む）より大きい場合、`float2str` は `Float` の2進近似の10進表現を返すことがあります。
 
-Example:
+例：
 
 ```text
 float2str(0.1, 5) = '0.1'
@@ -500,10 +501,10 @@ float2str(0.1, 20) = '0.10000000000000000555'
 float2str(0.1, 25) = '0.1000000000000000055511151'
 float2str(0.00000000001, 20) = '0.00000000001'
 
-# trailing zeros will be truncated
+# 末尾のゼロは切り捨てられます
 float2str(0.100001, 5) = '0.1'
 
-# Once the significant digits exceed 16, due to rounding errors, disparate inputs may yield identical outputs.
+# 有効数字が16桁を超えると丸め誤差により異なる入力が同じ出力になる場合があります。
 float2str(123456789.01234565, 8) = '123456789.01234566'
 float2str(123456789.01234566, 8) = '123456789.01234566'
 ```
@@ -512,20 +513,17 @@ float2str(123456789.01234566, 8) = '123456789.01234566'
 
 ### int(Term: boolean | float | integer | string) -> integer
 
-Convert `Term` into an integer.
+`Term` を整数に変換します。
 
-When `Term` is a boolean, true will be converted to the number 1, and false will be converted to the number 0.
+- `Term` がブール型の場合、`true` は1、`false` は0に変換されます。
+- `Term` が浮動小数点型の場合、`Term` は切り捨てられて `Term` 以下の最大の整数に変換されます。
+- `Term` が文字列の場合、少なくとも1つの数字を含み、先頭に1文字の `+` または `-` を付けられ、先頭のゼロは無視されます。数学的表記もサポートします。
+- `Term` が整数の場合、そのまま返されます。
 
-When `Term` is a float, `Term` will be rounded down, converting it into the largest integer less than or equal to `Term`.
-
-When `Term` is a string, `Term` must contain at least one numerical character, can possess an optional prefix composed of a single `+` or `-` character, and leading zeros will be disregarded. Mathematical notation representation is supported.
-
-When `Term` is an integer, `Term` will be returned as is.
-
-Example:
+例：
 
 ```text
-# Correct
+# 正しい例
 int(true) = 1
 int(3.14) = 3
 int(-3.14) = -4
@@ -535,7 +533,7 @@ int('0010') = 10
 int('3.1415e2') = 314
 int(substr('Number 100', 7)) = 100
 
-# Wrong
+# 誤った例
 int('-100+200')
 int('Number 100')
 ```
@@ -544,13 +542,13 @@ int('Number 100')
 
 ### str(Term: any) -> string
 
-Convert any type of `Term` into a string.
+任意の型の `Term` を文字列に変換します。
 
-When `Term` is a map or array, the `str` function will attempt encode `Term` using JSON.
+`Term` がマップまたは配列の場合、`str` 関数は `Term` をJSONエンコードしようとします。
 
-When `Term` is a float, the `str` function will return the corresponding string, truncating any zeros at the end. The returned string will house a maximum of 10 digits post decimal point. To return more decimal places, please use the `float2str` function.
+`Term` が浮動小数点数の場合、`str` 関数は末尾のゼロを切り捨てた対応する文字列を返します。返される文字列は小数点以下最大10桁まで保持します。より多くの小数桁を返すには `float2str` 関数を使用してください。
 
-Example:
+例：
 
 ```text
 str(100) = '100'
@@ -558,13 +556,13 @@ str(nth(1, json_decode('[false]'))) = 'false'
 str(json_decode('{"msg": "hello"}')) = '{"msg":"hello"}'
 str(json_decode('[{"msg": "hello"}]')) = '[{"msg":"hello"}]'
 
-# Trailing zeros are truncated
-# Up to 10 digits are preserved past the decimal point
+# 末尾のゼロは切り捨てられます
+# 小数点以下最大10桁を保持
 str(0.30000000040) = '0.3000000004'
 str(0.30000000004) = '0.3'
 
-# Rounded to 10 digits after the decimal
-# Rounded after the 10th digit
+# 小数点以下10桁で丸め
+# 10桁目以降で丸め
 str(3.14159265359) = '3.1415926536'
 str(0.000000314159265359) = '0.0000003142'
 ```
@@ -573,9 +571,9 @@ str(0.000000314159265359) = '0.0000003142'
 
 ### str_utf8(Term: any) -> string
 
-Convert any `Term` into a string encoded in UTF-8.
+任意の `Term` をUTF-8エンコードされた文字列に変換します。
 
-The behavior is identical to `str(Any)` in all other respects.
+動作は他の点で `str(Any)` と同一です。
 
 ```text
 str_utf8(100) = '100'
@@ -583,13 +581,13 @@ str_utf8(nth(1, json_decode('[false]'))) = 'false'
 str_utf8(json_decode('{"msg": "hello"}')) = '{"msg":"hello"}'
 str_utf8(json_decode('[{"msg": "hello"}]')) = '[{"msg":"hello"}]'
 
-# Trailing zeros are truncated
-# Up to 10 digits are preserved past the decimal point
+# 末尾のゼロは切り捨てられます
+# 小数点以下最大10桁を保持
 str_utf8(0.30000000040) = '0.3000000004'
 str_utf8(0.30000000004) = '0.3'
 
-# Rounded to 10 digits after the decimal
-# Rounded after the 10th digit
+# 小数点以下10桁で丸め
+# 10桁目以降で丸め
 str_utf8(3.14159265359) = '3.1415926536'
 str_utf8(0.000000314159265359) = '0.0000003142'
 ```
@@ -598,36 +596,36 @@ str_utf8(0.000000314159265359) = '0.0000003142'
 
 ### str_utf16_le(Term: any) -> binary
 
-Converts any `Term` to a UTF-16 little-endian encoded binary string.
+任意の `Term` をUTF-16リトルエンディアンエンコードされたバイナリ文字列に変換します。
 
-::: tip Note
+::: tip 注意
 
-UTF-16 little-endian encoded strings may not display properly in JSON objects. They are typically treated as binary data in EMQX. To convert them into a readable string of hexadecimal digits, use the `bin2hexstr` function.
-This encoding is generally used in systems like Microsoft SQL Server that rely on little-endian UTF-16 encoding.
+UTF-16リトルエンディアンエンコード文字列はJSONオブジェクトで正しく表示されない場合があります。EMQXでは通常バイナリデータとして扱われます。読みやすい16進数文字列に変換するには `bin2hexstr` 関数を使用してください。  
+このエンコードはMicrosoft SQL Serverなど、リトルエンディアンUTF-16を使用するシステムで一般的です。
 
 :::
 
 ```text
-# Unicode `h`:
+# Unicodeの `h`：
 # |                          h(\u68)                              |
-# | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | (big endian)
+# | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | (ビッグエンディアン)
 # |              0x00             |              0x68             |
-# | 0 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | (little endian)
+# | 0 | 1 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | (リトルエンディアン)
 # |              0x68             |              0x00             |
 str_utf16_le('h') = 'h\u0000'
 
 bin2hexstr(str_utf16_le('hello')) = '680065006C006C006F00'
 ```
 
-## String Operation Functions
+## 文字列操作関数
 
-String functions can be used for case transformations, space removal, substring extraction, replacement, escaping/unescaping, and other operations.
+文字列関数は大文字・小文字変換、空白除去、部分文字列抽出、置換、エスケープ／アンエスケープなどに使用します。
 
 <a id="asciichar-string---integer"></a>
 
 ### ascii(Char: string) -> integer
 
-Returns the ASCII code corresponding to character `Char`. If `Char` contains multiple characters, only the code for the first character is returned. Example:
+文字 `Char` に対応するASCIIコードを返します。`Char` が複数文字の場合、最初の文字のコードのみ返します。例：
 
 ```text
 ascii('a') = 97
@@ -638,7 +636,7 @@ ascii('abc') = 97
 
 ### concat(Str1: string, Str2: string) -> string
 
-Concatenates `Str1` and `Str2` into a single string. Example:
+`Str1` と `Str2` を連結して1つの文字列にします。例：
 
 ```text
 concat('Name:', 'John') = 'Name:John'
@@ -648,9 +646,9 @@ concat('Name:', 'John') = 'Name:John'
 
 ### find(String: string, SearchPattern: string) -> string
 
-Searches for the substring `SearchPattern` in `String`, deletes all content before `SearchPattern` in `String`, and returns the remaining part of the string. If `SearchPattern` is not found, an empty string will be returned. This function is equivalent to `find(String, SearchPattern, 'leading')`.
+`String` 内の部分文字列 `SearchPattern` を検索し、`SearchPattern` より前の内容を削除して残りの文字列を返します。`SearchPattern` が見つからない場合は空文字列を返します。この関数は `find(String, SearchPattern, 'leading')` と同等です。
 
-Example:
+例：
 
 ```text
 find('..., Value: 1.2', 'Value:') = 'Value: 1.2'
@@ -661,7 +659,7 @@ find('..., Value: 1.2', 'Data') = ''
 
 ### find(String: string, SearchPattern: string, Direction: string) -> string
 
-Same as `find/2`, but allows the specification of the direction of the search for the substring `SearchPattern` using `Direction`. Example:
+`find/2` と同様ですが、`Direction` で検索方向を指定できます。例：
 
 ```text
 find('Front, Middle, End', ', ', 'leading') = ', Middle, End'
@@ -672,7 +670,7 @@ find('Front, Middle, End', ', ', 'trailing') = ', End'
 
 ### join_to_string(Sep: string, Array: array) -> string
 
-Joins the elements of `Array` into a single string using the separator `Sep`. Example:
+`Array` の要素を区切り文字 `Sep` で連結して1つの文字列にします。例：
 
 ```text
 join_to_string(', ', ['a', 'b', 'c']) = 'a, b, c'
@@ -682,7 +680,7 @@ join_to_string(', ', ['a', 'b', 'c']) = 'a, b, c'
 
 ### lower(String: string) -> string
 
-Converts uppercase letters in the string `String` to lowercase. Example:
+文字列 `String` の大文字を小文字に変換します。例：
 
 ```text
 lower('Hello') = 'hello'
@@ -692,7 +690,7 @@ lower('Hello') = 'hello'
 
 ### ltrim(String: string) -> string
 
-Same as `trim/1`, but only removes leading whitespace characters from the `String`. Example:
+`trim/1` と同様ですが、文字列 `String` の先頭の空白文字のみを削除します。例：
 
 ```text
 ltrim('\t  hello  \n') = 'hello  \n'
@@ -703,7 +701,7 @@ ltrim('\t  hello \r\n') = 'hello  \r\n'
 
 ### pad(String: string, Length: integer) -> string
 
-Pads a `String` with trailing spaces to the specified length. Example:
+`String` の末尾にスペースを追加して指定長さにパディングします。例：
 
 ```text
 pad('hello', 8) = 'hello   '
@@ -713,11 +711,11 @@ pad('hello', 8) = 'hello   '
 
 ### pad(String: string, Length: integer, Direction: string) -> string
 
-Same as `pad/2`, but you can use `Direction` to specify the direction of padding. `leading` means filling leading spaces, `trailing` means filling trailing spaces, and `both` means filling both leading and trailing spaces.
+`pad/2` と同様ですが、`Direction` でパディング方向を指定できます。`leading` は先頭にスペースを追加、`trailing` は末尾に追加、`both` は前後に追加します。
 
-When specifying `Direction` as `both`, if the number of spaces to be filled is an odd number, the last space will be filled at the end.
+`both` 指定で追加するスペース数が奇数の場合は最後のスペースが末尾に追加されます。
 
-Example:
+例：
 
 ```text
 pad('hello', 8, 'leading') = '   hello'
@@ -729,9 +727,9 @@ pad('hello', 8, 'both') = ' hello  '
 
 ### pad(String: string, Length: integer, Direction: string, Char: string) -> string
 
-Same as `pad/3`, but can be padded with the specified grapheme cluster `Char`.
+`pad/3` と同様ですが、指定したグラフェムクラスタ `Char` でパディングします。
 
-Since the rule engine does not check whether `Char` is a legal grapheme cluster, `Char` will be processed as one character length no matter how many characters it contains. Example:
+ルールエンジンは `Char` が合法なグラフェムクラスタかをチェックしないため、`Char` の文字数に関わらず1文字長として処理されます。例：
 
 ```text
 pad('hello', 8, 'trailing', '!') = 'hello!!!'
@@ -743,7 +741,7 @@ pad('hello', 8, 'trailing', 'abc') = 'helloabcabcabc'
 
 ### regex_match(String: string, Expression: string) -> boolean
 
-Determine whether the string `String`matches the regular expression `Expression`. Example:
+文字列 `String` が正規表現 `Expression` にマッチするか判定します。例：
 
 ```text
 regex_match('123', '^\d+$') = true
@@ -754,7 +752,7 @@ regex_match('a23', '^\d+$') = false
 
 ### regex_replace(String: string, Expression: string, Replacement: string) -> string
 
-Use string `Replacement` to replace the portion of `String` that matches the regular expression `Expression`. If no matching part is found, the original `String` will be returned. Example:
+正規表現 `Expression` にマッチした部分を文字列 `Replacement` で置換します。マッチしない場合は元の文字列を返します。例：
 
 ```text
 regex_replace('hello 123', '\d+', 'world') = 'hello world'
@@ -765,18 +763,15 @@ regex_replace('a;b; c', ';\s*', ',') = 'a,b,c'
 
 ### regex_extract(String: string, Expression: string) -> [string]
 
-::: tip Note
+::: tip 注意
 
-This function has been introduced since EMQX v5.7.1.
+この関数はEMQX v5.7.1以降で利用可能です。
 
 :::
 
-This function non-global searches for the regular expression pattern with capture groups in the given string.
-It can be used to extract parts of a string based on a regular expression, excluding the complete match itself.
+正規表現パターンのキャプチャグループを非グローバルに検索します。完全一致部分は除き、キャプチャされた部分文字列のリストを返します。マッチしない場合やキャプチャがない場合は空リストを返します。
 
-If matches are found, it returns a list of all captured groups from these matches. If no matches are found or there are no groups captured, it returns an empty list.
-
-Examples:
+例：
 
 ```text
 regex_extract('Number: 12345', '(\d+)') -> ['12345']
@@ -789,7 +784,7 @@ regex_extract('Date: 2021-05-20', '(\d{4})-(\d{2})-(\d{2})') -> ['2021', '05', '
 
 ### replace(String: string, SearchPattern: string, Replacement: string) -> string
 
-Replaces all `SearchPatterns` in `String` with `Replacement`. Example:
+`String` 内のすべての `SearchPattern` を `Replacement` に置換します。例：
 
 ```text
 replace('ab..cd..ef', '..', '**') = 'ab**cd**ef'
@@ -800,15 +795,15 @@ replace('ab..cd..ef', '..', '') = 'abcdef'
 
 ### replace(String: string, SearchPattern: string, Replacement: string, Where: string) -> string
 
-Replaces occurrences of `SearchPattern` in `String` with `Replacement`.
+`String` 内の `SearchPattern` を `Replacement` に置換します。
 
-`Where` has the following possible values:
+`Where` は以下の値を取ります：
 
-- `all`: Replace all `SearchPatterns`, equivalent to `replace/3`.
-- `leading`: Replaces only the leading `SearchPattern`.
-- `trailing`: Replace only the trailing `SearchPattern`.
+- `all`: すべての `SearchPattern` を置換（`replace/3` と同等）
+- `leading`: 先頭の `SearchPattern` のみ置換
+- `trailing`: 末尾の `SearchPattern` のみ置換
 
-Example:
+例：
 
 ```text
 replace('ab..cd..ef', '..', '**', 'all') = 'ab**cd**ef'
@@ -820,7 +815,7 @@ replace('ab..cd..ef', '..', '**', 'trailing') = 'ab..cd**ef'
 
 ### reverse(String: string) -> string
 
-Reverse a string. Example:
+文字列を逆順にします。例：
 
 ```text
 reverse('hello') = 'olleh'
@@ -830,7 +825,7 @@ reverse('hello') = 'olleh'
 
 ### rm_prefix(String: string, Prefix: string) -> string
 
-Removes the prefix `Prefix` from the string `String`. If `String` does not start with `Prefix`, the original `String` will be returned. Example:
+文字列 `String` の先頭から `Prefix` を削除します。`String` が `Prefix` で始まらない場合は元の文字列を返します。例：
 
 ```text
 rm_prefix('foo/bar', 'foo/') = 'bar'
@@ -841,7 +836,7 @@ rm_prefix('foo/bar', 'xxx/') = 'foo/bar'
 
 ### rtrim(String: string) -> string
 
-Same as `trim/1`, but only removes trailing whitespace characters from the `String`. Example:
+`trim/1` と同様ですが、文字列 `String` の末尾の空白文字のみを削除します。例：
 
 ```text
 rtrim('\t  hello  \n') = '\t  hello'
@@ -852,20 +847,20 @@ rtrim('\t  hello \r\n') = '\t  hello'
 
 ### split(String: string, Separator: string) -> array
 
-Splits a `String` into substrings using `Separator` and returns an array of these substrings.
+`String` を区切り文字 `Separator` で分割し、部分文字列の配列を返します。
 
-Two or more adjacent `Separators` are not treated as one, so the split result may contain empty strings. `split/2` trims the output results by default and filters out the empty strings. If you want to remain them, please use `split(String, Separator, 'notrim')`.
+連続する複数の区切り文字は1つとして扱われません。そのため分割結果に空文字列が含まれる場合があります。`split/2` はデフォルトで結果をトリムし空文字列を除外します。空文字列を残したい場合は `split(String, Separator, 'notrim')` を使用してください。
 
-Separator can be composed of multiple characters, but they will be treated as a whole. If you want to specify multiple delimiting characters at once, please use the `tokens` function.
+区切り文字は複数文字でも構い、まとめて1つとして扱われます。複数の区切り文字を同時に指定したい場合は `tokens` 関数を使用してください。
 
-Example:
+例：
 
 ```text
 split('a;', ';') = ['a']
 split('a;b;c', ';') = ['a', 'b', 'c']
 split('a;;b;;c', ';') = ['a', 'b', 'c']
 
-# Note the space before Howell Wise
+# Howell Wiseの前のスペースに注意
 split('Sienna Blake; Howell Wise', ';') = ['Sienna Blake', ' Howell Wise']
 split('Sienna Blake; Howell Wise', '; ') = ['Sienna Blake', 'Howell Wise']
 ```
@@ -874,17 +869,17 @@ split('Sienna Blake; Howell Wise', '; ') = ['Sienna Blake', 'Howell Wise']
 
 ### split(String: string, Separator: string, Option: string) -> array
 
-Same as `split/2`, but you can use `Option` to specify the position of the delimiter that needs to be processed, and whether the empty string needs to be returned.
+`split/2` と同様ですが、`Option` で処理する区切り文字の位置や空文字列の返却有無を指定できます。
 
-`Option` has the following possible values:
+`Option` の値：
 
-- `notrim` handles all delimiters in the string, and the returned result may contain empty strings.
-- `leading`: Only the leading delimiter is processed, and the returned result does not contain empty strings.
-- `leading_notrim`: Only the leading delimiter is processed, and the returned result may contain an empty string.
-- `trailing`: Only the trailing delimiter is processed, and the returned result does not contain the empty string.
-- `trailing_notrim`: Only the trailing delimiter is processed, and the returned result may contain an empty string.
+- `notrim`: 文字列内のすべての区切り文字を処理し、空文字列を含む結果を返す
+- `leading`: 先頭の区切り文字のみ処理し、空文字列を含まない結果を返す
+- `leading_notrim`: 先頭の区切り文字のみ処理し、空文字列を含む結果を返す
+- `trailing`: 末尾の区切り文字のみ処理し、空文字列を含まない結果を返す
+- `trailing_notrim`: 末尾の区切り文字のみ処理し、空文字列を含む結果を返す
 
-Example:
+例：
 
 ```text
 split('a;;b;;c', ';', 'notrim') = ['a', '', 'b', '', 'c']
@@ -898,13 +893,13 @@ split('a;b;c;', ';', 'trailing_notrim') = ['a;b;c', '']
 
 ### sprintf(Format, ...) -> string
 
-Returns a string formatted according to `Format`. The `Format` string contains ordinary characters and control sequences used for formatting.
+`Format` に従って書式化された文字列を返します。`Format` 文字列は通常文字と書式制御シーケンスを含みます。
 
-The format of the control sequence is generally: `~F.P.PadModC`.
+制御シーケンスの形式は一般的に `~F.P.PadModC` です。
 
-Character `C` determines the type of control sequence to use. This is the only required field. `F`, `P`, `Pad` and `Mod` are all optional. For a detailed introduction to them, see: <https://www.erlang.org/doc/apps/stdlib/io.html#fwrite-1>.
+文字 `C` は制御シーケンスの種類を決定し、唯一必須のフィールドです。`F`, `P`, `Pad`, `Mod` はすべて省略可能です。詳細は <https://www.erlang.org/doc/apps/stdlib/io.html#fwrite-1> を参照してください。
 
-Example:
+例：
 
 ```text
 sprintf('hello, ~s!', 'steve') = 'hello, steve!'
@@ -915,7 +910,7 @@ sprintf('count: ~p~n', 100) = 'count: 100\n'
 
 ### strlen(String: string) -> integer
 
-Returns the length of `String`. Example:
+`String` の長さを返します。例：
 
 ```text
 strlen('hello') = 5
@@ -926,7 +921,7 @@ strlen('hello\n') = 6
 
 ### substr(String: string, Start: integer) -> string
 
-Returns all characters in `String` starting from position `Start` to the end of the string. The subscript of the string starts from 0, that is, position 0 corresponds to "h" in the string "hello". Example:
+`String` の位置 `Start` から末尾までの部分文字列を返します。文字列の添字は0から始まり、例えば "hello" の位置0は "h" です。例：
 
 ```text
 substr('hello', 0) = 'hello'
@@ -937,7 +932,7 @@ substr('hello world', 6) = 'world'
 
 ### substr(String: string, Start: integer, Length: integer) -> string
 
-Returns the substring starting from position `Start` in `String` and having a maximum length of `Length`. The subscript of the string starts from 0. Example:
+`String` の位置 `Start` から最大長さ `Length` の部分文字列を返します。添字は0から始まります。例：
 
 ```text
 substr('hello world!', 6, 5) = 'world'
@@ -947,11 +942,11 @@ substr('hello world!', 6, 5) = 'world'
 
 ### tokens(String: string, SeparatorList: string) -> array
 
-Returns a list of substrings of `String` split by the characters in `SeparatorList`.
+`String` を `SeparatorList` に含まれる文字で分割し、部分文字列のリストを返します。
 
-Two or more adjacent delimiters will be treated as one, so no empty string will occur.
+連続する複数の区切り文字は1つとして扱われるため、空文字列は発生しません。
 
-Example:
+例：
 
 ```text
 tokens('a,b;c,d', ',;') = ['a', 'b', 'c', 'd']
@@ -962,7 +957,7 @@ tokens('a;;b', ';') = ['a', 'b']
 
 ### tokens(String: string, SeparatorList:string, NoCRLF: string) -> array
 
-Same as `tokens/2`, but you can specify `NoCRLF` as `nocrlf` to split carriage return and line feed characters at the same time. Example:
+`tokens/2` と同様ですが、`NoCRLF` に `nocrlf` を指定するとキャリッジリターンと改行も同時に分割します。例：
 
 ```text
 tokens('a\rb\nc\r\nd', ';', 'nocrlf') = ['a', 'b', 'c', 'd']
@@ -972,7 +967,7 @@ tokens('a\rb\nc\r\nd', ';', 'nocrlf') = ['a', 'b', 'c', 'd']
 
 ### trim(String: string) -> string
 
-Removes leading and trailing characters from a `String` that should be considered whitespace, such as spaces, tabs, form feeds, and newline characters. Note that `\r\n` is considered a grapheme cluster in the Unicode standard, so `\r\n` will be deleted altogether. Example:
+`String` の先頭と末尾から空白文字（スペース、タブ、フォームフィード、改行など）を削除します。`\r\n` はUnicode標準でグラフェムクラスタとして扱われるため、`\r\n` はまとめて削除されます。例：
 
 ```text
 trim('\t  hello  \n') = 'hello'
@@ -983,15 +978,15 @@ trim('\t  hello \r\n') = 'hello'
 
 ### unescape(String: string) -> string
 
-The unescape function converts escape sequences back to their represented characters. When escape sequences are used in SQL, this function should be used to unescape them first for proper processing.
+エスケープシーケンスを元の文字に戻します。SQLでエスケープシーケンスを使う場合は、適切に処理するためにこの関数でアンエスケープしてください。
 
-::: tip Note
+::: tip 注意
 
-This function has been introduced since EMQX v5.7.0.
+この関数はEMQX v5.7.0以降で利用可能です。
 
 :::
 
-For example, when the Payload is a newline-separated string:
+例えば、ペイロードが改行区切りの文字列の場合：
 
 ```text
 32A48702-1FA6-4E7C-97F7-8EA3EA48E8A3
@@ -1000,13 +995,13 @@ For example, when the Payload is a newline-separated string:
 my-device
 ```
 
-If you want to split the Payload into an array using `\n`. The following SQL will not execute as expected:
+`\n` でペイロードを分割したい場合、以下のSQLは期待通りに動作しません：
 
 ```sql
 SELECT split(payload, '\n') as device_info FROM 't/#'
 ```
 
-Output result:
+出力結果：
 
 ```json
 {
@@ -1016,13 +1011,13 @@ Output result:
 }
 ```
 
-Using the unescape function to unescape `\n`, you can get the desired result:
+`unescape` 関数で `\n` をアンエスケープすると期待通りの結果が得られます：
 
 ```sql
 SELECT split(payload, unescape('\n')) as device_info FROM 't/#'
 ```
 
-Output result:
+出力結果：
 
 ```json
 {
@@ -1035,45 +1030,45 @@ Output result:
 }
 ```
 
-**The unescape function supports the following escape sequences:**
+**unescape関数がサポートするエスケープシーケンス：**
 
-- Standard C escape sequences:
+- 標準Cエスケープシーケンス：
 
-  - `\n` for newline (LF)
-  - `\t` for horizontal tab (HT)
-  - `\r` for carriage return (CR)
-  - `\b` for backspace (BS)
-  - `\f` for formfeed (FF)
-  - `\v` for vertical tab (VT)
-  - `\'` for single quote (')
-  - `\"` for double quote (")
-  - `\\` for backslash ()
-  - `\?` for question mark (?)
-  - `\a` for alert (bell, BEL)
+  - `\n`：改行（LF）
+  - `\t`：水平タブ（HT）
+  - `\r`：復帰（CR）
+  - `\b`：バックスペース（BS）
+  - `\f`：フォームフィード（FF）
+  - `\v`：垂直タブ（VT）
+  - `\'`：シングルクォート（'）
+  - `\"`：ダブルクォート（"）
+  - `\\`：バックスラッシュ（\）
+  - `\?`：疑問符（?）
+  - `\a`：アラート（ベル、BEL）
 
-- Hexadecimal escape codes:
+- 16進エスケープコード：
 
-  - `\xH...` where `H...` is one or more hexadecimal digits (0-9, A-F, a-f), allowing for the encoding of arbitrary utf32 characters.
+  - `\xH...`：`H...` は1文字以上の16進数（0-9, A-F, a-f）で、任意のutf32文字をエンコード可能。
 
-If an escape sequence is not recognized, or if the hexadecimal escape does not form a valid Unicode character, the function throws an exception.
+認識されないエスケープシーケンスや無効なUnicode文字を形成する16進エスケープは例外をスローします。
 
 <a id="upperstring-string---string"></a>
 
 ### upper(String: string) -> string
 
-Converts lowercase letters in a `String` to uppercase letters. Example:
+`String` の小文字を大文字に変換します。例：
 
 ```text
 upper('hello') = 'HELLO'
 ```
 
-## Map Operation Functions
+## マップ操作関数
 
 <a id="map_getkey-string-map-map---any"></a>
 
 ### map_get(Key: string, Map: map) -> any
 
-Returns the value of the specified `Key` in the `Map`, or `undefined` if the `Key` does not exist in the Map. Example:
+`Map` の指定された `Key` の値を返します。`Key` が存在しない場合は `undefined` を返します。例：
 
 ```text
 map_get('msg', json_decode('{"msg": "hello"}')) = 'hello'
@@ -1084,7 +1079,7 @@ map_get('data', json_decode('{"msg": "hello"}')) = undefined
 
 ### map_get(Key: string, Map: map, Default: any) -> any
 
-Same as `map_get/2`, but when `Key` does not exist, the specified `Default` will be returned. Example:
+`map_get/2` と同様ですが、`Key` が存在しない場合は指定した `Default` を返します。例：
 
 ```text
 map_get('data', json_decode('{"msg": "hello"}'), '') = ''
@@ -1095,7 +1090,7 @@ map_get('value', json_decode('{"data": [1.2, 1.3]}'), []) = []
 
 ### map_keys(Map: map) -> array
 
-Returns an array of all keys in the `Map`. Example:
+`Map` のすべてのキーの配列を返します。例：
 
 ```text
 map_keys(json_decode('{"a": 1, "b": 2}')) = ['a', 'b']
@@ -1105,17 +1100,17 @@ map_keys(json_decode('{"a": 1, "b": 2}')) = ['a', 'b']
 
 ### maptab_lookup(Table: string, Key: string | integer) -> map | undefined
 
-::: tip Note
+::: tip 注意
 
-This function is available starting from EMQX 6.1.5. It is available only after the EMQX Mapping Tables plugin is installed and started.
+この関数はEMQX 6.1.5以降で利用可能です。EMQX Mapping Tablesプラグインがインストール・起動されている必要があります。
 
 :::
 
-Looks up a row in a mapping table managed by the [EMQX Mapping Tables Plugin](../../guides/extensions/plugin-catalog/6.3/emqx-maptabs.md). It returns the row's value map, or `undefined` when the table does not exist, the key does not exist, or the key type does not match.
+[EMQX Mapping Tablesプラグイン](../../guides/extensions/plugin-catalog/6.3/emqx-maptabs.md)で管理されるマッピングテーブルの行を検索します。テーブルが存在しない、キーが存在しない、キーの型が一致しない場合は `undefined` を返します。
 
-Key matching uses exact term equality without type conversion. For example, the integer key `50` and the string key `'50'` are different keys.
+キーの比較は型変換なしの完全一致です。例えば整数キー `50` と文字列キー `'50'` は異なるキーです。
 
-Example:
+例：
 
 ```text
 maptab_lookup('signals', 1) = json_decode('{"signal_name":"temperature_c","start_bit":17,"length":8,"type":"integer","signedness":"signed","endian":"big"}')
@@ -1126,11 +1121,11 @@ maptab_lookup('signals', 3) = undefined
 
 ### maptab_lookup(Table: string, Key: string | integer, DefaultRow: map) -> map
 
-Same as `maptab_lookup/2`, but returns the specified `DefaultRow` when the lookup misses. Build the default row with `map_new()`, `map_put(...)`, or `json_decode('{...}')`.
+`maptab_lookup/2` と同様ですが、検索失敗時に指定した `DefaultRow` を返します。`DefaultRow` は `map_new()`, `map_put(...)`, `json_decode('{...}')` で作成してください。
 
-When you use the returned row as input to another function, provide all fields required by that function. An empty default row such as `map_new()` still leaves its fields as `undefined`.
+返された行を他の関数の入力に使う場合、その関数が必要とするすべてのフィールドを提供してください。空のデフォルト行（例：`map_new()`）はフィールドが `undefined` のままです。
 
-Example:
+例：
 
 ```text
 maptab_lookup('signals', 3, json_decode('{"signal_name":"Unknown","start_bit":17,"length":48,"type":"bits","signedness":"unsigned","endian":"big"}')) = json_decode('{"signal_name":"Unknown","start_bit":17,"length":48,"type":"bits","signedness":"unsigned","endian":"big"}')
@@ -1140,9 +1135,9 @@ maptab_lookup('signals', 3, json_decode('{"signal_name":"Unknown","start_bit":17
 
 ### maptab_lookup(Table: string, Key: string | integer, Field: string) -> any | undefined
 
-Looks up one field in the matched row. It returns the field value, or `undefined` when the table, key, or field does not exist, or when the key type does not match.
+一致した行の指定フィールドを検索します。テーブル、キー、フィールドが存在しないか、キーの型が一致しない場合は `undefined` を返します。
 
-Example:
+例：
 
 ```text
 maptab_lookup('signals', 1, 'signal_name') = 'temperature_c'
@@ -1153,21 +1148,21 @@ maptab_lookup('signals', 3, 'signal_name') = undefined
 
 ### maptab_lookup(Table: string, Key: string | integer, Field: string, Default: any) -> any
 
-Same as `maptab_lookup(Table, Key, Field)`, but returns the specified `Default` when the lookup misses.
+`maptab_lookup(Table, Key, Field)` と同様ですが、検索失敗時に指定した `Default` を返します。
 
-Example:
+例：
 
 ```text
 maptab_lookup('signals', 3, 'signal_name', 'Unknown') = 'Unknown'
 ```
 
-When you use `maptab_lookup` inside `FOREACH`, guard field access for rows that can miss. For example, if `maptab_lookup('signals', item_id)` returns `undefined`, passing fields such as `sig.start_bit` to `subbits` causes the whole SQL execution for that message to fail. Use `CASE WHEN is_map(sig)` or provide a complete default row.
+`FOREACH` 内で `maptab_lookup` を使う場合、欠損する行のフィールドアクセスに注意してください。例えば `maptab_lookup('signals', item_id)` が `undefined` を返す場合、`subbits` に `sig.start_bit` を渡すとメッセージのSQL実行全体が失敗します。`CASE WHEN is_map(sig)` を使うか完全なデフォルト行を用意してください。
 
 <a id="map_putkey-string-value-any-map-map---map"></a>
 
 ### map_put(Key: string, Value: any, Map: map) -> map
 
-Insert the `Key` and associated `Value` into the `Map` and return the updated map. If the `Key` already exists in the original `Map`, the old associated value will be replaced with the new Value. Example:
+`Map` に `Key` と対応する `Value` を挿入し、更新されたマップを返します。元の `Map` に `Key` が存在する場合は古い値を新しい値で置き換えます。例：
 
 ```text
 map_get('b', map_put('b', 1, json_decode('{"a": 1}'))) = 1
@@ -1178,23 +1173,23 @@ map_get('a', map_put('a', 2, json_decode('{"a": 1}'))) = 2
 
 ### map_to_redis_hset_args(Map) -> list
 
-::: tip Note
+::: tip 注意
 
-This function has been introduced since EMQX v5.7.1.
+この関数はEMQX v5.7.1以降で利用可能です。
 
 :::
 
-This function transforms a map into a list of field names and values, used for formatting the Redis `HSET` (or `HMSET`) command.
+マップをRedisの `HSET`（または `HMSET`）コマンド用のフィールド名と値のリストに変換します。
 
-The conversion is specified by a rule such as `SELECT map_to_redis_hset_args(payload.value) as hset_fields FROM "t/1"`. This prepares the `hset_fields` variable for integration into a Redis action command template, formatted as `HMSET name1 ${hset_fields}`.
+例：`SELECT map_to_redis_hset_args(payload.value) as hset_fields FROM "t/1"` のように使用し、Redisアクションコマンドテンプレートで `HMSET name1 ${hset_fields}` と統合します。
 
-For instance, if `payload.value` is the map `{"a" : 1, "b": 2}`, the resulting command could be `HMSET name1 b 2 a 1`. Note that the order of the fields in the map is non-deterministic.
+例えば、`payload.value` が `{"a" : 1, "b": 2}` のマップなら、結果は `HMSET name1 b 2 a 1` のようになります。マップ内のフィールド順序は非決定的です。
 
 <a id="map_to_entriesmap-map---array"></a>
 
 ### map_to_entries(Map: map) -> array
 
-Converts a `Map` into an array of objects containing `key` and `value` fields. Example:
+`Map` を `key` と `value` フィールドを持つオブジェクトの配列に変換します。例：
 
 ```text
 map_to_entries(json_decode('{"a": 1, "b": 2}')) = [{"key": "a", "value": 1},{"key": "b", "value": 2}]
@@ -1204,7 +1199,7 @@ map_to_entries(json_decode('{"a": 1, "b": 2}')) = [{"key": "a", "value": 1},{"ke
 
 ### map_values(Map: map) -> array
 
-Returns an array of all values in the `Map`. Example:
+`Map` のすべての値の配列を返します。例：
 
 ```text
 map_values(json_decode('{"a": 1, "b": 2}')) = [1, 2]
@@ -1214,7 +1209,7 @@ map_values(json_decode('{"a": 1, "b": 2}')) = [1, 2]
 
 ### mget(Key: string | array, Map: map) -> any
 
-Returns the value of the specified `Key` in the `Map`, or `undefined` if the `Key` does not exist in the `Map`. You can use an array to specify multiple keys at once to get associated values from a nested map. Example:
+`Map` の指定された `Key` の値を返します。`Key` が存在しない場合は `undefined` を返します。配列を使ってネストされたマップから複数のキーの値を一度に取得できます。例：
 
 ```text
 mget('c', json_decode('{"a": {"b": 1}}')) = undefined
@@ -1226,7 +1221,7 @@ mget(['a', 'b'], json_decode('{"a": {"b": 1}}')) = 1
 
 ### mput(Key: string | array, Value: any, Map: map) -> map
 
-Insert the `Key` and associated `Value` into the `Map` and return the updated map. If the `Key` already exists in the original `Map`, the old associated value will be replaced with the new value. You can use an array to specify multiple keys at once to insert data into a nested map. Example:
+`Map` に `Key` と対応する `Value` を挿入し、更新されたマップを返します。元の `Map` に `Key` が存在する場合は古い値を新しい値で置き換えます。配列を使ってネストされたマップに複数のキーのデータを一度に挿入できます。例：
 
 ```text
 mget(['a', 'b'], mput(['a', 'b'], 2, json_decode('{"a": {"b": 1}}'))) = 2
@@ -1237,20 +1232,20 @@ mget(['a', 'b'], mput(['a', 'b'], 2, json_decode('{"c": 1}'))) = 2
 
 ### map_size(Map: map) -> any
 
-Returns the size of the keys in a `Map`. Example:
+`Map` のキーの数を返します。例：
 
 ```text
 map_size(json_decode('{}')) = 0
 map_size(json_decode('{"msg": "hello"}')) = 1
 ```
 
-## Array Operation Functions
+## 配列操作関数
 
 <a id="containsitem-any-array-array---boolean"></a>
 
 ### contains(Item: any, Array: array) -> boolean
 
-Determine whether the array `Array` contains the specified `Item`. Example:
+配列 `Array` が指定された `Item` を含むか判定します。例：
 
 ```text
 contains(2, [1, 2, 3]) = true
@@ -1264,13 +1259,13 @@ contains(json_decode('{"a": 1}'), [json_decode('{"a": 1}'), json_decode('{"b": 2
 
 ### first(Array: array) -> any
 
-Returns the first element in the array `Array`. `Array` cannot be empty. Example:
+配列 `Array` の最初の要素を返します。`Array` は空であってはなりません。例：
 
 ```text
-# Correct
+# 正しい例
 first(['John', 'David']) = 'John'
 
-# Wrong
+# 誤った例
 first([])
 ```
 
@@ -1278,13 +1273,13 @@ first([])
 
 ### last(Array: array) -> any
 
-Returns the last element in the array `Array`. `Array` cannot be empty. Example:
+配列 `Array` の最後の要素を返します。`Array` は空であってはなりません。例：
 
 ```text
-# Correct
+# 正しい例
 last(['John', 'David']) = 'David'
 
-# Wrong
+# 誤った例
 last([])
 ```
 
@@ -1292,7 +1287,7 @@ last([])
 
 ### length(Array: array) -> integer
 
-Returns the length of the array `Array`, that is, the number of elements in the `Array`. Example:
+配列 `Array` の長さ（要素数）を返します。例：
 
 ```text
 length([1,2,3,4]) = 4
@@ -1303,13 +1298,13 @@ length([]) = 0
 
 ### nth(N: integer, Array: array) -> any
 
-Returns the Nth element in `Array`. `N` should not be larger than the length of `Array`. Example:
+`Array` のN番目の要素を返します。`N` は `Array` の長さを超えてはいけません。例：
 
 ```text
-# Correct
+# 正しい例
 nth(1, [1,2,3]) = 1
 
-# Wrong
+# 誤った例
 nth(0, [1,2,3])
 nth(4, [1,2,3])
 ```
@@ -1318,7 +1313,7 @@ nth(4, [1,2,3])
 
 ### sublist(Length: integer, Array: array) -> any
 
-Returns a subarray starting from the 1st element in the array `Array` and having a maximum length of `Length`. If `Length` is greater than the length of `Array`, the entire array will be returned. Example:
+配列 `Array` の1番目の要素から最大長さ `Length` の部分配列を返します。`Length` が `Array` の長さを超える場合は全配列を返します。例：
 
 ```text
 sublist(3, [1,2,3,4]) = [1,2,3]
@@ -1329,21 +1324,21 @@ sublist(10, [1,2,3,4]) = [1,2,3,4]
 
 ### sublist(Start: integer, Length: integer, Array:array) -> any
 
-Same as `sublist/2`, but you can use `Start` to specify which element to start returning from. If the requested range extends beyond the end of `Array`, the result contains the remaining elements from `Start` to the end. Example:
+`sublist/2` と同様ですが、`Start` で返す要素の開始位置を指定できます。範囲が `Array` の末尾を超える場合は `Start` から末尾までの要素を返します。例：
 
 ```text
 sublist(2, 10, [1,2,3,4]) = [2,3,4]
 ```
 
-## Hashing Functions
+## ハッシュ関数
 
 <a id="md5string-string---string"></a>
 
 ### md5(String: string) -> string
 
-Computes an MD5 hash value of a fixed length of 128 bits for a `String` of any length. The hash value will be returned as text consisting of 32 hexadecimal digits. The letters in the returned string are fixed to lowercase (a ~ f).
+任意長の文字列 `String` の128ビット固定長MD5ハッシュ値を計算します。ハッシュ値は32桁の16進数文字列で返し、文字は小文字（a〜f）に固定されます。
 
-Example:
+例：
 
 ```text
 md5('hello') = '5d41402abc4b2a76b9719d911017c592'
@@ -1353,9 +1348,9 @@ md5('hello') = '5d41402abc4b2a76b9719d911017c592'
 
 ### sha(String: string) -> string
 
-Computes a SHA hash value of a fixed length of 160 bits for a `String` of any length using the **SHA-1** algorithm. The hash value will be returned as text consisting of 40 hexadecimal digits. The letters in the returned string are fixed to lowercase (a ~ f).
+任意長の文字列 `String` の160ビット固定長SHA-1ハッシュ値を計算します。ハッシュ値は40桁の16進数文字列で返し、文字は小文字（a〜f）に固定されます。
 
-Example:
+例：
 
 ```text
 sha('hello') = 'aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d'
@@ -1365,9 +1360,9 @@ sha('hello') = 'aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d'
 
 ### sha256(String: string) -> string
 
-Computes a SHA hash value of a fixed length of 256 bits for a `String` of any length using the **SHA-2** algorithm. The hash value will be returned as text consisting of 64 hexadecimal digits. The letters in the returned string are fixed to lowercase (a ~ f).
+任意長の文字列 `String` の256ビット固定長SHA-2ハッシュ値を計算します。ハッシュ値は64桁の16進数文字列で返し、文字は小文字（a〜f）に固定されます。
 
-Example:
+例：
 
 ```text
 sha256('hello') = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824'
@@ -1377,13 +1372,13 @@ sha256('hello') = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9
 
 ### hash_to_range(Value: string, Min: integer, Max: integer) -> integer
 
-This function has been introduced since EMQX 6.2.3.
+この関数はEMQX 6.2.3以降で利用可能です。
 
-Uses SHA-256 to hash `Value`, and then maps the hash to an integer in the inclusive range `[Min, Max]`. `Min` must be less than or equal to `Max`.
+SHA-256で `Value` をハッシュ化し、ハッシュ値を `[Min, Max]` の範囲の整数にマッピングします。`Min` は `Max` 以下でなければなりません。
 
-This function is useful when you need a stable bucket or shard number from a message field, such as distributing devices across multiple rules or actions by a topic segment.
+メッセージフィールドから安定したバケットやシャード番号を取得したい場合に便利です。例えば、トピックのセグメントでデバイスを複数のルールやアクションに分散する場合など。
 
-Example:
+例：
 
 ```text
 hash_to_range('A_C001', 0, 3) = 0
@@ -1394,28 +1389,28 @@ hash_to_range(nth(2, tokens(topic, '/')), 0, 3)
 
 ### map_to_range(Value: integer | string, Min: integer, Max: integer) -> integer
 
-This function has been introduced since EMQX 6.2.3.
+この関数はEMQX 6.2.3以降で利用可能です。
 
-Maps `Value` to an integer in the inclusive range `[Min, Max]`. `Min` must be less than or equal to `Max`.
+`Value` を `[Min, Max]` の範囲の整数にマッピングします。`Min` は `Max` 以下でなければなりません。
 
-If `Value` is an integer, the function maps it directly to the range. If `Value` is a non-empty string, the function converts its binary representation to an unsigned integer before mapping it.
+`Value` が整数の場合は直接範囲にマッピングし、非空文字列の場合はバイナリ表現を符号なし整数に変換してからマッピングします。
 
-Example:
+例：
 
 ```text
 map_to_range(7, 0, 3) = 3
 map_to_range('a', 0, 3) = 1
 ```
 
-## Compression and Decompression Functions
+## 圧縮・解凍関数
 
-Note: Binary data cannot be JSON encoded directly, you must call the `bin2hexstr` function to convert it into the corresponding string composed of hexadecimal digits.
+注：バイナリデータは直接JSONエンコードできないため、16進数文字列に変換するには `bin2hexstr` 関数を呼び出してください。
 
 <a id="gunzipdata-binary---binary-string"></a>
 
 ### gunzip(Data: binary) -> binary | string
 
-To decompress `Data`, `Data` must contain a gz header and a checksum at the end. Example:
+`Data` を解凍します。`Data` はgzヘッダーと末尾のチェックサムを含む必要があります。例：
 
 ```text
 gunzip(hexstr2bin('1F8B0800000000000013CB48CDC9C9070086A6103605000000')) = 'hello'
@@ -1425,7 +1420,7 @@ gunzip(hexstr2bin('1F8B0800000000000013CB48CDC9C9070086A6103605000000')) = 'hell
 
 ### gzip(Data: binary | string) -> binary
 
-Use the DEFLATE algorithm to compress `Data`, and the returned compression result includes the gz header and the checksum at the tail. Example:
+DEFLATEアルゴリズムで `Data` を圧縮し、返される圧縮結果はgzヘッダーと末尾のチェックサムを含みます。例：
 
 ```text
 bin2hexstr(gzip('hello')) = '1F8B0800000000000013CB48CDC9C9070086A6103605000000'
@@ -1435,7 +1430,7 @@ bin2hexstr(gzip('hello')) = '1F8B0800000000000013CB48CDC9C9070086A6103605000000'
 
 ### unzip(Data: binary) -> binary | string
 
-Decompress `Data`. `Data` should not contain the zlib header and the checksum at the tail. Example:
+`Data` を解凍します。`Data` はzlibヘッダーと末尾のチェックサムを含まない必要があります。例：
 
 ```text
 unzip(hexstr2bin('CB48CDC9C90700')) = 'hello'
@@ -1445,7 +1440,7 @@ unzip(hexstr2bin('CB48CDC9C90700')) = 'hello'
 
 ### zip(Data: binary | string) -> binary
 
-Use the DEFLATE algorithm to compress `Data`, and the returned compression result does not include the zlib header and the checksum at the tail. Example:
+DEFLATEアルゴリズムで `Data` を圧縮し、返される圧縮結果はzlibヘッダーと末尾のチェックサムを含みません。例：
 
 ```text
 bin2hexstr(zip('hello')) = 'CB48CDC9C90700'
@@ -1455,7 +1450,7 @@ bin2hexstr(zip('hello')) = 'CB48CDC9C90700'
 
 ### zip_compress(Data: binary | string) -> binary
 
-Use the DEFLATE algorithm to compress `Data`. The returned compression result contains the zlib header and the checksum at the tail. Example:
+DEFLATEアルゴリズムで `Data` を圧縮します。返される圧縮結果はzlibヘッダーと末尾のチェックサムを含みます。例：
 
 ```text
 bin2hexstr(zip_compress('hello')) = '789CCB48CDC9C90700062C0215'
@@ -1465,7 +1460,7 @@ bin2hexstr(zip_compress('hello')) = '789CCB48CDC9C90700062C0215'
 
 ### zip_uncompress(Data: binary) -> binary | string
 
-To decompress `Data`, `Data` must contain a zlib header and a checksum at the end. Example:
+`Data` を解凍します。`Data` はzlibヘッダーと末尾のチェックサムを含む必要があります。例：
 
 ```text
 zip_uncompress(hexstr2bin('789CCB48CDC9C90700062C0215')) = 'hello'
@@ -1475,9 +1470,9 @@ zip_uncompress(hexstr2bin('789CCB48CDC9C90700062C0215')) = 'hello'
 
 ### lz4_compress(Data: binary | string) -> binary
 
-This function has been introduced since EMQX 6.2.3.
+この関数はEMQX 6.2.3以降で利用可能です。
 
-Compresses `Data` using the LZ4 Frame format. Example:
+LZ4フレーム形式で `Data` を圧縮します。例：
 
 ```text
 lz4_uncompress(lz4_compress('hello')) = 'hello'
@@ -1487,21 +1482,21 @@ lz4_uncompress(lz4_compress('hello')) = 'hello'
 
 ### lz4_uncompress(Data: binary) -> binary | string
 
-This function has been introduced since EMQX 6.2.3.
+この関数はEMQX 6.2.3以降で利用可能です。
 
-Decompresses `Data` in the LZ4 Frame format. Example:
+LZ4フレーム形式の `Data` を解凍します。例：
 
 ```text
 lz4_uncompress(lz4_compress('hello')) = 'hello'
 ```
 
-## Bit Operation Functions
+## ビット操作関数
 
 <a id="bitandnum1-integer-num2-integer---integer"></a>
 
 ### bitand(Num1: integer, Num2: integer) -> integer
 
-Returns the **bitwise AND** result of `Num1` and `Num2`. Both input and output are signed integers. Example:
+`Num1` と `Num2` のビットごとのAND結果を返します。入力と出力は符号付き整数です。例：
 
 ```text
 bitand(10, 8) = 8
@@ -1512,7 +1507,7 @@ bitand(-10, -8) = -16
 
 ### bitnot(Num: integer) -> integer
 
-Returns the **bitwise negation** result of `Num`. Both input and output are signed integers. Example:
+`Num` のビットごとの否定結果を返します。入力と出力は符号付き整数です。例：
 
 ```text
 bitnot(10) = -11
@@ -1523,7 +1518,7 @@ bitnot(-12) = 11
 
 ### bitsl(Num: integer, Shift: integer) -> integer
 
-Shift `Num` bitwise to the left by `Shift` bits, filling the right margin with 0. Example:
+`Num` を左に `Shift` ビットシフトし、右側を0で埋めます。例：
 
 ```text
 bitsl(8, 2) = 32
@@ -1534,7 +1529,7 @@ bitsl(-8, 2) = -32
 
 ### bitsr(Num: integer, Shift: integer) -> integer
 
-Shift `Num` to the right by `Shift` bits, and fill the left blank with the sign bit (that is, 0 for positive numbers and 1 for negative numbers). Example:
+`Num` を右に `Shift` ビットシフトし、左側を符号ビットで埋めます（正数は0、負数は1）。例：
 
 ```text
 bitsr(8, 2) = 2
@@ -1547,7 +1542,7 @@ bitsr(-8, 6) = -1
 
 ### bitor(Num1: integer, Num2: integer) -> integer
 
-Returns the **bitwise OR** result of `Num1` and `Num2`. Example:
+`Num1` と `Num2` のビットごとのOR結果を返します。例：
 
 ```text
 bitor(10, 8) = 10
@@ -1558,26 +1553,24 @@ bitor(-10, -8) = -2
 
 ### bitxor(Num1: integer, Num2: integer) -> integer
 
-Returns the **bitwise XOR** result of `Num1` and `Num2`. Example:
+`Num1` と `Num2` のビットごとのXOR結果を返します。例：
 
 ```text
 bitxor(10, 8) = 2
 bitxor(-10, -8) = 14
 ```
 
-## Bit Sequence Operation Functions
+## ビット列操作関数
 
-The rule engine provides functions for manipulating bit sequences. For example `subbits` is used to extract a sequence of bits and convert it to a specified data type.
+ルールエンジンはビット列操作関数を提供します。例えば `subbits` はビット列から指定長のビットを抽出し、指定型に変換します。
 
-::: tip Note
+::: tip 注意
 
-The `binary` type represents a byte sequence, each byte consists of 8 bits, so the number of bits in any binary must be an integer multiple of 8. The `bitstring` type represents a bit sequence, which can consist of any number of bits.
+`binary` 型はバイト列を表し、1バイトは8ビットなので、`binary` のビット数は8の倍数です。`bitstring` 型は任意のビット数のビット列を表します。
 
-Put simply, while every `binary` is a `bitstring`, the reverse is not always true.
+簡単に言うと、すべての `binary` は `bitstring` ですが、逆は必ずしも真ではありません。
 
-It's important to note that `bitstring`, when its length is not divisible by 8, is not directly serializable to external formats like JSON.
-
-Typically, it serves as an intermediate value before being converted to an integer or other suitable types.
+`bitstring` は長さが8の倍数でない場合、JSONなどの外部形式に直接シリアライズできません。通常は整数など適切な型に変換する前の中間値として使います。
 
 :::
 
@@ -1585,7 +1578,7 @@ Typically, it serves as an intermediate value before being converted to an integ
 
 ### bitsize(Bin: binary) -> integer
 
-Returns the number of bits in the bit sequence `Bin`. Example:
+ビット列 `Bin` のビット数を返します。例：
 
 ```text
 bitsize('abc') = 24
@@ -1596,7 +1589,7 @@ bitsize('你好') = 48
 
 ### bytesize(Bin: binary) -> integer
 
-Returns the number of bytes in the byte sequence `Bin`. Example:
+バイト列 `Bin` のバイト数を返します。例：
 
 ```text
 bytesize('abc') = 3
@@ -1607,9 +1600,9 @@ bytesize('你好') = 6
 
 ### subbits(Bin: binary, BitNum: integer) -> integer
 
-Starting from the starting position of the byte sequence `Bin`, obtain the bits of length `BitNum` and convert them into unsigned integers according to the big-endian sequence. This function is equivalent to `subbits(Bytes, 1, BitNum, 'integer', 'unsigned', 'big')`.
+バイト列 `Bin` の先頭から長さ `BitNum` のビットを取得し、ビッグエンディアンの符号なし整数に変換します。これは `subbits(Bytes, 1, BitNum, 'integer', 'unsigned', 'big')` と同等です。
 
-Example:
+例：
 
 ```text
 # 159 = 0x9F
@@ -1626,9 +1619,9 @@ subbits(base64_decode('n05Y'), 8) = 159
 
 ### subbits(Bin: binary, Start: integer, BitNum: integer) -> integer
 
-Starting from the position `Start` of the byte sequence `Bin` (the starting position is 1), obtain the bits with a length of `BitNum` and convert them into an unsigned integer according to the big-endian sequence. This function is equivalent to `subbits(Bytes, Start, BitNum, 'integer', 'unsigned', 'big')`.
+バイト列 `Bin` の位置 `Start`（1始まり）から長さ `BitNum` のビットを取得し、ビッグエンディアンの符号なし整数に変換します。これは `subbits(Bytes, Start, BitNum, 'integer', 'unsigned', 'big')` と同等です。
 
-Example:
+例：
 
 ```text
 # 159 = 0x9F
@@ -1645,27 +1638,27 @@ subbits(base64_decode('n05Y'), 9, 4) = 4
 
 ### subbits(Bin: binary, Start: integer, BitNum: integer, OutputType: string, Signedness: string, Endianness: string) -> bitstring | integer | float
 
-Starting from position `Start` of the byte sequence `Bin` (the starting position is 1), obtain the bits of length `BitNum`, and in accordance with the requested byte order, `Endianness`, and sign attribute, `Signedness`, convert them into data of the specified type `OutputType`.
+バイト列 `Bin` の位置 `Start`（1始まり）から長さ `BitNum` のビットを取得し、指定されたバイト順 `Endianness` と符号属性 `Signedness` に従い、指定型 `OutputType` に変換します。
 
-Possible values for `OutputType` are:
+`OutputType` の値：
 
-- bits: abbreviation of bitstring
+- bits：bitstringの略称
 - integer
 - float
 
-Possible values for `Signedness` are:
+`Signedness` の値：
 
 - signed
 - unsigned
 
-Possible values for `Endianness` are:
+`Endianness` の値：
 
 - big
 - little
 
-Note that when `OutputType` is `float`, the parameter `Signedness` does not take effect. When `OutputType` is `bits`, the parameters `Signedness` and `Endianness` do not take effect.
+`OutputType` が `float` の場合、`Signedness` は無効です。`OutputType` が `bits` の場合、`Signedness` と `Endianness` は無効です。
 
-Example:
+例：
 
 ```text
 # 40782 = 0x9F4E
@@ -1679,13 +1672,13 @@ subbits(hexstr2bin('9F4E58'), 1, 16, 'float', 'unsigned', 'big') = -0.0071334838
 subbits(hexstr2bin('9F4E58'), 1, 16, 'float', 'signed', 'big') = -0.00713348388671875
 ```
 
-## Encoding and Decoding Functions
+## エンコード・デコード関数
 
 <a id="base64_decodedata-string---bytes-string"></a>
 
 ### base64_decode(Data: string) -> bytes | string
 
-Decode `Data` from base64 format. Example:
+`Data` をBase64形式からデコードします。例：
 
 ```text
 base64_decode('aGVsbG8=') = 'hello'
@@ -1696,28 +1689,28 @@ bin2hexstr(base64_decode('y0jN')) = 'CB48CD'
 
 ### base64_decode(Data: string, Option1: string, ...) -> bytes | string
 
-::: tip Note
+::: tip 注意
 
-This function with optional parameters has been introduced since EMQX 6.0.2.
+このオプション付き関数はEMQX 6.0.2以降で利用可能です。
 
 :::
 
-Decode `Data` from base64 format with optional parameters to control decoding behavior.
+オプション付きでBase64形式からデコードします。
 
-**Options:**
+**オプション：**
 
-- **`no_padding`**: Decode without expecting padding characters (`=`). This is useful when working with Base64 strings that omit padding.
-- **`urlsafe`**: Decode input using the URL-safe Base64 variant (expecting `-` and `_` instead of `+` and `/`).
+- `no_padding`：パディング文字（`=`）なしでデコード。パディング省略のBase64文字列に有効。
+- `urlsafe`：URLセーフBase64形式（`+` と `/` の代わりに `-` と `_`）でデコード。
 
-You can use these options individually or combine them. When combining options, their order does not affect the result.
+これらのオプションは単独または組み合わせて使用可能で、順序は結果に影響しません。
 
-**Examples:**
+**例：**
 
 ```sql
--- Decode URL-safe base64
+-- URLセーフBase64をデコード
 SELECT base64_decode(payload, 'urlsafe') as decoded FROM "t/#"
 
--- Decode unpadded URL-safe base64
+-- パディングなしURLセーフBase64をデコード
 SELECT base64_decode(payload, 'urlsafe', 'no_padding') as decoded FROM "t/#"
 ```
 
@@ -1725,7 +1718,7 @@ SELECT base64_decode(payload, 'urlsafe', 'no_padding') as decoded FROM "t/#"
 
 ### base64_encode(Data: binary | string) -> string
 
-Encode `Data` to base64 format. Example:
+`Data` をBase64形式にエンコードします。例：
 
 ```text
 base64_encode('hello') = 'aGVsbG8='
@@ -1736,31 +1729,31 @@ base64_encode(hexstr2bin('CB48CD')) = 'y0jN'
 
 ### base64_encode(Data: binary | string, Option1: string, ...) -> string
 
-::: tip Note
+::: tip 注意
 
-This function with optional parameters has been introduced since EMQX 6.0.2.
+このオプション付き関数はEMQX 6.0.2以降で利用可能です。
 
 :::
 
-Encode `Data` to base64 format with optional parameters to control encoding behavior.
+オプション付きでBase64形式にエンコードします。
 
-**Options:**
+**オプション：**
 
-- **`no_padding`**: Encode without padding characters (`=`). This is useful when you need to remove padding from encoded strings.
-- **`urlsafe`**: Use the URL-safe Base64 variant, which encodes data using `-` and `_` instead of `+` and `/`, so the result can be embedded in URLs without further escaping.
+- `no_padding`：パディング文字（`=`）なしでエンコード。パディングを除去したい場合に有効。
+- `urlsafe`：URLセーフBase64形式でエンコード。`+` と `/` の代わりに `-` と `_` を使い、URLに埋め込みやすくします。
 
-You can use these options individually or combine them. When combining options, their order does not affect the result.
+これらのオプションは単独または組み合わせて使用可能で、順序は結果に影響しません。
 
-**Examples:**
+**例：**
 
 ```sql
--- Encode without padding
+-- パディングなしでエンコード
 SELECT base64_encode(payload, 'no_padding') as encoded FROM "t/#"
 
--- Encode with URL-safe characters
+-- URLセーフ文字でエンコード
 SELECT base64_encode(payload, 'urlsafe') as encoded FROM "t/#"
 
--- Encode with both options (no padding and URL-safe)
+-- 両方のオプションでエンコード（パディングなしかつURLセーフ）
 SELECT base64_encode(payload, 'no_padding', 'urlsafe') as encoded FROM "t/#"
 ```
 
@@ -1768,7 +1761,7 @@ SELECT base64_encode(payload, 'no_padding', 'urlsafe') as encoded FROM "t/#"
 
 ### json_decode(Data: string) -> array | map
 
-Decode `Data` from JSON format. Example:
+`Data` をJSON形式からデコードします。例：
 
 ```text
 map_get('a', json_decode('{"a": 1}')) = 1
@@ -1778,7 +1771,7 @@ map_get('a', json_decode('{"a": 1}')) = 1
 
 ### json_encode(Data: array | map) -> string
 
-Encode `Data` to JSON format. Example:
+`Data` をJSON形式にエンコードします。例：
 
 ```text
 json_encode([1,2,3]) = '[1,2,3]'
@@ -1788,7 +1781,7 @@ json_encode([1,2,3]) = '[1,2,3]'
 
 ### bin2hexstr(Data: binary) -> string
 
-Convert binary data to the corresponding string of hexadecimal digits. Example:
+バイナリデータを対応する16進数文字列に変換します。例：
 
 ```text
 bin2hexstr(zip('hello')) = 'CB48CDC9C90700'
@@ -1798,7 +1791,7 @@ bin2hexstr(zip('hello')) = 'CB48CDC9C90700'
 
 ### hexstr2bin(Data: string) -> binary
 
-Converts a string of hexadecimal digits to the corresponding binary data. Example:
+16進数文字列を対応するバイナリデータに変換します。例：
 
 ```text
 unzip(hexstr2bin('CB48CDC9C90700')) = 'hello'
@@ -1808,11 +1801,11 @@ unzip(hexstr2bin('CB48CDC9C90700')) = 'hello'
 
 ### sqlserver_bin2hexstr(Data: binary | string) -> string
 
-Converts arbitrary binary data to a binary type in Microsoft SQL Server, that is, a HEX-encoded string with a `0x` prefix.
+任意のバイナリデータをMicrosoft SQL Serverのバイナリ型に変換します。つまり、`0x` プレフィックス付きのHEXエンコード文字列になります。
 
-::: tip Note
+::: tip 注意
 
-This function can be used with the `CONVERT` function in Microsoft SQL Server to write UTF-16 little-endian encoded Unicode strings to SQL Server versions that do not support UTF-8 encoding.
+この関数はMicrosoft SQL Serverの `CONVERT` 関数と組み合わせて使用し、UTF-8エンコード非対応のSQL ServerバージョンにUTF-16リトルエンディアンエンコードされたUnicode文字列を書き込む際に利用できます。
 
 :::
 
@@ -1822,66 +1815,66 @@ sqlserver_bin2hexstr(str_utf16_le('hello')) = '0x680065006C006C006F00'
 sqlserver_bin2hexstr(str_utf16_le('你好')) = '0x604F7D59'
 ```
 
-### Schema Registry Functions
+### スキーマレジストリ関数
 
-Use `schema_encode` to encode a map as [Protobuf (Protocol Buffers)](https://developers.google.com/protocol-buffers) or [Avro](https://avro.apache.org/) binary data. Use `schema_decode` to decode that binary data into a map. Both functions use a schema registered in [Schema Registry](schema-registry.md).
+`schema_encode` はマップを [Protobuf (Protocol Buffers)](https://developers.google.com/protocol-buffers) または [Avro](https://avro.apache.org/) のバイナリデータにエンコードします。`schema_decode` はそのバイナリデータをマップにデコードします。両関数は [スキーマレジストリ](schema-registry.md) に登録されたスキーマを使用します。
 
 <a id="schema_encodeschemaid-string-data-map---binary"></a>
 
 ### schema_encode(SchemaID: string, Data: map) -> binary
 
-Encodes `Data` using the specified Avro Schema. Create a schema in the Schema Registry to get the ID.
+指定したAvroスキーマで `Data` をエンコードします。スキーマレジストリでスキーマを作成しIDを取得してください。
 
 <a id="schema_encodeschemaid-string-data-map-msgtype-string---binary"></a>
 
 ### schema_encode(SchemaID: string, Data: map, MsgType: string) -> binary
 
-Encodes `Data` using the specified Protobuf Schema. Create a schema in the Schema Registry to get the ID. `MsgType` is used to specify the message type corresponding to `Data` in Protobuf Schema.
+指定したProtobufスキーマで `Data` をエンコードします。スキーマレジストリでスキーマを作成しIDを取得してください。`MsgType` はProtobufスキーマ内の `Data` に対応するメッセージタイプを指定します。
 
 <a id="schema_decodeschemaid-string-bin-binary---map"></a>
 
 ### schema_decode(SchemaID: string, Bin: binary) -> map
 
-Decodes `Bin` using the specified Avro Schema. Create a schema in the Schema Registry to get the ID.
+指定したAvroスキーマで `Bin` をデコードします。スキーマレジストリでスキーマを作成しIDを取得してください。
 
 <a id="schema_decodeschemaid-string-bin-binary-msgtype-string---map"></a>
 
 ### schema_decode(SchemaID: string, Bin: binary, MsgType: string) -> map
 
-Decodes `Bin` using the specified Protobuf Schema. Create a schema in the Schema Registry to get the ID. `MsgType` is used to specify the message type corresponding to Data in Protobuf Schema.
+指定したProtobufスキーマで `Bin` をデコードします。スキーマレジストリでスキーマを作成しIDを取得してください。`MsgType` はProtobufスキーマ内の `Data` に対応するメッセージタイプを指定します。
 
-### **Sparkplug B Functions**
+### **Sparkplug B関数**
 
-EMQX also has special purpose functions for decoding and encoding Sparkplug B messages (`spb_decode` and `spb_encode`). You can read more about the sparkplug functions in [Sparkplug B](sparkplug.md).
+EMQXはSparkplug Bメッセージのデコード・エンコード用の特殊関数（`spb_decode` と `spb_encode`）も備えています。詳細は [Sparkplug B](sparkplug.md) を参照してください。
 
-## Date and Time Conversion Functions
+## 日時変換関数
 
 <a id="date_to_unix_tsunit-string-formatstring-string-datetimestring-string---integer"></a>
 
 ### date_to_unix_ts(Unit: string, FormatString: string, DateTimeString: string) -> integer
 
-Parses the datetime string `DateTimeString` according to the format string `FormatString`, converting it to Unix time in specified time unit `Unit`.
+日時文字列 `DateTimeString` をフォーマット文字列 `FormatString` に従って解析し、指定された時間単位 `Unit` のUnix時間に変換します。
 
-`second`, `millisecond`, `microsecond` and `nanosecond` are available Units.
+利用可能な `Unit` は `second`, `millisecond`, `microsecond`, `nanosecond` です。
 
-The placeholders that can be used in `FormatString` are as follows:
+`FormatString` で使えるプレースホルダー：
 
-| Placeholder | Meaning | Value range |
+| プレースホルダー | 意味 | 値の範囲 |
 | ----------- | ------- | ------------|
-| `%Y` | Four-digit year | 0000 - 9999 |
-| `%m` | Two-digit month | 01 - 12 |
-| `%d` | Two-digit day of the month | 01 - 31 |
-| `%H` | Two-digit hour in 24-hour format | 00 - 24 |
-| `%M` | Two-digit minute | 00 - 59 |
-| `%S` | Two-digit second | 00 - 59 |
-| `%N` | Nanoseconds | 000000000 - 999999999 |
-| `%6N` | Microseconds, the first six digits of nanoseconds | 000000 - 999999 |
-| `%3N` | Milliseconds, the first three digits of nanoseconds | 000 - 999 |
-| `%z` | Time zone offset in the format `±hhmm` | -1159 - +1159 |
-| `%:z` | Time zone offset in the format `±hh:mm` | -11:59 - +11:59 |
-| `%::z` | Time zone offset in the format `±hh:mm:ss` | -11:59:59 - +11:59:59 |
+| `%Y` | 4桁の年 | 0000 - 9999 |
+| `%m` | 2桁の月 | 01 - 12 |
+| `%d` | 2桁の日 | 01 - 31 |
+| `%H` | 24時間表記の2桁の時 | 00 - 24 |
+| `%M` | 2桁の分 | 00 - 59 |
+| `%S` | 2桁の秒 | 00 - 59 |
+| `%N` | ナノ秒 | 000000000 - 999999999 |
+| `%6N` | マイクロ秒（ナノ秒の最初の6桁） | 000000 - 999999 |
+| `%3N` | ミリ秒（ナノ秒の最初の3桁） | 000 - 999 |
+| `%z` | タイムゾーンオフセット（±hhmm） | -1159 - +1159 |
+| `%:z` | タイムゾーンオフセット（±hh:mm） | -11:59 - +11:59 |
+| `%::z` | タイムゾーンオフセット（±hh:mm:ss） | -11:59:59 - +11:59:59 |
 
-Example:
+例：
 
 ```text
 date_to_unix_ts('second', '%Y-%m-%d %H:%M:%S%:z', '2024-02-23 15:00:00+08:00') = 1708671600
@@ -1891,15 +1884,15 @@ date_to_unix_ts('second', '%Y-%m-%d %H:%M:%S%:z', '2024-02-23 15:00:00+08:00') =
 
 ### date_to_unix_ts(Unit: string, Offset: string | integer, FormatString: string, DateTimeString: string) -> integer
 
-If the `DateTimeString` does not contain a time zone offset, you can use `Offset` to manually specify the offset, other behavior are the same as `date_to_unix_ts/3`. `Offset` can be a string or the number of seconds expressed directly as an integer.
+`DateTimeString` にタイムゾーンオフセットが含まれない場合、`Offset` で手動指定できます。その他の動作は `date_to_unix_ts/3` と同じです。`Offset` は文字列または秒数の整数で指定可能です。
 
-When `Offset` is a string, the following format can be used:
+文字列の場合、以下の形式が使えます：
 
-- `Z` or `z`, representing UTC offset 00:00.
-- `±hh[:mm][:ss]` or `±hh[mm][ss]`, positive or negative time offset from UTC.
-- `local`, indicates the offset corresponding to the system's local time zone.
+- `Z` または `z`：UTCオフセット00:00
+- `±hh[:mm][:ss]` または `±hh[mm][ss]`：UTCからの正負の時間オフセット
+- `local`：システムのローカルタイムゾーンに対応するオフセット
 
-Example:
+例：
 
 ```text
 date_to_unix_ts('second', '+08:00', '%Y-%m-%d %H:%M:%S%:z', '2024-02-23 15:00:00') = 1708671600
@@ -1911,11 +1904,11 @@ date_to_unix_ts('second', 14400, '%Y-%m-%d %H:%M:%S%:z', '2024-02-23 15:00:00') 
 
 ### format_date(Unit: string, Offset: string | integer, FormatString: string, Time: Integer) -> string
 
-Converts a Unix time to a datetime string in the specified format. `Unit` represents the time unit of the Unix time Time to be converted, `Offset` represents the time zone offset in the output date and time, and `FormatString` represents the output date and time format.
+Unix時間 `Time` を指定フォーマットの日時文字列に変換します。`Unit` はUnix時間の単位、`Offset` は出力日時のタイムゾーンオフセット、`FormatString` は出力日時のフォーマットを表します。
 
-See `date_to_unix_ts/3, 4` for possible values of `Unit`, `Offset` and `FormatString`.
+`date_to_unix_ts/3, 4` の `Unit`, `Offset`, `FormatString` と同じ値が使えます。
 
-Example:
+例：
 
 ```text
 format_date('millisecond', '+08:00', '%Y-%m-%d %H:%M:%S.%6N%z', 1708933353472) = '2024-02-26 15:42:33.472000+0800'
@@ -1927,7 +1920,7 @@ format_date('millisecond', 28800, '%Y-%m-%d %H:%M:%S.%3N%:z', 1708933353472) = '
 
 ### now_rfc3339() -> string
 
-Returns the current system time as an RFC3339 datetime string in seconds. Example:
+現在のシステム時刻を秒単位のRFC3339日時文字列で返します。例：
 
 ```text
 now_rfc3339() = '2024-02-23T10:26:20+08:00'
@@ -1937,7 +1930,7 @@ now_rfc3339() = '2024-02-23T10:26:20+08:00'
 
 ### now_rfc3339(Unit: string) -> string
 
-Same as `now_rfc3339/0`, but you can use `Unit` to specify the time unit, supporting `second`, `millisecond`, `microsecond` and `nanosecond`. Example:
+`now_rfc3339/0` と同様ですが、`Unit` で時間単位を指定できます。`second`, `millisecond`, `microsecond`, `nanosecond` をサポート。例：
 
 ```text
 now_rfc3339('microsecond') = '2024-02-23T10:26:38.009706+08:00'
@@ -1945,7 +1938,7 @@ now_rfc3339('microsecond') = '2024-02-23T10:26:38.009706+08:00'
 
 ### now_timestamp() -> integer
 
-Returns the current system time as a Unix timestamp in seconds. Example:
+現在のシステム時刻を秒単位のUnixタイムスタンプで返します。例：
 
 ```text
 now_timestamp() = 1708913853
@@ -1955,7 +1948,7 @@ now_timestamp() = 1708913853
 
 ### now_timestamp(Unit: string) -> integer
 
-Same as `now_timestamp/0`, but you can use `Unit` to specify the time unit, supporting `second`, `millisecond`, `microsecond` and `nanosecond`. Example:
+`now_timestamp/0` と同様ですが、`Unit` で時間単位を指定できます。`second`, `millisecond`, `microsecond`, `nanosecond` をサポート。例：
 
 ```text
 now_timestamp('microsecond') = 1708913828814315
@@ -1965,9 +1958,7 @@ now_timestamp('microsecond') = 1708913828814315
 
 ### rfc3339_to_unix_ts(DateTimeString: string) -> integer
 
-Converts an RFC3339-compliant datetime string to a Unix timestamp. `2024-02-23T15:56:30Z` is a typical RFC3339 date and time string, which represents UTC time on February 23, 2024, 15:56:30.
-
-Example:
+RFC3339準拠の日時文字列をUnixタイムスタンプに変換します。例：
 
 ```text
 rfc3339_to_unix_ts('2024-02-23T15:56:30Z') = 1708703790
@@ -1978,7 +1969,7 @@ rfc3339_to_unix_ts('2024-02-23T15:56:30+08:00') = 1708674990
 
 ### rfc3339_to_unix_ts(DateTimeString: string, Unit: string) -> integer
 
-Same as `rfc3339_to_unix_ts/1`, but you can use `Unit` to specify the unit of returned Unix timestamp, supporting `second`, `millisecond`, `microsecond` and `nanosecond`. Example:
+`rfc3339_to_unix_ts/1` と同様ですが、`Unit` で返すUnixタイムスタンプの単位を指定できます。`second`, `millisecond`, `microsecond`, `nanosecond` をサポート。例：
 
 ```text
 rfc3339_to_unix_ts('2024-02-23T15:56:30.87Z', 'second') = 1708703790
@@ -1991,13 +1982,13 @@ rfc3339_to_unix_ts('2024-02-23T15:56:30.535904509Z', 'nanosecond') = 17087037905
 
 ### timezone_to_offset_seconds(Offset: string) -> integer
 
-Converts a time zone offset as a string to an integer in seconds. The following are supported time offset representations:
+タイムゾーンオフセット文字列を秒数の整数に変換します。以下の形式をサポート：
 
-- `Z` or `z`, representing UTC offset 00:00.
-- `±hh[:mm][:ss]` or `±hh[mm][ss]`, positive or negative time offset from UTC.
-- `local`, indicates the offset corresponding to the system's local time zone.
+- `Z` または `z`：UTCオフセット00:00
+- `±hh[:mm][:ss]` または `±hh[mm][ss]`：UTCからの正負の時間オフセット
+- `local`：システムのローカルタイムゾーンに対応するオフセット
 
-Example:
+例：
 
 ```text
 timezone_to_offset_seconds('Z') = 0
@@ -2009,7 +2000,7 @@ timezone_to_offset_seconds('local') = 28800
 
 ### unix_ts_to_rfc3339(Time: integer) -> string
 
-Converts a Unix timestamp in seconds to an RFC3339-compliant datetime string, using the system's local time zone. Example:
+秒単位のUnixタイムスタンプをシステムのローカルタイムゾーンでRFC3339準拠の日時文字列に変換します。例：
 
 ```text
 unix_ts_to_rfc3339(1708671600) = '2024-02-23T15:00:00+08:00'
@@ -2019,21 +2010,21 @@ unix_ts_to_rfc3339(1708671600) = '2024-02-23T15:00:00+08:00'
 
 ### unix_ts_to_rfc3339(Time: integer, Unit: string) -> string
 
-Same as `unix_ts_to_rfc3339/1`, but you can use `Unit` to specify the time unit, supporting `second`, `millisecond`, `microsecond` and `nanosecond`. Example:
+`unix_ts_to_rfc3339/1` と同様ですが、`Unit` で時間単位を指定できます。`second`, `millisecond`, `microsecond`, `nanosecond` をサポート。例：
 
 ```text
 unix_ts_to_rfc3339(1708671600766, 'millisecond') = '2024-02-23T15:00:00.766+08:00'
 ```
 
-### MongoDB Time Functions
+### MongoDB日時関数
 
 <a id="mongo_date---mongodb-isodatehttpswwwmongodbcomdocsmanualreferencemethoddate-string"></a>
 
 ### mongo_date() -> [MongoDB ISODate](https://www.mongodb.com/docs/manual/reference/method/Date/) | string
 
-Returns the current time as a MongoDB ISODate type or string. Only supported for use in MongoDB related actions and SQL tests, and only in SQL tests `mongo_date()` returns a string, such as `ISODate("2024-02-23T15:00:00.123Z")`. Returns other than strings from `mongo_date()` are not currently supported as input to other functions.
+現在時刻をMongoDBのISODate型または文字列で返します。MongoDB関連アクションやSQLテストでのみサポートされます。SQLテストでは文字列を返し、例：`ISODate("2024-02-23T15:00:00.123Z")`。文字列以外の戻り値は他の関数の入力として現在サポートされていません。
 
-Example:
+例：
 
 ```text
 mongo_date() = 'ISODate("2024-02-23T15:00:00.123Z")'
@@ -2043,9 +2034,9 @@ mongo_date() = 'ISODate("2024-02-23T15:00:00.123Z")'
 
 ### mongo_date(Timestamp: integer) -> [MongoDB ISODate](https://www.mongodb.com/docs/manual/reference/method/Date/) | string
 
-Converts the specified Unix timestamp in milliseconds to the MongoDB ISODate type or string. Other behaviors are the same as `mongo_date/0`.
+指定したミリ秒単位のUnixタイムスタンプをMongoDBのISODate型または文字列に変換します。その他の動作は `mongo_date/0` と同じです。
 
-Example:
+例：
 
 ```text
 mongo_date(now_timestamp('millisecond')) = 'ISODate(2024-02-23T15:48:57.871Z)'
@@ -2055,26 +2046,26 @@ mongo_date(now_timestamp('millisecond')) = 'ISODate(2024-02-23T15:48:57.871Z)'
 
 ### mongo_date(Timestamp: integer, Unit: string) -> [MongoDB ISODate](https://www.mongodb.com/docs/manual/reference/method/Date/) | string
 
-Converts the specified Unix timestamp to the MongoDB ISODate type or string. You can specify the unit of the input timestamp through `Unit`. Other behaviors are the same as `mongo_date/0`.
+指定したUnixタイムスタンプをMongoDBのISODate型または文字列に変換します。入力タイムスタンプの単位は `Unit` で指定可能です。その他の動作は `mongo_date/0` と同じです。
 
-Possible values for `Unit` are:
+可能な `Unit` の値：
 
 - `second`
 - `millisecond`
 - `microsecond`
 - `nanosecond`
 
-Example:
+例：
 
 ```text
 mongo_date(now_timestamp('microsecond'), 'microsecond') = 'ISODate(2024-02-23T15:51:01.232Z)'
 ```
 
-## UUID Functions
+## UUID関数
 
 ### uuid_v4() -> string
 
-Generates a version 4 UUID. Example:
+バージョン4のUUIDを生成します。例：
 
 ```text
 uuid_v4() = 'f5bb7bea-a371-4df7-aa30-479add04632b'
@@ -2082,38 +2073,38 @@ uuid_v4() = 'f5bb7bea-a371-4df7-aa30-479add04632b'
 
 ### uuid_v4_no_hyphen() -> string
 
-Generates a version 4 UUID without hyphens. Example:
+ハイフンなしのバージョン4UUIDを生成します。例：
 
 ```text
 uuid_v4_no_hyphen() = 'f5bb7beaa3714df7aa3047921d017c59'
 ```
 
-## System Function
+## システム関数
 
 <a id="getenvname"></a>
 
 ### Getenv(Name)
 
-Return the value of the environment variable `Name` with the following constraints:
+環境変数 `Name` の値を返します。以下の制約があります：
 
-- Prefix `EMQXVAR_` is added before reading from OS environment variables. For example, `getenv('FOO_BAR')` is to read `EMQXVAR_FOO_BAR`.
-- Values are immutable once loaded from the OS environment.
+- OS環境変数を読み取る際にプレフィックス `EMQXVAR_` が付加されます。例えば、`getenv('FOO_BAR')` は `EMQXVAR_FOO_BAR` を読み取ります。
+- OS環境から読み込んだ値は不変です。
 
-## Conditional Functions
+## 条件関数
 
 <a id="coalescevalue1-any-value2-any---any"></a>
 
 ### coalesce(Value1: any, Value2: any) -> any
 
-Returns `Value1` if it is non-null, or `Value2` otherwise. To check more than two values, pass a single array to `coalesce(Values: array) -> any`. It returns the first non-null element, or null if the array is empty or contains only nulls. For example, use `coalesce([payload.value, payload.fallback, 0])`.
-This is useful in cases where you want to check if a data field is null and replace it with a default value.
+`Value1` がnullでなければ `Value1` を返し、そうでなければ `Value2` を返します。複数の値を判定したい場合は配列を渡す `coalesce(Values: array) -> any` を使います。配列内の最初の非null要素を返し、配列が空またはすべてnullならnullを返します。例：`coalesce([payload.value, payload.fallback, 0])`。
 
-For example, `coalesce(payload.value, 0)` returns `payload.value` if it is not null, or `0` if it is null.
-It's equivalent to SQL expression `CASE WHEN is_null(payload.value) THEN 0 ELSE payload.value END`, but more concise.
+これはデータフィールドがnullかどうかを判定し、デフォルト値に置き換えたい場合に便利です。
 
-::: tip Note
+例えば、`coalesce(payload.value, 0)` は `payload.value` がnullでなければそれを返し、nullなら `0` を返します。SQL式の `CASE WHEN is_null(payload.value) THEN 0 ELSE payload.value END` と同等ですが簡潔です。
 
-In EMQX rule SQL, a null-value's string form is by default `'undefined'`.
+::: tip 注意
+
+EMQXルールSQLではnull値の文字列表現はデフォルトで `'undefined'` です。
 
 :::
 
@@ -2121,10 +2112,10 @@ In EMQX rule SQL, a null-value's string form is by default `'undefined'`.
 
 ### coalesce_ne(Value1: any, Value2: any) -> any
 
-Similar to `coalesce`, but returns `Value2` if `Value1` is null or empty string.
+`coalesce` と似ていますが、`Value1` がnullまたは空文字列の場合に `Value2` を返します。
 
-::: tip Note
+::: tip 注意
 
-In EMQX rule SQL, a null-value's string form is by default `'undefined'`.
+EMQXルールSQLではnull値の文字列表現はデフォルトで `'undefined'` です。
 
 :::

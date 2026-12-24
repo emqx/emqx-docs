@@ -1,155 +1,165 @@
 ---
-description: "Test MQTT connections and message delivery with MQTTX CLI, MQTTX Desktop, MQTTX Web, or the EMQX Dashboard."
+description: "MQTTX CLI、MQTTX Desktop、MQTTX Web、またはEMQXダッシュボードを使ってMQTT接続とメッセージ配信をテストします。"
 ---
 
-# Test MQTT Connections and Messaging
+# MQTT接続とメッセージングのテスト
 
-Use MQTTX CLI, MQTTX Desktop, or a browser client to verify MQTT connections and message delivery. Choose the tool that suits your environment. Connect a subscriber before publishing from a separate client, then check the exact payload at the receiver. These tests help distinguish connection or permission problems from an application's own message handling.
+MQTTX CLI、MQTTX Desktop、またはブラウザクライアントを使ってMQTT接続とメッセージ配信を検証します。環境に合ったツールを選択してください。パブリッシュする前に別のクライアントでサブスクライバーを接続し、受信側で正確なペイロードを確認します。これらのテストは接続や権限の問題と、アプリケーション自身のメッセージ処理の問題を区別するのに役立ちます。
 
-## Prerequisites
+## 前提条件
 
-Have a running [Quick Start broker](../../get-started/quick-start.md), or a broker address, listener port, credentials, and topic permissions supplied by your operator. The commands below use MQTTX CLI 1.13.0, MQTT 5, and a local broker at `127.0.0.1:1883`. Run them on your computer; in a container, `127.0.0.1` would refer to that container.
+[クイックスタートブローカー](../../get-started/quick-start.md)が稼働しているか、オペレーターから提供されたブローカーのアドレス、リスナーポート、認証情報、トピック権限を用意してください。以下のコマンドはMQTTX CLI 1.13.0、MQTT 5、ローカルブローカー `127.0.0.1:1883` を使用しています。コンテナ内で実行する場合、`127.0.0.1` はそのコンテナ自身を指します。
 
-Use different Client IDs for the publisher and subscriber. If other users share the broker, add a personal or random suffix to each example Client ID to avoid conflicts. For a secured deployment, add the appropriate credentials and TLS options rather than copying the local connection settings unchanged.
+パブリッシャーとサブスクライバーで異なるClient IDを使用してください。他のユーザーとブローカーを共有している場合は、各Client IDに個人用またはランダムなサフィックスを付けて競合を避けてください。セキュアな環境では、ローカル接続設定をそのままコピーせず、適切な認証情報とTLSオプションを追加してください。
 
-## Test with MQTTX CLI
+## MQTTX CLIでのテスト
 
-Install [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) before running these tests.
+テストを実行する前に[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)をインストールしてください。
 
-### Verify the Connection
+### 接続の検証
 
-1. Run this command on your computer to check the connection before exchanging messages:
+1. メッセージ交換の前に、以下のコマンドをコンピューターで実行して接続を確認します。
 
    ```bash
    mqttx conn -h 127.0.0.1 -p 1883 -V 5.0 -i cli-connect
    ```
 
-2. Wait until MQTTX reports **Connected**. This result does not verify topic permissions or message delivery. If the connection fails, use the [connection checks](#if-the-message-does-not-arrive).
-3. [Optional] If you have EMQX Dashboard access, find Client ID `cli-connect` in **Monitoring** -> **Clients** to confirm that it reached the intended broker.
+2. MQTTXが**Connected**と表示されるまで待ちます。この結果はトピック権限やメッセージ配信を検証するものではありません。接続に失敗した場合は、[メッセージが届かない場合の確認](#if-the-message-does-not-arrive)を参照してください。
+3. [任意] EMQXダッシュボードにアクセスできる場合は、**Monitoring** -> **Clients**でClient ID `cli-connect` を探し、意図したブローカーに到達していることを確認してください。
 
-4. Press Ctrl+C to disconnect this client before continuing with a separate publisher and subscriber.
+4. 続けて別のパブリッシャーとサブスクライバーを使う前に、Ctrl+Cでこのクライアントを切断します。
 
-### Verify Message Delivery
+### メッセージ配信の検証
 
-1. In Terminal 1, subscribe and wait until MQTTX reports that the connection and subscription succeed:
+1. ターミナル1でサブスクライブし、MQTTXが接続とサブスクリプションの成功を報告するまで待ちます。
 
    ```bash
    mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i cli-subscriber \
      -t test/mqtt -q 1 -v
    ```
 
-2. Keep Terminal 1 running. In Terminal 2, publish a unique payload:
+2. ターミナル1をそのまま実行し続け、ターミナル2でユニークなペイロードをパブリッシュします。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i cli-publisher \
      -t test/mqtt -q 1 -m '{"message":"hello-001"}'
    ```
 
-3. Confirm that Terminal 1 shows topic `test/mqtt` and payload `{"message":"hello-001"}`. A successful connection alone does not verify delivery. If no message arrives, use the [client testing checks](#if-the-message-does-not-arrive).
-4. Press Ctrl+C in Terminal 1 to stop the subscriber after verification.
+3. ターミナル1にトピック `test/mqtt` とペイロード `{"message":"hello-001"}` が表示されることを確認します。接続が成功しただけでは配信が保証されません。メッセージが届かない場合は、[クライアントテストの確認](#if-the-message-does-not-arrive)を参照してください。
+4. 検証後、ターミナル1でCtrl+Cを押してサブスクライバーを停止します。
 
-These commands do not request session retention or retained publishing, so they do not deliberately leave an offline session or retained value.
+追加オプションについては、MQTTX CLIの[subscribe](https://mqttx.app/docs/cli/get-started#subscribe)と[publish](https://mqttx.app/docs/cli/get-started#publish)のリファレンスを参照してください。
 
-## Test with MQTTX Desktop
+これらのコマンドはセッション保持や保持パブリッシュを要求しないため、オフラインセッションや保持値を意図的に残しません。
 
-Install [MQTTX Desktop](https://mqttx.app/). The following steps use MQTTX Desktop v1.13.1 and the local Quick Start broker.
+## MQTTX Desktopでのテスト
 
-### Connect the Subscriber
+[MQTTX Desktop](https://mqttx.app/)をインストールしてください。インストール手順は[インストールガイド](https://mqttx.app/docs/downloading-and-installation)を参照してください。以下の手順はMQTTX Desktop v1.13.1とローカルクイックスタートブローカーを使用しています。
 
-1. Select **+** -> **New Connection**.
-2. Configure the local test connection:
+### サブスクライバーの接続
 
-   | Setting | Value |
+1. **+** -> **New Connection**を選択します。
+2. ローカルテスト接続を設定します。
+
+   | 設定項目 | 値 |
    | --- | --- |
    | Name | `Test Subscriber` |
    | Client ID | `desktop-subscriber` |
    | Transport | `mqtt://` |
-   | Host | `127.0.0.1`, replacing the default `broker.emqx.io` |
+   | Host | デフォルトの `broker.emqx.io` を `127.0.0.1` に置き換え |
    | Port | `1883` |
    | MQTT Version | `5.0` |
-   | SSL/TLS | Off for this loopback test |
-   | Auto Reconnect | Off |
+   | SSL/TLS | このループバックテストではオフ |
+   | Auto Reconnect | オフ |
 
-   If you changed the MQTT host port, use that port instead. For a secured broker, use its required credentials and TLS settings.
+   MQTTホストポートを変更した場合は、そのポートを使用してください。セキュアなブローカーの場合は必要な認証情報とTLS設定を使用してください。
 
-   **Name** identifies the connection in MQTTX. **Client ID** identifies the client to the broker.
+   **Name** はMQTTX内で接続を識別し、**Client ID** はブローカーに対するクライアント識別子です。
 
-   ![MQTTX Desktop connection settings for the local test subscriber](./assets/mqttx-desktop-connection-settings.png)
+   ![ローカルテストサブスクライバーのMQTTX Desktop接続設定](./assets/mqttx-desktop-connection-settings.png)
 
-3. Connect the subscriber and confirm that the connection succeeds.
-4. Select **New Subscription**, enter topic `test/mqtt` and QoS 1, then confirm. Wait for the subscription to succeed before publishing.
+3. サブスクライバーを接続し、接続成功を確認します。
+4. **New Subscription**を選択し、トピック `test/mqtt` とQoS 1を入力して確定します。パブリッシュ前にサブスクリプションが成功するまで待ちます。
 
-### Publish and Verify Delivery
+### パブリッシュと配信確認
 
-1. Create and connect a second connection named `Test Publisher`, with Client ID `desktop-publisher` and the same broker settings.
-2. Select the publisher and replace the compose area's topic with `test/mqtt` and payload with `{"message":"hello-002"}`. Set QoS 1, leave Retain off, and send the message.
+1. 2つ目の接続を作成し、名前を `Test Publisher`、Client IDを `desktop-publisher` に設定し、同じブローカー設定で接続します。
+2. パブリッシャーを選択し、作成エリアのトピックを `test/mqtt`、ペイロードを `{"message":"hello-002"}` に置き換えます。QoSは1、Retainはオフのままメッセージを送信します。
 
-   Check both values before sending. The compose area can retain a previous topic and payload when you switch connections.
+   送信前に両方の値を確認してください。作成エリアは接続を切り替えても前回のトピックとペイロードを保持することがあります。
 
-3. Select the subscriber's **Received** tab. Confirm that it shows topic `test/mqtt` and payload `{"message":"hello-002"}`.
-4. Disconnect both clients when finished.
+3. サブスクライバーの**Received**タブを選択し、トピック `test/mqtt` とペイロード `{"message":"hello-002"}` が表示されていることを確認します。
+4. 終了時に両方のクライアントを切断します。
 
-   ![Received test message on the MQTTX Desktop subscriber after disconnecting](./assets/mqttx-desktop-received-message.png)
+   ![切断後のMQTTX Desktopサブスクライバーで受信したテストメッセージ](./assets/mqttx-desktop-received-message.png)
 
-For connection parameters beyond this local test, see [MQTT Connection Settings](../mqtt/basics.md#mqtt-connection-settings).
+このローカルテスト以外の接続パラメーターについては、[MQTT接続設定](../mqtt/basics.md#mqtt-connection-settings)を参照してください。
 
-## Test with MQTTX Web
+## MQTTX Webでのテスト
 
-Install [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) on your computer to publish the test message while MQTTX Web acts as the subscriber.
+MQTTX Webがサブスクライバーとして動作している間に、テストメッセージをパブリッシュするためにコンピューターに[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)をインストールしてください。
 
-The [MQTTX Web client](https://mqttx.app/web) uses MQTT over WebSocket. The local Quick Start broker uses these ports:
+[MQTTX Webクライアント](https://mqttx.app/web)はWebSocket経由のMQTTを使用します。ローカルクイックスタートブローカーは以下のポートを使用します：
 
-- `1883`: MQTT over TCP for the CLI and Desktop examples.
-- `8083`: Unencrypted MQTT over WebSocket, with path `/mqtt`, for browser clients.
-- `18083`: The EMQX Dashboard management interface.
+- `1883`: CLIおよびDesktop例でのTCP経由MQTT。
+- `8083`: ブラウザクライアント用のパス `/mqtt` を持つ暗号化なしのWebSocket経由MQTT。
+- `18083`: EMQXダッシュボード管理インターフェース。
 
-The Quick Start Docker command maps only ports `1883` and `18083` to your computer. Before testing with MQTTX Web, also map container port `8083` to a port on your computer, or use an already reachable secure WebSocket listener. See [Docker networking](../../get-started/deploy/install-docker.md) and [listener configuration](../../guides/configuration/listener.md).
+クイックスタートのDockerコマンドはポート `1883` と `18083` のみをホストにマッピングします。MQTTX Webでテストする前に、コンテナのポート `8083` をホストのポートにマッピングするか、すでにアクセス可能なセキュアWebSocketリスナーを使用してください。[Dockerネットワーキング](../../get-started/deploy/install-docker.md)と[リスナー設定](../../guides/configuration/listener.md)を参照してください。
 
-If the web page is served over HTTPS, the browser can block an unencrypted `ws://` connection. Use an appropriately configured `wss://` listener with a certificate the browser trusts, or a locally served compatible client. Enabling TLS for TCP does not automatically configure a secure WebSocket listener.
+ウェブページがHTTPSで配信されている場合、ブラウザは暗号化されていない `ws://` 接続をブロックすることがあります。ブラウザが信頼する証明書を持つ適切に設定された `wss://` リスナーを使用するか、ローカルで配信される互換クライアントを使用してください。TCPのTLS有効化は自動的にセキュアWebSocketリスナーを構成しません。
 
-1. Open MQTTX Web and configure a connection with Client ID `web-subscriber`, the broker host, WebSocket transport, listener port, and path. For a locally served client connecting to the unencrypted local listener, use host `127.0.0.1`, port `8083`, and path `/mqtt`. Use the mapped host port if it differs from `8083`.
-2. Connect and confirm that the connection succeeds. Subscribe to `test/mqtt` at QoS 1 and wait for the subscription to succeed.
-3. Keep the browser client connected. From a separate terminal on your computer, publish to the same local broker through its TCP listener:
+1. MQTTX Webを開き、Client ID `web-subscriber`、ブローカーのホスト、WebSocketトランスポート、リスナーポート、パスで接続を設定します。ローカルで配信されるクライアントが暗号化なしのローカルリスナーに接続する場合は、ホストを `127.0.0.1`、ポートを `8083`、パスを `/mqtt` にします。マッピングされたホストポートが異なる場合はそれを使用してください。
+2. 接続し、接続成功を確認します。トピック `test/mqtt` をQoS 1でサブスクライブし、サブスクリプション成功を待ちます。
+3. ブラウザクライアントを接続したまま、別のターミナルで同じローカルブローカーのTCPリスナーにパブリッシュします。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i web-publisher \
      -t test/mqtt -q 1 -m '{"message":"hello-web-001"}'
    ```
 
-   For another deployment, replace the host and TCP port and supply its required credentials and TLS options. The publisher uses the TCP port, not the browser client's WebSocket port.
+   他の環境ではホストとTCPポートを置き換え、必要な認証情報とTLSオプションを指定してください。パブリッシャーはブラウザクライアントのWebSocketポートではなくTCPポートを使用します。
 
-4. In MQTTX Web, confirm that the received message has topic `test/mqtt` and payload `{"message":"hello-web-001"}`. A connected status alone does not verify message delivery.
-5. Disconnect the browser client when finished.
+4. MQTTX Webで受信したメッセージのトピックが `test/mqtt`、ペイロードが `{"message":"hello-web-001"}` であることを確認します。接続状態だけではメッセージ配信を保証しません。
+5. 終了時にブラウザクライアントを切断します。
 
-## Test with the Dashboard WebSocket Client
+MQTTX Webインターフェースの例（例示値は上記手順と異なります）。
 
-Before testing with the local Quick Start broker, map WebSocket port `8083` to a host port as described in [Test with MQTTX Web](#test-with-mqttx-web). The Quick Start Docker command maps only ports `1883` and `18083`.
+![MQTTX Webインターフェースの例（例示値は上記手順と異なります）](./assets/mqtt-x-web.png)
 
-This tool connects from your browser. If the broker runs on a remote server, `localhost` in the tool refers to the browser's computer, not that remote server. The browser must be able to reach the configured listener; Dashboard access alone does not establish that connectivity.
+## ダッシュボードWebSocketクライアントでのテスト
 
-1. Open the EMQX Dashboard and use its [WebSocket client](../../guides/dashboard/diagnose.md#websocket-client). Enter the broker's WebSocket connection settings and connect.
-2. Subscribe to `test/mqtt` and wait for the subscription to succeed.
-3. From another client connected to the same broker, publish payload `hello-003` to `test/mqtt`. Use a different Client ID for that client.
-4. In the Dashboard WebSocket client, confirm that the received message has topic `test/mqtt` and payload `hello-003`.
-5. Disconnect the Dashboard WebSocket client and the other test client when finished.
+ローカルクイックスタートブローカーでテストする前に、[MQTTX Webでのテスト](#test-with-mqttx-web)に記載の通りWebSocketポート `8083` をホストポートにマッピングしてください。クイックスタートDockerコマンドはポート `1883` と `18083` のみをマッピングします。
 
-## If the Message Does Not Arrive
+このツールはブラウザから接続します。ブローカーがリモートサーバーで動作している場合、ツール内の `localhost` はブラウザのコンピューターを指し、リモートサーバーではありません。ブラウザが設定されたリスナーに到達できる必要があり、ダッシュボードアクセスだけではその接続性は確立されません。
 
-| Observation | Check Next |
+1. EMQXダッシュボードを開き、[WebSocketクライアント](../../guides/dashboard/diagnose.md#websocket-client)を使用します。ブローカーのWebSocket接続設定を入力して接続します。
+2. トピック `test/mqtt` をサブスクライブし、サブスクリプション成功を待ちます。
+3. 同じブローカーに接続された別のクライアントから、異なるClient IDを使ってペイロード `hello-003` を `test/mqtt` にパブリッシュします。
+4. ダッシュボードWebSocketクライアントで、受信したメッセージのトピックが `test/mqtt`、ペイロードが `hello-003` であることを確認します。
+5. 終了時にダッシュボードWebSocketクライアントと他のテストクライアントを切断します。
+
+ダッシュボードWebSocketインターフェースの例。
+
+![ダッシュボードWebSocketインターフェースの例](./assets/Dashboard-Websocket-Client-receive.png)
+
+## メッセージが届かない場合
+
+| 観察内容 | 次に確認すること |
 | --- | --- |
-| Connection fails | Host, listener status, port, transport, TLS trust, credentials, and MQTT version. |
-| A client disconnects when the other connects | Duplicate Client IDs. Give them distinct IDs. |
-| Connection succeeds but subscription fails | Subscribe authorization and the SUBACK reason code. |
-| Subscription succeeds but publishing fails | Publish authorization, topic validity, packet size, and the PUBACK reason code. |
-| Both succeed but there is no received message | Subscribe before publishing; compare exact topic case and spelling; inspect expiry and filtering. |
-| Only the browser client fails | WebSocket port/path, `ws` versus `wss`, certificate trust, browser policy, and network reachability. |
+| 接続に失敗する | ホスト、リスナー状態、ポート、トランスポート、TLS信頼、認証情報、MQTTバージョン。 |
+| 片方のクライアントがもう片方の接続時に切断される | Client IDの重複。異なるIDを付与してください。 |
+| 接続は成功するがサブスクリプションが失敗する | サブスクライブの認可とSUBACK理由コード。 |
+| サブスクリプションは成功するがパブリッシュが失敗する | パブリッシュの認可、トピックの有効性、パケットサイズ、PUBACK理由コード。 |
+| 両方成功するがメッセージが受信されない | パブリッシュ前にサブスクライブしているか、トピックの大文字小文字や綴りを正確に比較、期限切れやフィルタリングを確認。 |
+| ブラウザクライアントだけが失敗する | WebSocketのポート/パス、`ws`と`wss`の違い、証明書の信頼、ブラウザポリシー、ネットワーク到達性。 |
 
-A public test broker is suitable only for disposable, non-sensitive examples. Use your own broker to verify authentication, authorization, retention, and operational settings.
+[EMQX公開MQTTブローカー](https://www.emqx.com/en/mqtt/public-mqtt5-broker)は使い捨ての非機密的な例にのみ適しています。認証、認可、保持、運用設定を検証するにはご自身のブローカーを使用してください。
 
-## Next Steps
+## 次のステップ
 
-To verify client identities and control which topics clients can publish to or subscribe to, see [Client Authentication](../authentication/index.md) and [Client Authorization](../authorization/index.md).
+クライアントの識別を検証し、クライアントがパブリッシュまたはサブスクライブできるトピックを制御するには、[クライアント認証](../authentication/index.md)と[クライアント認可](../authorization/index.md)を参照してください。
 
-For certificate trust and encrypted connections, see [TLS and Certificates](../tls/index.md).
+証明書の信頼と暗号化接続については、[TLSと証明書](../tls/index.md)を参照してください。
 
-Continue with [messaging features](../../get-started/messaging/introduction.md), or inspect [MQTT concepts](../../get-started/messaging/mqtt-concepts.md) to understand the result.
+[メッセージング機能](../../get-started/messaging/introduction.md)を続けて学習するか、結果を理解するために[MQTTの概念](../../get-started/messaging/mqtt-concepts.md)を確認してください。

@@ -1,100 +1,100 @@
 ---
-description: "Create and test an MQTT temperature alert in EMQX Flow Designer."
+description: "EMQX FlowデザイナーでMQTT温度アラートを作成しテストする方法。"
 ---
 
-# Create a Data Flow Visually
+# データフローを視覚的に作成する
 
-Build a flow that republishes an alert when a sensor reports a temperature of **40°C or higher**. Test both a matching and a nonmatching message before using the flow with live traffic.
+センサーが**40°C以上**の温度を報告したときにアラートを再パブリッシュするフローを構築します。ライブトラフィックで使用する前に、条件に合致するメッセージと合致しないメッセージの両方をテストしてください。
 
-Flow Designer and the Rules page provide two views of the same rule. After saving a flow, open the corresponding rule under **Integration** → **Rules** to inspect its generated SQL and actions. After you [create a rule in the SQL editor](../data-integration/rule-get-started.md), open **Integration** → **Flow Designer** to view its graph.
+Flowデザイナーとルールページは同じルールの2つのビューを提供します。フローを保存した後、**Integration** → **Rules** で対応するルールを開き、生成されたSQLとアクションを確認できます。SQLエディターで[ルールを作成した後](../data-integration/rule-get-started.md)、**Integration** → **Flow Designer** を開くとそのグラフが表示されます。
 
-## Before You Begin
+## はじめに
 
-Use an EMQX Dashboard account with permission to manage data integrations. Set up an MQTT client that can publish to `sensor/temperature` and subscribe to `alert`. Use a test deployment where other rules and clients do not publish to these sample topics.
+データ統合の管理権限を持つEMQXダッシュボードアカウントを使用してください。`sensor/temperature` にパブリッシュでき、`alert` をサブスクライブできるMQTTクライアントを設定します。他のルールやクライアントがこれらのサンプルトピックにパブリッシュしないテスト用デプロイメントを利用してください。
 
-## Build the Alert Flow
+## アラートフローの構築
 
-1. In EMQX Dashboard, open **Integration** → **Flow Designer** → **Create Flow**.
-2. Drag a **Messages** node from **Source** onto the canvas. Set the topic to `sensor/temperature` and save the node.
-3. Drag a **Data Processing** node from **Processing**. Select `payload.device_id` and `payload.temperature`, with aliases `device_id` and `temperature`. Add a row, enter `timestamp` in **Field**, select `format_date` in **Transform**, and enter `date` in **Alias**. Set the function parameters as follows.
+1. EMQXダッシュボードで **Integration** → **Flow Designer** → **Create Flow** を開きます。
+2. **Source** から **Messages** ノードをキャンバスにドラッグします。トピックを `sensor/temperature` に設定し、ノードを保存します。
+3. **Processing** から **Data Processing** ノードをドラッグします。`payload.device_id` と `payload.temperature` を選択し、それぞれエイリアスを `device_id` と `temperature` に設定します。行を追加し、**Field** に `timestamp`、**Transform** に `format_date`、**Alias** に `date` を入力します。関数パラメータを以下のように設定します。
 
-   | Field | Value |
+   | フィールド | 値 |
    | --- | --- |
    | Time Unit | `millisecond` |
    | Time Offset | `+00:00` |
    | Date Format | `%Y-%m-%d %H:%M:%S.%6N%z` |
    | Timestamp | `timestamp` |
 
-   Save the node. EMQX supplies `timestamp` as the message event timestamp. See [Rule SQL functions](../data-integration/rule-sql-builtin-functions.md) for other time zones and formats.
+   ノードを保存します。EMQXはメッセージイベントのタイムスタンプとして `timestamp` を提供します。その他のタイムゾーンやフォーマットについては[ルールSQL関数](../data-integration/rule-sql-builtin-functions.md)を参照してください。
 
-4. Drag a **Filter** node from **Processing**. Add a condition with field `payload.temperature`, operator `>=`, and numeric value `40`. Save the node.
-5. Drag a **Republish** node from **Sink**. Set the topic to `alert`, leave **Retain** disabled, and set the payload to the following template.
+4. **Processing** から **Filter** ノードをドラッグします。条件を追加し、フィールドに `payload.temperature`、演算子に `>=`、数値に `40` を設定します。ノードを保存します。
+5. **Sink** から **Republish** ノードをドラッグします。トピックを `alert` に設定し、**Retain** は無効のままにします。ペイロードには以下のテンプレートを設定します。
 
    ```text
    ${device_id} device reported a high temperature of ${temperature}°C at ${date}.
    ```
 
-   Save the node.
+   ノードを保存します。
 
-6. Connect **Messages → Data Processing → Filter → Republish**. For each connection, drag from the upstream node's right connector to the downstream node's left connector. Click **Save** in the upper right to save the entire flow.
+6. **Messages → Data Processing → Filter → Republish** の順に接続します。各接続は上流ノードの右側コネクタから下流ノードの左側コネクタへドラッグします。右上の **Save** をクリックしてフロー全体を保存します。
 
-   ![Flow Designer canvas showing the Messages, Data Processing, Filter, and Republish nodes connected in order](./assets/flow_created.png)
+   ![Flow DesignerキャンバスにMessages、Data Processing、Filter、Republishノードが順に接続されている様子](./assets/flow_created.png)
 
-## Test the Flow
+## フローのテスト
 
-Use [MQTTX](https://mqttx.app/) or the Dashboard's **Diagnostic Tools → WebSocket Client**. Connect using the transport, host, port, and credentials configured for your listener. For a WebSocket client, use an MQTT over WebSocket listener.
+[MQTTX](https://mqttx.app/) またはダッシュボードの **Diagnostic Tools → WebSocket Client** を使用します。リスナーに設定したトランスポート、ホスト、ポート、認証情報で接続してください。WebSocketクライアントの場合はMQTT over WebSocketリスナーを使用します。
 
-1. In your MQTT client, subscribe to `alert` and wait for the subscription to succeed.
-2. If you just saved the flow and are still in the editor, click **Start Test** next to **Save**. If you are starting from the **Flows** page, select a node in the saved flow and click **Edit** at the bottom of the node panel. Then click **Start Test** in the editor. Keep the test panel open while you publish messages.
+1. MQTTクライアントで `alert` をサブスクライブし、サブスクリプションが成功するまで待ちます。
+2. フローを保存した直後でまだエディターにいる場合は、**Save** の隣の **Start Test** をクリックします。**Flows** ページから開始する場合は、保存済みフローのノードを選択し、ノードパネル下部の **Edit** をクリックしてエディターを開きます。エディターで **Start Test** をクリックします。メッセージをパブリッシュする間、テストパネルは開いたままにしてください。
 
-   ![Flow Designer test panel with Input Simulated Data and Stop Test controls](./assets/start_test.png)
+   ![Flow DesignerのテストパネルにInput Simulated DataとStop Testコントロールが表示されている](./assets/start_test.png)
 
-3. Publish the following JSON payload to `sensor/temperature`.
+3. 以下のJSONペイロードを `sensor/temperature` にパブリッシュします。
 
    ```json
    {"device_id":"docs-temperature-001","temperature":39,"humidity":60}
    ```
 
-   The test panel records a **Message Publish** event for the input. The temperature is below the threshold, so the subscriber should receive no alert for `docs-temperature-001`.
+   テストパネルに入力の**Message Publish**イベントが記録されます。温度は閾値未満なので、サブスクライバーは `docs-temperature-001` のアラートを受信しません。
 
-4. Publish a second payload to the same topic.
+4. 同じトピックに2つ目のペイロードをパブリッシュします。
 
    ```json
    {"device_id":"docs-temperature-002","temperature":40,"humidity":60}
    ```
 
-   A message at exactly `40°C` passes because the filter uses `>=`. The test panel should show a successful **Message Publish** entry. Select it and expand **Rule Execution and Output** and **Republish** to inspect the execution details. The subscriber should receive an alert on `alert` containing `docs-temperature-002`, `40°C`, and the formatted timestamp.
+   フィルターが `>=` を使っているため、ちょうど `40°C` のメッセージは通過します。テストパネルに成功した**Message Publish**エントリーが表示されるはずです。選択して **Rule Execution and Output** と **Republish** を展開し、実行詳細を確認してください。サブスクライバーは `alert` トピックで `docs-temperature-002`、`40°C`、およびフォーマット済みタイムスタンプを含むアラートを受信します。
 
-To test with simulated input, select **Input Simulated Data** in the test panel and set the topic and payload to the same values. Tests that execute actions can publish to real destinations. Use test topics and test downstream systems.
+シミュレートされた入力でテストするには、テストパネルで **Input Simulated Data** を選択し、トピックとペイロードを同じ値に設定します。アクションを実行するテストは実際の宛先にパブリッシュできます。テスト用トピックや下流システムを使用してください。
 
-## Understand and Edit the Graph
+## グラフの理解と編集
 
-| Component | Use it for |
+| コンポーネント | 用途 |
 |---|---|
-| Messages source | MQTT publications selected by a topic or wildcard filter |
-| Event source | Broker/client events; see [Rule SQL events and fields](../data-integration/rule-sql-events-and-fields.md) |
-| External source | Inbound data from supported MQTT, Kafka, GCP Pub/Sub and RabbitMQ integrations; see [Choose an integration](../data-integration/data-bridges.md#choose-an-integration) |
-| Data Processing | Field selection and [Rule SQL functions](../data-integration/rule-sql-builtin-functions.md); switch to expression mode for SQL expressions |
-| Filter | Conditions such as `>`, `<`, `<=`, `>=`, `<>`, `!=`, `=`, `=~`; place it after processing |
-| AI processing | External model calls; start with [Choose an LLM node](llm-based-data-processing.md) |
-| Republish | Publish the selected output to an MQTT topic on EMQX |
-| Console Output | Inspect output in logs during development; avoid logging sensitive payloads |
-| External sink | Send selected output to a configured integration |
+| Messages source | トピックまたはワイルドカードフィルターで選択されたMQTTパブリケーション |
+| Event source | ブローカー／クライアントイベント；[ルールSQLイベントとフィールド](../data-integration/rule-sql-events-and-fields.md)参照 |
+| External source | 対応するMQTT、Kafka、GCP Pub/Sub、RabbitMQ統合からの受信データ；[統合の選択](../data-integration/data-bridges.md#choose-an-integration)参照 |
+| Data Processing | フィールド選択と[ルールSQL関数](../data-integration/rule-sql-builtin-functions.md)；SQL式モードに切り替え可能 |
+| Filter | `>`, `<`, `<=`, `>=`, `<>`, `!=`, `=`, `=~` などの条件；処理後に配置 |
+| AI processing | 外部モデル呼び出し；[LLMノードの選択](llm-based-data-processing.md)から開始 |
+| Republish | 選択した出力をEMQXのMQTTトピックにパブリッシュ |
+| Console Output | 開発中のログ出力確認；機密ペイロードのログは避ける |
+| External sink | 設定済み統合に選択した出力を送信 |
 
-A flow needs at least one input node and one output node. Add processing nodes when you need to select, transform, or filter data. Multiple inputs can feed a flow; the visual editor supports one Data Processing node and one Filter node in the ordinary processing path. AI nodes add model processing to that path. Follow the editor's connection validation.
+フローには少なくとも1つの入力ノードと1つの出力ノードが必要です。データの選択、変換、フィルターが必要な場合は処理ノードを追加します。複数の入力がフローに供給可能です。ビジュアルエディターは通常の処理パスに1つのData Processingノードと1つのFilterノードをサポートします。AIノードはそのパスにモデル処理を追加します。エディターの接続検証に従ってください。
 
-The Flows page also shows workflows created in Webhook. Refresh the page after editing a rule elsewhere.
+FlowsページはWebhookで作成されたワークフローも表示します。別の場所でルールを編集した後はページを更新してください。
 
-Click a node to change its settings. To remove a node, hover over it and click its delete icon. Use the edit icon beside the generated flow ID to set a name and description. Save the whole flow after edits. Use the node **Overview** tab for its available statistics, and the test panel for the selected input's execution details.
+ノードをクリックすると設定を変更できます。ノードを削除するにはホバーして削除アイコンをクリックします。生成されたフローID横の編集アイコンで名前と説明を設定できます。編集後はフロー全体を保存してください。ノードの**Overview**タブで利用可能な統計情報を確認し、テストパネルで選択した入力の実行詳細を確認できます。
 
-## Troubleshoot and Clean Up
+## トラブルシューティングとクリーンアップ
 
-| Symptom | Check |
+| 症状 | 確認事項 |
 |---|---|
-| Rule is not matched | Exact topic, enabled rule, valid JSON and case-sensitive field names |
-| A 40°C input does not pass | Confirm the operator is `>=` and the comparison value is numeric |
-| Output contains missing fields | Check selected field aliases and `${...}` references |
-| Rule passes but no subscriber receives the alert | Output topic, subscriber authorization, active subscription and action errors |
-| Unexpected repeated outputs | Look for overlapping rules and ensure output topics cannot re-enter the input filter |
+| ルールがマッチしない | トピックが正確か、有効なルールか、有効なJSONか、フィールド名の大文字小文字が正しいか |
+| 40°Cの入力が通過しない | 演算子が `>=` で数値比較になっているか |
+| 出力にフィールドが欠落している | 選択したフィールドのエイリアスと `${...}` の参照を確認 |
+| ルールは通るがサブスクライバーがアラートを受信しない | 出力トピック、サブスクライバーの認可、アクティブなサブスクリプション、アクションエラーを確認 |
+| 予期しない繰り返し出力 | ルールの重複や出力トピックが入力フィルターに再度入らないか確認 |
 
-After testing, click **Stop Test** and disconnect the MQTT client. Delete the sample flow if you no longer need it. Before deleting a shared connector, confirm no other rules or actions use it.
+テスト後は **Stop Test** をクリックし、MQTTクライアントを切断してください。不要になったサンプルフローは削除します。共有コネクターを削除する前に、他のルールやアクションで使用されていないことを確認してください。
