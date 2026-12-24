@@ -81,6 +81,12 @@ PACKAGE_URL_TEMPLATE = (
 SHA256_URL_TEMPLATE = (
     "https://www.emqx.com/downloads/emqx-plugins/{tag}/{plugin}-{plugin_ver}.sha256"
 )
+# This release published the digest with the archive extension in its filename.
+SHA256_URL_OVERRIDES = {
+    ("6.1.1", "emqx_username_quota", "1.0.0"): (
+        "https://www.emqx.com/downloads/emqx-plugins/6.1.1/emqx_username_quota-1.0.0.tar.gz.sha256"
+    ),
+}
 
 # Stable release tags. Two conventions are in use:
 #   - 6.x:  bare semver, e.g. "6.2.0"
@@ -334,13 +340,18 @@ def parse_existing_versions(block: str) -> set[str]:
     }
 
 
+def checksum_url(plugin: str, tag: ReleaseTag, plugin_ver: str) -> str:
+    key = (tag.raw, plugin, plugin_ver)
+    return SHA256_URL_OVERRIDES.get(key) or SHA256_URL_TEMPLATE.format(
+        tag=tag.raw, plugin=plugin, plugin_ver=plugin_ver
+    )
+
+
 def render_data_row(plugin: str, tag: ReleaseTag, plugin_ver: str) -> str:
     url = PACKAGE_URL_TEMPLATE.format(
         tag=tag.raw, plugin=plugin, plugin_ver=plugin_ver
     )
-    sha256_url = SHA256_URL_TEMPLATE.format(
-        tag=tag.raw, plugin=plugin, plugin_ver=plugin_ver
-    )
+    sha256_url = checksum_url(plugin, tag, plugin_ver)
     filename = f"{plugin}-{plugin_ver}.tar.gz"
     return (
         f"| {tag.display_version} | {plugin_ver} | "
@@ -391,7 +402,7 @@ def splice_section(
             continue
         tag, pver = wanted[match.group("display_version")]
         package = PACKAGE_URL_TEMPLATE.format(tag=tag.raw, plugin=plugin, plugin_ver=pver)
-        checksum = SHA256_URL_TEMPLATE.format(tag=tag.raw, plugin=plugin, plugin_ver=pver)
+        checksum = checksum_url(plugin, tag, pver)
         if (
             line.split("|")[2].strip() != pver
             or f"]({package})" not in line

@@ -53,9 +53,9 @@
   - 一括キックアウトAPI（`POST /api/v5/clients/kickout/bulk`）および正確なクライアントID禁止作成API（`POST /api/v5/banned` の `as` が `clientid`）は、ヌル文字や無効なUTF-8を含むクライアントIDを対象にできません。ヌル文字をJSON内で `\u0000` 表現してもパラメータ検証に失敗します。EMQX 6.3.0～6.3.2では、JSON文字列内の無効なUTF-8シーケンスはデコード時に置換されます。6.3.3以降は無効なUTF-8を含むリクエストを拒否します。
   - ヌル文字を含むクライアントIDは、`emqx ctl clients kick` のコマンドライン引数として渡せません。
 
-  MQTT仕様ではパスワードフィールドに任意のバイトを許可しています。無効なUTF-8や禁止制御文字を含むバイナリパスワードを使用するクライアントがいる場合は、そのクライアントのみ厳格モードを無効にしてください。専用リスナーを別の [Zone](../configuration/configuration.md#zone-override) で設定し、`zones.<zone_name>.mqtt.strict_mode = false` にします。[Strict MQTT Packet Validation](../configuration/mqtt.md#strict-mqtt-packet-validation) の例を参照してください。クライアントIDを認証済みIDにバインドし、クライアントIDとユーザー名の許可文字を制限してください。
+  MQTT仕様ではパスワードフィールドに任意のバイトを許可しています。無効なUTF-8や禁止制御文字を含むバイナリパスワードを使用するクライアントがいる場合は、そのクライアントのみ厳格モードを無効にしてください。専用リスナーを別の [Zone](../configuration/configuration.md#ゾーンの上書き) で設定し、`zones.<zone_name>.mqtt.strict_mode = false` にします。[Strict MQTT Packet Validation](../configuration/mqtt.md#strict-mqtt-packet-validation) の例を参照してください。クライアントIDを認証済みIDにバインドし、クライアントIDとユーザー名の許可文字を制限してください。
 
-  例えば、パスワード認証機構の前に [Client-Info](./authn/cinfo.md#validate-client-id-and-username-formats) 認証器を配置し、`regex_match(clientid, '^[A-Za-z0-9_-]+\z')` と `regex_match(username, '^[A-Za-z0-9_-]+\z')` で両方の形式を検証し、いずれかが不正なら接続を拒否するように設定します。
+  例えば、パスワード認証機構の前に [Client-Info](./authn/cinfo.md#クライアントidとユーザー名の形式検証) 認証器を配置し、`regex_match(clientid, '^[A-Za-z0-9_-]+\z')` と `regex_match(username, '^[A-Za-z0-9_-]+\z')` で両方の形式を検証し、いずれかが不正なら接続を拒否するように設定します。
 - ゲートウェイクライアントにも同様のバインドを適用してください。ゲートウェイはLwM2Mのエンドポイント名、OCPPの充電ポイントID、GB/T 32960の車両識別番号（VIN）などのプロトコルフィールドからクライアントIDを導出することがあります。パスワードなどの秘密認証情報を含まないプロトコルメッセージの場合、信頼できるネットワークからのみゲートウェイリスナーにアクセスを許可してください。[Bind Gateway Client Identities](./authn/authn.md#bind-gateway-client-identities) を参照してください。
 - 認可ルールやマルチテナンシーでクライアント属性を使用する場合、ソースフィールドが検証済みである場合に限り抽出属性を使用してください。信頼できるJWT発行者やHTTP認証サービスが設定または検証した属性も使用可能です。EMQXは認証前に `mqtt.client_attrs_init` で設定された属性をクライアント提供フィールドから抽出します。[Use Trusted Client Attributes](./authn/authn.md#use-trusted-client-attributes) を参照してください。
 - X.509、JWT、SCRAM、パスワード認証（安全なデータベースバックエンド）など、信頼モデルに合った認証機構を選択してください。
