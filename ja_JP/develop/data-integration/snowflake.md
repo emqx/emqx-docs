@@ -1,64 +1,64 @@
 ---
-description: "Map MQTT fields to a Snowflake table. Choose staged CSV uploads or the Snowpipe Streaming API before configuring credentials and resources."
+description: "MQTTフィールドをSnowflakeテーブルにマッピングします。認証情報とリソースの設定前にステージドCSVアップロードまたはSnowpipe Streaming APIを選択してください。"
 ---
 
-# Store MQTT Messages in Snowflake
+# MQTTメッセージをSnowflakeに保存する
 
-Map MQTT fields to a [Snowflake](https://docs.snowflake.com/en/user-guide/intro-key-concepts) table. Choose staged CSV uploads or the Snowpipe Streaming API before configuring credentials and resources.
+MQTTフィールドを[Snowflake](https://docs.snowflake.com/en/user-guide/intro-key-concepts)テーブルにマッピングします。認証情報とリソースの設定前に、ステージドCSVアップロードまたはSnowpipe Streaming APIのいずれかを選択してください。
 
-## Before You Begin
+## はじめに
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Prepare a Snowflake account, an administrator to create dedicated ingestion resources, and an ingestion identity. Use a separate test destination and credentials with access to it.
-- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
-- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
+- 既存のEMQX Enterpriseデプロイメントと、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウントが必要です。
+- Snowflakeアカウント、専用のインジェストリソースを作成する管理者、およびインジェスト用のIDを準備してください。アクセス権を持つ別のテスト用宛先と認証情報を使用してください。
+- この統合を実行するすべてのEMQXノードからの接続を許可してください。コネクター内の`127.0.0.1`は、そのEMQXノードまたはコンテナを指し、あなたのPCではありません。別々のコンテナの場合は共有ネットワークとサービス名を使用し、ホストサービスの場合はコンテナから到達可能なアドレスを使用してください。
+- テストコマンドを実行するマシンに[MQTTX CLI](https://mqttx.app/cli)をインストールしてください。以下のコマンドは、EMQXのMQTTリスナーが`127.0.0.1:1883`でアクセス可能であることを前提としています。異なる場合はリスナーのアドレス、TLS設定、認証情報を指定してください。
 
-## Prepare Snowflake
+## Snowflakeの準備
 
-Choose an upload mode first, then prepare the driver and Snowflake resources required for that mode.
+まずアップロードモードを選択し、そのモードに必要なドライバーとSnowflakeリソースを準備します。
 
-### Choose Upload Mode
+### アップロードモードの選択
 
-**Choose the mode first, as it determines how you configure both EMQX and your Snowflake environment.**
+**モードの選択は、EMQXとSnowflake環境の両方の設定方法を決定するため、最初に行ってください。**
 
-EMQX supports two modes for sending data to Snowflake:
+EMQXはSnowflakeへのデータ送信に以下の2つのモードをサポートしています。
 
-| Mode       | Description                                                  | Requires ODBC |
+| モード       | 説明                                                  | ODBCが必要か |
 | ---------- | ------------------------------------------------------------ | ------------- |
-| Aggregated | EMQX buffers MQTT messages into local files, then uploads them to a Snowflake stage. A pipe, configured with a `COPY INTO` statement, automatically loads those staged files into a target table. For more details, see [Snowflake Snowpipe Documentation](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro). | Yes           |
-| Streaming | Sends rows through the Snowpipe Streaming HTTPS API. | No |
+| Aggregated | EMQXはMQTTメッセージをローカルファイルにバッファリングし、それをSnowflakeのステージにアップロードします。`COPY INTO`文で設定されたパイプが自動的にステージファイルをターゲットテーブルにロードします。詳細は[Snowflake Snowpipeドキュメント](https://docs.snowflake.com/en/user-guide/data-load-snowpipe-intro)を参照してください。 | 必須           |
+| Streaming | Snowpipe Streaming HTTPS APIを通じて行単位で送信します。 | 不要 |
 
-### Initialize Snowflake ODBC Driver for Aggregated Mode
+### Aggregatedモード用Snowflake ODBCドライバーの初期化
 
-Complete this subsection only for aggregated uploads. Install the Snowflake ODBC driver on every EMQX node that performs uploads, and configure a DSN readable by the EMQX service user. Streaming mode skips this subsection.
+Aggregatedアップロードの場合のみこの節を実施してください。アップロードを行うすべてのEMQXノードにSnowflake ODBCドライバーをインストールし、EMQXサービスユーザーが読み取れるDSNを設定します。Streamingモードではこの節は不要です。
 
-For more information, refer to the official [ODBC Driver](https://docs.snowflake.com/en/developer-guide/odbc/odbc) page and the [license agreement](https://sfc-repo.snowflakecomputing.com/odbc/Snowflake_ODBC_Driver_License_Agreement.pdf).
+詳細は公式の[ODBCドライバー](https://docs.snowflake.com/en/developer-guide/odbc/odbc)ページおよび[ライセンス契約](https://sfc-repo.snowflakecomputing.com/odbc/Snowflake_ODBC_Driver_License_Agreement.pdf)を参照してください。
 
-#### Initialize Snowflake ODBC Driver on Linux
+#### LinuxでのSnowflake ODBCドライバー初期化
 
-EMQX provides an [installation script](https://github.com/emqx/emqx/blob/master/scripts/install-snowflake-driver.sh) designed specifically for the quick deployment of the Snowflake ODBC driver on Debian-based systems (such as Ubuntu), along with the required system configuration.
+EMQXはDebian系（Ubuntuなど）向けにSnowflake ODBCドライバーを迅速にデプロイするための[インストールスクリプト](https://github.com/emqx/emqx/blob/master/scripts/install-snowflake-driver.sh)を提供しています。
 
-**Note**
+**注意**
 
-This script is for testing only, not a recommendation on how to set up the ODBC driver in production environments. You can refer to the official [installation instructions for Linux](https://docs.snowflake.com/en/developer-guide/odbc/odbc-linux).
+このスクリプトはテスト用であり、本番環境でのODBCドライバー設定方法の推奨ではありません。公式の[Linux向けインストール手順](https://docs.snowflake.com/en/developer-guide/odbc/odbc-linux)を参照してください。
 
-**Run the Installation Script**
+**インストールスクリプトの実行**
 
-Copy the `scripts/install-snowflake-driver.sh` script to your local machine. Run `chmod a+x` to make the script executable, and run it with `sudo`:
+`scripts/install-snowflake-driver.sh`スクリプトをローカルマシンにコピーし、`chmod a+x`で実行権限を付与してから`sudo`で実行します。
 
 ```bash
 chmod a+x scripts/install-snowflake-driver.sh
 sudo ./scripts/install-snowflake-driver.sh
 ```
 
-The script automatically downloads the Snowflake ODBC `.deb` installation package (e.g., `snowflake-odbc-3.4.1.x86_64.deb`) to the current working directory. It then installs the driver and updates the following system configuration files:
+スクリプトはSnowflake ODBCの`.deb`インストールパッケージ（例：`snowflake-odbc-3.4.1.x86_64.deb`）をカレントディレクトリに自動ダウンロードし、ドライバーをインストール後、以下のシステム設定ファイルを更新します。
 
-- `/etc/odbc.ini`: Adds the Snowflake data source configuration
-- `/etc/odbcinst.ini`: Registers the Snowflake driver path
+- `/etc/odbc.ini`：Snowflakeデータソース設定を追加
+- `/etc/odbcinst.ini`：Snowflakeドライバーパスを登録
 
-**Sample Configuration**
+**設定例**
 
-Run the following command to view the configurations in the `/etc/odbc.ini` file:
+`/etc/odbc.ini`の内容確認コマンド：
 
 ```
 emqx@emqx-0:~$ cat /etc/odbc.ini
@@ -74,7 +74,7 @@ SSL=on
 snowflake = SnowflakeDSIIDriver
 ```
 
-Run the following command to view the configurations in the  `/etc/odbcinst.ini` file:
+`/etc/odbcinst.ini`の内容確認コマンド：
 
 ```
 emqx@emqx-0:~$ cat /etc/odbcinst.ini
@@ -89,35 +89,35 @@ SQLLevel=1
 UsageCount=1
 ```
 
-#### Initialize Snowflake ODBC Driver on MacOS
+#### macOSでのSnowflake ODBCドライバー初期化
 
-To install and configure the Snowflake ODBC driver on macOS, follow these steps:
+macOSでSnowflake ODBCドライバーをインストールおよび設定するには、以下の手順に従ってください。
 
-1. Install unixODBC, for example:
+1. unixODBCをインストールします（例）:
 
    ```
    brew install unixodbc
    ```
 
-2. [Download and install iODBC](https://github.com/openlink/iODBC/releases/download/v3.52.16/iODBC-SDK-3.52.16-macOS11.dmg).
+2. [iODBCをダウンロードしてインストール](https://github.com/openlink/iODBC/releases/download/v3.52.16/iODBC-SDK-3.52.16-macOS11.dmg)します。
 
-3. [Download and install the Snowflake ODBC driver](https://sfc-repo.snowflakecomputing.com/odbc/macuniversal/3.3.2/snowflake_odbc_mac_64universal-3.3.2.dmg).
+3. [Snowflake ODBCドライバーをダウンロードしてインストール](https://sfc-repo.snowflakecomputing.com/odbc/macuniversal/3.3.2/snowflake_odbc_mac_64universal-3.3.2.dmg)します。
 
-4. Refer to [Installing and configuring the ODBC Driver for macOS](https://docs.snowflake.com/en/developer-guide/odbc/odbc-mac) for detailed installation and configuration instructions.
+4. 詳細なインストールおよび設定手順は[macOS向けODBCドライバーのインストールと設定](https://docs.snowflake.com/en/developer-guide/odbc/odbc-mac)を参照してください。
 
-5. After installation, update the following configuration files:
+5. インストール後、以下の設定ファイルを更新します。
 
-   - Update permissions and configuration for the Snowflake ODBC driver:
+   - Snowflake ODBCドライバーの権限と設定を更新：
 
      ```bash
      chown $(id -u):$(id -g) /opt/snowflake/snowflakeodbc/lib/universal/simba.snowflake.ini
      echo 'ODBCInstLib=libiodbcinst.dylib' >> /opt/snowflake/snowflakeodbc/lib/universal/simba.snowflake.ini
      ```
 
-   - Create or update the `~/.odbc.ini` file to configure the ODBC connection:
+   - `~/.odbc.ini`ファイルを作成または更新してODBC接続を設定：
 
      ```
-     ; Merge these entries into the EMQX service user's .odbc.ini; preserve existing DSNs.
+     ; これらのエントリをEMQXサービスユーザーの.odbc.iniにマージし、既存のDSNは保持してください。
      [ODBC]
      Trace=no
      TraceFile=
@@ -132,67 +132,65 @@ To install and configure the Snowflake ODBC driver on macOS, follow these steps:
      Driver = /opt/snowflake/snowflakeodbc/lib/universal/libSnowflake.dylib
      ```
 
-### Create a User Account and Set Up Snowflake Resources
+### ユーザーアカウント作成とSnowflakeリソースのセットアップ
 
-Regardless of upload mode, you must configure your Snowflake environment, such as setting up a user account, database, and related resources for data ingestion. The following credentials will be required later for configuring the Connector and Sink in EMQX:
+アップロードモードに関わらず、Snowflake環境（ユーザーアカウント、データベース、関連リソース）を設定する必要があります。以下の認証情報は後でEMQXのコネクターとSinkの設定に使用します。
 
-| Field                  | Value                                            | Description                                                  |
-| ---------------------- | ------------------------------------------------ | ------------------------------------------------------------ |
-| Data Source Name (DSN) | `snowflake` (aggregated only)                    | ODBC DSN configured in `/etc/odbc.ini`, used for aggregated uploads. |
-| Username               | `snowpipeuser`                                   | Snowflake user used to authenticate connections. Must have appropriate privileges for either mode. |
-| Password               | a separately managed credential, if used for ODBC                                 | Optional if using key-pair authentication.                   |
-| Database Name          | `testdatabase`                                   | Snowflake database where the target table is located.        |
-| Schema                 | `public`                                         | Schema within the database containing your table and pipe.   |
-| Stage (aggregated)     | `emqx`                                           | Snowflake stage used to hold files before ingestion.         |
-| Pipe (aggregated)      | `emqx`                                           | Pipe that loads data from the stage into the target table.   |
-| Pipe (streaming)       | `emqxstreaming`                                  | Pipe created using `DATA_SOURCE(TYPE => 'STREAMING')` to ingest data via Snowpipe Streaming API. |
-| Private Key            | Full PEM content or `file://<path to snowflake_rsa_key.private.pem>` | RSA private key used to sign JWTs for API authentication. Starting with EMQX 6.3.4, use the full PEM content for a streaming connector or aggregated Sink in a namespace. |
+| フィールド               | 値                                               | 説明                                                     |
+| ---------------------- | ------------------------------------------------ | -------------------------------------------------------- |
+| Data Source Name (DSN) | `snowflake`（aggregatedモードのみ）              | `/etc/odbc.ini`に設定されたODBC DSN。aggregatedアップロード用。 |
+| Username               | `snowpipeuser`                                   | 接続認証に使用するSnowflakeユーザー。適切な権限が必要。   |
+| Password               | ODBC用に別途管理される認証情報（使用する場合）    | キーペア認証を使う場合は省略可能。                         |
+| Database Name          | `testdatabase`                                   | 対象テーブルがあるSnowflakeデータベース名。               |
+| Schema                 | `public`                                         | データベース内のスキーマ名。テーブルとパイプが存在。       |
+| Stage (aggregated)     | `emqx`                                           | データをインジェスト前に保持するSnowflakeステージ名。      |
+| Pipe (aggregated)      | `emqx`                                           | ステージからテーブルへデータをロードするパイプ名。          |
+| Pipe (streaming)       | `emqxstreaming`                                  | Snowpipe Streaming API用に`DATA_SOURCE(TYPE => 'STREAMING')`で作成したパイプ名。 |
+| Private Key            | PEM形式の全文または`file://<path to snowflake_rsa_key.private.pem>` | API認証用JWT署名に使うRSA秘密鍵。EMQX 6.3.4以降は名前空間内のストリーミングコネクターやaggregated SinkでPEM全文を使用。 |
 
-#### Generate an RSA Key Pair for the Pipe API
+#### Pipe API用RSAキーペアの生成
 
-The aggregated connector can authenticate its **ODBC upload** with a password or key pair. Its Sink still needs the pipe user's RSA private key for Snowpipe API requests. Streaming uses the RSA key in the connector. Prepare a key pair for either end-to-end path.
+AggregatedコネクターはODBCアップロードの認証にパスワードまたはキーペアを使えますが、SinkはSnowpipe APIリクエスト用にパイプユーザーのRSA秘密鍵が必要です。StreamingはコネクターでRSA鍵を使用します。エンドツーエンドで使用するためにキーペアを準備してください。
 
-Use a dedicated ingestion user and role. Keep keys readable only by the EMQX service user, at the same path on each node. For an encrypted key, set **Private Key Password**.
+専用のインジェストユーザーとロールを使用し、鍵はEMQXサービスユーザーのみが読み取れるようにし、各ノードで同じパスに配置してください。暗号化鍵を使う場合は**Private Key Password**を設定してください。
 
-**If You Use Key Pair Authentication**
+**キーペア認証を使用する場合**
 
-If you choose or are required to use RSA key pair authentication (e.g. for `streaming` mode), use the commands below to generate and configure the keys:
+RSAキーペア認証（例：`streaming`モード）を使う場合は、以下のコマンドで鍵を生成し設定してください。
 
 ```bash
-# Generate private key
+# 秘密鍵の生成
 openssl genrsa 2048 | openssl pkcs8 -topk8 -inform PEM -out snowflake_rsa_key.private.pem -nocrypt
 
-# Generate public key
+# 公開鍵の生成
 openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.public.pem
 ```
 
-When EMQX uses key-pair authentication (supported in both aggregated and streaming modes):
+EMQXがキーペア認証を使う場合（aggregatedおよびstreaming両モード対応）：
 
-- EMQX uses the private RSA key to sign a JWT, which serves as a secure, verifiable identity token.
-- Snowflake verifies the token’s signature using the public key.
+- EMQXは秘密鍵でJWTに署名し、安全で検証可能なIDトークンとして使用します。
+- Snowflakeは公開鍵でトークンの署名を検証します。
 
-For more information, refer to [Key-pair authentication and key-pair rotation](https://docs.snowflake.com/en/user-guide/key-pair-auth).
+詳細は[キーペア認証とキーペアローテーション](https://docs.snowflake.com/en/user-guide/key-pair-auth)を参照してください。
 
-#### Set Up Snowflake Resources Using SQL
+#### SQLでSnowflakeリソースをセットアップ
 
-Run the following SQL only in a dedicated test database. Existing objects are not replaced; check their schemas before continuing. After generating the RSA key pair, set up the necessary Snowflake objects for either `aggregated` or `streaming` ingestion using SQL commands.
+以下のSQLは専用のテストデータベースでのみ実行してください。既存オブジェクトは置き換えられませんのでスキーマを確認してください。RSAキーペア生成後、`aggregated`または`streaming`のいずれかのインジェスト用に必要なSnowflakeオブジェクトを作成します。
 
-This includes:
+- データベースとテーブルの作成
+- ステージとパイプの作成（aggregated用）
+- ストリーミングパイプの作成（streaming用）
+- ユーザーとロールの作成および権限付与
 
-- Creating a database and table
-- Creating a stage and pipe (for `aggregated`)
-- Creating a streaming pipe (for `streaming`)
-- Creating a user and role, and granting access
-
-1. In the Snowflake console, open the SQL Worksheet and execute the following SQL commands to create the database, table, stage, and pipe:
+1. SnowflakeコンソールのSQLワークシートで以下を実行し、データベース、テーブル、ステージ、パイプを作成します。
 
    ```sql
    USE ROLE accountadmin;
 
-   -- Create a database to store your data (if not exists)
+   -- データ格納用データベース作成（存在しなければ）
    CREATE DATABASE IF NOT EXISTS testdatabase;
 
-   -- Create a table to receive MQTT data
+   -- MQTTデータ受け取り用テーブル作成
    CREATE TABLE IF NOT EXISTS testdatabase.public.emqx (
        clientid STRING,
        topic STRING,
@@ -200,18 +198,18 @@ This includes:
        publish_received_at TIMESTAMP_LTZ
    );
 
-   -- Create a Snowflake stage for uploading files (aggregated mode only)
+   -- ファイルアップロード用Snowflakeステージ作成（aggregatedモードのみ）
    CREATE STAGE IF NOT EXISTS testdatabase.public.emqx
    FILE_FORMAT = (TYPE = CSV PARSE_HEADER = TRUE FIELD_OPTIONALLY_ENCLOSED_BY = '"')
    COPY_OPTIONS = (ON_ERROR = CONTINUE PURGE = TRUE);
 
-   -- Create a pipe for aggregated mode that copies from the stage
+   -- ステージからのコピーを行うaggregatedモード用パイプ作成
    CREATE PIPE IF NOT EXISTS testdatabase.public.emqx AS
    COPY INTO testdatabase.public.emqx
    FROM @testdatabase.public.emqx
    MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;
 
-   -- Create a pipe for streaming mode (direct ingestion)
+   -- ストリーミングモード用パイプ作成（直接インジェスト）
    CREATE PIPE IF NOT EXISTS testdatabase.public.emqxstreaming AS
    COPY INTO testdatabase.public.emqx (
        clientid,
@@ -230,17 +228,17 @@ This includes:
 
    ```
 
-   - The `COPY INTO` inside the pipe ensures Snowflake automatically loads staged or streamed data into your table.
-   - The `$1:field` syntax in streaming pipes extracts fields from JSON payloads ingested via EMQX.
+   - パイプ内の`COPY INTO`はSnowflakeがステージまたはストリームデータを自動的にテーブルにロードすることを保証します。
+   - ストリーミングパイプの`$1:field`構文はEMQX経由でインジェストされたJSONペイロードからフィールドを抽出します。
 
-2. Create a dedicated user (e.g., `snowpipeuser`) for EMQX to authenticate with, and bind the RSA public key for that user:
+2. EMQX認証用の専用ユーザー（例：`snowpipeuser`）を作成し、そのユーザーにRSA公開鍵をバインドします。
 
    ```sql
-   -- Create the user account
+   -- ユーザーアカウント作成
    CREATE USER IF NOT EXISTS snowpipeuser
        TYPE = SERVICE;
 
-   -- Bind the RSA public key to the user
+   -- RSA公開鍵をユーザーに設定
    ALTER USER snowpipeuser SET RSA_PUBLIC_KEY = '
    <YOUR_PUBLIC_KEY_CONTENTS_LINE_1>
    <YOUR_PUBLIC_KEY_CONTENTS_LINE_2>
@@ -249,114 +247,131 @@ This includes:
    ';
    ```
 
-   **You need to remove the `-----BEGIN PUBLIC KEY-----` and `-----END PUBLIC KEY-----` lines from the PEM file, and include the remaining content-preserving line breaks.**
+   **PEMファイルの`-----BEGIN PUBLIC KEY-----`と`-----END PUBLIC KEY-----`の行は削除し、残りの内容は改行を保持して含めてください。**
 
-   This key is uploaded to the Snowflake user and stored inside Snowflake.
+   この鍵はSnowflakeユーザーにアップロードされ、Snowflake内部に保存されます。
 
-3. Create and assign the required role to the user for managing the Snowflake resources:
+3. 必要なロールを作成し、ユーザーに割り当てて権限を付与します。
 
    ```sql
    CREATE ROLE IF NOT EXISTS snowpipe;
 
-   -- Grant usage and read/write permissions
+   -- データベースとスキーマの使用権限付与
    GRANT USAGE ON DATABASE testdatabase TO ROLE snowpipe;
    GRANT USAGE ON SCHEMA testdatabase.public TO ROLE snowpipe;
+
+   -- テーブルへの挿入・選択権限付与
    GRANT INSERT, SELECT ON testdatabase.public.emqx TO ROLE snowpipe;
 
-   -- Aggregated mode requires access to stage and pipe
+   -- Aggregatedモード用にステージとパイプの権限付与
    GRANT READ, WRITE ON STAGE testdatabase.public.emqx TO ROLE snowpipe;
    GRANT OPERATE, MONITOR ON PIPE testdatabase.public.emqx TO ROLE snowpipe;
 
-   -- Streaming mode requires permissions on the streaming pipe
+   -- Streamingモード用にストリーミングパイプの権限付与
    GRANT OPERATE, MONITOR ON PIPE testdatabase.public.emqxstreaming TO ROLE snowpipe;
 
-   -- Link role to the user and set it as default
+   -- ユーザーにロールを割り当て、デフォルトに設定
    GRANT ROLE snowpipe TO USER snowpipeuser;
    ALTER USER snowpipeuser SET DEFAULT_ROLE = snowpipe;
    ```
 
-## Create a Snowflake Connector for Aggregated Mode
+## Aggregatedモード用Snowflakeコネクターの作成
 
-If you plan to use the aggregated upload mode in your Snowflake Sink, you need to create a Snowflake Connector to establish the connection with your Snowflake environment. This connector uses ODBC (via DSN) to connect through a stage.
+Snowflake Sinkでaggregatedアップロードモードを使用する場合、Snowflake環境との接続を確立するためにSnowflakeコネクターを作成する必要があります。このコネクターはODBC（DSN経由）を使い、ステージを通じて接続します。
 
-1. Go to the Dashboard **Integration** -> **Connector** page.
+1. ダッシュボードの**Integration** -> **Connector**ページに移動します。
 
-2. Click the **Create** button in the top right corner.
+2. 右上の**Create**ボタンをクリックします。
 
-3. Select **Snowflake** as the connector type and click next.
+3. コネクタータイプで**Snowflake**を選択し、次へ進みます。
 
-4. Enter the connector name, a combination of upper and lowercase letters and numbers. Here, enter `my-snowflake`.
+4. コネクター名を入力します。英数字の組み合わせで、ここでは`my-snowflake`とします。
 
-5. Enter the connection information.
+5. 接続情報を入力します。
 
-   - **Server Host**: The server host is the Snowflake endpoint URL, typically in the format `<Your Snowflake Organization ID>-<Your Snowflake Account Name>.snowflakecomputing.com`. You need to replace `<Your Snowflake Organization ID>-<Your Snowflake Account Name>` with the subdomain specific to your Snowflake instance.
+   - **Server Host**：SnowflakeのエンドポイントURL。通常`<Your Snowflake Organization ID>-<Your Snowflake Account Name>.snowflakecomputing.com`の形式です。`<Your Snowflake Organization ID>-<Your Snowflake Account Name>`はSnowflake環境固有のサブドメインに置き換えてください。
 
-   - **Account**: Enter your Snowflake Organization ID and Snowflake account name separated by a dash (`-`), which is part of the URL you use to access the Snowflake platform and can be found in your Snowflake console.
+   - **Account**：Snowflake組織IDとアカウント名をハイフン（`-`）で区切って入力します。Snowflakeコンソールで確認できます。
 
-   - **Data Source Name (DSN)**: Enter `snowflake`, which corresponds to the DSN configured in the `.odbc.ini` file during ODBC driver setup.
+   - **Data Source Name (DSN)**：ODBCドライバー設定時に`.odbc.ini`で設定した`snowflake`を入力します。
 
-   - **Username**: Enter `snowpipeuser`, as defined during the previous setup process.
+   - **Username**：前述のセットアップで作成した`snowpipeuser`を入力します。
 
-   - **Password**: The password for authenticating with Snowflake via ODBC using username/password authentication. This field is optional:
+   - **Password**：ODBCのユーザー名/パスワード認証でSnowflakeに接続するためのパスワード。任意入力です。
 
-     - You may enter the password here, using your managed ODBC credential, as defined during the previous setup process;
+     - 管理されたODBC認証情報をここに入力するか、
 
-     - Or configure it in `/etc/odbc.ini`;
+     - `/etc/odbc.ini`に設定するか、
 
-     - If using key-pair authentication instead, leave this field blank.
+     - キーペア認証を使う場合は空欄にしてください。
 
-       **Use either Password or Private Key for authentication, not both. If neither is configured here, ensure the appropriate credentials are set in `/etc/odbc.ini`.**
+       **認証にはパスワードか秘密鍵のいずれかを使用し、両方は使わないでください。どちらも設定しない場合は`/etc/odbc.ini`に適切な認証情報が設定されていることを確認してください。**
 
-   - **Private Key Path**: The absolute file path to the private RSA key used for authenticating with Snowflake via ODBC. This path must be consistent across all nodes of the cluster. For example:
-      `/etc/emqx/certs/snowflake_rsa_key.private.pem`.
+   - **Private Key Path**：ODBC経由の認証に使うRSA秘密鍵の絶対パス。クラスター内すべてのノードで同一パスである必要があります。例：`/etc/emqx/certs/snowflake_rsa_key.private.pem`。
 
-   - **Private Key Password**: The password used to decrypt the private RSA key file, if the key is encrypted. Leave this field blank if the key was generated without encryption (i.e., with the `-nocrypt` option in OpenSSL).
+   - **Private Key Password**：秘密鍵ファイルが暗号化されている場合の復号パスワード。暗号化なしで生成した場合（OpenSSLの`-nocrypt`オプション使用）は空欄にします。
 
-   - **Proxy**: Configuration settings for connecting to Snowflake through an HTTP proxy server. HTTPS proxies are **not** supported. By default, no proxy is used. To enable proxy support, select the `Enable Proxy` and provide the following:
+   - **Proxy**：HTTPプロキシ経由でSnowflakeに接続する設定。HTTPSプロキシはサポートされません。デフォルトはプロキシなし。プロキシを使う場合は`Enable Proxy`を選択し、以下を入力してください。
 
-     - **Proxy Host**: The hostname or IP address of the proxy server.
-     - **Proxy Port**: The port number used by the proxy server.
+     - **Proxy Host**：プロキシサーバーのホスト名またはIPアドレス。
 
-6. Enable TLS for the Snowflake HTTPS endpoint. For more information about TLS connection, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access). TLS must be enabled for streaming mode, as communication is over HTTPS.
+     - **Proxy Port**：プロキシサーバーのポート番号。
 
-7. Advanced settings (optional): See [Advanced Settings](#advanced-settings).
+6. Snowflake HTTPSエンドポイントに対してTLSを有効にします。TLS接続の詳細は[TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。StreamingモードではHTTPS通信のためTLS必須です。
 
-8. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Snowflake.
+7. 詳細設定（任意）：[Advanced Settings](#advanced-settings)を参照してください。
 
-9. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
+8. **Create**をクリックする前に、**Test Connectivity**でSnowflakeへの接続テストが可能です。
 
-## Create a Snowflake Streaming Connector
+9. **Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-If you plan to use the streaming upload mode in your Snowflake Sink, you need to create a Snowflake Streaming Connector to establish the connection with your Snowflake environment. This connector uses HTTPS and the Snowpipe Streaming REST API.
+## Snowflake Streamingコネクターの作成
 
-1. Go to the Dashboard **Integration** -> **Connector** page.
-2. Click the **Create** button in the top right corner.
-3. Select **Snowflake Streaming** as the connector type and click next.
-4. Enter the connector name, a combination of upper and lowercase letters and numbers. Here, enter `my-snowflake-streaming`.
-5. Enter the connection information.
+Snowflake Sinkでstreamingアップロードモードを使用する場合、Snowflake環境との接続を確立するためにSnowflake Streamingコネクターを作成する必要があります。このコネクターはHTTPSとSnowpipe Streaming REST APIを使用します。
 
-   - **Server Host**: The server host is the Snowflake endpoint URL, typically in the format `<Your Snowflake Organization ID>-<Your Snowflake Account Name>.snowflakecomputing.com`. You need to replace `<Your Snowflake Organization ID>-<Your Snowflake Account Name>` with the subdomain specific to your Snowflake instance.
-   - **Account**: Enter your Snowflake Organization ID and Snowflake account name separated by a dash (`-`), which is part of the URL you use to access the Snowflake platform and can be found in your Snowflake console.
-   - **Pipe User**: The name of a Snowflake user account that has a role with permissions to operate the target Pipe, for example, `snowpipeuser`. The role must have at least the `OPERATE` and `MONITOR` privileges.
-   - **Private Key Path**: The RSA private key EMQX uses to sign JWTs for Snowflake API authentication. Starting with EMQX 6.3.4, paste the full PEM-formatted private key content when configuring the connector in a namespace. In global configuration, you can also use a `file://` reference, such as `file:///etc/emqx/certs/snowflake_rsa_key.private.pem`.
-   - **Private Key Password**: The password used to decrypt the private RSA key file, if the key is encrypted. Leave this field blank if the key was generated without encryption (i.e., with the `-nocrypt` option in OpenSSL).
-   - **Proxy**: Configuration settings for connecting to Snowflake through an HTTP proxy server. HTTPS proxies are **not** supported. By default, no proxy is used. To enable proxy support, select the `Enable Proxy` and provide the following:
-     - **Proxy Host**: The hostname or IP address of the proxy server.
-     - **Proxy Port**: The port number used by the proxy server.
-6. Enable TLS for the Snowflake HTTPS endpoint. For more information about TLS connection, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access). TLS must be enabled for streaming mode, as communication is over HTTPS.
-7. Advanced settings (optional): See [Advanced Settings](#advanced-settings).
-8. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Snowflake.
-9. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
+1. ダッシュボードの**Integration** -> **Connector**ページに移動します。
 
-## Create a Rule with Snowflake Sink
+2. 右上の**Create**ボタンをクリックします。
 
-### Create a Rule with Defined SQL
+3. コネクタータイプで**Snowflake Streaming**を選択し、次へ進みます。
 
-1. Go to the Dashboard **Integration** -> **Rules** page.
+4. コネクター名を入力します。英数字の組み合わせで、ここでは`my-snowflake-streaming`とします。
 
-2. Click the **Create** button in the top right corner.
+5. 接続情報を入力します。
 
-3. Enter the rule ID `my_rule`, and input the following rule SQL in the SQL editor:
+   - **Server Host**：SnowflakeのエンドポイントURL。通常`<Your Snowflake Organization ID>-<Your Snowflake Account Name>.snowflakecomputing.com`の形式です。`<Your Snowflake Organization ID>-<Your Snowflake Account Name>`はSnowflake環境固有のサブドメインに置き換えてください。
+
+   - **Account**：Snowflake組織IDとアカウント名をハイフン（`-`）で区切って入力します。Snowflakeコンソールで確認できます。
+
+   - **Pipe User**：対象パイプを操作する権限を持つSnowflakeユーザー名（例：`snowpipeuser`）。`OPERATE`と`MONITOR`権限が必要です。
+
+   - **Private Key Path**：EMQXがSnowflake API認証用JWTに署名するためのRSA秘密鍵。EMQX 6.3.4以降、名前空間内のコネクター設定ではPEM形式の秘密鍵全文を貼り付けます。グローバル設定では`file://`参照（例：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`）も可能です。
+
+   - **Private Key Password**：秘密鍵ファイルが暗号化されている場合の復号パスワード。暗号化なしで生成した場合は空欄にします。
+
+   - **Proxy**：HTTPプロキシ経由でSnowflakeに接続する設定。HTTPSプロキシはサポートされません。デフォルトはプロキシなし。プロキシを使う場合は`Enable Proxy`を選択し、以下を入力してください。
+
+     - **Proxy Host**：プロキシサーバーのホスト名またはIPアドレス。
+
+     - **Proxy Port**：プロキシサーバーのポート番号。
+
+6. Snowflake HTTPSエンドポイントに対してTLSを有効にします。TLS接続の詳細は[TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。StreamingモードではHTTPS通信のためTLS必須です。
+
+7. 詳細設定（任意）：[Advanced Settings](#advanced-settings)を参照してください。
+
+8. **Create**をクリックする前に、**Test Connectivity**でSnowflakeへの接続テストが可能です。
+
+9. **Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
+
+## Snowflake Sinkを使ったルールの作成
+
+### SQLを定義したルールの作成
+
+1. ダッシュボードの**Integration** -> **Rules**ページに移動します。
+
+2. 右上の**Create**ボタンをクリックします。
+
+3. ルールIDに`my_rule`を入力し、SQLエディターに以下のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -368,81 +383,113 @@ If you plan to use the streaming upload mode in your Snowflake Sink, you need to
        "t/#"
    ```
 
-   Use [the Dashboard SQL test](rule-get-started.md#test-the-sql-before-adding-an-action) to check the rule with sample data.
+   [ダッシュボードのSQLテスト](rule-get-started.md#test-the-sql-before-adding-an-action)でサンプルデータを使いルールを確認してください。
 
-   **For Snowflake integration, it is important that the selected fields exactly match the number of columns and their names of the table defined in Snowflake, so avoid adding extra fields or selecting from `*`.**
+   **Snowflake連携では、選択するフィールドがSnowflakeのテーブルで定義されたカラム数と名前に正確に一致することが重要です。余分なフィールドを追加したり`*`で選択しないでください。**
 
-4. Add action to the rule by configuring a Sink.
-   - If you want to write the rule processing results to Snowflake using the aggregated upload mode, refer to [Add Snowflake Sink with Aggregated Upload Mode](#add-snowflake-sink-with-aggregated-upload-mode).
-   - If you want to write the rule processing results to Snowflake using the streaming upload mode, refer to [Add Snowflake Sink with Streaming Upload Mode](#add-snowflake-sink-with-streaming-upload-mode).
-5. After the action is added, you will see the newly added Sink appear under the **Action Outputs** section. Click the **Save** button on the **Create Rule** page to complete the entire rule creation process.
+4. ルールにアクションを追加し、Sinkを設定します。
 
-### Add Snowflake Sink with Aggregated Upload Mode
+   - AggregatedアップロードモードでSnowflakeに書き込む場合は[Add Snowflake Sink with Aggregated Upload Mode](#add-snowflake-sink-with-aggregated-upload-mode)を参照してください。
 
-1. On the **Create Rule** page, click **Add Action** under the **Action Outputs** section to add an action to the rule.
+   - StreamingアップロードモードでSnowflakeに書き込む場合は[Add Snowflake Sink with Streaming Upload Mode](#add-snowflake-sink-with-streaming-upload-mode)を参照してください。
 
-2. Select `Snowflake` from the **Action Type** dropdown list, keep the **Action** dropdown as the default `Create Action` option, or choose a previously created Snowflake action from the action dropdown. Here, create a new Sink and add it to the rule.
+5. アクション追加後、**Action Outputs**セクションに新しいSinkが表示されます。**Create Rule**ページで**Save**をクリックし、ルール作成を完了します。
 
-3. Enter the Sink's name (for example, `snowflake_sink`) and a brief description.
+### AggregatedアップロードモードでSnowflake Sinkを追加
 
-4. Select the `my-snowflake` connector created earlier from the **Connectors** dropdown. You can also click the create button next to the dropdown to quickly create a new connector in the pop-up box. The required configuration parameters can be found in [Create a Snowflake Connector for Aggregated Mode](#create-a-snowflake-connector-for-aggregated-mode).
+1. **Create Rule**ページの**Action Outputs**セクションで**Add Action**をクリックし、ルールにアクションを追加します。
 
-5. Configure the settings for the aggregated upload mode.
+2. **Action Type**ドロップダウンから`Snowflake`を選択し、**Action**はデフォルトの`Create Action`のままか、既存のSnowflakeアクションを選択します。ここでは新規Sinkを作成してルールに追加します。
 
-   - **Database Name**: Enter `testdatabase`. This is the Snowflake database that was created for storing EMQX data.
-   - **Schema**: Enter `public`, the schema within the `testdatabase` where the data table is located.
-   - **Stage**: Enter `emqx`, the stage created in Snowflake for holding the data before loading it into the table.
-   - **Pipe**: Enter `emqx`, the pipe automating the loading process from the stage to the table.
-   - **Pipe User**: Enter `snowpipeuser`, the Snowflake user with the appropriate permissions to manage the pipe.
-   - **Private Key**: The RSA private key used by the pipe user to securely access the Snowflake pipe.
-     - **Plain Text**: Paste the full PEM-formatted private key content directly as a string. Starting with EMQX 6.3.4, use this format when configuring the Sink in a namespace.
-     - **File Path**: For a Sink in global configuration, specify the path to the private key file with a `file://` prefix, for example, `file:///etc/emqx/certs/snowflake_rsa_key.private.pem`. The file path must be the same on all nodes in the cluster, and the EMQX application user must have read access. See [Load Secrets from a File](../../guides/configuration/secret-from-file.md).
-   - **Private Key Password**: The password used to decrypt the private RSA key file, if the key is encrypted. Leave this field blank if the key was generated without encryption (i.e., with the `-nocrypt` option in OpenSSL).
+3. Sink名（例：`snowflake_sink`）と簡単な説明を入力します。
 
-   - **Aggregation Upload Format**: Currently, only `csv` is supported. Data will be staged to Snowflake in comma-separated CSV format.
-   - **Column Order**: Select the order of the columns from the dropdown list based on your desired arrangement. The generated CSV file will be sorted first by the selected columns, with unselected columns sorted alphabetically afterward.
-   - **Max Records**: Set the maximum number of records before aggregation is triggered. For example, you can set it to `1000` to upload after collecting 1000 records. When the maximum number of records is reached, the aggregation of a single file will be completed and uploaded, resetting the time interval.
-   - **Time Interval**: Set the time interval (in seconds) at which aggregation occurs. For example, if set to `60`, data will be uploaded every 60 seconds even if the maximum number of records hasn’t been reached, resetting the maximum number of records.
-   - **Proxy**: Configuration settings for connecting to Snowflake through an HTTP proxy server. HTTPS proxies are **not** supported. By default, no proxy is used. To enable proxy support, select the `Enable Proxy` and provide the following:
-     - **Proxy Host**: The hostname or IP address of the proxy server.
-     - **Proxy Port**: The port number used by the proxy server.
+4. **Connectors**ドロップダウンから前述で作成した`my-snowflake`コネクターを選択します。隣の作成ボタンをクリックしてポップアップで新規コネクターを作成することも可能です。必要な設定パラメータは[Create a Snowflake Connector for Aggregated Mode](#create-a-snowflake-connector-for-aggregated-mode)を参照してください。
 
-6. **Fallback Actions (optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
+5. Aggregatedアップロードモードの設定を行います。
 
-7. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
+   - **Database Name**：`testdatabase`を入力。EMQXデータ格納用のSnowflakeデータベースです。
 
-8. Before clicking **Create**, you can click **Test Connectivity** to test that the Sink can be connected to the Snowflake server.
+   - **Schema**：`public`を入力。`testdatabase`内のデータテーブルがあるスキーマです。
 
-9. Click the **Create** button to complete the Sink creation. After successful creation, the page will return to the rule creation, and the new Sink will be added to the rule actions.
+   - **Stage**：`emqx`を入力。Snowflakeで作成したデータを一時保持するステージ名です。
 
-### Add Snowflake Sink with Streaming Upload Mode
+   - **Pipe**：`emqx`を入力。ステージからテーブルへのロードを自動化するパイプ名です。
 
-1. On the **Create Rule** page, click **Add Action** under the **Action Outputs** section to add an action to the rule.
-2. Select `Snowflake Streaming` from the **Action Type** dropdown list, keep the **Action** dropdown as the default `Create Action` option, or choose a previously created Snowflake action from the action dropdown. Here, create a new Sink and add it to the rule.
-3. Enter the Sink's name (for example, `snowflake_sink_streaming`) and a brief description.
-4. Select the `my-snowflake-streaming` connector created earlier from the connector dropdown. You can also click the create button next to the dropdown to quickly create a new connector in the pop-up box. The required configuration parameters can be found in [Create a Snowflake Streaming Connector](#create-a-snowflake-streaming-connector).
-5. Configure the settings for the streaming upload mode.
-   - **Database Name**: Enter `testdatabase`. This is the Snowflake database that was created for storing EMQX data.
-   - **Schema**: Enter `public`, the schema within the `testdatabase` where the data table is located.
-   - **Pipe**: Enter `emqxstreaming`, the name of the Snowflake Streaming pipe created using a SQL statement. The name must match exactly as defined in Snowflake.
-   - **HTTP Pipelining**: The maximum number of HTTP requests that can be sent without waiting for responses. Default: `100`.
-   - **Connect Timeout**: The time limit for establishing a connection to Snowflake before the attempt is aborted. Default: `15` seconds.
-   - **Connection Pool Size**: The maximum number of concurrent connections EMQX can maintain to Snowflake for this Sink. Default: `8`.
-   - **Max Inactive**: The maximum amount of time an idle connection can remain open before being closed. Default: `10` seconds.
-6. **Fallback Actions (optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
-7. Expand **Advanced Settings** and configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
-8. Before clicking **Create**, you can click **Test Connectivity** to test that the Sink can be connected to the Snowflake server.
-9. Click the **Create** button to complete the Sink creation. After successful creation, the page will return to the rule creation, and the new Sink will be added to the rule actions.
+   - **Pipe User**：`snowpipeuser`を入力。パイプ管理権限を持つSnowflakeユーザー名です。
 
-## Verify Delivery
+   - **Private Key**：パイプユーザーがSnowflakeパイプに安全にアクセスするためのRSA秘密鍵です。
 
-On the MQTT client machine, publish:
+     - **Plain Text**：PEM形式の秘密鍵全文を文字列として直接貼り付けます。EMQX 6.3.4以降、名前空間内のSink設定ではこの形式を使用します。
+
+     - **File Path**：グローバル設定のSinkでは秘密鍵ファイルのパスを`file://`プレフィックス付きで指定します。例：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`。クラスター内すべてのノードで同じパスであり、EMQXアプリケーションユーザーが読み取り可能である必要があります。[Load Secrets from a File](../../guides/configuration/secret-from-file.md)を参照してください。
+
+   - **Private Key Password**：秘密鍵ファイルが暗号化されている場合の復号パスワード。暗号化なしで生成した場合は空欄にします。
+
+   - **Aggregation Upload Format**：現在は`csv`のみサポート。データはカンマ区切りCSV形式でSnowflakeにステージされます。
+
+   - **Column Order**：ドロップダウンから列の並び順を選択します。生成されるCSVファイルは選択した列順でソートされ、未選択列はアルファベット順に並びます。
+
+   - **Max Records**：集約トリガーとなる最大レコード数を設定します。例：`1000`に設定すると1000件集まった時点でアップロードされます。最大レコード数に達するとファイル集約が完了しアップロードされ、時間間隔がリセットされます。
+
+   - **Time Interval**：集約が発生する時間間隔（秒）を設定します。例：`60`に設定すると最大レコード数に達していなくても60秒ごとにデータがアップロードされ、最大レコード数がリセットされます。
+
+   - **Proxy**：HTTPプロキシ経由でSnowflakeに接続する設定。HTTPSプロキシはサポートされません。デフォルトはプロキシなし。プロキシを使う場合は`Enable Proxy`を選択し、以下を入力してください。
+
+     - **Proxy Host**：プロキシサーバーのホスト名またはIPアドレス。
+
+     - **Proxy Port**：プロキシサーバーのポート番号。
+
+6. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリSinkがメッセージ処理に失敗した場合にこれらがトリガーされます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
+
+7. **Advanced Settings**を展開し、必要に応じて詳細設定を行います（任意）。詳細は[Advanced Settings](#advanced-settings)を参照してください。
+
+8. **Create**をクリックする前に、**Test Connectivity**でSinkがSnowflakeサーバーに接続できるかテストできます。
+
+9. **Create**ボタンをクリックしてSink作成を完了します。作成成功後、ルール作成画面に戻り、新しいSinkがルールアクションに追加されます。
+
+### StreamingアップロードモードでSnowflake Sinkを追加
+
+1. **Create Rule**ページの**Action Outputs**セクションで**Add Action**をクリックし、ルールにアクションを追加します。
+
+2. **Action Type**ドロップダウンから`Snowflake Streaming`を選択し、**Action**はデフォルトの`Create Action`のままか、既存のSnowflakeアクションを選択します。ここでは新規Sinkを作成してルールに追加します。
+
+3. Sink名（例：`snowflake_sink_streaming`）と簡単な説明を入力します。
+
+4. コネクタードロップダウンから前述で作成した`my-snowflake-streaming`コネクターを選択します。隣の作成ボタンをクリックしてポップアップで新規コネクターを作成することも可能です。必要な設定パラメータは[Create a Snowflake Streaming Connector](#create-a-snowflake-streaming-connector)を参照してください。
+
+5. Streamingアップロードモードの設定を行います。
+
+   - **Database Name**：`testdatabase`を入力。EMQXデータ格納用のSnowflakeデータベースです。
+
+   - **Schema**：`public`を入力。`testdatabase`内のデータテーブルがあるスキーマです。
+
+   - **Pipe**：`emqxstreaming`を入力。SQL文で作成したSnowflake Streamingパイプ名で、Snowflakeで定義した名前と正確に一致する必要があります。
+
+   - **HTTP Pipelining**：レスポンスを待たずに送信可能な最大HTTPリクエスト数。デフォルトは`100`。
+
+   - **Connect Timeout**：Snowflakeへの接続確立のタイムアウト秒数。デフォルトは`15`秒。
+
+   - **Connection Pool Size**：EMQXがこのSinkのためにSnowflakeに維持できる同時接続数の最大値。デフォルトは`8`。
+
+   - **Max Inactive**：アイドル状態の接続が閉じられるまでの最大時間（秒）。デフォルトは`10`秒。
+
+6. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリSinkがメッセージ処理に失敗した場合にこれらがトリガーされます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
+
+7. **Advanced Settings**を展開し、必要に応じて詳細設定を行います（任意）。詳細は[Advanced Settings](#advanced-settings)を参照してください。
+
+8. **Create**をクリックする前に、**Test Connectivity**でSinkがSnowflakeサーバーに接続できるかテストできます。
+
+9. **Create**ボタンをクリックしてSink作成を完了します。作成成功後、ルール作成画面に戻り、新しいSinkがルールアクションに追加されます。
+
+## 配信の検証
+
+MQTTクライアントマシンで以下をパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"snowflake-001","temperature":25.6}'
 ```
 
-For aggregated uploads, wait for **Time Interval** or **Max Records** to trigger the upload and for the pipe to load the file. Then query Snowflake:
+Aggregatedアップロードの場合は、**Time Interval**または**Max Records**がトリガーされてアップロードされ、パイプがファイルをロードするのを待ちます。その後、Snowflakeで以下をクエリします。
 
 ```sql
 SELECT clientid, topic, payload, publish_received_at
@@ -452,35 +499,35 @@ ORDER BY publish_received_at DESC
 LIMIT 10;
 ```
 
-Confirm `snowflake-001` in the payload. A staged file is an intermediate checkpoint; it does not prove the pipe loaded the table. Inspect pipe load errors and column types if upload succeeds but the row is absent. `ON_ERROR = CONTINUE` can skip invalid rows, so check rejected-row details as well as successful rows.
+ペイロードに`snowflake-001`が含まれていることを確認してください。ステージファイルは中間チェックポイントであり、パイプがテーブルをロードした証明にはなりません。アップロード成功後に行が存在しない場合はパイプのロードエラーやカラム型を確認してください。`ON_ERROR = CONTINUE`は無効な行をスキップするため、拒否された行の詳細と成功した行の両方を確認してください。
 
-## Advanced Settings
+## 詳細設定
 
-Both Snowflake Sinks use the following Action `resource_opts` defaults. Use the Sink’s **Advanced Settings** to adjust them.
+両方のSnowflake Sinkは以下のAction `resource_opts`のデフォルト値を使用します。Sinkの**Advanced Settings**で調整可能です。
 
-| Setting | Default | Meaning |
+| 設定項目 | デフォルト | 意味 |
 | --- | --- | --- |
-| `worker_pool_size` | `16` | Number of buffer workers. |
-| `request_ttl` | `45s` | Maximum lifetime of a buffered request. |
-| `health_check_interval` | `15s` | Interval between health checks. |
-| `health_check_interval_jitter` | `0ms` | Upper bound of the random delay added to the health check interval. |
-| `health_check_timeout` | `60s` | Health check deadline. |
-| `max_buffer_bytes` | `256MB` | Maximum buffered bytes per worker. |
-| `query_mode` | `async` | Use `sync` to wait for the action result or `async` to submit work asynchronously. |
-| `batch_size` | `100` | Maximum number of records in an action batch. Set to `1` to submit records individually. |
-| `batch_time` | `10ms` | Maximum time to wait for an action batch to fill. |
-| `inflight_window` | `100` | Maximum concurrent requests awaiting a response per buffer worker in asynchronous mode. |
+| `worker_pool_size` | `16` | バッファワーカー数。 |
+| `request_ttl` | `45s` | バッファされたリクエストの最大寿命。 |
+| `health_check_interval` | `15s` | ヘルスチェック間隔。 |
+| `health_check_interval_jitter` | `0ms` | ヘルスチェック間隔に加えるランダム遅延の上限。 |
+| `health_check_timeout` | `60s` | ヘルスチェックのタイムアウト。 |
+| `max_buffer_bytes` | `256MB` | ワーカーごとの最大バッファサイズ（バイト）。 |
+| `query_mode` | `async` | `sync`はアクション結果を待つ、`async`は非同期で送信。 |
+| `batch_size` | `100` | アクションバッチ内の最大レコード数。`1`にすると個別送信。 |
+| `batch_time` | `10ms` | アクションバッチが満たされるまでの最大待機時間。 |
+| `inflight_window` | `100` | 非同期モードでワーカーごとに応答待ち可能な最大同時リクエスト数。 |
 
-In aggregated mode, the file aggregation settings separately determine when EMQX finalizes a file for upload. The aggregated Connector also uses its own `resource_opts.health_check_timeout` for its ODBC health check. See [batching](delivery.md#batching) and [buffer and expiry settings](delivery.md#buffers-and-expiry).
+Aggregatedモードではファイル集約設定がEMQXがファイルをアップロード用に確定するタイミングを別途決定します。AggregatedコネクターもODBCヘルスチェック用に独自の`resource_opts.health_check_timeout`を使用します。[バッチ処理](delivery.md#batching)および[バッファと有効期限設定](delivery.md#buffers-and-expiry)を参照してください。
 
-## If the Record Does Not Arrive
+## レコードが届かない場合
 
-Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at snowflake. A Connected status alone does not prove delivery.
+ルールのマッチカウンターと失敗カウンターを確認し、次にアクションのステータスとエラー詳細を確認してください。ルールにマッチしない場合は、MQTTトピックがSQLフィルターと異なる可能性があります。マッチはしているが配信されない場合は、宛先名、認証情報、ネットワークアクセス、ペイロードやスキーマのエラーを確認してください。原因を修正後、新しいテストIDをパブリッシュし、Snowflakeで確認してください。Connectedステータスだけでは配信成功の証明にはなりません。
 
-## Clean Up
+## クリーンアップ
 
-Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+まずテストルールを無効化し、その後アクションとこのテストでのみ使用したコネクターを削除してください。共有宛先や他のアプリケーションで使われている認証情報は削除しないでください。検証後はローカルのテストコンテナを停止してください。クラウドリソースは削除しない限り課金が継続します。
 
-## Delivery and Failure Behavior
+## 配信と障害時の挙動
 
-Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.
+[配信、バッファリング、リトライ、フォールバックアクション](delivery.md)を確認してください。MQTTパブリッシュ成功は宛先受理やアプリケーション消費とは異なるチェックポイントです。リトライ、重複、容量制限、復旧をこれらの境界で考慮してください。

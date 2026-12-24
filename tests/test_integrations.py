@@ -150,10 +150,9 @@ class IntegrationTests(unittest.TestCase):
         rules = groups['Rules and Transformations']
         connectors = groups['Connectors']
         self.assertEqual(len(connectors['children']), 49)
-        for lang, count in (('en', 59), ('cn', 58), ('ja', 59)):
+        for lang, title, count in (('en', 'Connectors', 59), ('cn', '连接器', 58), ('ja', 'コネクター', 59)):
             sidebar = generated_navigation()['ee'][lang]['/develop/']
-            connector_group, = [item for item in sidebar
-                                if item['title'] in ('Connectors', '连接器')]
+            connector_group, = [item for item in sidebar if item['title'] == title]
             self.assertEqual(len(list(entries(connector_group))), count)
         self.assertTrue(all(path.startswith('develop/data-integration/') for path, _ in entries(connectors)))
         self.assertEqual(len([x for x in connectors['children'] if 'children' in x]), 5)
@@ -597,7 +596,7 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                     # Exclude the shared migration entries from the historical Japanese snapshot.
                     shared_titles = {
                         '/develop/': {'Client Connections', 'MQTT Messaging Basics',
-                                      'Rules and Transformations', 'Connectors'},
+                                      'Rules and Transformations', 'コネクター'},
                         '/': {'MQTT Essentials', 'Secure Your Clients'},
                     }
                     shared_paths = {'get-started/quick-start'}
@@ -614,6 +613,23 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                                 if not item.get('path', '').startswith(('develop/authentication/',
                                                                         'develop/authorization/'))
                             ]
+                    # Allow the release branch's Japanese title changes in the historical comparison.
+                    japanese_titles = {
+                        'get-started/messaging/mqtt-retained-message': ('MQTT Retained Message', 'MQTT リテインドメッセージ'),
+                        'get-started/messaging/mqtt-exclusive-subscription': ('Exclusive Subscription', '排他サブスクライブ'),
+                        'guides/network/tls-certificate': ('SSL/TLS 証明書', 'SSL/TLS証明書'),
+                        'guides/access-control/authn/mysql': ('MySQLとの連携', 'MySQLとの統合'),
+                    }
+                    pending = [item for groups in value['sidebar'].values() for item in groups]
+                    while pending:
+                        item = pending.pop()
+                        pending.extend(item.get('children', []))
+                        path = item.get('path')
+                        if path in japanese_titles:
+                            current_title, snapshot_title = japanese_titles.pop(path)
+                            self.assertEqual(item['title'], current_title)
+                            item['title'] = snapshot_title
+                    self.assertFalse(japanese_titles)
                 # The revised homepage uses localized section labels while retaining its route.
                 home = next(item for item in value['sidebar']['/'] if item.get('path') == './')
                 current_title, snapshot_title = {

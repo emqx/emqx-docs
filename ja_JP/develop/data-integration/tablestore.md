@@ -1,52 +1,52 @@
 ---
-description: "Write MQTT measurements to an Alibaba Cloud Tablestore time-series table."
+description: "MQTTの測定値をAlibaba Cloud Tablestoreの時系列テーブルに書き込みます。"
 ---
 
-# Send MQTT Data to Tablestore
+# MQTTデータをTablestoreに送信する
 
-Write MQTT measurements to an Alibaba Cloud Tablestore time-series table.
+MQTTの測定値をAlibaba Cloud Tablestoreの時系列テーブルに書き込みます。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして、宛先で確認します。
 
-## Before You Begin
+## はじめに
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+- 既存のEMQX Enterpriseのデプロイメントと、コネクター、ルール、アクション（シンク）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から宛先へのネットワークアクセス（ポート、認証、TLS要件を含む）。`127.0.0.1`は現在のプロセス／コンテナを指し、同じネットワークネームスペースを共有している場合のみ別のコンテナに到達します。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックへのパブリッシュ権限。CLIの例はポート`1883`のプレーンテキストローカルリスナーを使用しています。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- 専用のテスト宛先、または既存の宛先にテストデータを追加する権限。データベースオブジェクトは管理者アカウントで作成し、コネクターはアプリケーションアカウントを使用してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+## 宛先の準備
 
-In the Tablestore console, create a TimeSeries model instance. In **Instance Management**, open its **Instance Details**, open **Time Series Tables**, click **Create Time Series Table**, and create `timeseries_demo_with_data`. Obtain the instance endpoint and name, and use credentials with permission to write and query. You can add a series manually under **Query Data**, or let Tablestore create the series on the first write.
+Tablestoreコンソールで、TimeSeriesモデルのインスタンスを作成します。**インスタンス管理**で対象の**インスタンス詳細**を開き、**時系列テーブル**を開いて**時系列テーブルの作成**をクリックし、`timeseries_demo_with_data`を作成します。インスタンスのエンドポイントと名前を取得し、書き込みとクエリの権限がある認証情報を使用してください。**データのクエリ**でシリーズを手動追加するか、最初の書き込み時にTablestoreにシリーズを自動作成させることも可能です。
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+## コネクターの作成
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **Tablestore** and name the Connector `docs_tablestore`.
-3. Configure the connection settings.
+1. EMQXダッシュボードで、**Integration -> Connectors -> Create** に移動します。
+2. **Tablestore**を選択し、コネクター名を`docs_tablestore`とします。
+3. 接続設定を構成します。
 
-   | Field | Value for this task |
+   | フィールド | このタスクの値 |
    | --- | --- |
-   | Endpoint | Your Tablestore access URL |
-   | Instance Name | The Tablestore instance identifier |
-   | Access Key ID / Access Key Secret | Credentials permitted to access the target table |
+   | Endpoint | TablestoreのアクセスURL |
+   | Instance Name | Tablestoreインスタンス識別子 |
+   | Access Key ID / Access Key Secret | 対象テーブルへのアクセス権限を持つ認証情報 |
    | Storage Model Type | `TimeSeries` |
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
+4. **Test Connectivity**をクリックします。テストが失敗した場合は、[接続テスト失敗時のトラブルシュート](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-Tablestore endpoints use HTTPS by default. Starting in EMQX 6.3.3, use **Enable TLS** to customize TLS settings when needed. Server certificate verification is enabled by default. Supply the issuing CA if your endpoint uses a private CA. See [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
+TablestoreのエンドポイントはデフォルトでHTTPSを使用します。EMQX 6.3.3以降では、必要に応じて**Enable TLS**でTLS設定をカスタマイズできます。サーバー証明書の検証はデフォルトで有効です。プライベートCAを使用する場合は発行元CAを指定してください。詳細は[外部リソースアクセスのTLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+## ルールとシンクの作成
 
-1. Go to **Integration -> Rules -> Create** and use `docs_tablestore_send` as the rule ID.
-2. Enter this rule SQL:
+1. **Integration -> Rules -> Create**に移動し、ルールIDを`docs_tablestore_send`とします。
+2. 以下のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -57,43 +57,43 @@ Tablestore endpoints use HTTPS by default. Starting in EMQX 6.3.3, use **Enable 
    FROM "t/#"
    ```
 
-3. Click **Add Action**, choose **Tablestore**, and create a new Action (Sink). Name it `docs_tablestore_sink` and select the Connector created above.
-4. Set **Data Source** to a fixed identifier for this flow, **Table Name** to `${table}`, **Measurement** to `${measurement}`, and **Timestamp** to `NOW`. Add tags `location=office1` and `device=sensor1`. In **Fields**, set **Column** `${column_name}`, **Message value** `${value}`, **Is Int** enabled, and **Is Binary** disabled. Use the TimeSeries storage model.
+3. **Add Action**をクリックし、**Tablestore**を選択して新しいアクション（シンク）を作成します。名前を`docs_tablestore_sink`とし、上で作成したコネクターを選択します。
+4. **Data Source**にこのフローの固定識別子を設定し、**Table Name**に`${table}`、**Measurement**に`${measurement}`、**Timestamp**に`NOW`を設定します。タグに`location=office1`と`device=sensor1`を追加します。**Fields**では、**Column**に`${column_name}`、**Message value**に`${value}`、**Is Int**を有効、**Is Binary**を無効に設定します。ストレージモデルはTimeSeriesを使用します。
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. シンクを作成し、ルールを保存します。シンクはルールのアクション出力に表示される必要があります。基本的な書き込みが成功するまで、オプションのフォールバックやチューニング設定は変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+## パブリッシュと検証
 
-Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+MQTTクライアントのマシンから以下を実行します。`MQTT_HOST`をブローカーの到達可能なアドレスに設定し、必要に応じて認証やTLSオプションを追加してください。
 
 ```bash
 MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-tablestore-001 -t t/1 -m '{"table":"timeseries_demo_with_data","measurement":"docs-tablestore-001","column_name":"cc","value":1}'
 ```
 
-In Tablestore Console, open the time-series table and search **Metric Name** `docs-tablestore-001` with tags `location=office1` and `device=sensor1`. Include the current time in the query range. Confirm column `cc` has value `1`.
+Tablestoreコンソールで時系列テーブルを開き、**Metric Name**に`docs-tablestore-001`、タグに`location=office1`と`device=sensor1`を指定して検索します。クエリ範囲に現在時刻を含めてください。カラム`cc`に値`1`があることを確認します。
 
-Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+テストを繰り返す場合は、古い結果と混同しないように異なるサンプルマーカーやテスト値を使用してください。EMQXではルールとシンクの統計情報で障害箇所を特定できますが、宛先の結果が完了確認となります。
 
-## If the Data Is Missing
+## データが見つからない場合
 
-| Symptom | What to check |
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
-| Destination-specific check | Check selected top-level aliases, TimeSeries table, integer flag, and current-time query window. |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認してください。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに届いているか、ルールが有効か、トピックフィルターとネームスペースがこのクライアントを含んでいるか確認してください。 |
+| ルールはマッチするが書き込みが失敗する | シンクのエラーを調査し、選択されたSQLフィールドとテンプレート変数、宛先オブジェクト名、フィールドタイプ、アカウント権限を比較してください。 |
+| 宛先固有の確認 | 選択されたトップレベルのエイリアス、TimeSeriesテーブル、整数フラグ、現在時刻のクエリウィンドウを確認してください。 |
 
-## Clean Up
+## クリーンアップ
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+テストパブリッシャーを停止します。不要になったらテストルールを無効化してください。シンクを削除する前に保留中のリクエストや配信結果を確認し、他のアクションやソースで使用されていなければコネクターを削除します。宛先のレコードやオブジェクトはテスト用に作成し不要になったもののみ削除してください。ルールを削除しても既存の宛先データは削除されません。
 
-## Options and Behavior
+## オプションと動作
 
-**Table Name**, **Measurement**, and the field **Column** can use placeholders. Make sure the rule selects every value referenced by the action. A field value can be a variable, boolean, number, or binary value. Numerical fields default to floating point. Enable **Is Int** to write an integer and **Is Binary** to store binary content instead of a string. In a configuration file, these flags can also use placeholders.
+**Table Name**、**Measurement**、およびフィールドの**Column**はプレースホルダーを使用できます。ルールがアクションで参照されるすべての値を選択していることを確認してください。フィールド値は変数、ブール値、数値、またはバイナリ値が可能です。数値フィールドはデフォルトで浮動小数点です。整数を書き込むには**Is Int**を有効にし、文字列ではなくバイナリコンテンツを保存するには**Is Binary**を有効にします。設定ファイルではこれらのフラグもプレースホルダーを使用できます。
 
-**Timestamp** accepts an integer in microseconds, a placeholder resolving to such an integer, or `NOW` to use the current time. Under **Meta Update Model**, `MUM_IGNORE` skips metadata updates. `MUM_NORMAL` creates missing metadata and can overwrite conflicting metadata.
+**Timestamp**はマイクロ秒単位の整数、またはそのような整数に解決されるプレースホルダー、もしくは現在時刻を使う`NOW`を受け入れます。**Meta Update Model**では、`MUM_IGNORE`がメタデータ更新をスキップし、`MUM_NORMAL`が不足しているメタデータを作成し、競合するメタデータを上書きできます。
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+アック境界、リトライ、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。成功例を配信保証とせず、計測された要件に基づいて本番構成を選択してください。

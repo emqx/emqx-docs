@@ -1,150 +1,172 @@
 ---
-description: "Select MQTT fields that match a BigQuery table, insert rows through a Sink, and query the payload to confirm delivery."
+description: "BigQueryテーブルに一致するMQTTフィールドを選択し、Sinkを通じて行を挿入し、ペイロードをクエリして配信を確認します。"
 ---
 
-# Store MQTT Messages in BigQuery
+# MQTTメッセージをBigQueryに保存する
 
-Select MQTT fields that match a BigQuery table, insert rows through a Sink, and query the payload to confirm delivery.
+BigQueryテーブルに一致するMQTTフィールドを選択し、Sinkを通じて行を挿入し、ペイロードをクエリして配信を確認します。
 
-## Before You Begin
+## はじめに
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Prepare a Google Cloud project, dataset, table, and a service account authorized to write the table. Use a separate test destination and credentials with access to it.
-- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
-- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
+- 既存のEMQX Enterpriseデプロイメントと、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウントが必要です。
+- Google Cloudプロジェクト、データセット、テーブル、およびテーブルへの書き込み権限を持つサービスアカウントを準備してください。テスト用の別の宛先とアクセス権限を持つ認証情報を使用してください。
+- この統合を実行するすべてのEMQXノードからの接続を許可してください。コネクター内の`127.0.0.1`は、そのEMQXノードまたはコンテナを指し、あなたのPCではありません。別々のコンテナの場合は共有ネットワークとサービス名を使用し、ホストサービスの場合はコンテナから到達可能なアドレスを使用してください。
+- テストコマンドを実行するマシンに[MQTTX CLI](https://mqttx.app/cli)をインストールしてください。以下のコマンドはEMQXのMQTTリスナーが`127.0.0.1:1883`で到達可能であることを前提としています。異なる場合はリスナーのアドレス、TLS設定、認証情報を指定してください。
 
-## Prepare BigQuery
+## BigQueryの準備
 
-Complete the setup for one authentication method, then create the dataset and table.
+認証方法のセットアップを完了し、データセットとテーブルを作成します。
 
-### Create Service Account Key in GCP
+### GCPでサービスアカウントキーを作成する
 
-If you use **Service Account JSON** authentication, create a service account in Google Cloud and generate a key in JSON format.
+**Service Account JSON**認証を使用する場合は、Google Cloudでサービスアカウントを作成し、JSON形式のキーを生成してください。
 
-1. Create a [Service Account](https://developers.google.com/identity/protocols/oauth2/service-account#creatinganaccount) in your GCP account.  Ensure that the Service Account has the necessary permissions to access the datasets and tables you will use. For example, by granting the "BigQuery Data Editor" role to read and write the required datasets or tables, or at least ensuring it has read/write access to their data.
+1. GCPアカウントで[サービスアカウント](https://developers.google.com/identity/protocols/oauth2/service-account#creatinganaccount)を作成します。サービスアカウントには、使用するデータセットとテーブルへのアクセス権限が必要です。例えば、「BigQuery Data Editor」ロールを付与して対象データセットやテーブルの読み書きを許可するか、少なくともデータの読み書き権限を持つようにしてください。
 
-2. Click the email address for the service account you created.
+2. 作成したサービスアカウントのメールアドレスをクリックします。
 
-3. Click the **Key** tab. In the **Add key** drop-down list, select **Create new key** to create a Service Account key for that account and download it in JSON format.
+3. **Key**タブをクリックし、**Add key**のドロップダウンから**Create new key**を選択してサービスアカウントキーを作成し、JSON形式でダウンロードします。
 
-   **Keep the downloaded Service Account key file secure, as it will be used later to authenticate EMQX with BigQuery.**
+   **ダウンロードしたサービスアカウントキーはEMQXがBigQuery認証に使用するため、安全に保管してください。**
 
-### Set Up Workload Identity Federation in GCP
+### GCPでワークロードアイデンティティフェデレーションを設定する
 
-Workload Identity Federation (WIF) allows EMQX to access GCP resources without a long-lived service account key file. Instead, EMQX exchanges a token from your external identity provider (such as Microsoft Azure) for a temporary GCP token via GCP's Security Token Service, then uses it to impersonate a GCP service account. Token renewal is handled automatically.
+ワークロードアイデンティティフェデレーション（WIF）を使うと、長期間有効なサービスアカウントキーを使わずにEMQXがGCPリソースにアクセスできます。EMQXは外部IDプロバイダー（例：Microsoft Azure）からのトークンをGCPのセキュリティトークンサービスで一時的なGCPトークンに交換し、そのトークンでGCPサービスアカウントをなりすまします。トークンの更新は自動で行われます。
 
-To use WIF, complete the following in your GCP project before creating the connector.
+WIFを使うには、コネクター作成前にGCPプロジェクトで以下を完了してください。
 
-1. In the Google Cloud console, go to **IAM & Admin** -> **Workload Identity Federation**, create a workload identity pool, and note the **Pool ID** and **Project Number**.
+1. Google Cloudコンソールで**IAM & Admin** -> **Workload Identity Federation**に移動し、ワークロードアイデンティティプールを作成し、**Pool ID**と**Project Number**を控えます。
 
-2. Add a provider to the pool and note the **Provider ID**. For OIDC-based authentication, obtain the OAuth 2.0 client credentials (client ID, client secret, and token endpoint URI) from your external identity provider.
+2. プールにプロバイダーを追加し、**Provider ID**を控えます。OIDC認証の場合は、外部IDプロバイダーからOAuth 2.0クライアント認証情報（クライアントID、クライアントシークレット、トークンエンドポイントURI）を取得してください。
 
-3. Grant the workload identity pool permission to impersonate the GCP service account with access to your BigQuery datasets and tables. The service account email is required when configuring the connector.
+3. ワークロードアイデンティティプールに、BigQueryデータセットとテーブルにアクセスできるGCPサービスアカウントをなりすます権限を付与します。コネクター設定時にサービスアカウントのメールアドレスが必要です。
 
-   **See [Configure Workload Identity Federation](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-providers) for detailed instructions.**
+   **詳細は[Configure Workload Identity Federation](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-providers)を参照してください。**
 
-**Example: Microsoft Azure (Entra ID)**
+**例：Microsoft Azure (Entra ID)**
 
-In [Microsoft Entra ID](https://portal.azure.com/), register an application that exposes an API and create a client secret for it. Use the following values when configuring the connector:
+[Microsoft Entra ID](https://portal.azure.com/)でAPIを公開するアプリケーションを登録し、クライアントシークレットを作成します。コネクター設定時に以下の値を使用します。
 
-| Connector field | Value |
+| コネクター項目 | 値 |
 |---|---|
 | **Endpoint URI** | `https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/token` |
-| **OAuth Client ID** | The Application (client) ID GUID |
-| **OAuth Client Secret** | The client secret generated for the application |
+| **OAuth Client ID** | アプリケーション（クライアント）IDのGUID |
+| **OAuth Client Secret** | アプリケーション用に生成したクライアントシークレット |
 | **OAuth Request Scope** | `api://<application-id>/.default` |
 
-**Note**
+**注意**
 
-Request the scope for the target application. The resulting token’s `aud` claim must satisfy the audience configured for the GCP WIF provider. See the [OAuth 2.0 client credentials flow](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow) in the Microsoft documentation for details.
+対象アプリケーションのスコープをリクエストしてください。取得したトークンの`aud`クレームはGCP WIFプロバイダーの設定と一致する必要があります。詳細はMicrosoftの[OAuth 2.0クライアント認証フロー](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow)を参照してください。
 
-When granting the Service Account access to the WIF pool, match the Subject to your provider's `google.subject` attribute mapping; when it maps `assertion.oid`, use the service principal's **Object ID**, not its Application ID. The Object ID is visible on the application's Overview page in the Azure portal under **Enterprise applications**.
+サービスアカウントにWIFプールへのアクセス権を付与する際は、Subjectをプロバイダーの`google.subject`属性マッピングに合わせてください。`assertion.oid`にマッピングされる場合は、アプリケーションIDではなくサービスプリンシパルの**Object ID**を使用します。Object IDはAzureポータルの**Enterprise applications**のアプリケーション概要ページで確認できます。
 
-### Attached Service Account Prerequisites
+### アタッチドサービスアカウントの前提条件
 
-To use **Attached Service Account** authentication, EMQX must run on a GCP Compute Engine instance with an attached service account. Make sure the instance's OAuth access scopes allow access to BigQuery. Google recommends using the `cloud-platform` scope (`https://www.googleapis.com/auth/cloud-platform`) and restricting the service account's permissions through IAM roles. The service account must have permission to access the target BigQuery datasets and tables. For more information, see [Service accounts](https://cloud.google.com/compute/docs/access/service-accounts) in the Google Cloud documentation.
+**Attached Service Account**認証を使うには、EMQXがGCP Compute Engineインスタンス上で実行され、サービスアカウントがアタッチされている必要があります。インスタンスのOAuthアクセススコープはBigQueryへのアクセスを許可している必要があります。Googleは`cloud-platform`スコープ（`https://www.googleapis.com/auth/cloud-platform`）の使用を推奨し、サービスアカウントの権限はIAMロールで制限してください。サービスアカウントは対象のBigQueryデータセットとテーブルにアクセスできる権限を持つ必要があります。詳細はGoogle Cloudの[サービスアカウント](https://cloud.google.com/compute/docs/access/service-accounts)を参照してください。
 
-In a cluster, every node using attached credentials must run on an appropriately configured Compute Engine instance. This supplies the default project; the Sink's **Project ID** can select another target project when the identity has permission there.
+クラスター環境では、アタッチド認証を使うすべてのノードが適切に設定されたCompute Engineインスタンス上で実行される必要があります。これによりデフォルトのプロジェクトが提供され、Sinkの**Project ID**で別の対象プロジェクトを指定できます（そのIDに権限がある場合）。
 
-When the connector starts, EMQX automatically retrieves the GCP project ID and an access token from the instance metadata endpoint. You do not need to upload a service account key file.
+コネクター起動時、EMQXはインスタンスメタデータエンドポイントからGCPプロジェクトIDとアクセストークンを自動取得します。サービスアカウントキーのアップロードは不要です。
 
-### Create and Manage Datasets and Tables in GCP
+### GCPでデータセットとテーブルを作成・管理する
 
-Before configuring the BigQuery data integration on EMQX, you must create the required datasets and tables in GCP.
+EMQXでBigQueryデータ統合を設定する前に、GCPで必要なデータセットとテーブルを作成してください。
 
-1. In the Google Cloud console, go to the **BigQuery** -> **Studio** page. For detailed instructions, see [Load and query data](https://cloud.google.com/bigquery/docs/quickstarts/load-data-console) quickstart guide.
+1. Google Cloudコンソールで**BigQuery** -> **Studio**ページに移動します。詳細は[データのロードとクエリ](https://cloud.google.com/bigquery/docs/quickstarts/load-data-console)クイックスタートガイドを参照してください。
 
-   **The Service Account you plan to use must have write permissions for the target table in the dataset.**
+   **使用するサービスアカウントに対象テーブルの書き込み権限が必要です。**
 
-2. In the **Explorer** pane, click the kebab icon (⋮), then select **Create dataset**. Define a name for your dataset and click **Create dataset**.
+2. **Explorer**ペインでケバブメニュー（⋮）をクリックし、**Create dataset**を選択します。データセット名を指定して**Create dataset**をクリックします。
 
-3. After the dataset is created, click on it in the **Explorer** pane, then click **(+) Create table**.
+3. データセット作成後、**Explorer**ペインでデータセットをクリックし、**(+) Create table**をクリックします。
 
-   - Set the source as "Empty Table".
+   - ソースを「Empty Table」に設定します。
 
-   - Provide a table name.
+   - テーブル名を入力します。
 
-   - Define the table schema. For example, click the **Edit as text** toggle, and paste the following schema definition into the text field.
+   - テーブルスキーマを定義します。例えば、**Edit as text**トグルをクリックし、以下のスキーマ定義をテキストフィールドに貼り付けます。
 
      ```
      clientid:string,payload:bytes,topic:string,publish_received_at:timestamp
      ```
 
-   - Click **Create table** to complete the setup.
+   - **Create table**をクリックして設定を完了します。
 
-4. Configure permissions to allow EMQX to write data:
+4. EMQXが書き込み可能なように権限を設定します。
 
-   - Select the dataset and click **Share**.
-   - Add your Service Account email as a principal.
-   - Assign appropriate roles, such as:
-     - "BigQuery Data Viewer" (read access) for the dataset
-     - "BigQuery Data Editor" on the target dataset or table
+   - データセットを選択し、**Share**をクリックします。
 
-5. Once the table is created, you can verify it by running a query:
+   - サービスアカウントのメールアドレスをプリンシパルとして追加します。
 
-   - Click the table, then click **Query**.
+   - 適切なロールを割り当てます。例：
 
-   - Run a simple SQL statement to check that the table is accessible:
+     - データセットに対して「BigQuery Data Viewer」（読み取りアクセス）
+
+     - 対象データセットまたはテーブルに対して「BigQuery Data Editor」
+
+5. テーブル作成後、クエリを実行して確認できます。
+
+   - テーブルをクリックし、**Query**をクリックします。
+
+   - 以下のような簡単なSQLを実行してテーブルにアクセスできることを確認します。
 
      ```sql
      SELECT * FROM `my_project.my_dataset.my_tab` LIMIT 1000
      ```
 
-## Create a BigQuery Connector
+## BigQueryコネクターを作成する
 
-1. Go to the EMQX Dashboard and click **Integration** -> **Connector**.
-2. Click **Create** in the top right corner of the page, select **BigQuery** on the connector selection page, and click **Next**.
-3. Enter a name and description, such as `my_bigquery`. The name is used to associate the BigQuery Sink with the connector and must be unique within the cluster.
-4. Select one of the following authentication methods from the **Authentication** list and configure the corresponding fields:
-   - **Service Account JSON**: Upload the Service Account credentials in JSON format that you exported in [Create Service Account Key in GCP](#create-service-account-key-in-gcp).
-   - **Workload Identity Federation (WIF)**: Fill in the following fields. This method does not use a service account JSON file. See [Set Up Workload Identity Federation in GCP](#set-up-workload-identity-federation-in-gcp) for prerequisites.
-     - **GCP Project ID**: The Project ID for the resource being accessed by the connector.
-     - **GCP Project Number**: The Project Number for the resource being accessed by the connector.
-     - **Service Account Email**: The email of the service account that will be impersonated.
-     - **Workload Identity Pool ID**: The ID of the Workload Identity Pool used in the WIF token exchange.
-     - **Workload Identity Provider ID**: The ID of the Workload Identity Provider used in the WIF token exchange.
-     - Under **Initial Token Configuration**, select the credential type and fill in the corresponding fields. Currently, only **OIDC with Client Credentials Grant Type** is supported:
-       - **Endpoint URI**: The OAuth Token Endpoint URI from the OIDC provider.
-       - **OAuth Client ID**: The client ID used to request a token from the OAuth server.
-       - **OAuth Client Secret**: The client secret used to request a token from the OAuth server.
-       - **OAuth Request Scope**: The `scope` to provide when requesting the OAuth access token, if required by your provider.
-   - **Attached Service Account**: No additional fields are required. EMQX automatically retrieves the GCP project ID and an access token from the instance metadata endpoint. See [Attached Service Account Prerequisites](#attached-service-account-prerequisites) for prerequisites.
-5. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the BigQuery server.
-6. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**. For detailed steps, see [Create a Rule with BigQuery Sink](#create-a-rule-with-bigquery-sink).
+1. EMQXダッシュボードで**Integration** -> **Connector**をクリックします。
 
-Starting in EMQX 6.3.3, use **Enable TLS** in the Workload Identity Federation initial token configuration to control TLS for requests to the OIDC token endpoint. TLS and server certificate verification are enabled by default. Supply the issuing CA for a private-CA certificate. Subsequent requests to Google token endpoints verify server certificates using the node-wide outbound CA trust store.
+2. ページ右上の**Create**をクリックし、コネクター選択ページで**BigQuery**を選択して**Next**をクリックします。
 
-## Create a Rule with BigQuery Sink
+3. 名前と説明を入力します（例：`my_bigquery`）。名前はBigQuery Sinkとコネクターを関連付けるために使われ、クラスター内で一意である必要があります。
 
-1. Go to EMQX Dashboard, and click **Integration** -> **Rules**.
+4. **Authentication**リストから以下の認証方法のいずれかを選択し、対応する項目を設定します。
 
-2. Click **Create** on the top right corner of the page.
+   - **Service Account JSON**：前述の[サービスアカウントキー作成](#gcpでサービスアカウントキーを作成する)でエクスポートしたJSON形式のサービスアカウント認証情報をアップロードします。
 
-3. Enter `my_rule` as the rule ID.
+   - **Workload Identity Federation (WIF)**：以下の項目を入力します。この方法はサービスアカウントJSONファイルを使用しません。[WIFのセットアップ](#gcpでワークロードアイデンティティフェデレーションを設定する)の前提条件を満たしてください。
 
-4. Set the rules in the **SQL Editor**. Here if you want to save the MQTT messages under topic `t/bq`  to BigQuery, you can use the SQL syntax below.
+     - **GCP Project ID**：コネクターがアクセスするリソースのプロジェクトID。
 
-   Note: If you want to specify your own SQL syntax, make sure that the `SELECT` part includes all fields required by the payload template in the Sink.
+     - **GCP Project Number**：コネクターがアクセスするリソースのプロジェクト番号。
+
+     - **Service Account Email**：なりすますサービスアカウントのメールアドレス。
+
+     - **Workload Identity Pool ID**：WIFトークン交換に使うワークロードアイデンティティプールのID。
+
+     - **Workload Identity Provider ID**：WIFトークン交換に使うワークロードアイデンティティプロバイダーのID。
+
+     - **Initial Token Configuration**で認証情報タイプを選択し、対応する項目を入力します。現在サポートされているのは**OIDC with Client Credentials Grant Type**のみです。
+
+       - **Endpoint URI**：OIDCプロバイダーのOAuthトークンエンドポイントURI。
+
+       - **OAuth Client ID**：OAuthサーバーからトークンを要求するためのクライアントID。
+
+       - **OAuth Client Secret**：OAuthサーバーからトークンを要求するためのクライアントシークレット。
+
+       - **OAuth Request Scope**：OAuthアクセストークンを要求する際に指定するスコープ（プロバイダーによって必要な場合）。
+
+   - **Attached Service Account**：追加の項目は不要です。EMQXはインスタンスメタデータエンドポイントからGCPプロジェクトIDとアクセストークンを自動取得します。[アタッチドサービスアカウントの前提条件](#アタッチドサービスアカウントの前提条件)を参照してください。
+
+5. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがBigQueryサーバーに接続できるかテストできます。
+
+6. **Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細は[BigQuery Sink付きルールの作成](#create-a-rule-with-bigquery-sink)を参照してください。
+
+EMQX 6.3.3以降では、Workload Identity Federationの初期トークン設定で**Enable TLS**を使い、OIDCトークンエンドポイントへのTLS制御が可能です。TLSおよびサーバー証明書検証はデフォルトで有効です。プライベートCA証明書の場合は発行元CAを指定してください。Googleトークンエンドポイントへの後続リクエストはノード全体のアウトバウンドCAトラストストアでサーバー証明書を検証します。
+
+## BigQuery Sink付きルールを作成する
+
+1. EMQXダッシュボードで**Integration** -> **Rules**をクリックします。
+
+2. ページ右上の**Create**をクリックします。
+
+3. ルールIDに`my_rule`を入力します。
+
+4. **SQL Editor**でルールを設定します。例えば、トピック`t/bq`のMQTTメッセージをBigQueryに保存する場合、以下のSQLを使用できます。
+
+   注意：独自のSQLを指定する場合は、Sinkのペイロードテンプレートで必要なすべてのフィールドが`SELECT`に含まれていることを確認してください。
 
    ```sql
    SELECT
@@ -156,43 +178,45 @@ Starting in EMQX 6.3.3, use **Enable TLS** in the Workload Identity Federation i
      "t/bq"
    ```
 
-   **Note**
+   **注意**
 
-   Be sure to select only the fields that are columns in your BigQuery table, otherwise BigQuery will not recognize unknown fields.
+   BigQueryテーブルのカラムに対応するフィールドのみを選択してください。そうしないとBigQueryは不明なフィールドを認識しません。
 
-   Use [the Dashboard SQL test](rule-get-started.md#test-the-sql-before-adding-an-action) to check the rule with sample data.
+   ダッシュボードのSQLテスト機能を使い、サンプルデータでルールを検証してください（[SQLテストの詳細](rule-get-started.md#test-the-sql-before-adding-an-action)）。
 
-5. Click the **Add Action** button to define an action that will be triggered by the rule. Select `BigQuery` from the **Type of Action** dropdown list so that EMQX will send the data processed by the rule to BigQuery.
+5. **Add Action**ボタンをクリックして、ルールにトリガーされるアクションを定義します。**Type of Action**ドロップダウンから`BigQuery`を選択すると、EMQXはルールで処理したデータをBigQueryに送信します。
 
-6. Keep the **Action** dropdown box with the value `Create Action`. Or, you also can select a BigQuery Sink previously created. In this demonstration, you create a new Sink and add it to the rule.
+6. **Action**ドロップダウンは`Create Action`のままにするか、既存のBigQuery Sinkを選択できます。この例では新しいSinkを作成してルールに追加します。
 
-7. In the **Name** field, enter a name for the Sink. The name should be a combination of upper/lower case letters and numbers.
+7. **Name**フィールドにSinkの名前を入力します。名前は英数字の組み合わせにしてください。
 
-8. Select the `my_bigquery` just created from the **Connector** dropdown box. You can also create a new Connector by clicking the button next to the dropdown box. For the configuration parameters, see [Create a Connector](#create-a-bigquery-connector).
+8. **Connector**ドロップダウンから先ほど作成した`my_bigquery`を選択します。新しいコネクターを作成する場合は隣のボタンをクリックしてください。設定パラメーターは[コネクター作成](#bigqueryコネクターを作成する)を参照してください。
 
-9. Configure the following BigQuery resource parameters:
-   - **Project ID** (optional): Enter the ID of the GCP project that contains the target dataset and table. If specified, this value overrides the project ID extracted from the selected connector's authentication configuration and applies only to this Sink. If left empty, EMQX uses the project ID obtained from the authentication configuration.
-   - **Dataset** and **Table**: Enter the dataset and table names you created in [Create and Manage Datasets and Tables in GCP](#create-and-manage-datasets-and-tables-in-gcp), respectively.
+9. 以下のBigQueryリソースパラメーターを設定します。
 
-10. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
+   - **Project ID**（任意）：対象のデータセットとテーブルがあるGCPプロジェクトIDを入力します。指定すると、選択したコネクターの認証設定から抽出されたプロジェクトIDを上書きし、このSinkにのみ適用されます。空欄の場合は認証設定から取得したプロジェクトIDが使用されます。
 
-11. **Advanced settings (optional)**: Configure the advanced setting options as needed (optional). For more details, refer to [Advanced Settings](#advanced-settings).
+   - **Dataset**および**Table**：[GCPでデータセットとテーブルを作成・管理する](#gcpでデータセットとテーブルを作成・管理する)で作成したデータセット名とテーブル名をそれぞれ入力します。
 
-12. If the Sink form provides **Test Connectivity**, use it to check the connection.
+10. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリSinkがメッセージ処理に失敗した場合にこれらのアクションがトリガーされます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
 
-13. Click the **Create** button to complete the Sink configuration and you will see the new Sink appear under the **Action Outputs** tab.
+11. **詳細設定（任意）**：必要に応じて詳細設定オプションを構成します。詳細は[詳細設定](#advanced-settings)を参照してください。
 
-14. Back on the **Create Rule** page, click **Create** to create the rule.
+12. Sinkフォームに**Test Connectivity**があれば、接続確認に使用してください。
 
-## Verify Delivery
+13. **Create**ボタンをクリックしてSinkの設定を完了すると、新しいSinkが**Action Outputs**タブに表示されます。
 
-On the MQTT client machine, publish:
+14. **Create Rule**ページに戻り、**Create**をクリックしてルールを作成します。
+
+## 配信の検証
+
+MQTTクライアントのマシンで以下をパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/bq' -m '{"test_id":"bigquery-001","temperature":25.6}'
 ```
 
-In BigQuery Studio, replace the project and dataset, then run:
+BigQuery Studioでプロジェクトとデータセットを置き換え、以下を実行します。
 
 ```sql
 SELECT clientid, topic, CAST(payload AS STRING) AS message, publish_received_at
@@ -202,20 +226,20 @@ ORDER BY publish_received_at DESC
 LIMIT 10;
 ```
 
-Confirm `topic = t/bq` and `bigquery-001` in `message`. The rule Base64-encodes the payload for the BigQuery BYTES input; the query decodes the stored bytes to readable text.
+`topic = t/bq`および`message`に`bigquery-001`が含まれていることを確認してください。ルールはペイロードをBigQueryのBYTES入力用にBase64エンコードし、クエリは格納されたバイトを可読テキストにデコードしています。
 
-## Advanced Settings
+## 詳細設定
 
-The Sink defaults to a **Batch Size** of `1000` records. Tune the batch size and batch time together when balancing insertion latency and request volume. See [batching](delivery.md#batching) and [buffer and expiry settings](delivery.md#buffers-and-expiry).
+Sinkのデフォルトの**Batch Size**は`1000`レコードです。挿入レイテンシーとリクエスト量のバランスを取るためにバッチサイズとバッチ時間を調整してください。[バッチ処理](delivery.md#batching)および[バッファと有効期限設定](delivery.md#buffers-and-expiry)を参照してください。
 
-## If the Record Does Not Arrive
+## レコードが届かない場合
 
-Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the destination name, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at bigquery. A Connected status alone does not prove delivery.
+ルールのマッチ数と失敗数を確認し、次にアクションのステータスとエラー詳細を確認してください。ルールがマッチしない場合は、MQTTトピックがSQLフィルターと異なっていることが多いです。マッチしているが配信されない場合は、宛先名、認証情報、ネットワークアクセス、ペイロードやスキーマのエラーを確認してください。原因を修正したら、新しいテストIDをパブリッシュしてBigQueryで確認してください。Connectedステータスだけでは配信成功を保証しません。
 
-## Clean Up
+## クリーンアップ
 
-Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+まずテストルールを無効化し、次にそのアクションとテスト専用のコネクターを削除してください。共有の宛先や認証情報は他のアプリケーションで使われている場合は残してください。検証後はローカルのテストコンテナを停止してください。クラウドリソースは削除しない限り課金が続く可能性があります。
 
-## Delivery and Failure Behavior
+## 配信と失敗時の挙動
 
-Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.
+[配信、バッファリング、リトライ、フォールバックアクション](delivery.md)を確認してください。MQTTパブリッシュ成功は宛先の受け入れやアプリケーションの消費とは異なるチェックポイントです。リトライ、重複、容量制限、復旧をこれらの境界で考慮してください。

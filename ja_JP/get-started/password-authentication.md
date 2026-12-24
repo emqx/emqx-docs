@@ -1,18 +1,18 @@
 ---
-description: "Configure username and password authentication on a local EMQX broker and verify accepted and rejected MQTT connections."
+description: "ローカルのEMQXブローカーでユーザー名とパスワード認証を設定し、許可されたMQTT接続と拒否された接続を検証します。"
 ---
 
-# Authenticate with a Username and Password
+# ユーザー名とパスワードによる認証
 
-Configure username and password authentication on your local Quick Start broker. Create an MQTT user and verify that valid credentials allow a connection while invalid or missing credentials are rejected. Keep this account for [Control Access to Topics](topic-permissions.md).
+ローカルのQuick Startブローカーでユーザー名とパスワード認証を設定します。MQTTユーザーを作成し、有効な認証情報で接続が許可され、無効または認証情報がない場合は拒否されることを確認します。このアカウントは[トピックへのアクセス制御](topic-permissions.md)で使用します。
 
-## Prerequisites
+## 前提条件
 
-Complete [Understand QoS](qos.md) and keep the [Quick Start broker](quick-start.md) running with its ports bound to `127.0.0.1`. Open the [EMQX Dashboard](http://127.0.0.1:18083) and keep administrator access. Complete the sign-in and password change described in Quick Start if needed.
+[QoSの理解](qos.md)を完了し、[Quick Startブローカー](quick-start.md)を`127.0.0.1`にバインドされたポートで稼働させてください。[EMQXダッシュボード](http://127.0.0.1:18083)を開き、管理者権限でログインした状態を維持します。必要に応じてQuick Startで説明されているサインインとパスワード変更を完了してください。
 
-Use MQTTX CLI from Quick Start on your computer. These tests use host `127.0.0.1`, port `1883`, MQTT over TCP, and MQTT 5. Replace `1883` if you changed the MQTT host port. Unencrypted credentials are acceptable only for this disposable loopback test; use TLS for remote connections.
+コンピューター上でQuick StartのMQTTX CLIを使用します。これらのテストはホスト`127.0.0.1`、ポート`1883`、TCP上のMQTT、MQTT 5を使用します。MQTTホストポートを変更している場合は`1883`を置き換えてください。暗号化されていない認証情報はこの一時的なループバックテストのみ許容されます。リモート接続にはTLSを使用してください。
 
-Close earlier test clients before changing authentication. Use only this disposable broker and ensure another authenticator cannot accept the test user. MQTT accounts are separate from Dashboard administrators and API keys.
+認証を変更する前に、以前のテストクライアントを閉じてください。この一時的なブローカーのみを使用し、他の認証機構がテストユーザーを受け入れないことを確認してください。MQTTアカウントはダッシュボードの管理者やAPIキーとは別です。
 
 <!-- include: ../develop/authentication/built-in-database.md#create-the-authenticator -->
 
@@ -20,10 +20,10 @@ Close earlier test clients before changing authentication. Use only this disposa
 
 <!-- include: ../develop/authentication/built-in-database.md#verify-accepted-and-rejected-connections -->
 
-## Continue Learning
+## 継続して学習する
 
-Disconnect the test clients, but keep the authenticator and non-superuser account `mqtt-user` with its password. Next, [control access to topics](topic-permissions.md).
+テストクライアントの接続を切断しますが、認証機構と非スーパーユーザーアカウント`mqtt-user`およびそのパスワードは保持します。次に、[トピックへのアクセス制御](topic-permissions.md)を行います。
 
-Subsequent clients must supply the MQTT credentials. The anonymous commands from Quick Start and MQTT Essentials no longer apply unchanged.
+以降のクライアントはMQTT認証情報を必ず提供する必要があります。Quick StartやMQTT Essentialsの匿名コマンドはそのままでは適用されません。
 
-When you finish the learning path, follow [Quick Start: Clean Up](quick-start.md#clean-up). Removing the disposable container deletes its local users, rules, and other data. For provisioning, password migration, and connection failures, see [Authenticate Clients with the Built-in Database](../develop/authentication/built-in-database.md).
+学習パスを終了したら、[Quick Start: クリーンアップ](quick-start.md#clean-up)に従ってください。一時的なコンテナを削除すると、そのローカルユーザー、ルール、その他のデータも削除されます。プロビジョニング、パスワード移行、接続失敗については[組み込みデータベースによるクライアント認証](../develop/authentication/built-in-database.md)を参照してください。

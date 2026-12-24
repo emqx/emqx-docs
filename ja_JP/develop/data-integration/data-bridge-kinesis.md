@@ -1,93 +1,103 @@
 ---
-description: "Write MQTT messages to the my_stream Kinesis data stream and read a record back. Choose either an existing AWS stream or the isolated LocalStack example."
+description: "MQTTメッセージをmy_stream Kinesisデータストリームに書き込み、レコードを読み返します。既存のAWSストリームまたは独立したLocalStackの例を選択してください。"
 ---
 
-# Send MQTT Messages to Amazon Kinesis
+# MQTTメッセージをAmazon Kinesisに送信する
 
-Write MQTT messages to the `my_stream` Kinesis data stream and read a record back. Choose either an existing AWS stream or the isolated LocalStack example.
+MQTTメッセージを`my_stream` Kinesisデータストリームに書き込み、レコードを読み返します。既存のAWSストリームまたは独立したLocalStackの例を選択してください。
 
-## Before You Begin
+## はじめに
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Prepare a Kinesis stream in the required AWS region, or a LocalStack test instance. Use a separate test destination and credentials with access to it.
-- Allow the connection from every EMQX node that runs this integration. `127.0.0.1` in a connector means that EMQX node or container, not your laptop. For separate containers, use a shared network and service name; for a host service, use an address reachable from the container.
-- Install [MQTTX CLI](https://mqttx.app/cli) on the machine where you run the test commands. The commands below assume your EMQX MQTT listener is reachable there at `127.0.0.1:1883`; supply your listener address, TLS settings, and credentials when different.
+- 既存のEMQX Enterpriseのデプロイメントと、コネクター、ルール、アクション（シンク）を作成できるダッシュボードアカウントが必要です。
+- 必要なAWSリージョンにKinesisストリーム、またはLocalStackテストインスタンスを準備してください。アクセス権のある別のテスト先と認証情報を使用してください。
+- この統合を実行するすべてのEMQXノードからの接続を許可してください。コネクター内の`127.0.0.1`は、そのEMQXノードまたはコンテナを指し、あなたのラップトップではありません。別々のコンテナの場合は共有ネットワークとサービス名を使用し、ホストサービスの場合はコンテナから到達可能なアドレスを使用してください。
+- テストコマンドを実行するマシンに[MQTTX CLI](https://mqttx.app/cli)をインストールしてください。以下のコマンドはEMQXのMQTTリスナーが`127.0.0.1:1883`で到達可能であることを前提としています。異なる場合はリスナーのアドレス、TLS設定、認証情報を指定してください。
 
-## Prepare Amazon Kinesis
+## Amazon Kinesisの準備
 
-Create a stream in AWS or run a local emulator, then choose the credential method for your deployment.
+AWSでストリームを作成するか、ローカルエミュレーターを起動し、デプロイメントに応じた認証方法を選択してください。
 
-### Create Stream in Amazon Kinesis Data Streams
+### Amazon Kinesis Data Streamsでのストリーム作成
 
-Follow the steps below to create a Stream via the AWS Management Console (see [this tutorial](https://docs.aws.amazon.com/streams/latest/dev/how-do-i-create-a-stream.html) for more details).
+以下の手順でAWSマネジメントコンソールからストリームを作成します（詳細は[チュートリアル](https://docs.aws.amazon.com/streams/latest/dev/how-do-i-create-a-stream.html)を参照）。
 
-1. Sign in to the AWS Management Console and open the [Kinesis console](https://console.aws.amazon.com/kinesis).
+1. AWSマネジメントコンソールにサインインし、[Kinesisコンソール](https://console.aws.amazon.com/kinesis)を開きます。
 
-2. In the navigation bar, expand the Region selector and choose a Region.
+2. ナビゲーションバーのリージョンセレクターを展開し、リージョンを選択します。
 
-3. Choose **Create data stream**.
+3. **Create data stream** を選択します。
 
-4. On the **Create Kinesis stream** page, enter a name for your data stream and then choose the **On-demand** capacity mode.
+4. **Create Kinesis stream** ページでデータストリーム名を入力し、**On-demand** キャパシティモードを選択します。
 
-### Emulate Amazon Kinesis Data Streams Locally
+### Amazon Kinesis Data Streamsのローカルエミュレーション
 
-To facilitate the development and test, you can emulate the Amazon Kinesis Data Streams service locally via [LocalStack](https://localstack.cloud/). With LocalStack, you can run your AWS applications entirely on your local machine without connecting to a remote cloud provider.
+開発やテストを容易にするため、[LocalStack](https://localstack.cloud/)を使ってAmazon Kinesis Data Streamsサービスをローカルでエミュレートできます。LocalStackを使うと、リモートクラウドプロバイダーに接続せずにAWSアプリケーションをローカルマシン上で実行可能です。
 
-1. Install and run it using a Docker Image:
+1. Dockerイメージを使ってインストール・起動します。
 
    ```bash
-   # To start the LocalStack docker image locally
+   # LocalStackのDockerイメージをローカルで起動
    docker run --name localstack -p '127.0.0.1:4566:4566' -e 'KINESIS_LATENCY=0' -d localstack/localstack:2.1
 
-   # Access the container
+   # コンテナにアクセス
    docker exec -it localstack bash
    ```
 
-2. Create a stream named `my_stream` with only one shard:
+2. シャード数1で`my_stream`という名前のストリームを作成します。
 
    ```bash
    awslocal kinesis create-stream --stream-name "my_stream" --shard-count 1
    ```
 
-### Choose a Credential Method
+### 認証情報の選択
 
-Starting in EMQX 6.3.3, the Connector can obtain and refresh temporary AWS credentials from an ECS task role or an EC2 instance role through IMDSv2. Grant that role access to the target Kinesis stream and leave both access key fields blank.
+EMQX 6.3.3以降、コネクターはIMDSv2経由でECSタスクロールやEC2インスタンスロールから一時的なAWS認証情報を取得・更新可能です。対象のKinesisストリームへのアクセス権をそのロールに付与し、アクセスキー欄は空欄にしてください。
 
-To use static credentials, enter both the **AWS Access Key ID** and **AWS Secret Access Key**. For LocalStack, enter a non-empty value in each field. The two fields must both be filled in or both be blank.
+静的認証情報を使う場合は、**AWS Access Key ID** と **AWS Secret Access Key** の両方を入力してください。LocalStackの場合は両方に空でない値を入力してください。両方とも入力するか両方空欄にする必要があります。
 
-### Write to a Stream in Another AWS Account <Badge type="tip" text="6.3.4+" />
+### 別AWSアカウントのストリームに書き込む <Badge type="tip" text="6.3.4+" />
 
-To write to a Kinesis stream in another AWS account, specify the target stream's Amazon Resource Name (ARN), such as `arn:aws:kinesis:us-east-1:123456789012:stream/my_stream`. A stream name alone cannot identify a stream in another account.
+別のAWSアカウントのKinesisストリームに書き込む場合、ストリーム名ではなく対象ストリームのAmazonリソースネーム（ARN）、例：`arn:aws:kinesis:us-east-1:123456789012:stream/my_stream`を指定してください。
 
-1. In the AWS account that owns the target stream, configure a resource policy on that stream to grant access to the IAM user or role the EMQX connector uses. Allow `kinesis:PutRecord` for single-record writes, `kinesis:PutRecords` for batch writes, and `kinesis:DescribeStreamSummary` for the Sink health check.
-2. In the AWS account of the IAM user or role the connector uses, grant the same permissions on the target stream ARN through an identity-based policy. Also grant that IAM user or role `kinesis:ListStreams` in its own account for the connector health check. The stream's resource-based policy cannot grant this permission.
-3. Set **Amazon Kinesis Endpoint** to the endpoint for the target stream's region. In the Sink, enter the stream ARN in **Amazon Kinesis Stream** (`stream_name`).
+1. 対象ストリームを所有するAWSアカウントで、そのストリームに対しEMQXコネクターが使うIAMユーザーまたはロールにアクセスを許可するリソースポリシーを設定します。単一レコード書き込みには`kinesis:PutRecord`、バッチ書き込みには`kinesis:PutRecords`、シンクのヘルスチェックには`kinesis:DescribeStreamSummary`を許可してください。
 
-For details on setting up both policies, see [AWS documentation on cross-account access to Kinesis data streams](https://docs.aws.amazon.com/streams/latest/dev/controlling-access.html#sharing-data-streams).
+2. コネクターが使うIAMユーザーまたはロールのAWSアカウントで、対象ストリームARNに対して同じ権限をアイデンティティベースポリシーで付与します。またコネクターのヘルスチェック用に自アカウントの`kinesis:ListStreams`も付与してください。ストリームのリソースベースポリシーではこの権限は付与できません。
 
-## Create a Connector
+3. シンクの**Amazon Kinesis Endpoint**に対象ストリームのリージョンのエンドポイントを設定し、**Amazon Kinesis Stream**（`stream_name`）にストリームARNを入力します。
 
-1. Enter the EMQX Dashboard and click **Integration** -> **Connectors**.
-2. Click **Create** in the top right corner of the page.
-3. On the **Create Connector** page, select **Amazon Kinesis** and then click **Next**.
-4. In the **Configuration** step, configure the following information:
-   - Enter the connector name, which should be a combination of upper and lower case letters and numbers, for example: `my_kinesis`.
-   - **Amazon Kinesis Endpoint**: Enter the [Endpoint](https://docs.aws.amazon.com/general/latest/gr/ak.html) for the Kinesis service. If using [LocalStack](#emulate-amazon-kinesis-data-streams-locally), use `http://127.0.0.1:4566` when EMQX runs on the same host as the published port. When EMQX runs in a separate container, attach both containers to the same user-defined Docker network and use `http://localstack:4566`, where `localstack` is the LocalStack container name.
-   - **AWS Access Key ID** and **AWS Secret Access Key**: Follow [Choose a Credential Method](#choose-a-credential-method).
-5. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Amazon Kinesis Data Streams service.
-6. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**. For detailed steps, see [Create a Rule with Amazon Kinesis Sink](#create-a-rule-with-amazon-kinesis-sink).
+両ポリシーの設定詳細は[AWSドキュメントのクロスアカウントアクセス](https://docs.aws.amazon.com/streams/latest/dev/controlling-access.html#sharing-data-streams)を参照してください。
 
-## Create a Rule with Amazon Kinesis Sink
+## コネクターの作成
 
-1. Go to EMQX Dashboard, click **Integration** -> **Rules**.
+1. EMQXダッシュボードに入り、**Integration** -> **Connectors** をクリックします。
 
-2. Click **Create** on the top right corner of the page.
+2. 画面右上の**Create**をクリックします。
 
-3. Enter `my_rule` as the rule ID.
+3. **Create Connector**ページで**Amazon Kinesis**を選択し、**Next**をクリックします。
 
-4. Set the rules in the **SQL Editor**. If you want to save the MQTT messages under topic `t/#` to Amazon Kinesis Data Streams, you can use the SQL syntax below.
+4. **Configuration**ステップで以下を設定します。
 
-   Note: If you want to specify your own SQL syntax, make sure that the `SELECT` part includes all fields required by the payload template in the Sink.
+   - コネクター名を入力します。大文字・小文字の英数字の組み合わせが望ましく、例：`my_kinesis`。
+
+   - **Amazon Kinesis Endpoint**：Kinesisサービスの[エンドポイント](https://docs.aws.amazon.com/general/latest/gr/ak.html)を入力します。LocalStackを使う場合は、EMQXが同じホストで公開ポートにアクセスするなら`http://127.0.0.1:4566`、別コンテナの場合は両コンテナを同じユーザー定義Dockerネットワークに接続し、LocalStackコンテナ名`localstack`を使って`http://localstack:4566`を指定します。
+
+   - **AWS Access Key ID** と **AWS Secret Access Key**：[認証情報の選択](#認証情報の選択)に従って入力してください。
+
+5. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがAmazon Kinesis Data Streamsサービスに接続できるかテストできます。
+
+6. **Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細は[Amazon Kinesisシンク付きルールの作成](#create-a-rule-with-amazon-kinesis-sink)を参照してください。
+
+## Amazon Kinesisシンク付きルールの作成
+
+1. EMQXダッシュボードで**Integration** -> **Rules**をクリックします。
+
+2. 画面右上の**Create**をクリックします。
+
+3. ルールIDに`my_rule`を入力します。
+
+4. **SQL Editor**でルールを設定します。トピック`t/#`のMQTTメッセージをAmazon Kinesis Data Streamsに保存したい場合、以下のSQL文を使えます。
+
+   注意：独自のSQL文を指定する場合、シンクのペイロードテンプレートで必要なすべてのフィールドを`SELECT`に含めてください。
 
    ```sql
    SELECT
@@ -96,83 +106,85 @@ For details on setting up both policies, see [AWS documentation on cross-account
      "t/#"
    ```
 
-   Use [the Dashboard SQL test](rule-get-started.md#test-the-sql-before-adding-an-action) to check the rule with sample data.
+   [ダッシュボードのSQLテスト](rule-get-started.md#test-the-sql-before-adding-an-action)でサンプルデータを使ってルールを検証できます。
 
-5. Click the + **Add Action** button to define an action that will be triggered by the rule. With this action, EMQX sends the data processed by the rule to Kinesis.
+5. + **Add Action** ボタンをクリックし、ルールでトリガーされるアクションを定義します。このアクションでEMQXはルールで処理したデータをKinesisに送信します。
 
-6. Select `Amazon Kinesis` from the **Type of Action** dropdown list. Keep the **Action** dropdown with the default `Create Action` value. You can also select a Sink if you have created one. This demonstration will create a new Sink.
+6. **Type of Action**ドロップダウンから`Amazon Kinesis`を選択します。**Action**ドロップダウンはデフォルトの`Create Action`のままにします。既存のシンクがあれば選択も可能です。この例では新しいシンクを作成します。
 
-7. Enter a name and description for the Sink. The name should be a combination of upper/lower case letters and numbers.
+7. シンクの名前と説明を入力します。名前は大文字・小文字の英数字の組み合わせにしてください。
 
-8. From the **Connector** dropdown box, select `my_kinesis` you created before. You can also create a new Connector by clicking the button next to the dropdown box. For the configuration parameters, see [Create a Connector](#create-a-connector).
+8. **Connector**ドロップダウンから先ほど作成した`my_kinesis`を選択します。新しいコネクターを作成する場合はドロップダウン横のボタンをクリックしてください。設定パラメーターは[コネクターの作成](#create-a-connector)を参照してください。
 
-9. Enter the following information:
+9. 以下の情報を入力します。
 
-   - **Amazon Kinesis Stream**: Enter the name of the stream you prepared, such as `my_stream`. Starting in EMQX 6.3.4, this field also accepts a stream ARN. For a stream in another AWS account, see [Write to a Stream in Another AWS Account](#write-to-a-stream-in-another-aws-account).
-   - **Partition Key**: Enter `${clientid}` to use the publishing client ID. Placeholders of the form `${variable_name}` are allowed (see next step for example on placeholders).
+   - **Amazon Kinesis Stream**：準備したストリーム名（例：`my_stream`）を入力します。EMQX 6.3.4以降、このフィールドはストリームARNも受け付けます。別AWSアカウントのストリームの場合は[別AWSアカウントのストリームに書き込む](#write-to-a-stream-in-another-aws-account)を参照してください。
 
-10. In **Payload Template**, enter `${payload}` for this example.
+   - **Partition Key**：パブリッシュするクライアントIDを使う場合は`${clientid}`を入力します。`${variable_name}`形式のプレースホルダーが使用可能です（次のステップの例を参照）。
 
-    - If left blank, it will encode all visible inputs from the MQTT message using JSON format, such as clientid, topic, payload, etc.
-    - If using the defined template, placeholders of the form `${variable_name}` will be filled with the corresponding value from the MQTT context. For example, `${topic}` will be replaced with `my/topic` if such is the MQTT message topic.
+10. **Payload Template**にはこの例では`${payload}`を入力します。
 
-11. **Fallback Actions (Optional)**: If you want to improve reliability in case of message delivery failure, you can define one or more fallback actions. These actions will be triggered if the primary Sink fails to process a message. See [Fallback Actions](delivery.md#fallback-actions) for more details.
+    - 空欄の場合、MQTTメッセージのクライアントID、トピック、ペイロードなどの可視入力をJSON形式でエンコードします。
 
-12. To tune batching or buffering, see [Advanced Settings](#advanced-settings).
+    - 定義したテンプレートを使う場合、`${variable_name}`形式のプレースホルダーはMQTTコンテキストの対応する値に置き換えられます。例えば`${topic}`はMQTTメッセージのトピック`my/topic`に置き換わります。
 
-13. Before clicking **Create**, you can click **Test Connectivity** to test that the Sink can be connected to the Amazon Kinesis Data Streams service.
+11. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリシンクがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
 
-14. Click the **Create** button to complete the Sink configuration. A new Sink will be added to the **Action Outputs.**
+12. バッチ処理やバッファリングの調整は[高度な設定](#advanced-settings)を参照してください。
 
-15. Back on the **Create Rule** page, verify the configured information. Click the **Create** button to generate the rule.
+13. **Create**をクリックする前に、**Test Connectivity**をクリックしてシンクがAmazon Kinesis Data Streamsサービスに接続できるかテスト可能です。
 
-## Verify Delivery
+14. **Create**ボタンをクリックしてシンク設定を完了します。新しいシンクが**Action Outputs**に追加されます。
 
-1. If you use LocalStack, obtain a **new** iterator in the LocalStack shell before publishing. For AWS, proceed to step 2.
+15. **Create Rule**ページに戻り、設定内容を確認します。**Create**ボタンをクリックしてルールを生成します。
+
+## 配信の検証
+
+1. LocalStackを使う場合は、パブリッシュ前にLocalStackシェルで**新しい**イテレータを取得してください。AWSの場合は次のステップへ進みます。
 
    ```bash
    awslocal kinesis get-shard-iterator --stream-name my_stream --shard-id shardId-000000000000 --shard-iterator-type LATEST
    ```
 
-2. On the MQTT client machine, publish:
+2. MQTTクライアントのマシンでパブリッシュします。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/my_topic' -m '{"test_id":"kinesis-001","temperature":25.6}'
    ```
 
-3. In AWS, use the Kinesis Data Viewer to read the message from the stream configured in the Sink. In LocalStack, run the following command with the iterator from step 1:
+3. AWSではKinesis Data Viewerを使ってシンクで設定したストリームからメッセージを読み取ります。LocalStackではステップ1で取得したイテレータを使って以下のコマンドを実行します。
 
    ```bash
    awslocal kinesis get-records --shard-iterator '<returned-ShardIterator>'
    ```
 
-   Decode the returned record's `Data` field from Base64 and confirm `kinesis-001`. If no record is available yet, use the response's `NextShardIterator` for the next read. Do not reuse an iterator copied from an example transcript.
+   返されたレコードの`Data`フィールドをBase64からデコードし、`kinesis-001`を確認してください。まだレコードがない場合はレスポンスの`NextShardIterator`を次回の読み取りに使います。例示のトランスクリプトからコピーしたイテレータは再利用しないでください。
 
-## Advanced Settings
+## 高度な設定
 
-In EMQX 6.3.3, the Sink accepts a **Batch Size** from `1` to `500` records and defaults to `100`. The default **Batch Time** is `100ms`. See [batching](delivery.md#batching) and [buffer and expiry settings](delivery.md#buffers-and-expiry).
+EMQX 6.3.3では、シンクは`1`から`500`レコードの**Batch Size**を受け付け、デフォルトは`100`です。デフォルトの**Batch Time**は`100ms`です。[バッチ処理](delivery.md#batching)および[バッファと有効期限設定](delivery.md#buffers-and-expiry)を参照してください。
 
-`resource_opts` contains these settings. Health-check interval and timeout apply separately to the Connector and the Sink.
+`resource_opts`に以下の設定があります。ヘルスチェックの間隔とタイムアウトはコネクターとシンクで個別に適用されます。
 
-| Applies to | Setting | Default | Description |
+| 適用対象 | 設定項目 | デフォルト | 説明 |
 | --- | --- | --- | --- |
-| Connector and Sink | `health_check_interval` | `15s` | Base interval between health checks. |
-| Connector and Sink | `health_check_timeout` | `60s` | Maximum wait for one health check. |
-| Sink | `health_check_interval_jitter` | `15s` | Adds a random delay to spread out health checks. |
-| Sink | `worker_pool_size` | `16` | Number of buffer workers. |
-| Sink | `request_ttl` | `45s` | Maximum lifetime of a buffered request. |
-| Sink | `max_buffer_bytes` | `256MB` | Buffer capacity per worker. |
-| Sink | `query_mode` | `async` | Use `sync` or `async` requests. |
-| Sink | `inflight_window` | `100` | Maximum concurrent requests awaiting results in asynchronous mode. |
+| コネクターとシンク | `health_check_interval` | `15s` | ヘルスチェックの基本間隔。 |
+| コネクターとシンク | `health_check_timeout` | `60s` | 1回のヘルスチェックの最大待機時間。 |
+| シンク | `health_check_interval_jitter` | `15s` | ヘルスチェックの分散を目的としたランダム遅延。 |
+| シンク | `worker_pool_size` | `16` | バッファワーカーの数。 |
+| シンク | `request_ttl` | `45s` | バッファされたリクエストの最大存続時間。 |
+| シンク | `max_buffer_bytes` | `256MB` | ワーカーごとのバッファ容量。 |
+| シンク | `query_mode` | `async` | `sync`または`async`リクエストの使用。 |
+| シンク | `inflight_window` | `100` | 非同期モードで結果待ちの最大同時リクエスト数。 |
 
-## If the Record Does Not Arrive
+## レコードが届かない場合
 
-Check the rule's matched and failed counters, then the Action's status and error details. No rule matches usually means the MQTT topic differs from the SQL filter. Matches without delivery call for checking the stream name or ARN, credentials, network access, and payload or schema errors. After correcting the cause, publish a **new** test ID and confirm it at kinesis. A Connected status alone does not prove delivery.
+ルールのマッチ数と失敗数、アクションのステータスとエラー詳細を確認してください。ルールがマッチしない場合はMQTTトピックがSQLフィルターと異なることが多いです。マッチはしているが配信されない場合は、ストリーム名やARN、認証情報、ネットワークアクセス、ペイロードやスキーマのエラーを確認してください。原因を修正後、新しいテストIDをパブリッシュし、kinesisで確認してください。接続済みステータスだけでは配信成功を保証しません。
 
-## Clean Up
+## クリーンアップ
 
-Disable the test rule first, then remove its Action and any connector used only by this test. Remove only the test records or resources you created; keep shared destinations and credentials used by other applications. Stop local test containers after verification. Cloud resources can continue to incur charges until removed.
+まずテストルールを無効化し、その後アクションとこのテストでのみ使ったコネクターを削除してください。共有の宛先や認証情報は他のアプリケーションで使われている場合は残してください。検証後はローカルのテストコンテナを停止してください。クラウドリソースは削除しない限り課金が続きます。
 
-## Delivery and Failure Behavior
+## 配信と障害時の動作
 
-Review [delivery, buffering, retries, and fallback actions](delivery.md). A successful MQTT publish is a different checkpoint from acceptance by the destination and consumption by your application. Plan for retries, duplicates, capacity limits, and recovery at those boundaries.
+[配信、バッファリング、リトライ、フォールバックアクション](delivery.md)を確認してください。MQTTのパブリッシュ成功は、宛先での受け入れやアプリケーションでの消費とは異なるチェックポイントです。リトライ、重複、容量制限、復旧をそれぞれの境界で考慮してください。

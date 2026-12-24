@@ -1,37 +1,37 @@
 ---
-description: "Choose where EMQX checks MQTT client passwords and review the prerequisites for configuring a password authentication backend."
+description: "EMQXがMQTTクライアントのパスワードをどこで検証するかを選択し、パスワード認証バックエンドの設定前提条件を確認します。"
 ---
 
-# Choose a Password Authentication Backend
+# パスワード認証バックエンドの選択
 
-Use password authentication when your MQTT clients send a username or client ID and a password in their CONNECT packet. Choose where EMQX should check those credentials, then follow the corresponding setup guide.
+MQTTクライアントがCONNECTパケットでユーザー名またはクライアントIDとパスワードを送信する場合に、パスワード認証を使用します。EMQXがこれらの認証情報をどこで検証するかを選択し、対応するセットアップガイドに従ってください。
 
-Password authentication establishes identity; configure [authorization](../authorization/index.md) separately to control publishing and subscribing.
+パスワード認証は本人確認を確立します。パブリッシュおよびサブスクライブの制御には、別途[認可](../authorization/index.md)を設定してください。
 
-## Choose Where Credentials Live
+## 認証情報の保存場所の選択
 
-| Situation | Start Here | What EMQX Checks |
+| 状況 | 開始ポイント | EMQXが検証する内容 |
 | --- | --- | --- |
-| You want EMQX to store and manage MQTT users. | [Built-in database](built-in-database.md) | The supplied password against a credential managed through the EMQX Dashboard or the REST API. |
-| Your application already stores credentials in MySQL. | [MySQL](../../guides/access-control/authn/mysql.md) | A password hash selected by your SQL query. |
-| Your application already stores credentials in PostgreSQL. | [PostgreSQL](../../guides/access-control/authn/postgresql.md) | A password hash selected by your SQL query. |
-| Your identity records are MongoDB documents. | [MongoDB](../../guides/access-control/authn/mongodb.md) | A password hash selected by your document filter, with configurable field names. |
-| Your credentials are Redis hashes. | [Redis](../../guides/access-control/authn/redis.md) | Fields returned by an `HGET` or `HMGET` command. |
-| Your users are in an LDAP directory. | [LDAP](../../guides/access-control/authn/ldap.md) | An LDAP bind using the client password, or a supported password hash retrieved from the directory. |
-| Your application owns the authentication decision. | [HTTP service](../../guides/access-control/authn/http.md) | The decision returned by your service under the EMQX HTTP response contract. |
+| EMQXでMQTTユーザーを管理・保存したい場合 | [組み込みデータベース](built-in-database.md) | EMQXダッシュボードまたはREST APIで管理される認証情報に対する送信されたパスワード。 |
+| アプリケーションがすでにMySQLに認証情報を保存している場合 | [MySQL](../../guides/access-control/authn/mysql.md) | SQLクエリで選択されたパスワードハッシュ。 |
+| アプリケーションがすでにPostgreSQLに認証情報を保存している場合 | [PostgreSQL](../../guides/access-control/authn/postgresql.md) | SQLクエリで選択されたパスワードハッシュ。 |
+| アイデンティティ情報がMongoDBドキュメントの場合 | [MongoDB](../../guides/access-control/authn/mongodb.md) | ドキュメントフィルターで選択されたパスワードハッシュ（フィールド名は設定可能）。 |
+| 認証情報がRedisハッシュの場合 | [Redis](../../guides/access-control/authn/redis.md) | `HGET`または`HMGET`コマンドで返されるフィールド。 |
+| ユーザーがLDAPディレクトリに存在する場合 | [LDAP](../../guides/access-control/authn/ldap.md) | クライアントのパスワードを用いたLDAPバインド、またはディレクトリから取得したサポートされるパスワードハッシュ。 |
+| 認証判断をアプリケーション側で行う場合 | [HTTPサービス](../../guides/access-control/authn/http.md) | EMQXのHTTPレスポンス契約に基づくサービスの判断結果。 |
 
-For an external database, the configured database username is EMQX's service account. The MQTT username identifies the device or application being authenticated. They are different credentials.
+外部データベースの場合、設定されたデータベースのユーザー名はEMQXのサービスアカウントです。MQTTのユーザー名は認証対象のデバイスまたはアプリケーションを識別します。これらは異なる認証情報です。
 
-## Before Enabling a Backend
+## バックエンド有効化前の確認事項
 
-1. Choose the identity field. A username identifies the authentication account; a client ID identifies the client and its MQTT session. Choose the field that matches your identity model. The built-in database lets you choose either. External backends use your query, filter, or request template.
-2. Match the existing credential format. For database backends that compare passwords locally, match the configured password algorithm and salt settings to the stored credential format. EMQX does not create or update external user records. See [Password Hashing](../../guides/access-control/authn/authn.md#password-hashing) and [Authentication Placeholders](../../guides/access-control/authn/authn.md#authentication-placeholders).
-3. Protect both network paths: MQTT client → EMQX and EMQX → external service. Password authentication does not itself encrypt either path.
-4. Decide the chain order, preconditions, and backend-failure behavior. An unknown user, a rejected password, and an unavailable backend are distinct outcomes. Review [authentication evaluation](../../guides/access-control/authn/authn.md#authentication-chain) before combining backends. Backend-failure handling also depends on the [security profile](../../guides/access-control/security-profile.md#authentication) and `authentication_settings.ignore_backend_failures`.
-5. Keep ordinary clients non-superusers. A successful result with `is_superuser = true` bypasses topic authorization; it does not create a Dashboard administrator.
+1. アイデンティティフィールドを選択します。ユーザー名は認証アカウントを識別し、クライアントIDはクライアントおよびそのMQTTセッションを識別します。ご利用のアイデンティティモデルに合ったフィールドを選択してください。組み込みデータベースはどちらも選択可能です。外部バックエンドはクエリ、フィルター、リクエストテンプレートで指定します。  
+2. 既存の認証情報フォーマットに合わせます。パスワードをローカルで比較するデータベースバックエンドでは、設定されたパスワードアルゴリズムやソルト設定を保存された認証情報フォーマットに合わせてください。EMQXは外部ユーザー情報を作成・更新しません。[パスワードハッシュ](../../guides/access-control/authn/authn.md#password-hashing)および[認証プレースホルダー](../../guides/access-control/authn/authn.md#authentication-placeholders)を参照してください。  
+3. ネットワーク経路の両方を保護してください：MQTTクライアント → EMQXおよびEMQX → 外部サービス。パスワード認証自体はこれらの経路を暗号化しません。  
+4. チェーンの順序、前提条件、バックエンド障害時の挙動を決定します。不明なユーザー、拒否されたパスワード、利用不可のバックエンドはそれぞれ異なる結果です。バックエンドを組み合わせる前に[認証評価](../../guides/access-control/authn/authn.md#authentication-chain)を確認してください。バックエンド障害時の処理は[セキュリティプロファイル](../../guides/access-control/security-profile.md#authentication)および`authentication_settings.ignore_backend_failures`にも依存します。  
+5. 通常のクライアントはスーパーユーザーにしないでください。`is_superuser = true`の成功結果はトピック認可をバイパスしますが、ダッシュボード管理者を作成するわけではありません。
 
-Use an isolated test listener or instance for the first setup. Verify a valid user, a wrong password, an unknown user, and an unavailable backend before moving existing clients to the new chain. Test authorization separately with one permitted and one forbidden topic.
+最初の設定は分離されたテスト用リスナーまたはインスタンスで行ってください。有効なユーザー、誤ったパスワード、不明なユーザー、利用不可のバックエンドを検証してから既存クライアントを新しいチェーンに移行してください。認可は許可されたトピックと禁止されたトピックで別途テストしてください。
 
-## Other Authentication Methods
+## その他の認証方式
 
-For JWTs, X.509 certificates, or MQTT 5 enhanced authentication, see [Authenticate MQTT Clients](index.md). You do not need to move credentials into a password database to use those methods.
+JWT、X.509証明書、またはMQTT 5の拡張認証については、[MQTTクライアントの認証](index.md)を参照してください。これらの方式を使用するためにパスワードデータベースに認証情報を移行する必要はありません。

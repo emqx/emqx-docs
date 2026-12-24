@@ -1,51 +1,51 @@
 ---
-description: "Choose TLS settings for EMQX client and service connections, certificate management, and revocation checks."
+description: "EMQXクライアントおよびサービス接続のTLS設定、証明書管理、失効チェックの選択方法について説明します。"
 ---
 
-# Secure Client and Service Connections
+# セキュアなクライアントおよびサービス接続
 
-Choose the connection you need to protect, then configure certificate trust at both ends. TLS encrypts one network connection; a proxy, broker, and downstream service can form several separate connections.
+保護したい接続を選択し、両端で証明書の信頼設定を行います。TLSは1つのネットワーク接続を暗号化します。プロキシ、ブローカー、下流のサービスは複数の個別接続を形成する場合があります。
 
-## Choose a TLS Task
+## TLSタスクの選択
 
-| Connection | Start Here | Verify |
+| 接続 | 開始はこちら | 検証 |
 | --- | --- | --- |
-| MQTT client → EMQX | [Enable TLS or mutual TLS](enable.md) | The client trusts the server CA and the certificate matches its hostname. |
-| Browser → EMQX | [Secure WebSockets](../connect-emqx/mqtt-over-websocket.md) | Use WSS from an HTTPS page and a certificate trusted by the browser. |
-| EMQX → HTTP service, database, or broker | [Configure outbound TLS](#outbound-tls) | EMQX validates the external server; provide a client certificate if that server requires one. |
-| EMQX node → EMQX node | [Secure cluster communication](../../guides/cluster/security.md) | Protect both cluster coordination and data forwarding. |
-| Client → load balancer → EMQX | [Choose a termination point](enable.md#choose-a-termination-point) | Check encryption and identity forwarding on each hop. |
+| MQTTクライアント → EMQX | [TLSまたは相互TLSの有効化](enable.md) | クライアントはサーバーCAを信頼し、証明書がホスト名と一致していること。 |
+| ブラウザ → EMQX | [セキュアWebSocket](../connect-emqx/mqtt-over-websocket.md) | HTTPSページからWSSを使用し、ブラウザに信頼された証明書を使うこと。 |
+| EMQX → HTTPサービス、データベース、またはブローカー | [アウトバウンドTLSの設定](#outbound-tls) | EMQXは外部サーバーを検証し、そのサーバーが要求する場合はクライアント証明書を提供すること。 |
+| EMQXノード → EMQXノード | [クラスター通信のセキュリティ](../../guides/cluster/security.md) | クラスターの調整とデータ転送の両方を保護すること。 |
+| クライアント → ロードバランサー → EMQX | [終了ポイントの選択](enable.md#choose-a-termination-point) | 各ホップで暗号化とID転送を確認すること。 |
 
-## Certificates and Revocation
+## 証明書と失効
 
-Use [certificate management](certificates.md) to issue a test certificate, reference PEM files, create managed bundles, select certificates with SNI, or rotate certificates. Managed bundles are available from EMQX 6.1.
+[証明書管理](certificates.md)を使用してテスト証明書の発行、PEMファイルの参照、管理バンドルの作成、SNIによる証明書選択、証明書のローテーションを行えます。管理バンドルはEMQX 6.1以降で利用可能です。
 
-Server authentication lets the client validate EMQX. Mutual TLS also requires EMQX to validate the client certificate. MQTT authentication and topic authorization are separate decisions; configure them for your application even when transport encryption is enabled.
+サーバー認証によりクライアントはEMQXを検証します。相互TLSではEMQXもクライアント証明書を検証します。MQTTの認証およびトピック認可は別の設定です。トランスポート暗号化が有効でも、アプリケーションに応じて設定してください。
 
-| Requirement | Feature | Scope |
+| 要件 | 機能 | 対象範囲 |
 | --- | --- | --- |
-| Reject a revoked client certificate | [CRL checking](crl.md) | MQTT SSL listeners; requires client certificate verification. |
-| Provide a server certificate's status to clients | [OCSP stapling](ocsp.md) | MQTT SSL listeners; clients must inspect and validate the stapled response. |
-| Connect an application securely | [Client TLS settings](client-examples.md) | CA trust, hostname verification, and optional client identity. |
+| 失効したクライアント証明書を拒否する | [CRLチェック](crl.md) | MQTT SSLリスナー；クライアント証明書検証が必要。 |
+| サーバー証明書の状態をクライアントに提供する | [OCSPステープリング](ocsp.md) | MQTT SSLリスナー；クライアントはステープルされた応答を検査・検証する必要あり。 |
+| アプリケーションを安全に接続する | [クライアントTLS設定](client-examples.md) | CA信頼、ホスト名検証、オプションのクライアントID。 |
 
-CRL and OCSP listener options do not apply to WSS or QUIC listeners.
+CRLおよびOCSPリスナーオプションはWSSまたはQUICリスナーには適用されません。
 
-## Outbound TLS
+## アウトバウンドTLS
 
-Open the authentication backend or data integration connector, enable TLS, and configure the following settings. Configuration paths vary by backend or connector. Follow the complete example in the corresponding [authentication](../authentication/index.md) or [data integration](../data-integration/data-bridges.md) guide.
+認証バックエンドまたはデータ統合コネクターを開き、TLSを有効化し、以下の設定を行います。設定パスはバックエンドやコネクターによって異なります。対応する[認証](../authentication/index.md)または[データ統合](../data-integration/data-bridges.md)ガイドの完全な例に従ってください。
 
-| Setting | What to Provide |
+| 設定 | 指定内容 |
 | --- | --- |
-| `ssl.enable` | Enable TLS for the outbound connection. |
-| `ssl.verify` | Use `verify_peer` to validate the external server's certificate chain. |
-| `ssl.cacertfile` | A PEM trust bundle containing the CA certificates for that server. |
-| SNI / `server_name_indication` | The expected server hostname, as supported by the connector. SNI selects a virtual host; sending SNI alone does not establish certificate trust. Keep peer verification enabled and check hostname validation for the connector. |
-| `ssl.certfile` and `ssl.keyfile` | The client certificate chain and matching private key when the external server requires mutual TLS. |
-| Certificate source | Enter PEM material or select an existing [managed bundle](certificates.md#managed-certificates). A connector uses one bundle reference rather than a listener's SNI selection list. |
-| Middle Box Compatibility Mode | TLS 1.3 handshake compatibility for network devices that mishandle it. Change this only when diagnosing the intervening network. |
+| `ssl.enable` | アウトバウンド接続のTLSを有効にする。 |
+| `ssl.verify` | `verify_peer`を使用して外部サーバーの証明書チェーンを検証する。 |
+| `ssl.cacertfile` | そのサーバーのCA証明書を含むPEM信頼バンドル。 |
+| SNI / `server_name_indication` | コネクターがサポートする期待されるサーバーホスト名。SNIは仮想ホストを選択するもので、単独では証明書信頼を確立しません。ピア検証を有効にし、コネクターのホスト名検証を確認してください。 |
+| `ssl.certfile` と `ssl.keyfile` | 外部サーバーが相互TLSを要求する場合のクライアント証明書チェーンと対応する秘密鍵。 |
+| 証明書のソース | PEMデータを入力するか、既存の[管理バンドル](certificates.md#managed-certificates)を選択。コネクターはリスナーのSNI選択リストではなく1つのバンドル参照を使用。 |
+| ミドルボックス互換モード | TLS 1.3ハンドシェイクの互換性設定。中継ネットワーク機器の問題を診断する場合のみ変更。 |
 
-For a private service, distribute its CA certificate to EMQX. Do not solve an unknown CA or hostname mismatch by switching off verification. After saving, test the connector and verify an actual request or delivered message; an open TCP port alone does not validate TLS or application permissions.
+プライベートサービスの場合は、そのCA証明書をEMQXに配布してください。未知のCAやホスト名不一致を検証オフで解決しないでください。保存後はコネクターをテストし、実際のリクエストや配信メッセージを検証してください。単にTCPポートが開いているだけではTLSやアプリケーション権限の検証にはなりません。
 
-## Addressing and Next Steps
+## アドレス設定と次のステップ
 
-Use [IPv6 configuration](../../guides/network/ipv6.md) for client, Dashboard, cluster, and outbound addressing. Then use a [language SDK](../connect-emqx/introduction.md) to subscribe and receive a known payload through the secured endpoint.
+クライアント、ダッシュボード、クラスター、アウトバウンドのアドレスには[IPv6設定](../../guides/network/ipv6.md)を使用してください。その後、[言語SDK](../connect-emqx/introduction.md)を使ってサブスクライブし、セキュアなエンドポイント経由で既知のペイロードを受信します。

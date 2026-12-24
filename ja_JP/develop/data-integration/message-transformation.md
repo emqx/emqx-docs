@@ -1,54 +1,54 @@
 ---
-description: "Change an incoming message's payload, topic, QoS, retain flag, or user properties before rule processing and subscriber delivery. This example copies a JSON payload field into a new field and verifies the modified publication at a subscriber."
+description: "ルール処理およびサブスクライバーへの配信前に、受信したメッセージのペイロード、トピック、QoS、リテインフラグ、またはユーザープロパティを変更します。この例では、JSONペイロードのフィールドを新しいフィールドにコピーし、変更後のパブリッシュをサブスクライバーで検証します。"
 ---
 
-# Transform Messages Before Routing
+# ルーティング前のメッセージ変換
 
-Change an incoming message's payload, topic, QoS, retain flag, or user properties before rule processing and subscriber delivery. This example copies a JSON payload field into a new field and verifies the modified publication at a subscriber.
+ルール処理およびサブスクライバーへの配信前に、受信したメッセージのペイロード、トピック、QoS、リテインフラグ、またはユーザープロパティを変更します。この例では、JSONペイロードのフィールドを新しいフィールドにコピーし、変更後のパブリッシュをサブスクライバーで検証します。
 
-Use [rule SQL](rule-get-started.md) when you only need to transform a rule action's output.
+ルールアクションの出力のみを変換したい場合は、[ルールSQL](rule-get-started.md)を使用してください。
 
-## Before You Begin
+## はじめに
 
-Use a test EMQX Enterprise deployment, a Dashboard account that can manage **Smart Data Hub**, and [MQTTX CLI](https://mqttx.app/cli). Commands use `127.0.0.1:1883`; adapt the connection and security settings to your deployment.
+テスト用のEMQX Enterpriseデプロイメント、**Smart Data Hub**を管理できるダッシュボードアカウント、および[MQTTX CLI](https://mqttx.app/cli)を使用します。コマンドは`127.0.0.1:1883`を使用していますので、接続先やセキュリティ設定は環境に合わせて調整してください。
 
-Use the test topic `emqx/transform/temperature` and check that existing validators and transformations will not interfere with this example.
+テスト用トピック`emqx/transform/temperature`を使用し、既存のバリデーターや変換がこの例に干渉しないことを確認してください。
 
 <a id="1-configure-a-json-transformation"></a>
 
-## Configure a JSON Transformation
+## JSON変換の設定
 
-This example adds a `temperature_c` field for downstream applications while keeping the device's original `temp` field. A payload containing `{"temp":23}` becomes `{"temp":23,"temperature_c":23}`.
+この例では、デバイスの元の`temp`フィールドを保持しつつ、下流のアプリケーション向けに`temperature_c`フィールドを追加します。ペイロード`{"temp":23}`は`{"temp":23,"temperature_c":23}`に変換されます。
 
-Open **Smart Data Hub -> Message Transform -> Create** and set:
+**Smart Data Hub -> Message Transform -> Create**を開き、以下を設定します。
 
-| Field | Value | Description |
+| フィールド | 値 | 説明 |
 | --- | --- | --- |
-| **Name** | `copy_temperature` | Identifies this transformation in the Dashboard list. |
-| **Message Source Topic** | `emqx/transform/temperature` | Applies this transformation to messages published on this topic. |
-| **Source Format** | **JSON** | Decodes the incoming JSON payload so its fields can be read and modified. |
-| **Target Format** | **JSON** | Encodes the modified payload as JSON. |
-| **Properties** | `payload.temperature_c` | Specifies the field to write. |
-| **Target Value** | `payload.temp` | Reads the value to write from the incoming `temp` field. |
-| **Action After Failure** | **Drop Message** | Discards the message if the transformation fails. |
-| **Output Logs** | Enabled | Records a log entry when the transformation fails. |
-| **Logs Level** | `warning` | Sets the severity of transformation failure logs. |
+| **Name** | `copy_temperature` | ダッシュボードのリストでこの変換を識別する名前です。 |
+| **Message Source Topic** | `emqx/transform/temperature` | このトピックでパブリッシュされたメッセージに変換を適用します。 |
+| **Source Format** | **JSON** | 受信したJSONペイロードをデコードし、フィールドの読み取りと変更を可能にします。 |
+| **Target Format** | **JSON** | 変更後のペイロードをJSONとしてエンコードします。 |
+| **Properties** | `payload.temperature_c` | 書き込むフィールドを指定します。 |
+| **Target Value** | `payload.temp` | 受信した`temp`フィールドの値を読み取って書き込みます。 |
+| **Action After Failure** | **Drop Message** | 変換に失敗した場合、メッセージを破棄します。 |
+| **Output Logs** | 有効 | 変換失敗時にログを記録します。 |
+| **Logs Level** | `warning` | 変換失敗ログの重要度を設定します。 |
 
-A transformation can match multiple topics or topic filters. For this example, use only `emqx/transform/temperature`.
+変換は複数のトピックやトピックフィルターにマッチさせることも可能ですが、この例では`emqx/transform/temperature`のみを使用します。
 
 <a id="2-preview-with-sample-data"></a>
 
-## Preview with Sample Data
+## サンプルデータでプレビュー
 
-Click **Preview**. In the incoming-message context, set **Topic** to `emqx/transform/temperature`, **QoS** to `0`, and **Retain** to `false`. Enter this payload:
+**Preview**をクリックします。incoming-messageコンテキストで、**Topic**を`emqx/transform/temperature`、**QoS**を`0`、**Retain**を`false`に設定します。以下のペイロードを入力してください。
 
 ```json
 {"id":"transform-001","temp":23}
 ```
 
-If an expression uses publisher metadata, also set the username or client ID in the preview context.
+パブリッシャーメタデータを使う式がある場合は、プレビューコンテキストでユーザー名やクライアントIDも設定してください。
 
-Click **Execute Transformation**. Check that the output payload contains:
+**Execute Transformation**をクリックし、出力ペイロードに以下が含まれていることを確認します。
 
 ```json
 {"id":"transform-001","temp":23,"temperature_c":23}
@@ -56,101 +56,101 @@ Click **Execute Transformation**. Check that the output payload contains:
 
 ![Message Transformation Preview showing the input JSON and the result with temperature_c set to 23](./assets/message-transform-preview.jpg)
 
-Create the transformation and confirm it is enabled. Preview checks the supplied context; verify a real publication next.
+変換を作成し、有効になっていることを確認します。プレビューは指定したコンテキストをチェックするので、次に実際のパブリッシュで検証します。
 
 <a id="3-verify-delivery"></a>
 
-## Verify Delivery
+## 配信の検証
 
-In terminal A, subscribe and wait for the subscription confirmation:
+ターミナルAでサブスクライブし、サブスクリプションの確定を待ちます。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i transform-sub -t emqx/transform/temperature
 ```
 
-In terminal B, publish the input:
+ターミナルBで入力をパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i transform-pub -t emqx/transform/temperature -m '{"id":"transform-001","temp":23}'
 ```
 
-Confirm that terminal A receives `transform-001` with `temp` and `temperature_c` both equal to `23`. JSON field order can differ.
+ターミナルAが`transform-001`を受信し、`temp`と`temperature_c`の両方が`23`であることを確認してください。JSONのフィールド順序は異なっても問題ありません。
 
-To exercise the JSON decoder's failure path, publish invalid JSON:
+JSONデコーダの失敗パスを試すには、不正なJSONをパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i transform-pub -t emqx/transform/temperature -m 'not-json-transform-002'
 ```
 
-With **Drop Message**, the subscriber should not receive it. Confirm the transformation's **Failed** count and failure log increase. Then publish another valid message to confirm the subscriber remains connected:
+**Drop Message**が設定されていれば、サブスクライバーは受信しません。変換の**Failed**カウントと失敗ログが増加していることを確認してください。その後、別の有効なメッセージをパブリッシュし、サブスクライバーが接続されたままであることを確認します。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i transform-pub -t emqx/transform/temperature -m '{"id":"transform-003","temp":23}'
 ```
 
-Terminal A should receive `transform-003` with `temp` and `temperature_c` both equal to `23`.
+ターミナルAは`transform-003`を受信し、`temp`と`temperature_c`が両方`23`であることを確認してください。
 
-## How Multiple Transformations Work
+## 複数の変換が動作する仕組み
 
-When several transformations match a message, EMQX runs them in their configured order.
+複数の変換がメッセージにマッチする場合、EMQXは設定された順序でそれらを実行します。
 
-1. Check publish authorization and apply matching [Schema Validation](schema-validation.md).
-2. Apply matching transformations.
-3. Process the resulting message through rules and route it to subscribers.
+1. パブリッシュの認可を確認し、マッチする[スキーマ検証](schema-validation.md)を適用します。
+2. マッチする変換を適用します。
+3. 変換後のメッセージをルールに処理し、サブスクライバーにルーティングします。
 
-Two details matter when configuring a sequence of transformations.
+変換のシーケンスを設定する際に重要な2点があります。
 
-- **Topic matching happens once.** EMQX selects the transformations using the incoming topic. If a message arrives on `t` and a transformation changes its topic to `acme/t`, the remaining transformations selected for `t` still run. They process the updated message, including its new topic. Transformations that match only `acme/t` are not added to this sequence.
-- **Decoded data can pass between transformations.** A transformation can decode the payload into fields that later transformations read or modify. Once the payload has been decoded, set **Source Format** to **None** in subsequent transformations to reuse that data. Keep **Target Format** as **None** while passing decoded data to the next transformation. In the last transformation, choose an encoder such as **JSON** to produce the bytes sent to subscribers. If the payload is already bytes, no additional encoding is needed.
+- **トピックマッチングは一度だけ行われます。** EMQXは受信トピックを使って変換を選択します。メッセージが`t`で到着し、変換でトピックが`acme/t`に変更されても、`t`にマッチした残りの変換は引き続き実行されます。変更後のトピックを対象とする変換はこのシーケンスに追加されません。
+- **デコード済みデータは変換間で受け渡せます。** ある変換でペイロードをデコードし、そのフィールドを後続の変換が読み取ったり変更したりできます。ペイロードがデコード済みの場合、後続の変換では**Source Format**を**None**に設定してデータを再利用してください。デコード済みデータを次の変換に渡す間は**Target Format**も**None**のままにします。最後の変換で**JSON**などのエンコーダを選択し、サブスクライバーに送信するバイト列を生成します。ペイロードがすでにバイト列の場合は追加のエンコードは不要です。
 
-## Supported Payload Formats
+## 対応ペイロードフォーマット
 
-Select **Source Format** to decode the incoming payload and **Target Format** to encode the result. The available formats have the following requirements.
+**Source Format**で受信ペイロードのデコード方法を、**Target Format**で変換後のエンコード方法を選択します。利用可能なフォーマットと要件は以下の通りです。
 
-| Source/target format | Requirement |
+| ソース/ターゲットフォーマット | 要件 |
 | --- | --- |
-| None | Leaves payload decoding/encoding to other stages. |
-| JSON | Uses JSON decoding/encoding. |
-| Avro | Requires a registered Avro schema. |
-| Protobuf | Requires a registered Protobuf schema and message type. |
-| Custom (External HTTP) | Requires a registered custom HTTP codec and a reachable service. |
+| None | ペイロードのデコード/エンコードは他のステージに任せます。 |
+| JSON | JSONのデコード/エンコードを使用します。 |
+| Avro | 登録済みのAvroスキーマが必要です。 |
+| Protobuf | 登録済みのProtobufスキーマとメッセージタイプが必要です。 |
+| Custom (External HTTP) | 登録済みのカスタムHTTPコーデックと到達可能なサービスが必要です。 |
 
-See [Schema Registry](schema-registry.md) to create codecs.
+コーデックの作成は[スキーマレジストリ](schema-registry.md)を参照してください。
 
-## Property Operations
+## プロパティ操作
 
-Each operation writes a value to a message property. **Properties** selects the destination, and **Target Value** specifies the value or expression to write.
+各操作はメッセージのプロパティに値を書き込みます。**Properties**で書き込み先を選択し、**Target Value**で書き込む値や式を指定します。
 
-| Destination | Behavior |
+| 書き込み先 | 動作 |
 | --- | --- |
-| `payload` | Replaces the complete payload. |
-| `payload.x.y` | Sets a nested field in a structured payload. |
-| `topic` | Changes the MQTT topic used by subsequent processing. |
-| `qos` | Sets the message QoS. |
-| `retain` | Sets the retain flag. |
-| `user_property.key` | Sets one MQTT User Property; specify exactly one key under `user_property`. |
+| `payload` | ペイロード全体を置き換えます。 |
+| `payload.x.y` | 構造化ペイロードのネストされたフィールドを設定します。 |
+| `topic` | 後続処理で使用されるMQTTトピックを変更します。 |
+| `qos` | メッセージのQoSを設定します。 |
+| `retain` | リテインフラグを設定します。 |
+| `user_property.key` | MQTTのユーザープロパティを1つ設定します。`user_property`の下に正確に1つのキーを指定してください。 |
 
-A target value may copy a field such as `payload.temp`, `topic`, `qos`, or `retain`, or evaluate a [Variform expression](../../guides/configuration/configuration.md#variform-expressions). Variform and rule SQL are separate expression contexts; use the syntax documented for the transformation field.
+ターゲット値は`payload.temp`、`topic`、`qos`、`retain`などのフィールドをコピーしたり、[Variform式](../../guides/configuration/configuration.md#variform-expressions)を評価したりできます。VariformとルールSQLは別の式コンテキストなので、変換フィールドでドキュメント化された構文を使用してください。
 
-## Failure Handling
+## 失敗時の処理
 
-If decoding, a property operation, or encoding fails, **Action After Failure** determines whether EMQX continues processing or rejects the message.
+デコード、プロパティ操作、エンコードのいずれかが失敗した場合、**Action After Failure**でEMQXが処理を継続するかメッセージを拒否するかを決定します。
 
-| Action After Failure | Effect |
+| 失敗時のアクション | 効果 |
 | --- | --- |
-| **Drop Message** | Stops and discards the publication. |
-| **Disconnect and Drop Message** | Discards the publication and disconnects the publisher. |
-| **Ignore** | Keeps the message as it was before the failed transformation and continues to the next matching transformation. Changes from earlier successful transformations are retained. |
+| **Drop Message** | パブリッシュを停止し破棄します。 |
+| **Disconnect and Drop Message** | パブリッシュを破棄し、パブリッシャーを切断します。 |
+| **Ignore** | 失敗した変換前のメッセージ状態を維持し、次のマッチする変換に進みます。以前の成功した変換の変更は保持されます。 |
 
-For MQTT 5.0, a rejected QoS 1 publication can report reason code 131 (`Implementation Specific Error`) in PUBACK; QoS 2 uses PUBREC. QoS 0 has no publication acknowledgment. Do not use a client's send result as the only success check.
+MQTT 5.0では、拒否されたQoS 1のパブリッシュはPUBACKで理由コード131（`Implementation Specific Error`）を返せます。QoS 2はPUBRECを使用します。QoS 0はパブリッシュの確認応答がありません。クライアントの送信結果だけを成功判定に使わないでください。
 
-Failure logs are enabled by default at level `warning`. Use the `$events/message_transformation/failed` event for custom failure handling.
+失敗ログはデフォルトで`warning`レベルで有効です。カスタム失敗処理には`$events/message_transformation/failed`イベントを利用してください。
 
-## Configure a Transformation in a Configuration File
+## 設定ファイルで変換を設定する
 
-This example converts an Avro payload to JSON and adds the publishing client's tenant to the topic. Before using it, register an Avro schema named `myschema` and configure the `tenant` client attribute for publishing clients.
+この例ではAvroペイロードをJSONに変換し、パブリッシュクライアントのテナントをトピックに追加します。使用前に`myschema`というAvroスキーマを登録し、パブリッシュクライアントに`tenant`クライアント属性を設定してください。
 
-Add the following configuration to `etc/base.hocon` before starting EMQX. It applies to messages published on topic `t` and reads the tenant value from `client_attrs.tenant`.
+EMQX起動前に`etc/base.hocon`に以下を追加します。トピック`t`でパブリッシュされたメッセージに適用し、`client_attrs.tenant`からテナント値を読み取ります。
 
 ```hocon
 message_transformation {
@@ -169,18 +169,18 @@ message_transformation {
 }
 ```
 
-For a client with the attribute `tenant = acme`, EMQX changes the topic from `t` to `acme/t`. A subscriber to `acme/t` receives the message with its payload encoded as JSON.
+`tenant = acme`の属性を持つクライアントの場合、EMQXはトピック`t`を`acme/t`に変更します。`acme/t`にサブスクライブしたクライアントはペイロードがJSONエンコードされたメッセージを受信します。
 
-For configuration file locations and precedence, see [Configuration Files](../../guides/configuration/configuration.md). To manage transformations through the `/api/v5/message_transformations` endpoints, open `/api-spec.html` on your EMQX Dashboard listener and inspect the message transformation operations. See [Access API Specification Endpoints](../../guides/api.md#access-api-specification-endpoints) for authentication and access instructions.
+設定ファイルの場所や優先順位は[設定ファイル](../../guides/configuration/configuration.md)を参照してください。`/api/v5/message_transformations`エンドポイントで変換を管理するには、EMQXダッシュボードのリスナーで`/api-spec.html`を開き、メッセージ変換操作を確認してください。認証やアクセス方法は[API仕様エンドポイントへのアクセス](../../guides/api.md#access-api-specification-endpoints)を参照してください。
 
-## Diagnose and Monitor
+## 診断と監視
 
-If the output is unchanged, check the enabled state, topic match, selected input/output formats, and operation destination. For failures, inspect the recorded expression or codec error. If several transformations match, inspect their order and the payload type each expects.
+出力が変わらない場合は、有効状態、トピックマッチ、選択された入出力フォーマット、操作の書き込み先を確認してください。失敗時は記録された式やコーデックエラーを調査します。複数の変換がマッチする場合は順序や期待されるペイロードタイプを確認してください。
 
-Click the transformation name for **Total**, **Success**, **Failed**, current rate, five-minute rate, and historical maximum. Counters are resettable and exposed at `/prometheus/message_transformation`.
+変換名をクリックすると、**Total**、**Success**、**Failed**、現在のレート、5分間レート、過去最大値が表示されます。カウンターはリセット可能で、`/prometheus/message_transformation`で公開されています。
 
-## Manage and Clean Up
+## 管理とクリーンアップ
 
-Use **Settings** to edit a transformation. Use its enable switch to suspend it, or **More** to change its position or delete it.
+**Settings**で変換を編集できます。有効スイッチで一時停止し、**More**から位置変更や削除が可能です。
 
-After testing, stop the MQTT subscriber. Open **Smart Data Hub → Message Transform** and find the example transformation named `copy_temperature`. Turn off its enable switch to keep the configuration for later use, or select **More → Delete** to remove it. Keep transformations you still need.
+テスト後はMQTTサブスクライバーを停止してください。**Smart Data Hub → Message Transform**を開き、例の変換`copy_temperature`を探します。有効スイッチをオフにして設定を保持するか、**More → Delete**で削除してください。必要な変換はそのまま残してください。

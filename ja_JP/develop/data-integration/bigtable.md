@@ -1,118 +1,118 @@
 ---
-description: "Write MQTT payloads to a Bigtable cell and verify the row key and cell value."
+description: "MQTTペイロードをBigtableのセルに書き込み、行キーとセルの値を検証します。"
 ---
 
-# Send MQTT Data to Bigtable
+# MQTTデータをBigtableに送信する
 
-Write MQTT payloads to a Bigtable cell and verify the row key and cell value.
+MQTTペイロードをBigtableのセルに書き込み、行キーとセルの値を検証します。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして、送信先で確認します。
 
-## Before You Begin
+## はじめに
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+- 既存のEMQX Enterpriseデプロイメントと、コネクター、ルール、アクション（シンク）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセス（ポート、認証、TLS要件を含む）。`127.0.0.1`は現在のプロセス／コンテナを指し、同じネットワークネームスペースを共有している場合のみ別のコンテナに到達します。
+- MQTTクライアント（例：MQTTX CLI）と、以下で使用するトピックへのパブリッシュ権限。CLI例はポート`1883`でのプレーンテキストローカルリスナーを使用しています。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- 専用のテスト送信先、または既存の送信先にテストデータを追加する権限。データベースオブジェクトは管理者アカウントで作成し、コネクターはアプリケーションアカウントを使用してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+## 送信先の準備
 
-### Create and Manage Bigtable Resources in GCP
+### GCPでのBigtableリソースの作成と管理
 
-Before configuring the Bigtable data integration in EMQX, create the target Bigtable resources in Google Cloud.
+EMQXでBigtableデータ統合を設定する前に、Google Cloudで対象のBigtableリソースを作成します。
 
-1. In the Google Cloud console, go to the **Bigtable** page.
-2. Create or select a Bigtable instance. When creating an instance, **Instance name** is only used as the display name in the Google Cloud console. You can enter a readable name, such as `EMQX MQTT Messages`. **Instance ID** is the value you will use later in EMQX, and should be a simple unique identifier, such as `emqxinst`.
-3. Create a table. Note the table ID, for example, `mqtt_messages`.
-4. Create at least one column family in the table, for example, `cf`.
-
-   ::: tip
-
-   EMQX uses the **Instance ID** and **Table ID**, not the instance display name in the Google Cloud console or fully qualified resource names such as `projects/<project-id>/instances/<instance-id>`.
-
-   :::
-
-### Create Service Account Key in GCP
-
-To use **Service Account JSON** authentication, create a Google Cloud service account and generate a key in JSON format.
-
-1. Create a [Service Account](https://developers.google.com/identity/protocols/oauth2/service-account#creatinganaccount) in your GCP account.
-2. Grant the service account permissions to write to the Bigtable instance and table. For example, assign a Bigtable role that allows data read/write operations on the target table.
-3. Click the email address of the service account you created.
-4. Click the **Keys** tab. In the **Add key** dropdown list, select **Create new key** and download the key in JSON format.
+1. Google Cloudコンソールで**Bigtable**ページに移動します。
+2. Bigtableインスタンスを作成または選択します。インスタンス作成時、**インスタンス名**はGoogle Cloudコンソールでの表示名としてのみ使用されます。`EMQX MQTT Messages`など読みやすい名前を入力可能です。**インスタンスID**は後でEMQXで使用する値で、`emqxinst`のようなシンプルで一意な識別子にしてください。
+3. テーブルを作成します。テーブルID（例：`mqtt_messages`）を控えておきます。
+4. テーブルに少なくとも1つのカラムファミリーを作成します（例：`cf`）。
 
    ::: tip
 
-   Store the service account key securely. You will use it later when creating the Bigtable connector.
+   EMQXはGoogle Cloudコンソールのインスタンス表示名や`projects/<project-id>/instances/<instance-id>`のような完全修飾リソース名ではなく、**インスタンスID**と**テーブルID**を使用します。
 
    :::
 
-### Set Up Workload Identity Federation in GCP
+### GCPでサービスアカウントキーを作成する
 
-Workload Identity Federation (WIF) allows EMQX to access GCP resources without a long-lived service account key file. EMQX exchanges a token from an external identity provider, such as Microsoft Azure, for a temporary GCP token through GCP Security Token Service, then uses it to impersonate a GCP service account. Token renewal is handled automatically.
+**サービスアカウントJSON**認証を使用するには、Google Cloudサービスアカウントを作成し、JSON形式のキーを生成します。
 
-To use WIF, complete the following in your GCP project before creating the connector:
+1. GCPアカウントで[サービスアカウント](https://developers.google.com/identity/protocols/oauth2/service-account#creatinganaccount)を作成します。
+2. サービスアカウントにBigtableインスタンスとテーブルへの書き込み権限を付与します。例として、対象テーブルのデータ読み書きを許可するBigtableロールを割り当てます。
+3. 作成したサービスアカウントのメールアドレスをクリックします。
+4. **キー**タブをクリックし、**キーを追加**のドロップダウンから**新しいキーを作成**を選択し、JSON形式のキーをダウンロードします。
 
-1. In the Google Cloud console, go to **IAM & Admin** -> **Workload Identity Federation**, create a workload identity pool, and note the **Pool ID** and **Project Number**.
-2. Add a provider to the pool and note the **Provider ID**. For OIDC-based authentication, obtain the OAuth 2.0 client credentials from your external identity provider, including the client ID, client secret, token endpoint URI, and request scope.
-3. Grant the workload identity pool permission to impersonate the GCP service account with access to the Bigtable instance and table. Note the service account email.
-4. Note the **GCP Project ID** of the project that contains the Bigtable resources.
+   ::: tip
+
+   サービスアカウントキーは安全に保管してください。Bigtableコネクター作成時に使用します。
+
+   :::
+
+### GCPでWorkload Identity Federationを設定する
+
+Workload Identity Federation（WIF）を使うと、長期間有効なサービスアカウントキーなしでEMQXがGCPリソースにアクセスできます。EMQXはMicrosoft Azureなどの外部IDプロバイダーからトークンを受け取り、GCPセキュリティトークンサービスを通じて一時的なGCPトークンと交換し、GCPサービスアカウントを代行します。トークンの更新は自動で行われます。
+
+WIFを利用するには、コネクター作成前にGCPプロジェクトで以下を完了してください。
+
+1. Google Cloudコンソールで**IAM & 管理** -> **Workload Identity Federation**に移動し、ワークロードアイデンティティプールを作成し、**プールID**と**プロジェクト番号**を控えます。
+2. プールにプロバイダーを追加し、**プロバイダーID**を控えます。OIDCベース認証の場合、外部IDプロバイダーからOAuth 2.0クライアント資格情報（クライアントID、クライアントシークレット、トークンエンドポイントURI、リクエストスコープ）を取得します。
+3. ワークロードアイデンティティプールに、BigtableインスタンスとテーブルにアクセスできるGCPサービスアカウントの代行権限を付与します。サービスアカウントのメールアドレスを控えます。
+4. Bigtableリソースを含むプロジェクトの**GCPプロジェクトID**を控えます。
 
 ::: tip
 
-See [Configure Workload Identity Federation](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-providers) for detailed instructions.
+詳細は[Workload Identity Federationの設定](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-providers)を参照してください。
 
 :::
 
-Example: Microsoft Azure (Entra ID)
+例：Microsoft Azure（Entra ID）
 
-Register an application that exposes an API in [Microsoft Entra ID](https://portal.azure.com/) and create a client secret for it. Use the following values when configuring the connector:
+[Microsoft Entra ID](https://portal.azure.com/)でAPIを公開するアプリケーションを登録し、クライアントシークレットを作成します。コネクター設定時に以下の値を使用します。
 
-| Connector Field | Value |
+| コネクターフィールド | 値 |
 | --- | --- |
-| **OAuth Token Endpoint URI** | `https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/token` |
-| **OAuth Client ID** | Application (client) ID (GUID) |
-| **OAuth Client Secret** | Client secret generated for the application |
-| **OAuth Request Scope** | `api://<application-id>/.default` |
+| **OAuthトークンエンドポイントURI** | `https://login.microsoftonline.com/<tenant-id>/oauth2/v2.0/token` |
+| **OAuthクライアントID** | アプリケーション（クライアント）ID（GUID） |
+| **OAuthクライアントシークレット** | アプリケーション用に生成したクライアントシークレット |
+| **OAuthリクエストスコープ** | `api://<application-id>/.default` |
 
 ::: note
 
-Request the scope for the target application and make sure the token’s `aud` claim satisfies the GCP WIF provider’s audience configuration. When granting service account impersonation, match the subject to the provider’s `google.subject` mapping. If it maps `assertion.oid`, use the service principal’s **Object ID** from **Enterprise applications** in the Azure portal.
+対象アプリケーションのスコープをリクエストし、トークンの`aud`クレームがGCP WIFプロバイダーのaudience設定に合致していることを確認してください。サービスアカウント代行権限付与時は、プロバイダーの`google.subject`マッピングに合わせてサブジェクトを設定します。`assertion.oid`をマッピングする場合は、Azureポータルの**Enterprise applications**にあるサービスプリンシパルの**Object ID**を使用してください。
 
 :::
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+## コネクターの作成
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **Bigtable** and name the Connector `docs_bigtable`.
-3. Configure the connection settings.
+1. EMQXダッシュボードで、**Integration -> Connectors -> Create**に移動します。
+2. **Bigtable**を選択し、コネクター名を`docs_bigtable`とします。
+3. 接続設定を構成します。
 
-   | Field | Value for this task |
+   | フィールド | このタスクの値 |
    | --- | --- |
-   | Authentication | `Service Account JSON` |
-   | GCP Service Account Credentials | Upload the service account key JSON |
-   | TLS | Keep TLS and server certificate verification enabled for the Bigtable service connection. Both are enabled by default. |
+   | 認証方式 | `Service Account JSON` |
+   | GCPサービスアカウント認証情報 | サービスアカウントキーのJSONをアップロード |
+   | TLS | Bigtableサービス接続のTLSおよびサーバー証明書検証は有効のままにします。両方ともデフォルトで有効です。 |
 
-   The example uses a JSON key. For keyless authentication, choose one of these alternatives:
+   例ではJSONキーを使用しています。キーなし認証の場合は以下のいずれかを選択してください。
 
-   - **Workload Identity Federation (WIF)**. Enter the GCP project ID and number, service account email, workload identity pool and provider IDs, and the OIDC token endpoint, client ID, and client secret. Select **OIDC Client Credentials** as the credential type. Set the request scope or audience if your provider requires them. See the [WIF setup steps](#set-up-workload-identity-federation-in-gcp).
-   - **Attached Service Account**. Run each EMQX node on a Compute Engine instance in the project that contains the target Bigtable instance and table. Attach a service account with IAM permission to access the target resources and use an OAuth access scope that allows Bigtable access, such as `cloud-platform`. EMQX retrieves the project ID and access token from instance metadata. This method requires no additional authentication fields in the Connector.
+   - **Workload Identity Federation (WIF)**。GCPプロジェクトIDと番号、サービスアカウントメール、ワークロードアイデンティティプールおよびプロバイダーID、OIDCトークンエンドポイント、クライアントID、クライアントシークレットを入力します。認証タイプは**OIDC Client Credentials**を選択します。プロバイダーが要求する場合はリクエストスコープまたはオーディエンスを設定します。[WIF設定手順](#set-up-workload-identity-federation-in-gcp)を参照してください。
+   - **アタッチされたサービスアカウント**。各EMQXノードを、対象Bigtableインスタンスとテーブルを含むプロジェクトのCompute Engineインスタンスで実行します。対象リソースにアクセス権を持つサービスアカウントをアタッチし、`cloud-platform`などBigtableアクセスを許可するOAuthアクセススコープを使用します。EMQXはインスタンスメタデータからプロジェクトIDとアクセストークンを取得します。この方法ではコネクターに追加認証フィールドは不要です。
 
-   For the separate WIF token connection, starting in EMQX 6.3.3, use **Enable TLS** in the Workload Identity Federation initial token configuration to control TLS for requests to the OIDC token endpoint. TLS and server certificate verification are enabled by default. Supply the issuing CA for a private-CA certificate. Subsequent requests to Google token endpoints verify server certificates using the node-wide outbound CA trust store.
+   EMQX 6.3.3以降では、WIF初期トークン設定の**Enable TLS**でOIDCトークンエンドポイントへのリクエストのTLS制御が可能です。TLSとサーバー証明書検証はデフォルトで有効です。プライベートCA証明書の発行元CAを指定できます。以降のGoogleトークンエンドポイントへのリクエストはノード全体のアウトバウンドCAトラストストアでサーバー証明書を検証します。
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
+4. **Test Connectivity**をクリックします。テストが失敗した場合は[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+## ルールとシンクの作成
 
-1. Go to **Integration -> Rules -> Create** and use `docs_bigtable_send` as the rule ID.
-2. Enter this rule SQL:
+1. **Integration -> Rules -> Create**に移動し、ルールIDを`docs_bigtable_send`とします。
+2. 以下のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -125,74 +125,74 @@ Request the scope for the target application and make sure the token’s `aud` c
      "t/bigtable"
    ```
 
-3. Click **Add Action**, choose **Bigtable**, and create a new Action (Sink). Name it `docs_bigtable_sink` and select the Connector created above.
-4. Use **Instance ID** from your Bigtable instance and **Table ID** `mqtt_messages` (simple IDs, not resource paths). Set **Row Key** to `rk`. Add one **Set Cell** mutation with **Column Family** `fn`, **Column Qualifier** `cq`, **Timestamp (microseconds)** `tm`, and **Value** `v`. These are field names without `${...}`.
+3. **Add Action**をクリックし、**Bigtable**を選択して新しいアクション（シンク）を作成します。名前を`docs_bigtable_sink`とし、上記で作成したコネクターを選択します。
+4. Bigtableインスタンスの**Instance ID**とテーブルID`mqtt_messages`（リソースパスではなくシンプルなID）を使用します。**Row Key**に`rk`を設定します。**Set Cell**ミューテーションを1つ追加し、**Column Family**に`fn`、**Column Qualifier**に`cq`、**Timestamp (microseconds)**に`tm`、**Value**に`v`を設定します。これらは`${...}`なしのフィールド名です。
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. シンクを作成し、ルールを保存します。シンクはルールのアクション出力に表示される必要があります。基本的な書き込みが成功するまでは、オプションのフォールバックやチューニング設定は変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+## パブリッシュと検証
 
-1. Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+1. MQTTクライアントマシンで以下を実行します。`MQTT_HOST`をブローカーの接続可能なアドレスに設定し、認証やTLSオプションが必要な場合は追加してください。
 
    ```bash
    MQTT_HOST=127.0.0.1
    mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-bigtable-001 -t t/bigtable -m '{"sample_id":"docs-bigtable-001","msg":"hello Bigtable"}'
    ```
 
-2. In the Google Cloud Bigtable console, open `mqtt_messages`. Read the row with key `docs-bigtable-001`, column family `cf`, and an empty column qualifier. Confirm that the newest cell value contains `docs-bigtable-001`. The timestamp is in microseconds.
+2. Google Cloud Bigtableコンソールで`mqtt_messages`を開きます。キー`docs-bigtable-001`、カラムファミリー`cf`、空のカラムクオリファイアの行を読み取り、最新のセル値に`docs-bigtable-001`が含まれていることを確認します。タイムスタンプはマイクロ秒単位です。
 
-   Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+   テストを繰り返す場合は異なるサンプルマーカーやテスト値を使用し、古い結果と新しい書き込みを混同しないようにしてください。EMQXではルールとシンクの統計情報で障害箇所を特定できますが、送信先の結果が完了確認となります。
 
-## If the Data Is Missing
+## データが見つからない場合
 
-| Symptom | What to check |
+| 症状 | チェック項目 |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
-| Destination-specific check | Use output field names `rk`, `fn`, `cq`, `tm`, and `v`, without placeholder syntax; verify column family `cf` exists. |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認してください。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに届いているか、ルールが有効か、トピックフィルターとネームスペースがこのクライアントを含んでいるか確認してください。 |
+| ルールはマッチするが書き込みが失敗する | シンクのエラーを調査し、選択したSQLフィールドとテンプレート変数、送信先オブジェクト名、フィールドタイプ、アカウント権限を比較してください。 |
+| 送信先固有のチェック | 出力フィールド名は`rk`、`fn`、`cq`、`tm`、`v`を使用し、プレースホルダー構文は使わないでください。カラムファミリー`cf`が存在することを確認してください。 |
 
-## Clean Up
+## クリーンアップ
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+テストパブリッシャーを停止します。不要になったらテストルールを無効化してください。シンクを削除する前に保留中のリクエストと配信結果を確認し、他に使用しているアクションやソースがなければコネクターを削除します。テスト用に作成した送信先のレコードやオブジェクトは不要になったら削除してください。ルールを削除しても以前に書き込まれた送信先データは削除されません。
 
-## Options and Behavior
+## オプションと動作
 
-The Connector defaults to a connection pool size of `8` per EMQX node. The Sink defaults to a **Batch Size** of `1000`. Tune these settings based on measured request volume and latency.
+コネクターの接続プールサイズはEMQXノードごとにデフォルトで`8`です。シンクの**バッチサイズ**はデフォルトで`1000`です。リクエスト量やレイテンシを測定してこれらの設定を調整してください。
 
-Bigtable Sink fields are **rule-output field names**, not `${...}` templates: use `rk`, `fn`, `cq`, `tm`, and `v` from the rule SQL above. Only Set Cell mutations are covered here. A later write with the same row key, column, and timestamp can replace the same cell version.
+Bigtableシンクのフィールドは**ルール出力のフィールド名**であり、`${...}`テンプレートではありません。上記ルールSQLの`rk`、`fn`、`cq`、`tm`、`v`を使用します。ここで説明するのはSet Cellミューテーションのみです。同じ行キー、カラム、タイムスタンプの後続書き込みは同じセルバージョンを置き換えます。
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+アック境界、リトライ、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。成功例を配信保証とせず、実測要件に基づく本番構成を選択してください。
 
-## Advanced Settings
+## 詳細設定
 
-This section describes common advanced settings for the Bigtable connector and Sink.
+このセクションではBigtableコネクターとシンクの一般的な詳細設定を説明します。
 
-### Connector Advanced Settings
+### コネクター詳細設定
 
-| Field | Description | Default Value |
+| フィールド | 説明 | デフォルト値 |
 | --- | --- | --- |
-| **Connection Pool Size** | Number of connections in the connection pool for Bigtable. | `8` |
-| **Connect Timeout** | Timeout for establishing a connection to Bigtable. | `5s` |
-| **Start Timeout** | Timeout for starting the connector. | `5s` |
-| **Health Check Interval** | Interval for checking the health of the Bigtable connection. | `15s` |
-| **Health Check Timeout** | Timeout for connector health checks. | `60s` |
+| **Connection Pool Size** | Bigtable用接続プールの接続数。 | `8` |
+| **Connect Timeout** | Bigtableへの接続確立タイムアウト。 | `5s` |
+| **Start Timeout** | コネクター起動タイムアウト。 | `5s` |
+| **Health Check Interval** | Bigtable接続のヘルスチェック間隔。 | `15s` |
+| **Health Check Timeout** | コネクターのヘルスチェックタイムアウト。 | `60s` |
 
-### Sink Advanced Settings
+### シンク詳細設定
 
-| Field | Description | Default Value |
+| フィールド | 説明 | デフォルト値 |
 | --- | --- | --- |
-| **Buffer Pool Size** | Number of buffer worker processes used to process and send data to Bigtable. | `16` |
-| **Dispatch Strategy** | Strategy for dispatching requests to buffer workers. The default strategy dispatches requests by MQTT client ID. | `Per Client ID` |
-| **Request TTL** | Maximum time a request can stay valid after entering the buffer. If the request expires before it is sent or acknowledged, it is considered expired. | `45s` |
-| **Health Check Interval** | Interval for checking the health of the Bigtable connection. | `15s` |
-| **Health Check Interval Jitter** | Random jitter added to the health check interval. | `0ms` |
-| **Health Check Timeout** | Timeout for connector health checks. | `60s` |
-| **Max Buffer Queue Size** | Maximum buffer queue size for each buffer worker. | `256MB` |
-| **Batch Size** | Maximum number of records to write in one batch. Set it to `1` to disable batching. | `1000` |
-| **Query Mode** | Request mode. In asynchronous mode, writing to Bigtable does not block MQTT message publishing. | `Async` |
-| **Inflight Window** | Maximum number of in-flight requests in asynchronous mode. Set it to `1` to limit asynchronous concurrency. Ordering also depends on dispatch, retries, and destination behavior. | `100` |
+| **Buffer Pool Size** | Bigtableへデータ処理・送信を行うバッファワーカープロセス数。 | `16` |
+| **Dispatch Strategy** | バッファワーカーへのリクエスト振り分け戦略。デフォルトはMQTTクライアントID単位。 | `Per Client ID` |
+| **Request TTL** | バッファに入ってから有効な最大時間。期限切れの場合は失効扱い。 | `45s` |
+| **Health Check Interval** | Bigtable接続のヘルスチェック間隔。 | `15s` |
+| **Health Check Interval Jitter** | ヘルスチェック間隔に加えるランダムジッター。 | `0ms` |
+| **Health Check Timeout** | コネクターのヘルスチェックタイムアウト。 | `60s` |
+| **Max Buffer Queue Size** | 各バッファワーカーの最大バッファキューサイズ。 | `256MB` |
+| **Batch Size** | 1バッチあたりの最大レコード数。`1`に設定するとバッチ処理を無効化。 | `1000` |
+| **Query Mode** | リクエストモード。非同期モードではBigtableへの書き込みがMQTTメッセージパブリッシュをブロックしません。 | `Async` |
+| **Inflight Window** | 非同期モードの最大同時処理リクエスト数。`1`に設定すると非同期同時実行を制限。順序は振り分け、リトライ、送信先動作にも依存します。 | `100` |
 
-Connection pool size is per EMQX node. Tune it together with the buffer pool, dispatch strategy, batch size, and inflight window. Validate the settings with a workload representative of your cluster.
+接続プールサイズはEMQXノードごとです。バッファプール、振り分け戦略、バッチサイズ、インフライトウィンドウと合わせて調整してください。クラスタを代表するワークロードで設定を検証してください。

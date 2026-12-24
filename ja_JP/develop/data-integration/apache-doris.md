@@ -1,27 +1,27 @@
 ---
-description: "Write MQTT messages to the mqtt.emqx_messages table."
+description: "MQTTメッセージをmqtt.emqx_messagesテーブルに書き込みます。"
 ---
 
-# Send MQTT Data to Apache Doris
+# MQTTデータをApache Dorisに送信する
 
-Write MQTT messages to the `mqtt.emqx_messages` table.
+MQTTメッセージを`mqtt.emqx_messages`テーブルに書き込みます。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして、宛先で確認します。
 
-## Before You Begin
+## はじめに
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+- 既存のEMQX Enterpriseのデプロイメントと、コネクター、ルール、アクション（シンク）を作成できるダッシュボードアカウントがあること。
+- **すべてのEMQXノード**から宛先へのネットワークアクセス（ポート、認証、TLS要件を含む）があること。`127.0.0.1`は現在のプロセス／コンテナを指し、同じネットワークネームスペースを共有している場合のみ別コンテナに到達します。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックへのパブリッシュ権限があること。CLI例はポート`1883`のプレーンテキストローカルリスナーを使用しています。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- 専用のテスト宛先、または既存宛先にテストデータを追加する権限があること。データベースオブジェクトは管理者権限で作成し、コネクターはアプリケーションアカウントを使用してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+## 宛先の準備
 
-For a local test deployment, follow the [Apache Doris Docker Compose quick start](https://doris.apache.org/docs/dev/getting-started/quick-start/#quick-deployment-with-docker). Connect to the Frontend with a [MySQL client](https://doris.apache.org/docs/dev/getting-started/quick-start/#run-your-first-query) to issue the SQL below.
+ローカルテスト環境の場合は、[Apache Doris Docker Composeクイックスタート](https://doris.apache.org/docs/dev/getting-started/quick-start/#quick-deployment-with-docker)を参照してください。MySQLクライアントでフロントエンドに接続し、以下のSQLを実行します。
 
-Use an Apache Doris deployment with an accessible MySQL-compatible endpoint. Connect a MySQL client to its Frontend with credentials that can create the test database and table. For production, use a separate account with the table permissions needed by the connector.
+MySQL互換のエンドポイントにアクセス可能なApache Dorisデプロイメントを用意してください。フロントエンドにMySQLクライアントで接続し、テスト用データベースとテーブルを作成できる権限のある認証情報を使用します。本番環境では、コネクターに必要なテーブル権限を持つ別アカウントを使用してください。
 
 ```sql
 CREATE DATABASE mqtt;
@@ -34,31 +34,31 @@ CREATE TABLE emqx_messages (
 ) PROPERTIES ("replication_num" = "1");
 ```
 
-The replication setting above is for a single-replica test table. Choose a replication policy suitable for your production cluster.
+上記のレプリケーション設定は単一レプリカのテスト用テーブル向けです。本番クラスターに適したレプリケーションポリシーを選択してください。
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+## コネクターの作成
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **Doris** and name the Connector `docs_apache_doris`.
-3. Configure the connection settings.
+1. EMQXダッシュボードで、**Integration -> Connectors -> Create** に移動します。
+2. **Doris** を選択し、コネクター名を `docs_apache_doris` とします。
+3. 接続設定を構成します。
 
-   | Field | Value for this task |
+   | フィールド | このタスクの値 |
    | --- | --- |
-   | Server Host | Doris Frontend MySQL endpoint; example `127.0.0.1:9030` |
+   | Server Host | DorisフロントエンドのMySQLエンドポイント例：`127.0.0.1:9030` |
    | Database Name | `mqtt` |
-   | Username / Password | The Doris account provisioned for this table |
+   | Username / Password | このテーブル用にプロビジョニングされたDorisアカウント |
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
+4. **Test Connectivity** をクリックします。テストが失敗した場合は、[接続テスト失敗のトラブルシュート](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+## ルールとシンクの作成
 
-1. Go to **Integration -> Rules -> Create** and use `docs_apache_doris_send` as the rule ID.
-2. Enter this rule SQL:
+1. **Integration -> Rules -> Create** に移動し、ルールIDに `docs_apache_doris_send` を入力します。
+2. 以下のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -67,8 +67,8 @@ The replication setting above is for a single-replica test table. Choose a repli
      "t/#"
    ```
 
-3. Click **Add Action**, choose **Apache Doris**, and create a new Action (Sink). Name it `docs_apache_doris_sink` and select the Connector created above.
-4. Set **SQL Template** to the INSERT below. Set **Batch Size** to `1` for this first test. Configure **Undefined Vars as Null** intentionally; it changes how missing values are stored.
+3. **Add Action** をクリックし、**Apache Doris** を選択して新しいアクション（シンク）を作成します。名前を `docs_apache_doris_sink` とし、上記で作成したコネクターを選択します。
+4. **SQL Template** に以下のINSERT文を設定します。初回テストのために **Batch Size** は `1` に設定してください。**Undefined Vars as Null** は意図的に設定し、欠損値の保存方法を変更します。
 
    ```sql
    INSERT INTO emqx_messages(clientid, topic, payload, created_at) VALUES(
@@ -79,53 +79,53 @@ The replication setting above is for a single-replica test table. Choose a repli
    )
    ```
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. シンクを作成し、ルールを保存します。シンクはルールのアクション出力に表示される必要があります。基本的な書き込みが成功するまでは、オプションのフォールバックやチューニング設定は変更しないでください。
 
-### SQL Template Compatibility
+### SQLテンプレートの互換性
 
-Starting from EMQX 6.3.1, when batch mode is enabled, EMQX parses the SQL template when creating the Sink, escapes text and binary placeholder values with Doris-compatible syntax, and rejects unsupported templates. The template must be a single Apache Doris `INSERT INTO ... VALUES` statement with one configured row. Placeholders are supported as complete values and inside ordinary or raw string literals. SQL comments, dynamic identifiers, multiple configured rows, `INSERT SELECT`, row aliases, and `ON DUPLICATE KEY UPDATE` are not supported.
+EMQX 6.3.1以降、バッチモードが有効な場合、EMQXはシンク作成時にSQLテンプレートを解析し、Doris互換の構文でテキストおよびバイナリのプレースホルダー値をエスケープし、サポートされていないテンプレートは拒否します。テンプレートは単一のApache Dorisの`INSERT INTO ... VALUES`文で、1行のみ設定可能です。プレースホルダーは完全な値として、または通常・生文字列リテラル内でサポートされます。SQLコメント、動的識別子、複数行設定、`INSERT SELECT`、行エイリアス、`ON DUPLICATE KEY UPDATE`はサポートされません。
 
-This validation can reject templates that earlier versions accepted. Revise any incompatible templates before upgrading.
+この検証により、以前のバージョンで受け入れられていたテンプレートが拒否される場合があります。アップグレード前に互換性のないテンプレートを修正してください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+## パブリッシュと確認
 
-Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+MQTTクライアントのマシンから以下を実行します。`MQTT_HOST` はブローカーの到達可能なアドレスに設定し、認証やTLSオプションが必要な場合は追加してください。
 
 ```bash
 MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-apache-doris-001 -t t/1 -m '{"sample_id":"docs-apache-doris-001","msg":"hello Apache Doris"}'
 ```
 
-In the MySQL client connected to Doris, run:
+Dorisに接続したMySQLクライアントで以下を実行します。
 
 ```sql
 SELECT clientid, topic, payload FROM mqtt.emqx_messages WHERE clientid = 'docs-apache-doris-001';
 ```
 
-Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+テストを繰り返す場合は、古い結果と混同しないように異なるサンプルマーカーやテスト値を使用してください。EMQXではルールとシンクの統計情報で障害箇所を特定できますが、宛先の結果が完了確認となります。
 
-## If the Data Is Missing
+## データが見つからない場合
 
-| Symptom | What to check |
+| 症状 | 確認事項 |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
-| Destination-specific check | Confirm you selected the Doris Connector, database `mqtt`, and an INSERT template supported by your EMQX version. |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認してください。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに届いているか、ルールが有効か、トピックフィルターとネームスペースがこのクライアントを含んでいるかを確認してください。 |
+| ルールはマッチするが書き込みに失敗する | シンクのエラーを調査し、選択したSQLフィールドとテンプレート変数、宛先オブジェクト名、フィールド型、アカウント権限を比較してください。 |
+| 宛先固有の確認 | Dorisコネクター、データベース`mqtt`、およびEMQXバージョンでサポートされるINSERTテンプレートを選択していることを確認してください。 |
 
-## Clean Up
+## クリーンアップ
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+テストパブリッシャーを停止します。不要になったらテストルールを無効化してください。シンクを削除する前に保留中のリクエストと配信結果を確認し、他のアクションやソースで使用されていなければコネクターを削除します。宛先のレコードやオブジェクトは、このテスト用に作成され不要になった場合のみ削除してください。ルールを削除しても既存の宛先データは削除されません。
 
-## Options and Behavior
+## オプションと動作
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+アック境界、再試行、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。成功例を配信保証とせず、測定した要件に基づいて本番構成を選択してください。
 
-### Record Client Events
+### クライアントイベントの記録
 
-This optional variant uses a separate rule and Sink. Create its event table in the same database, then reuse the Connector:
+このオプションは別のルールとシンクを使用します。同じデータベースにイベントテーブルを作成し、コネクターを再利用します。
 
 ```sql
 CREATE TABLE emqx_client_events (
@@ -135,7 +135,7 @@ CREATE TABLE emqx_client_events (
 ) PROPERTIES ("replication_num" = "1");
 ```
 
-Use this rule SQL:
+以下のルールSQLを使用します。
 
 ```sql
 SELECT
@@ -144,7 +144,7 @@ FROM
   "$events/client/connected", "$events/client/disconnected"
 ```
 
-Use this Sink SQL template:
+以下のシンクSQLテンプレートを使用します。
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
@@ -154,16 +154,16 @@ INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
 )
 ```
 
-Connect and disconnect a test MQTT client after saving the event rule. Query the event table and match that client ID and the new event timestamps:
+イベントルールを保存後、テスト用MQTTクライアントを接続・切断します。イベントテーブルをクエリし、クライアントIDと新しいイベントタイムスタンプが一致することを確認してください。
 
 ```sql
 SELECT * FROM emqx_client_events WHERE clientid = 'docs-apache-doris-001';
 ```
 
-You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; the older underscore aliases remain supported for compatibility.
+対応する`client.connected`と`client.disconnected`イベントが見つかるはずです。古いクライアントIDを再利用すると過去のイベントも返される可能性があります。現在のイベントトピック名はスラッシュ区切りで、旧来のアンダースコア別名も互換性のためサポートされています。
 
-### Tune the Connector and Sink
+### コネクターとシンクのチューニング
 
-Use **Advanced Settings** on the Connector to adjust the connection pool size, startup timeout, and health check interval. Connection pool size is per EMQX node. See [Size a Connection Pool](connector.md#size-a-connection-pool).
+コネクターの**Advanced Settings**で接続プールサイズ、起動タイムアウト、ヘルスチェック間隔を調整できます。接続プールサイズはEMQXノードごとに設定します。[接続プールのサイズ設定](connector.md#size-a-connection-pool)を参照してください。
 
-On the Sink, adjust the buffer pool size, per-worker queue capacity, request TTL, batch size, query mode, and inflight window. A batch size of `1` sends records individually. Check SQL template compatibility on this page before enabling batching. In asynchronous mode, check the destination table after publishing to confirm delivery.
+シンクではバッファプールサイズ、ワーカーごとのキュー容量、リクエストTTL、バッチサイズ、クエリモード、インフライトウィンドウを調整できます。バッチサイズ`1`はレコードを個別送信します。バッチングを有効にする前にこのページのSQLテンプレート互換性を確認してください。非同期モードではパブリッシュ後に宛先テーブルを確認し、配信を検証してください。

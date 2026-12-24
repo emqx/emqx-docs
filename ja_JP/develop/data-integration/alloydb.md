@@ -1,27 +1,27 @@
 ---
-description: "Write each MQTT message to emqx_data.t_mqtt_msg and verify the stored payload."
+description: "各MQTTメッセージをemqx_data.t_mqtt_msgに書き込み、保存されたペイロードを検証します。"
 ---
 
-# Send MQTT Data to AlloyDB
+# MQTTデータをAlloyDBに送信する
 
-Write each MQTT message to `emqx_data.t_mqtt_msg` and verify the stored payload.
+各MQTTメッセージを`emqx_data.t_mqtt_msg`に書き込み、保存されたペイロードを検証します。
 
-Create a Connector and rule, publish a sample message, then confirm it in the destination.
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして、宛先で確認します。
 
-## Before You Begin
+## はじめに
 
-- An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).
-- Network access from **every EMQX node** to the destination, including its port, authentication, and TLS requirements. `127.0.0.1` refers to the current process/container; it reaches a different container only when they share that network namespace.
-- An MQTT client such as MQTTX CLI and permission to publish to the topic used below. The CLI example uses a plaintext local listener on port `1883`; adapt the host, port, authentication, and TLS options for your broker.
-- A dedicated test destination or permission to add test data to an existing one. Create database objects with an administrator, then use an application account for the Connector.
+- 既存のEMQX Enterpriseのデプロイメントと、コネクター、ルール、アクション（シンク）を作成できるダッシュボードアカウントがあること。
+- **すべてのEMQXノード**から宛先へのネットワークアクセス（ポート、認証、TLS要件を含む）があること。`127.0.0.1`は現在のプロセス／コンテナを指し、同じネットワークネームスペースを共有している場合のみ別コンテナに到達します。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックへのパブリッシュ権限があること。CLI例はポート`1883`の平文ローカルリスナーを使用しているため、ブローカーに合わせてホスト、ポート、認証、TLSオプションを適宜調整してください。
+- 専用のテスト宛先、または既存の宛先にテストデータを追加する権限があること。データベースオブジェクトは管理者権限で作成し、コネクター用にアプリケーションアカウントを使用してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## Prepare the Destination
+## 宛先の準備
 
-For a new deployment, follow the [Google Cloud AlloyDB quickstart](https://cloud.google.com/alloydb/docs/quickstart/create-and-connect) to provision an instance and connect from a network that can reach it. Create the database account during provisioning or later through the Google Cloud console, the `gcloud` CLI, or SQL.
+新規デプロイメントの場合は、[Google Cloud AlloyDBクイックスタート](https://cloud.google.com/alloydb/docs/quickstart/create-and-connect)に従い、インスタンスをプロビジョニングし、接続可能なネットワークからアクセスしてください。データベースアカウントはプロビジョニング時または後からGoogle Cloudコンソール、`gcloud` CLI、SQLで作成します。
 
-Use a running AlloyDB deployment. Create the database `emqx_data` and a SQL user `emqx_user` with access to it. Use a database administrator to create the table below; the connector account needs permission to write the table. Connect a PostgreSQL-compatible SQL client to `emqx_data`.
+既存のAlloyDBデプロイメントを使用する場合は、`emqx_data`データベースとアクセス権を持つSQLユーザー`emqx_user`を作成してください。テーブルはデータベース管理者が作成し、コネクターアカウントには書き込み権限を付与します。PostgreSQL互換のSQLクライアントで`emqx_data`に接続してください。
 
 ```sql
 CREATE TABLE t_mqtt_msg (
@@ -38,30 +38,30 @@ CREATE TABLE t_mqtt_msg (
 
 <a id="2-create-the-connector"></a>
 
-## Create the Connector
+## コネクターの作成
 
-1. In EMQX Dashboard, go to **Integration -> Connectors -> Create**.
-2. Select **AlloyDB** and name the Connector `docs_alloydb`.
-3. Configure the connection settings.
+1. EMQXダッシュボードで、**Integration -> Connectors -> Create** に移動します。
+2. **AlloyDB**を選択し、コネクター名を`docs_alloydb`とします。
+3. 接続設定を構成します。
 
-   | Field | Value for this task |
+   | フィールド | このタスクの値 |
    | --- | --- |
-   | Server Host | Your AlloyDB SQL endpoint |
+   | Server Host | AlloyDBのSQLエンドポイント |
    | Database Name | `emqx_data` |
-   | Username / Password | `emqx_user` and its password |
-   | TLS | Match the service encryption and CA requirements |
+   | Username / Password | `emqx_user`とそのパスワード |
+   | TLS | サービスの暗号化およびCA要件に合わせる |
 
-   Start the connector name with a letter or number. It can contain letters, numbers, hyphens, and underscores. If you enable TLS, follow [Configure Outbound TLS](connector.md#configure-outbound-tls) to configure certificate verification. Use **Advanced Settings** to adjust connection pool size, idle timeout, and request timeout as needed.
+   コネクター名は英数字で始め、英数字、ハイフン、アンダースコアを含めることができます。TLSを有効にする場合は、[アウトバウンドTLSの設定](connector.md#configure-outbound-tls)に従い証明書検証を設定してください。**Advanced Settings**で接続プールサイズ、アイドルタイムアウト、リクエストタイムアウトを必要に応じて調整します。
 
-4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
+4. **Test Connectivity**をクリックします。テストが失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## Create the Rule and Sink
+## ルールとシンクの作成
 
-1. Go to **Integration -> Rules -> Create** and use `docs_alloydb_send` as the rule ID.
-2. Enter this rule SQL:
+1. **Integration -> Rules -> Create**に移動し、ルールIDに`docs_alloydb_send`を使用します。
+2. 以下のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -70,8 +70,8 @@ CREATE TABLE t_mqtt_msg (
    "t/#"
    ```
 
-3. Click **Add Action**, choose **AlloyDB**, and create a new Action (Sink). Name it `docs_alloydb_sink` and select the Connector created above.
-4. Set **SQL Template** to the following INSERT. Leave placeholders unquoted; this connector uses a prepared statement. Do not add a trailing semicolon.
+3. **Add Action**をクリックし、**AlloyDB**を選択して新しいアクション（シンク）を作成します。名前は`docs_alloydb_sink`とし、上記で作成したコネクターを選択します。
+4. **SQL Template**に以下のINSERT文を設定します。プレースホルダーはクォートせずにそのまま記述してください。このコネクターはプリペアドステートメントを使用します。末尾のセミコロンは不要です。
 
    ```sql
    INSERT INTO t_mqtt_msg(msgid, sender, topic, qos, payload, arrived) VALUES(
@@ -84,51 +84,51 @@ CREATE TABLE t_mqtt_msg (
    )
    ```
 
-5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
+5. シンクを作成し、ルールを保存します。シンクはルールのアクション出力に表示される必要があります。基本的な書き込みが成功するまでは、オプションのフォールバックやチューニング設定は変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## Publish and Verify
+## パブリッシュと検証
 
-Run this from your MQTT client machine. Set `MQTT_HOST` to your broker’s reachable address; add your listener’s authentication/TLS options when required.
+MQTTクライアントのマシンから以下を実行します。`MQTT_HOST`をブローカーの接続可能なアドレスに設定し、必要に応じて認証やTLSオプションを追加してください。
 
 ```bash
 MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-alloydb-001 -t t/1 -m '{"sample_id":"docs-alloydb-001","msg":"hello AlloyDB"}'
 ```
 
-In the database client, run:
+データベースクライアントで以下を実行します。
 
 ```sql
 SELECT topic, payload, arrived FROM t_mqtt_msg WHERE topic = 't/1' ORDER BY arrived DESC;
 ```
 
-Find the row whose payload contains `docs-alloydb-001`. Compare the payload, not the generated message ID or timestamp.
+ペイロードに`docs-alloydb-001`を含む行を探してください。生成されたメッセージIDやタイムスタンプではなく、ペイロードを比較してください。
 
-Use a different sample marker or test value when repeating the test so an old result cannot be mistaken for a new write. In EMQX, the rule and Sink statistics help locate a failure, but the destination result is the completion check.
+テストを繰り返す場合は、異なるサンプルマーカーやテスト値を使用し、古い結果と新しい書き込みを混同しないようにしてください。EMQXではルールとシンクの統計情報で障害箇所を特定できますが、宛先の結果が完了確認となります。
 
-## If the Data Is Missing
+## データが存在しない場合
 
-| Symptom | What to check |
+| 症状 | 確認すべき事項 |
 | --- | --- |
-| Connector is disconnected | Test reachability from the EMQX node, then check endpoint, credentials, TLS certificates, and required driver/client libraries. |
-| Rule does not match | Confirm the publish reached this broker, the rule is enabled, and its topic filter and namespace include this client. |
-| Rule matches but the write fails | Inspect the Sink error; compare selected SQL fields with template variables, destination object names, field types, and account permissions. |
-| Write succeeds but query is empty | Confirm the database/table/bucket/index, query time range, read permissions, and sample marker. For indexed systems, allow the relevant index/refresh to catch up. |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認してください。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに届いているか、ルールが有効であるか、トピックフィルターとネームスペースがこのクライアントを含んでいるか確認してください。 |
+| ルールはマッチするが書き込みが失敗する | シンクのエラーを確認し、選択されたSQLフィールドとテンプレート変数、宛先オブジェクト名、フィールドタイプ、アカウント権限を比較してください。 |
+| 書き込みは成功するがクエリ結果が空 | データベース／テーブル／バケット／インデックス、クエリの時間範囲、読み取り権限、サンプルマーカーを確認してください。インデックス付きシステムでは関連インデックスやリフレッシュの追いつきを待つ必要があります。 |
 
-## Clean Up
+## クリーンアップ
 
-Stop the test publisher. Disable the test rule when it is no longer needed. Check pending requests and delivery results before removing its Sink; remove the Connector only if no other Action or Source uses it. Delete destination records or objects only when they were created for this test and are no longer needed. Removing a rule does not delete previously written destination data.
+テストパブリッシャーを停止します。不要になったらテストルールを無効化してください。保留中のリクエストや配信結果を確認してからシンクを削除し、他のアクションやソースで使用されていなければコネクターを削除します。宛先のレコードやオブジェクトは、このテスト用に作成され不要になった場合のみ削除してください。ルールを削除しても、以前に書き込まれた宛先データは削除されません。
 
-## Options and Behavior
+## オプションと動作
 
-For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
+アック境界、リトライ、重複、バッファ、フォールバック動作については、[配信と障害処理](delivery.md)を参照してください。成功例を配信保証とせず、測定した要件に基づいて本番構成を選択してください。
 
-If you adapt the SQL template to update or delete rows, grant the application account the corresponding privileges.
+SQLテンプレートを更新や削除に適応する場合は、アプリケーションアカウントに対応する権限を付与してください。
 
-### Record Client Events
+### クライアントイベントの記録
 
-This optional variant uses a separate rule and Sink. Create its event table in the same database, then reuse the Connector:
+このオプションのバリアントは別のルールとシンクを使用します。同じデータベースにイベント用テーブルを作成し、コネクターは再利用します。
 
 ```sql
 CREATE TABLE emqx_client_events (
@@ -139,7 +139,7 @@ CREATE TABLE emqx_client_events (
 );
 ```
 
-Use this rule SQL:
+以下のルールSQLを使用します。
 
 ```sql
 SELECT
@@ -148,7 +148,7 @@ FROM
   "$events/client/connected", "$events/client/disconnected"
 ```
 
-Use this Sink SQL template:
+シンクのSQLテンプレートは以下です。
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
@@ -158,10 +158,10 @@ INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
 )
 ```
 
-Connect and disconnect a test MQTT client after saving the event rule. Query the event table and match that client ID and the new event timestamps:
+イベントルールを保存後、テストMQTTクライアントを接続・切断します。イベントテーブルをクエリし、該当クライアントIDと新しいイベントタイムスタンプを照合してください。
 
 ```sql
 SELECT * FROM emqx_client_events WHERE clientid = 'docs-alloydb-001';
 ```
 
-You should find the corresponding `client.connected` and `client.disconnected` events. Reusing an old client ID can return historical events as well. Current event topic names use slashes; the older underscore aliases remain supported for compatibility.
+対応する`client.connected`および`client.disconnected`イベントが見つかるはずです。古いクライアントIDを再利用すると過去のイベントも返される場合があります。現在のイベントトピック名はスラッシュ区切りですが、互換性のために古いアンダースコア別名もサポートされています。

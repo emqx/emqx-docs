@@ -1,35 +1,35 @@
 ---
-description: "Use MQTTX CLI to compare single-level and multi-level wildcard subscriptions and verify which messages arrive."
+description: "MQTTX CLIを使って、単一レベルワイルドカードと複数レベルワイルドカードのサブスクライブを比較し、どのメッセージが届くかを検証します。"
 ---
 
-# Use Topics and Wildcards
+# トピックとワイルドカードの使い方
 
-Subscribe to a family of topics and compare which messages arrive with single-level and multi-level wildcards.
+トピックのファミリーにサブスクライブし、単一レベルワイルドカードと複数レベルワイルドカードでどのメッセージが届くかを比較します。
 
-## Prerequisites
+## 前提条件
 
-Complete [Publish and Subscribe](publish-subscribe.md), stop its subscriber with Ctrl+C, and keep the same disposable broker running. Use MQTTX CLI in two terminals on your computer. If you changed the MQTT host port, replace `1883` in every command below.
+[Publish and Subscribe](publish-subscribe.md)を完了し、サブスクライバーをCtrl+Cで停止して、同じ使い捨てのブローカーを起動したままにします。お使いのコンピューターでMQTTX CLIを2つのターミナルで使用してください。MQTTホストポートを変更している場合は、以下のすべてのコマンドの`1883`を適切に置き換えてください。
 
-These examples use EMQX Enterprise 6.3.1 and MQTTX CLI 1.13.0. For another broker, replace the host and port and use its credentials and TLS settings. The subscriber needs permission for its topic filter, and the publisher needs permission for each topic.
+これらの例はEMQX Enterprise 6.3.1とMQTTX CLI 1.13.0を使用しています。別のブローカーを使う場合は、ホストとポートを置き換え、その認証情報とTLS設定を使用してください。サブスクライバーはトピックフィルターの権限が必要であり、パブリッシャーは各トピックの権限が必要です。
 
-## Wildcard Basics
+## ワイルドカードの基本
 
-- `+` matches one topic level and must occupy the whole level. For example, `factory/+/temperature` matches `factory/line1/temperature` but not `factory/line1/device1/temperature`.
-- `#` matches a topic and its descendants and must occupy the final whole level. For example, `factory/#` matches both topics above.
-- Use wildcards only in subscription filters. Publish to concrete topic names.
+- `+`は単一のトピックレベルにマッチし、そのレベル全体を占める必要があります。例えば、`factory/+/temperature`は`factory/line1/temperature`にマッチしますが、`factory/line1/device1/temperature`にはマッチしません。
+- `#`はトピックとその子孫すべてにマッチし、最後のレベル全体を占める必要があります。例えば、`factory/#`は上記両方のトピックにマッチします。
+- ワイルドカードはサブスクライブのフィルターでのみ使用し、パブリッシュ時は具体的なトピック名を使ってください。
 
-For complete matching rules, including empty levels and `$` prefixes, see [Choose a Filter](../develop/mqtt/wildcard-subscriptions.md#choose-a-filter).
+空のレベルや`$`プレフィックスを含む完全なマッチングルールについては、[Choose a Filter](../develop/mqtt/wildcard-subscriptions.md#choose-a-filter)を参照してください。
 
-## Verify Single-Level Matching
+## 単一レベルマッチングの検証
 
-1. In Terminal 1 on your computer, subscribe and wait for subscription confirmation:
+1. コンピューターのターミナル1で、サブスクライブしてサブスクリプションの確認を待ちます。
 
    ```bash
    mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i wildcard-reader \
      -t 'factory/+/temperature' -q 1 -v
    ```
 
-2. In Terminal 2, publish three distinct messages:
+2. ターミナル2で、3つの異なるメッセージをパブリッシュします。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/line1/temperature -q 1 -m reading-001
@@ -37,23 +37,23 @@ For complete matching rules, including empty levels and `$` prefixes, see [Choos
    mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/line1/device1/temperature -q 1 -m reading-003
    ```
 
-3. Verify the result: the subscriber should receive `reading-001` and `reading-002` on their original topics. It should not receive `reading-003`, whose topic has an extra level.
+3. 結果を確認します。サブスクライバーは`reading-001`と`reading-002`を元のトピックで受信します。トピックに余分なレベルがある`reading-003`は受信しません。
 
-## Verify Multi-Level Matching
+## 複数レベルマッチングの検証
 
-1. Stop the subscriber in Terminal 1 with Ctrl+C. Start a fresh subscription:
+1. ターミナル1のサブスクライバーをCtrl+Cで停止し、新たにサブスクライブを開始します。
 
    ```bash
    mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i wildcard-reader \
      -t 'factory/#' -q 1 -v
    ```
 
-2. After subscription confirmation, repeat the three publications from Terminal 2. Verify that all three messages arrive.
+2. サブスクリプション確認後、ターミナル2から3つのパブリッシュを繰り返します。すべてのメッセージが届くことを確認してください。
 
-Stop the test subscriber when finished. These publications do not set RETAIN, so they do not create retained values.
+テストが終わったらサブスクライバーを停止してください。これらのパブリッシュはRETAINを設定していないため、保持値は作成されません。
 
-## Continue Learning
+## 続けて学習する
 
-Next, [understand QoS](qos.md) to choose how MQTT acknowledges a delivery. Keep the broker running; after finishing the learning path, follow [Quick Start: Clean Up](quick-start.md#clean-up).
+次に、[QoSを理解する](qos.md)ことでMQTTの配信確認方法を学びます。ブローカーは起動したままにし、学習パス終了後は[クイックスタート：クリーンアップ](quick-start.md#clean-up)に従ってください。
 
-For missing messages, broad filters, and overlapping subscriptions, see [Design and Troubleshoot Filters](../develop/mqtt/wildcard-subscriptions.md#design-and-troubleshoot-filters).
+メッセージの欠落、広範なフィルター、重複するサブスクリプションについては、[フィルターの設計とトラブルシューティング](../develop/mqtt/wildcard-subscriptions.md#design-and-troubleshoot-filters)を参照してください。

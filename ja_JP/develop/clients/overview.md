@@ -1,14 +1,14 @@
-# Choose a Connection Type
+# 接続タイプの選択
 
-Choose a connection type based on the client environment, encryption requirements, and network access. Configure the client to use the transport, address, and port of the corresponding EMQX listener.
+クライアントの環境、暗号化要件、ネットワークアクセスに基づいて接続タイプを選択してください。クライアントは対応するEMQXリスナーのトランスポート、アドレス、およびポートを使用するように設定します。
 
-| Connection type | When to use it | Configuration |
+| 接続タイプ | 使用する場合 | 設定 |
 | --- | --- | --- |
-| MQTT over TCP | Use for native MQTT clients in a local test or a trusted network where encryption is unnecessary. | [Connect a Client](../../get-started/connect-client.md) |
-| MQTT over TLS | Use for native MQTT clients when you need encrypted traffic and broker certificate verification. Use mutual TLS when the broker also needs to verify client certificates. | [Enable TLS and Mutual TLS](../tls/enable.md) and [Client TLS Settings](../tls/client-examples.md) |
-| MQTT over WebSocket | Use for browser clients. For a client served over HTTPS, use secure WebSocket (`wss://`). Check the listener port and WebSocket path. | [MQTT over WebSocket](../connect-emqx/mqtt-over-websocket.md) |
-| MQTT over QUIC | Consider for mobile clients on unstable networks. Check that the client supports MQTT over QUIC and that the network allows UDP traffic to the QUIC listener. | [Use MQTT over QUIC](../mqtt-over-quic/getting-started.md) |
+| TCP上のMQTT | 暗号化が不要なローカルテストや信頼できるネットワーク内のネイティブMQTTクライアントに使用します。 | [クライアントの接続](../../get-started/connect-client.md) |
+| TLS上のMQTT | 暗号化通信およびブローカー証明書の検証が必要なネイティブMQTTクライアントに使用します。ブローカーがクライアント証明書も検証する場合は相互TLSを使用します。 | [TLSおよび相互TLSの有効化](../tls/enable.md) および [クライアントTLS設定](../tls/client-examples.md) |
+| WebSocket上のMQTT | ブラウザクライアントに使用します。HTTPS経由のクライアントの場合はセキュアWebSocket（`wss://`）を使用してください。リスナーポートとWebSocketパスを確認してください。 | [WebSocket上のMQTT](../connect-emqx/mqtt-over-websocket.md) |
+| QUIC上のMQTT | 不安定なネットワーク環境のモバイルクライアントに検討してください。クライアントがQUIC上のMQTTをサポートし、ネットワークがQUICリスナーへのUDPトラフィックを許可していることを確認してください。 | [QUIC上のMQTTの利用](../mqtt-over-quic/getting-started.md) |
 
-For IPv6 addresses, see [IPv6](../../guides/network/ipv6.md). When preparing a deployment, check how [Security Profiles](../../guides/access-control/security-profile.md) affect listener exposure and client access. See [Rate Limit](../../guides/rate-limit.md) for connection and message rate limits.
+IPv6アドレスについては、[IPv6](../../guides/network/ipv6.md)をご参照ください。デプロイメントを準備する際は、[セキュリティプロファイル](../../guides/access-control/security-profile.md)がリスナーの公開範囲やクライアントアクセスに与える影響を確認してください。接続およびメッセージのレート制限については、[レート制限](../../guides/rate-limit.md)をご覧ください。
 
-After configuring the listener and client, [test the connection and message delivery](./test-clients.md). If the connection succeeds but publishing or subscribing fails, check the permissions for the topic.
+リスナーとクライアントの設定後は、[接続とメッセージ配信のテスト](./test-clients.md)を行ってください。接続は成功するがパブリッシュやサブスクライブが失敗する場合は、トピックの権限を確認してください。

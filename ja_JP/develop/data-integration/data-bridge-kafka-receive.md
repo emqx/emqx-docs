@@ -1,60 +1,60 @@
 ---
-description: "Receive Apache Kafka records through an EMQX Source and republish their values to MQTT subscribers."
+description: "EMQXソースを介してApache Kafkaレコードを受信し、その値をMQTTサブスクライバーに再パブリッシュします。"
 ---
 
-# Receive Apache Kafka Messages in MQTT
+# MQTTでApache Kafkaメッセージを受信する
 
-Consume `testtopic-out` through a Kafka Source and republish the message value to `kafka/incoming` in EMQX. Verify the result in an MQTT subscriber.
+Kafkaソースを介して`testtopic-out`を消費し、メッセージの値をEMQXの`kafka/incoming`に再パブリッシュします。MQTTサブスクライバーで結果を確認してください。
 
-**Tested environment:** EMQX Enterprise 6.3.1 and Apache Kafka 3.9.1 in Docker. The Connector, Source, and rule were created in Dashboard, and two distinct Kafka records reached an MQTTX CLI subscriber.
+**テスト環境:** Docker上のEMQX Enterprise 6.3.1およびApache Kafka 3.9.1。コネクター、ソース、ルールはダッシュボードで作成し、2つの異なるKafkaレコードがMQTTX CLIサブスクライバーに届きました。
 
-You can continue from [Send MQTT messages to Kafka](data-bridge-kafka.md) or start here with the setup below.
+[Send MQTT messages to Kafka](data-bridge-kafka.md)から続けることも、以下のセットアップから開始することもできます。
 
-## Before You Begin
+## はじめに
 
-- Start Docker and install [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation).
-- If `docs-di-emqx` and `docs-di-lab` are not running, complete the [integration lab setup](data-bridge-webhook.md#before-you-begin), then return here.
-- If `docs-di-kafka` is not running, complete [the Kafka container setup](data-bridge-kafka.md#1-prepare-the-kafka-topic), then return here. You do not need the sending Connector, Sink, or rule for this direction.
-- Open [Dashboard](http://127.0.0.1:18083) with an account that can create Connectors and rules. The local lab accepts anonymous MQTT clients. For another broker, supply its MQTT credentials and ensure the subscriber can subscribe to `kafka/incoming`.
+- Dockerを起動し、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)をインストールしてください。
+- `docs-di-emqx`と`docs-di-lab`が起動していない場合は、[統合ラボのセットアップ](data-bridge-webhook.md#before-you-begin)を完了してから戻ってきてください。
+- `docs-di-kafka`が起動していない場合は、[Kafkaコンテナのセットアップ](data-bridge-kafka.md#1-prepare-the-kafka-topic)を完了してから戻ってきてください。この方向では送信側のコネクター、シンク、ルールは不要です。
+- コネクターとルールを作成できるアカウントで[ダッシュボード](http://127.0.0.1:18083)を開いてください。ローカルラボは匿名MQTTクライアントを受け入れます。別のブローカーを使う場合は、そのMQTT認証情報を指定し、サブスクライバーが`kafka/incoming`をサブスクライブできることを確認してください。
 
-For an existing Kafka cluster, use its reachable bootstrap and advertised broker addresses, authentication, TLS, and client tools. You need permission to produce to `testtopic-out` and for EMQX to consume it with the group `emqx-docs-check`. Use a dedicated test topic and group that no other application uses.
+既存のKafkaクラスターを使う場合は、到達可能なブートストラップおよび広告済みブローカーのアドレス、認証、TLS、クライアントツールを使用してください。`testtopic-out`へのパブリッシュ権限と、EMQXが`emqx-docs-check`グループで消費できる権限が必要です。他のアプリケーションが使用していない専用のテスト用トピックとグループを使ってください。
 
 <a id="1-prepare-the-kafka-topic-and-connector"></a>
 
-## Prepare the Kafka Topic and Connector
+## Kafkaトピックとコネクターの準備
 
-1. Create and inspect the Kafka topic on your computer.
+1. コンピューター上でKafkaトピックを作成し、確認します。
 
    ```bash
    docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic testtopic-out --partitions 1 --replication-factor 1
    docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic testtopic-out
    ```
 
-   Confirm the topic has one partition and a leader.
+   トピックにパーティションが1つあり、リーダーがいることを確認してください。
 
-2. Open **Integration -> Connectors -> Create**, select **Kafka Consumer**, and select **Next**. If the Connector list is empty, select the **Kafka Consumer** card directly.
-3. Configure the Connector.
+2. **Integration -> Connectors -> Create**を開き、**Kafka Consumer**を選択して**Next**をクリックします。コネクター一覧が空の場合は、直接**Kafka Consumer**カードを選択してください。
+3. コネクターを設定します。
 
    - **Connector Name**: `my-kafka-consumer`
-   - **Bootstrap Hosts**: `kafka:9092`. See [Network Requirements](data-bridge-kafka-reference.md#network-requirements) for IPv6 address formatting and the **IP Family** setting.
-   - **Authentication**: Select **None**.
-   - **Enable TLS**: Turn it off for this lab.
+   - **Bootstrap Hosts**: `kafka:9092`。IPv6アドレスの書式や**IP Family**設定については[Network Requirements](data-bridge-kafka-reference.md#network-requirements)を参照してください。
+   - **Authentication**: **None**を選択。
+   - **Enable TLS**: このラボではオフにします。
 
-4. Select **Test Connectivity**. If the test succeeds, select **Create**. In the **Created Successfully** dialog, select **Back to Connector List** and confirm the Connector is connected.
+4. **Test Connectivity**を選択し、成功したら**Create**をクリックします。**Created Successfully**ダイアログで**Back to Connector List**を選択し、コネクターが接続されていることを確認してください。
 
-The Consumer and Producer are separate Connector types. For another deployment, use the appropriate [authentication parameters](data-bridge-kafka-reference.md#authentication-method).
+コンシューマーとプロデューサーは別のコネクタータイプです。別の環境では適切な[認証パラメーター](data-bridge-kafka-reference.md#authentication-method)を使用してください。
 
 <a id="2-create-the-source-and-rule"></a>
 
-## Create the Source and Rule
+## ソースとルールの作成
 
-1. Open **Integration -> Rules -> Create** and set **ID** to `kafka-to-mqtt`.
-2. Under **Data Inputs**, select the default **Message** card, select **Delete**, and confirm. This removes the MQTT input from the unsaved rule.
-3. Select **Add Input**. Set **Input Type** to **Kafka Consumer** and leave **Source** at **Create Source**.
-4. Set **Name** to `kafka-in` and **Connectors** to `my-kafka-consumer`.
-5. Set **Kafka Topic** to `testtopic-out`, **Group ID** to `emqx-docs-check`, and **Key Encoding Mode** and **Value Encoding Mode** to `None` for this UTF-8 example.
-6. Leave **Offset Reset Policy** at `latest`. This applies only when the group has no valid committed offset. It does not reset an existing group's position.
-7. Select **Create**. The form closes and adds the Source to **Data Inputs**. Confirm that Dashboard generates this SQL with the actual Source name:
+1. **Integration -> Rules -> Create**を開き、**ID**に`kafka-to-mqtt`を設定します。
+2. **Data Inputs**でデフォルトの**Message**カードを選択し、**Delete**をクリックして確認します。これにより未保存のルールからMQTT入力が削除されます。
+3. **Add Input**を選択し、**Input Type**を**Kafka Consumer**に設定、**Source**は**Create Source**のままにします。
+4. **Name**に`kafka-in`、**Connectors**に`my-kafka-consumer`を設定します。
+5. **Kafka Topic**に`testtopic-out`、**Group ID**に`emqx-docs-check`、**Key Encoding Mode**と**Value Encoding Mode**はUTF-8の例として`None`にします。
+6. **Offset Reset Policy**は`latest`のままにします。これはグループに有効なコミット済みオフセットがない場合にのみ適用され、既存グループの位置はリセットされません。
+7. **Create**を選択します。フォームが閉じてソースが**Data Inputs**に追加されます。ダッシュボードが実際のソース名で以下のSQLを生成していることを確認してください。
 
 ```sql
 SELECT * FROM "$sources/kafka_consumer:kafka-in"
@@ -62,69 +62,69 @@ SELECT * FROM "$sources/kafka_consumer:kafka-in"
 
 <a id="3-republish-the-message-value"></a>
 
-## Republish the Message Value
+## メッセージ値の再パブリッシュ
 
-Select the **Action Outputs** tab, then **Add Action**. Set **Type of Action** to **Republish** and configure:
+**Action Outputs**タブを選択し、**Add Action**をクリックします。**Type of Action**を**Republish**に設定し、以下を構成します。
 
-| Field | Value |
+| フィールド | 値 |
 | --- | --- |
 | Topic | `kafka/incoming` |
 | QoS | `1` |
 | Retain | `false` |
 | Payload | `${value}` |
-| Direct Dispatch | `false`; keep the default |
+| Direct Dispatch | `false`（デフォルトのまま） |
 
-Select **Add**. Confirm **Republish** appears under **Action Outputs**, then select **Save** on the main rule page. Source records do not become MQTT messages until an Action publishes them. Use `${.}` instead if your application needs the complete record, including topic, key, offset, and timestamp.
+**Add**を選択します。**Action Outputs**に**Republish**が表示されていることを確認し、ルールのメインページで**Save**をクリックします。ソースレコードはアクションがパブリッシュするまでMQTTメッセージになりません。トピック、キー、オフセット、タイムスタンプを含む完全なレコードが必要な場合は`${.}`を使用してください。
 
 <a id="4-verify-the-mqtt-message"></a>
 
-## Verify the MQTT Message
+## MQTTメッセージの検証
 
-In one terminal on your computer, subscribe first and leave the subscriber running:
+コンピューターのターミナルで、まずサブスクライブしてサブスクライバーを起動したままにします。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -i kafka-check-sub -t kafka/incoming -q 1
 ```
 
-Wait for the subscription to succeed and for the Source to be connected. In another terminal on your computer, check that its consumer group is ready:
+サブスクリプションが成功し、ソースが接続されるのを待ちます。別のターミナルでコンシューマーグループの状態を確認します。
 
 ```bash
 docker exec docs-di-kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group emqx-docs-check --state
 ```
 
-Wait for the group to show `Stable` with one member in this single-node lab. Then start the Kafka producer:
+このシングルノードラボではグループが`Stable`かつメンバーが1つになるのを待ちます。次にKafkaプロデューサーを起動します。
 
 ```bash
 docker exec -it docs-di-kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic testtopic-out
 ```
 
-Enter the following line and press Enter:
+以下の行を入力してEnterを押します。
 
 ```json
 {"test_id":"kafka-in-001","temperature":25.6}
 ```
 
-Confirm the MQTT subscriber receives that exact payload on `kafka/incoming`. Enter a second line in the Kafka producer and press Enter:
+MQTTサブスクライバーが`kafka/incoming`で正確にそのペイロードを受信することを確認してください。Kafkaプロデューサーで2行目を入力してEnterを押します。
 
 ```json
 {"test_id":"kafka-in-002","temperature":25.6}
 ```
 
-Confirm the second payload arrives. Use new test IDs when repeating the tutorial. A connected Source and increasing counters are intermediate checkpoints; the matching MQTT payload confirms this direction's complete flow.
+2つ目のペイロードが届くことを確認してください。チュートリアルを繰り返す場合は新しいテストIDを使用してください。接続済みのソースと増加するカウンターは中間チェックポイントであり、対応するMQTTペイロードがこの方向の完全なフローを示します。
 
-If no record arrives, check that the rule is enabled and uses the correct Source name, then verify the Republish payload is `${value}`. Recheck the consumer group's state and produce a new test ID after it becomes `Stable`. With `latest`, records written before the group first establishes its position may be skipped. An existing committed offset takes precedence over this reset policy. Check that no other consumer shares `emqx-docs-check`; do not reset a shared group's offsets to troubleshoot this tutorial.
+レコードが届かない場合は、ルールが有効で正しいソース名を使っているか確認し、Republishのペイロードが`${value}`であることを検証してください。コンシューマーグループの状態を再確認し、`Stable`になったら新しいテストIDをパブリッシュしてください。`latest`ではグループが初めて位置を確立する前に書き込まれたレコードはスキップされる可能性があります。既存のコミット済みオフセットはこのリセットポリシーより優先されます。`emqx-docs-check`を共有する他のコンシューマーがいないか確認し、このチュートリアルのトラブルシューティングのために共有グループのオフセットをリセットしないでください。
 
-## Clean Up
+## クリーンアップ
 
-Stop the Kafka producer and MQTT subscriber with Ctrl+C. In Dashboard, delete `kafka-to-mqtt`, then `kafka-in`, and then the unused `my-kafka-consumer` Connector.
+KafkaプロデューサーとMQTTサブスクライバーをCtrl+Cで停止します。ダッシュボードで`kafka-to-mqtt`、次に`kafka-in`、最後に未使用の`my-kafka-consumer`コネクターを削除します。
 
-If you also completed the sending tutorial and have not already removed its resources, delete `mqtt-to-kafka`, then `kafka-send`, then the unused `my-kafka` Connector. When both directions are finished, remove the Kafka container. These commands delete this lab's Kafka topics, records, and consumer-group offsets:
+送信チュートリアルも完了していてまだリソースを削除していない場合は、`mqtt-to-kafka`、`kafka-send`、未使用の`my-kafka`コネクターを削除してください。両方向が完了したらKafkaコンテナを削除します。以下のコマンドでこのラボのKafkaトピック、レコード、コンシューマーグループのオフセットが削除されます。
 
 ```bash
 docker stop docs-di-kafka
 docker rm -v docs-di-kafka
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with another integration. Otherwise, follow the [shared lab cleanup](data-bridge-webhook.md#clean-up).
+別の統合を続ける場合は`docs-di-emqx`と`docs-di-lab`を維持してください。そうでなければ、[共有ラボのクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。
 
-Next: [Choose another integration](data-bridges.md), return to [Send MQTT messages to Kafka](data-bridge-kafka.md), or review [Kafka settings](data-bridge-kafka-reference.md) and [delivery behavior](delivery.md).
+次へ: [別の統合を選択](data-bridges.md)、[Send MQTT messages to Kafka](data-bridge-kafka.md)に戻る、または[Kafka設定](data-bridge-kafka-reference.md)と[配信動作](delivery.md)を確認してください。
