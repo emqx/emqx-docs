@@ -106,6 +106,7 @@ jobs:
         pip3 install pyyaml
         python3 .github/scripts/expand_shared_sections.py --root en_US --in-place
         python3 .github/scripts/expand_shared_sections.py --root zh_CN --in-place
+        python3 .github/scripts/expand_shared_sections.py --root ja_JP --in-place
         ./gen.py ce | tee directory.json
         python3 .github/scripts/remove_unused.py directory.json $(pwd)
 

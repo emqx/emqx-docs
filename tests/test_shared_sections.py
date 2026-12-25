@@ -33,6 +33,15 @@ class SectionTests(unittest.TestCase):
         self.assertNotIn("Exclude", text)
         self.assertNotIn("# Source", text)
 
+    def test_localized_heading_can_be_selected_by_its_explicit_anchor(self):
+        self.write("source.md", "# Source\n<a id=\"shared\"></a>\n\n## 共通の手順\nKeep.\n\n<a id=\"next\"></a>\n\n## 次の手順\nExclude.\n")
+        task = self.write("task.md", "<!-- include: source.md#shared -->\n")
+        text = self.expand(task).text
+        self.assertIn('<a id="shared"></a>', text)
+        self.assertIn("## 共通の手順", text)
+        self.assertNotIn('<a id="next"></a>', text)
+        self.assertNotIn("Exclude", text)
+
     def test_rebases_links_and_images(self):
         self.write("develop/assets/a.svg", "<svg/>")
         self.write("reference/index.md", "# Reference\n")

@@ -1,44 +1,52 @@
 ---
-description: "my-iot-core からメッセージを受信し、そのデータを EMQX の gcp/incoming に再パブリッシュします。"
+description: "my-iot-coreからメッセージを取得し、そのデータをEMQXのgcp/incomingへ再パブリッシュします。"
 ---
 
-# MQTTでGoogle Cloud Pub/Subメッセージを受信する
+# Google Cloud Pub/SubメッセージをMQTTで受信する
 
-`my-iot-core` からメッセージを読み取り、そのデータを EMQX の `gcp/incoming` に再パブリッシュします。
+`my-iot-core` からメッセージを取得し、そのデータをEMQXの `gcp/incoming` へ再パブリッシュします。
 
-## はじめに
+<a id="before-you-begin"></a>
 
-- Google Cloud で、テストプロジェクト内に `my-iot-core` という名前の Pub/Sub トピックを作成します。パブリッシュする識別情報はこのトピックにパブリッシュできる必要があり、コンシュームする識別情報はトピックの検査および EMQX が使用するサブスクリプションの作成・消費ができる必要があります。
-- [サービスアカウントJSON、Workload Identity Federation、またはアタッチされたサービスアカウント](data-bridge-gcp-pubsub-reference.md#認証)のいずれかを選択し、対象リソースの IAM を設定し、各 EMQX ノードからのアウトバウンド HTTPS を許可してください。
-- 既存の EMQX Enterprise デプロイメントと統合を管理できるダッシュボードアカウントを使用します。[MQTTX CLI](https://mqttx.app/cli)をインストールしてください。ローカルテストコマンドは MQTT リスナーが `127.0.0.1:1883` であることを前提としています。ホスト、TLS、認証情報はご自身の環境に合わせて変更してください。
+## はじめる前に
+
+- Google Cloudのテストプロジェクトに `my-iot-core` というPub/Subトピックを作成します。パブリッシャーのIDにはこのトピックへのパブリッシュ権限、コンシューマーのIDにはトピックを確認し、EMQXが使用するサブスクリプションを作成してそこからメッセージを取得する権限が必要です。
+- [サービスアカウントJSON、Workload Identity Federation、またはアタッチされたサービスアカウント](data-bridge-gcp-pubsub-reference.md#authentication)のいずれかを選択します。対象リソースのIAMを設定し、各EMQXノードからのアウトバウンドHTTPS通信を許可します。
+- 既存のEMQX Enterprise環境と、データ統合を管理できるDashboardアカウントを使用します。[MQTTX CLI](https://mqttx.app/cli)をインストールします。ローカルテスト用コマンドではMQTTリスナーを `127.0.0.1:1883` としています。環境に合わせてホスト、TLSおよび認証情報を変更してください。
 
 <a id="1-create-the-consumer-connector"></a>
 
+<a id="create-the-consumer-connector"></a>
+
 ## コンシューマーコネクターの作成
 
-**Integration -> Connectors** で、`my-pubsub-consumer` という名前の **Google PubSub Consumer** コネクターを作成します。認証方法を選択し、[認証フィールド](data-bridge-gcp-pubsub-reference.md#認証)を入力してください。**Test Connectivity** と **Create** を実行します。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
+**Integration -> Connectors** で、`my-pubsub-consumer` という **Google PubSub Consumer** コネクターを作成します。認証方法を選択し、[認証フィールド](data-bridge-gcp-pubsub-reference.md#authentication)を入力します。**Test Connectivity** を実行し、**Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="2-add-the-source-to-a-rule"></a>
 
-## ルールにソースを追加する
+<a id="add-the-source-to-a-rule"></a>
+
+## ルールへのSourceの追加
 
 1. **Integration -> Rules** で `pubsub-to-mqtt` を作成します。
-2. **Data Inputs** でデフォルトの MQTT メッセージ入力を削除し、**Add Input -> Google PubSub Consumer -> Create Source** を選択します。
-3. ソース名を `pubsub-in` とし、`my-pubsub-consumer` を選択します。
-4. **GCP PubSub Topic** に `my-iot-core` を設定します。最初のテストでは **Maximum Messages to Pull** は既定値のままにしてください。
-5. ソースを作成し、SQLが以下のように読まれることを確認します。
+2. **Data Inputs** でデフォルトのMQTT Message入力を削除し、**Add Input -> Google PubSub Consumer -> Create Source** を選択します。
+3. Sourceの名前を `pubsub-in` とし、`my-pubsub-consumer` を選択します。
+4. **GCP PubSub Topic** を `my-iot-core` に設定します。最初のテストでは **Maximum Messages to Pull** を設定済みの値のままにします。
+5. Sourceを作成し、SQLが次のとおりになっていることを確認します。
 
 ```sql
 SELECT * FROM "$bridges/gcppubsub:pubsub-in"
 ```
 
-各 Pub/Sub トピックは設定されたトピックマッピング内で一度だけ使用できます。クロスプロジェクトのトピックの場合は完全修飾パスを使用してください。コンシューマーサブスクリプションはサービスアカウントのプロジェクト内に残り、参照されたトピックおよびサブスクリプションの操作に対して権限を付与する必要があります。
+設定したトピックマッピング内で、各Pub/Subトピックは1回のみ指定できます。別プロジェクトのトピックでは完全修飾パスを使用してください。コンシューマーのサブスクリプションはサービスアカウントのプロジェクト内に作成されるため、参照先トピックとサブスクリプションの操作の両方に権限を付与してください。
 
 <a id="3-add-republish"></a>
 
-## 再パブリッシュを追加する
+<a id="add-republish"></a>
 
-**Action Outputs** の下に **Republish** アクションを追加します。
+## 再パブリッシュの追加
+
+**Action Outputs** で **Republish** アクションを追加します。
 
 | フィールド | 値 |
 | --- | --- |
@@ -47,28 +55,32 @@ SELECT * FROM "$bridges/gcppubsub:pubsub-in"
 | Retain | `false` |
 | Payload | `${value}` |
 
-ルールを保存します。Pub/Sub には MQTT の QoS フィールドがないため、新たにパブリッシュされる MQTT メッセージには固定の QoS を使用してください。完全なソースレコードが必要な場合のみ `${value}` の代わりに `${.}` を使用してください。
+ルールを保存します。Pub/Subの受信メッセージにはMQTTのQoSフィールドがありません。新たにパブリッシュするMQTTメッセージに固定のQoSを指定します。Sourceのレコード全体が必要な場合に限り、`${value}` の代わりに `${.}` を使用してください。
 
 <a id="4-verify-the-mqtt-message"></a>
 
-## MQTTメッセージの確認
+<a id="verify-the-mqtt-message"></a>
 
-MQTT クライアントマシンで、まずサブスクライブします。
+## MQTTメッセージの検証
+
+MQTTクライアントを実行するマシンで、まずサブスクライブします。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -i gcp-check-sub -t gcp/incoming -q 1
 ```
 
-ソースとサブスクリプションが接続されるのを待ちます。Google Cloud の **Pub/Sub -> Topics -> my-iot-core** で以下をパブリッシュします。
+Sourceとサブスクリプションの接続が完了するのを待ちます。Google Cloudの **Pub/Sub -> Topics -> my-iot-core** で、次のデータをパブリッシュします。
 
 ```json
 {"test_id":"pubsub-in-001","temperature":25.6}
 ```
 
-MQTT クライアントが `gcp/incoming` で正確にそのデータを受信することを確認してください。受信できない場合は、ソースのエラー、サービスアカウントの権限、サブスクリプションのバックログ、再パブリッシュテンプレートを確認してください。テスト中は別のクライアントで EMQX のコンシューマーサブスクリプションからプルしないでください。
+MQTTクライアントが `gcp/incoming` でこのデータをそのまま受信することを確認します。受信できない場合は、Sourceのエラー、サービスアカウントの権限、サブスクリプションのバックログ、再パブリッシュテンプレートを確認してください。テスト中に別のクライアントからEMQXのコンシューマーサブスクリプションのメッセージを取得しないでください。
+
+<a id="clean-up"></a>
 
 ## クリーンアップ
 
-MQTT クライアントを停止し、`pubsub-to-mqtt` を無効化してからソースおよび未使用のコネクターを削除してください。Google Cloud プロジェクト内のテスト用コンシューマーサブスクリプションを確認し、リソース削除前に必ず検証してください。EMQX オブジェクトの削除がリモートリソースの削除を保証するわけではありません。
+MQTTクライアントを停止し、`pubsub-to-mqtt` を無効にしてからSourceと未使用のコネクターを削除します。リソース削除前にGoogle Cloudプロジェクト内のテスト用コンシューマーサブスクリプションを確認してください。EMQX側のオブジェクトを削除してもリモートリソースが削除されるとは限りません。
 
-[ソースのアックおよびパラメーター](data-bridge-gcp-pubsub-reference.md)と[配信動作](delivery.md)もご参照ください。
+[SourceのACKとパラメーター](data-bridge-gcp-pubsub-reference.md)および[配信動作](delivery.md)を参照してください。

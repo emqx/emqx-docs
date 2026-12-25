@@ -599,8 +599,8 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                     # Exclude the shared migration entries from the historical Japanese snapshot.
                     shared_titles = {
                         '/develop/': {'Client Connections', 'MQTT Messaging Basics',
-                                      'Rules and Transformations', 'コネクター'},
-                        '/': {'MQTT Essentials', 'Secure Your Clients'},
+                                      'Rules and Transformations', 'Connectors', 'ルールと変換', 'コネクター', 'クライアント接続', 'MQTT メッセージングの基礎'},
+                        '/': {'MQTT Essentials', 'Secure Your Clients', 'MQTT 入門', 'クライアントアクセスの保護'},
                     }
                     shared_paths = {'get-started/quick-start'}
                     for section, titles in shared_titles.items():
@@ -608,6 +608,37 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                             item for item in value['sidebar'][section]
                             if item['title'] not in titles and item.get('path') not in shared_paths
                         ]
+                    home = value['sidebar']['/']
+                    self.assertFalse(any(item.get('path') == 'get-started/getting-started' for item in home))
+                    install = next(i for i, item in enumerate(home)
+                                   if item.get('path') == 'get-started/deploy/install')
+                    home.insert(install, {'title': 'クイックスタート', 'path': 'get-started/getting-started'})
+                    retired_network = [
+                        (0, 'SSL/TLS接続の有効化', 'guides/network/emqx-mqtt-tls'),
+                        (1, 'クライアントTLS接続コード例', 'guides/network/mqtt-client-tls'),
+                        (3, 'CRL チェック', 'guides/network/crl'),
+                        (4, 'OCSP Stapling', 'guides/network/ocsp'),
+                    ]
+                    for index, title, path in retired_network:
+                        self.assertFalse(any(item.get('path') == path for item in network['children']))
+                        network['children'].insert(index, {'title': title, 'path': path})
+                    messaging = next(item for item in home
+                                     if item.get('path') == 'get-started/messaging/introduction')
+                    self.assertFalse(any(item.get('path') == 'get-started/messaging/publish-and-subscribe'
+                                         for item in messaging['children']))
+                    messaging['children'].insert(1, {'title': 'MQTTクライアントによるテスト',
+                                                      'path': 'get-started/messaging/publish-and-subscribe'})
+                    mqtt_guide = next(item for item in home if item.get('path') == 'get-started/mqtt-guide')
+                    self.assertFalse(any(item.get('path') == 'get-started/mqtt-basics'
+                                         for item in mqtt_guide['children']))
+                    mqtt_guide['children'].insert(0, {'title': 'MQTT Basics', 'path': 'get-started/mqtt-basics'})
+                    authn = next(group for group in security_group['children']
+                                 if group.get('path') == 'guides/access-control/authn/authn')
+                    self.assertFalse(any(item.get('path') == 'guides/network/psk-authentication'
+                                         for item in authn['children']))
+                    index = next(i for i, item in enumerate(authn['children'])
+                                 if item.get('path') == 'guides/access-control/authn/user_management')
+                    authn['children'].insert(index, {'title': 'PSK認証', 'path': 'guides/network/psk-authentication'})
                     for group in security_group['children']:
                         if group.get('path') in ('guides/access-control/authn/authn',
                                                  'guides/access-control/authz/authz'):
@@ -616,23 +647,6 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                                 if not item.get('path', '').startswith(('develop/authentication/',
                                                                         'develop/authorization/'))
                             ]
-                    # Allow the release branch's Japanese title changes in the historical comparison.
-                    japanese_titles = {
-                        'get-started/messaging/mqtt-retained-message': ('MQTT Retained Message', 'MQTT リテインドメッセージ'),
-                        'get-started/messaging/mqtt-exclusive-subscription': ('Exclusive Subscription', '排他サブスクライブ'),
-                        'guides/network/tls-certificate': ('SSL/TLS 証明書', 'SSL/TLS証明書'),
-                        'guides/access-control/authn/mysql': ('MySQLとの連携', 'MySQLとの統合'),
-                    }
-                    pending = [item for groups in value['sidebar'].values() for item in groups]
-                    while pending:
-                        item = pending.pop()
-                        pending.extend(item.get('children', []))
-                        path = item.get('path')
-                        if path in japanese_titles:
-                            current_title, snapshot_title = japanese_titles.pop(path)
-                            self.assertEqual(item['title'], current_title)
-                            item['title'] = snapshot_title
-                    self.assertFalse(japanese_titles)
                 # The revised homepage uses localized section labels while retaining its route.
                 home = next(item for item in value['sidebar']['/'] if item.get('path') == './')
                 current_title, snapshot_title = {

@@ -32,6 +32,8 @@ node.cookie = "file:///run/secrets/emqx-cookie"
 
 :::
 
+<a id="configure-tls-ssl-to-secure-cluster-connections"></a>
+
 ## クラスター接続を保護するための TLS/SSL の設定
 
 EMQX は、EMQX ノード間の通信チャネルを TLS で保護し、交換されるデータの機密性、完全性、および真正性を守ることもサポートしています。TLS を使用すると CPU 負荷とメモリ使用量が増加しますので、ビジネスニーズに応じて設定してください。
@@ -64,6 +66,8 @@ EMQX コアノードは Erlang Distribution を使用してデータベースの
 
 * `etc/ssl_dist.conf` ファイルに正しい鍵と証明書のパスが設定されていることを確認してください。
 * 設定 `cluster.proto_dist` が `inet_tls` に設定されていることを確認してください。
+
+<a id="port-mapping"></a>
 
 ## ポートマッピング
 

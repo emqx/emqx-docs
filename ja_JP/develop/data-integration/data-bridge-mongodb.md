@@ -1,48 +1,50 @@
 ---
-description: "MQTTメッセージをMongoDBコレクションに書き込むルールを作成します。2つのメッセージをパブリッシュし、それらのイベントIDをクエリして、期待されるフィールドタイプで両方が到着したことを確認します。"
+description: "MQTT メッセージを MongoDB コレクションに書き込むルールを作成します。2 件のメッセージをパブリッシュしてイベント ID をクエリし、想定したフィールド型で両方が到達したことを確認します。"
 ---
 
-# MQTTデータをMongoDBに送信する
+# MQTT データを MongoDB に送信する
 
-MQTTメッセージをMongoDBコレクションに書き込むルールを作成します。2つのメッセージをパブリッシュし、それらのイベントIDをクエリして、期待されるフィールドタイプで両方が到着したことを確認します。
+MQTT メッセージを MongoDB コレクションに書き込むルールを作成します。2 件のメッセージをパブリッシュしてイベント ID をクエリし、想定したフィールド型で両方が到達したことを確認します。
 
-**テスト環境:** EMQX Enterprise 6.3.1およびmacOS ARM64 Dockerホスト上のMongoDB 7.0.17。コネクター、シンク、ルールはダッシュボードで作成し、書き込みモードは `safe` に設定しました。両方のメッセージはアプリケーションアカウントでクエリされ、期待されるネストされたペイロード、クライアントID、トピック、数値のQoS、およびBSON 64ビット整数のタイムスタンプが確認されました。
+**テスト環境:** macOS ARM64 の Docker ホスト上の EMQX Enterprise 6.3.1 と MongoDB 7.0.17。コネクター、Sink、ルールはダッシュボードで Write Mode を `safe` に設定して作成しました。アプリケーションアカウントで両方のメッセージをクエリし、想定したネストされたペイロード、クライアント ID、トピック、数値の QoS、および BSON の 64 ビット整数タイムスタンプを確認しました。
 
-## はじめに
+<a id="before-you-begin"></a>
 
-Linuxコンテナを実行するDocker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、およびEMQXダッシュボードへのアクセスが必要です。本チュートリアルでは、EMQX Enterprise 6.3.1とMongoDB 7.0.17を使い、公開されたサンプル資格情報で使い捨てのローカルラボを構築します。既存のデプロイメントの場合は、**すべてのEMQXノードから到達可能な**アドレス、必要なコレクション権限を持つアカウント、および適切なTLSを使用してください。
+## 前提条件
 
-もし別の統合チュートリアルで `docs-di-lab` と `docs-di-emqx` が既に起動している場合は、それらを再利用し、以下の **宛先の準備** に進んでください。
+Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセスが必要です。このチュートリアルでは、公開サンプルの認証情報を用いて一時的なローカルテスト環境で EMQX Enterprise 6.3.1 と MongoDB 7.0.17 を使用します。既存の環境では、**すべての EMQX ノードから**アクセス可能なアドレスと必要なコレクション権限を持つアカウントを使用し、必要に応じて TLS を設定してください。
 
-新しいラボの場合は、[HTTPチュートリアルのはじめに](data-bridge-webhook.md#before-you-begin)だけを完了し、ここに戻ってきてください。そのセクションでは共有のEMQXブローカーを起動し、既存のQuick Startコンテナをデータを削除せずに扱います。HTTPレシーバーの起動やHTTP統合の作成は不要です。
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用し、[対象システムを準備する](#1-prepare-the-destination)に進んでください。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。共有テスト環境では別の EMQX ブローカーを起動するため、既存のクイックスタート用コンテナのデータと認証設定は保持されます。
 
-このラボでは[ダッシュボード](http://127.0.0.1:18083)を使用します。別のEMQXノードは認証情報なしでMQTTクライアントを受け入れ、Quick Startから認証や認可設定を継承しません。ローカルに留め、他のコンピューターに公開する前に[セキュリティチェックリスト](../../guides/security-guide.md)を参照してください。
+このテスト環境では[ダッシュボード](http://127.0.0.1:18083)を使用します。独立した EMQX ノードは認証情報なしの MQTT クライアントを受け入れ、クイックスタートの認証・認可設定を継承しません。ローカルでのみ使用し、別のマシンからアクセス可能にする前に[セキュリティチェックリスト](../../guides/security-guide.md)を確認してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## 宛先の準備
+<a id="prepare-the-destination"></a>
 
-ご自身のコンピューターで実行してください。MongoDBは `docs-di-lab` 内で到達可能ですが、そのポートはホストに公開されていません。以下の環境変数は、初回起動時にブートストラップ管理者を作成し認証を有効にします。
+## 対象システムを準備する
+
+コンピューターで次を実行します。MongoDB は `emqx-integration-network` 内からアクセス可能で、ホストへのポート公開は行いません。これらの環境変数により、新しいコンテナの初回起動時に初期設定用の管理者が作成され、認証が有効になります。
 
 ```bash
-docker run -d --name docs-di-mongodb --network docs-di-lab --network-alias mongodb -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=emqx-root-local-demo mongo:7.0.17
+docker run -d --name docs-di-mongodb --network emqx-integration-network --network-alias mongodb -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=emqx-root-local-demo mongo:7.0.17
 ```
 
-準備完了を確認します。
+起動状態を確認します。
 
 ```bash
 docker exec docs-di-mongodb mongosh --quiet -u root -p emqx-root-local-demo --authenticationDatabase admin --eval 'db.adminCommand({ping: 1})'
 ```
 
-初期化には1分ほどかかる場合があります。接続に失敗したら待ってから再度確認してください。`ok: 1` が返れば続行します。
+初期化には 1 分ほどかかる場合があります。接続に失敗する場合は、待ってから確認を繰り返してください。`ok: 1` が返されたら続行します。
 
-ブートストラップ管理者としてシェルを開きます。
+初期設定用の管理者としてシェルを開きます。
 
 ```bash
 docker exec -it docs-di-mongodb mongosh -u root -p emqx-root-local-demo --authenticationDatabase admin emqx_data
 ```
 
-コレクションと、挿入および読み取りのみ可能なアプリケーションアカウントを作成します。
+コレクションと、そのコレクション内のドキュメントの挿入と読み取りのみが許可されたアプリケーションアカウントを作成します。
 
 ```javascript
 db.createCollection('emqx_messages')
@@ -61,21 +63,23 @@ db.createUser({
 })
 ```
 
-`exit` と入力してシェルを終了します。アプリケーションアカウントで空のコレクションをクエリできることを確認します。
+`exit` を入力してシェルを終了します。アプリケーションアカウントで空のコレクションをクエリできることを確認します。
 
 ```bash
 docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authenticationDatabase emqx_data emqx_data --eval 'db.emqx_messages.countDocuments({})'
 ```
 
-メッセージをパブリッシュする前は `0` が返るはずです。このアカウントは `emqx_data` に作成されているため、**認証ソース**は `emqx_data` です。ブートストラップ管理者は `admin` を認証データベースとして使用し、コネクターは使用しません。ここに示したパスワードはローカルデモ用の公開値です。実際のデプロイメントでは通常の秘密管理方法を使用してください。
+メッセージをパブリッシュする前の結果は `0` です。このアカウントは `emqx_data` で作成されるため、その **Auth Source** は `emqx_data` です。初期設定用の管理者は認証データベースに `admin` を使用し、コネクターでは使用しません。ここに示すパスワードはローカルデモ用の公開値です。実際の環境では通常の機密情報管理の方法を使用してください。
 
 <a id="2-create-the-connector"></a>
 
-## コネクターの作成
+<a id="create-the-connector"></a>
 
-1. ダッシュボードで **Integration -> Connectors** を開きます。空のリストの場合は **MongoDB** カードを選択します。既にコネクターがある場合は **Create -> MongoDB -> Next** を選択します。以下を入力してください。
+## コネクターを作成する
 
-   | 設定項目 | 値 |
+1. ダッシュボードで **Integration -> Connectors** を開きます。一覧が空の場合は **MongoDB** カードを選択します。既存のコネクターがある場合は **Create -> MongoDB -> Next** を選択します。次の値を入力します。
+
+   | 設定 | 値 |
    | --- | --- |
    | Connector Name | `docs_mongodb` |
    | MongoDB Mode | **Single** |
@@ -86,25 +90,27 @@ docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authent
    | Password | `emqx-local-demo` |
    | Auth Source | `emqx_data` |
    | Use Legacy Protocol | **Auto** |
-   | Srv Record | オフ |
-   | Enable TLS | このローカルラボではオフ |
+   | Srv Record | 無効 |
+   | Enable TLS | この隔離されたローカルテスト環境では無効 |
 
-2. **Test Connectivity** を選択し成功を確認後、**Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択し、`docs_mongodb` が接続済みであることを確認して続行します。
+2. **Test Connectivity** を選択して成功を確認し、**Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択します。続行する前に `docs_mongodb` が接続されていることを確認してください。
 
-EMQXコンテナ内の `127.0.0.1` はそのコンテナ自身を指し、MongoDBではありません。このラボではネットワークエイリアス `mongodb` を使用します。本チュートリアルでは書き込みモードに `safe`（確認応答あり）を明示的に選択し、デフォルトの `unsafe` は使用しません。
+EMQX コンテナ内の `127.0.0.1` はそのコンテナ自身を指します。このテスト環境ではネットワークエイリアス `mongodb` を使用してください。このチュートリアルでは、デフォルトの `unsafe` 書き込みモードではなく、確認応答を受け取る書き込みモード `safe` を明示的に選択します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## ルールとシンクの作成
+<a id="create-the-rule-and-sink"></a>
 
-1. **Integration -> Rules -> Create** を開きます。**ID** に `docs_mongodb_send` を設定し、SQLを以下に置き換えます。
+## ルールと Sink を作成する
+
+1. **Integration -> Rules -> Create** を開きます。**ID** に `docs_mongodb_send` を設定し、SQL を以下に置き換えます。
 
    ```sql
    SELECT clientid, topic, qos, timestamp, payload
    FROM "docs/mongodb"
    ```
 
-2. **Add Action** を選択します。**Type of Action** を **MongoDB** にし、**Action** は **Create Action** のままにします。**Name** に `docs_mongodb_sink` を設定し、**Connectors** で `docs_mongodb` を選択します。**Collection** に `emqx_messages` を設定し、**Payload template** を以下に置き換えます。
+2. **Add Action** を選択します。**Type of Action** に **MongoDB** を設定し、**Action** は **Create Action** のままにします。**Name** を `docs_mongodb_sink` に設定し、**Connectors** で `docs_mongodb` を選択します。**Collection** を `emqx_messages` に設定し、**Payload template** を以下に置き換えます。
 
    ```text
    {
@@ -116,79 +122,89 @@ EMQXコンテナ内の `127.0.0.1` はそのコンテナ自身を指し、MongoD
    }
    ```
 
-   クォートは正確にこの通りにしてください。クライアントIDとトピックは文字列、QoSとタイムスタンプは数値、JSONペイロードはネストされたドキュメントになります。テンプレートはJSON解析前にレンダリングされるため、単独のJSONではありません。この例はJSONオブジェクトのペイロードを想定しています。
+   引用符は例のとおりに維持してください。クライアント ID とトピックは文字列、QoS とタイムスタンプは数値、JSON ペイロードはネストされたドキュメントになります。テンプレートは JSON として解析される前に展開されるため、そのままでは独立した JSON ではありません。この例では JSON オブジェクトのペイロードを想定しています。
 
-3. アクションフォームで **Create** を選択し、`docs_mongodb_sink` が **Action Outputs** に表示されていることを確認後、メインのルールページで **Save** を選択します。シンクを作成しただけではルールは保存されません。最初のテストでは他の設定は変更しないでください。
+3. アクションフォームで **Create** を選択します。**Action Outputs** に `docs_mongodb_sink` が表示されることを確認して、メインのルールページで **Save** を選択します。Sink の作成だけではルールは保存されません。最初のテストではその他の設定を変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
-## パブリッシュと検証
+<a id="publish-and-verify"></a>
 
-ご自身のコンピューターで実行します。
+## パブリッシュして検証する
+
+コンピューターで次を実行します。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mongodb-pub -t docs/mongodb -m '{"event_id":"mongodb-001","temperature":21.5}'
 docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authenticationDatabase emqx_data emqx_data --eval 'db.emqx_messages.find({"payload.event_id": "mongodb-001"}, {_id: 0}).pretty()'
 ```
 
-ドキュメントにはクライアントID `docs-mongodb-pub`、トピック `docs/mongodb`、QoS `0`、最近の数値タイムスタンプ（ミリ秒単位）、および以下のネストされたペイロードが含まれている必要があります。
+ドキュメントにクライアント ID `docs-mongodb-pub`、トピック `docs/mongodb`、QoS `0`、最近のミリ秒単位の数値タイムスタンプ、および以下のネストされたペイロードが含まれることを確認します。
 
 ```json
 {"event_id":"mongodb-001","temperature":21.5}
 ```
 
-`mongosh` はタイムスタンプを `Long('...')` と表示することがあります。これはBSONの64ビット整数を示し、文字列やBSON日付ではありません。
+`mongosh` はタイムスタンプを `Long('...')` と表示する場合があります。これは BSON の 64 ビット整数を表し、文字列や BSON の日付ではありません。
 
-ドキュメントがすぐに見えない場合は数秒待ってから再度クエリしてください。別のイベントをパブリッシュし、両方のIDをクエリします。
+ドキュメントがすぐに表示されない場合は、数秒待ってからクエリを繰り返します。別のイベントをパブリッシュして、両方の ID をクエリします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mongodb-pub -t docs/mongodb -m '{"event_id":"mongodb-002","temperature":22.5}'
 docker exec docs-di-mongodb mongosh --quiet -u emqx -p emqx-local-demo --authenticationDatabase emqx_data emqx_data --eval 'db.emqx_messages.find({"payload.event_id": {$in: ["mongodb-001", "mongodb-002"]}}, {_id: 0}).sort({"payload.event_id": 1}).pretty()'
 ```
 
-両方のイベントIDとそれぞれの温度が表示されることを確認してください。ペイロードは数値の `temperature` を持つオブジェクトであり、引用符付きのJSON文字列ではありません。テストを繰り返す際は新しいイベントIDを使用し、以前のドキュメントが新規書き込みと誤認されないようにしてください。この例では重複排除は実装していません。
+両方のイベント ID とそれぞれの温度が表示されることを確認します。ペイロードは引用符で囲んだ JSON 文字列ではなく、数値型の `temperature` を持つオブジェクトである必要があります。テストを繰り返す場合は、新しいイベント ID を使用し、以前のドキュメントを新しい書き込みと誤認しないようにします。この例では重複排除を実装していません。
 
-ダッシュボードで書き込みに失敗した場合は `docs_mongodb_send` とそのシンクの統計を確認してください。コネクターが接続済みでマッチ数が増えていれば中間確認です。MongoDBにマッチするドキュメントがあれば結果が確定します。
+書き込みが失敗した場合は、ダッシュボードで `docs_mongodb_send` とその Sink の統計を確認します。コネクターの接続やマッチ件数の増加は中間段階の確認となり、MongoDB 内の一致するドキュメントによって結果を確認します。
+
+<a id="if-the-data-is-missing"></a>
 
 ## データが見つからない場合
 
-| 症状 | 確認すべき事項 |
+| 症状 | 確認事項 |
 | --- | --- |
-| コネクターが切断されている | MongoDBの準備状況、`mongodb:27017`、共有Dockerネットワーク、資格情報、認証ソース `emqx_data`、TLS設定。 |
-| ルールがマッチしない | 正確なトピック `docs/mongodb`、ルールの有効状態、パブリッシュを受信しているEMQXインスタンス。 |
-| ルールはマッチするが書き込みに失敗する | コレクション名、アプリケーションアカウントの挿入権限、選択したルールフィールド、ペイロードテンプレートレンダリング後の有効なJSON。 |
-| ドキュメントクエリが空 | 同じMongoDBインスタンスの `emqx_data.emqx_messages` をクエリ。現在のイベントIDと非同期配信を考慮。 |
-| ペイロードやフィールドタイプが異なる | テンプレートのクォートやルール変換を確認。この例ではJSONオブジェクトのため `${payload}` はクォートなし。 |
-| 重複ドキュメント | リトライやアプリケーションの再送を確認。安定したビジネスイベントIDと意図的な一意性戦略を使用。 |
+| コネクターが切断されている | MongoDB の起動状態、`mongodb:27017`、共有 Docker ネットワーク、認証情報、Auth Source `emqx_data`、TLS 設定。 |
+| ルールがマッチしない | 正確なトピック `docs/mongodb`、ルールの有効状態、パブリッシュを受信する EMQX インスタンス。 |
+| ルールがマッチするが書き込みが失敗する | コレクション名、アプリケーションアカウントの挿入権限、ルールで選択したフィールド、およびペイロードテンプレート展開後の JSON の有効性。 |
+| ドキュメントのクエリ結果が空である | 同じ MongoDB インスタンスの `emqx_data.emqx_messages` をクエリします。現在のイベント ID と一致させ、非同期配信の遅延を考慮します。 |
+| ペイロードまたはフィールド型が異なる | テンプレートの引用符とルールでの変換を確認します。この例の JSON オブジェクトには、引用符なしの `${payload}` を使用します。 |
+| ドキュメントが重複する | 再試行とアプリケーションによる再送を確認します。必要に応じて固定のビジネスイベント ID と適切な一意性の方針を使用してください。 |
+
+<a id="clean-up"></a>
 
 ## クリーンアップ
 
-このチュートリアルのルール、次にシンク `docs_mongodb_sink`、最後にコネクター `docs_mongodb` をダッシュボードで削除してください。別の統合で使用されているコネクターの場合はリンクされたリソースを確認してください。
+ダッシュボードでこのチュートリアルのルール、Sink `docs_mongodb_sink`、コネクター `docs_mongodb` の順に削除します。別の統合で使用されているコネクターを削除する前に、関連するリソースを確認します。
 
-以下のコマンドはこのラボ用に作成したコンテナのデータベース、ユーザー、データを削除します。上記のコンテナに対してのみ実行してください。
+以下のコマンドはテスト用データベース、そのユーザーとデータを削除します。上記で作成したコンテナに対してのみ実行してください。
 
 ```bash
 docker stop docs-di-mongodb
 docker rm -v docs-di-mongodb
 ```
 
-[InfluxDB](data-bridge-influxdb.md)や他の統合を続ける場合は `docs-di-emqx` と `docs-di-lab` を残してください。すべての統合チュートリアルが終了したら、[HTTPチュートリアルの共有ラボクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していないHTTP固有のリソースはスキップしてください。
+[InfluxDB](data-bridge-influxdb.md) や別の統合を続ける場合は、`emqx-integration` と `emqx-integration-network` を維持します。すべての統合チュートリアルが完了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースの手順はスキップします。
 
-## オプションと動作
+<a id="options-and-behavior"></a>
 
-上記テンプレートはMQTTタイムスタンプを数値として、JSONペイロードをネストされたドキュメントとして保存します。代わりにBSON日付とJSON文字列として保存する場合は、ルールSQLで `mongo_date(timestamp) AS timestamp` と `json_encode(payload) AS payload` を使用してください。シンクテンプレートの対応するプレースホルダー `${timestamp}` と `${payload}` はクォートせずに、ルールが生成した型を保持してください。
+## 設定オプションと動作
 
-デプロイメントに応じて **MongoDB Mode** を選択します。スタンドアロンサーバーは `single`、レプリカセットは `rs`、シャーディングクラスタは `sharded` を使用します。DNS SRVを使ったサーバー検出には **SRV Record** を有効にします。**Use Legacy Protocol** はデフォルトで `auto` となり、サーバーバージョンに基づいてワイヤプロトコルを選択します。**Auth Source** はユーザー資格情報が定義されているデータベースを設定してください。
+上記のテンプレートでは MQTT のタイムスタンプを数値として、JSON ペイロードをネストされたドキュメントとして保存します。代わりに BSON の日付と JSON 文字列を保存するには、ルール SQL で `mongo_date(timestamp) AS timestamp` と `json_encode(payload) AS payload` を使用します。ルールで生成された型を保持できるように、Sink テンプレートの対応するプレースホルダー `${timestamp}` と `${payload}` を引用符で囲まないでください。
 
-**Advanced Settings** では接続確立のためのConnect Timeout、ソケット操作のSocket Timeout、プール接続取得のWait Queue Timeoutを設定できます。**Max Overflow Workers** はプールが混雑時に作成可能な追加ワーカー数を制御します。Heartbeat PeriodとMinimum Heartbeat Periodはトポロジチェックの間隔を制御します。
+使用する環境に合わせて **MongoDB Mode** を選択します。スタンドアロンサーバーには `single`、レプリカセットには `rs`、シャードクラスターには `sharded` を使用します。サーバー検出に DNS SRV を使用する場合は **SRV Record** を有効にします。**Use Legacy Protocol** のデフォルトは `auto` であり、サーバーバージョンに基づいて通信プロトコルを選択します。**Auth Source** にはユーザーの認証情報を定義したデータベースを設定します。
 
-**Write Mode** の `safe` はデータベースの確認応答を待ち、`unsafe` は待たずに戻ります。配信を確認するにはMongoDBでドキュメントを検証してください。本チュートリアルはスタンドアロンサーバーを使用しています。
+**Advanced Settings** では、接続確立用の Connect Timeout、ソケット操作用の Socket Timeout、プールされた接続の取得用の Wait Queue Timeout を設定します。**Max Overflow Workers** はプールがビジーな場合に作成できる追加ワーカー数を制御します。Heartbeat Period と Minimum Heartbeat Period はトポロジーチェックの頻度を制御します。
 
-アック境界、リトライ、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。成功したサンプル書き込みは障害や再起動に対する配信保証を確立しません。
+**Write Mode** では `safe` はデータベースの確認応答を待機しますが、`unsafe` は確認応答を待機せずに戻ります。MongoDB でドキュメントを確認して配信を検証します。このチュートリアルではスタンドアロンサーバーを使用します。
+
+確認応答の境界、再試行、重複、バッファ、フォールバック動作については、[配信と障害処理](delivery.md)を参照してください。サンプルの書き込みに成功しても、障害や再起動時の配信が保証されるわけではありません。
+
+<a id="next-steps"></a>
 
 ## 次のステップ
 
-- [時系列データをInfluxDBに書き込む](data-bridge-influxdb.md)（統合ラボを再利用）
-- [分析データをClickHouseに保存する](data-bridge-clickhouse.md)
-- [ルール出力の変換やフィルタリング](rule-get-started.md)
-- [他の統合を選択する](data-bridges.md)
+- 統合テスト環境を再利用して、[時系列データを InfluxDB に書き込む](data-bridge-influxdb.md)。
+- [分析データを ClickHouse に保存する](data-bridge-clickhouse.md)。
+- [ルール出力を変換またはフィルタリングする](rule-get-started.md)。
+- [別の統合先を選択する](data-bridges.md)。

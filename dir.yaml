@@ -159,12 +159,8 @@
     path: guides/network/overview
     collapsed: true
     children:
-    - guides/network/emqx-mqtt-tls
-    - guides/network/mqtt-client-tls
     - guides/network/tls-certificate
     - guides/network/post-quantum-cryptography
-    - guides/network/crl
-    - guides/network/ocsp
     - title_en: GMSSL
       title_cn: 国密 SSL
       title_ja: 国密 SSL
@@ -179,12 +175,15 @@
     children:
     - title_en: Choose a Method
       title_cn: 选择认证方式
+      title_ja: 認証方式の選択
       path: develop/authentication/index
     - title_en: Choose a Password Backend
       title_cn: 选择密码认证后端
+      title_ja: パスワード認証バックエンドの選択
       path: develop/authentication/password-backends
     - title_en: Set Up Built-in Database Authentication
       title_cn: 配置内置数据库认证
+      title_ja: 組み込みデータベース認証の設定
       path: develop/authentication/built-in-database
     - guides/access-control/authn/x509
     - guides/access-control/authn/jwt
@@ -205,7 +204,6 @@
     - guides/access-control/authn/scram_restapi
     - guides/access-control/authn/kerberos
     - guides/access-control/authn/cinfo
-    - guides/network/psk-authentication
     - guides/access-control/authn/user_management
     - guides/access-control/authn/acl
   - title_en: Authorization
@@ -216,9 +214,11 @@
     children:
     - title_en: Verify MQTT Topic Permissions
       title_cn: 验证 MQTT 主题权限
+      title_ja: MQTT トピック権限の確認
       path: develop/authorization/index
     - title_en: Set Up Built-in Database Authorization
       title_cn: 配置内置数据库授权
+      title_ja: 組み込みデータベース認可の設定
       path: develop/authorization/built-in-database
     - guides/access-control/authz/file
     - guides/access-control/authz/mnesia
@@ -398,12 +398,14 @@
   path: develop/developer-guide
 - title_en: Client Connections
   title_cn: 客户端连接
+  title_ja: クライアント接続
   collapsed: true
   children:
   - develop/clients/overview
   - develop/clients/test-clients
   - title_en: MQTT over TLS
     title_cn: MQTT over TLS
+    title_ja: MQTT over TLS
     collapsed: true
     children:
     - title_en: Overview
@@ -425,7 +427,7 @@
       path: develop/tls/crl
     - title_en: OCSP Stapling
       title_cn: OCSP Stapling
-      title_ja: OCSP ステープリング
+      title_ja: OCSP Stapling
       path: develop/tls/ocsp
     - title_en: TLS-PSK
       title_cn: TLS-PSK
@@ -459,24 +461,26 @@
   - develop/connect-emqx/aveva-pi-system
 - title_en: MQTT Messaging Basics
   title_cn: MQTT 消息基础
+  title_ja: MQTT メッセージングの基礎
   collapsed: true
   children:
   - develop/mqtt/basics
   - title_en: Wildcard Subscriptions
     title_cn: 订阅多个 MQTT 主题
-    title_ja: ワイルドカードサブスクリプション
+    title_ja: 複数のトピックをサブスクライブする
     path: develop/mqtt/wildcard-subscriptions
 - title_en: Rules and Transformations
   title_cn: 规则与转换
+  title_ja: ルールと変換
   collapsed: true
   children:
   - title_en: Choose an Integration
     title_cn: 选择集成
-    title_ja: 統合の選択
+    title_ja: データ統合の選択
     path: develop/data-integration/data-bridges
   - title_en: How Rules Work
     title_cn: EMQX 规则如何工作
-    title_ja: EMQX ルールの仕組み
+    title_ja: ルールの仕組み
     path: develop/data-integration/rules
   - title_en: Create a Rule
     title_cn: 筛选并重新发布 MQTT 消息
@@ -484,13 +488,13 @@
     path: develop/data-integration/rule-get-started
   - title_en: Create a Flow Visually
     title_cn: 使用 Flow 设计器创建数据流
-    title_ja: Flowデザイナーでフローを作成
+    title_ja: Flow Designer でデータフローを作成
     path: develop/flow-designer/introduction
     collapsed: true
     children:
     - title_en: LLM-Based MQTT Data Processing
       title_cn: 基于 LLM 的 MQTT 数据处理
-      title_ja: LLMベースのMQTTデータ処理
+      title_ja: LLM ベースの MQTT データ処理
       path: develop/flow-designer/llm-based-data-processing
       collapsed: true
       children: &llm_flow_quick_starts
@@ -507,7 +511,7 @@
     path: develop/data-integration/manage-rules
   - title_en: Delivery and Failures
     title_cn: 数据集成的投递和失败处理
-    title_ja: データ統合の配信と障害対応
+    title_ja: 配信と障害処理
     path: develop/data-integration/delivery
   - title_en: Validate and Transform Data
     title_cn: 验证和转换数据
@@ -529,7 +533,7 @@
       path: develop/data-integration/schema-registry
     - title_en: JSON Schema
       title_cn: JSON Schema
-      title_ja: JSON スキーマ
+      title_ja: JSON Schema
       path: develop/data-integration/schema-registry-example-json
     - title_en: Avro Schemas
       title_cn: Avro Schema
@@ -541,7 +545,7 @@
       path: develop/data-integration/schema-registry-example-protobuf
     - title_en: External HTTP Schemas
       title_cn: 自定义 HTTP 编解码器
-      title_ja: 外部 HTTP スキーマ
+      title_ja: カスタム HTTP コーデック
       path: develop/data-integration/schema-registry-example-external-http
     - title_en: Sparkplug B
       title_cn: Sparkplug B
@@ -624,11 +628,11 @@
     path: develop/data-integration/s3
   - title_en: AWS S3 Tables
     title_cn: AWS S3 Tables
-    title_ja: AWS S3 テーブル
+    title_ja: AWS S3 Tables
     path: develop/data-integration/s3-tables
   - title_en: AVEVA PI System
     title_cn: AVEVA PI System
-    title_ja: AVEVA PI システム
+    title_ja: AVEVA PI System
     path: develop/data-integration/aveva-pi-system
   - title_en: Azure Blob Storage
     title_cn: Azure Blob Storage
@@ -706,6 +710,7 @@
   - develop/data-integration/emqx-tables
   - title_en: Google Cloud Pub/Sub
     title_cn: Google Cloud Pub/Sub
+    title_ja: Google Cloud Pub/Sub
     collapsed: true
     title_ja: Google Cloud Pub/Sub
     children:
@@ -727,7 +732,7 @@
     path: develop/data-integration/data-bridge-greptimedb
   - title_en: HTTP endpoint
     title_cn: HTTP Server
-    title_ja: HTTP エンドポイント
+    title_ja: HTTP Server
     path: develop/data-integration/data-bridge-webhook
   - title_en: InfluxDB
     title_cn: InfluxDB
@@ -789,7 +794,7 @@
     children:
     - title_en: Send from EMQX
       title_cn: 发送到 RabbitMQ
-      title_ja: RabbitMQ へ送信
+      title_ja: EMQX から送信
       path: develop/data-integration/data-bridge-rabbitmq
     - title_en: Receive into EMQX
       title_cn: 接收到 EMQX
@@ -1292,9 +1297,11 @@
     path: get-started/support/technical-support
 - title_en: Quick Start
   title_cn: 快速开始
+  title_ja: クイックスタート
   path: get-started/quick-start
 - title_en: MQTT Essentials
   title_cn: MQTT 基础教程
+  title_ja: MQTT 入門
   collapsed: true
   children:
   - get-started/connect-client
@@ -1303,15 +1310,12 @@
   - get-started/qos
 - title_en: Secure Your Clients
   title_cn: 保护客户端访问
+  title_ja: クライアントアクセスの保護
   collapsed: true
   children:
   - get-started/password-authentication
   - get-started/topic-permissions
   - get-started/connect-over-tls
-- title_en: Quick Start
-  title_ja: クイックスタート
-  lang: ja
-  path: get-started/getting-started
 - title_en: Installation and Deployment
   title_cn: 安装部署
   title_ja: インストールとデプロイメント
@@ -1505,7 +1509,6 @@
   collapsed: true
   children:
     - get-started/messaging/mqtt-concepts
-    - get-started/messaging/publish-and-subscribe
     - get-started/messaging/mqtt-shared-subscription
     - get-started/messaging/mqtt-retained-message
     - get-started/messaging/mqtt-will-message
@@ -1532,10 +1535,6 @@
   path: get-started/mqtt-guide
   collapsed: true
   children:
-    - title_en: MQTT Basics
-      title_cn: MQTT Basics
-      title_ja: MQTT Basics
-      path: get-started/mqtt-basics
     - title_en: MQTT Advanced
       title_cn: MQTT Advanced
       title_ja: MQTT Advanced

@@ -5679,6 +5679,189 @@
         "oauth2-client-credentials-の設定": "authenticate-the-http-request",
         "webhook-のテスト": "trigger-and-verify-an-event"
       }
+    },
+    "../get-started/getting-started.html": {
+      "target": "../get-started/quick-start.html",
+      "fragments": {
+        "emqxのはじめ方": "",
+        "emqxのはじめ方": "",
+        "emqx-quick-start": "",
+        "emqxのインストール": "start-emqx",
+        "install-emqx": "start-emqx",
+        "dockerを使ったemqxのインストール": "start-emqx",
+        "install-emqx-using-docker": "start-emqx",
+        "インストールパッケージを使ったemqxのインストール": "",
+        "インストールパッケージを使ったemqxのインストール": "",
+        "install-emqx-using-installation-packages": "",
+        "mqttxで接続を検証する": "test-with-mqttx-web",
+        "mqttxで接続を検証する": "test-with-mqttx-web",
+        "verify-the-connection-with-mqttx": "test-with-mqttx-web",
+        "接続の作成": "test-with-mqttx-web",
+        "create-a-connection": "test-with-mqttx-web",
+        "トピックのパブリッシュとサブスクライブ": "test-with-mqttx-web",
+        "トピックのパブリッシュとサブスクライブ": "test-with-mqttx-web",
+        "publish-and-subscribe-to-topics": "test-with-mqttx-web",
+        "ダッシュボードでメトリクスを確認": "クラスター概要",
+        "ダッシュボードでメトリクスを確認": "クラスター概要",
+        "view-metrics-in-dashboard": "クラスター概要",
+        "次のステップ": "next-steps",
+        "次のステップ": "next-steps",
+        "next-steps": "next-steps",
+        "よくある質問": "",
+        "faq": "",
+        "get-started-with-emqx": "",
+        "install-emqx-using-installation-package": "",
+        "use-mqttx-to-verify-connection": "test-with-mqttx-web",
+        "view-metrics-on-dashboard": "クラスター概要",
+        "frequently-asked-questions": ""
+      },
+      "fragment_pages": {
+        "インストールパッケージを使ったemqxのインストール": "../get-started/deploy/install-enterprise.html",
+        "インストールパッケージを使ったemqxのインストール": "../get-started/deploy/install-enterprise.html",
+        "install-emqx-using-installation-packages": "../get-started/deploy/install-enterprise.html",
+        "mqttxで接続を検証する": "clients/test-clients.html",
+        "mqttxで接続を検証する": "clients/test-clients.html",
+        "verify-the-connection-with-mqttx": "clients/test-clients.html",
+        "接続の作成": "clients/test-clients.html",
+        "create-a-connection": "clients/test-clients.html",
+        "トピックのパブリッシュとサブスクライブ": "clients/test-clients.html",
+        "トピックのパブリッシュとサブスクライブ": "clients/test-clients.html",
+        "publish-and-subscribe-to-topics": "clients/test-clients.html",
+        "ダッシュボードでメトリクスを確認": "../guides/dashboard/dashboard.html",
+        "ダッシュボードでメトリクスを確認": "../guides/dashboard/dashboard.html",
+        "view-metrics-in-dashboard": "../guides/dashboard/dashboard.html",
+        "よくある質問": "../get-started/faq.html",
+        "faq": "../get-started/faq.html",
+        "install-emqx-using-installation-package": "../get-started/deploy/install-enterprise.html",
+        "use-mqttx-to-verify-connection": "clients/test-clients.html",
+        "view-metrics-on-dashboard": "../guides/dashboard/dashboard.html",
+        "frequently-asked-questions": "../get-started/faq.html"
+      }
+    },
+    "../guides/network/emqx-mqtt-tls.html": {
+      "target": "tls/enable.html",
+      "fragments": {
+        "ssl-tls接続の有効化": "",
+        "enable-ssl-tls-connections": "",
+        "セキュリティ上の利点": "",
+        "security-benefits": "",
+        "_2つの利用モード": "choose-a-termination-point",
+        "_2つの利用モード": "choose-a-termination-point",
+        "two-modes-of-use": "choose-a-termination-point",
+        "片方向-双方向認証": "enable-server-authentication",
+        "one-way-two-way-authentication": "enable-server-authentication",
+        "ssl-tls証明書": "",
+        "ssl-tls-certificates": "",
+        "片方向認証でssl-tlsを有効化する": "enable-server-authentication",
+        "片方向認証でssl-tlsを有効化する": "enable-server-authentication",
+        "enable-ssl-tls-with-one-way-authentication": "enable-server-authentication",
+        "ダッシュボードで有効化する": "enable-server-authentication",
+        "ダッシュボードで有効化する": "enable-server-authentication",
+        "enable-via-dashboard": "enable-server-authentication",
+        "設定ファイルで有効化する": "enable-server-authentication",
+        "設定ファイルで有効化する": "enable-server-authentication",
+        "enable-via-configuration-file": "enable-server-authentication",
+        "片方向認証でのクライアント接続テスト": "verify-a-message-exchange",
+        "片方向認証でのクライアント接続テスト": "verify-a-message-exchange",
+        "test-client-connection-with-one-way-authentication": "verify-a-message-exchange",
+        "双方向認証でssl-tlsを有効化する": "require-mutual-tls",
+        "双方向認証でssl-tlsを有効化する": "require-mutual-tls",
+        "enable-ssl-tls-with-two-way-authentication": "require-mutual-tls",
+        "双方向認証でのクライアント接続テスト": "require-mutual-tls",
+        "双方向認証でのクライアント接続テスト": "require-mutual-tls",
+        "test-client-connection-with-two-way-authentication": "require-mutual-tls",
+        "safety-benefits": "",
+        "two-usage-modes": "choose-a-termination-point"
+      },
+      "fragment_pages": {
+        "セキュリティ上の利点": "tls/index.html",
+        "security-benefits": "tls/index.html",
+        "ssl-tls証明書": "tls/certificates.html",
+        "ssl-tls-certificates": "tls/certificates.html",
+        "safety-benefits": "tls/index.html"
+      }
+    },
+    "../guides/network/crl.html": {
+      "target": "tls/crl.html",
+      "fragments": {
+        "crl-チェック": "",
+        "crl-check": "",
+        "crl-チェックの有効化": "enable-checking",
+        "enable-crl-check": "enable-checking",
+        "crl-キャッシュ": "caching-and-refresh",
+        "crl-cache": "caching-and-refresh",
+        "crl-caching": "caching-and-refresh"
+      },
+      "fragment_pages": {}
+    },
+    "../guides/network/ocsp.html": {
+      "target": "tls/ocsp.html",
+      "fragments": {
+        "ocsp-stapling": "",
+        "ダッシュボードでの設定": "configure-the-listener",
+        "ダッシュボードでの設定": "configure-the-listener",
+        "configure-via-dashboard": "configure-the-listener",
+        "設定ファイルでの設定": "configure-the-listener",
+        "設定ファイルでの設定": "configure-the-listener",
+        "configure-via-configuration-file": "configure-the-listener",
+        "configure-with-dashboard": "configure-the-listener",
+        "configure-with-configuration-file": "configure-the-listener"
+      },
+      "fragment_pages": {}
+    },
+    "../guides/network/psk-authentication.html": {
+      "target": "tls/psk.html",
+      "fragments": {
+        "psk認証": "",
+        "enable-psk-authentication": "",
+        "psk-authentication": ""
+      },
+      "fragment_pages": {}
+    },
+    "../guides/network/mqtt-client-tls.html": {
+      "target": "tls/client-examples.html",
+      "fragments": {
+        "クライアントtls接続コード例": "language-examples",
+        "client-tls-connection-code-examples": "language-examples",
+        "クライアントtls接続コード例": "language-examples"
+      }
+    },
+    "../get-started/mqtt-basics.html": {
+      "target": "mqtt/basics.html",
+      "fragments": {
+        "mqttの基本": "",
+        "mqtt-basics": "",
+        "what-is-mqtt-and-why-does-it-matter": "",
+        "mqttとは何か、なぜ重要なのか": "",
+        "mqttとは何か、なぜ重要なのか": "",
+        "mqtt-publish-subscribe-pattern": "how-mqtt-messages-flow",
+        "mqttのパブリッシュ・サブスクライブパターン": "how-mqtt-messages-flow",
+        "mqttのパブリッシュ・サブスクライブパターン": "how-mqtt-messages-flow",
+        "mqtt接続の確立方法": "mqtt-connection-settings",
+        "how-to-establish-an-mqtt-connection": "mqtt-connection-settings",
+        "mqttのトピックとワイルドカード": "topics-and-subscription-filters",
+        "mqttのトピックとワイルドカード": "topics-and-subscription-filters",
+        "mqtt-topics-and-wildcards": "topics-and-subscription-filters",
+        "mqttセッション": "session-persistence-and-recovery",
+        "mqtt-session": "session-persistence-and-recovery",
+        "mqtt-qos-and-protocol-flows": "quality-of-service-qos",
+        "mqttのqosとプロトコルフロー": "quality-of-service-qos",
+        "mqttのqosとプロトコルフロー": "quality-of-service-qos"
+      }
+    },
+    "../get-started/messaging/publish-and-subscribe.html": {
+      "target": "clients/test-clients.html",
+      "fragments": {
+        "mqttクライアントによるテスト": "",
+        "test-with-mqtt-clients": "",
+        "mqttx": "",
+        "mqttx-desktop": "test-with-mqttx-desktop",
+        "mqttx-cli": "test-with-mqttx-cli",
+        "mqttx-web": "test-with-mqttx-web",
+        "ダッシュボード-websocket": "test-with-the-dashboard-websocket-client",
+        "dashboard-websocket": "test-with-the-dashboard-websocket-client",
+        "ダッシュボード-websocket": "test-with-the-dashboard-websocket-client"
+      }
     }
   }
 }

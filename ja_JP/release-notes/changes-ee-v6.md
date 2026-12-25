@@ -1,5 +1,159 @@
 # EMQX Enterprise Version 6
 
+## 6.3.4
+
+*リリース日: 2026-12-25*
+
+### 概要
+
+EMQX Enterprise 6.3.4 では、高負荷時のリテインドメッセージの配信、耐久セッションの復旧、および再接続が集中した際のリスナーの動作を改善しました。管理者は、再接続を繰り返している接続元の IP アドレスを特定し、再接続の間隔を延ばすことができます。アップグレード前に、ファイルに保存したシークレット、リスナーのマウントポイント、クライアント認証の設定を確認してください。
+
+### アップグレードノート
+
+以下の変更により、既存のデプロイメントの動作が変わる可能性があります。
+
+- **ファイルに保存した認証情報**：ネームスペースの設定を編集またはインポートする前に、シークレットフィールドの `file://` 参照をシークレットの値に置き換えてください。それ以外の設定では、シークレットファイルは UTF-8 テキストを含む通常ファイルで、サイズが `node.secret_file_max_size`（デフォルトは `1MB`）以下である必要があります。EMQX はタブ、改行（LF）、復帰（CR）以外の制御文字を許可しません。シンボリックリンクの参照先にも同じチェックが適用されます ([#20287](https://github.com/emqx/emqx/pull/20287), [#20329](https://github.com/emqx/emqx/pull/20329))。
+
+- **クライアントの識別情報とマウントポイント**：SCRAM または Kerberos を使用するクライアントは、再認証時も含め、MQTT セッションで実際に使用されるユーザー名で認証を受ける必要があります。`peer_cert_as_username` でセッションのユーザー名を設定している場合は、証明書から取得した識別情報を使用してください。リスナーとゲートウェイのマウントポイントテンプレートも確認してください。ユーザー名やクライアント ID に含まれるワイルドカードなど、変数の展開後にマウントポイントに `+` または `#` が含まれていると、接続が拒否されます ([#20395](https://github.com/emqx/emqx/pull/20395), [#20322](https://github.com/emqx/emqx/pull/20322))。
+
+- **マネージド証明書**：TLS 設定のバンドル名を確認してください。名前の先頭には英数字を使用し、名前全体には英数字、アンダースコア、ハイフンのみを使用できます。アップグレードしても、機密ファイルの既存のアクセス権限は変わりません。権限を `0600` に設定するには、各ノードで `emqx eval 'emqx_managed_certs:ensure_private_file_modes().'` を実行してください ([#20406](https://github.com/emqx/emqx/pull/20406), [#20307](https://github.com/emqx/emqx/pull/20307))。
+
+- **ルールと設定**：ダッシュボードと REST API では `rule_engine.ssrf` が読み取り専用になりました。ポリシーを変更するには、設定ファイルを編集して各ノードで `emqx ctl conf reload` を実行するか、`emqx ctl conf load --merge <path>` でクラスター全体を更新してください。ダッシュボードまたは REST API からバックアップをインポートしても、現在のポリシーが維持されます。バックアップからポリシーも復元するには、`emqx ctl data import <File>` を使用してください。再パブリッシュが連鎖するルールも確認してください。ルールの Republish アクションは、最初のアクションを含めて最大 5 階層までネストできます。次のアクションを実行するとこの上限を超える場合や、一連の再パブリッシュ処理で同じルールの Republish アクションがまだ実行中の場合、EMQX は次の Republish アクションをスキップします。実行を終えたアクションと、Sink のフォールバックとして実行される Republish アクションは、ネストの深さに含めません ([#20388](https://github.com/emqx/emqx/pull/20388), [#20345](https://github.com/emqx/emqx/pull/20345))。
+
+- **管理 API クライアント**：アップグレード後は、保存済みのカーソルや読み取り位置を使用せずに、クライアント一覧（`GET /api/v5/clients_v2`）とトレースログ（`GET /api/v5/trace/{name}/log`）のページ単位の取得を最初からやり直してください。アップグレード前の値を再利用すると HTTP 400 が返されます。インフライトメッセージの一覧（`GET /api/v5/clients/{clientid}/inflight_messages`）も、保存した位置が単純な整数でない場合は最初から取得し直してください ([#20225](https://github.com/emqx/emqx/pull/20225), [#20226](https://github.com/emqx/emqx/pull/20226))。
+
+- **クライアント統計と監視**：クライアント統計の更新頻度を調整するために `mqtt.idle_timeout` を変更していた場合は、希望する間隔を `mqtt.stats_emit_interval` に設定してください。デフォルトは 15 秒です。この間隔で、バイトカウンター、送信キューのサイズ、セッションのゲージを更新し、輻輳の有無とセッションバッファの高水位しきい値への到達を確認します。既存の接続のリミッターもこの間隔で更新します。`mqtt.idle_timeout` は、新しい接続で CONNECT を待つ時間を制御するようになりました。パケット数とメッセージ数のカウンターは引き続きパケットごとに更新されます。カスタムダッシュボードから `erlang_vm_ets_limit` を削除してください ([#19792](https://github.com/emqx/emqx/pull/19792), [#20051](https://github.com/emqx/emqx/pull/20051))。
+
+- **プラグイン**：`plugins.install_dir` を変更した場合はノードの再起動が必要です。MQTT Agent でビルダーツールを使用する場合は、明示的に有効にしてください。特殊文字を含むツール ID と、`$cap/mqtt_response/` 配下の `message__request` への応答について、トピック ACL を確認してください。ツール、接続、パイプラインの ID はそれぞれのリスト内で一意にし、各 LLM ステップ内ではツール名が重複しないようにしてください ([#20191](https://github.com/emqx/emqx/pull/20191), [#20151](https://github.com/emqx/emqx/pull/20151), [#20399](https://github.com/emqx/emqx/pull/20399))。
+
+- **データベースアクション**：GreptimeDB では、テンプレートの展開結果が数値を表す文字列であるタグ値を、意図したとおり文字列型で書き込むようになりました。初回の書き込みで互換性のない型のタグ列が作成された場合は、新しいメジャーメントに書き込んでください。既存の行の型は変わりません。Datalayers コネクターでは空のデータベース名を使用できなくなりました ([#19490](https://github.com/emqx/emqx/pull/19490), [#19707](https://github.com/emqx/emqx/pull/19707), [#20058](https://github.com/emqx/emqx/pull/20058))。
+
+- **遅延メッセージの有効期限**：MQTT 5.0 のメッセージ有効期限間隔（Message Expiry Interval）が設定された遅延メッセージでは、EMQX がメッセージを再パブリッシュした時点から有効期限を計算します。設定した遅延時間中に元の有効期限が過ぎても、メッセージが配信されることがあります。ローリングアップグレード中、旧バージョンのノードは再パブリッシュ時に引き続き元のタイムスタンプを使用します ([#19899](https://github.com/emqx/emqx/pull/19899))。
+
+### 強化点
+
+#### 接続、ストレージ、監視
+
+- [#20265](https://github.com/emqx/emqx/pull/20265) [#20286](https://github.com/emqx/emqx/pull/20286) [#20398](https://github.com/emqx/emqx/pull/20398) EMQX は接続を閉じるタイミングを遅らせて再接続の繰り返しを抑制できるようになりました。接続元 IP アドレスごとに接続数を集計し、再接続が集中する原因を調べることもできます。
+
+  **接続の終了を遅らせる**：TCP または TLS リスナーで `tarpit.delay` を設定すると、レート制限の対象となった接続の終了を遅らせることができます。TCP、TLS、WebSocket リスナーで禁止されたクライアントからの接続の終了を遅らせるには、`banned.tarpit.delay` を設定します。どちらもデフォルトでは無効です。
+
+  **接続を監視する**：`emqx ctl listeners monitor <Identifier> <Duration> --out <Path>` を実行すると、ローカルの TCP または TLS リスナーを監視し、接続元 IP アドレスごとに接続数を集計できます。監視はバックグラウンドで実行され、コマンドはすぐに終了します。サンプリング期間が終了すると集計結果を JSON 形式でファイルに書き込みます。途中で監視を停止し、それまでの結果を保存するには、`emqx ctl listeners monitor <Identifier> --abort` を実行してください。
+
+  監視を開始または停止すると、リスナーのアクセプターが再起動し、レート制限により終了を保留していた接続がリセットされます。
+
+- [#19947](https://github.com/emqx/emqx/pull/19947) [#20498](https://github.com/emqx/emqx/pull/20498) TLS リスナーは、複数のハンドシェイクが同時に行われる際に接続確立の処理を分散します。EMQX が OpenSSL 3.5 以降を使用している場合、TLS 1.3 のリスナーとアウトバウンドクライアントはデフォルトで SLH-DSA 証明書を受け入れます。
+
+- [#20005](https://github.com/emqx/emqx/pull/20005) [#20584](https://github.com/emqx/emqx/pull/20584) [#19787](https://github.com/emqx/emqx/pull/19787) `mqtt.min_heap_size` で、新しい TCP および TLS の MQTT 接続プロセスの最小ヒープサイズをグローバルまたはゾーンごとに設定できます。デフォルトは 233 ワードです。翻訳済みの設定と API の説明に使用するキャッシュキーを小さくし、起動時のメモリ使用量をノードあたり約 1.5 MB 削減しました。
+
+- [#20601](https://github.com/emqx/emqx/pull/20601) [#20618](https://github.com/emqx/emqx/pull/20618) アクティブな接続のメモリ使用量を抑えるため、TCP、TLS、QUIC リスナーの MQTT 接続プロセスでは、デフォルトで内部メッセージを 4 件以上処理し、処理待ちのメッセージがなくなった時点でマイナー GC を実行します。`mqtt.minor_gc_every` でしきい値をグローバルまたはゾーン単位で設定できます。`infinity` に設定すると、メッセージ数に基づくマイナー GC が無効になります。変更は新しい接続にのみ適用されます。`socket` バックエンドを使用する TCP 接続では、`mqtt.minor_gc_after` のデフォルト値が 10 ms から `infinity` に変更され、アイドル時のマイナー GC がデフォルトで無効になりました。明示的に設定した値は引き続き有効です。
+
+- [#19818](https://github.com/emqx/emqx/pull/19818) [#19909](https://github.com/emqx/emqx/pull/19909) [#20501](https://github.com/emqx/emqx/pull/20501) サブスクリプションの負荷が高い場合のリテインドメッセージの配信効率を改善し、パブリッシュ時にリテインドメッセージ数の上限を確認する際の負荷を軽減しました。
+
+  **サブスクライブ時の配信**：ワイルドカードを含まないトピックのサブスクリプションでは、ワイルドカード用のディスパッチャーを経由せず、その配信レート制限も受けずにリテインドメッセージを受信します。ワイルドカードによる検索は接続プロセスの外で実行されます。該当するリテインドメッセージがない場合、配信クォータは消費されません。`retainer.max_dispatcher_queue_length` で各ディスパッチャーのキューの長さを制限できます。キューが満杯になると、新しいサブスクリプションにリテインドメッセージが配信されない場合があり、EMQX は警告をログに記録します。
+
+  **メッセージ数に上限がある場合のパブリッシュ**：リテインドメッセージ数に上限を設定すると、EMQX は約 1 秒ごとに更新される件数を使って上限を確認します。次の更新までに新しいトピックにリテインドメッセージをパブリッシュすると、一時的に上限を超えることがあります。
+
+- [#19997](https://github.com/emqx/emqx/pull/19997) [#20171](https://github.com/emqx/emqx/pull/20171) [#20102](https://github.com/emqx/emqx/pull/20102) 耐久セッションでトランザクションの追跡に使用するメモリを削減し、QoS 2 のパブリッシュ時に不要なストレージへの書き込みを省くようにしました。Raft ストレージバックエンドはセグメントへの同時書き込み数を制限し、書き込み遅延の急増を抑えます。
+
+- [#20106](https://github.com/emqx/emqx/pull/20106) [#20118](https://github.com/emqx/emqx/pull/20118) [#20320](https://github.com/emqx/emqx/pull/20320) Replicant ノードは、切断されたクライアントの登録をグローバルレジストリから削除するよう、複数のクライアント分をまとめて Core ノードに要求します。これにより、多数のクライアントが一斉に切断した後の再接続までの待ち時間が短くなりました。メトリクスのゲージの更新とヒストグラムの収集にかかる負荷も軽減しました。
+
+#### ルール、データ統合、デプロイ
+
+- [#20010](https://github.com/emqx/emqx/pull/20010) 新しいベータ版プラグイン `emqx_rule_udf` を使用すると、ルール SQL から外部の関数サーバー上のユーザー定義関数を呼び出せます。プログラムは EMQX に保存されます。リファレンス実装のサーバーは WebAssembly 上で Python を実行します。
+
+- [#19743](https://github.com/emqx/emqx/pull/19743) [#20252](https://github.com/emqx/emqx/pull/20252) Kafka プロデューサーコネクターにオプションの `kafka_client_id` を設定できるようになりました。Amazon Kinesis アクションでは `stream_name` にストリーム ARN を指定できます。クロスアカウントの書き込みには、ストリームのリソースポリシーとコネクターの IAM アイデンティティポリシーの両方で許可が必要です。コネクターのヘルスチェックには `ListStreams` が必要です。ARN を指定した場合、アクションのヘルスチェックには `DescribeStreamSummary` が使用されます。
+
+- [#19948](https://github.com/emqx/emqx/pull/19948) `emqx_maptabs` プラグインにマッピングテーブルを管理する REST API を追加しました。アップロードと削除では、稼働中のすべてのノードからの確認を待ちます。確認が取れないノードがあると、API は 503 と該当するノード名を返します。操作を完了するにはリクエストを再送してください。
+
+- [#19931](https://github.com/emqx/emqx/pull/19931) [#19801](https://github.com/emqx/emqx/pull/19801) プラグイン開発者は `emqx_message:mark_persisted/1` でパブリッシュされたメッセージに永続化済みの印を付けられるようになりました。外部サブスクリプションハンドラーではタグ付きプロセスモニターを使用できます。
+
+- [#20580](https://github.com/emqx/emqx/pull/20580) EMQX にダッシュボード 2.3.4 が同梱されました。
+
+- [#19974](https://github.com/emqx/emqx/pull/19974) [#20025](https://github.com/emqx/emqx/pull/20025) Ubuntu 26.04 用のパッケージを追加しました。Debian パッケージの依存関係に `procps`、`adduser`、`awk` を明記しました。
+
+### バグ修正
+
+#### MQTT メッセージの配信、セッション、クラスタリング
+
+- [#20427](https://github.com/emqx/emqx/pull/20427) [#20004](https://github.com/emqx/emqx/pull/20004) 耐久セッションを使用するサブスクライバーの接続中にストレージの世代が追加されても、メッセージを引き続き受信できるようになりました。起動中に作成または再開されたメッセージキューのサブスクリプションは、キューサブシステムの準備が整うまで待機し、SUBSCRIBE を再送しなくてもメッセージを受信できます。
+
+- [#20122](https://github.com/emqx/emqx/pull/20122) [#20229](https://github.com/emqx/emqx/pull/20229) [#20143](https://github.com/emqx/emqx/pull/20143) 永続 MQTT セッションの再開処理中に、そのセッションを引き継ごうとする WebSocket の再接続を拒否するようになりました。キュー内のメッセージは保持され、セッションの再開後にクライアントは再試行できます。`Clean Session = 0` で接続中の MQTT 3.1 または 3.1.1 クライアントが `mqtt.max_packet_size` を超えるパケットを送信した場合、EMQX は接続を閉じ、サブスクリプションと保留中のメッセージを含むセッションを保持します。ノードの再起動直後に接続したクライアントの登録も維持され、後から同じ ID で接続したクライアントがセッションを引き継げます。
+
+- [#19812](https://github.com/emqx/emqx/pull/19812) [#20488](https://github.com/emqx/emqx/pull/20488) [#20283](https://github.com/emqx/emqx/pull/20283) クライアントの最大パケットサイズ（Maximum Packet Size）を超えたためにメッセージの配信を取りやめても、後続の QoS 1 または 2 の配信が妨げられなくなりました。EMQX は再送された PUBREC に対し、理由コード `0x00`（成功）の PUBREL パケットを返します。正常な DISCONNECT の後に不正な形式のデータを受信した場合は、Will メッセージをパブリッシュせずに接続を正常に終了します。
+
+- [#20210](https://github.com/emqx/emqx/pull/20210) [#20170](https://github.com/emqx/emqx/pull/20170) [#20444](https://github.com/emqx/emqx/pull/20444) [#20441](https://github.com/emqx/emqx/pull/20441) [#20103](https://github.com/emqx/emqx/pull/20103) EMQX は MQTT パケット全体のサイズ、残りの長さ（Remaining Length）のエンコード、および CONNECT と PUBLISH パケットの MQTT 5.0 プロパティの値の範囲を検証します。CONNECT の Will プロパティも対象です。ペイロードフォーマットインジケーター（Payload Format Indicator）は引き続き変更せずに転送します。`client.connect` フックの実行前に CONNECT を検証し、CONNACK または AUTH がクライアントの最大パケットサイズを超える場合は接続を閉じます。サイズ超過の CONNECT パケットに対しては、実際に適用される上限を一貫して報告するようになりました。TCP および TLS では、CONNECT 後のサイズ超過パケットを `frame_too_large` としてカウントします。
+
+- [#20568](https://github.com/emqx/emqx/pull/20568) MQTT CONNECT が成功してから、設定した更新間隔が経過した時点で接続統計の更新を開始するようになりました。これにより、TCP の多段階認証中に統計が更新される問題が解消されました。アイドル状態の WebSocket クライアントが追加のフレームを送信しなくても、EMQX はそのクライアントの接続統計を更新します。また、認証によってゾーンが変わっても WebSocket クライアントの接続が維持されます。
+
+- [#20545](https://github.com/emqx/emqx/pull/20545) ネットワーク分断の解消後、復旧中に多数のクライアントが切断しても、接続を維持している他のクライアントの再登録が完了するようになりました。
+
+- [#20056](https://github.com/emqx/emqx/pull/20056) [#20147](https://github.com/emqx/emqx/pull/20147) [#19899](https://github.com/emqx/emqx/pull/19899) デフォルトの v3 ルーティングスキーマでは、Core ノードはクラスターから離脱したノード、または 15 分間停止しているReplicant ノードに登録された共有サブスクリプションのメンバーを削除します。Core ノード間のネットワーク分断が解消すると、各ノードはローカルの共有サブスクリプションのメンバー情報を復元します。また、低速サブスクリプションの統計から、遅延メッセージに設定した遅延時間を除外しました。
+
+- [#19826](https://github.com/emqx/emqx/pull/19826) [#20503](https://github.com/emqx/emqx/pull/20503) リテインドメッセージの配信レートとパブリッシュレートを実行時に変更すると、すぐに反映されるようになりました。既存の設定で旧名称の `deliver_rate` を使用している場合も、`delivery_rate` を更新できます。
+
+- [#20085](https://github.com/emqx/emqx/pull/20085) [#20040](https://github.com/emqx/emqx/pull/20040) [#20126](https://github.com/emqx/emqx/pull/20126) [#20080](https://github.com/emqx/emqx/pull/20080) 大きな Sparkplug B の Birth メッセージを処理する際に、メトリクスのエイリアス用に接続ごとに使用するメモリを削減しました。読み取り中に TCP クライアントが切断した場合や、送信処理中に TLS クライアントが切断した場合も正常に終了するようになりました。ノードの Erlang プロセス数が上限の 90% に達すると、リスナーは新しい接続を拒否し、既存の接続とクラスター操作に必要な余力を確保します。
+
+- [#20583](https://github.com/emqx/emqx/pull/20583) Replicant ノードが低速なネットワーク経由でクラスターに再接続する際、クラスター API のバージョンを取得する前にライセンスのリソースチェックが実行されると、ノードが停止することがありました。EMQX はバージョンを再び取得できるまでこのチェックをスキップし、最後にキャッシュしたセッション数と TPS を保持します。
+
+- [#20438](https://github.com/emqx/emqx/pull/20438) [#20403](https://github.com/emqx/emqx/pull/20403) クラスター RPC に `gen_rpc` 4.0.5 を採用しました。受信側の TLS ハンドシェイクはそれぞれ独立して実行されます。通信形式を維持したまま認証チェックを厳格化しました。`rpc.compress_threshold` に負の値を指定すると、EMQX はその設定を拒否します。
+
+- [#20250](https://github.com/emqx/emqx/pull/20250) [#20339](https://github.com/emqx/emqx/pull/20339) [#19931](https://github.com/emqx/emqx/pull/19931) クラスターリンクはレプリケーションの操作タイプとメッセージサイズを検証します。サポートされているメッセージヘッダーとパブリッシャーヘッダーのみを転送し、送信元クラスターのプラグインが設定したカスタムヘッダーは破棄します。
+
+- [#20495](https://github.com/emqx/emqx/pull/20495) [#20223](https://github.com/emqx/emqx/pull/20223) [#20126](https://github.com/emqx/emqx/pull/20126) [#20232](https://github.com/emqx/emqx/pull/20232) [#19967](https://github.com/emqx/emqx/pull/19967) etcd v3 によるノード検出を使用する複数のクラスターが同じ etcd 環境を共有する場合に、`cluster.etcd.prefix` が適用されるようになりました。グローバルガベージコレクションのサービスが停止すると、スイープワーカーも停止します。Erlang/OTP 28.4.1-13 では外部タームの検証を更新し、JWKS の更新などで HTTP リクエストを繰り返すとメモリ使用量が増加する問題を修正しました。QUIC では quicer 0.4.13 と msquic 2.5.12 を使用します。
+
+#### ゲートウェイと認証
+
+- [#20317](https://github.com/emqx/emqx/pull/20317) [#20366](https://github.com/emqx/emqx/pull/20366) [#20259](https://github.com/emqx/emqx/pull/20259) [#20410](https://github.com/emqx/emqx/pull/20410) [#20475](https://github.com/emqx/emqx/pull/20475) DTLS 経由でセッションを再開した CoAP クライアントのサブスクリプションが保持され、クライアント一覧にも引き続き表示されるようになりました。REST API で作成したサブスクリプションに CoAP のマウントポイントが適用され、再び削除できるようになりました。ゲートウェイは接続の移動時に接続元の識別情報を確認し、UDP の再送と新しいリクエストを区別します。接続モードで、接続済みのクライアントを指定した新しい接続リクエストを受け取ると、ゲートウェイはそのリクエストの認証情報を確認します。認証情報が無効な場合は `Login Failed` を返します。
+
+- [#20259](https://github.com/emqx/emqx/pull/20259) [#20030](https://github.com/emqx/emqx/pull/20030) MQTT-SN では、スリープ中のクライアントが新しいアドレスからセッションを再開した場合も ACL を保持します。また、QoS −1 のパブリッシュにもゲートウェイ認証とパブリッシュの認可を適用します。
+
+- [#19855](https://github.com/emqx/emqx/pull/19855) [#19758](https://github.com/emqx/emqx/pull/19758) [#19856](https://github.com/emqx/emqx/pull/19856) [#20461](https://github.com/emqx/emqx/pull/20461) NATS、GB/T 32960、JT/T 808 では、複数回の読み取りに分割されたフレームを受け付けるようになりました。STOMP はハートビートの直後に続くフレームを処理できます。ゲートウェイの WebSocket リスナーはオプションのサブプロトコルを正しくネゴシエートし、ライセンス上限に達するとゲートウェイクライアントにはプロトコルに応じた応答が返されます。LwM2M のクライアント操作では、登録テーブルを利用できない場合に 404 が返されます。
+
+- [#20180](https://github.com/emqx/emqx/pull/20180) [#20181](https://github.com/emqx/emqx/pull/20181) [#20190](https://github.com/emqx/emqx/pull/20190) [#20499](https://github.com/emqx/emqx/pull/20499) [#20246](https://github.com/emqx/emqx/pull/20246) [#20394](https://github.com/emqx/emqx/pull/20394) ダッシュボードの SCRAM ログインでアカウントのロックアウトが適用され、誤った MFA コードの入力も設定した試行回数の上限にカウントされるようになりました。LDAP パスワード認証とダッシュボードの LDAP SSO は、いずれも空のパスワードを拒否します。形式が不正な SAML アサーションに対しては HTTP 403 を返します。HTTP 認証および認可のバックエンドは、リクエストの送信前にテンプレート展開後の URL パスを検証します。
+
+- [#20380](https://github.com/emqx/emqx/pull/20380) [#20406](https://github.com/emqx/emqx/pull/20406) [#20307](https://github.com/emqx/emqx/pull/20307) [#20379](https://github.com/emqx/emqx/pull/20379) [#20472](https://github.com/emqx/emqx/pull/20472) [#20341](https://github.com/emqx/emqx/pull/20341) ACME は認証局との通信時と発行された証明書の検証時に `node.trusted_certs` を使用します。MQTT コネクターとクラスターリンクは、設定されたマネージド証明書バンドルを使用し、TLS 1.2 のみが有効な場合も動作します。バンドルのアップロード時に PEM の内容を検証し、秘密鍵（アカウントキーを含む）と鍵のパスワードファイルのアクセス権限を所有者のみに制限します。TLS クライアントで `server_name_indication = disable` を指定すると SNI が正しく無効になります。HTTP データ統合とクラスター検出で使用するホスト名および証明書の検証ライブラリも更新しました。
+
+#### ルールとデータ統合
+
+- [#19925](https://github.com/emqx/emqx/pull/19925) 遅延再パブリッシュアクションでは、キューに受け入れられたメッセージを成功としてカウントし、パブリッシュがブロックされた場合やキューが満杯の場合は失敗としてカウントします。受け入れられたメッセージは受信カウンターに加算され、TPS アラームに影響する場合があります。
+
+- [#20083](https://github.com/emqx/emqx/pull/20083) [#19934](https://github.com/emqx/emqx/pull/19934) [#20003](https://github.com/emqx/emqx/pull/20003) [#19894](https://github.com/emqx/emqx/pull/19894) データ統合のワーカーは再試行時にバッチの部分的な処理結果を扱えるようになり、遅れて届いた応答に関するログの出力頻度を制限します。シャットダウン時には、`emqx_bridge` アプリケーションがアクションとソースのチャネルの削除を待ち、`emqx_connector` アプリケーションが自身のコネクターを停止して削除します。ヘルスチェックが成功すると、不要になったチャネルの再試行はキャンセルされます。
+
+- [#19870](https://github.com/emqx/emqx/pull/19870) [#20037](https://github.com/emqx/emqx/pull/20037) [#20096](https://github.com/emqx/emqx/pull/20096) プリペアドステートメントが無効な場合に、PostgreSQL アクションは接続が途切れても書き込みを再試行するようになりました。Redis アクションは一時的な接続エラーやクラスターエラーが発生した場合に再試行します。Kafka および Pulsar のプロデューサーアクションが非同期クエリモードで失敗した際に、設定済みのフォールバックアクションを呼び出せないことがある問題を修正しました。
+
+- [#19490](https://github.com/emqx/emqx/pull/19490) [#19707](https://github.com/emqx/emqx/pull/19707) [#20048](https://github.com/emqx/emqx/pull/20048) GreptimeDB で引用符付きの文字列、タグ値、整数リテラルの接尾辞を一貫して処理するようになりました。一時的な書き込みエラーが発生した場合や書き込み結果が不明な場合に再試行するため、データベースの障害時には重複して書き込まれることがあります。
+
+- [#20509](https://github.com/emqx/emqx/pull/20509) TDengine コネクターはワーカーの終了時に HTTP 接続プールを閉じるようになりました。以前はワーカーの再起動や置き換えを繰り返すと、プロセスとメモリのリークが発生していました。
+
+- [#18878](https://github.com/emqx/emqx/pull/18878) [#19976](https://github.com/emqx/emqx/pull/19976) [#19823](https://github.com/emqx/emqx/pull/19823) Datalayers Arrow Flight コネクターはクライアントの終了後に保留中のリクエストを回収します。また、クライアントの異常終了後にアクションを削除できなくなる問題を修正しました。InfluxDB、GreptimeDB、Datalayers のアクションの `write_syntax` など、必須フィールドが不足している場合は、設定エラーに該当するフィールド名が表示されます。
+
+- [#20449](https://github.com/emqx/emqx/pull/20449) [#20561](https://github.com/emqx/emqx/pull/20561) [#20462](https://github.com/emqx/emqx/pull/20462) [#20060](https://github.com/emqx/emqx/pull/20060) GCP Pub/Sub プロデューサーアクションは、スロットリングや一時的なサーバーエラーが発生した場合、エラー応答の本文が空でもリクエストを再試行します。Pub/Sub ソースのテスト後に残るサブスクリプションは、使用されない状態が 1 日続くと期限切れになります。HTTP アクションと Pub/Sub プロデューサーは、一時的な `einval` エラーが発生した場合に再試行します。
+
+- [#20512](https://github.com/emqx/emqx/pull/20512) [#19995](https://github.com/emqx/emqx/pull/19995) GCP Pub/Sub ソースは HTTP 429、500、502、503、504 を受け取ると、CPU 使用率を抑えるためにプルの再試行間隔を延ばします。HTTP 403 を受け取った場合はサブスクリプションを再確認し、権限の取り消しをより早く報告します。RabbitMQ ソースはサーバーがコンシューマーをキャンセルすると再サブスクライブします。
+
+- [#19708](https://github.com/emqx/emqx/pull/19708) [#20448](https://github.com/emqx/emqx/pull/20448) [#20511](https://github.com/emqx/emqx/pull/20511) [#20378](https://github.com/emqx/emqx/pull/20378) [#20426](https://github.com/emqx/emqx/commit/b7745b60a54947cbfb4820342878625f3d79fa12) 静的クライアント ID が割り当てられていないノード上の MQTT アクションは、再試行できないエラーを報告するようになりました。MQTT コネクターは各静的クライアント ID に実際に適用されるパスワードを確認します。すべてのクライアントがデフォルトのパスワードを上書きしている場合、デフォルトのパスワードファイルがなくても起動できます。ダッシュボードの OIDC SSO はシークレットファイルが見つからない場合にエラーを報告し、設定を更新しても OIDC シークレットのファイル参照を保持します。S3 コネクターは非 ASCII 文字を含む無効なホスト名が指定された場合、異常終了せずにエラーを報告します。
+
+#### プラグイン、管理、診断
+
+- [#20520](https://github.com/emqx/emqx/pull/20520) 設定のインポート時に、メッセージ変換とスキーマ検証のトピックフィルターリストが空の場合は、その設定を拒否します。設定のエクスポート時には、静的クラスターのシードノードのリストが空の場合も配列（`[]`）として保持します。
+
+- [#20513](https://github.com/emqx/emqx/pull/20513) [#20551](https://github.com/emqx/emqx/pull/20551) ExHook サーバーが再接続すると、EMQX はそのサーバーが要求しなくなったフックを解放します。再接続を繰り返した場合も、同じフックを共有する他のサーバーは、最後のサーバーがフックを解放するまでコールバックを受け取り続けます。
+
+- [#20144](https://github.com/emqx/emqx/pull/20144) [#20151](https://github.com/emqx/emqx/pull/20151) [#20153](https://github.com/emqx/emqx/pull/20153) [#20157](https://github.com/emqx/emqx/pull/20157) [#20399](https://github.com/emqx/emqx/pull/20399) MQTT Agent はダッシュボード以外で編集されたフィールドを保持し、認証情報をマスクします。ダッシュボードでの操作時に、引用符などの特殊文字を含む識別子も扱えるようになりました。ツールのリクエストトピックでは識別子を個別にエンコードし、応答トピックではツールごとにスコープを指定できます。MQTT Agent プラグインにデモページは同梱されなくなりました。2 つのデモは引き続き独立したサンプルとして利用できます。
+
+- [#19968](https://github.com/emqx/emqx/pull/19968) [#20481](https://github.com/emqx/emqx/pull/20481) Broadcast プラグインは再接続時やインデックスの所有者が変わった場合に、保留中の QoS 1 の配信を復旧し、部分的な確認応答を正しく追跡します。A2A レジストリが無効な場合、レジストリの CLI は失敗を示す終了ステータスを返します。
+
+- [#19700](https://github.com/emqx/emqx/pull/19700) [#20212](https://github.com/emqx/emqx/pull/20212) [#20296](https://github.com/emqx/emqx/pull/20296) プラグインのアップロードが一部のノードでのみ成功した場合、パッケージを受け入れたノードが報告され、管理者はクラスター全体からパッケージを削除できます。プラグイン設定 API は読み取り時に認証情報をマスクします。クライアントが更新時にマスクされた値を送り返した場合、EMQX は該当するフィールドに保存されている認証情報を保持します。ダウンロードした設定には引き続き保存済みの認証情報が含まれます。その他の API 応答とログでは、空のシークレットをマスクしなくなりました。
+
+- [#20160](https://github.com/emqx/emqx/pull/20160) [#20303](https://github.com/emqx/emqx/pull/20303) [#20423](https://github.com/emqx/emqx/pull/20423) [#20424](https://github.com/emqx/emqx/pull/20424) [#20146](https://github.com/emqx/emqx/pull/20146) ダッシュボードと REST API で `401` を返す場合や CORS が有効な場合の HTTP/2 応答を修正しました。既存のパスでサポートされていないメソッドを使用すると、`Allow` ヘッダー付きの HTTP 405 が返されます。PATCH リクエストでは宣言されたコンテンツタイプを検証します。`GET /api/v5/rules` は単一の値を取るクエリパラメータが複数回指定された場合に最初の値を使用し、無効なクエリパラメータには `400` を返します。HTTP パーサーを更新し、デコード後の HTTP/2 ヘッダーを 32 KB まで、HTTP/1.1 ヘッダーを 100 行までとするなど、受信ヘッダーのサイズに上限を設けました。
+
+- [#19505](https://github.com/emqx/emqx/pull/19505) [#19877](https://github.com/emqx/emqx/pull/19877) [#19895](https://github.com/emqx/emqx/pull/19895) [#20489](https://github.com/emqx/emqx/pull/20489) [#20494](https://github.com/emqx/emqx/pull/20494) ネームスペースに属する Prometheus の呼び出し元には、自身のネームスペースのトピックメトリクスのみが表示されます。ペイロードの上限が `0` の場合、ログトレースにはペイロード全体が表示されます。監査レコードにはエクスポートしたバックアップのファイル名を記録し、アップロードしたファイルの内容は含めず、`password_hash` と `salt` の値をマスクします。
+
+- [#20447](https://github.com/emqx/emqx/pull/20447) [#20326](https://github.com/emqx/emqx/pull/20326) [#19943](https://github.com/emqx/emqx/pull/19943) [#20093](https://github.com/emqx/emqx/pull/20093) [#20284](https://github.com/emqx/emqx/pull/20284) [#20285](https://github.com/emqx/emqx/pull/20285) ゲートウェイのログに生のフレームを記録せず、認証後はゲートウェイのクライアント情報から認証情報を削除するようになりました。接続のクラッシュレポートと耐久ストレージのトランザクションログでは、保留中のメッセージについて記録する情報を制限します。通常の接続拒否、MQTT WebSocket 接続でのテキストフレームの受信、およびエビクションエージェントによるセッションのクリーンアップで、不要なエラーが報告されなくなりました。
+
+- [#20036](https://github.com/emqx/emqx/pull/20036) [#20295](https://github.com/emqx/emqx/pull/20295) [#19897](https://github.com/emqx/emqx/pull/19897) `emqx start` はノードがすでに実行中かどうかを検出します。`emqx ertspath` は `ERTS_DIR` が設定されていなくてもランタイムディレクトリを表示し、`emqx ctl license info` は非 ASCII 文字を含む名前を正しく表示します。
+
 ## 6.3.3
 
 *リリース日: 2026-11-11*

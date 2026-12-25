@@ -1,22 +1,22 @@
-# Collect EMQX Logs in Kubernetes
+# Kubernetes で EMQX のログを収集する
 
-## Objective
+## 目的
 
-Use ELK to collect EMQX cluster logs.
+ELK を使って EMQX クラスターのログを収集します。
 
-## Deploy ELK
+## ELK のデプロイ
 
-**ELK** stands for Elasticsearch, Logstash, and Kibana (also known as the Elastic Stack):
+**ELK** は、Elasticsearch、Logstash、Kibana の頭文字を取った名称で、Elastic Stack とも呼ばれます。
 
-- [**Elasticsearch**](https://www.elastic.co/elasticsearch/): Distributed, near-real-time search and analytics engine based on Lucene providing REST APIs to interact with data.
-- [**Logstash**](https://www.elastic.co/logstash/): Primary data flow engine for collecting, transforming, and forwarding logs from various sources to different destinations.
-- [**Kibana**](https://www.elastic.co/kibana/): Web interface for visualizing and analyzing Elasticsearch data in real time.
+- [**Elasticsearch**](https://www.elastic.co/elasticsearch/) は、Lucene をベースにした検索・分析エンジンです。分散環境でほぼリアルタイムにデータを検索・分析でき、REST API を通じてデータを操作できます。
+- [**Logstash**](https://www.elastic.co/logstash/) は、さまざまなソースからログを収集し、変換して各出力先に転送する処理の中核を担います。
+- [**Kibana**](https://www.elastic.co/kibana/) は、Elasticsearch のデータをリアルタイムで可視化・分析するための Web インターフェースです。
 
-### Deploy Single Node Elasticsearch
+### Elasticsearch のデプロイ（シングルノード構成）
 
-Deploying a single-node Elasticsearch cluster is relatively simple. You can use the following YAML configuration file to quickly deploy an Elasticsearch cluster.
+以下の YAML 設定ファイルを使うと、ノード 1 台で構成される Elasticsearch クラスターを簡単にデプロイできます。
 
-1. Save the following content as a YAML file and deploy it using `kubectl apply`.
+1. 以下の内容を YAML ファイルとして保存し、`kubectl apply` でデプロイします。
 
    ```yaml
    ---
@@ -134,9 +134,9 @@ Deploying a single-node Elasticsearch cluster is relatively simple. You can use 
              value: "single-node"
            - name: ES_JAVA_OPTS
              value: "-Xms512m -Xmx2g"
-         # Elasticsearch requires vm.max_map_count to be at least 262144.
-         # If your OS already sets up this number to a higher value, feel free
-         # to remove this init container.
+         # Elasticsearch では、vm.max_map_count を 262144 以上に設定する必要があります。
+         # OS 側ですでに 262144 より大きい値を設定している場合は、
+         # この初期化コンテナを削除できます。
          initContainers:
          - name: elasticsearch-logging-init
            image: alpine:3.6
@@ -172,13 +172,13 @@ Deploying a single-node Elasticsearch cluster is relatively simple. You can use 
 
    :::tip
 
-   Use the `storageClassName` field to choose the appropriate [StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/). Run `kubectl get storageclass` to list the StorageClasses that already exist in the Kubernetes cluster, or create a StorageClass according to your needs.
+   `storageClassName` フィールドで、使用する [StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/) を指定します。`kubectl get storageclass` を実行すると、Kubernetes クラスター内の既存の StorageClass を一覧表示できます。必要に応じて新しい StorageClass を作成してください。
 
    :::
 
-2. Wait for Elasticsearch to be ready.
+2. Elasticsearch の起動を待ちます。
 
-   Check the status of the Elasticsearch pod using the `kubectl get` command and ensure that `STATUS` is `Running`.
+   `kubectl get` を実行し、Elasticsearch の Pod の `STATUS` が `Running` になっていることを確認します。
 
    ```bash
    $ kubectl get pod -n kube-logging -l "k8s-app=elasticsearch"
@@ -186,11 +186,11 @@ Deploying a single-node Elasticsearch cluster is relatively simple. You can use 
    elasticsearch-0             1/1     Running            0          16m
    ```
 
-### Deploy Kibana
+### Kibana のデプロイ
 
-This walkthrough uses a `Deployment` to deploy Kibana for visualizing the collected logs, and a `Service` of type `NodePort` to expose Kibana externally.
+この例では、収集したログを可視化するために、`Deployment` を使って Kibana をデプロイし、`NodePort` タイプの `Service` を使ってクラスターの外部に公開します。
 
-1. Save the following content as a YAML file and deploy it using `kubectl apply`.
+1. 以下の内容を YAML ファイルとして保存し、`kubectl apply` でデプロイします。
 
    ```yaml
    ---
@@ -241,7 +241,7 @@ This walkthrough uses a `Deployment` to deploy Kibana for visualizing the collec
              requests:
                cpu: 100m
            env:
-             # The access address of ES
+             # Elasticsearch の接続先
              - name: ELASTICSEARCH_HOSTS
                value: http://elasticsearch-logging:9200
            ports:
@@ -250,9 +250,9 @@ This walkthrough uses a `Deployment` to deploy Kibana for visualizing the collec
              protocol: TCP
    ```
 
-2. Wait for Kibana to be ready.
+2. Kibana の起動を待ちます。
 
-   Check the status of the Kibana pod using the `kubectl get` command and ensure that `STATUS` is `Running`.
+   `kubectl get` を実行し、Kibana の Pod の `STATUS` が `Running` になっていることを確認します。
 
    ```bash
    $ kubectl get pod -n kube-logging -l "k8s-app=kibana"
@@ -260,13 +260,13 @@ This walkthrough uses a `Deployment` to deploy Kibana for visualizing the collec
    kibana-b7d98644-48gtm       1/1     Running            0          17m
    ```
 
-3. In your browser, navigate to `http://{node_ip}:35601` to access the Kibana web interface.
+3. ブラウザで `http://{node_ip}:35601` を開き、Kibana の Web インターフェースにアクセスします。
 
-### Deploy Filebeat
+### Filebeat のデプロイ
 
-[Filebeat](https://www.elastic.co/beats/filebeat) is a lightweight log collection component that is part of the Elastic Stack and works seamlessly with Logstash, Elasticsearch, and Kibana.
+[Filebeat](https://www.elastic.co/beats/filebeat) は、Elastic Stack に含まれる軽量なログ収集コンポーネントです。Logstash、Elasticsearch、Kibana と連携して動作します。
 
-1. Save the following content as a YAML file and deploy it using `kubectl apply`.
+1. 以下の内容を YAML ファイルとして保存し、`kubectl apply` でデプロイします。
 
    ```yaml
    ---
@@ -282,7 +282,7 @@ This walkthrough uses a `Deployment` to deploy Kibana for visualizing the collec
        filebeat.inputs:
        - type: container
          paths:
-           # The log path of the EMQX container on the host
+           # ホスト上の EMQX コンテナのログファイルのパス
            - /var/log/containers/^emqx.*.log
          processors:
            - add_kubernetes_metadata:
@@ -413,9 +413,9 @@ This walkthrough uses a `Deployment` to deploy Kibana for visualizing the collec
              path: /etc/localtime
    ```
 
-2. Wait for Filebeat to become ready.
+2. Filebeat の起動を待ちます。
 
-   Check the status of Filebeat pods using the `kubectl get` command and ensure that `STATUS` is `Running`.
+   `kubectl get` を実行し、Filebeat の各 Pod の `STATUS` が `Running` になっていることを確認します。
 
    ```bash
    $ kubectl get pod -n kube-logging -l "k8s-app=filebeat"
@@ -424,13 +424,13 @@ This walkthrough uses a `Deployment` to deploy Kibana for visualizing the collec
    filebeat-vwrjn   1/1     Running   0          45m
    ```
 
-### Deploy Logstash
+### Logstash のデプロイ
 
-Logstash is used for log processing and cleaning.
+Logstash を使ってログを処理し、不要なデータを取り除きます。
 
-In this walkthrough, we use the [Beats Input plugin](https://www.elastic.co/docs/reference/logstash/plugins/plugins-inputs-beats) of Logstash to collect logs and the [Ruby filter plugin](https://www.elastic.co/docs/reference/logstash/plugins/plugins-filters-ruby) to filter logs. Logstash also provides many other input and filtering plugins that you can configure according to your business needs.
+この例では、Logstash の [Beats Input プラグイン](https://www.elastic.co/docs/reference/logstash/plugins/plugins-inputs-beats) でログを収集し、[Ruby フィルタープラグイン](https://www.elastic.co/docs/reference/logstash/plugins/plugins-filters-ruby) でログをフィルタリングします。Logstash にはほかにもさまざまな入力プラグインやフィルタープラグインがあり、用途に応じて設定できます。
 
-1. Save the following content as a YAML file and deploy it using `kubectl apply`.
+1. 以下の内容を YAML ファイルとして保存し、`kubectl apply` でデプロイします。
 
    ```yaml
    ---
@@ -572,9 +572,9 @@ In this walkthrough, we use the [Beats Input plugin](https://www.elastic.co/docs
        xpack.monitoring.elasticsearch.hosts: http://elasticsearch-logging:9200
    ```
 
-2. Wait for Logstash to be ready.
+2. Logstash の起動を待ちます。
 
-   Check the status of Logstash pods using the `kubectl get` command and ensure that `STATUS` is `Running`.
+   `kubectl get` を実行し、Logstash の各 Pod の `STATUS` が `Running` になっていることを確認します。
 
    ```bash
    $ kubectl get pod -n kube-logging -l "k8s-app=logstash"
@@ -583,22 +583,22 @@ In this walkthrough, we use the [Beats Input plugin](https://www.elastic.co/docs
    filebeat-vwrjn   1/1     Running   0          45m
    ```
 
-## Deploy EMQX Cluster
+## EMQX クラスターのデプロイ
 
-To deploy an EMQX cluster, please refer to the document [Deploy EMQX](../getting-started.md).
+EMQX クラスターのデプロイ手順については、[Operator のインストールと EMQX のデプロイ](../getting-started.md)を参照してください。
 
-## Verify Log Collection
+## ログ収集の確認
 
-1. Log in to the Kibana interface, open the stack management module in the menu, and click on _Index Management_. You can see that log indices have already been collected.
+1. Kibana にログインし、メニューから **Stack Management** を開いて _Index Management_ をクリックします。収集したログのインデックスが表示されていることを確認します。
 
    ![](./assets/configure-log-collection/index-manage.png)
 
-2. To discover and view logs in Kibana, you need to create an index pattern. Select index patterns and click _Create_.
+2. Kibana でログを検索・表示するには、インデックスパターンを作成する必要があります。**Index Patterns** を選択し、_Create_ をクリックします。
 
    ![](./assets/configure-log-collection/create-index-0.png)
 
    ![](./assets/configure-log-collection/create-index-1.png)
 
-3. Verify that the EMQX cluster logs are collected.
+3. EMQX クラスターのログが収集されていることを確認します。
 
    ![](./assets/configure-log-collection/log-collection.png)

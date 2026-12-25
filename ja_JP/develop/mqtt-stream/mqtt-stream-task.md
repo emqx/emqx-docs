@@ -165,6 +165,9 @@ EMQX に以下のメッセージがパブリッシュされます：
 | 3  | `client1` | `t/1`   | `keyB`                      | `keyB-t/1`               |
 | 4  | `client1` | `t/2`   | `keyA`                      | `keyA-t/2`               |
 
+<a id="automatically-create-mqtt-streams-via-dashboard"></a>
+<a id="automatically-create-streams-via-dashboard"></a>
+
 ## ダッシュボードからの自動ストリーム作成
 
 MQTT ストリームは、クライアントが `$stream/<name>` プレフィックス付きトピックにサブスクライブすると自動的に作成できます。サブスクリプションの `<name>` がストリーム名になります。

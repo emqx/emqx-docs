@@ -6,26 +6,26 @@ prev:
 
 # Developer Guides
 
-Developer Guidesでは、クライアントをEMQXに接続し、MQTTメッセージを処理し、外部システムと統合し、高度な機能を利用する方法を解説しています。
+Developer Guides は、クライアントを EMQX に接続し、MQTT メッセージを処理し、外部システムと連携して高度な機能を利用するためのガイドです。
 
-- [クライアント接続](./clients/overview.md)では、接続タイプの選択、MQTT接続およびメッセージ配信のテスト、TLSおよび相互TLSの設定方法を説明します。
+- [クライアント接続](./clients/overview.md)では、接続方式の選択、MQTT 接続とメッセージ配信のテスト、TLS と相互 TLS の設定を説明します。
 
-- [クライアントSDK](./connect-emqx/introduction.md)では、C、Java、Go、Python、JavaScriptで書かれたMQTTクライアントの接続例を提供しています。
+- [Client SDK](./connect-emqx/introduction.md)では、C、Java、Go、Python、JavaScript の MQTT クライアントの接続例を紹介します。
 
-- **クライアントツールとアプリケーション**では、EMQXへの接続および[curl](./connect-emqx/curl.md)、[Node-RED](./connect-emqx/node-red.md)、[Apache Airflow](./connect-emqx/apache-airflow.md)、[Apache NiFi](./connect-emqx/apache-nifi.md)、[PI Connector for MQTT](./connect-emqx/aveva-pi-system.md)を使ったMQTTデータの利用方法を解説します。
+- **クライアントツールとアプリケーション**では、[curl](./connect-emqx/curl.md)、[Node-RED](./connect-emqx/node-red.md)、[Apache Airflow](./connect-emqx/apache-airflow.md)、[Apache NiFi](./connect-emqx/apache-nifi.md)、[PI Connector for MQTT](./connect-emqx/aveva-pi-system.md) を使用した EMQX への接続と MQTT データの活用方法を説明します。
 
-- **MQTTメッセージングの基本**では、[MQTTの基礎](./mqtt/basics.md)と[ワイルドカードを使った複数トピックのサブスクライブ方法](./mqtt/wildcard-subscriptions.md)を説明します。
+- **MQTT メッセージングの基礎**では、[MQTT の基本概念](./mqtt/basics.md)と[ワイルドカードによる複数トピックのサブスクライブ](./mqtt/wildcard-subscriptions.md)を説明します。
 
-- **ルールと変換**では、[ルールの仕組み](data-integration/rules.md)、[メッセージのフィルタリングと再パブリッシュ](data-integration/rule-get-started.md)、Flow Designer（EMQX Enterpriseの機能）を使った[データフローの視覚的作成](flow-designer/introduction.md)、および[データの検証と変換](data-integration/smart-data-hub.md)を解説します。また、[ルール管理](data-integration/manage-rules.md)、[配信と失敗処理](data-integration/delivery.md)、および[Rule SQL](data-integration/rule-sql-syntax.md)についても説明します。
+- **ルールと変換**では、[ルールの仕組み](data-integration/rules.md)、[メッセージのフィルタリングと再パブリッシュ](data-integration/rule-get-started.md)、Flow Designer（EMQX Enterprise の機能）を使用した[データフローの作成](flow-designer/introduction.md)、[データの検証と変換](data-integration/smart-data-hub.md)を説明します。また、[ルールの管理](data-integration/manage-rules.md)、[配信と障害処理](data-integration/delivery.md)、[ルール SQL](data-integration/rule-sql-syntax.md)についても説明します。
 
-- [コネクター](data-integration/data-bridges.md#choose-an-integration)では、SinkおよびSourceコンポーネントを使って、EMQXをデータベース、メッセージキュー、クラウドサービスなどの外部システムに接続する方法を紹介します。
+- [コネクター](data-integration/data-bridges.md#choose-an-integration)では、Sink と Source を使用して、データベース、メッセージキュー、クラウドサービスなどの外部システムに EMQX を接続できます。
 
-- [チュートリアル](./tutorial/tutorial.md)では、MQTTプログラミングや一般的なEMQX開発シナリオの実践的なガイドを提供します。
+- [実用的なチュートリアル](./tutorial/tutorial.md)では、MQTT プログラミングと一般的な EMQX 開発シナリオを紹介します。
 
-- [高度な機能](./advanced-features.md)では、サブスクリプションフィルター、メッセージキュー、MQTTストリーム、WebSocketおよびQUIC上のMQTT、クラスターリンク、MQTTによるファイル転送、マルチプロトコルゲートウェイ、クライアント属性を紹介します。
+- [高度な機能](./advanced-features.md)では、サブスクリプションフィルター、メッセージキュー、MQTT Streams、MQTT over WebSocket、MQTT over QUIC、クラスターリンク、MQTT によるファイル転送、マルチプロトコルゲートウェイ、クライアント属性を紹介します。
 
-- [EMQX AI](./emqx-ai/overview.md)では、MQTT上のA2A、MQTT上のMCP、MCPブリッジ、SDK、リアルタイム音声・映像AIサービスなど、AI関連の機能を紹介します。
+- [EMQX AI](./emqx-ai/overview.md)では、A2A over MQTT、MCP over MQTT、MCP Bridge、SDK、リアルタイム音声・映像 AI サービスを紹介します。
 
-- [アーキテクチャ](./architecture-introduction.md)では、EMQXのクラスター構成、耐久ストレージ、インフライトウィンドウとメッセージキュー、メッセージ再送について解説します。
+- [Architecture](./architecture-introduction.md) は、EMQXのクラスタリング、耐久性ストレージ、インフライトウィンドウとメッセージキュー、メッセージ再送機能について解説します。
 
-- [MQTTリファレンス](./mqtt-reference.md)では、MQTTプロトコルのバージョン、用語、機能、理由コードのリファレンス情報を提供します。
+- [MQTT Reference](./mqtt-reference.md) は、MQTTプロトコルのバージョン、用語、機能、リースンコードのリファレンス情報を提供します。

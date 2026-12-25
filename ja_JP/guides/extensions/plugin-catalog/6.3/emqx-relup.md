@@ -74,6 +74,8 @@ emqx ctl relup logs           # 最近のアップグレード試行を表示
 emqx ctl relup logs-clear     # このノードのログ行をすべて削除
 ```
 
+<a id="rollback"></a>
+
 ## ロールバック
 
 適用済みホップのインプレースロールバックはありません。Hot UpgradeはライブVMに対して`code_changes`を実行し、`post_upgrade_callbacks`でディスク上のデータを変更している可能性があるため、これを元に戻すことはプラグインでサポートされていません。

@@ -1,29 +1,33 @@
 ---
-description: "MQTTのトピックフィルタルールを理解し、ワイルドカードサブスクライブを設計し、予期しないマッチング結果のトラブルシューティングを行います。"
+description: "MQTT のトピックフィルターのルールを理解し、ワイルドカードサブスクリプションを設計して予期しないマッチング結果に対処します。"
 ---
 
-# 複数トピックへのサブスクライブ
+# 複数の MQTT トピックをサブスクライブする
 
-`+` はトピックレベル1つにマッチし、`#` はトピックとその子孫にマッチします。パブリッシュは具体的なトピック名に対して行い、ワイルドカードはサブスクライブフィルターに使用します。
+`+` はトピックの 1 レベルにマッチし、`#` はトピックとそれに続くすべての階層にマッチします。パブリッシュでは具体的なトピック名を使用し、ワイルドカードはサブスクリプションフィルターに使用します。
 
-このガイドではマッチングルールの確認、トピックフィルターの設計、サブスクライブのトラブルシューティング方法を説明します。CLIでのステップバイステップ演習と期待される結果は、[単一レベルマッチングの検証](../../get-started/topics-and-wildcards.md#verify-single-level-matching)および[多段階マッチングの検証](../../get-started/topics-and-wildcards.md#verify-multi-level-matching)を[トピックとワイルドカードの使い方](../../get-started/topics-and-wildcards.md)でご覧ください。クライアントはフィルターに対するサブスクライブ権限が必要であり、パブリッシャーは各トピックに対する権限が必要です。
+このガイドでは、マッチングルールの確認、トピックフィルターの設計、サブスクリプションのトラブルシューティングを説明します。CLI を使用して手順ごとに実行し、想定される結果を確認するには、[トピックとワイルドカードを使用する](../../get-started/topics-and-wildcards.md)の[単一レベルのマッチング](../../get-started/topics-and-wildcards.md#verify-single-level-matching)と[複数レベルのマッチング](../../get-started/topics-and-wildcards.md#verify-multi-level-matching)を参照してください。クライアントにはフィルターに対するサブスクライブ権限が必要で、パブリッシャーには各トピックへのパブリッシュ権限が必要です。
 
-MQTTX Desktopでワイルドカードサブスクライブを試すには、[ワイルドカードサブスクライブ](../../get-started/messaging/mqtt-wildcard-subscription.md)をご参照ください。
+MQTTX Desktop でワイルドカードサブスクリプションを試すには、[ワイルドカードサブスクリプション](../../get-started/messaging/mqtt-wildcard-subscription.md)を参照してください。
 
-## フィルターの選択
+<a id="choose-a-filter"></a>
+
+## フィルターを選択する
 
 | フィルター | マッチするもの | マッチしないもの |
 | --- | --- | --- |
 | `factory/+/temperature` | `factory/line1/temperature`、`factory/line2/temperature`、`factory//temperature` | `factory/temperature`、`factory/line1/device1/temperature` |
 | `factory/#` | `factory`、`factory/temperature`、`factory/line1/device1/temperature` | `factory2/temperature` |
-| `+` | `factory`のような1レベルの名前 | `factory/temperature`、`$`で始まる名前 |
-| `#` | 任意の深さの通常のトピック名 | `$SYS/brokers`のように`$`で始まる名前 |
-| `$SYS/#` | 明示的な`$SYS`プレフィックス以下のトピック | 通常のアプリケーショントピック |
+| `+` | `factory` などの 1 レベルの名前 | `factory/temperature`、`$` で始まる名前 |
+| `#` | 任意の階層の通常のトピック名 | `$SYS/brokers` など、`$` で始まる名前 |
+| `$SYS/#` | 明示的な `$SYS` プレフィックス配下のトピック | 通常のアプリケーショントピック |
 
-`+` は必ず1レベル全体を占めなければならず、`sensor+` は無効です。`#` は最後のレベル全体でなければならず、`sensor/#/temperature` や `sensor/bedroom#` は無効です。空のレベルも重要で、`factory//temperature` は2番目のレベルが空であることを示します。トピックマッチングは大文字・小文字を区別し、末尾のスラッシュもトピック名を変えます。詳細は[MQTT 5のトピックルール](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html#_Topic_Names_and)をご覧ください。
+`+` はレベル全体を占める必要があり、`sensor+` は無効です。`#` は末尾のレベル全体を占める必要があり、`sensor/#/temperature` と `sensor/bedroom#` は無効です。空のレベルもマッチングに影響します。`factory//temperature` の 2 番目のレベルは空です。トピックのマッチングでは大文字と小文字が区別され、末尾のスラッシュによってもトピック名が変わります。[MQTT 5 のトピックルール](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html#_Topic_Names_and)を参照してください。
+
+<a id="design-and-troubleshoot-filters"></a>
 
 ## フィルターの設計とトラブルシューティング
 
-利用者の用途に合った最も狭いフィルターを使用してください。広範囲のフィルターはファンアウト、ネットワークトラフィック、クライアントのキュー圧力を増加させる可能性があります。ワイルドカードを本質的に本番環境に不適とせず、[ベンチマークガイド](../../guides/performance/benchmark-emqtt-bench.md)を用いてワークロードの規模を評価してください。
+コンシューマーの用途を満たす範囲で最も限定的なフィルターを使用します。対象範囲の広いフィルターではファンアウト、ネットワークトラフィック、クライアントキューへの負荷が増加する場合があります。ワイルドカードが本番環境に適さないと一律に判断せず、[ベンチマークガイド](../../guides/performance/benchmark-emqtt-bench.md)を使用してワークロードの規模を見積もってください。
 
-メッセージが届かない場合は、フィルターレベルや大文字・小文字、サブスクライブのアック、トピック権限、[ワイルドカードの有効化設定](../../guides/configuration/mqtt.md#subscription-settings)を確認してください。`#` は `$SYS` へのアクセス権を与えず、認可をバイパスしません。重複するサブスクライブはブローカーの動作やサブスクライブオプションによって配信回数を変えることがあるため、重複をアプリケーションの重複排除戦略として使用しないでください。フィルターを比較する際は、同時にテストするサブスクライバーごとに異なるクライアントIDを使用してください。
+メッセージが届かない場合は、フィルターの階層や大文字小文字、サブスクライブの確認応答、トピックへのアクセス権限、[ワイルドカードの有効化設定](../../guides/configuration/mqtt.md#subscription-settings)を確認します。`#` によって `$SYS` へのアクセス権が付与されたり、認可が回避されたりすることはありません。重複するサブスクリプションはブローカーの動作やサブスクリプションオプションに応じて配信数に影響する可能性があります。アプリケーションでの重複排除にサブスクリプションの重複を使用しないでください。フィルターを比較する場合は、同時に実行するテストサブスクライバーに別々のクライアント ID を使用してください。

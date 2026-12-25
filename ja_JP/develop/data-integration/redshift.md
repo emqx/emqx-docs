@@ -1,27 +1,31 @@
 ---
-description: "Redshiftコネクターを使用してMQTTメッセージをAmazon Redshiftテーブルに書き込みます。"
+description: "Redshift コネクターを使用して MQTT メッセージを Amazon Redshift テーブルに書き込みます。"
 ---
 
-# MQTTデータをAmazon Redshiftに送信する
+# MQTT データを Amazon Redshift に送信する
 
-Redshiftコネクターを使用してMQTTメッセージをAmazon Redshiftテーブルに書き込みます。
+Redshift コネクターを使用して MQTT メッセージを Amazon Redshift テーブルに書き込みます。
 
-コネクターとルールを作成し、サンプルメッセージをパブリッシュして、宛先で確認します。
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-<!-- Draft: EMQXの設定とSQL契約は確認済みです。エンドツーエンドの受け入れテストには実際のRedshiftエンドポイントが必要です。メッセージとクライアントイベントの両方の例を実行し、Redshiftで期待される行を確認してください。宛先への配信は未検証です。 -->
+<!-- Draft: The EMQX configuration and SQL contracts have been reviewed. End-to-end acceptance requires a real Redshift endpoint. Run both the message and client-event examples and confirm the expected rows in Redshift. Destination delivery has not been verified. -->
 
-## はじめに
+<a id="before-you-begin"></a>
 
-- 既存のEMQX Enterpriseのデプロイメントと、コネクター、ルール、アクション（シンク）を作成できるダッシュボードアカウント。
-- **すべてのEMQXノード**から宛先へのネットワークアクセス（ポート、認証、TLS要件を含む）。`127.0.0.1`は現在のプロセス/コンテナを指し、同じネットワークネームスペースを共有している場合のみ別のコンテナに到達します。
-- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックへのパブリッシュ権限。CLI例はポート`1883`のプレーンテキストローカルリスナーを使用しています。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
-- 専用のテスト宛先、または既存の宛先にテストデータを追加する権限。データベースオブジェクトは管理者で作成し、コネクターはアプリケーションアカウントを使用してください。
+## 前提条件
+
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
 <a id="1-prepare-the-destination"></a>
 
-## 宛先の準備
+<a id="prepare-the-destination"></a>
 
-既存のRedshiftプロビジョニングクラスターまたはServerlessワークグループを使用します。VPC/セキュリティグループでEMQXからの接続を許可し、SQLエンドポイントを取得してください。`emqx_data`データベースとテストテーブルへのアクセス権を持つデータベースユーザーを作成します。`emqx_data`に接続したSQLクライアントで、JSONペイロードをテキストとして格納するテーブルを作成します。
+## 送信先の準備
+
+既存の Redshift プロビジョニング済みクラスターまたは Serverless ワークグループを使用します。VPC またはセキュリティグループで EMQX からの接続を許可し、SQL エンドポイントを取得します。`emqx_data` とテストテーブルへのアクセス権を持つデータベースユーザーを作成します。`emqx_data` に接続した SQL クライアントで、JSON ペイロードをテキストとして保存するテーブルを作成します。
 
 ```sql
 CREATE TABLE t_mqtt_msg (
@@ -35,30 +39,34 @@ CREATE TABLE t_mqtt_msg (
 
 <a id="2-create-the-connector"></a>
 
+<a id="create-the-connector"></a>
+
 ## コネクターの作成
 
-Redshift Serverlessの場合、接続プールのヘルスチェッククエリはメッセージをパブリッシュしなくてもコンピュート料金が発生する可能性があります。ワークグループの使用制限と[Serverlessの課金動作](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-billing.html)を確認してからコネクターを作成してください。未使用のテストコネクターは保留中の書き込みを確認後に削除してください。
+Redshift Serverless の場合、メッセージをパブリッシュしていないときでも、接続プールのヘルスチェッククエリによってコンピューティング料金が発生する可能性があります。コネクターを作成する前に、ワークグループの使用量制限と [Serverless の課金動作](https://docs.aws.amazon.com/redshift/latest/mgmt/serverless-billing.html)を確認してください。書き込み待ちのリクエストを確認した後、使用していないテスト用コネクターを削除します。
 
 1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
-2. **Amazon Redshift** を選択し、コネクター名を `docs_redshift` とします。
-3. 接続設定を構成します。
+2. **Amazon Redshift** を選択し、コネクター名を `docs_redshift` に設定します。
+3. 接続設定を入力します。
 
-   | 項目 | このタスクの値 |
+   | フィールド | この手順での値 |
    | --- | --- |
-   | Server Host | AWSから取得したRedshiftエンドポイントとSQLポート |
+   | Server Host | AWS から取得した Redshift エンドポイントと SQL ポート |
    | Database Name | `emqx_data` |
-   | Username / Password | Redshiftデータベースユーザー名とパスワード |
-   | TLS | エンドポイントの要件に合わせて証明書を検証 |
+   | Username / Password | Redshift のデータベースユーザー名とパスワード |
+   | TLS | エンドポイントの要件に合わせ、証明書を検証します |
 
-4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テスト失敗のトラブルシューティング](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
-5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## ルールとシンクの作成
+<a id="create-the-rule-and-sink"></a>
 
-1. **Integration -> Rules -> Create** に移動し、ルールIDを `docs_redshift_send` とします。
-2. ルールSQLに以下を入力します。
+## ルールとSinkの作成
+
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_redshift_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -67,8 +75,8 @@ Redshift Serverlessの場合、接続プールのヘルスチェッククエリ�
    "t/#"
    ```
 
-3. **Add Action** をクリックし、**Amazon Redshift** を選択して新しいアクション（シンク）を作成します。名前を `docs_redshift_sink` とし、上記で作成したコネクターを選択します。
-4. **SQL Template** に以下のINSERT文を設定します。JSONをテキストとして `VARCHAR` のpayload列に格納します。プリペアドステートメントのプレースホルダーは引用符で囲まず、末尾のセミコロンは省略してください。
+3. **Add Action** をクリックし、**Amazon Redshift** を選択して新しいアクション (Sink) を作成します。名前を `docs_redshift_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **SQL Template** に以下の INSERT 文を設定します。JSON を `VARCHAR` 型のペイロード列にテキストとして保存します。プリペアドステートメントのプレースホルダーは引用符で囲まず、末尾のセミコロンは省略してください。
 
    ```sql
    INSERT INTO t_mqtt_msg (
@@ -87,53 +95,63 @@ Redshift Serverlessの場合、接続プールのヘルスチェッククエリ�
    )
    ```
 
-5. シンクを作成し、ルールを保存します。シンクはルールのアクション出力に表示される必要があります。基本的な書き込みが成功するまでは、オプションのフォールバックやチューニング設定は変更しないでください。
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
 <a id="4-publish-and-verify"></a>
 
+<a id="publish-and-verify"></a>
+
 ## パブリッシュと検証
 
-MQTTクライアントのマシンから以下を実行します。`MQTT_HOST` をブローカーの到達可能なアドレスに設定し、必要に応じて認証やTLSオプションを追加してください。
+MQTTクライアントが稼働するマシンから次のコマンドを実行します。`MQTT_HOST` にアクセス可能なブローカーアドレスを設定し、必要に応じてリスナーの認証やTLSオプションを追加してください。
 
 ```bash
 MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-redshift-001 -t t/1 -m '{"sample_id":"docs-redshift-001","msg":"hello Amazon Redshift"}'
 ```
 
-データベースクライアントで以下を実行します。
+データベースクライアントで次を実行します。
 
 ```sql
 SELECT topic, payload, arrived FROM t_mqtt_msg WHERE topic = 't/1' ORDER BY arrived DESC;
 ```
 
-保存されたペイロードに `docs-redshift-001` が含まれていることを確認してください。
+保存されたペイロードから `docs-redshift-001` を探します。
 
-テストを繰り返す際は、古い結果と混同しないように別のサンプルマーカーやテスト値を使用してください。EMQXではルールとシンクの統計情報が障害箇所の特定に役立ちますが、宛先の結果が完了確認となります。
+テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
+
+<a id="if-the-data-is-missing"></a>
 
 ## データが見つからない場合
 
 | 症状 | 確認事項 |
 | --- | --- |
-| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー/クライアントライブラリを確認してください。 |
-| ルールがマッチしない | パブリッシュがこのブローカーに到達しているか、ルールが有効か、トピックフィルターとネームスペースがこのクライアントを含んでいるか確認してください。 |
-| ルールはマッチするが書き込みに失敗する | シンクのエラーを調査し、選択されたSQLフィールドとテンプレート変数、宛先オブジェクト名、フィールド型、アカウント権限を比較してください。 |
-| 書き込みは成功するがクエリ結果が空 | データベース、テーブル、バケット、インデックス、クエリ時間範囲、読み取り権限、サンプルマーカーを確認してください。インデックス付きシステムでは関連インデックスやリフレッシュの反映を待ってください。 |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラーを確認し、SQLで選択したフィールドをテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限と照合します。 |
+| 書き込みに成功したがクエリ結果が空である | データベース、テーブル、バケット、インデックス、クエリの時間範囲、読み取り権限、サンプルの識別子を確認します。インデックスを使用するシステムでは、該当するインデックスの更新を待ちます。 |
+
+<a id="clean-up"></a>
 
 ## クリーンアップ
 
-テストパブリッシャーを停止します。不要になったらテストルールを無効化してください。シンクを削除する前に保留中のリクエストと配信結果を確認し、他のアクションやソースで使用されていなければコネクターを削除します。宛先のレコードやオブジェクトはテスト用に作成され、不要になった場合のみ削除してください。ルールの削除は以前に書き込まれた宛先データを削除しません。
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
+
+<a id="options-and-behavior"></a>
 
 ## オプションと動作
 
-この例ではMQTTペイロードに `VARCHAR` を使用しています。`SUPER` 列を使用する場合は、Redshiftスキーマに適した変換パスが必要です。列の型だけを変更してテキスト挿入が同等とみなさないでください。Serverlessワークグループを含むRedshiftエンドポイントのポートとTLS要件を使用してください。
+この例では MQTT ペイロードに `VARCHAR` を使用します。`SUPER` 列には Redshift のスキーマに適合する変換処理が必要です。列の型だけを変更してもテキストの挿入と同等の動作にはなりません。Serverless ワークグループも含め、使用する Redshift エンドポイントのポートと TLS の要件に従ってください。
 
-`SUPER` 宛先列の場合は、列を `payload SUPER` として作成し、INSERTテンプレートのpayload値を `JSON_PARSE(${payload})` に置き換えます。プレースホルダーは引用符で囲まず、有効なJSONをパブリッシュしてください。宛先をクエリして構造化値を検証します。[Redshift JSON_PARSE](https://docs.aws.amazon.com/redshift/latest/dg/JSON_PARSE.html)を参照してください。
+送信先の列が `SUPER` の場合、列を `payload SUPER` として作成し、INSERT テンプレートのペイロード値を `JSON_PARSE(${payload})` に置き換えます。プレースホルダーを引用符で囲まず、有効な JSON をパブリッシュします。送信先をクエリして構造化された値を確認します。[Redshift JSON_PARSE](https://docs.aws.amazon.com/redshift/latest/dg/JSON_PARSE.html) を参照してください。
 
-アック境界、リトライ、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。成功例を配信保証とせず、計測された要件に基づく本番構成を選択してください。
+アックの境界、再試行、重複、バッファー、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。サンプル手順が成功したからといって配信が保証されるわけではありません。本番環境の設定は測定した要件に基づいて選択してください。
+
+<a id="record-client-events"></a>
 
 ### クライアントイベントの記録
 
-このオプションのバリアントは別のルールとシンクを使用します。同じデータベースにイベントテーブルを作成し、コネクターを再利用します。
+このオプションでは、別のルールと Sink を使用します。同じデータベースにイベント用テーブルを作成し、コネクターを再利用します。
 
 ```sql
 CREATE TABLE emqx_client_events (
@@ -144,7 +162,7 @@ CREATE TABLE emqx_client_events (
 );
 ```
 
-ルールSQLは以下を使用します。
+次のルール SQL を使用します。
 
 ```sql
 SELECT
@@ -153,7 +171,7 @@ FROM
   "$events/client/connected", "$events/client/disconnected"
 ```
 
-シンクのSQLテンプレートは以下です。
+次の Sink SQL テンプレートを使用します。
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
@@ -163,10 +181,10 @@ INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
 )
 ```
 
-イベントルールを保存後、テストMQTTクライアントを接続・切断します。イベントテーブルをクエリし、クライアントIDと新しいイベントのタイムスタンプを照合してください。
+イベントルールを保存した後、テスト用 MQTT クライアントを接続して切断します。イベント用テーブルをクエリし、クライアント ID と新しいイベントのタイムスタンプを照合します。
 
 ```sql
 SELECT * FROM emqx_client_events WHERE clientid = 'docs-redshift-001';
 ```
 
-対応する `client.connected` と `client.disconnected` イベントが見つかるはずです。古いクライアントIDを再利用すると過去のイベントも返される可能性があります。現在のイベントトピック名はスラッシュ区切りで、旧来のアンダースコア別名も互換性のためサポートされています。
+対応する `client.connected` イベントと `client.disconnected` イベントが確認できるはずです。以前のクライアント ID を再利用すると、過去のイベントも返されることがあります。現在のイベントトピック名にはスラッシュを使用します。互換性のため、従来のアンダースコアを使用した別名も引き続きサポートされています。

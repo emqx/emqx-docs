@@ -1,95 +1,111 @@
 ---
-description: "認証情報、リソース命名、Sourceフィールド、属性、およびアック設定を参照します。"
+description: "認証情報、リソースの命名、Source のフィールド、属性、確認応答の設定を確認できます。"
 ---
 
-# Google Cloud Pub/Sub 統合リファレンス
+# Google Cloud Pub/Sub データ統合リファレンス
 
-認証情報、リソース命名、Sourceフィールド、属性、およびアック設定を参照します。
+認証情報、リソースの命名、Source のフィールド、属性、確認応答の設定を確認できます。
+
+<a id="authentication"></a>
 
 ## 認証
 
-両方のコネクタータイプで以下の方法が利用可能です。認証情報はすべての参加するEMQXノードで使用可能でなければなりません。
+どちらのコネクタータイプでも以下の認証方式を利用できます。統合に参加するすべての EMQX ノードから認証情報を使用できる必要があります。
 
-| 方法 | 準備 | コネクターのフィールド |
+| 方式 | 準備 | コネクターのフィールド |
 | --- | --- | --- |
-| サービスアカウントJSON | サービスアカウントを作成しJSONキーをダウンロードします。必要なPub/Sub権限のみを付与してください。 | **Service Account JSON**をアップロードし、キーはシークレットとして保護します。 |
-| Workload Identity Federation | Workload Identityプール/プロバイダー、許可された外部ID、サービスアカウントのなりすまし権限、およびそのサービスアカウントのPub/Subアクセスが必要です。 | GCPプロジェクトID、プロジェクト番号、サービスアカウントメール、Workload IdentityプールID、Workload IdentityプロバイダーID、初期OIDCトークンのエンドポイントURI、OAuthクライアントID、OAuthクライアントシークレット、およびオプションのスコープ |
-| アタッチされたサービスアカウント | Compute Engine上のEMQXでサービスアカウントがアタッチされており、適切なOAuthアクセススコープとIAM権限が設定されている場合 | キーのアップロード不要。EMQXはインスタンスメタデータからプロジェクトとトークンを取得します。 |
+| Service Account JSON | サービスアカウントを作成して JSON キーをダウンロードし、必要な Pub/Sub 権限のみを付与します。 | **Service Account JSON** をアップロードします。キーは機密情報として保護してください。 |
+| Workload Identity Federation | Workload Identity プール・プロバイダー、許可された外部 ID、サービスアカウントへのなりすまし権限、そのサービスアカウントの Pub/Sub アクセス権限。 | GCP Project ID、Project Number、Service Account Email、Workload Identity Pool ID、Workload Identity Provider ID。初期 OIDC トークンの Endpoint URI、OAuth Client ID、OAuth Client Secret、オプションの Scope。 |
+| Attached Service Account | サービスアカウントをアタッチした Compute Engine 上の EMQX、適切な OAuth アクセススコープ、IAM 権限。 | キーのアップロードは不要です。EMQX はインスタンスのメタデータからプロジェクトとトークンを取得します。 |
 
-Workload Identity Federationでは、サポートされている初期トークンフローは**クライアントクレデンシャルグラントタイプのOIDC**です。コネクター作成前にプロバイダーの属性マッピング、許可されたオーディエンス、およびなりすましバインディングを設定してください。詳細は[GoogleのWIFセットアップ](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-providers)を参照してください。
+Workload Identity Federation でサポートされている初期トークンフローは **OIDC with Client Credentials Grant Type** です。コネクターを作成する前に、プロバイダーの属性マッピング、許可されるオーディエンス、なりすましの権限バインディングを設定してください。[Google の WIF 設定](https://cloud.google.com/iam/docs/workload-identity-federation-with-other-providers)を参照してください。
 
-Microsoft Entra IDの場合、**OAuthクライアントID**はアプリケーションのクライアントIDのGUIDです。これは、`api://<resource-application-id>/.default`のようなスコープで使われるリソースアプリケーションID URIとは異なります。発行されたトークンのオーディエンスはGCPプロバイダーに一致させ、IAMサブジェクトはプロバイダーの`google.subject`マッピングに一致させてください。そのマッピングが`assertion.oid`を使用する場合は、サービスプリンシパルのオブジェクトIDを使用します。詳細は[Microsoftのクライアントクレデンシャルフロー](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow)を参照してください。
+Microsoft Entra ID の **OAuth Client ID** は、アプリケーションのクライアント ID の GUID です。`api://<resource-application-id>/.default` などのスコープで使用するリソースアプリケーションの ID URI とは異なります。発行されたトークンのオーディエンスを GCP プロバイダーに一致させ、IAM Subject をプロバイダーの `google.subject` マッピングに一致させてください。そのマッピングで `assertion.oid` を使用する場合は、サービスプリンシパルの Object ID を使用します。[Microsoft のクライアントクレデンシャルフロー](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow)を参照してください。
 
-アタッチされた認証情報は各Compute Engineノードでメタデータアクセスが必要です。`cloud-platform` OAuthスコープと制限付きIAMロールの組み合わせが推奨される開始点です。トピック名は認証プロジェクト内で解決されます。完全修飾トピックパスは許可されていれば別プロジェクトを参照できますが、コンシューマーサブスクリプションはサービスアカウントのプロジェクト内に作成されます。
+アタッチされた認証情報を使用するには、各 Compute Engine ノードからメタデータにアクセスできる必要があります。ドキュメントでは、`cloud-platform` OAuth スコープと制限された IAM ロールを組み合わせて利用する方法を基本としています。トピック名は認証プロジェクト内で解決されます。権限があれば完全修飾トピックパスで別のプロジェクトを参照できますが、コンシューマーのサブスクリプションはサービスアカウントのプロジェクトに作成されます。
 
-EMQX 6.3.3以降では、Workload Identity Federationの初期トークン設定で**Enable TLS**を使用してOIDCトークンエンドポイントへのリクエストのTLSを制御できます。TLSおよびサーバー証明書検証はデフォルトで有効です。プライベートCA証明書の場合は発行元CAを指定してください。以降のGoogleトークンエンドポイントへのリクエストはノード全体のアウトバウンドCAトラストストアを使ってサーバー証明書を検証します。
+EMQX 6.3.3 以降、Workload Identity Federation の初期トークン設定の **Enable TLS** で、OIDC トークンエンドポイントへのリクエストの TLS を制御できます。TLS とサーバー証明書の検証はデフォルトで有効です。プライベート CA の証明書の場合は発行元 CA を指定してください。以降の Google トークンエンドポイントへのリクエストでは、ノード全体のアウトバウンド接続用 CA 信頼ストアを使用してサーバー証明書を検証します。
+
+<a id="message-mappings"></a>
 
 ## メッセージマッピング
 
-Producerの**Payload Template** `${payload}`はMQTTペイロードを転送します。空のテンプレートは選択されたすべてのルールフィールドをシリアライズします。属性はテンプレート化されたキーと値を許可します。レンダリングされたキーが空の場合は省略されます。レンダリングされたordering keyが空の場合は`orderingKey`が省略されます。ordering key単独ではエンドツーエンドの順序保証ではありません。
+プロデューサーの **Payload Template** に `${payload}` を指定すると、MQTT ペイロードが転送されます。テンプレートが空の場合は、ルールで選択したすべてのフィールドがシリアライズされます。属性のキーと値にはテンプレートを使用できます。展開したキーが空の場合、その属性は省略されます。展開した順序キーが空の場合は `orderingKey` が省略されます。順序キーだけでエンドツーエンドの順序が保証されるわけではありません。
 
-| Sourceフィールド | 意味 |
+| Source フィールド | 意味 |
 | --- | --- |
-| `attributes` | 任意の文字列キー/値属性 |
-| `message_id` | Pub/Subによって割り当てられたID |
-| `ordering_key` | 任意のordering key |
-| `publishing_time` | Pub/Subからのパブリッシュタイムスタンプ |
-| `topic` | 発信元のPub/Subトピック |
-| `value` | 任意のメッセージデータ |
+| `attributes` | オプションの文字列のキー・値属性 |
+| `message_id` | Pub/Sub が割り当てた ID |
+| `ordering_key` | オプションの順序キー |
+| `publishing_time` | Pub/Sub のパブリッシュ時刻 |
+| `topic` | 送信元の Pub/Sub トピック |
+| `value` | オプションのメッセージデータ |
 
-`${value}`はメッセージデータを抽出し、`${attributes.h1}`は属性を抽出します。テンプレート値が存在しない場合は空文字列となるため、Actionを設定する前に必要なフィールドを含めてください。
+`${value}` はメッセージデータを抽出し、`${attributes.h1}` は属性を抽出します。欠落したテンプレート値は空文字列になるため、アクションの設定前に必要なフィールドを含めてください。
+
+<a id="advanced-settings"></a>
 
 ## 詳細設定
 
+<a id="connector-advanced-settings"></a>
+
 ### コネクターの詳細設定
 
-GCP Pub/Sub ProducerおよびConsumerコネクターは同じ詳細設定を使用します。
+GCP Pub/Sub Producer コネクターと Consumer コネクターでは、同じ詳細設定を使用します。
 
 | フィールド名 | 説明 | デフォルト値 |
 | --- | --- | --- |
-| **HTTPパイプライニング** | 各レスポンスを待たずに送信可能なHTTPリクエストの最大数。`1`に設定すると次のリクエスト送信前にレスポンスを待ちます。 | `100` |
-| **コネクションプールサイズ** | コネクションプールで維持されるコネクション数。 | `8` |
-| **接続タイムアウト** | HTTP接続確立の最大待機時間。 | `15`秒 |
-| **最大非アクティブ時間** | HTTPクライアントが再接続を試みるまでの最大非アクティブ時間。 | `10`秒 |
-| **最大リトライ回数** | リクエスト送信中にエラーが発生した際の最大リトライ回数。 | `2` |
-| **開始タイムアウト** | コネクター作成後に正常状態になるまでの最大待機時間。 | `5`秒 |
-| **ヘルスチェック間隔** | コネクターのヘルスチェック間隔。 | `15`秒 |
-| **ヘルスチェックタイムアウト** | ヘルスチェックが結果を返す最大時間。タイムアウトするとコネクターは切断と見なされます。 | `60`秒 |
+| **HTTP Pipelining** | 各応答を待たずに送信できる HTTP リクエストの最大数。`1` に設定すると応答を待ってから次のリクエストを送信します。 | `100` |
+| **Connection Pool Size** | 接続プールに保持する接続数。 | `8` |
+| **Connect Timeout** | HTTP 接続の確立を待機する最大時間。 | `15` 秒 |
+| **Max Inactive** | HTTP クライアントが再接続を試行するまでに許容される無通信状態の最大時間。 | `10` 秒 |
+| **Max Retries** | リクエスト送信時にエラーが発生した後の最大再試行回数。 | `2` |
+| **Start Timeout** | コネクター作成後、正常な状態になるまで待機する最大時間。 | `5` 秒 |
+| **Health Check Interval** | コネクターのヘルスチェック間隔。 | `15` 秒 |
+| **Health Check Timeout** | ヘルスチェック結果が返るまでの最大時間。タイムアウトするとコネクターは切断されたとみなされます。 | `60` 秒 |
 
-### Producer SinkとConsumer Sourceで共有される詳細設定
+<a id="advanced-settings-shared-by-the-producer-sink-and-consumer-source"></a>
 
-Producer SinkとConsumer Sourceは以下の詳細設定を共有します。デフォルトの**ヘルスチェック間隔**は異なります。
+### Producer Sink と Consumer Source の共通詳細設定
 
-| フィールド名 | 説明 | Producer Sinkデフォルト | Consumer Sourceデフォルト |
+Producer Sink と Consumer Source では以下の詳細設定を共有します。**Health Check Interval** のデフォルト値は異なります。
+
+| フィールド名 | 説明 | Producer Sink のデフォルト値 | Consumer Source のデフォルト値 |
 | --- | --- | --- | --- |
-| **リクエストTTL** | リクエストがバッファに入ってからレスポンスまたはアックを受け取るまでの最大時間。この間にバッファに残るかレスポンス・アックがない場合、リクエストは期限切れとなります。 | `45`秒 | `45`秒 |
-| **ヘルスチェック間隔** | SinkまたはSourceのヘルスチェック間隔。 | `15`秒 | `30`秒 |
-| **ヘルスチェック間隔ジッター** | コネクターを共有するActionやSourceが同時にヘルスチェックを開始しないように、ヘルスチェック間隔に加える一様ランダム遅延。 | `0`ミリ秒 | `0`ミリ秒 |
-| **ヘルスチェックタイムアウト** | ヘルスチェックが結果を返す最大時間。タイムアウトするとSinkまたはSourceは切断と見なされます。 | `60`秒 | `60`秒 |
+| **Request TTL** | リクエストがバッファに入ってから応答または確認応答を受信するまでの最大時間。この時間内にバッファから送信されない場合、または応答や確認応答がない場合、リクエストは期限切れになります。 | `45` 秒 | `45` 秒 |
+| **Health Check Interval** | Sink または Source のヘルスチェック間隔。 | `15` 秒 | `30` 秒 |
+| **Health Check Interval Jitter** | コネクターを共有するアクションと Source が同時にヘルスチェックを開始しないようにするため、ヘルスチェック間隔に追加される一様ランダムな遅延。 | `0` ミリ秒 | `0` ミリ秒 |
+| **Health Check Timeout** | ヘルスチェック結果が返るまでの最大時間。タイムアウトすると Sink または Source は切断されたとみなされます。 | `60` 秒 | `60` 秒 |
 
-### Producer Sink固有の詳細設定
+<a id="advanced-settings-specific-to-the-producer-sink"></a>
 
-GCP Pub/Sub Producer Sinkは以下の追加詳細設定を提供します。
+### Producer Sink 固有の詳細設定
 
-| フィールド名 | 説明 | デフォルト値 |
-| --- | --- | --- |
-| **バッファプールサイズ** | GCP Pub/Subへ送信する前にデータを格納・処理するバッファワーカープロセスの数。 | `16` |
-| **ディスパッチ戦略** | 明示的なピックキーなしのリクエストをバッファワーカーに割り当てる戦略。`Per Client ID`は同一クライアントのリクエストを同じワーカーに保持し、`Random`はワーカー間で分散します。 | `Per Client ID` |
-| **最大バッファキューサイズ** | 各バッファワーカーが保持可能な最大データ量。 | `256` MB |
-| **バッチサイズ** | 1バッチあたりの最大リクエスト数。`1`に設定するとバッチ処理を無効化します。 | `1` |
-| **クエリモード** | リクエストを同期または非同期で送信するかを制御します。`Async`モードではEMQXはGCP Pub/Subのレスポンスを待たずにメッセージ処理を継続します。 | `Async` |
-| **インフライトウィンドウ** | **クエリモード**が`Async`の場合、レスポンスを受け取らずに送信可能な最大リクエスト数。`1`に設定するとこのレイヤーの同時実行数を制限します。順序保証が必要な場合はPub/Subのordering keyと下流コンシューマーを別途設定してください。 | `100` |
-
-### Consumer Source固有の詳細設定
-
-GCP Pub/Sub Consumer Sourceは以下の追加詳細設定を提供します。
+GCP Pub/Sub Producer Sink には以下の追加の詳細設定があります。
 
 | フィールド名 | 説明 | デフォルト値 |
 | --- | --- | --- |
-| **アック期限** | GCP Pub/Subが配信済みメッセージのアックをSourceから受け取るまで待機するおおよその時間。期限切れ後はメッセージが再配信される可能性があります。サポートされる範囲は`10`〜`600`秒です。 | `60`秒 |
+| **Buffer Pool Size** | GCP Pub/Sub に送信する前にデータを保存および処理するバッファワーカープロセス数。 | `16` |
+| **Dispatch Strategy** | 明示的な選択キーがないリクエストをバッファワーカーに割り当てる方式。`Per Client ID` は同じクライアントからのリクエストを同じワーカーに割り当て、`Random` はワーカー間に分散します。 | `Per Client ID` |
+| **Max Buffer Queue Size** | 各バッファワーカーが保持できる最大データ量。 | `256` MB |
+| **Batch Size** | 1 バッチあたりの最大リクエスト数。`1` に設定するとバッチ処理が無効になります。 | `1` |
+| **Query Mode** | リクエストを同期または非同期で送信するかを制御します。`Async` モードでは、EMQX は GCP Pub/Sub からの応答を待たずにメッセージの処理を続けます。 | `Async` |
+| **Inflight Window** | **Query Mode** が `Async` の場合に、応答を受け取ることなく送信できるリクエストの最大数を指定します。`1` にするとこのレイヤーの同時実行数が制限されます。順序が必要な場合は Pub/Sub の順序キーと下流コンシューマーを別途設定してください。 | `100` |
 
-## アックとリプレイ
+<a id="advanced-settings-specific-to-the-consumer-source"></a>
 
-アック期限はPub/Subが配信済みメッセージを再配信可能になるまでの時間であり、MQTTサブスクライバーの受領期限ではありません。SourceからRepublishへのフローはPub/Sub、ルール、ブローカーのパブリッシュ、サブスクライバーの各チェックポイントが別々です。コンシューマーは重複を許容し、メッセージIDやアプリケーションIDで検証する設計にしてください。詳細は[配信動作](delivery.md)を参照してください。
+### Consumer Source 固有の詳細設定
 
-セットアップと検証には完全な[送信](data-bridge-gcp-pubsub.md)および[受信](data-bridge-gcp-pubsub-receive.md)タスクを使用してください。
+GCP Pub/Sub Consumer Source には以下の追加の詳細設定があります。
+
+| フィールド名 | 説明 | デフォルト値 |
+| --- | --- | --- |
+| **Ack Deadline** | 配信済みメッセージに対して Source が確認応答を返すまで GCP Pub/Sub が待機するおおよその時間。期限を過ぎると GCP Pub/Sub はメッセージを再配信することがあります。対応範囲は `10` ～ `600` 秒です。 | `60` 秒 |
+
+<a id="acknowledgment-and-replay"></a>
+
+## 確認応答と再配信
+
+確認応答の期限は、Pub/Sub が配信済みメッセージを再配信できるようになるまでの待機時間です。MQTT サブスクライバーの受信期限とは異なります。Source から Republish へのフローでは、Pub/Sub、ルール、ブローカーのパブリッシュ、サブスクライバーにそれぞれ異なる確認ポイントがあります。コンシューマーが重複を許容できるように設計し、メッセージ ID またはアプリケーション ID を使用して検証してください。[配信動作](delivery.md)を参照してください。
+
+設定と検証の手順は[送信](data-bridge-gcp-pubsub.md)および[受信](data-bridge-gcp-pubsub-receive.md)のガイドを参照してください。

@@ -1,33 +1,37 @@
 ---
-description: "ODBC対応のEMQXデプロイメントを使用して、MQTTペイロードをSQL Serverに書き込む方法。"
+description: "ODBC を利用できる EMQX デプロイメントを使用し、MQTT ペイロードを SQL Server に書き込みます。"
 ---
 
-# MQTTデータをMicrosoft SQL Serverに送信する
+# MQTT データを Microsoft SQL Server に送信する
 
-ODBC対応のEMQXデプロイメントを使用して、MQTTペイロードをSQL Serverに書き込みます。
+ODBC を利用できる EMQX デプロイメントを使用し、MQTT ペイロードを SQL Server に書き込みます。
 
-コネクターとルールを作成し、サンプルメッセージをパブリッシュして、宛先で確認します。
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-対象はEMQX Enterprise 6.3.1です。メッセージ書き込み、クライアントイベント、および以下のUnicodeバリアントはFreeTDS 1.3.17とSQL Server 2022 CU15で検証済みです。テストはARM64ネイティブのEMQXとx86 SQL Serverコンテナのエミュレーション環境で実施しました。これらの例を検証していますが、Microsoftはそのエミュレーション環境での本番データベース展開をサポートしていません。
+EMQX Enterprise 6.3.1 が対象です。メッセージの書き込み、クライアントイベント、以下の Unicode の例は FreeTDS 1.3.17 と SQL Server 2022 CU15 で検証済みです。テストではネイティブ ARM64 の EMQX とエミュレーション環境上の x86 SQL Server コンテナを使用しました。これらの例の動作は確認済みですが、Microsoft はそのようなエミュレーション環境でのデータベースの本番運用をサポートしていません。
 
-## はじめに
+<a id="before-you-begin"></a>
 
-- 既存のEMQX Enterpriseデプロイメントと、コネクター、ルール、アクション（シンク）を作成できるダッシュボードアカウント。
-- **すべてのEMQXノード**から宛先へのネットワークアクセス（ポート、認証、TLS要件を含む）。`127.0.0.1`は現在のプロセス／コンテナを指し、同じネットワークネームスペースを共有している場合のみ別コンテナに到達します。
-- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックへのパブリッシュ権限。CLI例はポート`1883`の平文ローカルリスナーを使用しています。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
-- 専用のテスト宛先、または既存宛先にテストデータを追加する権限。データベースオブジェクトは管理者権限で作成し、コネクターはアプリケーションアカウントを使用してください。
+## 前提条件
+
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
 <a id="1-prepare-the-destination"></a>
 
-## 宛先の準備
+<a id="prepare-the-destination"></a>
 
-SQL Serverのデプロイメントと、テストテーブルへのアクセス権を持つデータベースユーザーを用意します。Microsoft ODBC Driver 18またはFreeTDSを**すべてのEMQXノードのEMQXランタイム内にインストール**してください。コンテナ展開の場合はイメージ内に含めます。ドライバーは`odbcinst.ini`の大文字小文字を区別する名前`ms-sql`で登録するか、一貫して任意の名前を使用してください。EMQXイメージにはMicrosoft ODBC Driver 18は含まれていません。ドライバーのライセンスと[Microsoftのインストール手順](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server)を確認してください。
+## 送信先の準備
 
-MicrosoftがサポートするSQL Serverホストを選択してください。LinuxコンテナはIntelまたはAMDのx86-64 Linuxホストが必要です。[MicrosoftはRosetta、QEMU、その他のエミュレーション環境をサポートしていません](https://learn.microsoft.com/en-us/sql/linux/sql-server-linux-docker-container-deployment)。EMQXクライアントドライバーはEMQXプロセスのアーキテクチャに合わせる必要があり、データベースサーバーのアーキテクチャと異なる場合があります。
+SQL Server のデプロイメントと、テスト用テーブルへのアクセス権を持つデータベースユーザーを用意します。Microsoft ODBC Driver 18 または FreeTDS を **各ノードの EMQX 実行環境内**にインストールします。コンテナデプロイメントの場合はイメージ内にインストールしてください。`odbcinst.ini` に大文字と小文字を区別する名前 `ms-sql` でドライバーを登録するか、任意の名前を一貫して使用します。EMQX イメージには Microsoft ODBC Driver 18 が含まれていません。ドライバーのライセンスと [Microsoft のインストール手順](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server)を確認してください。
 
-公式EMQX 6.3.1コンテナを拡張する場合は、まずベースイメージを確認してください。Debianベースのハードニングされたランタイムにはパッケージマネージャーや`root`ユーザーがありません。ODBCドライバーと依存関係を供給する互換性のあるビルドステージを使用するか、サポートされるパッケージ展開とともにドライバーをインストールしてください。古い`USER root` / `apt-get`を使ったDockerfileはそのまま適用できません。
+Microsoft がサポートしている SQL Server ホストを選択してください。Linux コンテナには Intel または AMD x86-64 Linux ホストが必要であり、[Microsoft は Rosetta、QEMU などのエミュレーション環境をサポートしていません](https://learn.microsoft.com/en-us/sql/linux/sql-server-linux-docker-container-deployment)。EMQX のクライアントドライバーは EMQX プロセスのアーキテクチャに適合する必要があります。データベースサーバーのアーキテクチャとは異なる場合があります。
 
-テスト用データベースに接続したSQL Serverクライアントで、メッセージテーブルを作成します。
+公式の EMQX 6.3.1 コンテナを拡張する場合は、まずベースイメージを確認してください。セキュリティを強化した Debian の実行環境にはパッケージマネージャーや `root` ユーザーのエントリーがありません。互換性のあるビルドステージを使用して ODBC ドライバーと依存関係を用意するか、サポートされるパッケージデプロイメントとともにドライバーをインストールします。従来の `USER root` / `apt-get` を使用する Dockerfile はそのまま適用できません。
+
+テスト用データベースに接続した SQL Server クライアントで、メッセージ用テーブルを作成します。
 
 ```sql
 CREATE TABLE dbo.t_mqtt_msg (id int PRIMARY KEY IDENTITY(1000000001,1) NOT NULL,
@@ -41,28 +45,32 @@ GO
 
 <a id="2-create-the-connector"></a>
 
+<a id="create-the-connector"></a>
+
 ## コネクターの作成
 
 1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
-2. **Microsoft SQL Server** を選択し、コネクター名を `docs_sqlserver` にします。
-3. 接続設定を構成します。
+2. **Microsoft SQL Server** を選択し、コネクター名を `docs_sqlserver` に設定します。
+3. 接続設定を入力します。
 
-   | フィールド | このタスクの値 |
+   | フィールド | この手順での値 |
    | --- | --- |
-   | Server Host | SQL Serverのホスト名と明示的なポート（名前付きインスタンスも含む） |
-   | Database Name | `dbo.t_mqtt_msg`を含むデータベース名 |
-   | Username / Password | SQL Serverのアプリケーションアカウント |
-   | SQL Server Driver Name | インストール済みドライバー登録名 `ms-sql` |
+   | Server Host | SQL Server のホスト名と明示的なポート (名前付きインスタンスも含む) |
+   | Database Name | `dbo.t_mqtt_msg` を含むデータベース |
+   | Username / Password | SQL Server のアプリケーションアカウント |
+   | SQL Server Driver Name | インストールしたドライバーの登録名と一致する `ms-sql` |
 
-4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テスト失敗時のトラブルシュート](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
-5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## ルールとシンクの作成
+<a id="create-the-rule-and-sink"></a>
 
-1. **Integration -> Rules -> Create** に移動し、ルールIDを `docs_sqlserver_send` とします。
-2. 以下のルールSQLを入力します。
+## ルールとSinkの作成
+
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_sqlserver_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -71,66 +79,78 @@ GO
      "t/#"
    ```
 
-3. **Add Action** をクリックし、**Microsoft SQL Server** を選択して新しいアクション（シンク）を作成します。名前は `docs_sqlserver_sink` とし、上記で作成したコネクターを選択します。
-4. **SQL Template** に以下のINSERT文を設定します。この例は通常のテキストパスを使用しています。異なる表現に適応する前にUnicode処理のリファレンスを参照してください。
+3. **Add Action** をクリックし、**Microsoft SQL Server** を選択して新しいアクション (Sink) を作成します。名前を `docs_sqlserver_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **SQL Template** に以下の INSERT 文を設定します。この例では通常のテキストを使用します。異なる形式に合わせてスキーマとルールを変更する前に、Unicode の処理に関するリファレンスを確認してください。
 
    ```sql
    INSERT INTO dbo.t_mqtt_msg(msgid, topic, qos, payload)
    VALUES (${id}, ${topic}, ${qos}, ${payload})
    ```
 
-5. シンクを作成し、ルールを保存します。シンクはルールのアクション出力に表示される必要があります。基本的な書き込みが成功するまでは、オプションのフォールバックやチューニング設定は変更しないでください。
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
-### SQLテンプレートの互換性
+<a id="sql-template-compatibility"></a>
 
-EMQX 6.3.1以降、EMQXはシンク作成時にSQLテンプレートを解析し、SQLコンテキストに基づいてプレースホルダー値をエスケープし、サポートされない構文を拒否します。テンプレートは単一のMicrosoft SQL Serverの`INSERT INTO ... VALUES`文で、1行のみ設定可能です。プレースホルダーは値の位置と文字列リテラル内でサポートされます。SQLコメント、追加の文、複数行の設定、識別子内のプレースホルダーはサポートされません。
+### SQL テンプレートの互換性
 
-この検証により、以前のバージョンで受け入れられたテンプレートが拒否される場合があります。アップグレード前に互換性のないテンプレートを修正してください。
+EMQX 6.3.1 以降、EMQX は Sink の作成時に SQL テンプレートを解析し、SQL のコンテキストに応じてプレースホルダーの値をエスケープし、サポートされていない構文を拒否します。テンプレートは、1 行分の値が設定された単一の Microsoft SQL Server `INSERT INTO ... VALUES` 文である必要があります。プレースホルダーは値の位置と文字列リテラル内で使用できます。SQL コメント、追加の文、複数行分の値、識別子でのプレースホルダーはサポートされません。
+
+この検証によって、以前のバージョンで受け入れられていたテンプレートが拒否される場合があります。アップグレード前に互換性のないテンプレートを修正してください。
 
 <a id="4-publish-and-verify"></a>
 
+<a id="publish-and-verify"></a>
+
 ## パブリッシュと検証
 
-MQTTクライアントマシンから以下を実行します。`MQTT_HOST`はブローカーの到達可能なアドレスに設定し、必要に応じて認証やTLSオプションを追加してください。
+MQTTクライアントが稼働するマシンから次のコマンドを実行します。`MQTT_HOST` にアクセス可能なブローカーアドレスを設定し、必要に応じてリスナーの認証やTLSオプションを追加してください。
 
 ```bash
 MQTT_HOST=127.0.0.1
 mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-sqlserver-001 -t t/1 -m '{"sample_id":"docs-sqlserver-001","msg":"hello Microsoft SQL Server"}'
 ```
 
-設定済みデータベースに接続した`sqlcmd`で以下を実行します。
+設定したデータベースに接続した `sqlcmd` で以下を実行します。
 
 ```sql
 SELECT topic, payload FROM dbo.t_mqtt_msg WHERE topic = 't/1';
 GO
 ```
 
-`docs-sqlserver-001`を含む正確なペイロードが見つかるはずです。
+`docs-sqlserver-001` を含む正確なペイロードを探します。
 
-テストを繰り返す場合は、古い結果と混同しないように異なるサンプルマーカーやテスト値を使用してください。EMQXではルールとシンクの統計情報で障害箇所を特定できますが、宛先の結果が完了確認となります。
+テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
+
+<a id="if-the-data-is-missing"></a>
 
 ## データが見つからない場合
 
 | 症状 | 確認事項 |
 | --- | --- |
-| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認してください。 |
-| ルールがマッチしない | パブリッシュがこのブローカーに届いているか、ルールが有効であるか、トピックフィルターとネームスペースがこのクライアントを含むか確認してください。 |
-| ルールはマッチするが書き込みに失敗する | シンクのエラーを確認し、選択したSQLフィールドとテンプレート変数、宛先オブジェクト名、フィールド型、アカウント権限を比較してください。 |
-| 宛先固有の確認 | すべてのノードのEMQXランタイム内にODBCドライバーがインストールされているか、`ms-sql`が大文字小文字を区別して登録名と一致しているか確認してください。 |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラーを確認し、SQLで選択したフィールドをテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限と照合します。 |
+| 送信先固有の確認事項 | ODBC ドライバーがすべてのノードの EMQX 実行環境にインストールされ、`ms-sql` が大文字と小文字を区別する登録名に一致していることを確認します。 |
+
+<a id="clean-up"></a>
 
 ## クリーンアップ
 
-テストパブリッシャーを停止します。不要になったらテストルールを無効化してください。シンクを削除する前に保留中のリクエストと配信結果を確認し、他のアクションやソースで使用されていなければコネクターを削除します。宛先のレコードやオブジェクトはテスト用に作成し不要になった場合のみ削除してください。ルールを削除しても、以前に書き込まれた宛先データは削除されません。
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
+
+<a id="options-and-behavior"></a>
 
 ## オプションと動作
 
-名前付きSQL Serverインスタンスの場合、**Server Host**に明示的なポートを指定してください。FreeTDSを使用する場合は、EMQXランタイムアーキテクチャに対応したunixODBCとFreeTDS ODBCドライバーをインストールします。`odbcinst.ini`の`[ms-sql]`セクションで`Driver`にインストール済みの`libtdsodbc.so`のパスを設定してください。ディストリビューションが別のセットアップライブラリを提供する場合は`Setup`にそのライブラリを設定します。セクション名は大文字小文字を区別し、コネクター設定と一致させる必要があります。
+SQL Server の名前付きインスタンスの場合、**Server Host** にポートを明示します。FreeTDS の場合は、EMQX 実行環境のアーキテクチャに対応する unixODBC と FreeTDS ODBC ドライバーをインストールします。`odbcinst.ini` の `[ms-sql]` セクションで、`Driver` をインストール済みの `libtdsodbc.so` のパスに設定します。ディストリビューションが別個のセットアップライブラリを提供する場合は、`Setup` をそのライブラリに設定します。セクション名は大文字と小文字を区別し、コネクターの設定と一致する必要があります。
 
-アック境界、リトライ、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。成功例を配信保証とせず、計測された要件に基づいて本番構成を選択してください。
+アックの境界、再試行、重複、バッファー、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。サンプル手順が成功したからといって配信が保証されるわけではありません。本番環境の設定は測定した要件に基づいて選択してください。
+
+<a id="record-client-events"></a>
 
 ### クライアントイベントの記録
 
-このオプションのバリアントは別のルールとシンクを使用します。同じデータベースにイベントテーブルを作成し、コネクターを再利用します。
+このオプションでは、別のルールと Sink を使用します。同じデータベースにイベント用テーブルを作成し、コネクターを再利用します。
 
 ```sql
 CREATE TABLE dbo.t_mqtt_events (id int PRIMARY KEY IDENTITY(1000000001,1) NOT NULL,
@@ -140,7 +160,7 @@ CREATE TABLE dbo.t_mqtt_events (id int PRIMARY KEY IDENTITY(1000000001,1) NOT NU
 GO
 ```
 
-以下のルールSQLを使用します。
+次のルール SQL を使用します。
 
 ```sql
 SELECT
@@ -151,23 +171,25 @@ FROM
   "$events/client/connected", "$events/client/disconnected"
 ```
 
-シンクSQLテンプレートは以下の通りです。
+次の Sink SQL テンプレートを使用します。
 
 ```sql
 insert into dbo.t_mqtt_events(clientid, event_type, event_time) values ( ${clientid}, ${event}, DATEADD(MS, ${ms_shift}, DATEADD(S, ${s_shift}, '19700101 00:00:00:000') ) )
 ```
 
-イベントルールを保存後、テスト用MQTTクライアントを接続・切断します。イベントテーブルをクエリし、クライアントIDと新しいイベントタイムスタンプを照合してください。
+イベントルールを保存した後、テスト用 MQTT クライアントを接続して切断します。イベント用テーブルをクエリし、クライアント ID と新しいイベントのタイムスタンプを照合します。
 
 ```sql
 SELECT * FROM dbo.t_mqtt_events WHERE clientid = 'docs-sqlserver-001';
 ```
 
-対応する`client.connected`および`client.disconnected`イベントが見つかるはずです。古いクライアントIDを再利用すると過去のイベントも返されます。現在のイベントトピック名はスラッシュ区切りで、旧形式のアンダースコア別名も互換性のためサポートされています。
+対応する `client.connected` イベントと `client.disconnected` イベントが確認できるはずです。以前のクライアント ID を再利用すると、過去のイベントも返されることがあります。現在のイベントトピック名にはスラッシュを使用します。互換性のため、従来のアンダースコアを使用した別名も引き続きサポートされています。
 
-### Unicodeペイロードの保存
+<a id="store-unicode-payloads"></a>
 
-CJK文字や絵文字の場合、`NVARCHAR`カラムを使用し、ルールでMQTTペイロードをUTF-16リトルエンディアンバイト列に変換します。この別例はメインルールの`t/#`フィルター外のトピックを使用します。
+### Unicode ペイロードを保存する
+
+CJK 文字や絵文字の場合は、`NVARCHAR` 列を使用し、ルール内で MQTT ペイロードを UTF-16 リトルエンディアンのバイト列に変換します。この別の例では、メインルールの `t/#` フィルターに含まれないトピックを使用します。
 
 同じデータベースに以下を作成します。
 
@@ -179,21 +201,21 @@ CREATE TABLE dbo.t_mqtt_unicode (
 GO
 ```
 
-別のルールを作成し、このSQLを使用して既存コネクターに新しいSQL Serverシンクをアタッチします。
+以下の SQL で別のルールを作成し、既存のコネクターを使用する新しい SQL Server Sink を追加します。
 
 ```sql
 SELECT sqlserver_bin2hexstr(str_utf16_le(payload)) AS payload
 FROM "docs/sqlserver/unicode"
 ```
 
-シンクテンプレートは以下の通りです。16進値のプレースホルダーは引用符で囲まず、SQL Serverにバイナリデータとして渡します。
+以下の Sink テンプレートを使用します。SQL Server がバイナリデータを受信できるよう、16 進数の値のプレースホルダーは引用符で囲まないでください。
 
 ```sql
 INSERT INTO dbo.t_mqtt_unicode(payload)
 VALUES (CONVERT(NVARCHAR(100), ${payload}))
 ```
 
-メインタスクと同じブローカー設定でMQTTクライアントマシンからパブリッシュします。
+メインタスクと同じブローカー設定を使用して、MQTT クライアントマシンからパブリッシュします。
 
 ```bash
 MQTT_HOST=127.0.0.1
@@ -201,7 +223,7 @@ mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-sqlserver-unicode-001 \
   -t docs/sqlserver/unicode -m '温度🌡️'
 ```
 
-SQL Serverで最新行をクエリします。
+SQL Server の最新の行をクエリします。
 
 ```sql
 SELECT TOP (1) payload,
@@ -211,4 +233,4 @@ ORDER BY id DESC;
 GO
 ```
 
-`payload`が`温度🌡️`であり、`utf16_hex`が`296EA65E3CD821DF0FFE`であることを確認してください。端末で文字が表示できない場合は16進チェックが有用です。長いペイロードにはカラムと変換長を同時に増やしてください。完了後はこのバリアントのルールとシンクを削除してください。
+`payload` が `温度🌡️`、`utf16_hex` が `296EA65E3CD821DF0FFE` であることを確認します。ターミナルで文字を表示できない場合でも、16 進数で確認できます。より長いアプリケーションペイロードを扱う場合は、列と変換の長さを合わせて増やしてください。完了したらこの例のルールと Sink を削除します。

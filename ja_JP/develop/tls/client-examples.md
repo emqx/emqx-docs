@@ -1,39 +1,43 @@
 ---
-description: "MQTTクライアントの信頼設定、ホスト名検証、クライアント証明書を構成し、TLS接続とメッセージ配信を検証します。"
+description: "MQTT クライアントの信頼設定、ホスト名検証、クライアント証明書を設定し、TLS 接続とメッセージ配信を確認します。"
 ---
 
-# MQTTクライアントでのTLS設定
+# MQTT クライアントの TLS を設定する
 
-以下の設定チェックリストを使用してMQTTクライアントのTLS設定を準備し、言語別SDKの例に従って証明書の信頼性とメッセージ配信を検証してください。ブローカーのエンドポイントが準備できていない場合は、まず[Enable TLS](enable.md)をご参照ください。
+以下のチェックリストで MQTT クライアントの TLS 設定を準備し、各言語の SDK の例に従って証明書の信頼性とメッセージ配信を確認します。ブローカーのエンドポイントが未設定の場合は、[TLS の有効化](enable.md)から始めてください。
+
+<a id="connection-settings"></a>
 
 ## 接続設定
 
-MQTTクライアントで以下の設定を行います。リスナーがクライアント証明書を必要としない場合は「片方向TLS」の列を、必要とする場合は「相互TLS」の列を参照してください。片方向TLSではクライアントのみがサーバーの証明書を検証します。相互TLSではEMQXがクライアント証明書も検証するため、クライアントは自身の証明書と秘密鍵を提供する必要があります。具体的なオプション名はクライアントライブラリによって異なります。
+MQTT クライアントで以下の設定を行います。リスナーがクライアント証明書を要求しない場合は「片方向 TLS」、要求する場合は「双方向 TLS」の列を参照してください。片方向 TLS ではクライアントのみがサーバー証明書を検証します。双方向 TLS では EMQX もクライアント証明書を検証するため、クライアントは独自の証明書と秘密鍵を指定する必要があります。オプション名は使用するクライアントライブラリによって異なります。
 
-| クライアント設定 | 片方向TLS | 相互TLS |
+| クライアント設定 | 片方向 TLS | 双方向 TLS |
 | --- | --- | --- |
-| トランスポートとポート | TLS経由のMQTT、一般的に`8883` | 同じ |
-| ホスト名 | サーバー証明書のSANに記載されたDNS名またはIP | 同じ |
-| 信頼されたCA | サーバーチェーンを検証するCA信頼バンドル | 同じ |
+| トランスポートとポート | MQTT over TLS、通常は `8883` | 同左 |
+| ホスト名 | サーバー証明書の SAN に記載された DNS 名または IP | 同左 |
+| 信頼済み CA | サーバーの証明書チェーンを検証できる CA バンドル | 同左 |
 | 証明書とホスト名の検証 | 有効 | 有効 |
-| クライアント証明書と秘密鍵 | TLSで不要 | EMQXがクライアント証明書を強制する場合に必要 |
-| MQTTユーザー名/パスワード | EMQXで設定されている場合は指定 | MQTT認証が必要な場合は指定 |
+| クライアント証明書と秘密鍵 | TLS では不要 | EMQX がクライアント証明書を必須とする場合は必要 |
+| MQTT ユーザー名とパスワード | EMQX で設定されている場合は指定 | MQTT 認証で要求される場合は指定 |
 
-ブラウザアプリケーションの場合は[WSS](../connect-emqx/mqtt-over-websocket.md)を使用してください。ブラウザの信頼はブラウザやOSに依存し、JavaScriptは通常Node.jsのように任意のCAファイルやクライアント秘密鍵を提供できません。
+ブラウザーアプリケーションでは [WSS](../connect-emqx/mqtt-over-websocket.md) を使用します。ブラウザーの信頼設定はブラウザーまたは OS に依存します。通常、JavaScript は Node.js のように任意の CA ファイルやクライアント秘密鍵を指定できません。
 
-## 言語別例
+<a id="language-examples"></a>
 
-言語に応じた例を選択し、上記のチェックリストの設定をSDKのTLSオプションで適用してください。
+## 各言語の例
 
-| 言語 | 開始はこちら | TLS設定 |
+使用する言語の例を選択し、SDK の TLS オプションに上記チェックリストの設定を適用します。
+
+| 言語 | 参照先 | TLS 設定 |
 | --- | --- | --- |
-| Python | [Paho Python](../connect-emqx/python.md) | `connect()`の前に`tls_set()`を設定し、ホスト名検証を有効に保つ。 |
-| JavaScript / Node.js | [MQTT.js](../connect-emqx/javascript.md) | `mqtts://`を使用し、CA信頼と任意の`cert`/`key`を指定。証明書拒否を無効にしない。 |
-| Java | [Paho Java](../connect-emqx/java.md) | 選択したPahoパッケージのSSLソケットファクトリ／トラストストアを設定。 |
-| Go | [Paho Go](../connect-emqx/go.md) | 信頼されたルートと任意のクライアントIDを含む`tls.Config`を設定。 |
-| C | [Paho C](../connect-emqx/c.md) | TLSサポートをビルドし、クライアントライブラリのSSLオプションを設定。 |
+| Python | [Paho Python](../connect-emqx/python.md) | `connect()` の前に `tls_set()` を設定し、ホスト名検証を有効にしたままにします。 |
+| JavaScript / Node.js | [MQTT.js](../connect-emqx/javascript.md) | `mqtts://`、CA の信頼設定、必要に応じて `cert`/`key` を使用します。無効な証明書の拒否を無効にしないでください。 |
+| Java | [Paho Java](../connect-emqx/java.md) | 選択した Paho パッケージに対応する SSL ソケットファクトリーまたはトラストストアを設定します。 |
+| Go | [Paho Go](../connect-emqx/go.md) | 信頼済みルート証明書と必要に応じてクライアント識別情報を `tls.Config` に設定します。 |
+| C | [Paho C](../connect-emqx/c.md) | TLS サポートを組み込んでビルドし、クライアントライブラリの SSL オプションを設定します。 |
 
-その他の言語やプラットフォームについては、[MQTT-Client-Examples](https://github.com/emqx/MQTT-Client-Examples)リポジトリをご参照ください。認証情報や依存関係のバージョンを適宜調整し、TLS設定を検証した上で外部プロジェクトを使用してください。
+その他の言語やプラットフォームについては、[MQTT-Client-Examples](https://github.com/emqx/MQTT-Client-Examples) のサンプルプロジェクトを参照してください。外部プロジェクトを使用する前に認証情報と依存関係のバージョンを調整し、TLS 設定を確認してください。
 
 - [Android](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Android)
 - [Csharp-MqttNet](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Csharp-MqttNet)
@@ -49,12 +53,14 @@ MQTTクライアントで以下の設定を行います。リスナーがクラ�
 - [Vue.js](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-Vue.js)
 - [swift](https://github.com/emqx/MQTT-Client-Examples/tree/master/mqtt-client-swift)
 
-## 信頼性と配信の検証
+<a id="verify-both-trust-and-delivery"></a>
 
-1. 期待するホスト名とCAバンドルで接続します。  
-2. テスト用トピックをサブスクライブし、サブスクライブの承認を待ちます。  
-3. 識別可能なペイロードをパブリッシュし、サブスクライバーが受信することを確認します。  
-4. 信頼されていないCAやホスト名不一致の場合で繰り返し、TLS接続が失敗することを確認します。  
-5. 相互TLSが必要な場合は、クライアント証明書なしで繰り返し接続し、失敗することを確認します。
+## 信頼性と配信の両方を確認する
 
-[MQTTX TLSコマンド](enable.md#verify-a-message-exchange)を使用して、ブローカー設定とアプリケーションコードを切り離して検証してください。証明書検証を無効にしてから接続するアプリケーションは、この検証に合格していません。
+1. 期待されるホスト名と CA バンドルを使用して接続します。
+2. テスト用トピックをサブスクライブし、サブスクリプションが受け入れられるまで待ちます。
+3. 識別可能なペイロードをパブリッシュし、サブスクライバーが受信することを確認します。
+4. 信頼されていない CA または一致しないホスト名で再度接続を試します。TLS 接続は失敗する必要があります。
+5. 双方向 TLS が要求される場合、クライアント証明書なしで再度接続を試します。接続は失敗する必要があります。
+
+[MQTTX の TLS コマンド](enable.md#verify-a-message-exchange)を使用してブローカー設定とアプリケーションコードを切り分けます。証明書検証を無効にした場合にのみ接続できるアプリケーションは、この確認に合格していません。

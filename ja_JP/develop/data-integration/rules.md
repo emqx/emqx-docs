@@ -1,40 +1,46 @@
 ---
-description: "EMQXルールがどのように入力を選択し、フィールドを変換し、Republishやネームスペースの動作を含むアクションを呼び出すかを理解します。"
+description: "再パブリッシュやネームスペースの動作も含め、EMQXのルールが入力を選択し、フィールドを変換してアクションを呼び出す仕組みを解説します。"
 ---
 
-# EMQXルールの動作
+# EMQXルールの仕組み
 
-ルールはMQTTメッセージ、ブローカーイベント、または統合ソースからデータを選択します。そのデータをSQLで変換し、各結果を1つ以上のアクションに渡します。
+ルールはMQTTメッセージ、ブローカーイベント、またはデータ統合のSourceからデータを取得します。SQLでデータを変換し、それぞれの結果を1つ以上のアクションに渡します。
 
-## ルールのSQL処理
+<a id="rule-sql-processing"></a>
 
-ルールはSQLを使って入力を選択し、データをフィルタリングし、結果を整形します。EMQXはルールに設定されたアクションを各結果に対して実行します。以下の表は、ルールの各部分がこの処理にどのように寄与するかを示しています。
+## ルールSQLの処理
 
-| 部分 | 設定内容 | 例 |
+ルールはSQLを使って入力を選択し、データをフィルタリングして、出力の形式を整えます。EMQXは各結果に対して、ルールに設定されたアクションを実行します。次の表は、ルールの各部分がこの処理で果たす役割を示しています。
+
+| 要素 | 設定内容 | 例 |
 | --- | --- | --- |
-| 入力 | `FROM` トピックフィルターまたはイベント | `"sensors/temperature"` または `"$events/client/disconnected"` |
-| 出力フィールド | `SELECT` 式とエイリアス | `payload.temperature AS temperature` |
-| 入力フィルター | `WHERE` で入力がルール条件を満たすか判定 | `payload.temperature > 30` |
-| 配列処理 | `FOREACH` で配列を反復。`INCASE` は個々の要素をフィルタリングし、`DO` は保持された各要素の出力を定義。両方の句は任意。 | 保持された各センサーごとに1つの結果を生成 |
-| 宛先 | 1つ以上のアクション | MQTTへのRepublish、Sink経由の送信、またはデバッグ用の出力 |
+| 入力 | `FROM` のトピックフィルターまたはイベント | `"sensors/temperature"` または `"$events/client/disconnected"` |
+| 出力フィールド | `SELECT` の式とエイリアス | `payload.temperature AS temperature` |
+| 入力フィルター | `WHERE` で入力がルールの条件を満たすかどうかを判定 | `payload.temperature > 30` |
+| 配列処理 | `FOREACH` で配列の要素を順に処理します。`INCASE` で個々の要素をフィルタリングし、`DO` で条件を満たした各要素の出力を定義します。これら2つの句はオプションです。 | 条件を満たしたセンサーごとに1つの結果を生成 |
+| 送信先 | 1つ以上のアクション | MQTTへの再パブリッシュ、Sink経由の送信、またはデバッグ用の出力 |
 
-SQLが結果を生成しない場合、EMQXはその入力に対するアクションをスキップします。例えば、入力が`WHERE`条件を満たさなかったり、配列要素が`INCASE`条件を通過しなかった場合です。
+SQLが結果を生成しない場合、EMQXはその入力に対するアクションを実行しません。例えば、入力が `WHERE` の条件を満たさない場合や、`INCASE` の条件を満たす配列要素がない場合が該当します。
 
-アクションテンプレートは選択されたフィールドを`${field}`として参照します。例えば、`SELECT payload.temperature AS temperature`はアクションで`${temperature}`を利用可能にします。元のペイロードのすべてのフィールドが自動的に含まれるわけではありません。
+アクションテンプレートでは、選択したフィールドを `${field}` として参照します。例えば、`SELECT payload.temperature AS temperature` を指定すると、アクションで `${temperature}` を使用できます。元のペイロードの全フィールドが自動的に含まれるわけではありません。
+
+<a id="choose-an-action"></a>
 
 ## アクションの選択
 
-| アクション | 用途 | 挙動に注意すべき点 |
+| アクション | 用途 | 考慮すべき動作 |
 | --- | --- | --- |
-| [Republish](rule-get-started.md#add-republish-action) | 結果を別のMQTTトピックに送信 | 元のパブリッシュは元のサブスクライバーに届きます。Direct DispatchはRepublishされたメッセージのパブリッシュイベントにマッチするルールをスキップします。メッセージ配信イベントにマッチするルールは実行されます。 |
-| [Sink経由で転送](data-bridges.md#choose-an-integration) | 結果を外部システムに送信 | Sinkがペイロードマッピングと配信動作を定義し、Connectorが接続設定を保持します。 |
-| [コンソール出力](manage-rules.md#inspect-console-output) | デバッグ時に選択データを確認 | デバッグ後は削除してください。継続的な出力はパフォーマンスに影響を与える可能性があります。 |
+| [再パブリッシュ](rule-get-started.md#add-republish-action) | 別のMQTTトピックに結果を送信する | 元のパブリッシュメッセージは、元のサブスクライバーにも配信されます。Direct Dispatch を使用すると、再パブリッシュされたメッセージのパブリッシュイベントにマッチするルールはスキップされます。メッセージ配信イベントにマッチするルールは引き続き実行される場合があります。 |
+| [Sink経由の転送](data-bridges.md#choose-an-integration) | 外部システムに結果を送信する | Sinkでペイロードのマッピングと配信動作を定義し、コネクターで接続設定を管理します。 |
+| [コンソール出力](manage-rules.md#inspect-console-output) | デバッグ時に選択したデータを確認する | デバッグ終了後は削除してください。出力を継続するとパフォーマンスに影響する可能性があります。 |
 
-EMQXは各結果に対してルールで設定された順序でアクションを呼び出します。非同期アクションは後のアクションより後に完了することがあるため、呼び出し順序が配信順序を保証するわけではありません。これは宛先間のトランザクションを確立するものでも、下流の消費者がデータを受信したことを証明するものでもありません。必要な各宛先でペイロードを検証し、統合の配信設定を確認してください。
+EMQXはそれぞれの結果に対し、ルールで設定された順序でアクションを呼び出します。非同期アクションは後続のアクションより遅く完了する場合があるため、呼び出し順序によって配信順序が保証されるわけではありません。また、複数の送信先にまたがるトランザクションが成立することや、下流のコンシューマーがデータを受信したことが保証されるわけでもありません。必要な各送信先でペイロードを確認し、データ統合の配信設定を確認してください。
 
 <a id="example-select-one-field-from-a-clients-messages"></a>
 
-## 例：クライアントのメッセージから1つのフィールドを選択
+<a id="example-select-one-field-from-a-client-s-messages"></a>
+
+## 例：クライアントのメッセージから1つのフィールドを選択する
 
 ```sql
 SELECT
@@ -43,19 +49,23 @@ FROM "t/#"
 WHERE clientid = 'foo'
 ```
 
-このルールは、クライアント`foo`が`"t/#"`にマッチするトピックにパブリッシュしたメッセージを選択します。ペイロードの`data`を`d`として抽出し、アクションは`${d}`を利用できます。
+このルールは、クライアント `foo` が `t/#` に一致するトピックにパブリッシュしたメッセージを選択します。ペイロードから `data` を `d` として抽出するため、アクションで `${d}` を使用できます。
 
-ドット表記はJSONまたはデコード済みマップが必要です。バイナリペイロードの場合は、[スキーマレジストリ関数](schema-registry.md)でデコードしてからフィールドを選択してください。
+ドット表記を使用するには、JSONまたはデコード済みのマップが必要です。バイナリペイロードの場合は、[スキーマレジストリ関数](schema-registry.md)でデコードしてからフィールドを選択してください。
+
+<a id="namespace-behavior"></a>
 
 ## ネームスペースの動作
 
-EMQX 6.0.3以降、`rule_engine.limit_selects_in_namespace`はデフォルトで有効です。ネームスペースが有効な場合、ネームスペース内のルールはそのネームスペースのクライアントからのメッセージおよびクライアント関連イベントによってのみトリガーされます。ルールがマッチしない場合は、[ネームスペースの分離](../../guides/multi-tenancy/namespace-overview.md#isolation-mechanisms)を確認してください。
+EMQX 6.0.3以降、`rule_engine.limit_selects_in_namespace` はデフォルトで有効になっています。ネームスペースが有効な場合、ネームスペースに属するルールは、同じネームスペース内のクライアントからのメッセージおよびクライアント関連イベントによってのみトリガーされます。ルールがマッチしない場合は、[ネームスペースの分離](../../guides/multi-tenancy/namespace-overview.md#isolation-mechanisms)を確認してください。
 
-6.1.5以降、この設定はネームスペース内のルールのRepublish出力もそのネームスペースに制限します。EMQXはレンダリングされたトピックにすでにそのプレフィックスがない限り、`<namespace>/`をプレフィックスとして付加します。これは`mqtt.namespace_as_mountpoint`とは独立しています。グローバルルールおよび`rule_engine.limit_selects_in_namespace = false`のデプロイメントはレンダリングされたトピックを直接使用します。完全な分離ルールは[ルールのネームスペース分離](../../guides/multi-tenancy/namespace-overview.md#rule-namespace-isolation)を参照してください。
+6.1.5以降、この設定はネームスペースに属するルールの再パブリッシュ出力もそのネームスペース内に制限します。レンダリングされたトピックにまだ同じプレフィックスがない場合、EMQXは `<namespace>/` をプレフィックスとして付加します。この動作は `mqtt.namespace_as_mountpoint` とは独立しています。グローバルルールや `rule_engine.limit_selects_in_namespace = false` の環境では、レンダリングされたトピックがそのまま使用されます。分離のルールの詳細は、[ルールのネームスペース分離](../../guides/multi-tenancy/namespace-overview.md#rule-namespace-isolation)を参照してください。
 
-## 次のタスクを選択
+<a id="choose-the-next-task"></a>
 
-- [MQTTメッセージのフィルターとRepublish](rule-get-started.md)でルールを作成し検証する。
-- [SQL構文](rule-sql-syntax.md)、[入力フィールド](rule-sql-events-and-fields.md)、または[関数](rule-sql-builtin-functions.md)を参照する。
-- [jqでJSONを変換](rule-sql-jq.md)する。
-- [ルーティング前にパブリッシュを検証または変換](smart-data-hub.md)する。
+## 次のタスクの選択
+
+- [MQTTメッセージのフィルタリングと再パブリッシュ](rule-get-started.md)でルールを作成し、検証する。
+- [SQL構文](rule-sql-syntax.md)、[入力フィールド](rule-sql-events-and-fields.md)、[関数](rule-sql-builtin-functions.md)を確認する。
+- [jqでJSONを変換する](rule-sql-jq.md)。
+- [ルーティング前にパブリッシュメッセージを検証または変換する](smart-data-hub.md)。

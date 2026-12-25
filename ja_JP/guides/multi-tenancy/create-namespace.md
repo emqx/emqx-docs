@@ -7,6 +7,8 @@ EMQXでは、ネームスペースを作成する方法が2つあります。明
 
 EMQX 6.3.0以降、`multi_tenancy.deny_namespaces`にリストされている名前は、どちらの作成方法でも使用できません。デフォルトリストおよび設定方法については、[Denied Namespace Names](./namespace-global-settings.md#denied-namespace-names)を参照してください。
 
+<a id="explicitly-create-a-namespace"></a>
+
 ## ネームスペースを明示的に作成する
 
 ネームスペースは、ダッシュボードまたはREST APIを通じて手動で作成できます。明示的に作成されたネームスペースは、直接管理、編集、削除が可能です。

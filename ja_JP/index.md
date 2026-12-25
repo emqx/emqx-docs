@@ -1,7 +1,9 @@
 ---
-description: "EMQX Enterpriseドキュメントを参照して、MQTTクライアントの接続、メッセージングアプリケーションの開発、およびデプロイメントの運用を行いましょう。"
+description: "EMQX Enterprise のドキュメントを参照し、MQTT クライアントの接続、メッセージングアプリケーションの開発、デプロイメントの運用を行います。"
 prev: false
-next: false
+next:
+  text: 新機能
+  link: ./get-started/new-features
 aside: false
 pageClass: enterprise-home-page
 ---
@@ -12,81 +14,85 @@ pageClass: enterprise-home-page
 
 # EMQX Enterprise
 
-MQTTクライアントを接続し、メッセージをデータシステムにルーティングし、独自のEMQXデプロイメントを運用します。
+MQTT クライアントを接続し、データシステムへメッセージをルーティングして、EMQX デプロイメントを運用できます。
 
 <div class="home-cta">
 
-[最初のMQTTメッセージをパブリッシュする <span class="vpi-arrow-right" aria-hidden="true"></span>](get-started/quick-start.md)
+[最初の MQTT メッセージを送信する <span class="vpi-arrow-right" aria-hidden="true"></span>](get-started/quick-start.md)
 
 </div>
 
-DockerでローカルにEMQXを起動します。トピックをサブスクライブし、メッセージをパブリッシュして、到達を確認しましょう。
+Docker で EMQX をローカルに起動し、トピックをサブスクライブしてメッセージをパブリッシュし、受信を確認します。
 
-## タスクを選択
+<a id="choose-a-task"></a>
+
+## タスクを選択する
 
 <div class="home-task-grid">
 
-- [MQTTの基本を学ぶ <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](get-started/connect-client.md)
+- [MQTT の基礎を学ぶ <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](get-started/connect-client.md)
 
-  接続、メッセージング、クライアントアクセス制御をガイド付きで学習します。
+  接続、メッセージの送受信、クライアントアクセス制御を順に学習します。
 
-- [クライアントを接続する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/developer-guide.md)
+- [クライアントを接続する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/connect-emqx/introduction.md)
 
-  クライアントライブラリを見つけて、アプリケーションをEMQXに接続します。
+  クライアントライブラリを選び、アプリケーションを EMQX に接続します。
 
-- [非MQTTデバイスを接続する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/gateway/gateway.md)
+- [MQTT 以外のデバイスを接続する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/gateway/gateway.md)
 
-  プロトコルゲートウェイを設定し、アップリンクおよびダウンリンクメッセージを検証します。
+  プロトコルゲートウェイを設定し、アップリンクとダウンリンクのメッセージを確認します。
 
-- [アクセス制御を行う <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/authentication/index.md)
+- [アクセスを制御する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](guides/access-control/authn/authn.md)
 
-  [クライアントの認証](develop/authentication/index.md)、[トピックアクセスの認可](develop/authorization/index.md)、および[TLSによる接続保護](develop/tls/index.md)を実施します。
+  クライアントを認証し、トピックへのアクセスを認可し、TLS で接続を保護します。
 
-- [MQTTメッセージを処理および保持する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](get-started/messaging/introduction.md)
+- [MQTT メッセージを処理・保持する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](get-started/messaging/introduction.md)
 
-  ルーティング、配信、セッション復旧、キュー、リプレイ動作を選択します。
+  ルーティング、配信、セッションの復旧、メッセージキュー、リプレイの動作を選択します。
 
-- [メッセージを他システムにルーティングする <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/data-integration/data-bridges.md)
+- [外部システムにメッセージを転送する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/data-integration/data-bridges.md)
 
-  MQTTデータをKafka、データベース、HTTPサービス、その他の宛先に送信します。
+  MQTT データを Kafka、データベース、HTTP サービスなどの送信先に送信します。
 
-- [AI連携を構築する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/emqx-ai/overview.md)
+- [AI データ統合を構築する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/emqx-ai/overview.md)
 
-  ペイロードをモデルで処理し、デバイスツールを公開し、エージェントを調整、または音声機能を追加します。
+  モデルによるペイロードの処理、デバイスツールの公開、エージェントの連携、音声機能の追加を行います。
 
-- [MQTT経由でファイルをアップロードする <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/file-transfer/introduction.md)
+- [MQTT 経由でファイルをアップロードする <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/file-transfer/introduction.md)
 
-  分割ファイルを転送し、ストレージを選択し、エクスポート結果を検証します。
+  分割したファイルを転送し、ストレージを選択してエクスポート結果を確認します。
 
-- [EMQXを拡張する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](guides/extensions/introduction.md)
+- [EMQX を拡張する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](guides/extensions/introduction.md)
 
-  フック、外部gRPCサービス、またはネイティブプラグインを選択します。
+  フック、外部 gRPC サービス、ネイティブプラグインから選択します。
 
-- [デプロイメントをセキュアにする <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](guides/security-guide.md)
+- [デプロイメントを保護する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](guides/security-guide.md)
 
-  クライアントおよび管理者アクセスを保護します。[ネームスペースの分離制限](guides/multi-tenancy/namespace-overview.md)を確認してからネームスペースを設定してください。
+  クライアントと管理者のアクセスを保護します。ネームスペースを設定する前に[ネームスペースの分離に関する制限](guides/multi-tenancy/namespace-overview.md)を確認します。
 
 - [本番環境にデプロイする <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](get-started/deploy/install-enterprise.md)
 
-  デプロイメント方法を選択し、環境を準備します。
+  デプロイ方法を選択し、環境を準備します。
 
 - [デプロイメントを監視する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](guides/observability/monitoring-best-practices.md)
 
-  サービスの健全性を追跡し、アラートを設定し、配信問題を調査します。
+  サービスの正常性を監視し、アラートを設定して配信の問題を調査します。
 
-- [バックアップとリストア <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](guides/backup-restore.md)
+- [バックアップと復元 <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](guides/backup-restore.md)
 
-  対応する設定およびデータをエクスポートおよびリストアします。
+  サポートされる設定とデータをエクスポートして復元します。
 
-- [既存デプロイメントをマイグレーションする <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](get-started/migration/overview.md)
+- [既存のデプロイメントを移行する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](get-started/migration/overview.md)
 
-  AWS IoT Core、Azure IoT Hub、HiveMQ、Mosquittoから検証および復旧ポイントを用いて移行します。
+  AWS IoT Core、Azure IoT Hub、HiveMQ、Mosquitto から移行し、検証と復旧の確認を行います。
 
-- [リリースとサポートを確認する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](release-notes/all-changes-ee.md)
+- [リリース情報とサポートを確認する <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](release-notes/all-changes-ee.md)
 
-  バージョン変更、既知の問題、アップグレードの考慮事項およびライフサイクル情報を確認します。
+  バージョンごとの変更、既知の問題、アップグレード時の注意事項、ライフサイクル情報を確認します。
 
 </div>
+
+<a id="reference"></a>
 
 ## リファレンス
 
@@ -94,21 +100,23 @@ DockerでローカルにEMQXを起動します。トピックをサブスクラ�
 
 - [設定](guides/configuration/configuration.md)
 - [REST API](guides/api.md)
-- [CLIコマンド](guides/cli.md)
-- [ルールSQL](develop/data-integration/rule-sql-syntax.md)
+- [CLI コマンド](guides/cli.md)
+- [ルール SQL](develop/data-integration/rule-sql-syntax.md)
 - [メトリクス](guides/observability/metrics-and-stats.md)
-- [運用制限](get-started/restrictions.md)
+- [運用上の制限](get-started/restrictions.md)
 - [アーキテクチャ](develop/architecture-introduction.md)
 - [チュートリアル](develop/tutorial/tutorial.md)
-- [AIツールのドキュメント](get-started/llms-txt.md)
+- [AI ツール向けドキュメント](get-started/llms-txt.md)
 
 </div>
 
-## 本番環境に移行する前に
+<a id="before-you-go-to-production"></a>
 
-[セキュリティチェックリスト](guides/access-control/security-checklist.md)を完了し、デプロイメントの[ライセンスオプション](get-started/deploy/license.md)を確認してください。
+## 本番環境で使用する前に
 
-マネージドサービスの場合は、まず[EMQXの実行方法を選択](get-started/feature-comparison.md)してください。業界別アーキテクチャや顧客事例については、[EMQソリューション](https://www.emqx.com/en/solutions)をご覧ください。
+[セキュリティチェックリスト](guides/access-control/security-checklist.md)の項目を確認し、デプロイメントの[ライセンスオプション](get-started/deploy/license.md)を確認します。
+
+マネージドサービスについては [EMQX の運用方法の選択](get-started/feature-comparison.md)を参照してください。各業界のアーキテクチャと導入事例については [EMQ のソリューション](https://www.emqx.com/en/solutions)を参照してください。
 
 </div>
 
@@ -177,7 +185,7 @@ DockerでローカルにEMQXを起動します。トピックをサブスクラ�
 .home-cta :deep(a:hover) { background: #552cda; }
 .home-cta :deep(.vpi-arrow-right) { flex: 0 0 20px; font-size: 20px; }
 .home-cta + p { margin: 18px 0 0; }
-.enterprise-home :deep(h2#choose-a-task) {
+.enterprise-home :deep(h2:first-of-type) {
   margin: 50px 0 22px;
   padding: 0;
   border: 0;

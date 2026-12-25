@@ -122,7 +122,7 @@ EMQXはプラグインを通じてカスタムビジネスロジックの拡張�
 
 ### プラグインのインストール
 
-詳細な手順は[Install Plugins via Dashboard](../extensions/plugins.md#install-plugins-via-dashboard)を参照してください。
+詳細な手順は[Install Plugins via Dashboard](../extensions/plugin-management.md#install-packages-via-dashboard)を参照してください。
 
 パッケージのインストールに成功するとプラグイン一覧ページにリダイレクトされます。新規インストールされたプラグインはデフォルトで停止状態です。プラグインを有効化するには、該当プラグインの横にある**Start**ボタンをクリックしてください。
 

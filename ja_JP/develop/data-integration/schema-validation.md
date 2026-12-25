@@ -1,22 +1,26 @@
 ---
-description: "tempが101以上の整数である場合のみJSONメッセージを許可するバリデーターを作成します。サブスクライバーで有効なメッセージを1件検証し、バリデーターの失敗メトリクスとログで無効なメッセージを1件確認します。"
+description: "temp が 101 以上の整数である JSON メッセージのみを許可するバリデーターを作成します。有効なメッセージをサブスクライバーで、無効なメッセージをバリデーターの失敗メトリクスとログで確認します。"
 ---
 
-# バリデーションに失敗したメッセージを拒否する
+# スキーマ検証に失敗したメッセージを拒否する
 
-tempが101以上の整数である場合のみJSONメッセージを許可するバリデーターを作成します。サブスクライバーで有効なメッセージを1件検証し、バリデーターの失敗メトリクスとログで無効なメッセージを1件確認します。
+`temp` が 101 以上の整数である JSON メッセージのみを許可するバリデーターを作成します。有効なメッセージをサブスクライバーで、無効なメッセージをバリデーターの失敗メトリクスとログで確認します。
 
-## はじめに
+<a id="before-you-begin"></a>
 
-テスト用のEMQX Enterpriseデプロイメント、**Smart Data Hub**のダッシュボードアクセス、および[MQTTX CLI](https://mqttx.app/cli)を使用します。コマンドは`127.0.0.1:1883`に接続しますので、ブローカーのアドレスやセキュリティ設定はご自身の環境に合わせて調整してください。
+## 前提条件
 
-バリデーターは元のパブリケーションに対して動作します。既存のトラフィックを妨げないように、サンプルトピック`emqx/validation/temperature`にスコープしてください。通常のMQTT配信はそのままにしてアクションの入力だけをフィルタリングしたい場合は、[ルールでの`schema_check`](schema-registry-example-json.md)を使用してください。
+テスト用の EMQX Enterprise 環境、Dashboard の **Smart Data Hub** へのアクセス、および [MQTTX CLI](https://mqttx.app/cli) を用意します。コマンドは `127.0.0.1:1883` に接続します。環境に合わせてブローカーのアドレスとセキュリティ設定を調整してください。
+
+バリデーターは元のパブリッシュメッセージに適用されます。既存のトラフィックを妨げないように、サンプルトピック `emqx/validation/temperature` を対象にしてください。通常の MQTT 配信を維持しながらアクションの入力のみをフィルタリングする場合は、[`schema_check` を使用したルール](schema-registry-example-json.md)を使用します。
 
 <a id="1-register-the-input-schema"></a>
 
-## 入力スキーマの登録
+<a id="register-the-input-schema"></a>
 
-**Smart Data Hub -> Schema Registry -> Internal -> Create**を開きます。名前を`temperature_schema`、タイプを**JSON Schema**に設定し、スキーマを以下のようにします。
+## 入力スキーマを登録する
+
+**Smart Data Hub -> Schema Registry -> Internal -> Create** を開きます。名前を `temperature_schema`、タイプを **JSON Schema** に設定し、次のスキーマを入力します。
 
 ```json
 {
@@ -30,45 +34,49 @@ tempが101以上の整数である場合のみJSONメッセージを許可する
 }
 ```
 
-**Create**をクリックします。対応している他のドラフトや制限については[JSON Schemaサポート](schema-registry-example-json.md#supported-json-schema-drafts)を参照してください。
+**Create** をクリックします。その他の対応ドラフトと制限については、[JSON Schema のサポート](schema-registry-example-json.md#supported-json-schema-drafts)を参照してください。
 
 <a id="2-apply-the-validator-to-the-sample-topic"></a>
 
-## サンプルトピックへのバリデーター適用
+<a id="apply-the-validator-to-the-sample-topic"></a>
 
-**Smart Data Hub -> Schema Validation -> Create**を開き、以下を設定します。
+## バリデーターをサンプルトピックに適用する
 
-| 設定項目 | 値 |
+**Smart Data Hub -> Schema Validation -> Create** を開き、次のように設定します。
+
+| 設定 | 値 |
 | --- | --- |
 | Name | `temperature_validator` |
 | Message Source Topic | `emqx/validation/temperature` |
 | Validation Strategy | **All Pass** |
-| Validation List | **JSON Schema**、次に`temperature_schema` |
+| Validation List | **JSON Schema**、続いて `temperature_schema` |
 | Action After Failure | **Drop Message** |
 | Output Logs | 有効 |
 | Logs Level | `warning` |
 
-任意でダッシュボード上でバリデーターを識別しやすくするための**Note**を追加できます。
+Dashboard でバリデーターを識別するため、任意で **Note** を追加できます。
 
-バリデーターを作成し、有効化されていることを確認してください。1つのバリデーターは複数のトピックやトピックフィルターにマッチさせることができます。1つのバリデーター内で**All Pass**はすべてのチェックが通過する必要があり、**Any Pass**はいずれかのチェックが通過した時点で成功となります。チェックはJSON Schema、Avro、Protobuf、またはルールエンジンSQLを使用できます。
+バリデーターを作成し、有効になっていることを確認します。1 つのバリデーターで複数のトピックやトピックフィルターにマッチできます。バリデーター内で **All Pass** を選択するとすべての検証に合格する必要があり、**Any Pass** を選択するといずれかの検証に合格した時点で処理を終了して成功となります。検証には JSON Schema、Avro、Protobuf、またはルールエンジンの SQL を使用できます。
 
 <a id="3-verify-accepted-and-rejected-data"></a>
 
-## 受理および拒否されたデータの検証
+<a id="verify-accepted-and-rejected-data"></a>
 
-端末Aでサブスクライバーを起動し、サブスクリプションの確定を待ちます。
+## 許可されたデータと拒否されたデータを確認する
+
+ターミナル A でサブスクライバーを起動し、サブスクリプションの確認を待ちます。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i validation-sub -t emqx/validation/temperature
 ```
 
-端末Bから有効なデータをパブリッシュします。
+ターミナル B から有効なデータをパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i validation-pub -t emqx/validation/temperature -m '{"id":"validation-001","temp":102}'
 ```
 
-サブスクライバーは`validation-001`と`temp`が`102`のメッセージを受信します。バリデーターの**Success**カウントが増加していることを確認してください。
+サブスクライバーは `temp` が `102` の `validation-001` を受信するはずです。バリデーターの **Success** のカウントが増加することも確認します。
 
 無効な値をパブリッシュします。
 
@@ -76,35 +84,41 @@ mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i validation-pub -t emqx/validation/tempe
 mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i validation-pub -t emqx/validation/temperature -m '{"id":"validation-002","temp":100}'
 ```
 
-サブスクライバーは`validation-002`を受信しません。**Failed**が増加し、ログに`temperature_validator`、`validation_failed`、およびアクション`drop`が記録されていることを確認してください。IDが`validation-003`の有効なメッセージをもう一度送信し、サブスクライバーの切断を除外してください。
+サブスクライバーには `validation-002` が届かないことを確認します。**Failed** が増加し、ログに `temperature_validator`、`validation_failed`、アクション `drop` が記録されていることを確認してください。サブスクライバーの切断が原因でないことを確認するために、ID が `validation-003` の別の有効なメッセージを送信し、受信を確認します。
+
+<a id="processing-and-failure-behavior"></a>
 
 ## 処理と失敗時の動作
 
-パブリッシュの認可が最初に実行され、その後にマッチするバリデーターが入力をチェックします。バリデーションに成功したメッセージは変換、ルール処理、サブスクライバーへの配信へと進みます。
+最初にパブリッシュ認可が行われ、その後マッチしたバリデーターが入力を検証します。検証に合格したメッセージはメッセージ変換、ルール処理、サブスクライバーへの配信へと進みます。
 
-| 失敗時のアクション | 効果 |
+| 失敗時のアクション | 動作 |
 | --- | --- |
-| **Drop Message** | パブリケーションを停止し破棄します。 |
-| **Disconnect and Drop Message** | パブリケーションを破棄し、パブリッシャーを切断します。 |
-| **Ignore** | この失敗によってパブリケーションを拒否しません。 |
+| **Drop Message** | パブリッシュ処理を停止してメッセージを破棄します。 |
+| **Disconnect and Drop Message** | メッセージを破棄し、パブリッシャーを切断します。 |
+| **Ignore** | この検証失敗を理由にパブリッシュを拒否しません。 |
 
-MQTT 5.0では、拒否されたQoS 1のパブリケーションはPUBACKで理由コード131（`Implementation Specific Error`）を返すことができ、QoS 2はPUBRECを使用します。QoS 0にはパブリケーションの確認応答がありません。クライアントの送信成功をバリデーション成功とみなすのではなく、サブスクライバーの配信とバリデーションログを確認してください。
+MQTT 5.0 では拒否された QoS 1 のパブリッシュに対し PUBACK で理由コード 131（`Implementation Specific Error`）が返される場合があります。QoS 2 では PUBREC を使用します。QoS 0 にはパブリッシュの確認応答がありません。クライアントからの送信成功だけで検証成功と判断せず、サブスクライバーへの配信と検証ログを確認してください。
 
-この例では失敗ログレベルを`warning`に設定しています。設定ファイルやAPIリクエストではバリデーション戦略を明示的に指定してください。`log_failure.level`を省略すると設定スキーマは`info`がデフォルトです。`none`に設定すると失敗ログを無効化できます。`$events/schema_validation/failed`ルールイベントは失敗情報を別のトピックや外部システムに送信できます。失敗メッセージを誤って同じバリデーション経路に戻さないよう注意してください。
+この例では失敗ログのレベルを `warning` に設定します。設定ファイルまたは API リクエストでは検証ストラテジーを明示的に指定します。`log_failure.level` を省略すると、設定スキーマのデフォルト値である `info` が使用されます。失敗ログを無効にするには `none` に設定します。ルールのイベント `$events/schema_validation/failed` を使用して失敗情報を別のトピックや外部システムに送信できます。失敗メッセージが意図せず同じ検証経路に戻ることを避けてください。
+
+<a id="diagnose-and-monitor"></a>
 
 ## 診断と監視
 
 | 状況 | 確認事項 |
 | --- | --- |
-| 両方のテストメッセージがサブスクライバーに届く | バリデーターが有効であること、トピックが一致していること、失敗時アクションが**Drop Message**であり**Ignore**でないことを確認してください。 |
-| 両方のメッセージが失敗する | 選択したスキーマと`temp`がJSONの整数であり、文字列としてクオートされていないことを確認してください。 |
-| バリデーターのカウントが変わらない | ブローカー、トピック、有効状態を確認し、その後スキーマの詳細をチェックしてください。 |
-| もう一つバリデーターを追加してから失敗が発生 | バリデーターの順序とすべてのマッチするトピックフィルターを見直してください。 |
+| 両方のテストメッセージがサブスクライバーに届く | バリデーターが有効でトピックがマッチし、失敗時のアクションが **Ignore** ではなく **Drop Message** であることを確認します。 |
+| 両方のメッセージが失敗する | 選択したスキーマと、`temp` が引用符付き文字列ではなく JSON の整数であることを確認します。 |
+| バリデーターのカウントが変化しない | スキーマの詳細を調べる前に、ブローカー、トピック、有効状態を確認します。 |
+| 別のバリデーターを追加した後にのみ失敗する | バリデーターの順序とマッチするすべてのトピックフィルターを確認します。 |
 
-バリデーター名をクリックすると**Total**、**Success**、**Failed**、現在のレート、5分間のレート、過去の最大値を確認できます。カウンターはリセット可能です。Prometheusは`/prometheus/schema_validation`でこれらのメトリクスを公開します。
+バリデーター名をクリックし、**Total**、**Success**、**Failed**、現在のレート、5 分間のレート、過去の最大値を確認できます。カウンターはリセット可能です。Prometheus では `/prometheus/schema_validation` でこれらのメトリクスが公開されます。
 
-## バリデーターの変更または削除
+<a id="change-or-remove-the-validator"></a>
 
-**Settings**で編集し、有効スイッチで一時停止、または**More**で順序変更や削除ができます。クリーンアップする場合はサブスクライバーを停止し、`temperature_validator`を無効化または削除し、他に使用しているものがないことを確認してから`temperature_schema`を削除してください。
+## バリデーターを変更または削除する
 
-ファイルベースの設定は[`schema_validation`設定リファレンス](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)を参照してください。`/schema_validations`管理操作は[REST APIリファレンス](https://docs.emqx.com/en/enterprise/v@EE_MINOR_VERSION@/admin/api-docs.html)を利用してください。
+**Settings** で編集し、有効化スイッチで一時停止できます。**More** で順序変更や削除を行えます。クリーンアップする場合は、サブスクライバーを停止し、`temperature_validator` を無効化または削除します。`temperature_schema` は他で使用されていないことを確認してから削除します。
+
+ファイルベースの設定については [`schema_validation` 設定リファレンス](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)を、`/schema_validations` の管理操作については [REST API リファレンス](https://docs.emqx.com/en/enterprise/v@EE_MINOR_VERSION@/admin/api-docs.html)を参照してください。
