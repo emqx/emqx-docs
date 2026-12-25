@@ -1,5 +1,7 @@
 """Check documentation roles, navigation, and learning-path continuity."""
 from pathlib import Path
+import json
+import subprocess
 import sys
 import unittest
 
@@ -41,6 +43,28 @@ class DocumentationStructureTests(unittest.TestCase):
         self.assertIn("topics-and-wildcards.md#verify-single-level-matching", reference)
         self.assertIn("topics-and-wildcards.md#verify-multi-level-matching", reference)
 
+    def test_file_transfer_has_one_standalone_group(self):
+        def file_transfer_paths(items):
+            for item in items:
+                if item.get("path", "").startswith("develop/file-transfer/"):
+                    yield item["path"]
+                yield from file_transfer_paths(item.get("children", []))
+
+        expected = ["develop/file-transfer/" + page for page in
+                    ("introduction", "quick-start", "broker", "client")]
+        for edition in ("ce", "ee"):
+            generated = json.loads(subprocess.check_output([sys.executable, "-B", "gen.py", edition], cwd=REPO))
+            for lang, title in (("en", "File Transfer"), ("cn", "文件传输"), ("ja", "ファイル転送")):
+                with self.subTest(edition=edition, lang=lang):
+                    develop = generated[lang]["/develop/"]
+                    groups = [item for item in develop if item.get("path") == expected[0]]
+                    self.assertEqual(len(groups), 1)
+                    group = groups[0]
+                    self.assertEqual(group["title"], title)
+                    self.assertTrue(group["collapsed"])
+                    self.assertEqual([item["path"] for item in group["children"]], expected[1:])
+                    self.assertEqual(list(file_transfer_paths(develop)), expected)
+
     def test_develop_pages_use_canonical_navigation_groups(self):
         tree = yaml.safe_load((REPO / "dir.yaml").read_text())
         groups = {x.get("title_en"): x for x in tree["/develop/"]
@@ -50,10 +74,11 @@ class DocumentationStructureTests(unittest.TestCase):
         self.assertEqual(groups["Client Connections"]["children"][:2], ["develop/clients/overview", "develop/clients/test-clients"])
         tls = groups["Client Connections"]["children"][2]
         self.assertEqual(tls["title_en"], "MQTT over TLS")
+        self.assertEqual(tls["path"], "develop/tls/index")
         self.assertEqual([entry if isinstance(entry, str) else entry["path"]
                           for entry in tls["children"]], [
             "develop/tls/" + name for name in (
-                "index", "enable", "client-examples", "certificates", "crl", "ocsp", "psk",
+                "enable", "client-examples", "certificates", "crl", "ocsp", "psk",
             )
         ])
         messaging = groups["MQTT Messaging Basics"]["children"]

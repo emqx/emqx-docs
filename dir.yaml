@@ -404,12 +404,9 @@
   - develop/clients/test-clients
   - title_en: MQTT over TLS
     title_cn: MQTT over TLS
+    path: develop/tls/index
     collapsed: true
     children:
-    - title_en: Overview
-      title_cn: 概览
-      title_ja: 概要
-      path: develop/tls/index
     - develop/tls/enable
     - title_en: Client TLS Settings
       title_cn: 客户端 TLS 配置
@@ -912,24 +909,6 @@
       title_cn: 安全设置
       title_ja: セキュリティ
       path: develop/cluster-linking/security
-  - title_en: File Transfer over MQTT
-    title_cn: 基于 MQTT 的文件传输
-    title_ja: MQTT ベースのファイル転送
-    path: develop/file-transfer/introduction
-    collapsed: true
-    children:
-    - title_en: Quick Start
-      title_cn: 快速开始
-      title_ja: クイックスタート
-      path: develop/file-transfer/quick-start
-    - title_en: Server-Side Settings
-      title_cn: 服务端配置
-      title_ja: サーバー側設定の構成
-      path: develop/file-transfer/broker
-    - title_en: Client Development
-      title_cn: 客户端开发
-      title_ja: クライアント開発
-      path: develop/file-transfer/client
   - title_en: Multi-Protocol Gateway
     title_cn: 多协议网关
     title_ja: マルチプロトコルゲートウェイ
@@ -1055,6 +1034,24 @@
           title_cn: 构建实时语音智能体
           title_ja: リアルタイム音声エージェント構築
           path: develop/emqx-ai/rtc-services/gpt-realtime/quick-start
+- title_en: File Transfer
+  title_cn: 文件传输
+  title_ja: ファイル転送
+  path: develop/file-transfer/introduction
+  collapsed: true
+  children:
+  - title_en: Upload and Verify a File
+    title_cn: 上传并验证文件
+    title_ja: ファイルのアップロードと検証
+    path: develop/file-transfer/quick-start
+  - title_en: Configure File Transfer
+    title_cn: 配置文件传输
+    title_ja: ストレージと保持期間の設定
+    path: develop/file-transfer/broker
+  - title_en: Develop a File Transfer Client
+    title_cn: 开发文件传输客户端
+    title_ja: ファイル転送クライアントプロトコル
+    path: develop/file-transfer/client
 - title_en: Architecture
   title_cn: 架构设计
   title_ja: アーキテクチャ
