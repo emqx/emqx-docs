@@ -65,6 +65,37 @@ def build_redirects(dist, product, version):
             write_redirect(dist, prefix, old_path, route, locale)
 
 
+# A panel ID is not the hash used by the Vue tab control. Activate the
+# matching control after hydration without adding another history entry.
+TAB_SCRIPT = """
+  const page = location.pathname;
+  function showPanel() {
+    if (location.pathname !== page) return;
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    if (Object.hasOwn(aliases, id)) {
+      const target = new URL(aliases[id], location.origin);
+      if (target.pathname !== page) return;
+      id = decodeURIComponent(target.hash.slice(1));
+      if (!id.endsWith("-pane")) return;
+      target.search = location.search;
+      history.replaceState(history.state, "", target);
+    }
+    const panel = document.getElementById(id);
+    if (panel?.getAttribute("role") !== "tabpanel") return;
+    const tab = document.querySelector(`[role="tab"][aria-controls="${CSS.escape(id)}"]`);
+    if (!tab) return;
+    if (tab.getAttribute("aria-selected") !== "true") {
+      tab.addEventListener("click", event => event.preventDefault(), {once: true});
+      tab.click();
+    }
+    requestAnimationFrame(() => tab.scrollIntoView({block: "center"}));
+  }
+  window.addEventListener("load", showPanel, {once: true});
+  window.addEventListener("hashchange", showPanel);
+"""
+
+
 def write_redirect(dist, prefix, old_path, route, locale):
     target = normpath(f"/{prefix}/{route['target']}")
     fragments = dict(route["fragments"])
@@ -105,10 +136,10 @@ def write_redirect(dist, prefix, old_path, route, locale):
             + (f"#{value}" if value else "")
             for anchor, value in fragments.items() if anchor and anchor not in existing
         }
-        if aliases:
+        if aliases or route.get("activate_tabs"):
             script = f"""<script>
 (() => {{
-  const aliases = {json.dumps(aliases, ensure_ascii=False)};
+  const aliases = {json.dumps(aliases, ensure_ascii=False)};{TAB_SCRIPT if route.get("activate_tabs") else ""}
   let fragment = location.hash.slice(1);
   try {{ fragment = decodeURIComponent(fragment); }} catch {{}}
   if (!Object.hasOwn(aliases, fragment)) return;
