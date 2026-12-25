@@ -22,9 +22,11 @@ Developer Guidesでは、クライアントをEMQXに接続し、MQTTメッセ�
 
 - [チュートリアル](./tutorial/tutorial.md)では、MQTTプログラミングや一般的なEMQX開発シナリオの実践的なガイドを提供します。
 
-- [高度な機能](./advanced-features.md)では、サブスクリプションフィルター、メッセージキュー、MQTTストリーム、WebSocketおよびQUIC上のMQTT、クラスターリンク、MQTTによるファイル転送、マルチプロトコルゲートウェイ、クライアント属性を紹介します。
+- [高度な機能](./advanced-features.md)では、サブスクリプションフィルター、メッセージキュー、MQTTストリーム、WebSocketおよびQUIC上のMQTT、クラスターリンク、マルチプロトコルゲートウェイ、クライアント属性を紹介します。
 
 - [EMQX AI](./emqx-ai/overview.md)では、MQTT上のA2A、MQTT上のMCP、MCPブリッジ、SDK、リアルタイム音声・映像AIサービスなど、AI関連の機能を紹介します。
+
+- [ファイル転送](./file-transfer/introduction.md)では、MQTTでファイルをアップロードして検証する方法、[ファイル転送の設定](./file-transfer/broker.md)、ファイル転送クライアントの開発方法を説明します。
 
 - [アーキテクチャ](./architecture-introduction.md)では、EMQXのクラスター構成、耐久ストレージ、インフライトウィンドウとメッセージキュー、メッセージ再送について解説します。
 
