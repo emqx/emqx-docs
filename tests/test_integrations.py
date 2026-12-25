@@ -166,9 +166,12 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn('/reference/', tree)
 
     def test_nested_connector_reference_links_use_restored_paths(self):
-        for locale in ('en_US', 'ja_JP'):
+        for locale, anchor in (
+            ('en_US', 'authentication-method'),
+            ('ja_JP', '認証方式'),
+        ):
             text = (REPO / locale / 'develop/data-integration/confluent-sink.md').read_text()
-            self.assertIn('](data-bridge-kafka-reference.md#authentication-method)', text)
+            self.assertIn(f'](data-bridge-kafka-reference.md#{anchor})', text)
             self.assertNotIn('../kafka/reference.md', text)
         text = (REPO / 'zh_CN/develop/data-integration/bigquery.md').read_text()
         for link in ('connector.md#配置出站-tls', 'connector.md#排查连接测试失败',
