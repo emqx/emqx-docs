@@ -83,22 +83,22 @@ If you select to export the files to the local storage, you can configure the fo
 | Minimum Segments TTL | Lower bound for incomplete transfers. | 5m |
 
 ##### S3 Storage
-S3 uses the [local segment settings](#local-storage) and the following additional settings. Set the maximum part size to at least the minimum part size.
+S3 export uses the [local storage settings](#local-storage) for incoming MQTT segments. The following settings control uploads to S3. The maximum part size must be at least the minimum part size.
 
 | Field Names       | Descriptions                                                 | Default |
 | ----------------- | ------------------------------------------------------------ | ------------------ |
-| URL Expire Time   (`url_expire_time`) | Determines the duration for which the generated URL for accessing the uploaded file on S3 is valid. Once expired, the URL can no longer be used to access the file. | `1h` |
-| Minimum Part Size (`min_part_size`) | Specifies the minimum size of each part when a file is uploaded in multiple parts to S3. Smaller part sizes can increase the upload frequency but might be useful for handling large files in environments with less stable connections. | `5 MiB`             |
-| Maximum Part Size (`max_part_size`) | Defines the maximum size limit for each part in a multi-part upload to S3. Larger parts mean fewer upload operations, which can be efficient for high-bandwidth environments but might consume more memory. | `5 GiB` |
-| ACL               (`acl`) | Access Control List (ACL) specifies the permissions for the uploaded objects to the S3 bucket. Different ACL options offer varying levels of access control:<br />`private`: Only the owner has full access.<br />`public_read`: Everyone has read access.<br />`public_read_write`: Everyone has read and write access.<br />`authenticated_read`: Only authenticated users have read access.<br />`bucket_owner_read`: Bucket owner has read access.<br />`bucket_owner_full_control`: Bucket owner has full control. | -                  |
-| IPV6 Probe        (`transport_options.ipv6_probe`) | Determines whether to check for IPv6 connectivity. Enabling this can be beneficial if your network supports IPv6, ensuring compatibility and potentially better performance. | `false` |
-| Connect Timeout   (`transport_options.connect_timeout`) | The maximum time allowed for establishing a connection to the S3 server. If the connection takes longer than this duration, it times out. This setting ensures timely responses from the server. | `15s` |
+| URL Expire Time   (`url_expire_time`) | How long the presigned download URL remains valid. Expiration does not delete the object. | `1h` |
+| Minimum Part Size (`min_part_size`) | Minimum part size for S3 multipart uploads. Smaller parts require more requests but reduce the data to resend on unstable connections. | `5 MiB`             |
+| Maximum Part Size (`max_part_size`) | Maximum part size for S3 multipart uploads. Larger parts reduce the number of requests on high-bandwidth connections but may use more memory. | `5 GiB` |
+| ACL               (`acl`) | The access control list (ACL) sets permissions for uploaded objects.<br />`private`: Only the owner has full access.<br />`public_read`: Everyone has read access.<br />`public_read_write`: Everyone has read and write access.<br />`authenticated_read`: Only authenticated users have read access.<br />`bucket_owner_read`: Bucket owner has read access.<br />`bucket_owner_full_control`: Bucket owner has full control. | -                  |
+| IPv6 Probe        (`transport_options.ipv6_probe`) | When enabled, EMQX checks IPv6 connectivity to the S3 endpoint. | `false` |
+| Connect Timeout   (`transport_options.connect_timeout`) | Maximum time to establish a connection to the S3 endpoint. | `15s` |
 | Pool Type         (`transport_options.pool_type`) | Specifies the type of connection pool used for managing S3 connections:<br />`random`: Randomly selects a connection.<br />`hash`: Uses a hash function to select a connection. This choice can affect the performance and reliability of connections to S3. | `random`           |
 | Pool Size         (`transport_options.pool_size`) | Defines the size of the connection pool for S3 connections. A larger pool can handle more concurrent connections but consumes more resources. | `8`                |
 | HTTP Pipelining (`transport_options.enable_pipelining`) | The `enable_pipelining` setting has been deprecated since 5.8.2. | - |
-| HTTP Headers      (`transport_options.headers`) | Allows the addition of custom HTTP headers for S3 requests. This can be used to pass additional information or control parameters to the S3 service. Click **Add** to specify Key-Value pairs. | -                  |
-| Max Retries        (`transport_options.max_retries`) | Specifies the maximum number of retry attempts for an S3 request in case of errors. Increasing this value can improve reliability at the cost of potential delays. | `2` |
-| Request Timeout   (`transport_options.request_timeout`) | The maximum time allowed for an S3 request to complete. If a request takes longer, it times out. | -                  |
+| HTTP Headers      (`transport_options.headers`) | Click **Add** to specify custom HTTP headers as key-value pairs. Use them to pass additional information or control parameters to S3. | -                  |
+| Max Retries        (`transport_options.max_retries`) | Maximum number of retries for a failed S3 request. More retries can improve reliability but increase latency. | `2` |
+| Request Timeout   (`transport_options.request_timeout`) | Maximum time to wait for an S3 request to complete. | -                  |
 
 <span id="configure-segment-storage"></span>
 
@@ -310,14 +310,14 @@ If you need to manage exported files directly on the disk, such as moving files,
 
 To address file name conflicts and excessive numbers of files in a single directory, EMQX uses a bucket storage scheme for saving exported files. The working principle of the scheme is as follows:
 
-- EMQX computes a SHA-1 hash of the serialized transfer identity (Client ID and file ID) and encodes it in hexadecimal.
-- Store the file in a 6-level directory structure, each defined as follows:
+- First, calculate the SHA-1 hash value of the serialized transfer identity (Client ID and file ID), e.g., `ABCDEF012345...`.
+- The relative path consists of five directory levels followed by the file name, defined as follows:
   1. The first two hexadecimal characters of the hash as the first-level directory name;
   2. The next two hexadecimal characters as the second-level directory name;
   3. The remaining hash as the third-level directory name;
   4. Escaped client ID;
   5. Escaped file ID;
-  6. The file name from the metadata as the last layer.
+  6. The file name from the metadata.
 
 For example, an exported file might be stored in a directory structure like this:  `AB/CD/EF01.../{clientid}/{file_id}/{filename}`.
 

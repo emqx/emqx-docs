@@ -75,13 +75,13 @@ The client calculates a whole-file SHA-256 checksum and sends `init`, the segmen
 | ---------------- | ------------------------------------------------------------ |
 | `--file`         | The path of the file to be uploaded.                         |
 | `--file-id`      | The unique identifier for the file being uploaded.           |
-| `--segment-size` | The segment size of the file, in bytes. This parameter is used to divide a large file into smaller segments for uploading. |
+| `--segment-size` | Segment size in bytes. The client uses this value to split the file for upload. |
 | `--client-id`    | The client ID, used to identify the client performing the file upload operation. |
 | `--file-name`    | The name of the file after uploading.                        |
 
 ## 3. Upload the File
 
-Upload the file. Use a new file ID for each new upload. The 10-byte segments let you observe multiple commands for a small file.
+Use a new file ID for each new upload. The 10-byte segment size splits the test file into multiple segments.
 
 ```bash
 emqx-ft --host 127.0.0.1 --port "$MQTT_PORT" --file test-file.txt \
@@ -168,7 +168,7 @@ For a private CA, apply the [TLS settings](./broker.md#export-files-to-s3) on ea
    }
    ```
 
-2. Upload the file. Use a new file ID for each new upload. The 10-byte segments let you observe multiple commands for a small file.
+2. Upload the same file with a new file ID (`file-id-2`).
 
    ```bash
    emqx-ft --host 127.0.0.1 --port "$MQTT_PORT" --file test-file.txt \
@@ -223,13 +223,13 @@ For a private CA, apply the [TLS settings](./broker.md#export-files-to-s3) on ea
 
 | Symptom | What to check |
 | --- | --- |
-| The API returns `503` | Check that file transfer is enabled and the storage is accessible. For S3, check permissions, the endpoint, and TLS trust. |
-| The client connects but no file appears | Check mountpoints, the effective Client ID, command permissions, and broker logs. |
-| Assembly fails | Check offsets, missing or expired segments, total size, checksums, and disk space. |
-| Download fails | List the file again for a fresh URI. For local exports, check node availability and API key permissions. For S3, check the URL lifetime and CA trust. |
-| The files differ | Keep the source and logs. Inspect the [command results](./client.md#response-messages), correct the cause, and retry with a new file ID. |
+| The API returns `503`. | Check that file transfer is enabled and the storage is accessible. For S3, check permissions, the endpoint, and TLS trust. |
+| The client connects but no file appears. | Check mountpoints, the effective Client ID, command permissions, and broker logs. |
+| Assembly fails. | Check offsets, missing or expired segments, total size, checksums, and disk space. |
+| Download fails. | List the file again for a fresh URI. For local exports, check node availability and API key permissions. For S3, check the URL lifetime and CA trust. |
+| The files differ. | Keep the source and logs. Inspect the [command results](./client.md#response-messages), correct the cause, and retry with a new file ID. |
 
-In production, [subscribe to results](./client.md#read-command-results) before publishing. Match each response to the command topic and packet ID.
+In production, [subscribe to the response topic](./client.md#read-command-results) before publishing. Match each response to the command topic and packet identifier.
 
 <span id="clean-up-and-continue"></span>
 

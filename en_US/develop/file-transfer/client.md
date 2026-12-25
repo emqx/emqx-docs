@@ -26,7 +26,7 @@ The client-side file transfer process is as follows:
 
 1. **Preparation for Transfer**: The client device selects the file to be uploaded and generates a unique `file_id` to identify the transfer session.
 2. **Initialize File Transfer**: The client device publishes an `init` command to the `$file/{file_id}/init` topic. The message is in JSON format and contains metadata of the file, such as the file name, size, and checksum.
-3. **Segmented File Transfer**: The client transfers the file by consecutively publishing messages to the `$file/{file_id}/{offset}[/{checksum}]` topic. The message content is the data block of the current file segment, with an optional `checksum` field for the data block's checksum.
+3. **Upload Segments**: Publish each segment in sequence to `$file/{file_id}/{offset}[/{checksum}]`. The payload contains the raw bytes of the segment. The optional `checksum` in the topic applies to that segment.
 4. **Completing File Transfer**: The client publishes a `fin` command to the `$file/{file_id}/fin/{file_size}[/{checksum}]` topic, indicating the completion of the file transfer. The message content is empty, the `file_size` parameter indicates the total size of the file, and the `checksum` field is the checksum of the entire file.
 
 Verify the exported file before deleting the source.
@@ -98,16 +98,16 @@ EMQX escapes client and file IDs in storage paths. The filename must still meet 
 
 After initialization succeeds, publish the raw bytes `hello` to `$file/log-1/0`. Do not include quotes or a newline. This example has one segment, so its optional SHA-256 checksum is the same as the file checksum. For larger files, start at offset `0` and advance by the number of bytes sent. Keep packets within the client and broker limits. Resend the same bytes at the same offset on retry.
 
-The `segment` command is used to upload a data block of the file.
+Each `segment` command uploads one file segment.
 
 - Topic: `$file/{file_id}/{offset}[/{checksum}]` or `$file-async/{file_id}/{offset}[/{checksum}]`
-- Message Body: Binary data of the file block.
+- Message Body: Binary data of the segment.
 
 | Field      | Description                                                  |
 | ---------- | ------------------------------------------------------------ |
 | `file_id`  | Unique identifier for the file transfer session.             |
-| `offset`   | Starting offset (in bytes) of the file block, calculated from the beginning of the file. |
-| `checksum` | Optional SHA-256 checksum of the file block.                  |
+| `offset`   | The byte offset of the segment from the start of the file. |
+| `checksum` | Optional SHA-256 checksum of the segment.                  |
 
 Allow room for the topic and protocol headers when sizing segments. Check the client’s available memory as well as the broker’s packet size limit.
 
@@ -161,8 +161,8 @@ Example:
 | -------------------- | ------------------------------------------------------------ |
 | `vsn`                | Version of the response message format                       |
 | `topic`              | The command topic being responded to, e.g., `$file-async/somefileid/init` |
-| `packet_id`          | MQTT message ID of the command being responded to            |
-| `reason_code`        | Execution result code for the command. For details, see [Reason Codes](#interpret-reason-codes) |
+| `packet_id`          | MQTT packet identifier of the original command |
+| `reason_code`        | Execution result code for the command. For details, see [Reason Codes](#interpret-reason-codes). |
 | `reason_description` | Description of the execution result                          |
 
 EMQX publishes results at QoS 1. Restrict the choice of response topics to destinations the client is authorized to use.
