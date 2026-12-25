@@ -404,12 +404,9 @@
   - develop/clients/test-clients
   - title_en: MQTT over TLS
     title_cn: MQTT over TLS
+    path: develop/tls/index
     collapsed: true
     children:
-    - title_en: Overview
-      title_cn: 概览
-      title_ja: 概要
-      path: develop/tls/index
     - develop/tls/enable
     - title_en: Client TLS Settings
       title_cn: 客户端 TLS 配置
