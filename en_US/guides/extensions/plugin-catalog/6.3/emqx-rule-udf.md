@@ -112,3 +112,15 @@ The Dashboard and `emqx ctl data export` cluster backups exclude this plugin's c
 1. Replace any masked `server.token` value with the actual token. If you configured a PEM file, restore it to the configured path on every EMQX node.
 2. Restore the configuration with `PUT /api/v5/plugins/emqx_rule_udf-<version>/config`, using the installed plugin version in the path.
 3. Restore each program with `PUT /api/v5/plugin_api/emqx_rule_udf/programs/{name}`, sending its `source` and `runtime`. EMQX uses the restored configuration to reach the function server and validate each program.
+
+<!-- PLUGIN-DOWNLOADS:BEGIN (auto-generated, do not edit) -->
+
+## Download
+
+Tarballs for each EMQX release:
+
+| EMQX Version | Plugin Version | Package |
+|---|---|---|
+| 6.3.4 | 0.1.0 | [emqx_rule_udf-0.1.0.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_rule_udf-0.1.0.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_rule_udf-0.1.0.sha256)) |
+
+<!-- PLUGIN-DOWNLOADS:END -->

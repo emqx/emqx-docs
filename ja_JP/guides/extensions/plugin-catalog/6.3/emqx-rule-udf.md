@@ -112,3 +112,15 @@ EMQXはHTTPまたはHTTPSで[emqx-rule-udf/1プロトコル](https://github.com/
 1. マスクされた `server.token` の値を実際のトークンに置き換えます。PEMファイルを設定している場合は、すべてのEMQXノードの設定パスに復元してください。
 2. `PUT /api/v5/plugins/emqx_rule_udf-<version>/config` で設定を復元します。パスの `<version>` はインストール済みプラグインのバージョンに置き換えます。
 3. 各プログラムは `PUT /api/v5/plugin_api/emqx_rule_udf/programs/{name}` で `source` と `runtime` を送信して復元します。EMQXは復元済み設定を使って関数サーバーに接続し、プログラムを検証します。
+
+<!-- PLUGIN-DOWNLOADS:BEGIN (auto-generated, do not edit) -->
+
+## ダウンロード
+
+各 EMQX リリースに対応するプラグインパッケージ:
+
+| EMQX バージョン | プラグインバージョン | パッケージ |
+|---|---|---|
+| 6.3.4 | 0.1.0 | [emqx_rule_udf-0.1.0.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_rule_udf-0.1.0.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_rule_udf-0.1.0.sha256)) |
+
+<!-- PLUGIN-DOWNLOADS:END -->
