@@ -61,7 +61,7 @@ You can configure the following general settings:
 - **File Storage**: Select the method for exporting the files. The options include `Local Storage` and `S3 Storage`. When `S3 Storage` is selected, additional configurations are required:
   - **Host**: Enter the S3 endpoint hostname without the bucket name.
   - **Port**: The port used to connect to the S3 service, for example, `443`, indicating a secure HTTPS connection.
-  - **Signing Region** (EMQX 6.2.4 and later): Set the region if EMQX cannot infer it from **Host** or you need to override it.
+  - **Signing Region** (6.3.3 and later in the 6.3 series): Set the region if EMQX cannot infer it from **Host** or you need to override it.
   - **Bucket Access Method**: Choose `path` (default) or `vhost`. See [S3 and Transport Settings](#s3-and-transport-settings) for endpoint examples, region selection, and bucket addressing.
   - **Access Key ID** and **Secret Access Key**: Credentials required for accessing the S3 bucket. These should be securely stored.
   - **Bucket**: The name of the S3 bucket where files are stored, for example, `my-bucket`.
@@ -231,7 +231,7 @@ Configure the following settings under `file_transfer.storage.local.exporter.s3`
 | Setting | Description | Default |
 | --- | --- | --- |
 | `host` | S3 endpoint hostname without the bucket name. | Required |
-| `region` | Signing region for S3 upload requests and presigned download URLs. An explicit value overrides the inferred region. Available since EMQX 6.2.4. | Inferred from `host` if omitted or empty. Falls back to `us-east-1` if inference fails. |
+| `region` | Signing region for S3 upload requests and presigned download URLs. An explicit value overrides the inferred region. In the 6.3 series, EMQX supports this setting and region inference for AWS PrivateLink endpoints starting in 6.3.3. | Inferred from `host` if omitted or empty. Falls back to `us-east-1` if inference fails. |
 | `access_method` | `path` places the bucket name in the request path. `vhost` prepends it to `host`. | `path` |
 
 **Endpoint examples**
