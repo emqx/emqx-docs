@@ -1,19 +1,27 @@
-# Configure File Transfer Storage and Retention
+---
+title: Configure File Transfer
+---
 
-<span id="configure-file-transfer-server-side-settings"></span>
+<span id="configure-file-transfer-storage-and-retention"></span><span id="configure-file-transfer-server-side-settings"></span>
 
-Enable file transfer in the configuration file or [Dashboard](#enable-and-configure-file-transfer-via-dashboard). Plan storage for temporary segments and completed files separately. Before changing paths or exporters, finish or pause uploads and save the current settings.
+# Configure File Transfer
+
+You can enable and configure file transfer through the [Dashboard](#enable-and-configure-file-transfer-via-dashboard), the configuration file, or the REST API. This guide explains how to configure temporary segment storage, choose where to export completed files, and manage file retention.
+
+Before changing paths or exporters, finish or pause uploads and save the current settings.
 
 ## Choose Storage and Access
 
 <span id="configure-file-export"></span>
 
-Choose one exporter. Each participating node also needs writable, persistent space for temporary segments. Allow for concurrent uploads, interrupted transfers, and the interval between cleanup runs.
+When file transfer is enabled, EMQX exports completed files to local disk by default. Only one exporter can be active at a time. To use S3, disable local export.
+
+Each participating node also needs writable, persistent space for temporary segments. Allow for concurrent uploads, interrupted transfers, and the interval between cleanup runs.
 
 | Choose | When to use it | How to retrieve files |
 | --- | --- | --- |
-| [Local disk](#configure-the-local-exporter) | The exporting node has persistent storage. Cluster membership alone does not replicate exports. | Use the EMQX download API. |
-| [S3](#configure-the-s3-exporter) | An object store manages availability and retention. | Use the presigned URL returned by EMQX. |
+| [Local disk](#export-files-to-local-disk) | The exporting node has persistent storage. Cluster membership alone does not replicate exports. | Use the EMQX download API. |
+| [S3](#export-files-to-s3) | An object store manages availability and retention. | Use the presigned URL returned by EMQX. |
 
 Changing exporters does not move existing files. Keep access to the original storage. See [Manage Exported Files](#manage-completed-files).
 
@@ -134,9 +142,11 @@ Use an absolute `root` path on the host or inside the container for metadata, se
 
 <span id="file-export-to-local-disk"></span>
 
-## Configure the Local Exporter
+<span id="configure-the-local-exporter"></span>
 
-Set the export directory on persistent storage. Manage retention separately. The `expire_at` metadata field does not delete exports.
+## Export Files to Local Disk
+
+Set `storage.local.exporter.local.root` to a directory on persistent storage. Manage retention separately. The `expire_at` metadata field does not delete exports.
 
 ```hocon
 file_transfer {
@@ -157,11 +167,13 @@ file_transfer {
 
 <span id="file-export-to-s3-bucket"></span>
 
-## Configure the S3 Exporter
+<span id="configure-the-s3-exporter"></span>
+
+## Export Files to S3
 
 Create the bucket first. Grant EMQX access to upload, list, and retrieve objects. Place the [secret file](../../guides/configuration/secret-from-file.md) on every node.
 
-Use the following configuration example to save the merged complete file in an S3 bucket.
+The following configuration disables local export and sends completed files to S3. EMQX still stores temporary segments on local disk.
 
 ```hocon
 file_transfer {
@@ -214,13 +226,27 @@ ssl.cacertfile = "/opt/emqx/etc/ca.crt"
 
 ### S3 and Transport Settings
 
-The following fields configure the S3 endpoint, signing region, and bucket addressing method:
+Configure the following settings under `file_transfer.storage.local.exporter.s3`.
 
-- `host`: Enter the S3 endpoint host without the actual S3 bucket name. A standard AWS Regional endpoint has the format `s3.{region}.amazonaws.com`, for example, `s3.us-east-1.amazonaws.com`. When using an Amazon S3 interface endpoint (AWS PrivateLink), enter its Regional or Zonal DNS name, for example, `bucket.vpce-0123456789abcdef0-example.s3.us-west-2.vpce.amazonaws.com`. In this DNS name, `bucket` is a literal prefix, not the actual S3 bucket name. Configure the actual bucket in the `bucket` field.
-- `region`: Available in EMQX 6.2.4 and later. Specifies the region for signing S3 upload requests and presigned download URLs, overriding the value inferred from `host`. If empty, EMQX infers the region from `host`, including standard AWS Regional endpoints and the Regional and Zonal DNS names of Amazon S3 interface endpoints (AWS PrivateLink). If no region can be inferred, EMQX falls back to `us-east-1`. Set this field when the endpoint host, such as a custom domain, does not include a region identifier.
-- `access_method`: Controls how EMQX addresses the configured bucket. The default `path` method includes the bucket name in the request path. The `vhost` method prepends the configured bucket name to `host`. When using `vhost`, do not include the actual bucket name in `host`; configure it separately in `bucket`.
+| Setting | Description | Default |
+| --- | --- | --- |
+| `host` | S3 endpoint hostname without the bucket name. | Required |
+| `region` | Signing region for S3 upload requests and presigned download URLs. An explicit value overrides the inferred region. Available since EMQX 6.2.4. | Inferred from `host` if omitted or empty. Falls back to `us-east-1` if inference fails. |
+| `access_method` | `path` places the bucket name in the request path. `vhost` prepends it to `host`. | `path` |
 
-See [S3 Storage](#s3-storage) for field names and defaults. Multipart limits (5 MiB to 5 GiB) apply to S3 parts. Choose the MQTT segment size separately. Match the ACL to the bucket policy and keep objects private for presigned downloads.
+**Endpoint examples**
+
+- **Standard AWS Regional endpoint**: Use `s3.{region}.amazonaws.com`, for example, `s3.us-east-1.amazonaws.com`.
+- **Amazon S3 interface endpoint (AWS PrivateLink)**: Use the Regional or Zonal DNS name, for example, `bucket.vpce-0123456789abcdef0-example.s3.us-west-2.vpce.amazonaws.com`. Keep the literal `bucket` prefix.
+
+**Configuration notes**
+
+- Specify the actual bucket name in `bucket` for both addressing methods.
+- EMQX can infer the region from both endpoint formats above. Set `region` explicitly if the hostname lacks a region identifier, as with some custom domains.
+- S3 multipart uploads use part sizes from 5 MiB to 5 GiB. Set the MQTT segment size separately.
+- Choose an ACL compatible with the bucket policy. Objects can remain private when clients use presigned download URLs.
+
+See [S3 Storage](#s3-storage) for additional settings and their defaults.
 
 <span id="configure-mqtt-transfer-settings"></span>
 

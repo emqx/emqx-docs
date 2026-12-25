@@ -4,7 +4,7 @@
 
 Use EMQX file transfer to upload a file in segments through an existing MQTT connection, assemble it on the broker, and export it to local disk or S3-compatible storage. Start with [Upload and Verify a File](./quick-start.md).
 
-This guide applies to EMQX Enterprise 6.3. EMQX defines the file transfer commands at the application layer. You can implement them with a standard MQTT library.
+EMQX defines the file transfer commands at the application layer. You can implement them with a standard MQTT library.
 
 <span id="limitations-of-traditional-methods"></span>
 
@@ -32,9 +32,9 @@ This guide applies to EMQX Enterprise 6.3. EMQX defines the file transfer comman
 3. **Finish:** send `fin` with the final size and optionally a whole-file SHA-256 checksum. EMQX assembles the required segments and exports the result.
 4. **Verify:** inspect the final command result, list the export, download it, and compare its bytes or checksum with the original.
 
-The transfer identity is the pair **effective MQTT Client ID + file ID**. Reusing only the file ID with a different Client ID starts a different transfer. Bind the Client ID to the [authenticated device](../../guides/access-control/authn/authn.md) to prevent another device from taking over the transfer. If EMQX overrides the Client ID, use the resulting ID for response subscriptions and file queries.
+The transfer identity is the pair **effective MQTT Client ID + file ID**. Reusing only the file ID with a different Client ID starts a different transfer. Bind the Client ID to the authenticated device to prevent another device from taking over the transfer. For details, see [Override Client IDs from Authentication Results](../../guides/access-control/authn/authn.md#override-client-ids-from-authentication-results). If EMQX overrides the Client ID, use the resulting ID for response subscriptions and file queries.
 
-The client can mix synchronous and asynchronous command prefixes within a transfer. For asynchronous completion, a successful PUBACK can mean accepted for processing. Match the response to the command topic and packet ID to confirm the final result. See the [client protocol](./client.md).
+The client can mix synchronous and asynchronous command prefixes within a transfer. For asynchronous completion, a successful PUBACK can mean accepted for processing. Match the response to the command topic and packet ID to confirm the final result. See [Develop a File Transfer Client](./client.md).
 
 <span id="choose-where-to-store-files"></span>
 
@@ -45,7 +45,7 @@ The client can mix synchronous and asynchronous command prefixes within a transf
 | Local exporter, the default | Broker-local disk | Broker-local export directory | Authenticated EMQX file-download API on the node holding the export. |
 | S3 exporter | Broker-local disk | Configured S3-compatible bucket | A returned presigned URL to the object store. Use bucket lifecycle policies for retention. |
 
-S3 export still needs local space for incoming segments. Choose exactly one enabled exporter and provide persistent storage appropriate to the deployment. Local files are not automatically replicated simply because EMQX is clustered. See [storage configuration and retention](./broker.md).
+S3 export still needs local space for incoming segments. Choose exactly one enabled exporter and provide persistent storage appropriate to the deployment. Local files are not automatically replicated simply because EMQX is clustered. See [Configure File Transfer](./broker.md).
 
 ## Check Operational Boundaries
 
@@ -59,6 +59,6 @@ S3 export still needs local space for incoming segments. Choose exactly one enab
 ## Next Steps
 
 - [Upload and Verify a File](./quick-start.md)
-- [Configure Storage and Retention](./broker.md)
-- [File Transfer Client Protocol](./client.md)
+- [Configure File Transfer](./broker.md)
+- [Develop a File Transfer Client](./client.md)
 - [File Transfer over MQTT: Transfer Large Payloads via One Protocol with Ease](https://www.emqx.com/en/blog/file-transfer-over-mqtt)

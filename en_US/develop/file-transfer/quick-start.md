@@ -2,7 +2,7 @@
 
 <span id="quick-start-with-mqtt-file-transfer"></span>
 
-Upload a small file over MQTT using the default local exporter. Retrieve the assembled file through the EMQX API and compare it with the original. An optional example covers S3.
+In steps 1–4, you upload a file over MQTT. EMQX assembles the file and [exports it to local disk](./broker.md#export-files-to-local-disk) by default. You then download the file through the EMQX API and compare it with the original. You can also try [exporting files to S3](./broker.md#export-files-to-s3).
 
 ## Before You Begin
 
@@ -137,13 +137,15 @@ emqx-ft --host 127.0.0.1 --port "$MQTT_PORT" --file test-file.txt \
 
    On success, `cmp` exits silently with status `0` and `shasum` prints the same SHA-256 digest for both files.
 
-## Upload a File and Store It on S3 Buckets
+<span id="upload-a-file-and-store-it-on-s3-buckets"></span>
 
-For this optional test, [restore the original configuration](#clean-up-and-continue) on the first instance, then stop it to free the ports. Keep the virtual environment active and the test file from step 2. Start a fresh instance on the same ports, update `EMQX_API_KEY` and `EMQX_API_SECRET`, and run the upload and download commands from the `emqx-ft` directory.
+## (Optional) Export the File to S3
 
-Use an existing bucket in Amazon S3 or MinIO. Configure [s3cmd](https://github.com/s3tools/s3cmd) for the optional object listing. Replace the sample endpoint, bucket, and credentials with your own. Enable only the [S3 exporter](./broker.md#configure-the-s3-exporter).
+For this optional test, [restore the original configuration](#clean-up-the-test-environment) on the first instance, then stop it to free the ports. Keep the virtual environment active and the test file from step 2. Start a fresh instance on the same ports, update `EMQX_API_KEY` and `EMQX_API_SECRET`, and run the upload and download commands from the `emqx-ft` directory.
 
-For a private CA, apply the [TLS settings](./broker.md#configure-the-s3-exporter) on each node and set `CURL_CA_BUNDLE` to the CA certificate path on the download host.
+Use an existing bucket in Amazon S3 or MinIO. Configure [s3cmd](https://github.com/s3tools/s3cmd) for the optional object listing. Replace the sample endpoint, bucket, and credentials with your own. Enable only the [S3 exporter](./broker.md#export-files-to-s3).
+
+For a private CA, apply the [TLS settings](./broker.md#export-files-to-s3) on each node and set `CURL_CA_BUNDLE` to the CA certificate path on the download host.
 
 1. Apply this configuration in `etc/emqx.conf` and start or restart the test instance:
 
@@ -215,7 +217,9 @@ For a private CA, apply the [TLS settings](./broker.md#configure-the-s3-exporter
 
 <span id="troubleshoot-and-clean-up"></span>
 
-## If the Result Is Missing
+<span id="if-the-result-is-missing"></span>
+
+## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
@@ -227,7 +231,9 @@ For a private CA, apply the [TLS settings](./broker.md#configure-the-s3-exporter
 
 In production, [subscribe to results](./client.md#read-command-results) before publishing. Match each response to the command topic and packet ID.
 
-## Clean Up and Continue
+<span id="clean-up-and-continue"></span>
+
+## Clean Up the Test Environment
 
 Restore each instance before switching or finishing. If you edited `etc/emqx.conf`, revert your changes and restart that instance. If you enabled local export through the API, run the following command only against the original instance, from the parent directory of `emqx-ft` where you saved `file-transfer-before.json`.
 

@@ -1,8 +1,12 @@
-# Implement the MQTT File Transfer Protocol
+---
+title: Develop a File Transfer Client
+---
 
-<span id="file-transfer-clients-development"></span>
+<span id="implement-the-mqtt-file-transfer-protocol"></span><span id="file-transfer-clients-development"></span><span id="file-transfer-client-protocol"></span>
 
-Implement segmented uploads with an MQTT library. Publish commands at QoS 1, track the result of each command, and verify the completed export. To test the broker first, [upload a sample file](./quick-start.md).
+# Develop a File Transfer Client
+
+Use an MQTT client library to build a client that uploads files to EMQX in segments. This guide shows how to publish commands at QoS 1, handle responses, resume interrupted uploads, and verify exported files. To test the broker first, [upload a sample file](./quick-start.md).
 
 <span id="file-transfer-process"></span>
 

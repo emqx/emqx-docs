@@ -26,7 +26,7 @@ prev:
 
 - [EMQX AI](./emqx-ai/overview.md) 介绍 EMQX 的 AI 能力，包括 A2A over MQTT、MCP over MQTT、MCP Bridge、SDK 以及实时音视频 AI 服务。
 
-- [文件传输](./file-transfer/introduction.md) 介绍如何通过 MQTT 上传并验证文件、配置存储和保留策略，以及实现客户端协议。
+- [文件传输](./file-transfer/introduction.md) 介绍如何通过 MQTT 上传并验证文件、[配置文件传输](./file-transfer/broker.md)，以及开发文件传输客户端。
 
 - [架构设计](./architecture-introduction.md) 介绍 EMQX 集群、持久化存储、飞行窗口与消息队列，以及消息重传等架构内容。
 
