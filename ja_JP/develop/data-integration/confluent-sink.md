@@ -58,12 +58,12 @@ confluent kafka topic create testtopic-in
 
      - **OAuth**: Confluent Cloud の OAuth/OIDC 設定に合わせて、トークンエンドポイント、クライアント ID、クライアントシークレットなどの OAuth パラメーターを設定します。
 
-       OAuth の設定は Kafka コネクターと同じです。各パラメーターについては[認証方式](data-bridge-kafka-reference.md#authentication-method)を参照してください。
+       OAuth の設定は Kafka コネクターと同じです。各パラメーターについては[認証方式](data-bridge-kafka-reference.md#認証方式)を参照してください。
 
    - **Request Timeout**: 保留中のリクエストに対する Confluent からの応答を EMQX が待機する時間を指定します。デフォルトは `30` 秒です。タイムアウトすると、EMQX は接続が無効になったと判断して接続を再確立します。この値が小さすぎると、Confluent がプロデュースリクエストを受け付けても、確認応答が遅れる場合があります。再接続後に EMQX が受け付け済みのバッチを再送し、メッセージの重複や下流のデータ量の増加につながる可能性があります。
    - Confluent Cloud では TLS を有効にしたまま、サーバー証明書を検証してください。
 
-5. **Create** ボタンをクリックし、コネクターの作成を完了します。
+5. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 作成したコネクターは Confluent Cloud に自動的に接続します。次に、このコネクターを使用してルールを作成し、コネクターに設定した Confluent クラスターへデータを転送します。
 

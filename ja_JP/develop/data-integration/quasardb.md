@@ -53,7 +53,7 @@ CREATE TABLE temp_hum (temp DOUBLE, hum DOUBLE);
    | Cluster Public Key | 設定されている場合はクラスターの公開鍵 |
 
 4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
-5. テストに成功したら **Create** をクリックします。ここでは接続を確認し、書き込みは後で送信先をクエリして確認します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

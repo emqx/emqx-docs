@@ -125,7 +125,7 @@ EMQX で Sink を作成する前に、AWS S3 Tables で MQTT データの保存�
    - **Health Check Timeout**: コネクターが S3 Tables への接続の自動ヘルスチェックを実行する際のタイムアウト時間を指定します。
 7. 残りの設定はデフォルト値を使用します。
 8. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターが S3 Tables サービスに接続できるかテストできます。
-9. 下部にある **Create** ボタンをクリックしてコネクターの作成を完了します。
+9. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="create-a-rule-with-amazon-s3-tables-sink"></a>
 

@@ -61,7 +61,7 @@ docker exec -it pulsar bin/pulsar-admin topics create-partitioned-topic persiste
      - **Enable TLS**: 暗号化された接続を確立する場合はトグルスイッチをオンにします。TLS 接続に関する詳細は [外部リソースへのアクセス用 TLS](https://docs.emqx.com/en/emqx/latest/guides/network/overview.html#tls-for-external-resource-access)を参照してください。
 5. 詳細設定 (任意): [詳細設定](data-bridge-pulsar.md#producer-settings)を参照してください。
 6. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターが Pulsar サーバーに接続できるか確認できます。
-7. 下部の **Create** ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログで **Back to Connector List** をクリックするか、**Create Rule** をクリックしてルールと Sink を作成し、Pulsar に転送するデータを指定します。詳細な手順は [Pulsar Sink を使用したルールの作成](#create-a-rule-with-pulsar-sink)を参照してください。
+7. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細な手順は [Pulsar Sink を使用したルールの作成](#create-a-rule-with-pulsar-sink)を参照してください。
 
 <a id="create-a-rule-with-pulsar-sink"></a>
 

@@ -64,7 +64,7 @@ aws dynamodb create-table \
    | AWS Access Key ID / AWS Secret Access Key | 両方を設定するか、ECS/EC2 のロールベースの認証に対応する環境では両方を空欄にする |
 
 4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って対処し、再試行します。
-5. テストが成功したら **Create** をクリックします。ここでは接続を確認し、書き込みは後で転送先へのクエリで確認します。
+5. テストが成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

@@ -150,10 +150,9 @@ class IntegrationTests(unittest.TestCase):
         rules = groups['Rules and Transformations']
         connectors = groups['Connectors']
         self.assertEqual(len(connectors['children']), 49)
-        for lang, count in (('en', 59), ('cn', 58), ('ja', 59)):
+        for lang, title, count in (('en', 'Connectors', 59), ('cn', '连接器', 58), ('ja', 'コネクター', 59)):
             sidebar = generated_navigation()['ee'][lang]['/develop/']
-            connector_group, = [item for item in sidebar
-                                if item['title'] in ('Connectors', '连接器', 'コネクター')]
+            connector_group, = [item for item in sidebar if item['title'] == title]
             self.assertEqual(len(list(entries(connector_group))), count)
         self.assertTrue(all(path.startswith('develop/data-integration/') for path, _ in entries(connectors)))
         self.assertEqual(len([x for x in connectors['children'] if 'children' in x]), 5)
@@ -167,9 +166,12 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn('/reference/', tree)
 
     def test_nested_connector_reference_links_use_restored_paths(self):
-        for locale in ('en_US', 'ja_JP'):
+        for locale, anchor in (
+            ('en_US', 'authentication-method'),
+            ('ja_JP', '認証方式'),
+        ):
             text = (REPO / locale / 'develop/data-integration/confluent-sink.md').read_text()
-            self.assertIn('](data-bridge-kafka-reference.md#authentication-method)', text)
+            self.assertIn(f'](data-bridge-kafka-reference.md#{anchor})', text)
             self.assertNotIn('../kafka/reference.md', text)
         text = (REPO / 'zh_CN/develop/data-integration/bigquery.md').read_text()
         for link in ('connector.md#配置出站-tls', 'connector.md#排查连接测试失败',

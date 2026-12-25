@@ -89,7 +89,7 @@ EMQX 6.3.3 以降、コネクターは ECS タスクロールまたは EC2 イ�
    - **Amazon Kinesis Endpoint**: Kinesis サービスの[エンドポイント](https://docs.aws.amazon.com/general/latest/gr/ak.html)を入力します。[LocalStack](#emulate-amazon-kinesis-data-streams-locally) を使用する場合、EMQX が公開ポートと同じホストで動作するなら `http://127.0.0.1:4566` を使用します。EMQX が別のコンテナで実行される場合は、両コンテナを同じユーザー定義 Docker ネットワークに接続し、`http://localstack:4566` を使用します。`localstack` は LocalStack コンテナの名前です。
    - **AWS Access Key ID** と **AWS Secret Access Key**: [認証情報の取得方法を選択する](#choose-a-credential-method)に従ってください。
 5. **Create** をクリックする前に **Test Connectivity** をクリックし、コネクターが Amazon Kinesis Data Streams サービスに接続できるか確認できます。
-6. 下部の **Create** ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログで **Back to Connector List** をクリックするか、**Create Rule** をクリックしてルールと Sink の作成を続け、Amazon Kinesis に転送するデータを指定します。詳細は[Amazon Kinesis Sink を使用したルールの作成](#create-a-rule-with-amazon-kinesis-sink)を参照してください。
+6. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細は[Amazon Kinesis Sink を使用したルールの作成](#create-a-rule-with-amazon-kinesis-sink)を参照してください。
 
 <a id="create-a-rule-with-amazon-kinesis-sink"></a>
 

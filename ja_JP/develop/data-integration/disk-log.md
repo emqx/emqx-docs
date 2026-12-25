@@ -37,7 +37,7 @@ description: "選択した MQTT メッセージを JSON エントリーとして
    - **Retention Period**: 過去の期間のファイルセットを保持する期間を指定します。デフォルト値は `infinity` です。
    - **Rotation Timezone**: 期間の境界とファイル名のタイムスタンプを決定するため、`UTC`、`local`、または `+02:00` などの固定 UTC オフセットを指定します。これらのローテーション設定の詳細は[ログのローテーション](disk-log.md#rotation-and-retention)を参照してください。
 6. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターが設定したパスにログを書き込めるか確認できます。
-7. 下部の **Create** ボタンをクリックしてコネクターの作成を完了します。
+7. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="create-a-rule-with-disk-log-sink"></a>
 

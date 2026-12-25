@@ -323,7 +323,7 @@ If you plan to use the aggregated upload mode in your Snowflake Sink, you need t
 
 8. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Snowflake.
 
-9. Click the **Create** button at the bottom to complete the connector creation.
+9. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 ## Create a Snowflake Streaming Connector
 
@@ -346,7 +346,7 @@ If you plan to use the streaming upload mode in your Snowflake Sink, you need to
 6. Enable TLS for the Snowflake HTTPS endpoint. For more information about TLS connection, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access). TLS must be enabled for streaming mode, as communication is over HTTPS.
 7. Advanced settings (optional): See [Advanced Settings](#advanced-settings).
 8. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Snowflake.
-9. Click the **Create** button at the bottom to complete the connector creation.
+9. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 ## Create a Rule with Snowflake Sink
 

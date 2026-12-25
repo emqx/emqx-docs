@@ -117,7 +117,7 @@ The following steps assume that you run both EMQX and RocketMQ on the local mach
    - Leave others as the default.
 5. Advanced settings (optional):  For details, see [Delivery and Failures](delivery.md).
 6. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the RocketMQ server.
-7. Click the **Create** button at the bottom to complete the creation of the connector. In the pop-up dialog, you can click **Back to Connector List** or click **Create Rule** to continue creating rules with Sinks to specify the data to be forwarded to the RocketMQ and record client events. For detailed steps, see [Create a Rule with RocketMQ Sink for Message Storage](#create-a-rule-with-rocketmq-sink-for-message-storage) and [Create a Rule with RocketMQ Sink for Events Recording](#create-a-rule-with-rocketmq-sink-for-events-recording).
+7. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**. For detailed steps, see [Create a Rule with RocketMQ Sink for Message Storage](#create-a-rule-with-rocketmq-sink-for-message-storage) and [Create a Rule with RocketMQ Sink for Events Recording](#create-a-rule-with-rocketmq-sink-for-events-recording).
 
 ## Create a Rule with RocketMQ Sink for Message Storage
 

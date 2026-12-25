@@ -123,7 +123,7 @@ docker run --rm -e NAMESRV_ADDR=host.docker.internal:9876 apache/rocketmq:4.9.4 
    - その他の項目はデフォルトのままにします。
 5. 詳細設定（任意）については[配信と障害処理](delivery.md)を参照してください。
 6. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターが RocketMQ サーバーに接続できるかテストできます。
-7. 下部の **Create** ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログで **Back to Connector List** をクリックするか、**Create Rule** をクリックして RocketMQ に転送するデータの指定とクライアントイベントの記録を行う Sink 付きルールの作成に進みます。詳細な手順については[メッセージ保存用の RocketMQ Sink を使用したルールの作成](#create-a-rule-with-rocketmq-sink-for-message-storage)、[イベント記録用の RocketMQ Sink を使用したルールの作成](#create-a-rule-with-rocketmq-sink-for-events-recording)を参照してください。
+7. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細な手順については[メッセージ保存用の RocketMQ Sink を使用したルールの作成](#create-a-rule-with-rocketmq-sink-for-message-storage)、[イベント記録用の RocketMQ Sink を使用したルールの作成](#create-a-rule-with-rocketmq-sink-for-events-recording)を参照してください。
 
 <a id="create-a-rule-with-rocketmq-sink-for-message-storage"></a>
 

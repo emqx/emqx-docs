@@ -47,7 +47,7 @@ send_omf container '[{"id":"sensor-001-temperature","typeid":"emqx-sensor-type"}
 1. EMQXダッシュボードで **Integration** -> **Connectors** に移動し、**Create** をクリックして **HTTP Server** を選択します。
 2. コネクター名を `aveva_pi_connector` に設定します。**URL** には `https://pi-web-api.example.com` などのPI Web APIのベースアドレスを設定します。
 3. TLSを有効にし、必要に応じて信頼済みCAを設定します。**Headers** で `Authorization` を追加し、値に `Basic <base64-encoded-credentials>` を指定します。エンコードする値はPI Web APIアカウントの `username:password` です。
-4. 接続をテストし、コネクターを作成します。
+4. **Test Connectivity** をクリックします。テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="create-the-rule-and-sink"></a>
 

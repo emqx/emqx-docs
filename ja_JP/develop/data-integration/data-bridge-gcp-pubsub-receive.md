@@ -20,7 +20,7 @@ description: "my-iot-coreからメッセージを取得し、そのデータをE
 
 ## コンシューマーコネクターの作成
 
-**Integration -> Connectors** で、`my-pubsub-consumer` という **Google PubSub Consumer** コネクターを作成します。認証方法を選択し、[認証フィールド](data-bridge-gcp-pubsub-reference.md#authentication)を入力します。**Test Connectivity** を実行し、**Create** をクリックします。
+**Integration -> Connectors** で、`my-pubsub-consumer` という **Google PubSub Consumer** コネクターを作成します。認証方法を選択し、[認証フィールド](data-bridge-gcp-pubsub-reference.md#authentication)を入力します。**Test Connectivity** を実行し、**Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="2-add-the-source-to-a-rule"></a>
 

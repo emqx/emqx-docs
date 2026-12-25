@@ -84,5 +84,6 @@ Tarballs for each EMQX release:
 | 6.3.1 | 2.0.1 | [emqx_offline_messages-2.0.1.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.1/emqx_offline_messages-2.0.1.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.1/emqx_offline_messages-2.0.1.sha256)) |
 | 6.3.2 | 2.0.1 | [emqx_offline_messages-2.0.1.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.2/emqx_offline_messages-2.0.1.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.2/emqx_offline_messages-2.0.1.sha256)) |
 | 6.3.3 | 2.0.2 | [emqx_offline_messages-2.0.2.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.3/emqx_offline_messages-2.0.2.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.3/emqx_offline_messages-2.0.2.sha256)) |
+| 6.3.4 | 2.0.3 | [emqx_offline_messages-2.0.3.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_offline_messages-2.0.3.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_offline_messages-2.0.3.sha256)) |
 
 <!-- PLUGIN-DOWNLOADS:END -->

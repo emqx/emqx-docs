@@ -153,7 +153,7 @@ Starting from EMQX 5.3, Dashboard users are assigned one of two predefined roles
 | Role | Permissions |
 |---|---|
 | **Administrator** | Full access to all EMQX features and resources, including client management, system configuration, API keys, and user management. |
-| **Viewer** | Read-only access to all data and configurations, corresponding to all `GET` requests in the REST API. Cannot create, modify, or delete any data. |
+| **Viewer** | Read-only access to permitted data and configurations. Cannot create, modify, or delete any data. Starting from EMQX 6.3.3, only global administrators can [export the plain-text HOCON configuration](./api.md#roles-and-permissions). Viewers can [view the backup file list](./backup-restore.md#manage-backup-files-in-dashboard), but only administrators can download backup files. |
 
 ::: tip
 Dashboard usernames and passwords cannot be used directly as Basic authentication credentials for REST API requests. For programmatic access, use [API keys](./api-keys.md) or obtain a short-lived bearer token through a Dashboard login flow. Use API keys for long-running services and unattended automation.

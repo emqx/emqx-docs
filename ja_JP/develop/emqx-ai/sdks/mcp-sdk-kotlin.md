@@ -1,6 +1,6 @@
 # Kotlin SDK
 
-このガイドでは、Kotlin SDK を使用して MCP over MQTT 対応のシンプルな MCP サーバーを作成する方法を示します。  
+このガイドでは、Kotlin SDK を使用して MCP over MQTT 対応のシンプルな MCP サーバーを作成する方法を示します。\
 リポジトリ：https://github.com/terry-xiaoyu/kotlin-sdk
 
 ## 環境セットアップ
@@ -42,7 +42,7 @@ cd kotlin-mcp-server-demo
 - **Calculator tool**: 基本的な算術演算（加算、減算、乗算、除算）を提供します。
 - **Light control tool**: ライトのオン/オフ状態と明るさを制御します。
 
-ツール登録のコードは以下で確認できます。  
+ツール登録のコードは以下で確認できます。\
 https://github.com/terry-xiaoyu/kotlin-mcp-server-demo/blob/e83d5166c5eefb3a45758623e3ee69f92cecb911/src/main/kotlin/io/modelcontextprotocol/sample/server/server.kt#L93
 
 ```bash

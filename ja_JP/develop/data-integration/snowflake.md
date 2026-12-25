@@ -345,7 +345,7 @@ Snowflake Sinkで集約アップロードモードを使用する場合、Snowfl
 
 8. **Create**をクリックする前に、**Test Connectivity**でSnowflakeへの接続テストが可能です。
 
-9. **Create**ボタンをクリックしてコネクター作成を完了します。
+9. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="create-a-snowflake-streaming-connector"></a>
 
@@ -385,7 +385,7 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
 8. **Create**をクリックする前に、**Test Connectivity**でSnowflakeへの接続テストが可能です。
 
-9. **Create**ボタンをクリックしてコネクター作成を完了します。
+9. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="create-a-rule-with-snowflake-sink"></a>
 

@@ -117,7 +117,7 @@ WIF を使用する場合は、コネクターを作成する前に GCP プロ�
    WIF のトークン取得用の個別の接続では、EMQX 6.3.3 以降、Workload Identity Federation の初期トークン設定にある **Enable TLS** で OIDC トークンエンドポイントへのリクエストに対する TLS を制御できます。TLS とサーバー証明書の検証はデフォルトで有効です。プライベート CA の証明書を使用している場合は、その発行元の CA を指定してください。その後の Google トークンエンドポイントへのリクエストでは、ノード全体に適用される送信接続用の CA 信頼ストアを使用してサーバー証明書を検証します。
 
 4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って対処し、再試行してください。
-5. テストが成功したら **Create** をクリックします。ここでは接続を確認し、書き込みは後で転送先へのクエリによって確認します。
+5. テストが成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

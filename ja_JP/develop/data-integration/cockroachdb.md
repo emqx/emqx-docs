@@ -60,7 +60,7 @@ CREATE TABLE t_mqtt_msg (
    コネクター名は英数字で始まり、英数字、ハイフン、アンダースコアを使用できます。TLS を有効にする場合は、[アウトバウンド TLS の設定](connector.md#configure-outbound-tls)を参照してください。必要に応じて詳細設定で接続プールのサイズ、アイドルタイムアウト、リクエストタイムアウトを調整します。
 
 4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
-5. テストに成功したら **Create** をクリックします。ここでは接続を確認し、書き込みは後で送信先をクエリして確認します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

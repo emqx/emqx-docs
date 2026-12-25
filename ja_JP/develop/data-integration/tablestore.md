@@ -43,7 +43,7 @@ TablestoreのコンソールでTimeSeriesモデルのインスタンスを作成
    | Storage Model Type | `TimeSeries` |
 
 4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を実施してから再試行してください。
-5. テストが成功したら **Create** をクリックします。このテストでは接続を確認し、実際の書き込みは後で送信先のクエリによって確認します。
+5. テストが成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 TablestoreのエンドポイントはデフォルトでHTTPSを使用します。EMQX 6.3.3以降は、必要に応じて **Enable TLS** でTLS設定をカスタマイズできます。サーバー証明書の検証はデフォルトで有効です。エンドポイントがプライベートCAを使用する場合は、発行元CAを指定してください。[外部リソースへのアクセスのためのTLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
 

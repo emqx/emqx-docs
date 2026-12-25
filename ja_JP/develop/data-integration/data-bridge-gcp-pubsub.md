@@ -29,7 +29,7 @@ Google Cloud の **Pub/Sub -> Topics** で `my-iot-core` を開き、`emqx-send-
 ## プロデューサーコネクターを作成する
 
 1. EMQX の **Integration -> Connectors** で **Create -> Google PubSub Producer** を選択し、コネクター名を `my-pubsub-producer` に設定します。準備した認証方式を選択し、[必須フィールド](data-bridge-gcp-pubsub-reference.md#authentication) を入力します。
-2. **Test Connectivity** をクリックしてから **Create** をクリックします。
+2. **Test Connectivity** をクリックしてから **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

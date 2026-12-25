@@ -792,6 +792,7 @@
     },
     "data-integration/azure-blob-storage.html": {
       "target": "data-integration/azure-blob-storage.html",
+      "activate_tabs": true,
       "fragments": {
         "advanced-settings": "advanced-settings",
         "aggregate-upload-pane": "aggregate-upload-pane",
@@ -2403,6 +2404,7 @@
     },
     "data-integration/azure-blob-storage.html": {
       "target": "data-integration/azure-blob-storage.html",
+      "activate_tabs": true,
       "fragments": {
         "parquet-schema-avro": "parquet-schema-avro",
         "parquet-最大行组大小": "parquet-最大行组大小",
@@ -4434,14 +4436,15 @@
     },
     "data-integration/azure-blob-storage.html": {
       "target": "data-integration/azure-blob-storage.html",
+      "activate_tabs": true,
       "fragments": {
         "advanced-settings": "advanced-settings",
-        "aggregate-upload-pane": "aggregate-upload-pane",
+        "aggregate-upload-pane": "集約アップロード-pane",
         "before-you-start": "before-you-begin",
         "create-a-connector": "create-a-connector",
         "create-a-container-in-azure-storage": "create-a-container-in-azure-storage",
         "create-a-rule-with-azure-blob-storage-sink": "create-a-rule-with-azure-blob-storage-sink",
-        "direct-upload-pane": "direct-upload-pane",
+        "direct-upload-pane": "直接アップロード-pane",
         "features-and-benefits": "",
         "how-it-works": "",
         "ingest-mqtt-data-into-azure-blob-storage": "",

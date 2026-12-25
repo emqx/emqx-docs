@@ -33,7 +33,7 @@ Event GridのMQTTメッセージをサブスクライブし、EMQX環境の `azu
 
 安定したセッション名が必要な場合は **Static ClientId Entries** を使用します。実際に接続するEMQXノードにエントリを割り当て、一意のクライアントIDを指定し、そのエントリのユーザー名をクライアント認証名に設定してください。静的エントリがある場合は、明示的に割り当てられたノードのみが接続します。セッション数がネームスペースの上限を超えないようにしてください。
 
-**Test Connectivity** を実行してから **Create** をクリックします。認証、セッション数の上限、対応するMQTTの機能については[リファレンス](azure-event-grid-reference.md)を参照してください。
+**Test Connectivity** を実行してから **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。認証、セッション数の上限、対応するMQTTの機能については[リファレンス](azure-event-grid-reference.md)を参照してください。
 
 <a id="create-the-source-and-rule"></a>
 

@@ -53,7 +53,7 @@ docker exec docs-di-remote emqx ctl status
 
    客户端 ID 前缀和静态客户端 ID 留空。连接远端 TLS 监听器时，请显式启用 TLS 并配置证书。仅设置地址前缀不会启用 TLS。
 
-2. 点击**测试连接**，确认通过后点击**创建**。在创建成功对话框中返回连接器列表，确认连接器已连接。如果远端要求固定的客户端 ID，请[按节点配置静态客户端 ID](data-bridge-mqtt-reference.md#配置静态客户端-id)。发送 Sink 和接收 Source 可复用该连接器。
+2. 点击**测试连接**，确认通过后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器已连接。如果远端要求固定的客户端 ID，请[按节点配置静态客户端 ID](data-bridge-mqtt-reference.md#配置静态客户端-id)。发送 Sink 和接收 Source 可复用该连接器。
 
 ## 创建发送规则
 

@@ -712,6 +712,7 @@
     title_cn: Google Cloud Pub/Sub
     title_ja: Google Cloud Pub/Sub
     collapsed: true
+    title_ja: Google Cloud Pub/Sub
     children:
     - title_en: Send from EMQX
       title_cn: 从 EMQX 发送

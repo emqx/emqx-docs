@@ -52,7 +52,7 @@ Nari SysKeeper を経由して MQTT メッセージを配信するには、ゾ�
 
 5. **Create** をクリックする前に **Test Connectivity** をクリックし、コネクターが SysKeeper Proxy に接続できることを確認できます。
 
-6. **Create** をクリックしてコネクターの作成を完了します。ポップアップダイアログで **Back to Connector List** をクリックするか、**Create Rule** をクリックしてルールと Sink を作成し、SysKeeper に転送するデータを指定します。詳細は[SysKeeper Forwarder Sink を使用したルールの作成](#create-a-rule-with-syskeeper-forwarder-sink)を参照してください。
+6. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細は[SysKeeper Forwarder Sink を使用したルールの作成](#create-a-rule-with-syskeeper-forwarder-sink)を参照してください。
 
 <a id="create-a-rule-with-syskeeper-forwarder-sink"></a>
 

@@ -23,7 +23,7 @@ description: "将 MQTT 消息转发到 Google Cloud Pub/Sub，并通过独立订
 ## 创建生产者连接器
 
 1. 在 EMQX 的**数据集成** -> **连接器**中选择**创建** -> **Google PubSub Producer**。命名为 `my-pubsub-producer`，选择已准备好的认证方式并填写[所需字段](data-bridge-gcp-pubsub-reference.md#认证)。
-2. 点击**测试连接**，再点击**创建**。
+2. 点击**测试连接**，再点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器状态为**已连接**。
 
 <a id="3-create-the-rule-and-sink"></a>
 

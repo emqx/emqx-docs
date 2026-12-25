@@ -60,7 +60,7 @@ CREATE TABLE mqtt.mqtt_msg (
    | Authentication / TLS | Cassandra環境に合わせて設定します。[アウトバウンドTLSの設定](connector.md#configure-outbound-tls)を参照してください。 |
 
 4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を実施してから再試行してください。
-5. テストが成功したら **Create** をクリックします。このテストでは接続を確認し、実際の書き込みは後で送信先のクエリによって確認します。
+5. テストが成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

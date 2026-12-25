@@ -59,7 +59,7 @@ CREATE DATABASE mqtt;
    **Arrow Flight SQL** は実験的な機能です。テスト環境で評価してください。このドライバーを選択した場合、**Enable Prepared Statements**（`enable_prepared`）はデフォルトで有効です。
 
 4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って対処してから再試行します。
-5. テストが成功したら **Create** をクリックします。ここでは接続を確認し、書き込みは後で転送先へのクエリによって確認します。
+5. テストが成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

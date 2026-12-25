@@ -144,7 +144,7 @@ EMQX 上で BigQuery データ統合を設定する前に、GCP で必要なデ�
        - **OAuth Request Scope**: プロバイダーで必要な場合、OAuth アクセストークンの要求時に指定する `scope`。
    - **Attached Service Account**: 追加のフィールドは必要ありません。EMQX はインスタンスのメタデータエンドポイントから GCP プロジェクト ID とアクセストークンを自動的に取得します。前提条件については[アタッチされたサービスアカウントの前提条件](#attached-service-account-prerequisites)を参照してください。
 5. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターが BigQuery サーバーに接続できるかテストできます。
-6. 下部にある **Create** ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログでは **Back to Connector List** をクリックするか、**Create Rule** をクリックして Sink を使用するルールの作成を続け、BigQuery に転送するデータを指定できます。詳細な手順は [BigQuery Sink を使用するルールを作成する](#create-a-rule-with-bigquery-sink)を参照してください。
+6. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細な手順は [BigQuery Sink を使用するルールを作成する](#create-a-rule-with-bigquery-sink)を参照してください。
 
 EMQX 6.3.3 以降、Workload Identity Federation の初期トークン設定の **Enable TLS** を使用して、OIDC トークンエンドポイントへのリクエストの TLS を制御できます。TLS とサーバー証明書の検証はデフォルトで有効です。プライベート CA の証明書の場合は発行元 CA を指定してください。以降の Google トークンエンドポイントへのリクエストでは、ノード全体のアウトバウンド接続用 CA 信頼ストアを使用してサーバー証明書を検証します。
 

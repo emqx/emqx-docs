@@ -46,7 +46,7 @@ Azure Event Hubs データ統合を作成するには、Azure Event Hubs Sink �
    - **Connection String**: ネームスペースの共有アクセスポリシーにある「Connection string - primary key」で確認できる接続文字列を入力します。詳細は [Event Hubs 接続文字列を取得する](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-get-connection-string)を参照してください。
    - **Enable TLS**: Azure Event Hub への接続時、TLS はデフォルトで有効です。TLS の接続オプションについては[外部リソースへのアクセス用 TLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
    - **Request Timeout**: 保留中のリクエストに対する Azure Event Hubs からの応答を EMQX が待機する時間を指定します。デフォルトは `30` 秒です。タイムアウトすると、EMQX は接続が無効になったと判断して接続を再確立します。この値が小さすぎると、Azure Event Hubs がプロデュースリクエストを受け付けても、確認応答が遅れる場合があります。再接続後に EMQX が受け付け済みのバッチを再送し、メッセージの重複や下流のデータ量の増加につながる可能性があります。
-6. 下部の **Create** ボタンをクリックし、コネクターの作成を完了します。
+6. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックします。
 
 Azure Event Hubs がコネクター一覧（**Integration** -> **Connector**）に表示され、**Connection Status** が **Connected** になります。次に、Azure Event Hubs にストリーミングするデータを指定するためのルールと Sink を作成します。
 

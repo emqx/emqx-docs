@@ -41,7 +41,7 @@ Before continuing, check the HTTP status and response body for each request. If 
 1. In the EMQX Dashboard, go to **Integration** -> **Connectors**, click **Create**, and select **HTTP Server**.
 2. Name the connector `aveva_pi_connector`. Set **URL** to the PI Web API base address, such as `https://pi-web-api.example.com`.
 3. Enable TLS and configure the trusted CA if needed. Under **Headers**, add `Authorization` with the value `Basic <base64-encoded-credentials>`, where the encoded value is the PI Web API account's `username:password`.
-4. Test the connection, then create the connector.
+4. Click **Test Connectivity**. When the test succeeds, click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 ## Create the Rule and Sink
 

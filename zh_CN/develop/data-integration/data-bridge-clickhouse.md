@@ -64,7 +64,7 @@ docker inspect --format '{{(index .NetworkSettings.Networks "emqx-integration-ne
    | **用户名** | `emqx` |
    | **密码** | `emqx-local-demo` |
 
-2. 点击**测试连接**，然后点击**创建**。返回连接器列表，确认 `docs_clickhouse` 已连接。
+2. 点击**测试连接**，然后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认 `docs_clickhouse` 已连接。
 
 连接器使用 ClickHouse 的 HTTP 端口 `8123`。端口 `9000` 用于原生客户端。在连接器 URL 中，`localhost` 或 `127.0.0.1` 指向 EMQX 容器自身。
 

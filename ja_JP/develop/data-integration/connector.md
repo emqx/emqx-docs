@@ -18,7 +18,10 @@ description: "SinkとSourceへの影響を考慮しながら、EMQXデータ統�
 2. 外部システムを選択し、**Next** をクリックします。
 3. 一意の名前、任意の説明、および対象システムの[データ統合ガイド](data-bridges.md#choose-an-integration)に従って接続設定を入力します。
 4. 設定フォームに **Test Connectivity** がある場合は、テストを実行します。失敗した場合は、[接続の問題を解決](#troubleshoot-a-failed-connection-test)して再試行してください。
-5. **Create** をクリックし、コネクターリストに戻ってステータスが **Connected** になっていることを確認します。
+5. **Create** をクリックし、**Created Successfully** ダイアログで次のいずれかを選択します。
+
+   - **Create Rule**：ルール作成画面でルールとアクションを設定します。
+   - **Back to Connector List**：コネクターのステータスが **Connected** であることを確認します。ルールは後から作成できます。
 
 SinkまたはSourceを作成する際は、互換性のある既存のコネクターを選択するか、同じフォームから新規作成します。1つのコネクターを複数の互換性のあるSinkやSourceで使用できます。データ統合ガイドに従って、送信先でサンプルメッセージを確認してください。
 

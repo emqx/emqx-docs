@@ -53,13 +53,13 @@ EMQX は S3 を介して通常のファイルを書き込みます。この手�
    - **Access Key ID** と **Secret Access Key**: [S3 外部ロケーションの準備](#prepare-an-s3-external-location)でアップロードが許可された ID の AWS アクセス認証情報を入力します。
 6. 残りの設定はデフォルト値を使用します。
 7. **Create** をクリックする前に、**Test Connectivity** をクリックして、EMQX が S3 サービスに接続できるか確認できます。
-8. **Create** ボタンをクリックしてコネクターの設定を完了します。**Created Successfully** ダイアログが表示され、続けてルールを作成するか確認されます。**Create Rule** をクリックするとコネクターが事前選択された状態でルール作成に進めます。**Back To Connector List** をクリックするとコネクター一覧に戻り、後でルールを作成できます。
+8. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="create-a-rule-with-amazon-s3-sink"></a>
 
 ## Amazon S3 Sink を使用したルールを作成する
 
-1. 前の手順で **Create Rule** をクリックした場合、**Add Action** パネルが自動的に開き、**Type of Action** が `Amazon S3`、コネクターが事前選択された状態になります。手順 5 に進んでください。それ以外の場合は Dashboard の **Integration** -> **Rules** ページを開き、右上の **Create** をクリックします。
+1. ダッシュボードで **Integration** -> **Rules** に移動し、**Create** をクリックします。
 
 2. ルール ID を入力し、SQL エディターに以下のルール SQL を入力します。
 

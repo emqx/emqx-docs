@@ -33,7 +33,7 @@ description: "ローカルの MQTT ペイロードを Event Grid の MQTT 名前
 
 固定のセッション名が必要な場合は **Static ClientId Entries** を使用します。実際の EMQX ノードを割り当て、一意のクライアント ID を選択し、そのエントリーのユーザー名に認証名を設定します。静的エントリーが存在する場合は明示的に割り当てられたノードのみが接続します。セッション数が名前空間の上限を超えないようにしてください。
 
-**Test Connectivity** をクリックし、続いて **Create** をクリックします。認証、セッションの上限、対応する MQTT 機能については[設定リファレンス](azure-event-grid-reference.md)を参照してください。
+**Test Connectivity** をクリックし、続いて **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。認証、セッションの上限、対応する MQTT 機能については[設定リファレンス](azure-event-grid-reference.md)を参照してください。
 
 <a id="create-the-sending-rule"></a>
 

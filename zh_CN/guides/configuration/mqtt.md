@@ -100,7 +100,20 @@ mqtt.stats_emit_interval = 10s
 
 ### MQTT 连接进程的最小堆大小 <Badge type="tip" text="6.3.4+" />
 
-`mqtt.min_heap_size` 用于设置 TCP 和 TLS 监听器上每个新建 MQTT 连接进程的最小堆大小。您可以在全局或按配置区域（Zone）设置此参数。默认值为 `233` 个机器字（word）。Erlang 运行时会将该值向上取整至支持的堆大小。更改仅对新连接生效。
+`mqtt.min_heap_size` 用于设置 TCP 和 TLS 监听器上每个新建 MQTT 连接进程的最小堆大小。您可以在全局或按[配置区域（Zone）](./configuration.md#zone-覆盖)设置此参数。默认值为 `233` 个机器字（word）。Erlang 运行时会将该值向上取整至支持的堆大小。更改仅对新连接生效。
+
+### MQTT 连接进程的 Minor GC
+
+您可以全局或按[配置区域（Zone）](./configuration.md#zone-覆盖)设置 Minor GC（年轻代垃圾回收）的触发条件。配置更改仅对新连接生效，不影响 WebSocket 连接。
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `mqtt.minor_gc_every` <Badge type="tip" text="6.3.4+" /> | `4` | 当连接进程处理的内部消息数达到指定阈值，且没有待处理的消息时，执行一次 Minor GC。适用于 TCP、TLS 和 QUIC 连接。 |
+| `mqtt.minor_gc_after` <Badge type="tip" text="6.3.2+" /> | `infinity` | 当连接进程在指定时长内未收到新的内部消息时，执行一次 Minor GC。仅适用于使用 `socket` 后端的 TCP 连接。从 EMQX 6.3.4 开始，默认值由 `10ms` 改为 `infinity`。 |
+
+将任一配置项设为 `infinity`，可关闭对应的触发机制。
+
+处理一个 MQTT 报文可能涉及多条内部消息。调低 `mqtt.minor_gc_every` 的值通常可以减少内存占用，但会增加 CPU 使用率。
 
 ## 订阅设置
 

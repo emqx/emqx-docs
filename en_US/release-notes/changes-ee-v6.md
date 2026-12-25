@@ -2,7 +2,7 @@
 
 ## 6.3.4
 
-*Release Date: 2026-12-23*
+*Release Date: 2026-12-25*
 
 ### Summary
 
@@ -45,6 +45,8 @@ The following changes can alter the behavior of an existing deployment.
 - [#19947](https://github.com/emqx/emqx/pull/19947) [#20498](https://github.com/emqx/emqx/pull/20498) TLS listeners distribute connection setup work during concurrent handshakes. When EMQX uses OpenSSL 3.5 or later, TLS 1.3 listeners and outbound clients accept SLH-DSA certificates by default.
 
 - [#20005](https://github.com/emqx/emqx/pull/20005) [#20584](https://github.com/emqx/emqx/pull/20584) [#19787](https://github.com/emqx/emqx/pull/19787) Use `mqtt.min_heap_size` to set the minimum heap size for new TCP and TLS MQTT connection processes globally or per zone. The default is 233 words. Smaller cache keys for translated configuration and API descriptions save about 1.5 MB per node at startup.
+
+- [#20601](https://github.com/emqx/emqx/pull/20601) [#20618](https://github.com/emqx/emqx/pull/20618) By default, MQTT connection processes on TCP, TLS, and QUIC listeners now run a minor garbage collection once they have processed at least 4 internal messages and no more messages are waiting. This reduces memory usage on active connections. Use `mqtt.minor_gc_every` to adjust the threshold globally or per zone, or set it to `infinity` to disable this behavior. Changes apply only to new connections. For TCP connections using the `socket` backend, `mqtt.minor_gc_after` now defaults to `infinity` instead of 10 ms, disabling idle collection by default. Explicit settings still apply.
 
 - [#19818](https://github.com/emqx/emqx/pull/19818) [#19909](https://github.com/emqx/emqx/pull/19909) [#20501](https://github.com/emqx/emqx/pull/20501) EMQX now delivers retained messages more efficiently under heavy subscription load and reduces the overhead of checking the retained-message count limit during publishing.
 

@@ -55,7 +55,7 @@ CREATE PRIMARY INDEX ON default:emqx_data._default._default;
    | Username / Password | 対象バケットへのアクセス権限を持つ認証情報 |
 
 4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テストの失敗をトラブルシューティングする](connector.md#troubleshoot-a-failed-connection-test)の手順に従って再試行します。
-5. テストに成功したら **Create** をクリックします。ここでは接続を確認します。書き込みは後で対象システムへのクエリによって確認します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

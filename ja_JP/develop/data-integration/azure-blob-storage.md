@@ -41,7 +41,7 @@ MQTT ペイロードを `iot-data` コンテナ内の BLOB に書き込み、BLO
    - **Account Name**: ストレージアカウント名。
    - **Account Key**: 前の手順で取得したストレージアカウントキー。
 6. **Create** をクリックする前に **Test Connectivity** をクリックし、コネクターが Azure Storage に接続できるか確認できます。
-7. 下部の **Create** ボタンをクリックしてコネクターの作成を完了します。
+7. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="create-a-rule-with-azure-blob-storage-sink"></a>
 
@@ -79,7 +79,7 @@ MQTT ペイロードを `iot-data` コンテナ内の BLOB に書き込み、BLO
 
    :::: tabs type
 
-   ::: tab Direct Upload
+   ::: tab 直接アップロード
 
    直接アップロードでは以下のフィールドを設定します。
 
@@ -88,7 +88,7 @@ MQTT ペイロードを `iot-data` コンテナ内の BLOB に書き込み、BLO
 
    :::
 
-   ::: tab Aggregate Upload
+   ::: tab 集約アップロード
 
    集約アップロードでは以下のパラメーターを設定します。
 

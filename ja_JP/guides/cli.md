@@ -1,47 +1,47 @@
 # コマンドラインインターフェース
 
-このページでは、EMQXがサポートする各種起動および管理コマンドを紹介し、`ctl`管理コマンドについて詳細に解説します。
+このページでは、EMQXがサポートする各種起動および管理コマンドを紹介し、ctl管理コマンドについて詳細に解説します。
 
 ## 起動コマンド
 
-EMQXは基本的な起動および管理コマンドをサポートしており、`emqx <command>`コマンドで実行できます。
+EMQXは基本的な起動および管理コマンドをサポートしており、`emqx <command>` コマンドで実行できます。
 
 よく使われる起動および管理コマンドは以下の通りです：
 
 | コマンド    | 説明                                                         |
 | ---------- | ------------------------------------------------------------ |
-| start      | EMQXをデーモンモードで起動し、実行時に対話型シェルを必要としません。 |
+| start      | EMQXをデーモンモードで起動し、実行中に対話型シェルを必要としません。 |
 | console    | EMQXをErlangまたはElixirの対話型シェルで起動します。開発環境でのデバッグに使用し、EMQXとの対話が必要です。 |
-| foreground | EMQXをフォアグラウンドモードで起動し、対話型シェルを使用しません。開発環境でバックグラウンド実行せずに起動する際に使います。 |
+| foreground | EMQXをフォアグラウンドモードで起動し、対話型シェルを使用しません。開発環境でバックグラウンド実行せずに起動する場合に使用します。 |
 | stop       | 実行中のEMQXノードを停止します。                            |
-| ctl        | EMQXの管理および監視を行います。`emqx ctl help`で詳細情報を取得できます。 |
+| ctl        | EMQXの管理と監視を行います。`emqx ctl help`を実行すると詳細情報が得られます。 |
 
 以下は開発やデバッグ向けの高度なコマンドで、一般ユーザーは通常気にする必要はありません：
 
 | コマンド        | 説明                                                         |
 | -------------- | ------------------------------------------------------------ |
 | remote_console | リモートのEMQXノードの対話型シェルに接続します。             |
-| attach         | 実行中のEMQXノードにアタッチして対話操作を行います。          |
+| attach         | 実行中のEMQXノードにアタッチして対話操作を行います。         |
 | ertspath       | EMQXのErlangライブラリのパスを取得します。                   |
 | root_dir       | EMQXのルートディレクトリのパスを取得します。                 |
 | pid            | 実行中のEMQXノードのプロセスIDを取得します。                 |
-| ping           | EMQXノードが稼働しているかを確認します。                     |
+| ping           | EMQXノードが稼働しているか確認します。                       |
 | check_config   | EMQXの設定ファイルが正しいか検証します。                     |
-| console_clean  | 対話型シェルのコンソール出力をクリアします。                  |
+| console_clean  | 対話型シェルのコンソール出力をクリアします。                 |
 | escript        | EMQXノード上でEscriptスクリプトを実行します。                 |
 
 ## ctlコマンド
 
-EMQXの`ctl`コマンドは、EMQXの管理および監視のための複数のサブコマンドを提供します。`ctl`コマンドはEMQXサービス起動後に実行する必要があります。
+EMQXの`ctl`コマンドは、EMQXの管理と監視のための複数のサブコマンドを提供します。`ctl`コマンドはEMQXサービス起動後に実行する必要があります。
 
 > EMQXは`emqx_ctl`コマンドも提供しており、これは`emqx ctl`のエイリアスです。  
-> `ctl`コマンドは指定したEMQXノードにリモート接続するために隠れたErlangノードを起動し、Erlangのリモートコールを実行して結果を表示します。そのため、`ctl`コマンドの過度な使用は避けることを推奨します。
+> `ctl`コマンドは指定したEMQXノードにリモート接続するために隠れたErlangノードを起動し、Erlangのリモート呼び出しを実行して結果を出力します。したがって、`ctl`コマンドの過剰な使用は避けることを推奨します。
 
-以下は`ctl`コマンドのサブコマンド一覧と簡単な説明です。詳細なパラメータ情報は`help`コマンドで確認できます。
+以下は`ctl`コマンドの全サブコマンドと簡単な説明です。詳細なパラメータ情報は`help`コマンドで確認できます。
 
 ## status
 
-ブローカーが起動しているかを簡単に確認するコマンドです。
+ブローカーが起動しているかどうかを素早く確認するコマンドです。
 
 ```bash
 $ emqx ctl status
@@ -50,7 +50,7 @@ Node 'emqx@127.0.0.1' 5.8.7 is started
 
 ## broker
 
-ローカルブローカーの稼働状況、統計情報、メトリクスを確認するコマンドです。
+ローカルブローカーの稼働状況、統計情報、メトリクスを確認します。
 
 ```bash
 $ emqx ctl broker
@@ -62,7 +62,7 @@ uptime    : 52 seconds
 
 ### broker stats
 
-ローカルブローカーの統計情報を表示します。接続数、セッション数、サブスクリプション数、トピック数などのメトリクスを含みます。
+ローカルブローカーの統計情報（接続数、セッション数、サブスクリプション数、トピック数など）を表示します。
 
 ```bash
 $ emqx ctl broker stats
@@ -96,7 +96,7 @@ topics.max                    : 0
 
 ### broker metrics
 
-ローカルブローカーのメトリクスを表示します。認証、認可、メッセージ配信、パケット処理、過負荷保護のメトリクスを含みます。
+認証、認可、メッセージ配信、パケット処理、オーバーロード保護などのメトリクスを表示します。
 
 ```bash
 $ emqx ctl broker metrics
@@ -203,15 +203,16 @@ session.terminated            : 0
 
 ## cluster
 
-ノードのクラスター状態を表示・管理するコマンドです。
+ノードのクラスター状態を表示・管理します。
 
-EMQXの`join`コマンドは、指定したノードに対してクラスター参加の「リクエスト」を送るものであり、「招待」ではありません。つまり、`emqx ctl cluster join <OneOfTheClusteredNodes>`は、`<OneOfTheClusteredNodes>`のクラスターに参加するリクエストを送るコマンドです。
+EMQXの`join`コマンドは、指定したノードに対してクラスター参加の「リクエスト」を送るものであり、「招待」ではありません。  
+つまり、`emqx ctl cluster join <OneOfTheClusteredNodes>`は、`<OneOfTheClusteredNodes>`のクラスターに参加するリクエストを送るコマンドです。
 
 ### cluster join \<Node\>
 
 指定したノードが所属するEMQXクラスターにノードを参加させます。
 
-指定ノードが稼働中でアクセス可能であることを確認してください。
+指定したノードが稼働中でアクセス可能であることを確認してください。
 
 ```bash
 $ emqx ctl cluster join emqx2@127.0.0.1
@@ -229,7 +230,7 @@ Failed to leave the cluster: node_not_in_cluster
 
 ### cluster force-leave \<Node\>
 
-指定したノードをクラスターから強制的に除外します。
+指定したノードを強制的にクラスターから削除します。
 
 ::: tip 注意
 
@@ -246,7 +247,7 @@ Failed to remove the node from cluster: node_not_in_cluster
 
 EMQXクラスターの状態を表示します。
 
-オプションの`--json`を指定するとJSON形式で出力されます。
+オプションの`--json`を付けるとJSON形式で表示されます。
 
 ```bash
 $ emqx ctl cluster status
@@ -276,11 +277,11 @@ Automatic cluster discovery enabled.
 
 ## clients
 
-接続中のクライアントを表示・管理するコマンドです。
+接続中のクライアントを表示・管理します。
 
 ### clients list
 
-現在EMQXに接続中のすべてのクライアントを表示します。アクティブなクライアントや接続数の監視に使用します。
+現在EMQXに接続している全クライアントを表示します。アクティブなクライアント数や接続数の監視に利用できます。
 
 :::tip
 大量のクライアントが接続している場合、`list`コマンドは時間がかかりリソースを多く消費する可能性があります。
@@ -294,7 +295,7 @@ Client(emqx_a, username=undefined, peername=127.0.0.1:59444, clean_start=true, k
 
 ### clients show \<ClientId\>
 
-特定のクライアントの接続詳細情報を表示します。
+特定のクライアントの詳細な接続情報を表示します。
 
 ```bash
 $ emqx ctl clients show emqx_c
@@ -312,7 +313,7 @@ ok
 
 ### clients stats --file <path/to/file.csv>
 
-クライアントごとの統計情報をCSVファイルに出力します。システム管理者がクライアントの活動状況を観察し、負荷の高いクライアントを特定するのに役立ちます。
+クライアントごとの統計情報をCSVファイルに出力します。システム管理者がクライアントの活動状況を把握し、負荷の高いクライアントを特定するのに役立ちます。
 
 ```bash
 $ emqx ctl clients stats path/to/file.csv
@@ -320,13 +321,13 @@ $ emqx ctl clients stats path/to/file.csv
 
 **引数:**
 
-- 出力CSVファイルのパス
-- `--batch`オプションは一度に処理するクライアント数を制御します。小さい値はリソース使用量を減らしますが、実行時間は長くなります（デフォルトは`1000`）。
-- `--sleep`オプションはバッチ処理間の待機時間（ミリ秒）を制御します。値を大きくするとシステムへの影響をさらに減らせますが、実行時間が長くなります（デフォルトは`10ms`）。
+- 出力CSVファイルのパス。
+- `--batch`オプションは一度に処理するクライアント数を制御します。小さい値はリソース使用量を減らしますが処理時間が長くなります。（デフォルトは`1000`）
+- `--sleep`オプションはバッチ処理間の待機時間（ミリ秒）を制御します。値を増やすとシステムへの影響をさらに減らせますが、処理時間が長くなります。（デフォルトは`10ms`）
 
 **出力フォーマット:**
 
-生成されるCSVファイルは以下のカラムを含みます：
+生成されるCSVファイルには以下の列が含まれます：
 
 ```sql
 timestamp, clientid, recv_oct, recv_cnt, send_oct, send_cnt, subscriptions_cnt, awaiting_rel_cnt, mqueue_len, mqueue_dropped
@@ -337,23 +338,24 @@ timestamp, clientid, recv_oct, recv_cnt, send_oct, send_cnt, subscriptions_cnt, 
 - `timestamp`: データ収集時のUNIXタイムスタンプ（ミリ秒）
 - `clientid`: MQTTクライアントID
 - `recv_oct`: クライアントから受信した合計バイト数
-- `recv_cnt`: EMQX 6.3.3以降は受信したMQTTパケット数で、クライアントの`recv_pkt`統計と同値。以前はソケットの`recv()`呼び出し回数。後方互換のため残されています。
+- `recv_cnt`: EMQX 6.3.3以降はMQTTパケット受信数（クライアントの`recv_pkt`と同値）。それ以前はソケットの`recv()`呼び出し回数。後方互換のため残されています。
 - `send_oct`: クライアントへ送信した合計バイト数
-- `send_cnt`: EMQX 6.3.3以降は送信したMQTTパケット数で、クライアントの`send_pkt`統計と同値。以前はソケットの`send()`呼び出し回数。後方互換のため残されています。
-- `subscriptions_cnt`: クライアントが保持するサブスクリプション数
+- `send_cnt`: EMQX 6.3.3以降はMQTTパケット送信数（クライアントの`send_pkt`と同値）。それ以前はソケットの`send()`呼び出し回数。後方互換のため残されています。
+- `subscriptions_cnt`: クライアントが持つサブスクリプション数
 - `awaiting_rel_cnt`: PUBREL待ちのQoS 2メッセージ数
 - `mqueue_len`: クライアントのメモリ内セッションメッセージキューの長さ
-- `mqueue_dropped`: メモリ内セッションメッセージキューからドロップされたメッセージ数
+- `mqueue_dropped`: メモリ内セッションメッセージキューから破棄されたメッセージ数
 
-**注意事項:**
+**注意:**
 
-- 本コマンドはリアルタイムテレメトリーではなく、観測用です。
-- パフォーマンス低下を避けるため、ETSスキャンを周期的に休止（例：1000件ごとに10ms）して制御しています。
-- 出力CSVはオフライン分析、可視化、さらなる自動処理に利用可能です。
+- このコマンドはリアルタイムテレメトリではなく観測用です。
+- パフォーマンス低下を避けるため、ETSスキャンを周期的にスリープ（例：1000件ごとに10ms）して制御しています。
+- 生成されたCSVはオフライン分析や可視化、さらなる自動処理に利用できます。
 
 ## session-top
 
-EMQX 6.3.0以降、`session-top`コマンドを使い、MQTTペイロードバイト数が多いセッションやメッセージキューが長いセッションを特定できます。実行中のクラスター内ノードのキャッシュされたセッション統計を読み取り、上位セッションをCSVファイルに出力します。
+EMQX 6.3.0以降、`session-top`コマンドでMQTTペイロードバイト数が多いセッションやメッセージキューが長いセッションを特定できます。  
+このコマンドは、`session-top`をサポートする稼働中のクラスター内ノードからキャッシュされたセッション統計を読み取り、実行ノード上のCSVファイルにトップセッションを書き出します。
 
 ### セッションスキャンの開始
 
@@ -363,7 +365,7 @@ EMQX 6.3.0以降、`session-top`コマンドを使い、MQTTペイロードバ�
 emqx ctl session-top --out <File> [--count <K>] [--sort <SortBy>] [--batch <Size>] [--sleep <Ms>]
 ```
 
-例：ペイロードバイト数が多い上位20セッションをエクスポート
+以下はMQTTペイロードバイト数が多い上位20セッションをエクスポートする例です：
 
 ```bash
 emqx ctl session-top --out /tmp/session-top.csv --count 20 --sort total_payload_bytes
@@ -372,22 +374,18 @@ emqx ctl session-top --out /tmp/session-top.csv --count 20 --sort total_payload_
 | オプション | 説明 | デフォルト |
 | --- | --- | --- |
 | `--out <File>` | CSV出力ファイルのパス。必須。既存ファイルは不可。 | なし |
-| `--count <K>` | エクスポートする最大セッション数。1〜1000の範囲。 | `10` |
-| `--sort <SortBy>` | セッションのランキング基準。`total_payload_bytes`または`mqueue_length`を指定可能。 | `total_payload_bytes` |
+| `--count <K>` | エクスポートする最大セッション数。1～1000の範囲。 | `10` |
+| `--sort <SortBy>` | セッションのランキング基準。`total_payload_bytes`または`mqueue_length`。 | `total_payload_bytes` |
 | `--batch <Size>` | ローカルスキャンで一度に処理するキャッシュセッション数。正の整数。 | `1000` |
-| `--sleep <Ms>` | ローカルスキャンバッチ間の待機時間（ミリ秒）。0以上の整数。 | `1` |
+| `--sleep <Ms>` | ローカルスキャンバッチ間の待機時間（ミリ秒）。非負整数。 | `1` |
 
-スキャンは非同期で実行されます。進捗や完了状況は以下で確認可能です：
+スキャンは非同期で実行されます。進行状況や完了状況は`emqx ctl session-top status`で確認できます。
 
-```bash
-emqx ctl session-top status
-```
+ローリングアップグレード中、`session-top`非対応バージョンのノードはスキャン対象外となります。
 
-ローリングアップグレード中、`session-top`非対応のノードはスキャン対象外となります。
+一度に1つのスキャンのみ開始可能で、各参加ノードも同時に1つのローカルスキャンのみ受け付けます。EMQXは影響を抑えるためバッチ処理で参加ノードをスキャンします。
 
-1ノードから同時に複数スキャンはできません。各参加ノードも同時に1スキャンのみ受け入れます。スキャンはバッチ処理で行い、クラスターへの影響を軽減します。
-
-CSVファイルのカラムは以下です：
+CSVファイルには以下の列が含まれます：
 
 ```text
 clientid,node,mqueue_length,total_payload_bytes,inflight_count
@@ -396,32 +394,32 @@ clientid,node,mqueue_length,total_payload_bytes,inflight_count
 - `clientid`: MQTTクライアントID
 - `node`: セッションを所有するEMQXノード
 - `mqueue_length`: セッションメッセージキュー内のメッセージ数
-- `total_payload_bytes`: メモリ内セッションメッセージキューおよびインフライトウィンドウが保持するMQTTペイロードバイト数。トピック、ヘッダー、MQTTプロパティ、Erlang内部レコードのオーバーヘッドは含みません。耐久セッションはバッファ状態がメモリ内にないため`0`を報告します。
-- `inflight_count`: セッションのインフライトウィンドウ内メッセージ数
+- `total_payload_bytes`: メモリ内セッションメッセージキューとinflightウィンドウが保持するMQTTペイロードバイト数合計。トピック、ヘッダー、MQTTプロパティ、Erlang内部レコードのオーバーヘッドは含みません。Durableセッションはバッファ状態がメモリ内構造にないため`0`を報告します。
+- `inflight_count`: セッションのinflightウィンドウ内のメッセージ数
 
-これらの値はキャッシュされたセッション統計から読み取られ、スキャン中に変動する可能性があります。
+これらの値はキャッシュされたセッション統計から読み取られ、スキャン中に変化する可能性があります。
 
-リモートノードが既にスキャン中、開始失敗、エラー報告の場合、`Bad replies`にノード名が表示されます。CSVにはスキャン完了ノードの結果のみ含まれます。
+リモートノードが既にスキャン中、起動失敗、エラー報告の場合、`Bad replies`にノードが表示されます。CSVにはスキャン完了ノードの結果のみ含まれます。
 
-リモートノードがスキャンを受け入れても結果を返さない場合、タスクは`running`状態のままでCSVは書き込まれません。タスク状況を確認し、必要ならキャンセルしてください。
+リモートノードがスキャンを受け入れ結果を返さない場合、タスクは`running`のままでCSVは書き込まれません。タスク状況を確認し必要に応じてキャンセルしてください。
 
-メモリ内セッションの保持ペイロードバイト数が閾値を超えた場合にスロットル警告をログに出すには、`sysmon.session.total_payload_bytes_high_watermark`を0より大きい値に設定します。デフォルト0は警告無効。警告は診断用で、ペイロードバイト数の制限やメッセージ配信、メッセージキューの削除、インフライト処理、セッション引き継ぎ動作には影響しません。詳細は[EMQX Enterprise設定マニュアル](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)を参照してください。
+メモリ内セッションの保持ペイロードバイト数が閾値を超えた場合にスロットル警告をログに出すには、`sysmon.session.total_payload_bytes_high_watermark`を0より大きい値に設定します。デフォルト0は警告無効。警告は診断用で、バッファバイト数制限やメッセージ配信、メッセージキュー削除、inflight処理、セッションテイクオーバー動作には影響しません。詳細は[EMQX Enterprise設定マニュアル](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)を参照してください。
 
 ### スキャン状況の確認
 
-スキャンを開始したノードで以下を実行し、実行中または最新の完了スキャンの状況を表示します。
+スキャンを開始したノードで以下を実行し、実行中または最新の完了スキャン状況を表示します：
 
 ```bash
 emqx ctl session-top status
 ```
 
-最新の完了状態は次のスキャン開始まで保持されます。
+最新の完了状況は次のスキャン開始まで保持されます。
 
-状態は開始ノードローカルのため、他ノードで実行するとスキャン中でも`idle`が返ることがあります。
+このステータスは開始ノードローカルの情報です。他ノードで実行すると、他ノードでスキャン中でも`idle`が返ることがあります。
 
 ### セッションスキャンのキャンセル
 
-スキャンを開始したノードで以下を実行し、実行中のスキャンをキャンセルします。
+スキャンを開始したノードで以下を実行し、実行中のスキャンをキャンセルします：
 
 ```bash
 emqx ctl session-top cancel
@@ -429,15 +427,15 @@ emqx ctl session-top cancel
 
 キャンセルはクラスター全体でベストエフォートです。ノードはキャンセル要求受信前にローカルスキャンを完了する場合があります。
 
-他ノードでキャンセルを実行しても、別ノードで開始したスキャンはキャンセルされず、スキャンが実行されていない旨が報告されます。
+他ノードでキャンセルを実行しても、別ノードで開始したスキャンはキャンセルされず、`session-top`スキャンが実行中でない旨が報告されます。
 
 ## topics
 
-現在のシステムでサブスクライブされているすべてのトピックを表示します。
+現在のシステムでサブスクライブされている全トピックを表示します。
 
 ### topics list
 
-すべてのトピックを一覧表示します。トピック数や分布の監視に使用します。
+全トピックを一覧表示します。トピック数や分布の監視に利用できます。
 
 :::tip 注意
 
@@ -460,11 +458,11 @@ t/1 -> emqx@127.0.0.1
 
 ## subscriptions
 
-クライアントのサブスクリプションを表示、追加、削除するコマンドです。
+クライアントのサブスクリプションを表示、追加、削除します。
 
 ### subscriptions list
 
-すべてのサブスクリプションを一覧表示します。
+全サブスクリプションを一覧表示します。
 
 ```bash
 $ emqx ctl subscriptions list
@@ -483,7 +481,7 @@ emqx_a -> topic:t/1 qos:0 nl:0 rh:0 rap:0
 
 ### subscriptions add \<ClientId\> \<Topic\> \<QoS\>
 
-手動でサブスクリプションを追加します。
+サブスクリプションを手動で追加します。
 
 ```bash
 $ emqx ctl subscriptions add emqx_a t/1 1
@@ -492,7 +490,7 @@ ok
 
 ### subscriptions del \<ClientId\> \<Topic\>
 
-手動でサブスクリプションを削除します。
+サブスクリプションを手動で削除します。
 
 ```bash
 $ emqx ctl subscriptions del emqx_a t/1
@@ -505,15 +503,15 @@ ok
 
 ## plugins
 
-`plugins`コマンドはプラグインの表示・管理に使用します。
+プラグインの表示および管理に`plugins`コマンドを使用します。
 
 ::: tip ノードピン留めプラグイン
 
 EMQX 6.2.4以降、`node.pinned_plugins`に設定されたプラグインに対して`plugins`コマンドの挙動が異なります：
 
-- `plugins start`、`stop`、`restart`は現在ノードの`node.pinned_plugins`に設定された正確なバージョンのみ管理します。別バージョンの同一プラグインに対するライフサイクルコマンドは拒否されます。
+- `plugins start`、`stop`、`restart`は現在ノードの`node.pinned_plugins`に設定された正確なバージョンのみを管理します。同じプラグインの別バージョンに対するライフサイクルコマンドは拒否されます。
 - `plugins allow`、`install`、`uninstall`、`enable`、`disable`はノードピン留めプラグインに対して`plugin_pinned`エラーを返します。
-- CLIで停止したノードピン留めプラグインは、ノード再起動やクラスター参加などで全プラグインを再起動するまで停止状態のままです。
+- CLIで停止したノードピン留めプラグインは、ノード再起動やクラスター参加などで全プラグインが再起動されるまで停止状態を維持します。
 
 詳細は[ノードピン留めプラグインの事前デプロイ](./extensions/plugin-management.md#pre-deploy-a-node-pinned-plugin)を参照してください。
 
@@ -521,7 +519,7 @@ EMQX 6.2.4以降、`node.pinned_plugins`に設定されたプラグインに対�
 
 ### plugins list
 
-現在のノードで利用可能なプラグイン（ノードピン留めプラグイン含む）を一覧表示します。
+現在ノードで利用可能なプラグイン（ノードピン留めプラグイン含む）を一覧表示します。
 
 ```bash
 emqx ctl plugins list
@@ -538,7 +536,7 @@ emqx ctl plugins describe emqx_auth_mnesia-3.0.1
 
 ### plugins allow \<Name-Vsn\>
 
-Dashboard経由での指定プラグインインストールを許可します。
+Dashboard経由で指定プラグインのインストールを許可します。
 
 ```bash
 emqx ctl plugins allow emqx_auth_mnesia-3.0.1
@@ -551,7 +549,7 @@ emqx ctl plugins allow emqx_auth_mnesia-3.0.1
 
 ### plugins disallow \<Name-Vsn\>
 
-Dashboard経由での指定プラグインインストールを禁止します。
+Dashboard経由で指定プラグインのインストールを禁止します。
 
 ```bash
 emqx ctl plugins disallow emqx_auth_mnesia-3.0.1
@@ -564,7 +562,7 @@ emqx ctl plugins disallow emqx_auth_mnesia-3.0.1
 
 ### plugins install \<Name-Vsn\> \[--cluster\]
 
-プラグインインストールディレクトリにあるプラグインパッケージをインストールします。`--cluster`を指定すると、稼働中の全ノードに配布・インストールします。
+プラグインインストールディレクトリにあるプラグインパッケージをインストールします。`--cluster`を付けると全稼働ノードに配布・インストールします。
 
 ```bash
 emqx ctl plugins install emqx_auth_mnesia-3.0.1
@@ -613,21 +611,21 @@ emqx ctl plugins disable emqx_auth_mnesia-3.0.1
 
 ### plugins enable \<Name-Vsn\> [Position]
 
-プラグインの自動起動を有効化し、起動順序の位置を指定します。
+プラグインの自動起動を有効化し、起動位置を指定します。
 
 ```bash
 emqx ctl plugins enable emqx_auth_mnesia-3.0.1 front
 ```
 
-`front`、`rear`、`before Other-Vsn`を使い起動順を調整可能です。Position指定がない場合は既存の位置を維持し、新規プラグインは末尾に追加されます。
+`front`、`rear`、`before Other-Vsn`で起動順序の相対位置を指定可能です。位置指定がない場合は既存の位置を維持し、新規プラグインは末尾に追加されます。
 
 ## vm
 
-Erlang仮想マシンの統計情報を確認します。
+Erlang VMの統計データを確認します。
 
 ### vm all
 
-CPU負荷、メモリ使用量などErlang VMの全情報を表示します。
+CPU負荷、メモリ使用量など、Erlang VMの全情報を表示します。
 
 ```bash
 $ emqx ctl vm all
@@ -664,7 +662,7 @@ cpu/load15              : 1.05
 
 ### vm memory
 
-Erlang VMのメモリ使用量を表示します。合計、プロセスメモリ、アトムメモリ、バイナリメモリ、ETSメモリを含みます。
+Erlang VMのメモリ使用量（合計、プロセスメモリ、アトムメモリ、バイナリメモリ、ETSメモリ）を表示します。
 
 ```bash
 $ emqx ctl vm memory
@@ -681,7 +679,7 @@ memory/ets              : 17414480
 
 ### vm process
 
-Erlang VMのプロセス情報を表示します。プロセス数と制限を含みます。
+Erlang VMのプロセス情報（プロセス数、プロセス上限）を表示します。
 
 ```bash
 $ emqx ctl vm process
@@ -691,7 +689,7 @@ process/count           : 870
 
 ### vm io
 
-Erlang VMのI/O情報を表示します。最大ファイルディスクリプタ数とアクティブFD数を含みます。
+Erlang VMのI/O情報（最大ファイルディスクリプタ数、アクティブファイルディスクリプタ数）を表示します。
 
 ```bash
 $ emqx ctl vm io
@@ -701,7 +699,7 @@ io/active_fds           : 0
 
 ### vm ports
 
-Erlang VMのポート情報を表示します。ポート数と制限を含みます。
+Erlang VMのポート情報（ポート数、ポート上限）を表示します。
 
 ```bash
 $ emqx ctl vm ports
@@ -762,7 +760,7 @@ disc_only_copies   = []
 
 ## log
 
-ログレベルや設定されたログ出力を管理します。
+ログレベルやログ出力設定を管理します。
 
 ### log set-level \<Level\>
 
@@ -775,7 +773,7 @@ debug
 
 ### log primary-level
 
-現在のプライマリログレベルを表示します。`primary-level`はEMQXのデフォルトログレベルで、特定ログ出力に独立したレベルが設定されていない限り全体に適用されます。
+現在のプライマリログレベルを表示します。`primary-level`はEMQXのデフォルトログレベルで、全体のログ出力に影響します。個別ログ出力に独立したレベルが設定されていない限り有効です。
 
 ```bash
 $ emqx ctl log primary-level
@@ -793,7 +791,7 @@ info
 
 ### log outputs list
 
-設定されているログ出力を表示します。`outputs`にはコンソール出力`console`、デフォルトファイル出力`file`、設定された名前付きファイル出力が含まれます。各ログ出力は独自のログレベル、出力先、状態を持ちます。
+設定済みのログ出力を表示します。`console`（コンソール出力）、`file`（デフォルトファイル出力）、および設定された名前付きファイル出力が含まれます。各ログ出力は独自のログレベル、出力先、状態を持ちます。
 
 ```bash
 $ emqx ctl log outputs list
@@ -803,7 +801,7 @@ LogOutput(name=file, level=debug, destination=/var/log/emqx/emqx.log, status=ena
 
 ### log outputs enable \<name\>
 
-特定のログ出力を有効化します。`<name>`は`console`、`file`、または設定された名前付きファイル出力です。
+特定のログ出力を有効化します。`<name>`は`console`、`file`、または設定済みの名前付きファイル出力です。
 
 ```bash
 $ emqx ctl log outputs enable console
@@ -812,7 +810,7 @@ log output console enabled
 
 ### log outputs disable \<name\>
 
-特定のログ出力を無効化します。`<name>`は`console`、`file`、または設定された名前付きファイル出力です。
+特定のログ出力を無効化します。`<name>`は`console`、`file`、または設定済みの名前付きファイル出力です。
 
 ```bash
 $ emqx ctl log outputs disable console
@@ -821,7 +819,7 @@ log output console disabled
 
 ### log outputs set-level \<name\> \<Level\>
 
-特定ログ出力のログレベルを設定します。`<name>`は`console`、`file`、または設定された名前付きファイル出力です。
+特定ログ出力のログレベルを設定します。`<name>`は`console`、`file`、または設定済みの名前付きファイル出力です。
 
 ```bash
 $ emqx ctl log outputs set-level console debug
@@ -830,11 +828,11 @@ log output console level set to debug
 
 ## trace
 
-特定クライアントやトピックなどのイベントをトレース（ログ記録）します。
+特定クライアントやトピックなどのイベントをトレース（ログ）します。
 
 ### trace list
 
-ローカルノードで開始されたトレースを一覧表示します。
+ローカルノードで開始された全トレースを一覧表示します。
 
 ```bash
 $ emqx ctl trace list
@@ -896,21 +894,21 @@ stop tracing ip_address 127.0.0.1 successfully
 ```
 
 ::: tip
-コマンドラインから開始する場合、トレースログファイルは絶対パスの使用を推奨します。  
+コマンドラインから開始する場合、トレースログファイルは絶対パスを使うことを推奨します。  
 例：`emqx ctl trace start client foobar /abs/path/to/trace.log debug`
 :::
 
 ::: tip
-トレースはダッシュボードUIからも管理可能です。詳細は[ログトレース](./observability/tracer.md)を参照してください。
+トレースはダッシュボードUIからも管理可能です。詳細は[Log Trace](./observability/tracer.md)を参照してください。
 :::
 
 ## traces
 
-`trace`コマンドに似ていますが、クラスター全ノードでトレーサーを開始・停止します。
+`trace`コマンドに似ていますが、クラスター全ノードでトレーサーの開始・停止を行います。
 
 ### traces list
 
-クラスターで開始されたトレースを一覧表示します。
+クラスターで開始された全トレースを一覧表示します。
 
 ```bash
 $ emqx ctl traces list
@@ -919,7 +917,7 @@ Trace(mytraces_ip: ip_address=127.0.0.1, waiting, LogSize:#{'emqx@127.0.0.1' => 
 
 ### traces start \<Name\> client \<ClientId\> [\<Duration\>]
 
-クラスター内のクライアントトレースを開始します。
+クラスター内のクライアントに対するトレースを開始します。
 
 ```bash
 $ emqx ctl traces start mytraces client emqx_c 1200
@@ -928,7 +926,7 @@ cluster_trace clientid emqx_c mytraces successfully
 
 ### traces start \<Name\> topic \<Topic\> [\<Duration\>]
 
-クラスター内のトピックトレースを開始します。
+クラスター内のトピックに対するトレースを開始します。
 
 ```bash
 $ emqx ctl traces start mytraces_ip topic t/1 1200
@@ -937,7 +935,7 @@ cluster_trace topic t/1 mytraces_ip successfully
 
 ### traces start \<Name\> ip_address \<IPAddr\> [\<Duration\>]
 
-クラスター内のクライアントIPトレースを開始します。
+クラスター内のクライアントIPに対するトレースを開始します。
 
 ```bash
 $ emqx ctl traces start mytraces_ip ip_address 127.0.0.1 1200
@@ -964,11 +962,11 @@ Del cluster_trace mytraces_ip successfully
 
 ## listeners
 
-リスナーを管理するコマンドです。
+リスナーを管理します。
 
 ### listeners
 
-ローカルノードのMQTTリスナー情報を一覧表示します。EMQX 6.3.0以降は解決済みアドレスとそのソースも含まれます。
+ローカルノードのMQTTリスナー情報を一覧表示します。EMQX 6.3.0以降は解決済みアドレスとそのソースも表示されます。
 
 ```bash
 emqx ctl listeners
@@ -1028,69 +1026,71 @@ wss:default
 
 | フィールド | 説明 |
 | --- | --- |
-| `listen_on` | ポートを含む設定されたバインド。ポートのみの場合は`:1883`のように表示されます。 |
-| `resolved_address` | ポートなしの解決済みIPアドレス。空の場合はポートのみバインドが全ネットワークインターフェースを指します。 |
-| `resolved_address_from` | アドレスの由来。以下参照。 |
-| `running` | リスナーが稼働中か。停止中リスナーでも解決済みアドレスを報告可能ですが、接続受付中とは限りません。 |
+| `listen_on` | ポートを含む設定されたバインド。ポートのみのバインドは例：`:1883`のように表示されます。 |
+| `resolved_address` | ポートを含まない解決済みIPアドレス。空の場合はポートのみバインドが全ネットワークインターフェースに解決されます。 |
+| `resolved_address_from` | アドレスの由来を示します（以下参照）。 |
+| `running` | リスナーが稼働中かどうか。停止中でも解決済みアドレスは表示されますが、接続受け入れ中とは限りません。 |
 
 `resolved_address_from`の値：
 
 | 値 | 意味 |
 | --- | --- |
-| `bind` | リスナーの`bind`が明示的にIPアドレスを指定している。 |
-| `0.0.0.0` | `node.default_listener_address`またはセキュリティプロファイルが全ネットワークインターフェースを選択。 |
-| `127.0.0.1` | `node.default_listener_address`またはセキュリティプロファイルがループバックを選択。 |
-| `nodename` | ローカルErlangノード名のホスト部から取得。 |
-| IPアドレスまたはホスト名 | `node.default_listener_address`の値から取得。 |
+| `bind` | リスナーの`bind`設定に明示的にIPアドレスが指定されている。 |
+| `0.0.0.0` | `node.default_listener_address`またはセキュリティプロファイルで全ネットワークインターフェースが選択された。 |
+| `127.0.0.1` | `node.default_listener_address`またはセキュリティプロファイルでループバックが選択された。 |
+| `nodename` | ローカルErlangノード名のホスト部分から取得されたアドレス。 |
+| IPアドレスまたはホスト名 | `node.default_listener_address`の値から取得されたアドレス。 |
 
-例：`bind = 1883`かつ`node.default_listener_address = "all"`の場合、`listen_on`は`:1883`、`resolved_address`は空、`resolved_address_from`は`0.0.0.0`。明示的に`bind = "0.0.0.0:1883"`の場合は`resolved_address`が`0.0.0.0`で、`resolved_address_from`は`bind`。
+例：`bind = 1883`かつ`node.default_listener_address = "all"`の場合、`listen_on`は`:1883`、`resolved_address`は空、`resolved_address_from`は`0.0.0.0`。  
+`bind = "0.0.0.0:1883"`の場合、解決済みアドレスは`0.0.0.0`で由来は`bind`です。
 
-このコマンドはクラスター全体のアドレス集約は行いません。その他の方法は[リスナーアドレス情報の表示](configuration/listener.md#view-listener-address-information)を参照してください。
+このコマンドはクラスター全体のアドレスを集約しません。その他の方法は[リスナーアドレス情報の表示](configuration/listener.md#view-listener-address-information)を参照してください。
 
-#### 一般的な切断理由
+#### 一般的なシャットダウン理由
 
-TCPリスナーでは`shutdown_count`フィールドがあり、理由別に切断されたクライアント数を記録します。TCPリスナーからの切断理由特定に役立ちます。
+TCPリスナーでは、`shutdown_count`フィールドでクライアント切断数を理由別に記録します。TCPリスナーからの切断理由の特定に役立ちます。
 
 ```bash
 shutdown_count  : [{takenover,2},{discarded,1}]
 ```
 
-上記例では：
+例：
 
-- 2件は同じ`clientid`で`clean_start=false`の新規接続により既存セッションが引き継がれたため切断
-- 1件は同じ`clientid`で`clean_start=true`の新規接続により既存セッションが破棄されたため切断
+- `takenover`が2：同じ`clientid`で`clean_start=false`の新しいセッションにより既存セッションが切断された。
+- `discarded`が1：同じ`clientid`で`clean_start=true`の新しいセッションにより既存セッションが破棄された。
 
-よくある切断理由一覧：
+以下はよくあるシャットダウン理由の一覧です。
 
 | 理由                        | 説明                                                         |
-| --------------------------- | ------------------------------------------------------------ |
-| `banned`                    | ACL違反、レート制限、IP制限によりクライアントがブラックリスト入り。 |
-| `closed`                    | サーバまたはクライアントによる接続クローズ。                 |
-| `discarded`                 | 同じ`clientid`で`clean_start=true`の新クライアントが既存セッションを置き換えた。 |
-| `takenover`                 | 同じ`clientid`で`clean_start=false`の新クライアントが既存セッションを引き継いだ。 |
-| `einval`                    | 無効な引数またはソケットエラー。多くは既にクローズされたソケットへの書き込み競合。 |
-| `frame_too_large`           | MQTTパケットが最大フレームサイズを超過。                      |
-| `connect_packet_too_large`  | CONNECTパケットが`mqtt.max_connect_packet_size`を超過。        |
-| `idle_timeout`              | TCP/SSL接続確立後、許容時間内にCONNECTパケットを受信できなかった。 |
-| `invalid_proto_name`        | CONNECTパケットのプロトコル名が無効または`"MQTT"`でない。      |
-| `invalid_topic`             | クライアントが無効なトピックを使用（不正文字含む、ブローカーが禁止）。 |
-| `keepalive_timeout`         | キープアライブ間隔内にパケット送信がなかった。                 |
-| `malformed_packet`          | MQTTパケットが破損または仕様に準拠しない。                     |
-| `not_authorized`            | ACLにより認可されていない操作をクライアントが試みた。           |
-| `ssl_closed`                | SSL/TLS接続がピアによりクローズされた。                         |
-| `ssl_error`                 | SSL/TLSハンドシェイクまたはデータ送受信中にエラー発生。         |
-| `ssl_upgrade_timeout`       | SSL/TLSハンドシェイクが許容時間内に完了しなかった。             |
-| `unexpected_packet`         | 現在の接続状態で予期しないパケットをクライアントが送信。         |
-| `zero_remaining_len`        | パケットの残り長がゼロで、多くの文脈で無効。                   |
-| `bad_username_or_password`  | ユーザー名またはパスワードの認証失敗。                         |
-| `client_identifier_not_valid` | ログイン時に提供された`clientid`が無効または別クライアントにロックされている。 |
-| `protocol_error`            | 一般的なMQTTプロトコル違反。                                  |
-| `tcp_closed`                | TCP接続がクライアントまたはネットワーク障害によりクローズ。     |
-| `timeout`                   | 認証などの一般的なタイムアウト。                               |
+| ----------------------------- | ------------------------------------------------------------ |
+| `banned`                      | ACL違反、レート制限、IP制限によりクライアントがブラックリスト入り。 |
+| `closed`                      | サーバまたはクライアントによる接続クローズ。                 |
+| `discarded`                   | 同じ`clientid`で`clean_start=true`の新クライアント接続により既存セッション破棄。 |
+| `takenover`                   | 同じ`clientid`で`clean_start=false`の新クライアント接続により既存セッション切断。 |
+| `einval`                      | 無効な引数またはソケットエラー。既に閉じたソケットへの書き込み競合など。 |
+| `frame_too_large`             | MQTTパケットが最大フレームサイズを超過。                     |
+| `connect_packet_too_large`    | CONNECTパケットが`mqtt.max_connect_packet_size`を超過。       |
+| `idle_timeout`                | TCP/SSL接続後、許容時間内にCONNECTパケットを受信できなかった。 |
+| `invalid_proto_name`          | CONNECTパケットのプロトコル名が無効または`"MQTT"`でない。    |
+| `invalid_topic`               | クライアントが不正なトピックを使用（禁止文字含む、ブローカーにより禁止など）。 |
+| `keepalive_timeout`           | キープアライブ間隔内にパケット送信がなかった。               |
+| `malformed_packet`            | MQTTパケットが破損またはMQTT仕様に準拠していない。           |
+| `not_authorized`              | ACLにより認可されていない操作をクライアントが試行。           |
+| `ssl_closed`                  | SSL/TLS接続がピアによりクローズ。                             |
+| `ssl_error`                   | SSL/TLSハンドシェイクまたはデータ送受信時のエラー。           |
+| `ssl_upgrade_timeout`         | SSL/TLSハンドシェイクが許容時間内に完了しなかった。           |
+| `unexpected_packet`           | 現在の接続状態で予期しないパケットをクライアントが送信。     |
+| `zero_remaining_len`          | 残り長さフィールドがゼロで、多くの文脈で無効。               |
+| `bad_username_or_password`    | 認証失敗（ユーザー名またはパスワード誤り）。                 |
+| `client_identifier_not_valid` | 提供された`clientid`が無効または他クライアントによりロック中。 |
+| `protocol_error`              | 一般的なMQTTプロトコル違反。                                 |
+| `tcp_closed`                  | TCP接続がクライアントまたはネットワーク障害によりクローズ。   |
+| `timeout`                     | 一般的なタイムアウト（認証など）。                           |
 
 ### listeners stop \<Identifier\>
 
-リスナーを停止します。識別子は`{type}:{name}`形式（例：`tcp:default`）。一時的な効果で、EMQX再起動で元に戻ります。
+リスナーを停止します。識別子は`{type}:{name}`形式（例：`tcp:default`）。  
+（EMQX再起動まで一時的な効果）
 
 ```bash
 $ emqx ctl listeners stop tcp:default
@@ -1098,12 +1098,12 @@ Stop tcp:default listener successfully.
 ```
 
 ::: tip
-リスナー停止は接続中のすべてのクライアントを切断します。
+リスナー停止により接続中の全クライアントが切断されます。
 :::
 
 ### listeners start \<Identifier\>
 
-リスナーを起動します（一時的効果）。
+リスナーを起動します。（一時的な効果）
 
 ```bash
 $ emqx ctl listeners start tcp:default
@@ -1120,12 +1120,12 @@ Restarted tcp:default listener successfully.
 ```
 
 ::: tip
-リスナー再起動は接続中のすべてのクライアントを切断します。
+リスナー再起動により接続中の全クライアントが切断されます。
 :::
 
 ### listeners enable \<Identifier\> \<true/false\>
 
-リスナーを有効化または無効化します。設定に永続化され、恒久的に有効です。
+リスナーを有効化または無効化します。（設定に永続化され、恒久的に有効）
 
 ```bash
 $ emqx ctl listeners enable tcp:default true
@@ -1139,7 +1139,8 @@ Disabled tcp:default listener successfully.
 
 ### listeners monitor
 
-EMQX 6.3.4以降、ローカルノードのMQTT TCPまたはSSL/TLSリスナーに対し、ソースIP別の接続試行回数を調査します。受け入れ・拒否接続をIPと結果別にカウントします。
+EMQX 6.3.4以降、ソースIPアドレスごとの接続試行を調査できます。  
+ローカルノードの稼働中MQTT TCPまたはSSL/TLSリスナーで、受け入れ・拒否された接続数をソースIPと結果別にカウントします。
 
 ```bash
 emqx ctl listeners monitor <Identifier> <Duration> --out <Path> [--top <N>]
@@ -1147,38 +1148,38 @@ emqx ctl listeners monitor <Identifier> <Duration> --out <Path> [--top <N>]
 
 | 引数・オプション | 説明 |
 | --- | --- |
-| `<Identifier>` | リスナー識別子（`<type>:<name>`形式、例：`tcp:default`、`ssl:default`） |
-| `<Duration>` | 監視時間（`1s`〜`1h`の範囲） |
+| `<Identifier>` | リスナー識別子（例：`tcp:default`、`ssl:default`） |
+| `<Duration>` | 監視期間（`1s`～`1h`） |
 | `--out <Path>` | 必須。ローカルノードの新規JSONファイルパス。既存ファイル不可。EMQXが作成可能であること。 |
-| `--top <N>` | ランキング結果に含めるソースグループの最大数。正の整数。デフォルトは`20`。 |
+| `--top <N>` | ランク付け結果に含める最大ソースグループ数。正の整数。デフォルト`20`。 |
 
-::: warning 監視開始・終了時に接続を早期クローズする可能性あり
-監視開始・終了時にEMQXはリスナーのアクセプターを再起動し、レート制限中の接続をリセットします。
+::: warning 監視開始・終了時に接続保持中の切断が発生する可能性あり
+監視開始・終了時にEMQXはリスナーのアクセプターを再起動し、レート制限で保持中の接続をリセットします。
 :::
 
-例：デフォルトTCPリスナーを30秒監視し、上位10件を報告
+例：デフォルトTCPリスナーを30秒監視し、上位10件を報告。
 
 ```bash
 emqx ctl listeners monitor tcp:default 30s --out /tmp/listener-monitor.json --top 10
 ```
 
-コマンドはレポートの出力先を表示してすぐに戻ります。ノード上ではバックグラウンドで監視が続行され、指定した時間が経過すると、EMQX はその出力先に JSON レポートを書き込みます。
+コマンドは出力パスを表示して即時戻ります。監視はバックグラウンドで継続し、期間終了後にJSONレポートを指定パスに書き込みます。
 
-監視を途中で停止し、それまでの集計結果を保存するには、次のコマンドを実行します。
+途中で監視を停止し、収集済みのカウントを保存するには：
 
 ```bash
 emqx ctl listeners monitor tcp:default --abort
 ```
 
-コマンドが成功すると、停止するまでの集計結果を保存したファイルのパスが表示されます。
+成功時は停止時点の結果を含むレポートパスを表示します。
 
-レポートには `listener`、`node`、指定した監視時間を示す `duration`、および `aborted` が含まれます。途中で停止した場合、`aborted` は `true` になります。指定した時間が経過した場合は `false` になります。
+レポートには`listener`、`node`、要求された`duration`、`aborted`が含まれます。`aborted`は早期停止時に`true`、期間満了時に`false`です。
 
-各ソースIPが1グループを形成します。未知のIPは`ip`が`null`の単一グループにまとめられます。プロキシ経由の場合はプロキシのIPが使用されます。
+各ソースIPが1グループを形成し、不明IPは`ip=null`の単一グループにまとめられます。プロキシ経由の場合はプロキシIPが使用されます。
 
 - `totals`: 全グループの結果別イベント数（`accepted`、`closed_rate_limited`、`closed_rate_limited_tarpit`など）
-- `peer_count`: グループ数（ランキング外も含む）
-- `top`: 合計接続イベント数でランキングされたグループ。各エントリは`ip`、`total`、結果別カウントを含む。
+- `peer_count`: グループ数（ランク外含む）
+- `top`: 合計接続イベント数でランク付けされたグループ。各エントリに`ip`、`total`、結果別カウント。
 
 ## authz cache-clean
 
@@ -1213,7 +1214,7 @@ Drain mqttx_9502dc8a authz cache OK
 
 ## pem_cache
 
-更新されたpem（x509鍵・証明書）ファイルをEMQXに再読み込みさせるコマンドです。
+更新されたpem（x509鍵・証明書）ファイルをEMQXに再読み込みさせます。
 
 ### pem_cache clean all
 
@@ -1235,18 +1236,18 @@ emqx@127.0.0.1 PEM cache clean OK
 
 ## olp
 
-OLPは過負荷保護（overload protection）を意味します。  
-`olp`コマンドは過負荷状態の確認や過負荷保護の有効・無効を操作します。
+OLPはオーバーロード保護の略です。  
+`olp`コマンドはオーバーロード状態の確認や、システムのオーバーロード保護の有効・無効を操作します。
 
 詳細は`overload_protection`設定ドキュメントを参照してください。
 
 ::: tip
-`olp`はデフォルトで有効化されていません。CLIからの有効化は設定ファイルには永続化されません。
+`olp`はデフォルトで有効化されていません。CLIで有効化しても設定に永続化されません。
 :::
 
 ### olp status
 
-システムが過負荷の場合は過負荷保護の状態を返し、そうでなければ「not overloaded」と報告します。
+システムがオーバーロード状態ならその状態を返します。そうでなければ「not overloaded」と報告します。
 
 ```bash
 $ emqx ctl olp status
@@ -1255,7 +1256,7 @@ $ emqx ctl olp status
 
 ### olp enable
 
-過負荷保護を有効化します。
+オーバーロード保護を有効化します。
 
 ```bash
 $ emqx ctl olp enable
@@ -1264,7 +1265,7 @@ Enable overload protection 'emqx@127.0.0.1' : {ok,<0.5703.0>}
 
 ### olp disable
 
-過負荷保護を無効化します。
+オーバーロード保護を無効化します。
 
 ```bash
 $ emqx ctl olp disable
@@ -1273,7 +1274,7 @@ Disable overload protetion 'emqx@127.0.0.1' : ok
 
 ## data
 
-ノードデータをtarアーカイブファイルにエクスポート／インポートするコマンドです。
+ノードのデータをtarアーカイブファイルにエクスポート／インポートします。
 
 ### data export
 
@@ -1284,7 +1285,7 @@ data export \
   [--dir out_dir]
 ```
 
-EMQXノードのデータをtarアーカイブにエクスポートします。バックアップやノード間データ転送に便利です。
+EMQXノードのデータをtarアーカイブファイルにエクスポートします。バックアップやノード間データ転送に便利です。
 
 含まれるデータ：
 
@@ -1292,7 +1293,7 @@ EMQXノードのデータをtarアーカイブにエクスポートします。�
 - EMQXデータディレクトリの追加ファイル（SSL証明書など）
 - 組み込みデータベース
 
-`--root-keys`や`--table-sets`でエクスポート対象を指定可能。未指定時は全データをエクスポート。
+`--root-keys`と`--table-sets`オプションでエクスポート対象を指定可能。指定しなければ全データをエクスポートします。
 
 ```bash
 emqx ctl data export --root-keys listeners,connectors,actions,rule_engine --dir /tmp
@@ -1315,7 +1316,7 @@ Data has been successfully exported to /tmp/emqx-export-2025-08-06-12-00-19.334.
 
 ### data import \<File\>
 
-指定したtarアーカイブファイルからデータをインポートします。バックアップからの復元や新ノードへのデータ移行に使用します。
+指定したtarアーカイブファイルからデータをインポートします。バックアップからの復元や新ノードへのデータ転送に使用します。
 
 ```
 emqx ctl data import /tmp/emqx-export-2025-08-06-12-00-19.334.tar.gz
@@ -1340,11 +1341,11 @@ Data has been imported successfully.
 
 ## ds
 
-Durable Storageを操作するコマンドです。
+Durable Storageを操作します。
 
 ### ds info
 
-組み込み耐久ストレージの状態概要を表示します。
+組み込みDurable Storageの状態概要を表示します。
 
 ```bash
 emqx ctl ds info
@@ -1367,7 +1368,7 @@ SHARDS:
 
 ### ds set-replicas \<storage\> \<site1\> \<site2\> ...
 
-耐久ストレージのレプリカセットを変更します。
+Durable Storageのレプリカセットを変更します。
 
 ### ds join \<storage\> \<site\>
 
@@ -1383,11 +1384,11 @@ SHARDS:
 
 ## exclusive
 
-現在のシステムにあるすべての排他トピックを表示、または削除します。
+現在のシステム内の全エクスクルーシブトピックを表示または削除します。
 
 ### exclusive list
 
-すべての排他トピックを一覧表示します。
+全エクスクルーシブトピックを一覧表示します。
 
 ```bash
 $ emqx ctl exclusive list
@@ -1396,7 +1397,7 @@ t/1 -> client1
 
 ### exclusive delete \<Topic\>
 
-排他トピックを削除します。
+エクスクルーシブトピックを削除します。
 
 ```bash
 $ emqx ctl exclusive delete t/1
@@ -1405,7 +1406,7 @@ ok
 
 ## retainer
 
-`retainer`コマンドは保持メッセージの検査や管理に使用します。`emqx ctl retainer reindex`で保持メッセージのインデックス作成・更新も可能です。
+retainerコマンドは保持メッセージの検査や管理に使用します。`emqx ctl retainer reindex`コマンドで保持メッセージのインデックス作成や更新も可能です。
 
 ### retainer info
 
@@ -1418,7 +1419,7 @@ Number of retained messages: 3
 
 ### retainer topics
 
-保持メッセージがあるすべてのトピックを表示します。
+保持メッセージがある全トピックを表示します。
 
 ```bash
 $ emqx ctl retainer topics
@@ -1429,7 +1430,7 @@ $SYS/brokers/emqx@127.0.0.1/version
 
 ### retainer clean
 
-すべての保持メッセージをクリアします。
+全保持メッセージをクリアします。
 
 ```bash
 emqx ctl retainer clean
@@ -1454,7 +1455,7 @@ Reindexing is not running
 
 ### retainer reindex start [force]
 
-設定に基づき保持メッセージトピックの新規インデックスを生成します。`true`を`<force>`に指定すると既存の再インデックス処理を無視します。
+設定に基づき保持メッセージトピックの新しいインデックスを生成します。`true`を`<force>`パラメータに渡すと、既存の再インデックス処理を無視して強制開始します。
 
 ```bash
 $ emqx ctl retainer reindex start true
@@ -1465,7 +1466,7 @@ Reindexing finished
 
 ## observer
 
-Erlang仮想マシンのインサイトを提供し、Linuxの`top`のようなリアルタイムビューを表示します。サブコマンドは以下の通りです。
+Erlang VMの状態をリアルタイムに監視する`top`コマンドのような機能を提供します。
 
 ### observer status
 
@@ -1477,7 +1478,7 @@ $ emqx ctl observer status
 
 ### observer bin_leak
 
-すべてのプロセスにガベージコレクションを強制し、最大のバイナリデータ解放量を持つ上位100プロセスを表示します。メモリリークの可能性を調査できます。
+全プロセスにガベージコレクションを強制し、最大のバイナリデータを解放した上位100プロセスを表示します。メモリリークの可能性を調査できます。
 
 ```bash
 $ emqx ctl observer bin_leak
@@ -1496,7 +1497,7 @@ $ emqx ctl observer bin_leak
 
 ### observer load Mod
 
-指定モジュールをEMQXクラスター内の全ノードにロードします。クラスター全体でモジュールの利用を保証する際に使用します。
+指定モジュールをEMQXクラスター全ノードにロードします。クラスター全体でモジュールを利用可能にする際に使用します。
 
 ```bash
 $ emqx ctl observer load Mod
@@ -1509,45 +1510,46 @@ EMQXクラスター設定の検査・変更に使用します。
 
 ### conf reload --replace|--merge
 
-ローカルノードで`etc/emqx.conf`をリロードします。デフォルトは既存設定に新設定をマージします。`--replace`を指定すると既存値を新値で置き換えます。
+ローカルノードの`etc/emqx.conf`をリロードします。デフォルトは既存設定に新設定をマージします。`--replace`を付けると既存設定を置き換えます。
 
 ### conf show_keys
 
-現在使用中のすべての設定キーを表示します。
+現在使用中の全設定キーを表示します。
 
 ### conf show [\<key\>]
 
-指定キー配下の使用中設定（デフォルト値含む）を表示します。キー未指定時は全キーを表示。
+指定キー以下の使用中設定（デフォルト値含む）を表示します。キー未指定時は全キーを表示します。
 
 ### conf load --replace|--merge \<path\>
 
-HOCON形式の設定ファイルを読み込みます。デフォルトは既存設定にマージ。`--replace`で置き換え。現在ノードがクラスター全体に設定変更を同期します。
+HOCON形式の設定ファイルを読み込みます。デフォルトは既存設定にマージ。`--replace`で置換。  
+現在ノードがクラスター全体の設定変更トランザクションを開始し、他ノードへ同期します。
 
-注意：ローリングアップグレード中のランタイム設定変更は避けてください。
+注意：ローリングアップグレード中はランタイム設定変更を行わないでください。
 
 ## conf cluster_sync
 
-クラスター内ノード間の設定変更同期に問題がある場合のトラブルシューティング用コマンドです。
+クラスター内ノード間の設定同期に問題がある場合のトラブルシューティング用コマンドです。
 
 ::: tip
 
-EMQX 5.0.xでは`cluster_call`という名前でした。5.1でも利用可能ですが、ヘルプには表示されません。
+EMQX 5.0.xでは`cluster_call`という名前でした。EMQX 5.1でも利用可能ですがヘルプには表示されません。
 
 :::
 
-EMQX HTTP APIやダッシュボード操作で設定変更が行われると、変更内容はまずローカルの`data/configs/cluster.hocon`に書き込まれ、データベースに記録されて他ノードに非同期で転送されます。
+EMQX HTTP API経由で多くの設定変更が可能です。Dashboard操作などでAPIが呼ばれると、受信ノードはまず`data/configs/cluster.hocon`に変更をローカル保存し、その後データベースに記録し非同期で他ノードに転送します。
 
-何らかの理由でピアノードに適用できない場合、本コマンドで調査・修正できます。
+何らかの理由でピアノードに適用できない場合、このコマンドで調査・修正できます。
 
-EMQXはクラスター内の設定変更にID（`tnx_id`）を生成し、厳密に増加します。ダッシュボードなどでの変更はすべてデータベースに記録されます。
+EMQXはクラスター範囲の設定変更に対し増加するID（`tnx_id`）を生成し、変更を記録します。
 
 ::: tip
-`skip`や`fast_forward`コマンドはクラスター内で設定不整合を引き起こす可能性があります。
+`skip`や`fast_forward`コマンドはクラスター内ノード間で設定が乖離する可能性があります。
 :::
 
 ### conf cluster_sync status
 
-全ノードの設定同期状態を要約表示します。
+全ノードの設定同期状態概要を表示します。
 
 ```bash
 $ emqx ctl conf cluster_sync status
@@ -1558,9 +1560,9 @@ All configuration synchronized(tnx_id=0) successfully
 
 ### conf cluster_sync inspect \<tnx_id\>
 
-指定した`tnx_id`の設定変更トランザクション詳細を表示します。
+指定した`tnx_id`の設定変更トランザクション詳細を調査します。
 
-例：2番目の変更（`tnx_id=2`）でTLSリスナー有効化操作を表示
+例：2番目の変更（`tnx_id=2`）でTLSリスナー有効化操作を表示。
 
 ```bash
 $ emqx ctl conf cluster_sync inspect 2
@@ -1576,11 +1578,11 @@ $ emqx ctl conf cluster_sync inspect 2
 
 ### conf cluster_sync skip [node]
 
-指定ノードの（現在失敗中の）コミットをスキップして進めます。
+指定ノードの（現在失敗中の）コミットをインクリメントします。
 
 ::: warning 注意
 
-クラスター内で設定不整合が生じる可能性があります。
+クラスター内ノード間で設定不整合が生じる可能性があります。
 
 :::
 
@@ -1590,17 +1592,17 @@ $ emqx ctl conf cluster_sync inspect 2
 
 ::: warning 注意
 
-クラスター内で設定不整合が生じる可能性があります。
+クラスター内ノード間で設定不整合が生じる可能性があります。
 
 :::
 
 ### conf cluster_sync fix
 
-最も包括的な設定を持つノード（通常は設定リーダー、最大`tnx_id`保持）から他ノードへ同期します。
+最も包括的な設定を持つノード（通常は設定リーダーで最大`tnx_id`）に合わせて他ノードを同期します。
 
 ## eviction status
 
-現在ノードのエビクション状態を取得します。
+現在ノードのエビクション（追い出し）状態を取得します。
 
 ```bash
 $ emqx ctl eviction
@@ -1609,11 +1611,11 @@ Eviction status: disabled
 
 ## rebalance
 
-クラスター内の負荷分散を行うため、高負荷ノードから低負荷ノードへ接続やセッションを移行します。
+クラスター内の負荷を再分散します。高負荷ノードから低負荷ノードへ接続やセッションを移行し、ノード間の負荷バランスを取ります。
 
 ### rebalance start --evacuation
 
-現在ノードの退避を開始し、指定サーバーへのリダイレクトをオプションで設定します。
+現在ノードの避難を開始し、オプションで指定サーバーへのリダイレクトを行います。
 
 ```
 rebalance start --evacuation \
@@ -1627,7 +1629,7 @@ rebalance start --evacuation \
 
 ### rebalance start
 
-現在ノードをコーディネーターとして指定ノードでリバランスを開始します。
+現在ノードをコーディネーターとして指定ノードのリバランスを開始します。
 
 ```
 rebalance start \
@@ -1652,19 +1654,19 @@ rebalance start \
 
 ### rebalance status
 
-クラスター全体のリバランス／退避処理の状態を取得します。
+クラスター全体の現在のリバランス／避難処理の状態を取得します。
 
 ### rebalance stop
 
-現在ノードの退避を停止します。
+現在ノードの避難を停止します。
 
 ## gateway
 
-ゲートウェイのロード状況や稼働状況を検査・管理します。
+ゲートウェイの稼働状況を検査・管理します。
 
 ### gateway list
 
-すべてのゲートウェイ情報を一覧表示します。
+全ゲートウェイの情報を一覧表示します。
 
 ```bash
 $ emqx ctl gateway list
@@ -1676,7 +1678,7 @@ Gateway(name=stomp, status=unloaded)
 
 ### gateway lookup \<Name\>
 
-特定ゲートウェイの詳細情報を照会します。
+特定ゲートウェイの詳細情報を表示します。
 
 ```bash
 $ emqx ctl gateway lookup coap
@@ -1746,8 +1748,8 @@ ok
 * mqttsn
 * stomp
 
-EMQXはプラグイン可能な設計で、より多くのゲートウェイをプラグインとしてインストールし、ランタイムでEMQXに登録可能です。  
-登録後は管理APIやCLI（`gateway`コマンド）で管理できます。
+EMQXはプラグイン可能な設計であり、より多くのゲートウェイをプラグインとしてインストールし、ランタイムでEMQXに登録できます。  
+登録後は管理APIやCLI（`gateway`コマンド）で管理可能です。
 
 ## gateway-clients
 
@@ -1755,7 +1757,7 @@ EMQXはプラグイン可能な設計で、より多くのゲートウェイを�
 
 ### gateway-clients list \<Name\>
 
-指定ゲートウェイのすべてのクライアントを一覧表示します。
+ゲートウェイの全クライアントを一覧表示します。
 
 ### gateway-clients lookup \<Name\> \<ClientId\>
 
@@ -1763,11 +1765,11 @@ EMQXはプラグイン可能な設計で、より多くのゲートウェイを�
 
 ### gateway-clients kick \<Name\> \<ClientId\>
 
-指定クライアントをゲートウェイから強制切断します。
+ゲートウェイから特定クライアントを強制切断します。
 
 ## gateway-metrics \<Name\>
 
-指定ゲートウェイのすべてのメトリクスを一覧表示します。
+ゲートウェイの全メトリクスを一覧表示します。
 
 ## license
 
@@ -1808,15 +1810,15 @@ emqx ctl license update default
 
 ### license history
 
-セッションのハイウォーターマーク履歴を表示します。EMQX Enterpriseは日次ピークセッション数を記録し、請求監査のため24ヶ月以上保持します。
+セッションのハイウォーターマーク履歴を表示します。EMQX Enterpriseは日次ピークセッション数を記録し、課金監査のため24ヶ月以上保持します。
 
 ```bash
 emqx ctl license history [N] [--period daily|monthly] [--json]
 ```
 
-- `N`: 省略可能な正の整数。返却行数の上限（デフォルトは月次で24）
-- `--period daily|monthly`: 集計粒度。`daily`は日次、`monthly`は日次ピークを月次最大に集約（デフォルトは`monthly`）
-- `--json`: プレーンテキストの代わりにJSON形式で出力
+- `N`: 省略可能な正の整数。返される行数の上限（デフォルトは月次で24行）
+- `--period daily|monthly`: 集計粒度。`daily`はカレンダー日単位、`monthly`は日次ピークを月次最大値に集約（デフォルトは`monthly`）
+- `--json`: プレーンテキストではなくJSON形式で出力
 
 **例：プレーンテキスト出力**
 
@@ -1843,7 +1845,7 @@ $ emqx ctl license history --json
 }
 ```
 
-データが未記録の場合、プレーンテキストは以下を表示します：
+データが未記録の場合、プレーンテキスト出力は以下を表示します：
 
 ```
 No session high-watermark history recorded.
@@ -1855,21 +1857,22 @@ No session high-watermark history recorded.
 
 ### mt purge_ns \<Namespace\>
 
-EMQX Enterprise 6.1.4以降、指定したネームスペースを削除し、同期的にクリーンアップ処理を実行します。  
+EMQX Enterprise 6.1.4以降、指定ネームスペースを削除し、同期的にクリーンアップ処理を実行します。  
 クリーンアップはネームスペース設定と組み込みデータベースのネームスペーススコープデータ（パスワード認証ユーザー、SCRAMユーザー、認可ルールなど）を削除します。ネームスペースが存在しなくてもコマンドは実行されます。
 
-ネームスペース状態が変わっていなければ操作は冪等です。クリーンアップが完了しなかった場合、同名ネームスペースが再作成されていなければ再実行可能です。
+ネームスペース状態が変わっていなければ操作は冪等です。  
+クリーンアップが完了しなかった場合、同名のネームスペースが再作成されていなければ再実行可能です。
 
-中断されたネームスペース削除による残存データを除去する最終手段として使用してください。通常のネームスペース削除はダッシュボードや`DELETE /mt/ns/<namespace>` REST APIを使用してください。
+中断されたネームスペース削除の残存データを除去する最後の手段として使用してください。通常のネームスペース削除はDashboardやREST APIの`DELETE /mt/ns/<namespace>`を使用してください。
 
 ::: warning 重要
 
-存在するネームスペースに対して実行するとネームスペースとデータが永久に削除されます。  
-同名ネームスペースが再作成された後は再実行しないでください。
+既存ネームスペースに対して実行するとネームスペースとデータが永久に削除されます。  
+同名ネームスペース再作成後は再実行しないでください。
 
 :::
 
-例：`tenant-a`ネームスペースをパージ
+例：`tenant-a`ネームスペースを削除
 
 ```bash
 emqx ctl mt purge_ns tenant-a
@@ -1881,17 +1884,17 @@ emqx ctl mt purge_ns tenant-a
 {"namespace":"tenant-a","result":"ok"}
 ```
 
-クリーンアップのいずれかが失敗すると、出力JSONに`"error": "cleanup_incomplete"`が含まれます：
+クリーンアップの一部が失敗すると、出力JSONに`"error": "cleanup_incomplete"`が含まれます：
 
 ```json
 {"error":"cleanup_incomplete","hint":"some cleanup steps failed; check logs and re-run the command to retry","namespace":"tenant-a"}
 ```
 
-失敗したクリーンアップステップはEMQXログを確認し、原因を解決してから再実行してください。
+失敗したクリーンアップステップはEMQXログを確認し、原因を解決して再実行してください。
 
 ## admins
 
-管理ユーザーを管理するコマンドです。
+管理ユーザーを管理します。
 
 ### admins add \<Username\> \<Password\> \<Description\>
 
@@ -1922,11 +1925,11 @@ ok
 
 ## api_keys
 
-REST APIキーをコマンドラインから管理します。ダッシュボードにログインせずAPIアクセスをブートストラップ可能です。
+REST APIキーをコマンドラインで管理します。DashboardにログインせずAPIアクセスを初期化するのに便利です。
 
 ### api_keys list
 
-すべてのAPIキーを一覧表示します。
+全APIキーを一覧表示します。
 
 ```bash
 $ emqx ctl api_keys list
@@ -1953,7 +1956,7 @@ $ emqx ctl api_keys show --name my-key
 
 ### api_keys add
 
-新規APIキーを作成します。生成された`api_key`と`api_secret`が出力されます。`api_secret`は作成時のみ表示されます。
+新しいAPIキーを作成します。生成された`api_key`と`api_secret`が出力されます。`api_secret`は作成時のみ表示されます。
 
 ```bash
 $ emqx ctl api_keys add --name my-key --role viewer --valid-days 30 --desc "My API key"
@@ -1973,15 +1976,15 @@ $ emqx ctl api_keys add --name my-key --role viewer --valid-days 30 --desc "My A
 
 | オプション | 説明 |
 | --- | --- |
-| `--name <Name>` | 必須。APIキー識別用の名前。 |
-| `--api-secret <Secret>` | 任意。シークレットキーを指定。未指定時は自動生成。 |
+| `--name <Name>` | 必須。APIキーを識別する名前。 |
+| `--api-secret <Secret>` | 任意。シークレットキーを指定。省略時は自動生成。 |
 | `--valid-days <infinity\|days>` | 任意。有効期間。`infinity`は無期限（デフォルト）、または日数指定。 |
-| `--role <Role>` | 任意。`administrator`（デフォルト）、`viewer`、`publisher`のいずれか。詳細は[ロールと権限](./api.md#roles-and-permissions)参照。 |
+| `--role <Role>` | 任意。`administrator`（デフォルト）、`viewer`、`publisher`のいずれか。詳細は[Roles and Permissions](./api.md#roles-and-permissions)参照。 |
 | `--desc <Desc>` | 任意。APIキーの説明。 |
 
 ### api_keys enable --name \<Name\>
 
-無効化されたAPIキーを有効化します。
+無効化済みAPIキーを有効化します。
 
 ```bash
 $ emqx ctl api_keys enable --name my-key
@@ -2013,7 +2016,7 @@ $ emqx ctl api_keys del --name my-key
 
 ### rules list
 
-すべてのルールを一覧表示します。ルールID、名前などの情報を含みます。
+ルールID、名前などを含む全ルールを一覧表示します。
 
 ```bash
 $ emqx ctl rules list
@@ -2050,4 +2053,4 @@ Actions:
              user_properties => <<"${user_properties}">>}
 ```
 
-CLIは検査用のみで、ルールやアクションの管理はダッシュボードで行います。
+CLIは検査用であり、ルールやアクションの管理はダッシュボードから行います。

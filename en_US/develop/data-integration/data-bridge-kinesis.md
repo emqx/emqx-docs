@@ -75,7 +75,7 @@ For details on setting up both policies, see [AWS documentation on cross-account
    - **Amazon Kinesis Endpoint**: Enter the [Endpoint](https://docs.aws.amazon.com/general/latest/gr/ak.html) for the Kinesis service. If using [LocalStack](#emulate-amazon-kinesis-data-streams-locally), use `http://127.0.0.1:4566` when EMQX runs on the same host as the published port. When EMQX runs in a separate container, attach both containers to the same user-defined Docker network and use `http://localstack:4566`, where `localstack` is the LocalStack container name.
    - **AWS Access Key ID** and **AWS Secret Access Key**: Follow [Choose a Credential Method](#choose-a-credential-method).
 5. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Amazon Kinesis Data Streams service.
-6. Click the **Create** button at the bottom to complete the creation of the connector. In the pop-up dialog, you can click **Back to Connector List** or click **Create Rule** to continue creating rules and Sink to specify the data to be forwarded to Amazon Kinesis. For detailed steps, see [Create a Rule with Amazon Kinesis Sink](#create-a-rule-with-amazon-kinesis-sink).
+6. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**. For detailed steps, see [Create a Rule with Amazon Kinesis Sink](#create-a-rule-with-amazon-kinesis-sink).
 
 ## Create a Rule with Amazon Kinesis Sink
 

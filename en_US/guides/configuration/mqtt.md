@@ -102,7 +102,20 @@ mqtt.stats_emit_interval = 10s
 
 ### Minimum Heap Size for MQTT Connection Processes <Badge type="tip" text="6.3.4+" />
 
-`mqtt.min_heap_size` sets the minimum heap size for each new MQTT connection process on TCP and TLS listeners. You can set it globally or per zone. The default is `233` words. The Erlang runtime rounds the value up to a supported heap size. Changes apply only to new connections.
+`mqtt.min_heap_size` sets the minimum heap size for each new MQTT connection process on TCP and TLS listeners. You can set it globally or per [zone](./configuration.md#zone-override). The default is `233` words. The Erlang runtime rounds the value up to a supported heap size. Changes apply only to new connections.
+
+### Minor Garbage Collection for MQTT Connection Processes
+
+You can configure minor garbage collection (minor GC) globally or per [zone](./configuration.md#zone-override). Changes apply only to new connections. Neither setting affects WebSocket connections.
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `mqtt.minor_gc_every` <Badge type="tip" text="6.3.4+" /> | `4` | Triggers a minor GC after the connection process handles the specified number of internal messages and has no pending messages. Applies to TCP, TLS, and QUIC connections. |
+| `mqtt.minor_gc_after` <Badge type="tip" text="6.3.2+" /> | `infinity` | Triggers a minor GC if the connection process receives no internal messages for the specified duration. Applies only to TCP connections using the `socket` backend. In EMQX 6.3.4, the default changed from `10ms` to `infinity`. |
+
+Set either option to `infinity` to disable the corresponding trigger.
+
+A single MQTT packet can involve multiple internal messages. Lowering `mqtt.minor_gc_every` typically reduces memory usage at the cost of higher CPU usage.
 
 ## Subscription Settings
 
