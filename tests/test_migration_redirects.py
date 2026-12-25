@@ -54,6 +54,21 @@ class MigrationRedirectTests(unittest.TestCase):
             self.assertIn("/data-integration/data-bridges.html", introduction)
             self.assertFalse((base / "_legacy").exists())
 
+    def test_azure_upload_tabs_keep_legacy_links(self):
+        build_redirects(self.dist, "emqx", "v6.3")
+        for locale in ("en", "zh", "ja"):
+            with self.subTest(locale=locale):
+                base = self.dist / locale / "emqx/v6.3/develop/data-integration"
+                page = (base / "azure-blob-storage.html").read_text()
+                self.assertIn('window.addEventListener("hashchange", showPanel)', page)
+                self.assertNotIn('showPanel', (base / "s3.html").read_text())
+                if locale == "ja":
+                    for old, current in (("direct-upload-pane", "直接アップロード-pane"),
+                                         ("aggregate-upload-pane", "集約アップロード-pane")):
+                        self.assertIn(f'"{old}": "/ja/emqx/v6.3/develop/data-integration/'
+                                      f'azure-blob-storage.html#{current}"', page)
+                        self.assertNotIn(f'id="{old}"', page)
+
     def test_original_paths_exist_for_both_versions(self):
         manifest = Path(__file__).resolve().parents[1] / ".github/scripts/integration_redirects.json"
         routes = json.loads(manifest.read_text(encoding="utf-8"))
