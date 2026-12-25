@@ -112,3 +112,15 @@ EMQX 通过 HTTP 或 HTTPS 与函数服务器通信，双方使用 [emqx-rule-ud
 1. 如果 `server.token` 的值已被遮盖，请用真实令牌替换。如果配置引用了 PEM 文件，请将该文件恢复到每个 EMQX 节点上的配置路径。
 2. 通过 `PUT /api/v5/plugins/emqx_rule_udf-<version>/config` 恢复配置，路径中的版本号使用已安装的插件版本。
 3. 通过 `PUT /api/v5/plugin_api/emqx_rule_udf/programs/{name}` 恢复每个程序，并提供 `source` 和 `runtime`。EMQX 使用恢复后的配置访问函数服务器并校验程序。
+
+<!-- PLUGIN-DOWNLOADS:BEGIN (auto-generated, do not edit) -->
+
+## 下载
+
+各 EMQX 版本对应的插件安装包：
+
+| EMQX 版本 | 插件版本 | 安装包 |
+|---|---|---|
+| 6.3.4 | 0.1.0 | [emqx_rule_udf-0.1.0.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_rule_udf-0.1.0.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_rule_udf-0.1.0.sha256)) |
+
+<!-- PLUGIN-DOWNLOADS:END -->
