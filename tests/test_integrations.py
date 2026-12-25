@@ -150,10 +150,10 @@ class IntegrationTests(unittest.TestCase):
         rules = groups['Rules and Transformations']
         connectors = groups['Connectors']
         self.assertEqual(len(connectors['children']), 49)
-        for lang, count in (('en', 59), ('cn', 58), ('ja', 59)):
+        for lang, title, count in (('en', 'Connectors', 59), ('cn', '连接器', 58), ('ja', 'コネクター', 59)):
             sidebar = generated_navigation()['ee'][lang]['/develop/']
             connector_group, = [item for item in sidebar
-                                if item['title'] in ('Connectors', '连接器')]
+                                if item['title'] == title]
             self.assertEqual(len(list(entries(connector_group))), count)
         self.assertTrue(all(path.startswith('develop/data-integration/') for path, _ in entries(connectors)))
         self.assertEqual(len([x for x in connectors['children'] if 'children' in x]), 5)
@@ -597,7 +597,7 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                     # Exclude the shared migration entries from the historical Japanese snapshot.
                     shared_titles = {
                         '/develop/': {'Client Connections', 'MQTT Messaging Basics',
-                                      'Rules and Transformations', 'Connectors'},
+                                      'Rules and Transformations', 'コネクター'},
                         '/': {'MQTT Essentials', 'Secure Your Clients'},
                     }
                     shared_paths = {'get-started/quick-start'}
