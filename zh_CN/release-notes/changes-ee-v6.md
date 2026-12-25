@@ -46,7 +46,7 @@ EMQX 企业版 6.3.4 改进了高负载下的保留消息投递、持久会话�
 
 - [#20005](https://github.com/emqx/emqx/pull/20005) [#20584](https://github.com/emqx/emqx/pull/20584) [#19787](https://github.com/emqx/emqx/pull/19787) 新增 `mqtt.min_heap_size`，用于设置新建 MQTT 连接进程的最小堆大小，适用于 TCP 和 TLS 连接。可全局设置，也可按 Zone 设置，默认值为 233 words。缩小了配置项和 API 字段译文的缓存键，每个节点启动时约可节省 1.5 MB 内存。
 
-- [#20601](https://github.com/emqx/emqx/pull/20601) TCP、TLS 和 QUIC 监听器上的 MQTT 连接进程现在默认在其邮箱连续 50 ms 未收到新消息后执行一次 Minor GC（年轻代垃圾回收）。此前该机制仅适用于使用 `socket` 后端的 TCP 连接，默认延迟为 10 ms。此前显式设置的 `mqtt.minor_gc_after` 值仍然有效。将该配置项设为 `infinity` 可关闭此机制。
+- [#20601](https://github.com/emqx/emqx/pull/20601) [#20618](https://github.com/emqx/emqx/pull/20618) 为降低活跃连接的内存占用，TCP、TLS 和 QUIC 监听器上的 MQTT 连接进程默认在处理了至少 4 条内部消息且没有待处理消息时执行一次 Minor GC（年轻代垃圾回收）。可通过 `mqtt.minor_gc_every` 全局或按 Zone 调整触发阈值，设为 `infinity` 可关闭此机制。配置变更仅对新连接生效。对于使用 `socket` 后端的 TCP 连接，`mqtt.minor_gc_after` 的默认值由 10 ms 改为 `infinity`，默认不再因连接空闲而触发 Minor GC。已显式设置的值仍然有效。
 
 - [#19818](https://github.com/emqx/emqx/pull/19818) [#19909](https://github.com/emqx/emqx/pull/19909) [#20501](https://github.com/emqx/emqx/pull/20501) EMQX 提升了大量订阅请求下的保留消息投递效率，也降低了发布保留消息时检查数量上限的开销。
 
