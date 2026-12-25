@@ -323,7 +323,7 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
 
 8. 在点击**创建**之前，可以点击**测试连接**来测试连接器是否能够连接到 Snowflake。
 
-9. 点击页面底部的**创建**按钮，完成连接器创建。
+9. 点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器状态为**已连接**。
 
 现在，您已经成功创建了连接器，可以继续创建规则，以指定如何将数据写入 Snowflake。
 
@@ -356,7 +356,7 @@ openssl rsa -in snowflake_rsa_key.private.pem -pubout -out snowflake_rsa_key.pub
 
 8. 在点击**创建**之前，可以点击 **测试连接** 来测试连接器是否能够连接到 Snowflake。
 
-9. 点击页面底部的**创建**按钮，完成连接器创建。
+9. 点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器状态为**已连接**。
 
 现在，您已经成功创建了连接器，可以继续创建规则，以指定如何将数据写入 Snowflake。
 

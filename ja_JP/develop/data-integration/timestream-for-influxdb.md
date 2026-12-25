@@ -124,8 +124,8 @@ InfluxDB v3はInfluxDB UI経由でAPIトークンを発行しません。代わ�
    | Database Name | v3のみ。インスタンス作成時のデータベース名を使用。 |
    | TLS | HTTPSエンドポイントの場合は有効化 |
 
-4. **Test Connectivity**をクリックします。テストに失敗した場合は[接続テスト失敗のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
-5. テストが成功したら**Create**をクリックします。接続を確認し、後続の宛先クエリで書き込みを検証します。
+4. **Test Connectivity**をクリックします。テストに失敗した場合は[接続テスト失敗のトラブルシューティング](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -142,7 +142,7 @@ InfluxDB v3はInfluxDB UI経由でAPIトークンを発行しません。代わ�
    ```
 
 3. **Add Action**をクリックし、**Amazon Timestream**を選択して新しいアクション（シンク）を作成します。名前は `docs_timestream_influxdb_sink` とし、上記で作成したコネクターを選択します。
-4. データフォーマットに**Line Protocol**を選択し、**Time Precision**を`millisecond`に設定し、以下のテンプレートを入力します。`i`サフィックスは`precip`を整数として保存します。書き込みテンプレートの他の定義方法は[データフォーマットの設定](#configure-data-format)を参照してください。
+4. データフォーマットに**Line Protocol**を選択し、**Time Precision**を`millisecond`に設定し、以下のテンプレートを入力します。`i`サフィックスは`precip`を整数として保存します。書き込みテンプレートの他の定義方法は[データフォーマットの設定](#データフォーマットの設定)を参照してください。
 
    ```text
    sensor_data,device=${clientid},region=us-east temp=${payload.temp},hum=${payload.hum},precip=${payload.precip}i ${timestamp}
@@ -226,7 +226,7 @@ EMQXがTimestream for InfluxDBインスタンスに書き込む前にデータ�
   - `${timestamp}`
   - `${payload.ts}`
 
-- **Fields**: 各フィールドはキーと値のペアです。すべてのキーと値は変数やプレースホルダーにできます。InfluxDBラインプロトコルに従って設定も可能です。
+- **Fields**: 各フィールドはキーと値のペアです。すべてのキーと値は変数やプレースホルダーにできます。[InfluxDB ラインプロトコル](https://docs.influxdata.com/influxdb/v2.5/reference/syntax/line-protocol/)に従って設定することもできます。
 
   例：
 
@@ -237,7 +237,7 @@ EMQXがTimestream for InfluxDBインスタンスに書き込む前にデータ�
   | count  | `${payload.count}i` |
 
   > **バッチ設定:**
-  > 多数のフィールド（数百）を扱う場合はCSVからインポート可能です。[バッチ設定](#batch-setting)を参照してください。
+  > 多数のフィールド（数百）を扱う場合はCSVからインポート可能です。[バッチ設定](#バッチ設定)を参照してください。
 
 - **Tags**: タグは常に文字列で、インデックスや高速クエリに使用されます。
 

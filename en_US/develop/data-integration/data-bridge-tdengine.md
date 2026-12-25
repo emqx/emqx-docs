@@ -73,7 +73,7 @@ CREATE TABLE t_mqtt_msg (
    ::::
 
 4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
+5. After the test passes, click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 For HTTPS connections to TDengine, **Enable TLS** lets you configure outbound TLS starting in EMQX 6.3.3. Server certificate verification is enabled by default. Supply the issuing CA if your endpoint uses a private CA. See [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
 

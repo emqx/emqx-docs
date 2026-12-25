@@ -35,7 +35,7 @@ Write MQTT payloads to blobs in the `iot-data` container, then download a blob a
    - **Account Name**: Your Storage Account name
    - **Account Key**: Your Storage Account key from previous step
 6. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Azure Storage.
-7. Click the **Create** button at the bottom to complete the connector creation.
+7. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 ## Create a Rule with Azure Blob Storage Sink
 

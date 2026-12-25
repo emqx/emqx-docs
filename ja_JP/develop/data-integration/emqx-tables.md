@@ -36,8 +36,8 @@ description: "セルフマネージドEMQX EnterpriseからEMQX Tablesに温度�
    | Username / Password | デプロイメントの認証情報 |
    | Enable TLS | デプロイメントの要件に合わせる |
 
-4. **Test Connectivity**をクリックします。テストが失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
-5. テストが成功したら、**Create**をクリックします。これにより接続が確認され、後続の宛先クエリで書き込みを検証します。
+4. **Test Connectivity**をクリックします。テストが失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

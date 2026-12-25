@@ -79,13 +79,13 @@ EMQX 6.3.3以降、コネクターはIMDSv2経由でECSタスクロールやEC2�
 
    - コネクター名を入力します。大文字・小文字の英数字の組み合わせが望ましく、例：`my_kinesis`。
 
-   - **Amazon Kinesis Endpoint**：Kinesisサービスの[エンドポイント](https://docs.aws.amazon.com/general/latest/gr/ak.html)を入力します。LocalStackを使う場合は、EMQXが同じホストで公開ポートにアクセスするなら`http://127.0.0.1:4566`、別コンテナの場合は両コンテナを同じユーザー定義Dockerネットワークに接続し、LocalStackコンテナ名`localstack`を使って`http://localstack:4566`を指定します。
+   - **Amazon Kinesis Endpoint**：Kinesisサービスの[エンドポイント](https://docs.aws.amazon.com/general/latest/gr/ak.html)を入力します。[LocalStack](#amazon-kinesis-data-streamsのローカルエミュレーション)を使う場合は、EMQXが同じホストで公開ポートにアクセスするなら`http://127.0.0.1:4566`、別コンテナの場合は両コンテナを同じユーザー定義Dockerネットワークに接続し、LocalStackコンテナ名`localstack`を使って`http://localstack:4566`を指定します。
 
    - **AWS Access Key ID** と **AWS Secret Access Key**：[認証情報の選択](#認証情報の選択)に従って入力してください。
 
 5. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがAmazon Kinesis Data Streamsサービスに接続できるかテストできます。
 
-6. 画面下部の**Create**ボタンをクリックしてコネクター作成を完了します。ポップアップで**Back to Connector List**をクリックするか、**Create Rule**をクリックしてルールとAmazon Kinesisに転送するシンクを作成できます。詳細は[Amazon Kinesisシンク付きルールの作成](#create-a-rule-with-amazon-kinesis-sink)を参照してください。
+6. **Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細は[Amazon Kinesisシンク付きルールの作成](#amazon-kinesisシンク付きルールの作成)を参照してください。
 
 ## Amazon Kinesisシンク付きルールの作成
 
@@ -106,7 +106,7 @@ EMQX 6.3.3以降、コネクターはIMDSv2経由でECSタスクロールやEC2�
      "t/#"
    ```
 
-   [ダッシュボードのSQLテスト](rule-get-started.md#test-the-sql-before-adding-an-action)でサンプルデータを使ってルールを検証できます。
+   [ダッシュボードのSQLテスト](rule-get-started.md#アクション追加前にsqlをテストする)でサンプルデータを使ってルールを検証できます。
 
 5. + **Add Action** ボタンをクリックし、ルールでトリガーされるアクションを定義します。このアクションでEMQXはルールで処理したデータをKinesisに送信します。
 
@@ -114,11 +114,11 @@ EMQX 6.3.3以降、コネクターはIMDSv2経由でECSタスクロールやEC2�
 
 7. シンクの名前と説明を入力します。名前は大文字・小文字の英数字の組み合わせにしてください。
 
-8. **Connector**ドロップダウンから先ほど作成した`my_kinesis`を選択します。新しいコネクターを作成する場合はドロップダウン横のボタンをクリックしてください。設定パラメーターは[コネクターの作成](#create-a-connector)を参照してください。
+8. **Connector**ドロップダウンから先ほど作成した`my_kinesis`を選択します。新しいコネクターを作成する場合はドロップダウン横のボタンをクリックしてください。設定パラメーターは[コネクターの作成](#コネクターの作成)を参照してください。
 
 9. 以下の情報を入力します。
 
-   - **Amazon Kinesis Stream**：準備したストリーム名（例：`my_stream`）を入力します。EMQX 6.3.4以降、このフィールドはストリームARNも受け付けます。別AWSアカウントのストリームの場合は[別AWSアカウントのストリームに書き込む](#write-to-a-stream-in-another-aws-account)を参照してください。
+   - **Amazon Kinesis Stream**：準備したストリーム名（例：`my_stream`）を入力します。EMQX 6.3.4以降、このフィールドはストリームARNも受け付けます。別AWSアカウントのストリームの場合は[別AWSアカウントのストリームに書き込む](#別awsアカウントのストリームに書き込む)を参照してください。
 
    - **Partition Key**：パブリッシュするクライアントIDを使う場合は`${clientid}`を入力します。`${variable_name}`形式のプレースホルダーが使用可能です（次のステップの例を参照）。
 
@@ -128,9 +128,9 @@ EMQX 6.3.3以降、コネクターはIMDSv2経由でECSタスクロールやEC2�
 
     - 定義したテンプレートを使う場合、`${variable_name}`形式のプレースホルダーはMQTTコンテキストの対応する値に置き換えられます。例えば`${topic}`はMQTTメッセージのトピック`my/topic`に置き換わります。
 
-11. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリシンクがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
+11. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリシンクがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](delivery.md#フォールバックアクション)を参照してください。
 
-12. バッチ処理やバッファリングの調整は[高度な設定](#advanced-settings)を参照してください。
+12. バッチ処理やバッファリングの調整は[高度な設定](#高度な設定)を参照してください。
 
 13. **Create**をクリックする前に、**Test Connectivity**をクリックしてシンクがAmazon Kinesis Data Streamsサービスに接続できるかテスト可能です。
 
@@ -162,7 +162,7 @@ EMQX 6.3.3以降、コネクターはIMDSv2経由でECSタスクロールやEC2�
 
 ## 高度な設定
 
-EMQX 6.3.3では、シンクは`1`から`500`レコードの**Batch Size**を受け付け、デフォルトは`100`です。デフォルトの**Batch Time**は`100ms`です。[バッチ処理](delivery.md#batching)および[バッファと有効期限設定](delivery.md#buffers-and-expiry)を参照してください。
+EMQX 6.3.3では、シンクは`1`から`500`レコードの**Batch Size**を受け付け、デフォルトは`100`です。デフォルトの**Batch Time**は`100ms`です。[バッチ処理](delivery.md#バッチ処理)および[バッファと有効期限設定](delivery.md#バッファと有効期限)を参照してください。
 
 `resource_opts`に以下の設定があります。ヘルスチェックの間隔とタイムアウトはコネクターとシンクで個別に適用されます。
 

@@ -125,9 +125,9 @@
       "source": "content/en/integrate/clickhouse/send.md",
       "source_sha256": "f130e2a38dd5cc73e144017f06382560f77ee07fcaf053ceec5b330c0f844306",
       "code_blocks": [
-        "a76adcd14a66428f5799781f0af18b3cbe8c6b85501a26b5471b3963c8300751",
+        "e305fd15aa4adfef5bf38388fb5b6ff4dc5bef6bbdb12efad2120a25c66d2fc4",
         "72c39bfea71a9a715eee8a92eebd3609e850a2b03a5b348590a9aecd5d0ac04a",
-        "62c222dc439173e2609324c40bcf8ccd3e6027f6c4ee702db86144ec60447980",
+        "dcb040d54674897ed57d6ead76a5816bfcaea8b5037997e40f8126494aa39ffa",
         "ec24e1dbc750950848dfae99b908fa0ec0a11cc6e8b891a871ba30d2655166bf",
         "5d82f9e588130b0d4d083ce1af95704b446592a69427377a189345d49fe4d707",
         "5bd065c01a8f1ee7bca01c7c3561da863e321a778725239a48257a2336e4a860",
@@ -237,7 +237,7 @@
       "source": "content/en/integrate/elasticsearch/send.md",
       "source_sha256": "88c1f2d6f4077cc96986e7926b7aa9be7e50e8bdfad42f2fea8ba1d7299ff4af",
       "code_blocks": [
-        "c419bbef204986500f50b53e724d6f02a4acec99d6e6238b2600a99949bd0171",
+        "4c59b77a87988440f4b81cf70c66c311facad602aafe9fdc16f89e983f80e05b",
         "0e0ce27765deb70a615925992511ec87a45f0516397ddb2bc52d48656603401b",
         "7d6db4baa04ce361d275bb7e1c3caf61a15a65d95a264d101a21de5cbe1a5615",
         "995d95d754f9275189cefc168e24ceda13c8f9bfd68ec8251bca8daa891928d6",
@@ -299,9 +299,12 @@
       "source_sha256": "b3f488314dadc51c33e2156deadde7ce6b9170295c05def2592d6395d30b2ce7",
       "code_blocks": [
         "86dd6bc33ee1af8023f0196cf2f89db1ebc93a2104cf0ef864032fbd08f3ae59",
-        "d7814cb784aca21e993c8bfcdc3b20430f17576b930c768cd99501b6a456de52",
+        "4332b14682297759bbd2f6c08740d1084a3d9df9c3a285c6fcd773b9f28b1abb",
+        "30ffc7587a5658594ed4e9a3b6b9d4133f9345664ec302fa18acb2224f9ab598",
+        "9d7c726d1b702a125a9e0f9879d36824ac84f5c0137c043cf4a9ce5341b8c486",
+        "4741bce9af7b7932f8bb396a856c098ce4b9e91cc00c074026bf0b5272d5b364",
         "07b9ce9f05108b890ed5a26d572aaca2bcd6f34ae798afb0a9f0a6c07e08c62c",
-        "9605aaaa7c8427f9f13b3bde29773b771b601b647e4482b3309b005ff48c4da2",
+        "54a730469f382bfae232aec51af1a61108af8fce91a1810cb5694f19dfffd427",
         "08a95e8e394916498b46ec3660f5eced067b291fd64f47ab3dfff72f455951c4",
         "195d85da5f9cfdcdeb412f7f5c736f9ae746febad9c67311a7ff33ac94f6d49e",
         "9433d5dba30db58ba436171cee5be47a47c69e3f944d22c54fbc1fe48e987758",
@@ -310,7 +313,7 @@
         "063f1941323fb078e89b35e47cc74a4c90c7bebfe8c38f35042613dc51c5527e",
         "4c78abe36921490f6d796d6aef69f13aa1151eda2895fb4e35605014fc6bacb1",
         "30868f6e847e6e5b78abaf7f0981a81ea3e243f48a7add312f0fd3232a2de079",
-        "b6f1c729745d1df621f9454b735128a5a839b8dcf5ff9ef4c8e6fe54e6ad4e6f",
+        "f0fbb2b0bb6a66cf757d1bd3a538aa9c5a91a79f2dfa13db3f91368679e6df7f",
         "428f293c8c53177ad39d61d4022ca921cc4dfc975d59a8e65b88186abde8ff59"
       ],
       "delivery_state": "reviewed",
@@ -329,7 +332,7 @@
       "source": "content/en/integrate/influxdb/send.md",
       "source_sha256": "199e8e0b3830840a9215329559fe303b983ad0691dc6663ef0af0b30221bc115",
       "code_blocks": [
-        "40863315bb48ff06ffc7ae6d487afd862cc2246566721623b56c7922f6062f37",
+        "ee7142d2f0dfb29903a649e7eabe6e7f91a7fef7861bba2a8cacbba0a8e1284a",
         "e12f849dcb8a2109cb17cc2e29b792fbd87559120aecadad0f5bad8693ab287f",
         "0be77a59743b750f3a9642cbacf80b57ae9a2c3d18f85d15e0e38b7d9a11d3c6",
         "b8590699d3e55feee22774fb4220c808f556715fcbf5b0dc176466cc530ac46b",
@@ -373,7 +376,7 @@
       "source": "content/en/integrate/kafka/send.md",
       "source_sha256": "69b89c264017780da36424372b2234b3d8699e12538380d95da53c8ad26db5e3",
       "code_blocks": [
-        "8884c173577f2fe9d3124fe1d1c3d659173a97f953b8f31e3c794b878c1b7d99",
+        "4f63c9dea15f2521aa67b2c748b85c332b6d196a802e8a0b892d8e7d19a30f0f",
         "a8f2ad460f04e762318b2ce2067732dd2e14ae4a28051b25349855546767c2c8",
         "bd63a76e0102a35a25192b2d8b89013800e84ceb30502ff3823748f45b5551f7",
         "9dd1a4f41619101afc61eeb8f4348714cc5b82d22632c50ba77cda58c76895b9",
@@ -416,7 +419,7 @@
       "source": "content/en/integrate/mongodb/send.md",
       "source_sha256": "bfc54f5cd0eb5ed434e0e2011edd0d6d70fe12bb7b327af90979be73f19f3515",
       "code_blocks": [
-        "9d49ead7d4bf07fef79a75e63346ffecf4365de1eb9f1411f11d96ac8b57af1e",
+        "2247ef15cd31e3204f7f5e3e6e452c36084ae3f7b55c158d1444c7a4b001a8f1",
         "311ddf6e62de2a5dc0254bbbbbc9f5a96afe4aeb3b5eba7038e49b2c52d3388d",
         "21606c48cc189fa5bb025da20e999a51fa85689751ae49c735128a2d818c0ef7",
         "9dba416252d05153c49cadad8ad598ede772b449fbdd46cfffc1a622108a3666",
@@ -448,7 +451,7 @@
       "source": "content/en/integrate/mqtt/send.md",
       "source_sha256": "58050d044b9ee3ffbd2f279013adf23cdd5f3ee876eadffd1ed659a140d5018a",
       "code_blocks": [
-        "2fa9b5c503f36710043d273f6b0f6f2d3a8769fd3d367686ef8674f72a6b3e7c",
+        "9ec72aec7f26b0e6fbcd8500becab43a9224de11517404928990b2c61419017e",
         "bd63a76e0102a35a25192b2d8b89013800e84ceb30502ff3823748f45b5551f7",
         "a908b3b43fd0070f35b16f1a04873738d8b8a7a681711a1407a6d1a2613a8709",
         "1bb8d546e9d904d61c1578fa7ca256eed72b2b5404e5f4d4a8603d23f0f7e733",
@@ -462,7 +465,7 @@
       "source": "content/en/integrate/mysql/send.md",
       "source_sha256": "2ca2f1b8f43cbfd59fc8c34388358aa2f9b82dd248b01ddfc5fdbfe5feeb2d84",
       "code_blocks": [
-        "56a08fa65654ba5cb1dd5fa560489f71eff3b50dc8da8c6805f9e06a339d1cfa",
+        "0d2166e23305217f4d7e801853fa78266b26e3ca941035cd3661b2284b082cd8",
         "db7095a20c98e776f7ec3dca2f05ab70d8b75b32ef6954858da7035c6845f5d1",
         "d5541ffb802cd441bb90410a05a1531f782c6cd52188bed2d781fdc6a0b196a8",
         "011cab79f31f81278893786781ec4c160ff8e3eefa91b3d2ffa586329a947871",
@@ -512,7 +515,7 @@
       "source": "content/en/integrate/postgresql/send.md",
       "source_sha256": "d28a273a5cc66474afc34c3e2acb83b21bbc6fef22be28af549a45a1ce9a02cf",
       "code_blocks": [
-        "f7755386220b6aacb6fe425269d9c8607d8d82b984211172f798015a3afa68c0",
+        "6dd93b29df5fea26c5aaf0887a8fe44af1a565df019a4af67ab8d732c66f6d70",
         "d0c1b8e41d4d260ebc82b4dac23a33a2331619a780c4cf1bf7a3867145a6d5ed",
         "aa783933d1626efb83f234364777a4f35119f12ee6457eb1acea532dfd626a96",
         "de6ac83125cea7d76372c60bd414d54a1bf07722fb5c1a574ef41764e2c6208b",
@@ -570,7 +573,7 @@
       "source": "content/en/integrate/rabbitmq/send.md",
       "source_sha256": "1b6f6ed9cfefeb1ad23f1c069a7edc7070c2941de80fc33af4e6daa34f1a7c9e",
       "code_blocks": [
-        "8cc3389bc08b5c9456c475bde13e6e5d9e176f39b10da74fec180660ec1752dc",
+        "5dabce6615707d21a2443efb09eb16bf553e315b2b208b4993c9584510ae7017",
         "2da35ff0aaa58c36497456747cde4bc337a8a192013d275fad0edf2ddf32e719",
         "8d75a441eca9e285cd0972e092cbfdca8423fe0dd572dae7e88c2a4839f7a0b0",
         "3ed07223a498ca89beea6faacfd57bfdf6918e0f9a37ad512ad5a960c02b0f28",
@@ -586,7 +589,7 @@
       "source": "content/en/integrate/redis/send.md",
       "source_sha256": "6993814e304b90115275e051f0cc41988de7d5c2010675b8257b47559b7e03e7",
       "code_blocks": [
-        "d5195bb92fbd1381f2b9ff999a904e61879e8184f1cb030c13c0cb9fdc77e4b0",
+        "f6abce226f3c03ff05ad8e943d5e302ba196909825e3b84a3ff7520e5fb0ce75",
         "b85f3f76b4e9d04b2f227ee9bcea0264ba75d37a6e58d086e789ef451216125f",
         "0307961566b5c5ede1b20dc722aaf2ea7b513e5caed7573d1c8e9c09f85ca086",
         "3c58361d6ac16c9a740757d4af41a24b4c816e0daac56718606106f7e35f3c69",
@@ -674,7 +677,7 @@
       "code_blocks": [
         "d0e545d52717d1b2e3757bbc259eda0a8c1e7f97ef335e5c8d35c6cbbd4c5497",
         "a99bb28470e616a3a9182d04f183eafa22a91d07df5f8a5a69cea4140f914413",
-        "7138356ef4c1fba6ab478222fbc7239cc35419f7e02b406dd3000988342ca1c5",
+        "76002426d96fbcb035b724604e452b8e11746c3db4e5ffd5e8345174f0031bdc",
         "2eaebeb35b67fb7756f8469505b6e24ea8de581b0b3b2adfc2f2a47c7ee23b2d",
         "81e395517deaac193c2ee7583201d6c74a166445c80c8ea1c116cc142529ad34",
         "6feb98c082a83d0d0d6662f7818958a881331dd2ee0b6f5c88ff62a2a5788d4f",

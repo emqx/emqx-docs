@@ -50,8 +50,8 @@ Redshift Serverlessの場合、接続プールのヘルスチェッククエリ�
    | Username / Password | Redshiftデータベースユーザー名とパスワード |
    | TLS | エンドポイントの要件に合わせて証明書を検証 |
 
-4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テスト失敗のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
-5. テストが成功したら **Create** をクリックします。これにより接続がチェックされ、後の宛先クエリで書き込みが確認されます。
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テスト失敗のトラブルシューティング](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

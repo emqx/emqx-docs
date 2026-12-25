@@ -46,10 +46,10 @@ curl --fail-with-body -X POST "$OPENTSDB_URL/api/uid/assign" \
    | --- | --- |
    | Server | OpenTSDB HTTPエンドポイント（例：ローカル`http://127.0.0.1:4242`） |
 
-4. **Test Connectivity**をクリックします。テストが失敗した場合は[接続テスト失敗時のトラブルシュート](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
-5. テストが成功したら**Create**をクリックします。パブリッシュ前にコネクターが**Connected**になるまで待ちます。これは接続確認であり、後述の宛先クエリで書き込みを検証します。
+4. **Test Connectivity**をクリックします。テストが失敗した場合は[接続テスト失敗時のトラブルシュート](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックします。パブリッシュする前に、コネクターのステータスが **Connected** になるまで待ちます。
 
-OpenTSDBへのHTTPS接続の場合、EMQX 6.3.3以降で**Enable TLS**を有効にするとアウトバウンドTLSを設定できます。サーバー証明書検証はデフォルトで有効です。プライベートCAを使用する場合は発行元CAを指定してください。[外部リソースアクセスのTLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
+OpenTSDBへのHTTPS接続の場合、EMQX 6.3.3以降で**Enable TLS**を有効にするとアウトバウンドTLSを設定できます。サーバー証明書検証はデフォルトで有効です。プライベートCAを使用する場合は発行元CAを指定してください。[外部リソースアクセスのTLS](../../guides/network/overview.md#外部リソースアクセス向けtls)を参照してください。
 
 <a id="3-create-the-rule-and-sink"></a>
 

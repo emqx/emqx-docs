@@ -11,7 +11,7 @@ description: "通过 Kafka 生产者连接器和 Sink 发送 MQTT 消息，并�
 ## 前提条件
 
 - 启动 Docker 并安装 [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)。
-- 如 `docs-di-emqx` 和 `docs-di-lab` 尚未启动，先按 [HTTP 集成教程的前提条件](data-bridge-webhook.md#前提条件)准备共享测试环境。该环境使用独立的 Broker，保留快速开始教程中原有的认证设置。
+- 如果共享 Docker 网络 `emqx-integration-network` 已存在，且 EMQX 容器 `emqx-integration` 正在该网络中运行，可以直接复用该测试环境。否则，请先按 HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)完成环境搭建，再返回本页。无需启动 HTTP 接收服务或创建 HTTP 集成。该步骤会启动独立的 EMQX 节点，并保留快速开始教程中原有的认证设置。
 - 使用有权创建连接器和规则的账号登录 [Dashboard](http://127.0.0.1:18083)。此隔离环境允许匿名 MQTT 连接。若使用其他 Broker，请提供实际的 MQTT 凭证，并确保客户端有权向 `t/1` 发布。
 
 如果已有 Kafka 集群，请使用实际的连接参数和 Kafka 客户端工具。EMQX 必须能够访问引导主机和 Kafka 元数据中返回的每个 Broker 地址。按集群要求配置认证、TLS 和主题权限。EMQX 容器内的 `127.0.0.1` 指向容器本身。
@@ -23,7 +23,7 @@ description: "通过 Kafka 生产者连接器和 Sink 发送 MQTT 消息，并�
 在本机运行以下命令。如果接收教程已创建 `docs-di-kafka` 容器，可直接复用。
 
 ```bash
-docker run -d --name docs-di-kafka --hostname kafka --network docs-di-lab --network-alias kafka \
+docker run -d --name docs-di-kafka --hostname kafka --network emqx-integration-network --network-alias kafka \
   -e KAFKA_NODE_ID=1 \
   -e KAFKA_PROCESS_ROLES=broker,controller \
   -e KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093 \
@@ -62,7 +62,7 @@ docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafk
    | **认证** | **无** |
    | **启用 TLS** | 关闭 |
 
-2. 点击**测试连接**。通过后点击**创建**并返回连接器列表，确认连接器已连接。其他部署的认证配置见[认证方式](data-bridge-kafka-reference.md#authentication-method)。
+2. 点击**测试连接**。通过后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器已连接。其他部署的认证配置见[认证方式](data-bridge-kafka-reference.md#authentication-method)。
 
 如果你使用 EMQX 6.3.4 或更高版本，且 Kafka 部署要求使用指定的客户端 ID，请参见[配置 Kafka 生产者客户端 ID](data-bridge-kafka-reference.md#configure-the-kafka-producer-client-id)。
 
@@ -128,7 +128,7 @@ docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafk
 
 | 现象 | 检查项 |
 | --- | --- |
-| 连接器无法连接 | 确认两个容器均在 `docs-di-lab` 网络中，引导主机设为 `kafka:9092`，再检查 Kafka 启动日志。 |
+| 连接器无法连接 | 确认两个容器均在 `emqx-integration-network` 网络中，引导主机设为 `kafka:9092`，再检查 Kafka 启动日志。 |
 | 连接成功但写入失败 | 检查 Broker 的 `advertised.listeners` 地址、TLS、凭证和主题权限。 |
 | 规则未匹配 | 确认发布主题为 `t/1`，规则主题过滤器为 `t/#`，且规则已启用。 |
 | 主题未知或模板渲染失败 | 预先创建 `testtopic-in`，并在 SQL 结果中保留模板引用的字段。 |
@@ -139,7 +139,7 @@ docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafk
 
 按 **Ctrl+C** 停止消费者。在 Dashboard 中删除 `mqtt-to-kafka` 和 `kafka-send`，再删除未使用的 `my-kafka`。
 
-如果要继续[接收 Kafka 消息](data-bridge-kafka-receive.md)，保持 `docs-di-kafka`、`docs-di-emqx` 和 `docs-di-lab` 运行。接收教程使用独立的 Kafka 主题和连接器。
+如果要继续[接收 Kafka 消息](data-bridge-kafka-receive.md)，保持 `docs-di-kafka` 和 `emqx-integration` 容器运行，并保留 `emqx-integration-network` 网络。接收教程使用独立的 Kafka 主题和连接器。
 
 两项任务都结束后，若已创建接收端对象，请依次删除 `kafka-to-mqtt`、`kafka-in` 和未使用的 `my-kafka-consumer`。然后移除 Kafka 容器。以下命令会删除测试环境中的 Kafka 记录。
 
@@ -148,6 +148,6 @@ docker stop docs-di-kafka
 docker rm -v docs-di-kafka
 ```
 
-如需继续测试其他集成，请保留共享 Broker 和网络。全部测试结束后，按 [HTTP 集成教程的清理步骤](data-bridge-webhook.md#清理)删除共享环境。
+如需继续测试其他集成，请保留共享 Broker 和网络。全部测试结束后，按 [HTTP 集成教程的清理步骤](data-bridge-webhook.md#清理)删除共享测试环境。
 
 接下来可以[接收 Kafka 消息](data-bridge-kafka-receive.md)、[选择其他集成](data-bridges.md)或查看[投递与失败处理](delivery.md)。

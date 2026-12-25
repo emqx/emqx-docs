@@ -41,7 +41,7 @@ send_omf container '[{"id":"sensor-001-temperature","typeid":"emqx-sensor-type"}
 1. EMQXダッシュボードで、**Integration** -> **Connectors**に移動し、**Create**をクリックして**HTTP Server**を選択します。
 2. コネクター名を`aveva_pi_connector`に設定し、**URL**にPI Web APIのベースアドレス（例：`https://pi-web-api.example.com`）を入力します。
 3. TLSを有効にし、必要に応じて信頼されたCAを設定します。**Headers**に`Authorization`を追加し、値に`Basic <base64-encoded-credentials>`を設定します。ここでエンコードされた値はPI Web APIアカウントの`username:password`です。
-4. 接続をテストし、コネクターを作成します。
+4. **Test Connectivity** をクリックします。テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 ## ルールとシンクの作成
 
@@ -89,4 +89,4 @@ PI System Explorer、PI Vision、またはPI DataLinkで、`sensor-001-temperatu
 
 - 追加のセンサーをルーティングするには、それらのコンテナを登録し、対応するコンテナIDと数値値を選択するようルールを調整してください。1メッセージに複数の読み取り値がある場合は、別々のルールを使うか、複数エントリを含むDataメッセージを作成してください。
 - デバイスからの測定時刻を使用する場合は、ブローカーのタイムスタンプの代わりにペイロード内の検証済みISO 8601タイムスタンプを使用してください。
-- リクエスト構築については[HTTPリクエストテンプレート](data-bridge-webhook.md#build-requests-from-rule-results)、リトライ、バッファリング、フォールバック処理については[配信と障害処理](delivery.md)を参照してください。
+- リクエスト構築については[HTTPリクエストテンプレート](data-bridge-webhook.md#ルール結果からリクエストを構築する)、リトライ、バッファリング、フォールバック処理については[配信と障害処理](delivery.md)を参照してください。

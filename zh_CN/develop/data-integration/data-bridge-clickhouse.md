@@ -12,7 +12,7 @@ description: "将两条 MQTT 消息写入 ClickHouse MergeTree 表，并查询�
 
 准备可运行 Linux 容器的 Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。本教程使用临时本地环境中的 ClickHouse 25.3.6.56 和 EMQX Enterprise 6.3.1。
 
-可复用 [HTTP 教程的前提条件](data-bridge-webhook.md#前提条件)中创建的 `docs-di-lab` 和 `docs-di-emqx`。如果尚未创建，只需完成该节的环境准备，无需启动 HTTP 接收服务。也可复用 [InfluxDB 教程](data-bridge-influxdb.md)的 EMQX 环境。
+如果共享 Docker 网络 `emqx-integration-network` 已存在，且 EMQX 容器 `emqx-integration` 正在该网络中运行，可以直接复用该测试环境。否则，请先按 HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)完成环境搭建，再返回本页。无需启动 HTTP 接收服务或创建 HTTP 集成。也可以复用 [InfluxDB 教程](data-bridge-influxdb.md)中的共享测试环境。
 
 数据库端口不会发布到宿主机，EMQX 通过共用 Docker 网络访问其 HTTP 接口。生产环境应使用各 EMQX 节点均能解析和访问的稳定地址，为数据库账号授予所需权限，并按需启用 HTTPS。
 
@@ -23,7 +23,7 @@ description: "将两条 MQTT 消息写入 ClickHouse MergeTree 表，并查询�
 在本机运行以下命令。等待第二条命令返回服务端版本。命令中的密码是用于隔离测试环境的公开示例。
 
 ```bash
-docker run -d --name docs-di-clickhouse --network docs-di-lab --network-alias clickhouse --ulimit nofile=262144:262144 -e CLICKHOUSE_DB=mqtt_data -e CLICKHOUSE_USER=setup -e CLICKHOUSE_PASSWORD=emqx-root-local-demo -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 clickhouse/clickhouse-server:25.3.6.56
+docker run -d --name docs-di-clickhouse --network emqx-integration-network --network-alias clickhouse --ulimit nofile=262144:262144 -e CLICKHOUSE_DB=mqtt_data -e CLICKHOUSE_USER=setup -e CLICKHOUSE_PASSWORD=emqx-root-local-demo -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 clickhouse/clickhouse-server:25.3.6.56
 docker exec docs-di-clickhouse clickhouse-client --user setup --password emqx-root-local-demo --query 'SELECT version()'
 ```
 
@@ -45,7 +45,7 @@ SQL
 获取 ClickHouse 容器在共用网络中的地址。
 
 ```bash
-docker inspect --format '{{(index .NetworkSettings.Networks "docs-di-lab").IPAddress}}' docs-di-clickhouse
+docker inspect --format '{{(index .NetworkSettings.Networks "emqx-integration-network").IPAddress}}' docs-di-clickhouse
 ```
 
 复制返回的 IPv4 地址。验证示例时，连接器的 HTTP 客户端在所用 Docker 主机上解析主机名超时，因此示例直接使用容器 IP。重新创建 ClickHouse 容器后，请再次查询地址并更新连接器 URL。
@@ -64,7 +64,7 @@ docker inspect --format '{{(index .NetworkSettings.Networks "docs-di-lab").IPAdd
    | **用户名** | `emqx` |
    | **密码** | `emqx-local-demo` |
 
-2. 点击**测试连接**，然后点击**创建**。返回连接器列表，确认 `docs_clickhouse` 已连接。
+2. 点击**测试连接**，然后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认 `docs_clickhouse` 已连接。
 
 连接器使用 ClickHouse 的 HTTP 端口 `8123`。端口 `9000` 用于原生客户端。在连接器 URL 中，`localhost` 或 `127.0.0.1` 指向 EMQX 容器自身。
 
@@ -129,7 +129,7 @@ docker inspect --format '{{(index .NetworkSettings.Networks "docs-di-lab").IPAdd
 
 | 现象 | 检查项 |
 | --- | --- |
-| 连接器未连接 | 检查 ClickHouse 是否就绪、容器在 `docs-di-lab` 中的当前地址、端口 `8123`、凭据和 HTTP 或 HTTPS 设置。 |
+| 连接器未连接 | 检查 ClickHouse 是否就绪、容器在 `emqx-integration-network` 中的当前地址、端口 `8123`、凭据和 HTTP 或 HTTPS 设置。 |
 | 主机名解析超时 | 在同一网络上改用目标容器当前的 IP 测试。如果 IP 可用，应先诊断 EMQX 侧的名称解析，再调整超时或选择稳定的生产主机名。 |
 | 规则未匹配 | 核对主题 `docs/clickhouse`，确认规则已启用，并检查客户端实际发布到哪个 EMQX 实例。 |
 | 规则匹配但写入失败 | 查看 Sink 错误，并核对表名、列名、`INSERT` 权限以及模板所引用的规则输出字段。 |
@@ -148,7 +148,7 @@ docker stop docs-di-clickhouse
 docker rm -v docs-di-clickhouse
 ```
 
-若继续其他集成教程，请保留 `docs-di-emqx` 和 `docs-di-lab`。全部教程完成后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共用资源。跳过未创建的 HTTP 专用资源。
+若继续其他集成教程，请保留 `emqx-integration` 和 `emqx-integration-network`。全部教程完成后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共享测试环境中的资源。跳过未创建的 HTTP 专用资源。
 
 ## 配置选项和投递行为
 

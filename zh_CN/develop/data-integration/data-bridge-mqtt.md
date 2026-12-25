@@ -13,13 +13,13 @@ description: "使用 EMQX 连接器和 Sink 将 MQTT 消息转发到另一个 MQ
 ## 前提条件
 
 - 启动 Docker 并安装 [MQTTX CLI](https://mqttx.app/zh/docs/cli/downloading-and-installation)。
-- 如果尚未启动 `docs-di-emqx` 或创建 `docs-di-lab`，先完成[数据集成练习环境的准备](data-bridge-webhook.md#前提条件)。无需创建 HTTP 集成。
+- 如果共享 Docker 网络 `emqx-integration-network` 已存在，且 EMQX 容器 `emqx-integration` 正在该网络中运行，可以直接复用该测试环境。否则，请先按 HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)完成环境搭建，再返回本页。无需启动 HTTP 接收服务或创建 HTTP 集成。
 - 使用有权创建连接器和规则的账户打开本地 [Dashboard](http://127.0.0.1:18083)。
 
 在共享 Docker 网络上启动第二个服务端。在本机执行：
 
 ```bash
-docker run -d --name docs-di-remote --network docs-di-lab --network-alias mqtt-remote --hostname docs-remote.emqx.local -e EMQX_NODE_NAME=emqx@docs-remote.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1884:1883 emqx/emqx-enterprise:6.3.1
+docker run -d --name docs-di-remote --network emqx-integration-network --network-alias mqtt-remote --hostname docs-remote.emqx.local -e EMQX_NODE_NAME=emqx@docs-remote.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1884:1883 emqx/emqx-enterprise:6.3.1
 docker exec docs-di-remote emqx ctl status
 ```
 
@@ -53,7 +53,7 @@ docker exec docs-di-remote emqx ctl status
 
    客户端 ID 前缀和静态客户端 ID 留空。连接远端 TLS 监听器时，请显式启用 TLS 并配置证书。仅设置地址前缀不会启用 TLS。
 
-2. 点击**测试连接**，确认通过后点击**创建**。在创建成功对话框中返回连接器列表，确认连接器已连接。如果远端要求固定的客户端 ID，请[按节点配置静态客户端 ID](data-bridge-mqtt-reference.md#配置静态客户端-id)。发送 Sink 和接收 Source 可复用该连接器。
+2. 点击**测试连接**，确认通过后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器已连接。如果远端要求固定的客户端 ID，请[按节点配置静态客户端 ID](data-bridge-mqtt-reference.md#配置静态客户端-id)。发送 Sink 和接收 Source 可复用该连接器。
 
 ## 创建发送规则
 
@@ -113,6 +113,6 @@ docker stop docs-di-remote
 docker rm -v docs-di-remote
 ```
 
-如需继续其他集成练习，可保留 `docs-di-emqx` 和 `docs-di-lab`。所有目标容器移除后，再[清理共享练习环境](data-bridge-webhook.md#清理)。
+如需继续其他集成练习，可保留 `emqx-integration` 和 `emqx-integration-network`。所有目标容器移除后，再[清理共享测试环境](data-bridge-webhook.md#清理)。
 
 接下来可以[接收远端 MQTT 消息](data-bridge-mqtt-receive.md)、[选择其他集成](data-bridges.md)，或查看 [MQTT 集成参考](data-bridge-mqtt-reference.md)。

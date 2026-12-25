@@ -49,9 +49,9 @@ docker exec -it pulsar bin/pulsar-admin topics create-partitioned-topic persiste
      - **Servers** に `pulsar://localhost:6650` を入力します。リモート環境の場合は適宜調整してください。
      - **Authentication** は `none`、`Basic auth`、または `token` を選択します。`Basic auth` の場合、EMQX は `Username` と `Password` を `:` で連結して認証文字列を作成します。
      - **Enable TLS**：暗号化接続を確立する場合はトグルスイッチをオンにします。TLS 接続の詳細は [TLS for External Resource Access](https://docs.emqx.com/en/emqx/latest/guides/network/overview.html#tls-for-external-resource-access) を参照してください。
-5. 詳細設定（任意）：[Advanced Configurations](data-bridge-pulsar.md#producer-settings) を参照してください。
+5. 詳細設定（任意）：[Advanced Configurations](data-bridge-pulsar.md#パブリッシャー設定) を参照してください。
 6. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターが Pulsar サーバーに接続できるかテストできます。
-7. ページ下部の **Create** ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログで **Back to Connector List** または **Create Rule** をクリックしてルールとシンクの作成を続けられます。詳細は [Create a Rule with Pulsar Sink](#create-a-rule-with-pulsar-sink) を参照してください。
+7. **Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細は [Create a Rule with Pulsar Sink](#pulsar-シンクを使ったルールの作成) を参照してください。
 
 ## Pulsar シンクを使ったルールの作成
 
@@ -80,7 +80,7 @@ docker exec -it pulsar bin/pulsar-admin topics create-partitioned-topic persiste
 
 8. シンクの名前を入力します。英数字の組み合わせで指定してください。
 
-9. **Connector** ドロップダウンから先ほど作成した `my_pulsar` を選択します。隣のボタンをクリックして新しいコネクターを作成することも可能です。設定パラメータは [Create a Connector](#create-a-connector) を参照してください。
+9. **Connector** ドロップダウンから先ほど作成した `my_pulsar` を選択します。隣のボタンをクリックして新しいコネクターを作成することも可能です。設定パラメータは [Create a Connector](#コネクターの作成) を参照してください。
 
 10. シンクの以下のオプションを設定します：
 
@@ -91,9 +91,9 @@ docker exec -it pulsar bin/pulsar-admin topics create-partitioned-topic persiste
     - **Message Key**：Pulsar メッセージのキー。プレースホルダー（`${var}`）を含む文字列または単純な文字列を入力します。
     - **Message Value**：MQTT ペイロードを送信するには `${payload}` と入力します。
 
-11. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリシンクがメッセージ処理に失敗した場合にこれらのアクションがトリガーされます。詳細は [Fallback Actions](delivery.md#fallback-actions) を参照してください。
+11. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリシンクがメッセージ処理に失敗した場合にこれらのアクションがトリガーされます。詳細は [Fallback Actions](delivery.md#フォールバックアクション) を参照してください。
 
-12. 詳細設定（任意）：[Advanced Configurations](data-bridge-pulsar.md#producer-settings) を参照してください。
+12. 詳細設定（任意）：[Advanced Configurations](data-bridge-pulsar.md#パブリッシャー設定) を参照してください。
 
 13. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターが Pulsar サーバーに接続できるかテストできます。
 

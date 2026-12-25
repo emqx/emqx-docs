@@ -55,8 +55,8 @@ aws dynamodb create-table \
    | DynamoDB Endpoint | DynamoDBサービスのエンドポイント、またはDynamoDB Localのローカルエンドポイント |
    | AWS Access Key ID / AWS Secret Access Key | 両方設定するか、ECS/EC2ロールベースのデプロイメントの場合は両方空欄にします |
 
-4. **Test Connectivity** をクリックします。テストが失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
-5. テストが成功したら **Create** をクリックします。接続を確認し、後で宛先クエリで書き込みを検証します。
+4. **Test Connectivity** をクリックします。テストが失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -124,4 +124,4 @@ SELECT clientid AS device_id, timestamp, event
 FROM "$events/client/connected", "$events/client/disconnected"
 ```
 
-テストMQTTクライアントを接続・切断し、そのクライアントIDでイベントテーブルをクエリして、`client.connected` と `client.disconnected` のイベントと対応するタイムスタンプを確認してください。2つのイベントが両方のキーを共有する場合、同じアイテムが対象です。過去のイベントトピックエイリアスについては、[イベントリファレンス](rule-sql-events-and-fields.md#mqtt-events)を参照してください。
+テストMQTTクライアントを接続・切断し、そのクライアントIDでイベントテーブルをクエリして、`client.connected` と `client.disconnected` のイベントと対応するタイムスタンプを確認してください。2つのイベントが両方のキーを共有する場合、同じアイテムが対象です。過去のイベントトピックエイリアスについては、[イベントリファレンス](rule-sql-events-and-fields.md#mqttイベント)を参照してください。

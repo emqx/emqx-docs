@@ -48,8 +48,8 @@ CREATE PRIMARY INDEX ON default:emqx_data._default._default;
    | Server Host | Couchbaseクエリサービスのアドレス。ローカルテストでは例として`127.0.0.1:8093` |
    | Username / Password | 対象バケットへのアクセス権を持つ資格情報 |
 
-4. **Test Connectivity**をクリックします。テストが失敗した場合は[接続テスト失敗時のトラブルシュート](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
-5. テストが成功したら**Create**をクリックします。接続を確認し、後続の宛先クエリで書き込みを検証します。
+4. **Test Connectivity**をクリックします。テストが失敗した場合は[接続テスト失敗時のトラブルシュート](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -119,9 +119,9 @@ SELECT META(d).id, d FROM emqx_data._default._default AS d LIMIT 20;
 | 設定 | 制御内容 |
 | --- | --- |
 | **HTTPパイプライニング** | レスポンスを待たずに送信できるリクエスト数。`1`に設定すると、各レスポンスを待ってから次のリクエストを送信します。 |
-| **コネクションプールサイズ** | EMQXノードごとのコネクション数。[コネクションプールのサイズ設定](connector.md#size-a-connection-pool)を参照してください。 |
+| **コネクションプールサイズ** | EMQXノードごとのコネクション数。[コネクションプールのサイズ設定](connector.md#コネクションプールのサイズ設定)を参照してください。 |
 | **接続タイムアウト** | Couchbaseへの接続確立時の待機時間。 |
 | **開始タイムアウト** | コネクター作成時にリソースが正常になるまでの待機時間。 |
 | **ヘルスチェック間隔** | EMQXが接続状態をチェックする頻度。 |
 
-暗号化接続には、Couchbaseデプロイメントで提供されるTLS対応のクエリサービスエンドポイントを使用してください。[アウトバウンドTLSの設定](connector.md#configure-outbound-tls)を参照してください。
+暗号化接続には、Couchbaseデプロイメントで提供されるTLS対応のクエリサービスエンドポイントを使用してください。[アウトバウンドTLSの設定](connector.md#アウトバウンドtlsの設定)を参照してください。

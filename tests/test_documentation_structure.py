@@ -77,6 +77,11 @@ class DocumentationStructureTests(unittest.TestCase):
         groups = {x.get("title_en"): x for x in tree["/"]
                   if isinstance(x, dict) and x.get("lang", "en") == "en"}
         self.assertNotIn("First Steps", groups)
+        self.assertEqual(groups["Get Started"]["path"], "./")
+        self.assertEqual(groups["Get Started"]["title_cn"], "产品概览")
+        self.assertEqual(groups["MQTT Essentials"]["title_cn"], "MQTT 基础教程")
+        for title in ("Get Started", "MQTT Essentials", "Secure Your Clients"):
+            self.assertTrue(groups[title]["collapsed"])
         self.assertEqual(groups["Quick Start"]["path"], "get-started/quick-start")
         quick_start = (REPO / "en_US/get-started/quick-start.md").read_text()
         metadata = yaml.safe_load(quick_start.split("---", 2)[1])
@@ -95,7 +100,13 @@ class DocumentationStructureTests(unittest.TestCase):
         def metadata(name):
             text = (REPO / "en_US" / name).read_text()
             return yaml.safe_load(text.split("---", 2)[1])
-        self.assertIs(metadata("index.md")["next"], False)
+        self.assertEqual(metadata("index.md")["next"], {
+            "text": "What's New", "link": "./get-started/new-features",
+        })
+        chinese_home = (REPO / "zh_CN/index.md").read_text()
+        self.assertEqual(yaml.safe_load(chinese_home.split("---", 2)[1])["next"], {
+            "text": "全新功能", "link": "./get-started/new-features",
+        })
         self.assertIs(metadata("get-started/quick-start.md")["prev"], False)
         self.assertNotIn("next: false", (REPO / "en_US/get-started/qos.md").read_text())
 

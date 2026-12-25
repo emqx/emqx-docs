@@ -32,15 +32,15 @@ Azure Event Hubsデータ統合を作成するには、Azure Event Hubsシンク
 3. **Create Connector** ページで、コネクタータイプとして **Azure Event Hubs** を選択し、**Next** をクリックします。
 4. コネクターの名前と説明を入力します。名前は英数字の組み合わせで、例として `my-azure-event-hubs` を推奨します。
 5. 接続情報を設定します。
-   - **Bootstrap Host**：ネームスペースのホスト名を入力します。デフォルトポートは`9093`です。EMQX 6.3.3以降、IPv6のみのブローカーやIPv6アドレスを広告するブローカーをサポートしています。IPv6リテラルを指定する場合は角括弧で囲みます（例：`[2001:db8::5]:9093`）。
+   - **Bootstrap Host**：ネームスペースのホスト名を入力します。デフォルトポートは`9093`です。EMQX 6.3.3以降、IPv6のみのブローカーやIPv6アドレスを広告するブローカーをサポートしています。`bootstrap_hosts` に IPv6 リテラルを指定する場合は角括弧で囲みます（例：`[2001:db8::5]:9093`）。
    - **IP Family** (`socket_opts.ip_family`)：EMQX 6.3.3以降で利用可能です。
      - **Auto** (`auto`, デフォルト)：IPアドレスの場合はそのアドレスファミリーを使用。ホスト名の場合はIPv4を優先し、失敗したらIPv6にフォールバックします。
      - **IPv4** (`ipv4`)：IPv4のみで接続します。
      - **IPv6** (`ipv6`)：IPv6のみで接続します。
    - **Connection String**：ネームスペースの共有アクセスポリシーの「Connection string - primary key」にある接続文字列を入力します。詳細は[Event Hubsの接続文字列を取得する](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-get-connection-string)を参照してください。
-   - **Enable TLS**：Azure Event Hubへの接続時はTLSがデフォルトで有効です。詳細は[TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
+   - **Enable TLS**：Azure Event Hubへの接続時はTLSがデフォルトで有効です。詳細は[TLS for External Resource Access](../../guides/network/overview.md#外部リソースアクセス向けtls)を参照してください。
    - **Request Timeout**：Azure Event Hubsからの応答を待つ最大時間（秒）を指定します。デフォルトは`30`秒です。タイムアウトを超えると接続が古くなったと判断し再接続します。値が小さすぎると、Azure Event Hubsはリクエストを受け入れてもアックを遅延させる場合があり、EMQXは再接続後にバッチを再送するため重複メッセージや過剰な下流データ量が発生します。
-6. 画面下部の **Create** ボタンをクリックしてコネクター作成を完了します。
+6. **Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックします。
 
 これでAzure Event Hubsがコネクター一覧（**Integration** -> **Connector**）に表示され、**Connection Status** が **Connected** となっているはずです。次に、ルールとシンクを作成してAzure Event Hubsにストリームするデータを指定します。
 
@@ -72,7 +72,7 @@ Azure Event Hubsデータ統合を作成するには、Azure Event Hubsシンク
 7. **Connector**のドロップダウンから先ほど作成した `my-azure-event-hubs` を選択します。隣のボタンから新規コネクター作成も可能です。設定パラメーターは[コネクターの作成](#コネクターの作成)を参照してください。
 
 8. シンク情報を設定します。
-   - **Event Hub Name**：使用するEvent Hubの名前を入力します。EMQX v5.7.2以降、このフィールドは動的トピック設定にも対応しています。詳細は[Kafkaの動的トピック設定](data-bridge-kafka-reference.md#configure-kafka-dynamic-topics)を参照してください。
+   - **Event Hub Name**：使用するEvent Hubの名前を入力します。EMQX v5.7.2以降、このフィールドは動的トピック設定にも対応しています。詳細は[Kafkaの動的トピック設定](data-bridge-kafka-reference.md#kafka動的トピックの設定)を参照してください。
    - **Azure Event Hub Headers**：Azure Event Hubにパブリッシュされるメッセージに追加されるヘッダーのプレースホルダーを入力します。
    - **Azure Event Hub Header value encode mode**：ヘッダーの値のエンコードモードを選択します。`none`または`json`が選択可能です。
    - **Extra Azure Event Hub headers**：**Add**をクリックして追加のキー・バリュー形式のヘッダーを指定できます。
@@ -83,9 +83,9 @@ Azure Event Hubsデータ統合を作成するには、Azure Event Hubsシンク
      - `key_dispatch`：メッセージキーのハッシュ値でパーティション番号を決定します。
    - **Partitions Limit**：プロデューサーが送信可能な最大パーティション数を制限します。デフォルトは無効で、すべてのパーティションに送信可能です。
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](delivery.md#fallback-actions)を参照してください。
+9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](delivery.md#フォールバックアクション)を参照してください。
 
-10. **詳細設定（任意）**：必要に応じて同期（sync）または非同期（async）クエリモードを選択します。詳細は[同期および非同期リクエスト](delivery.md#synchronous-and-asynchronous-requests)を参照してください。
+10. **詳細設定（任意）**：必要に応じて同期（sync）または非同期（async）クエリモードを選択します。詳細は[同期および非同期リクエスト](delivery.md#同期および非同期リクエスト)を参照してください。
 
 11. **Create** ボタンをクリックしてシンク設定を完了します。**Create Rule**ページの**Action Outputs**タブに新しいシンクが表示されます。
 
@@ -122,7 +122,7 @@ Azure Event Hubsデータ統合を作成するには、Azure Event Hubsシンク
 | Metadata Request Timeout          | Kafkaからメタデータを要求する際の最大待機時間。               | `5` 秒             |
 | Socket Send / Receive Buffer Size | ネットワーク送受信のパフォーマンス最適化のためのソケットバッファサイズ。 | `1` MB             |
 | No Delay                          | TCPソケットを即時送信するか遅延送信するかの設定。オンで即時送信。デフォルトは40ミリ秒の遅延あり。 | `Enabled`          |
-| TCP Keepalive                     | Kafkaブリッジ接続のTCPキープアライブ設定。接続の長時間アイドルによる切断防止。`Idle, Interval, Probes`の3つの数値をカンマ区切りで指定。例：`240,30,5`は240秒アイドル後に30秒間隔で5回プローブ送信し応答なしで切断。 | `none`             |
+| TCP Keepalive | Kafka ブリッジの接続が長時間のアイドル状態で切断されるのを防ぐため、TCP キープアライブを有効にします。`Idle, Interval, Probes` の順に 3 つの数値をカンマで区切って指定します。<br />**Idle**：最初のプローブを送信するまでのアイドル時間（秒）。Linux のデフォルトは 7200 秒です。<br />**Interval**：プローブの送信間隔（秒）。Linux のデフォルトは 75 秒です。<br />**Probes**：応答がない場合に接続が切れたと判断するまでの最大送信回数。Linux のデフォルトは 9 回です。<br />たとえば、`240,30,5` と指定すると、アイドル状態が 240 秒続いた時点で最初のプローブを送信し、その後は 30 秒間隔で送信します。5 回連続で応答がなければ、接続が切れたと判断します。 | `none` |
 
 ### Azure Event Hubsプロデューサーシンク設定
 

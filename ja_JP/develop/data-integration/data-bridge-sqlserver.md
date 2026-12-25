@@ -54,8 +54,8 @@ GO
    | Username / Password | SQL Serverのアプリケーションアカウント |
    | SQL Server Driver Name | インストール済みドライバー登録名 `ms-sql` |
 
-4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テスト失敗時のトラブルシュート](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
-5. テストが成功したら **Create** をクリックします。接続をチェックし、後で宛先クエリで書き込みを確認します。
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テスト失敗時のトラブルシュート](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

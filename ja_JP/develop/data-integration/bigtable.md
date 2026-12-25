@@ -99,13 +99,13 @@ WIFを利用するには、コネクター作成前にGCPプロジェクトで�
 
    例ではJSONキーを使用しています。キーなし認証の場合は以下のいずれかを選択してください。
 
-   - **Workload Identity Federation (WIF)**。GCPプロジェクトIDと番号、サービスアカウントメール、ワークロードアイデンティティプールおよびプロバイダーID、OIDCトークンエンドポイント、クライアントID、クライアントシークレットを入力します。認証タイプは**OIDC Client Credentials**を選択します。プロバイダーが要求する場合はリクエストスコープまたはオーディエンスを設定します。[WIF設定手順](#set-up-workload-identity-federation-in-gcp)を参照してください。
+   - **Workload Identity Federation (WIF)**。GCPプロジェクトIDと番号、サービスアカウントメール、ワークロードアイデンティティプールおよびプロバイダーID、OIDCトークンエンドポイント、クライアントID、クライアントシークレットを入力します。認証タイプは**OIDC Client Credentials**を選択します。プロバイダーが要求する場合はリクエストスコープまたはオーディエンスを設定します。[WIF設定手順](#gcpでworkload-identity-federationを設定する)を参照してください。
    - **アタッチされたサービスアカウント**。各EMQXノードを、対象Bigtableインスタンスとテーブルを含むプロジェクトのCompute Engineインスタンスで実行します。対象リソースにアクセス権を持つサービスアカウントをアタッチし、`cloud-platform`などBigtableアクセスを許可するOAuthアクセススコープを使用します。EMQXはインスタンスメタデータからプロジェクトIDとアクセストークンを取得します。この方法ではコネクターに追加認証フィールドは不要です。
 
    EMQX 6.3.3以降では、WIF初期トークン設定の**Enable TLS**でOIDCトークンエンドポイントへのリクエストのTLS制御が可能です。TLSとサーバー証明書検証はデフォルトで有効です。プライベートCA証明書の発行元CAを指定できます。以降のGoogleトークンエンドポイントへのリクエストはノード全体のアウトバウンドCAトラストストアでサーバー証明書を検証します。
 
-4. **Test Connectivity**をクリックします。テストが失敗した場合は[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
-5. テストが成功したら**Create**をクリックします。接続を確認し、後で送信先クエリで書き込みを検証します。
+4. **Test Connectivity**をクリックします。テストが失敗した場合は[接続テスト失敗時のトラブルシューティング](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

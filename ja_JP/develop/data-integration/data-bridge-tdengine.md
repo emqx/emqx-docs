@@ -72,10 +72,10 @@ CREATE TABLE t_mqtt_msg (
 
    ::::
 
-4. **Test Connectivity**をクリックします。テストに失敗した場合は[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
-5. テストが成功したら**Create**をクリックします。接続を確認し、後で宛先への書き込みも検証します。
+4. **Test Connectivity**をクリックします。テストに失敗した場合は[接続テスト失敗時のトラブルシューティング](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-TDengineへのHTTPS接続では、EMQX 6.3.3以降で**Enable TLS**を有効にするとアウトバウンドTLSを設定できます。サーバー証明書の検証はデフォルトで有効です。プライベートCAを使用している場合は発行元CAを指定してください。[外部リソースアクセスのTLS](../../guides/network/overview.md#tls-for-external-resource-access)もご参照ください。
+TDengineへのHTTPS接続では、EMQX 6.3.3以降で**Enable TLS**を有効にするとアウトバウンドTLSを設定できます。サーバー証明書の検証はデフォルトで有効です。プライベートCAを使用している場合は発行元CAを指定してください。[外部リソースアクセスのTLS](../../guides/network/overview.md#外部リソースアクセス向けtls)もご参照ください。
 
 <a id="3-create-the-rule-and-sink"></a>
 

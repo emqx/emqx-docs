@@ -51,10 +51,10 @@ CREATE TABLE mqtt.mqtt_msg (
    | --- | --- |
    | Servers | Cassandraノードのアドレス。ローカル例：`127.0.0.1:9042` |
    | Keyspace | `mqtt` |
-   | Authentication / TLS | Cassandraのデプロイメントに合わせて設定します。詳細は[アウトバウンドTLSの設定](connector.md#configure-outbound-tls)を参照してください。 |
+   | Authentication / TLS | Cassandraのデプロイメントに合わせて設定します。詳細は[アウトバウンドTLSの設定](connector.md#アウトバウンドtlsの設定)を参照してください。 |
 
-4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
-5. テストが成功したら、**Create** をクリックします。接続を確認し、後続の宛先クエリで書き込みを検証します。
+4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -115,6 +115,6 @@ SELECT * FROM mqtt.mqtt_msg;
 
 ## オプションと動作
 
-ワークロードに応じて[同期または非同期クエリモード](delivery.md#synchronous-and-asynchronous-requests)を選択してください。書き込み失敗時の処理には[フォールバックアクション](delivery.md#fallback-actions)を利用します。
+ワークロードに応じて[同期または非同期クエリモード](delivery.md#同期および非同期リクエスト)を選択してください。書き込み失敗時の処理には[フォールバックアクション](delivery.md#フォールバックアクション)を利用します。
 
 アック境界、リトライ、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。成功例を配信保証として扱うのではなく、測定した要件に基づいて本番環境の構成を選択してください。

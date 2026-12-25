@@ -52,8 +52,8 @@ CREATE DATABASE mqtt;
 
    **Arrow Flight SQL**は実験的機能です。テスト環境で評価してください。このドライバーを選択すると、**Enable Prepared Statements**（`enable_prepared`）はデフォルトで有効になります。
 
-4. **Test Connectivity**をクリックします。テストが失敗した場合は、[接続テスト失敗時のトラブルシュート](connector.md#troubleshoot-a-failed-connection-test)を参照し、再試行してください。
-5. テストが成功したら、**Create**をクリックします。接続がチェックされ、後で宛先クエリで書き込みも確認されます。
+4. **Test Connectivity**をクリックします。テストが失敗した場合は、[接続テスト失敗時のトラブルシュート](connector.md#接続テスト失敗時のトラブルシューティング)を参照し、再試行してください。
+5. テストが成功したら、**Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -154,7 +154,7 @@ EMQX 6.3.3以降、Arrow FlightでTLSを有効にする場合：
    ENGINE = TimeSeries WITH (ttl = '14d');
    ```
 
-2. **Arrow Flight**ドライバーのDatalayersコネクターを作成し、gRPCエンドポイント（例：ポート`8360`）とデータベース`mqtt`を設定します。**Enable Prepared Statements**は有効のままにし、TLSは[Arrow Flight TLS要件](#arrow-flight-tls-requirements)に従ってください。
+2. **Arrow Flight**ドライバーのDatalayersコネクターを作成し、gRPCエンドポイント（例：ポート`8360`）とデータベース`mqtt`を設定します。**Enable Prepared Statements**は有効のままにし、TLSは[Arrow Flight TLS要件](#arrow-flight-tls要件)に従ってください。
 3. ルールを別に作成し、`SELECT * FROM "docs/datalayers/arrow"`を使用します。このトピックはLine Protocolルールの`t/#`フィルター外です。
 4. Datalayersアクションを追加し、Arrow Flightコネクターを選択します。SQLテンプレートを以下のように設定します。プレースホルダーは引用符で囲まず、末尾のセミコロンは省略してください。各プレースホルダーはルールで選択されたフィールドを参照する必要があります。
 
@@ -162,7 +162,7 @@ EMQX 6.3.3以降、Arrow FlightでTLSを有効にする場合：
    insert into t_mqtt_msg(time, msgid, sender, topic, qos, payload, arrived) values (${timestamp}, ${id}, ${clientid}, ${topic}, ${qos}, ${payload}, ${timestamp})
    ```
 
-5. ルールを保存します。新しいターミナルを使用している場合は、[パブリッシュと検証](#publish-and-verify)のように`MQTT_HOST`を設定し、リスナーの認証やTLSオプションを追加してください。テストメッセージをパブリッシュします。
+5. ルールを保存します。新しいターミナルを使用している場合は、[パブリッシュと検証](#パブリッシュと検証)のように`MQTT_HOST`を設定し、リスナーの認証やTLSオプションを追加してください。テストメッセージをパブリッシュします。
 
    ```bash
    mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-datalayers-arrow-001 \
@@ -209,6 +209,6 @@ EMQX 6.3.3以降、Arrow FlightでTLSを有効にする場合：
 | クエリモード | `query_mode` | `async` | 同期または非同期リクエストを選択。非同期モードではMQTTのアックがデータベース書き込みに先行する場合があります。 |
 | インフライトウィンドウ | `inflight_window` | `100` | 非同期モードで応答待ち可能な最大リクエスト数 |
 
-チューニングについては[バッチ処理](delivery.md#batching)、[バッファと有効期限](delivery.md#buffers-and-expiry)、[同期・非同期リクエスト](delivery.md#synchronous-and-asynchronous-requests)を参照してください。
+チューニングについては[バッチ処理](delivery.md#バッチ処理)、[バッファと有効期限](delivery.md#バッファと有効期限)、[同期・非同期リクエスト](delivery.md#同期および非同期リクエスト)を参照してください。
 
 アック境界、リトライ、重複、バッファ、フォールバック動作については[配信と障害処理](delivery.md)を参照し、成功例を配信保証とせず、実測要件に基づく本番設定を選択してください。

@@ -9,7 +9,7 @@ description: "/devices/+/events から my-iot-core へ MQTT メッセージを�
 ## はじめに
 
 - Google Cloud でテストプロジェクト内に `my-iot-core` という名前の Pub/Sub トピックを作成してください。パブリッシュするアイデンティティはこのトピックにパブリッシュできる必要があり、コンシュームするアイデンティティはトピックの検査および EMQX が使用するサブスクリプションの作成・消費ができる必要があります。
-- [サービスアカウント JSON、Workload Identity Federation、またはアタッチされたサービスアカウント](data-bridge-gcp-pubsub-reference.md#authentication) のいずれかを選択し、対象リソースの IAM を設定し、各 EMQX ノードからのアウトバウンド HTTPS を許可してください。
+- [サービスアカウント JSON、Workload Identity Federation、またはアタッチされたサービスアカウント](data-bridge-gcp-pubsub-reference.md#認証) のいずれかを選択し、対象リソースの IAM を設定し、各 EMQX ノードからのアウトバウンド HTTPS を許可してください。
 - 既存の EMQX Enterprise デプロイメントと統合を管理できるダッシュボードアカウントを使用してください。[MQTTX CLI](https://mqttx.app/cli) をインストールします。ローカルテストコマンドは MQTT リスナーが `127.0.0.1:1883` であることを前提としています。デプロイ環境に応じてホスト、TLS、認証情報を変更してください。
 
 <a id="1-create-the-verification-subscription"></a>
@@ -22,8 +22,8 @@ Google Cloud の **Pub/Sub -> トピック** で `my-iot-core` を開き、**Pul
 
 ## プロデューサーコネクターの作成
 
-1. EMQX の **統合 -> コネクター** で **作成 -> Google PubSub Producer** を選択し、コネクター名を `my-pubsub-producer` とします。上記で準備した認証方法を選択し、[必要なフィールド](data-bridge-gcp-pubsub-reference.md#authentication)を入力してください。
-2. **接続テスト** を行い、問題なければ **作成** します。
+1. EMQX の **統合 -> コネクター** で **作成 -> Google PubSub Producer** を選択し、コネクター名を `my-pubsub-producer` とします。上記で準備した認証方法を選択し、[必要なフィールド](data-bridge-gcp-pubsub-reference.md#認証)を入力してください。
+2. **接続テスト** を実行し、問題がなければ **作成** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 

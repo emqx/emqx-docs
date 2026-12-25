@@ -24,7 +24,7 @@ For details, see [How EMQX Rules Work](rules.md) and [Manage Connectors](connect
 
 For your first integration, try [sending messages to an HTTP endpoint](data-bridge-webhook.md). Create a rule that posts a payload, then inspect the received request to verify delivery.
 
-The [HTTP lab preparation](data-bridge-webhook.md#before-you-begin) creates a disposable EMQX container and network that you can reuse for other local tutorials. If you are coming from Quick Start, it explains how to free the local ports while preserving your earlier broker and its authentication settings. Complete only the setup required by your chosen tutorial.
+The [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial creates a disposable EMQX container and Docker network that you can reuse for other local tutorials. If you are coming from Quick Start, it explains how to free the local ports while preserving your earlier broker and its authentication settings. Complete only the setup required by your chosen tutorial.
 
 To explore both integration directions, try [sending to Kafka](data-bridge-kafka.md) and [receiving from Kafka](data-bridge-kafka-receive.md). You can also choose any system from the table below; the tasks do not need to be completed in sequence.
 

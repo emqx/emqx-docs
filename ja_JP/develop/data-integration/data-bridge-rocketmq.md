@@ -117,7 +117,7 @@ docker run --rm -e NAMESRV_ADDR=host.docker.internal:9876 apache/rocketmq:4.9.4 
    - その他はデフォルトのままにします。
 5. 詳細設定（任意）：詳細は[Delivery and Failures](delivery.md)を参照してください。
 6. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがRocketMQサーバーに接続できるかテストできます。
-7. 画面下部の**Create**ボタンをクリックしてコネクター作成を完了します。ポップアップダイアログで**Back to Connector List**をクリックするか、**Create Rule**をクリックしてRocketMQへの転送やクライアントイベント記録のためのルール作成を続行できます。詳細は[Create a Rule with RocketMQ Sink for Message Storage](#create-a-rule-with-rocketmq-sink-for-message-storage)および[Create a Rule with RocketMQ Sink for Events Recording](#create-a-rule-with-rocketmq-sink-for-events-recording)を参照してください。
+7. **Create** をクリックします。成功ダイアログ（**Created Successfully**）で **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細は[Create a Rule with RocketMQ Sink for Message Storage](#rocketmqシンクを使ったメッセージ保存用ルールの作成)および[Create a Rule with RocketMQ Sink for Events Recording](#rocketmqシンクを使ったイベント記録用ルールの作成)を参照してください。
 
 ## RocketMQシンクを使ったメッセージ保存用ルールの作成
 
@@ -136,7 +136,7 @@ docker run --rm -e NAMESRV_ADDR=host.docker.internal:9876 apache/rocketmq:4.9.4 
      "t/#"
    ```
 
-   [ダッシュボードのSQLテスト](rule-get-started.md#test-the-sql-before-adding-an-action)でサンプルデータを使ってルールを確認できます。
+   [ダッシュボードのSQLテスト](rule-get-started.md#アクション追加前にsqlをテストする)でサンプルデータを使ってルールを確認できます。
 
 4. + **Add Action**ボタンをクリックして、ルールでトリガーされるアクションを定義します。このアクションによりEMQXはルールで処理されたデータをRocketMQに送信します。
 
@@ -144,7 +144,7 @@ docker run --rm -e NAMESRV_ADDR=host.docker.internal:9876 apache/rocketmq:4.9.4 
 
 6. シンク名を入力します。名前は大文字・小文字の英数字の組み合わせにしてください。
 
-7. **Connector**ドロップダウンから先ほど作成した`my_rocketmq`を選択します。ドロップダウン横のボタンで新しいコネクターを作成することも可能です。設定パラメーターは[Create a Connector](#create-a-connector)を参照してください。
+7. **Connector**ドロップダウンから先ほど作成した`my_rocketmq`を選択します。ドロップダウン横のボタンで新しいコネクターを作成することも可能です。設定パラメーターは[Create a Connector](#コネクターの作成)を参照してください。
 
 8. 以下のRocketMQ固有フィールドを入力します：
 
@@ -164,7 +164,7 @@ docker run --rm -e NAMESRV_ADDR=host.docker.internal:9876 apache/rocketmq:4.9.4 
 
    実際の値はJSON形式のテンプレートなど任意の文字列が可能です。プレースホルダーはルールSQLで選択したフィールドで実行時に置換されます。空欄の場合はルール出力全体が転送されます。
 
-10. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリシンクがメッセージ処理に失敗した場合にこれらがトリガーされます。詳細は[Fallback Actions](delivery.md#fallback-actions)を参照してください。
+10. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリシンクがメッセージ処理に失敗した場合にこれらがトリガーされます。詳細は[Fallback Actions](delivery.md#フォールバックアクション)を参照してください。
 
 11. **詳細設定（任意）**：詳細は[Delivery and Failures](delivery.md)を参照してください。
 
@@ -176,7 +176,7 @@ docker run --rm -e NAMESRV_ADDR=host.docker.internal:9876 apache/rocketmq:4.9.4 
 
 ## RocketMQシンクを使ったイベント記録用ルールの作成
 
-ルール作成手順は[RocketMQシンクを使ったメッセージ保存用ルールの作成](#rocketmqシンクを使ったメッセージ保存用ルールの作成)とほぼ同じですが、SQLルール構文が異なります。
+ルール作成手順は[RocketMQシンクを使ったメッセージ保存用ルールの作成](#rocketmqシンクを使ったメッセージ保存用ルールの作成)とほぼ同じですが、SQLルール構文が異なります。
 
 オンライン／オフライン状態記録用のSQLルール構文は以下の通りです：
 
