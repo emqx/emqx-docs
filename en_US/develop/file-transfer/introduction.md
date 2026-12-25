@@ -1,59 +1,64 @@
-# File Transfer over MQTT
+# Choose File Transfer over MQTT
 
-In the world of IoT applications, there's a growing need for diverse data transmission, where devices must swiftly and reliably transfer different types of data to and from the cloud. As IoT finds applications across more industries, a variety of use cases are emerging. Beyond real-time structured data like sensor readings and control commands, offline file data such as audio/video files, images, and diagnostic logs are playing an increasingly important role in the IoT field.
+<span id="file-transfer-over-mqtt"></span>
 
-EMQX offers file transfer capabilities based on the standard MQTT protocol, ensuring efficiency and reliability in data transfer.
+Use EMQX file transfer to upload a file in segments through an existing MQTT connection, assemble it on the broker, and export it to local disk or S3-compatible storage. Start with [Upload and Verify a File](./quick-start.md).
 
-## Limitations of Traditional Methods
+This guide applies to EMQX Enterprise 6.3. EMQX defines the file transfer commands at the application layer. You can implement them with a standard MQTT library.
 
-In the realm of file transfer, technologies like FTP and HTTP are well-established. Users can combine MQTT with these technologies – using HTTP/FTP for transferring file content and MQTT for transferring events and file location information.
+<span id="limitations-of-traditional-methods"></span>
 
-This hybrid approach theoretically maximizes the advantages of each technology to enhance the efficiency and flexibility of file transfer. However, in the IoT environment, users might face the following challenges:
+<span id="advantages"></span>
 
-- **Difficulties in Overall Flow Control**: In IoT devices operating in environments with low bandwidth and complex, unreliable networks, it becomes challenging to manage overall data flow and prioritize tasks when multiple connections are simultaneously sending data to the cloud. This is particularly problematic when transferring large files via HTTP/FTP, which may consume bandwidth for extended periods, hindering the transmission of critical MQTT messages.
-- **Coexistence of Multiple Technology Stacks**: IoT devices often have limited resources. Some devices may lack the space and processing power to incorporate additional technology stacks. MQTT, being lighter, is more adaptable than HTTP/FTP and can circumvent limitations to complete business development.
-- **Additional Development and Management Costs**: Existing MQTT channels already have comprehensive device authentication and authorization systems. Introducing new technologies like FTP and HTTP requires reimplementing these security and management systems, adding extra development and management costs.
-- **Performance Limitations**: HTTP/FTP technologies are not suitable for IoT applications that need to support a massive number of connections. Moreover, frequent reconnections and retransmissions under weak network conditions further amplify the disadvantages of HTTP/FTP file transfer, adding significant pressure to application development and operations.
+## Decide Whether It Fits Your Application
 
-## MQTT File Transfer in EMQX
+| Situation | Consider |
+| --- | --- |
+| The device already has an MQTT stack and needs to upload logs, images, or recordings | Segmented MQTT uploads can reuse that connection and its authentication and authorization policy. Resource-constrained devices can avoid maintaining a separate HTTP or FTP stack. |
+| A device must pause file data while sending higher-priority messages | Schedule segments in the client to share limited bandwidth with telemetry and control messages. File transfer does not automatically prioritize unrelated application messages. |
+| A connection may fail during an upload | Keep a record of the file ID and acknowledged segments. Reconnect with the same effective Client ID and resume before segment expiry to avoid retransmitting confirmed data. |
+| The file exceeds the MQTT packet limit (about 256 MB) or a lower deployment limit | Split it into segments that fit both the client and broker packet limits, allowing for the topic and protocol headers. Total file size remains subject to storage and application constraints. |
+| The device already uses HTTP, FTP, or presigned object-store URLs | MQTT can carry upload events and file references while the existing upload service carries the bytes. Compare network, retry and credential requirements for your deployment. |
+| You need live audio or video | Use the [real-time media services](../emqx-ai/overview.md) for streaming. |
 
-The MQTT standard does not define a standard method for file transfer. EMQX extends the MQTT protocol to assist client devices in efficient and secure file transfers. It defines and implements a simple application-level protocol built on top of MQTT, enabling client devices to handle file transfers easily.
+<span id="mqtt-file-transfer-in-emqx"></span>
 
-### Features
+<span id="features"></span>
 
-File transfer based on MQTT faces several challenges, including ensuring reliability to guarantee 100% file integrity, addressing file management and long-term storage, and adapting to various application file reading interfaces for better service integration.
+## Follow the Upload Lifecycle
 
-To address these, the file transfer in EMQX has the following functionalities:
+1. **Initialize:** subscribe to the result topic, then send `init` with the file metadata under a unique file ID.
+2. **Upload segments:** publish binary chunks with their byte offsets at QoS 1. Include segment checksums when the client needs per-segment integrity checks.
+3. **Finish:** send `fin` with the final size and optionally a whole-file SHA-256 checksum. EMQX assembles the required segments and exports the result.
+4. **Verify:** inspect the final command result, list the export, download it, and compare its bytes or checksum with the original.
 
-- Support for using the same MQTT connection as other business operations, fully leveraging the existing client management system.
+The transfer identity is the pair **effective MQTT Client ID + file ID**. Reusing only the file ID with a different Client ID starts a different transfer. Bind the Client ID to the [authenticated device](../../guides/access-control/authn/authn.md) to prevent another device from taking over the transfer. If EMQX overrides the Client ID, use the resulting ID for response subscriptions and file queries.
 
-- Support for chunked transfers, meaning lightweight clients can handle large files, and files exceeding MQTT's size limit (256MB) can be transferred.
+The client can mix synchronous and asynchronous command prefixes within a transfer. For asynchronous completion, a successful PUBACK can mean accepted for processing. Match the response to the command topic and packet ID to confirm the final result. See the [client protocol](./client.md).
 
-- Support for resumable transfers, allowing client devices to pause file transfers for higher priority data transmission or to recover from network interruptions.
+<span id="choose-where-to-store-files"></span>
 
-- Reliability assurance with QoS 1 level transmission, providing checksum and retransmission mechanisms to ensure file transfer integrity.
+## Choose Where to Store Exported Files
 
-- Flexible storage layer configuration, with the ability to save uploaded files to a local directory or S3-compatible object storage for later use.
+| Storage | Temporary segments | Completed file | Retrieval |
+| --- | --- | --- | --- |
+| Local exporter, the default | Broker-local disk | Broker-local export directory | Authenticated EMQX file-download API on the node holding the export. |
+| S3 exporter | Broker-local disk | Configured S3-compatible bucket | A returned presigned URL to the object store. Use bucket lifecycle policies for retention. |
 
-  <!-- "The Dashboard allows listing and downloading files uploaded to the broker." This is not implemented in Dashboard yet.-->
+S3 export still needs local space for incoming segments. Choose exactly one enabled exporter and provide persistent storage appropriate to the deployment. Local files are not automatically replicated simply because EMQX is clustered. See [storage configuration and retention](./broker.md).
 
-### Advantages
+## Check Operational Boundaries
 
-MQTT, as a lightweight and flexible messaging protocol, offers a more convenient and efficient file transfer solution for enterprises. By integrating structured data and file-type data transmission, the scope of achievable IoT business applications expands.
-
-A unified MQTT data channel simplifies system architecture, reducing the complexity and maintenance costs of applications. By utilizing EMQX's MQTT file transfer functionality, enterprises can develop more convenient and diverse IoT applications.
-
-Protocol-wise, EMQX file transfer is based on standard MQTT, with the entire transfer process being executed via specified MQTT topics and payloads, requiring no modifications to existing clients and applications. For a detailed transfer protocol, refer to [File Transfer Client Development](./client.md).
+- Enable file transfer explicitly. It is disabled by default.
+- Use QoS 1 commands and subscribe to the result topic before uploading. With the feature enabled and matching command prefixes, commands are handled by EMQX rather than forwarded to other subscribers.
+- Use a connection without a listener or namespace mountpoint. A mountpoint changes the reserved command topics before file-transfer matching and can make them ordinary messages. A normal PUBACK is then not proof of a file operation.
+- Authenticate the device, restrict command publishing and response subscriptions, and protect management downloads. Use TLS for remote connections.
+- Keep the original file until final export and integrity verification succeed. Network acknowledgement alone is not evidence of complete file delivery or protection from disk/node loss.
+- Manage completed-file retention separately from temporary segment cleanup. The `expire_at` metadata field does not schedule exported-file deletion in this version.
 
 ## Next Steps
 
-Learn more about MQTT file transfer in EMQX:
-
+- [Upload and Verify a File](./quick-start.md)
+- [Configure Storage and Retention](./broker.md)
+- [File Transfer Client Protocol](./client.md)
 - [File Transfer over MQTT: Transfer Large Payloads via One Protocol with Ease](https://www.emqx.com/en/blog/file-transfer-over-mqtt)
-
-How to use the file transfer feature in EMQX:
-
-- [Quick Start with MQTT File Transfer](./quick-start.md)
-- [Configure File Transfer Server-Side Settings](./broker.md)
-- [File Transfer Clients Development](./client.md)
-

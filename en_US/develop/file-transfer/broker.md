@@ -1,41 +1,106 @@
-# Configure File Transfer Server-Side Settings
+# Configure File Transfer Storage and Retention
 
-EMQX does not enable the MQTT file transfer feature by default. If you wish to use this feature, you need to enable it in the configuration file.
+<span id="configure-file-transfer-server-side-settings"></span>
 
-This page mainly introduces how to enable the File Transfer feature in EMQX and configure various functionalities of file transfer on the EMQX server side. This includes segment storage and exporting merged files to local disk and S3 buckets. It also covers the configuration of MQTT transfer to optimize the server's handling of file transfers. The following sections introduce how to configure these settings through the configuration file in detail:
+Enable file transfer in the configuration file or [Dashboard](#enable-and-configure-file-transfer-via-dashboard). Plan storage for temporary segments and completed files separately. Before changing paths or exporters, finish or pause uploads and save the current settings.
 
-- [Enable File Transfer](#enable-file-transfer)
-- [Configure Segment Storage](#configure-segment-storage)
-- [Configure File Export](#configure-file-export)
-- [Configure MQTT Transfer Settings](#configure-mqtt-transfer-settings)
+## Choose Storage and Access
 
-You can also enable and configure the File Transfer feature through the Dashboard. For detailed information, refer to [Enable and Configure File Transfer via Dashboard](#enable-and-configure-file-transfer-via-dashboard).
+<span id="configure-file-export"></span>
 
-This page also introduces how to manage exported files through the REST API. For specific details, refer to [Manage Exported Files](#manage-exported-files).
+Choose one exporter. Each participating node also needs writable, persistent space for temporary segments. Allow for concurrent uploads, interrupted transfers, and the interval between cleanup runs.
 
-## Enable File Transfer
+| Choose | When to use it | How to retrieve files |
+| --- | --- | --- |
+| [Local disk](#configure-the-local-exporter) | The exporting node has persistent storage. Cluster membership alone does not replicate exports. | Use the EMQX download API. |
+| [S3](#configure-the-s3-exporter) | An object store manages availability and retention. | Use the presigned URL returned by EMQX. |
 
-In EMQX, the file transfer feature is disabled by default, and you need to enable it in the configuration file.
+Changing exporters does not move existing files. Keep access to the original storage. See [Manage Exported Files](#manage-completed-files).
 
-```bash
+## Enable and Configure File Transfer
+
+<span id="enable-file-transfer"></span>
+
+### Configuration File
+
+File transfer is disabled by default. To enable it in your configuration file, add the following block:
+
+```hocon
 file_transfer {
   enable = true
 }
 ```
 
-With this configuration, EMQX will default to storing segment files in the `data/file_transfer/segments` directory and enable local disk export, exporting merged files to the `data/transfers/exports` directory.
+With this configuration, EMQX will default to storing segment files in the `<data_dir>/file_transfer/segments` directory and enable local disk export, exporting merged files to the `<data_dir>/file_transfer/exports` directory.
 
-If you need to further configure the file transfer feature, you can refer to the following configuration instructions.
+### REST API
 
-## Configure Segment Storage
+Save the current settings with `GET /api/v5/file_transfer`, apply changes with `PUT /api/v5/file_transfer`, then read the settings back and [verify an upload](./quick-start.md). Check [configuration precedence](../../guides/configuration/configuration.md) when combining runtime and file settings.
 
-EMQX supports clients uploading file segments, which are merged into a complete file after receiving all segments. To support this, EMQX needs to temporarily store the segment files and manage them.
+### Enable and Configure File Transfer via Dashboard
+1. In the Dashboard, go to **Management** → **File Transfer**.
+2. Turn on **Enable**.
+3. Choose local or S3 storage in [General Settings](#general-settings) and review the [Advanced Settings](#advanced-settings).
+4. Click **Save Changes**.
 
-Currently, EMQX only supports storing segment files on disk, and you can configure the storage location of the segments.
+<img src="./assets/file-transfer-enable.png" alt="file-transfer-enable" style="zoom:67%;" />
 
-Once the file upload is complete, the segments will be automatically cleaned up. For files that have not been uploaded successfully within the timeout period, you can configure the validity period of segments and schedule cleaning time to avoid occupying disk space.
+#### General Settings
+You can configure the following general settings:
 
-```bash
+- **Init Timeout**: Time allowed for `init` to store metadata. Defaults to `10s`.
+- **Segments Root Directory**: The directory path where temporary segments of uploaded files are stored. It's essential to choose an absolute path, preferably located on a disk with high I/O performance. This ensures efficient handling of file segments, especially under heavy load.
+- **File Storage**: Select the method for exporting the files. The options include `Local Storage` and `S3 Storage`. When `S3 Storage` is selected, additional configurations are required:
+  - **Host**: Enter the S3 endpoint hostname without the bucket name.
+  - **Port**: The port used to connect to the S3 service, for example, `443`, indicating a secure HTTPS connection.
+  - **Signing Region** (EMQX 6.2.4 and later): Set the region if EMQX cannot infer it from **Host** or you need to override it.
+  - **Bucket Access Method**: Choose `path` (default) or `vhost`. See [S3 and Transport Settings](#s3-and-transport-settings) for endpoint examples, region selection, and bucket addressing.
+  - **Access Key ID** and **Secret Access Key**: Credentials required for accessing the S3 bucket. These should be securely stored.
+  - **Bucket**: The name of the S3 bucket where files are stored, for example, `my-bucket`.
+  - **Enable TLS**: Determine whether to use TLS (Transport Layer Security) for secure file transfers. For more information, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
+- **Files Root Directory**: Specify the root directory for file storage, which needs to be an absolute path. This directory is used for storing assembled files when `Local Storage` is selected as the file storage method.
+
+#### Advanced Settings
+Based on the file storage methods you have configured in the general settings, there are different advanced settings for configuration.
+
+##### Local Storage
+If you select to export the files to the local storage, you can configure the following advanced settings.
+
+| Field Names           | Descriptions                                                 | Default |
+| --------------------- | ------------------------------------------------------------ | ------------------ |
+| Store Segment Timeout | Time to store a segment. | 5m |
+| Assemble Timeout | Time to assemble and export a file. | 5m |
+| Storage GC Interval   | Sets the interval for the garbage collection process to run in the file storage system. This process helps in managing storage space by removing unnecessary data. | `1` hour           |
+| Maximum Segments TTL | Upper bound for incomplete transfers. | 24h |
+| Minimum Segments TTL | Lower bound for incomplete transfers. | 5m |
+
+##### S3 Storage
+S3 uses the [local segment settings](#local-storage) and the following additional settings. Set the maximum part size to at least the minimum part size.
+
+| Field Names       | Descriptions                                                 | Default |
+| ----------------- | ------------------------------------------------------------ | ------------------ |
+| URL Expire Time   (`url_expire_time`) | Determines the duration for which the generated URL for accessing the uploaded file on S3 is valid. Once expired, the URL can no longer be used to access the file. | `1h` |
+| Minimum Part Size (`min_part_size`) | Specifies the minimum size of each part when a file is uploaded in multiple parts to S3. Smaller part sizes can increase the upload frequency but might be useful for handling large files in environments with less stable connections. | `5 MiB`             |
+| Maximum Part Size (`max_part_size`) | Defines the maximum size limit for each part in a multi-part upload to S3. Larger parts mean fewer upload operations, which can be efficient for high-bandwidth environments but might consume more memory. | `5 GiB` |
+| ACL               (`acl`) | Access Control List (ACL) specifies the permissions for the uploaded objects to the S3 bucket. Different ACL options offer varying levels of access control:<br />`private`: Only the owner has full access.<br />`public_read`: Everyone has read access.<br />`public_read_write`: Everyone has read and write access.<br />`authenticated_read`: Only authenticated users have read access.<br />`bucket_owner_read`: Bucket owner has read access.<br />`bucket_owner_full_control`: Bucket owner has full control. | -                  |
+| IPV6 Probe        (`transport_options.ipv6_probe`) | Determines whether to check for IPv6 connectivity. Enabling this can be beneficial if your network supports IPv6, ensuring compatibility and potentially better performance. | `false` |
+| Connect Timeout   (`transport_options.connect_timeout`) | The maximum time allowed for establishing a connection to the S3 server. If the connection takes longer than this duration, it times out. This setting ensures timely responses from the server. | `15s` |
+| Pool Type         (`transport_options.pool_type`) | Specifies the type of connection pool used for managing S3 connections:<br />`random`: Randomly selects a connection.<br />`hash`: Uses a hash function to select a connection. This choice can affect the performance and reliability of connections to S3. | `random`           |
+| Pool Size         (`transport_options.pool_size`) | Defines the size of the connection pool for S3 connections. A larger pool can handle more concurrent connections but consumes more resources. | `8`                |
+| HTTP Pipelining (`transport_options.enable_pipelining`) | The `enable_pipelining` setting has been deprecated since 5.8.2. | - |
+| HTTP Headers      (`transport_options.headers`) | Allows the addition of custom HTTP headers for S3 requests. This can be used to pass additional information or control parameters to the S3 service. Click **Add** to specify Key-Value pairs. | -                  |
+| Max Retries        (`transport_options.max_retries`) | Specifies the maximum number of retry attempts for an S3 request in case of errors. Increasing this value can improve reliability at the cost of potential delays. | `2` |
+| Request Timeout   (`transport_options.request_timeout`) | The maximum time allowed for an S3 request to complete. If a request takes longer, it times out. | -                  |
+
+<span id="configure-segment-storage"></span>
+
+## Configure Segment Cleanup
+
+Even with S3 export, each participating node needs writable local disk space for segments. Use persistent storage sized for concurrent and interrupted uploads.
+
+EMQX cleans up segments after export. For incomplete transfers, EMQX limits the requested `segments_ttl` to the configured range and uses the maximum if omitted. Cleanup is periodic, so expiry does not imply immediate deletion.
+
+```hocon
 file_transfer {
   # Enable file transfer feature
   enable = true
@@ -43,15 +108,13 @@ file_transfer {
   # Segment storage configuration
   storage.local.segments = {
     # Segment storage directory, preferably set on high I/O performance disks.
-    root = "./data/file_transfer/segments"
+    root = "/var/lib/emqx/file_transfer/segments"
 
     # Scheduled cleaning of expired segment files
     gc {
       # Cleaning interval
       interval = "1h"
-
-      # Maximum valid period for segment storage, segments will be cleared after this period, even if they have not been merged.
-      # The validity period specified by the client must not exceed this value.
+      minimum_segments_ttl = "5m"
       maximum_segments_ttl = "24h"
     }
   }
@@ -60,21 +123,22 @@ file_transfer {
 
 You need to set a reasonable configuration based on the expected file size, concurrent transmissions, and the available disk space.
 
-## Configure File Export
+| Setting under `storage.local.segments` | Default | Purpose |
+| --- | --- | --- |
+| `root` | `<data_dir>/file_transfer/segments` | Stores incoming data. |
+| `gc.interval` | `1h` | Time between cleanup runs. |
+| `gc.minimum_segments_ttl` | `5m` | Minimum lifetime for incomplete transfers. |
+| `gc.maximum_segments_ttl` | `24h` | Upper bound and fallback when `segments_ttl` is omitted. |
 
-After all segments are transmitted, EMQX supports merging segments into a complete file and exporting the complete file to a local disk or S3 bucket for application integration.
+Use an absolute `root` path on the host or inside the container for metadata, segments, and temporary assembly data. Resume before cleanup removes required segments. Otherwise, restart with a new file ID.
 
-:::tip
+<span id="file-export-to-local-disk"></span>
 
-If file export is not configured, it defaults to local disk export. EMQX does not support configuring both export methods simultaneously; only one can be used.
+## Configure the Local Exporter
 
-:::
+Set the export directory on persistent storage. Manage retention separately. The `expire_at` metadata field does not delete exports.
 
-### File Export to Local Disk
-
-Use the following configuration example to save the merged complete file on the local disk. You can configure the storage location and validity period of the exported file.
-
-```bash
+```hocon
 file_transfer {
   # Enable file transfer feature
   enable = true
@@ -84,13 +148,18 @@ file_transfer {
 
   # Enable local disk file export
   storage.local.exporter.local {
+    enable = true
     # Export file storage directory, preferably set on high I/O performance disks.
-    root = "./data/transfers/exports"
+    root = "/var/lib/emqx/file_transfer/exports"
   }
 }
 ```
 
-### File Export to S3 Bucket
+<span id="file-export-to-s3-bucket"></span>
+
+## Configure the S3 Exporter
+
+Create the bucket first. Grant EMQX access to upload, list, and retrieve objects. Place the [secret file](../../guides/configuration/secret-from-file.md) on every node.
 
 Use the following configuration example to save the merged complete file in an S3 bucket.
 
@@ -102,7 +171,9 @@ file_transfer {
   # Segment storage configuration
   # ...
 
+  storage.local.exporter.local.enable = false
   storage.local.exporter.s3 {
+    enable = true
 
     host = "s3.us-east-1.amazonaws.com"
     port = 443
@@ -114,8 +185,8 @@ file_transfer {
     access_method = path
 
     # Credentials for accessing S3
-    access_key_id = "AKIA27EZDDM9XLINWXFE"
-    secret_access_key = "******"
+    access_key_id = "<ACCESS_KEY_ID>"
+    secret_access_key = "file:///run/secrets/emqx-s3-secret"
 
     # Export file storage bucket
     bucket = "my-bucket"
@@ -133,17 +204,31 @@ file_transfer {
 }
 ```
 
+For an endpoint signed by a private CA, use the following settings inside `storage.local.exporter.s3.transport_options`. Install the CA certificate at the specified path on every EMQX node. The endpoint hostname must match the server certificate. The download client must also trust this CA.
+
+```hocon
+ssl.enable = true
+ssl.verify = verify_peer
+ssl.cacertfile = "/opt/emqx/etc/ca.crt"
+```
+
+### S3 and Transport Settings
+
 The following fields configure the S3 endpoint, signing region, and bucket addressing method:
 
 - `host`: Enter the S3 endpoint host without the actual S3 bucket name. A standard AWS Regional endpoint has the format `s3.{region}.amazonaws.com`, for example, `s3.us-east-1.amazonaws.com`. When using an Amazon S3 interface endpoint (AWS PrivateLink), enter its Regional or Zonal DNS name, for example, `bucket.vpce-0123456789abcdef0-example.s3.us-west-2.vpce.amazonaws.com`. In this DNS name, `bucket` is a literal prefix, not the actual S3 bucket name. Configure the actual bucket in the `bucket` field.
 - `region`: Available in EMQX 6.2.4 and later. Specifies the region for signing S3 upload requests and presigned download URLs, overriding the value inferred from `host`. If empty, EMQX infers the region from `host`, including standard AWS Regional endpoints and the Regional and Zonal DNS names of Amazon S3 interface endpoints (AWS PrivateLink). If no region can be inferred, EMQX falls back to `us-east-1`. Set this field when the endpoint host, such as a custom domain, does not include a region identifier.
 - `access_method`: Controls how EMQX addresses the configured bucket. The default `path` method includes the bucket name in the request path. The `vhost` method prepends the configured bucket name to `host`. When using `vhost`, do not include the actual bucket name in `host`; configure it separately in `bucket`.
 
-## Configure MQTT Transfer Settings
+See [S3 Storage](#s3-storage) for field names and defaults. Multipart limits (5 MiB to 5 GiB) apply to S3 parts. Choose the MQTT segment size separately. Match the ACL to the bucket policy and keep objects private for presigned downloads.
 
-To optimize file transfer operations and prevent clients from waiting excessively, we can set specific timeouts for different file transfer operations. The following MQTT settings can be configured:
+<span id="configure-mqtt-transfer-settings"></span>
 
-```bash
+## Set Command Timeouts
+
+Defaults are `10s` for initialization and `5m` each for segment storage and assembly. This example shortens the last two timeouts. Allow enough time for storage latency and S3 uploads.
+
+```hocon
 file_transfer {
     enable = true
     init_timeout = "10s"
@@ -156,74 +241,32 @@ file_transfer {
 - `store_segment_timeout`: Timeout for storing file segments.
 - `assemble_timeout`: Timeout for file assembly.
 
-If any of these operations exceed the specified timeout, the MQTT client will receive a PUBACK packet with the `RC_UNSPECIFIED_ERROR` code.
+Check the [command result](./client.md#interpret-reason-codes) for `0x80` (`RC_UNSPECIFIED_ERROR`) on timeout. An asynchronous PUBACK can precede the failure.
 
-## Enable and Configure File Transfer via Dashboard
+<span id="manage-exported-files"></span>
 
-This section demonstrates how to enable the File Transfer feature and configure its functionalities on the Dashboard.
+## Manage Completed Files
 
-Go to the EMQX Dashboard and click **Management** -> **File Transfer**. On the File Transfer page, you can click the **Enable** toggle switch to enable the File Transfer feature. You can refer to the [General Settings](#general-settings) and [Advanced Settings](#advanced-settings) to configure the functionalities. After you complete the configuration, click **Save Changes**.
+Use the API to list and download files. Move or delete files through the filesystem or object store. There is no API to delete an export.
 
-<img src="./assets/file-transfer-enable.png" alt="file-transfer-enable" style="zoom:67%;" />
+### Plan File Retention
+| Data | When it is removed |
+| --- | --- |
+| Temporary segments | EMQX can remove segments after assembly. For unfinished transfers, periodic cleanup uses the segment modification times and the effective TTL. The minimum TTL does not guarantee retention after assembly. |
+| Local exports | Manage the file and its manifest together on the exporting node. Segment cleanup does not remove them. |
+| S3 objects | Use the bucket lifecycle policy or delete objects with S3 tools. Expiration of a download URL only ends access through that URL. |
 
-### General Settings
-
-You can configure the following general settings:
-
-- **Init Timeout**: The maximum amount of time allowed for the `init` command to execute before it times out. For instance, if the system is overloaded and cannot process the `init` command within this timeframe, the operation will time out. In such cases, a PUBACK message with an error code (0x80) is sent to indicate the failure. The default value is `10s`.
-- **Segments Root Directory**: The directory path where temporary segments of uploaded files are stored. It's essential to choose an absolute path, preferably located on a disk with high I/O performance. This ensures efficient handling of file segments, especially under heavy load.
-- **File Storage**: Select the method for exporting the files. The options include `Local Storage` and `S3 Storage`. When `S3 Storage` is selected, additional configurations are required:
-  - **Host**: Enter the S3 endpoint host without the actual S3 bucket name. A standard AWS Regional endpoint has the format `s3.{region}.amazonaws.com`, for example, `s3.us-east-1.amazonaws.com`. When using an Amazon S3 interface endpoint (AWS PrivateLink), enter its Regional or Zonal DNS name. In this DNS name, `bucket` is a literal prefix, not the actual S3 bucket name.
-  - **Port**: The port used to connect to the S3 service, for example, `443`, indicating a secure HTTPS connection.
-  - **Signing Region**: Available in EMQX 6.2.4 and later. Specifies the region for signing S3 upload requests and presigned download URLs, overriding the value inferred from **Host**. If empty, EMQX infers the region from **Host**, including standard AWS Regional endpoints and the Regional and Zonal DNS names of Amazon S3 interface endpoints (AWS PrivateLink). If no region can be inferred, EMQX falls back to `us-east-1`. Set it when the endpoint host, such as a custom domain, does not include a region identifier.
-  - **Bucket Access Method**: Select `path` or `vhost`. The default `path` method includes the bucket name in the request path. The `vhost` method prepends the bucket name to **Host**. When using `vhost`, do not include the actual bucket name in **Host**.
-  - **Access Key ID** and **Secret Access Key**: Credentials required for accessing the S3 bucket. These should be securely stored.
-  - **Bucket**: The name of the S3 bucket where files are stored, for example, `my-bucket`.
-  - **Enable TLS**: Determine whether to use TLS (Transport Layer Security) for secure file transfers. For more information, see [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access).
-- **Files Root Directory**: Specify the root directory for file storage, which needs to be an absolute path. This directory is used for storing assembled files when `Local Storage` is selected as the file storage method.
-
-### Advanced Settings
-
-Based on the file storage methods you have configured in the general settings, there are different advanced settings for configuration.
-
-#### Local Storage
-
-If you select to export the files to the local storage, you can configure the following advanced settings.
-
-| Field Names           | Descriptions                                                 | Recommended Values |
-| --------------------- | ------------------------------------------------------------ | ------------------ |
-| Store Segment Timeout | Specifies the maximum time allowed for storing a file segment using the `segment` command. If this time is exceeded (e.g., due to system overload), a PUBACK message with an error code (0x80) is sent, indicating a timeout. | `5` minute         |
-| Assemble Timeout      | Defines the maximum duration allowed for the `fin` command to complete the file assembly process. If it times out, a PUBACK message with error code (0x80) will be sent. This setting is crucial in scenarios where system resources are constrained, leading to delays in file assembly. | `5 ` minute        |
-| Storage GC Interval   | Sets the interval for the garbage collection process to run in the file storage system. This process helps in managing storage space by removing unnecessary data. | `1` hour           |
-| Maximum Segments TTL  | Sets the maximum time-to-live (TTL) for stored segments. Segments older than this TTL will be automatically cleaned up, regardless of whether they have been merged into a complete file or if a longer TTL was specified during the file transfer. | `24` hour          |
-| Minimum Segments TTL  | Indicates the minimum TTL for segments. Segments will not be removed before this TTL expires, even if they have already been merged into a complete file or if a shorter TTL was specified during the file transfer. This ensures that segments are available for a minimum duration for any post-processing or redundancy requirements. | `5` minute         |
-
-#### S3 Storage
-
-If you select to export the files to the S3 storage, you can also configure the following advanced settings excepts for those the same as in the [Local Storage](#local-storage).
-
-| Field Names       | Descriptions                                                 | Recommended Values |
-| ----------------- | ------------------------------------------------------------ | ------------------ |
-| URL Expire Time   | Determines the duration for which the generated URL for accessing the uploaded file on S3 is valid. Once expired, the URL can no longer be used to access the file. | -                  |
-| Minimum Part Size | Specifies the minimum size of each part when a file is uploaded in multiple parts to S3. Smaller part sizes can increase the upload frequency but might be useful for handling large files in environments with less stable connections. | `5 MB`             |
-| Maximum Part Size | Defines the maximum size limit for each part in a multi-part upload to S3. Larger parts mean fewer upload operations, which can be efficient for high-bandwidth environments but might consume more memory. | `5 MB`             |
-| ACL               | Access Control List (ACL) specifies the permissions for the uploaded objects to the S3 bucket. Different ACL options offer varying levels of access control:<br />`private`: Only the owner has full access.<br />`public_read`: Everyone has read access.<br />`public_read_write`: Everyone has read and write access.<br />`authenticated_read`: Only authenticated users have read access.<br />`bucket_owner_read`: Bucket owner has read access.<br />`bucket_owner_full_control`: Bucket owner has full control. | -                  |
-| IPV6 Probe        | Determines whether to check for IPv6 connectivity. Enabling this can be beneficial if your network supports IPv6, ensuring compatibility and potentially better performance. | Enabled            |
-| Connect Timeout   | The maximum time allowed for establishing a connection to the S3 server. If the connection takes longer than this duration, it times out. This setting ensures timely responses from the server. | -                  |
-| Pool Type         | Specifies the type of connection pool used for managing S3 connections:<br />`random`: Randomly selects a connection.<br />`hash`: Uses a hash function to select a connection. This choice can affect the performance and reliability of connections to S3. | `random`           |
-| Pool Size         | Defines the size of the connection pool for S3 connections. A larger pool can handle more concurrent connections but consumes more resources. | `8`                |
-| HTTP Pipelining   | Specify the number of HTTP requests to be sent without waiting for each response. This can improve throughput but may increase complexity. | `100`              |
-| HTTP Headers      | Allows the addition of custom HTTP headers for S3 requests. This can be used to pass additional information or control parameters to the S3 service. Click **Add** to specify Key-Value pairs. | -                  |
-| Max Reries        | Specifies the maximum number of retry attempts for an S3 request in case of errors. Increasing this value can improve reliability at the cost of potential delays. | -                  |
-| Request Timeout   | The maximum time allowed for an S3 request to complete. If a request takes longer, it times out. | -                  |
-
-## Manage Exported Files
-
-You can manage exported files, such as listing files to browse detailed information, moving, deleting, or downloading files. You can perform these management operations via the REST API or manually. Future versions will add a Dashboard interface for managing exported files.
+Keep the original until you verify the download. Neither disabling file transfer nor setting `expire_at` schedules deletion of completed exports.
 
 ### Manage Exported Files via REST API
+Use a [global API key](../../guides/api-keys.md) with the required role and `connections` scope. See the [REST API](../../guides/api.md).
 
-EMQX provides REST APIs for managing exported files, and you can use the [MQTT File Transfer Management API](https://docs.emqx.com/en/enterprise/v5.3/admin/api-docs.html#tag/File-Transfer) for management, enabling file browsing and downloading.
+| Operation | Endpoint |
+| --- | --- |
+| Read or update configuration | `GET` or `PUT /api/v5/file_transfer` |
+| List exports | `GET /api/v5/file_transfer/files`. Use `limit` and pass the returned `cursor` as `following` for the next page. |
+| Find a transfer | `GET /api/v5/file_transfer/files/{clientid}/{fileid}`. URL-encode each ID. |
+| Download | Follow the returned `uri`. Keep the node and file reference for local downloads. Never send EMQX credentials to a presigned S3 URL. |
 
 ::: warning Important Notice
 
@@ -231,34 +274,34 @@ The File Transfer store is global and is not namespace-aware. Namespaced Dashboa
 
 :::
 
-### Manually Manage Disk Exported Files
+<span id="manually-manage-disk-exported-files"></span>
+
+### Local File Layout
+
+Keep the file and its `.MANIFEST.json` sidecar together. Moving them can invalidate existing download URIs. Do not remove segments during active uploads.
 
 If you need to manage exported files directly on the disk, such as moving files, or using your FTP or HTTP service for download, you can refer to the following instructions for file storage locations.
 
 To address file name conflicts and excessive numbers of files in a single directory, EMQX uses a bucket storage scheme for saving exported files. The working principle of the scheme is as follows:
 
-- First, calculate the sha256 hash value of the file ID and client ID, e.g., `ABCDEFG012345...`.
+- EMQX computes a SHA-1 hash of the serialized transfer identity (Client ID and file ID) and encodes it in hexadecimal.
 - Store the file in a 6-level directory structure, each defined as follows:
-  1. The first two bytes of the hash as the first-level directory name;
-  2. The next two bytes as the second-level directory name;
+  1. The first two hexadecimal characters of the hash as the first-level directory name;
+  2. The next two hexadecimal characters as the second-level directory name;
   3. The remaining hash as the third-level directory name;
   4. Escaped client ID;
   5. Escaped file ID;
   6. The file name from the metadata as the last layer.
 
-For example, an exported file might be stored in a directory structure like this:  `AB/CD/EFGH.../{clientid}/{file_id}/{filename}`.
+For example, an exported file might be stored in a directory structure like this:  `AB/CD/EF01.../{clientid}/{file_id}/{filename}`.
 
-### Manually Manage S3 Bucket Exported Files
+<span id="manually-manage-s3-bucket-exported-files"></span>
 
-For S3 buckets, you can use S3 client tools or S3's REST API for management, enabling file deletion, download, etc. You can refer to the following instructions for file storage locations.
+### S3 Object Layout and Retention
 
-Unlike the bucket storage scheme used by the local exporter, files exported using the S3 exporter are stored in a simpler 3-level hierarchical structure:
+Use bucket lifecycle policies for retention. URL expiry does not delete the object. List the file again to obtain a fresh URL.
 
-1. Escaped client ID;
-2. Escaped file ID;
-3. File name.
-
-For example, an exported file might be stored in a directory structure like this:  `{clientid}/{file_id}/{filename}`.
+Use an S3 client or the S3 REST API to download or delete objects. The object key is `{clientid}/{file_id}/{filename}`. EMQX escapes the client ID and file ID and uses the filename from the metadata.
 
 ::: tip
 
@@ -268,3 +311,11 @@ For more about using S3 client tools or REST API, refer to the following resourc
 - [MinIO Object Storage System](https://min.io/)
 
 :::
+
+<span id="verify-storage-changes"></span>
+
+## Verify Changes and Recover
+
+[Upload a test file](./quick-start.md) with a new file ID. Wait for the final result, list the export, and compare the downloaded bytes with the original. Check broker logs and API status.
+
+If the upload fails, check directory permissions, disk space, missing offsets, segment expiry, checksums, S3 access, endpoint addressing, TLS trust, and timeouts. If necessary, restore the saved settings without deleting files or segments. Recover existing exports from their original storage.
