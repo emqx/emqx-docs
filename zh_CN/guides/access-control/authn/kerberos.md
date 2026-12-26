@@ -14,6 +14,18 @@ MQTT 的增强认证仅在协议版本 5 及以上版本中支持。
 
 :::
 
+::: warning CONNECT 用户名要求
+从 EMQX 6.0.6 开始，客户端必须在 MQTT `CONNECT` 报文中发送非空的 `Username`，且其值必须与 Cyrus SASL 返回的规范 SASL 用户名完全一致。请在升级前配置客户端以满足此要求。重新认证时，认证身份仍须与最初的 `CONNECT` 报文中的 `Username` 一致。
+
+以下示例使用 Cyrus SASL 2.1.28 和 MIT Kerberos。请使用 Cyrus SASL 在您的环境中返回的确切用户名。
+
+| 领域 | 客户端主体 | MQTT `CONNECT` 报文中的 `Username` |
+| --- | --- | --- |
+| 服务端的默认领域（`EXAMPLE.COM`） | `client1@EXAMPLE.COM` | `client1` |
+| 受信任的外部领域（`PARTNER.EXAMPLE.NET`） | `client1@PARTNER.EXAMPLE.NET` | `client1@PARTNER.EXAMPLE.NET` |
+
+:::
+
 ## 配置前的准备工作
 
 在 EMQX 中配置 Kerberos 认证器之前，请确保您的环境符合要求，包括安装必要的库和正确设置 Kerberos 系统。
@@ -87,26 +99,35 @@ EMQX 只能支持默认位置的密钥表文件。您可以使用环境变量 `K
 
 ## 认证流程
 
-下图显示了认证过程的工作原理。
+下图展示了 Kerberos 认证成功时的 MQTT 报文交换过程。
 
 ```mermaid
 sequenceDiagram
     participant 客户端
     participant 服务器
 
-    客户端->>服务器: CONNECT (认证方法="GSSAPI-KERBEROS", 认证数据=ClientInitialToken)
-    服务器-->>客户端: AUTH (返回码=0x18, 认证方法="GSSAPI-KERBEROS", 认证数据=ServerInitialToken)
+    客户端->>服务器: CONNECT (Username=规范 SASL 用户名, 认证方法="GSSAPI-KERBEROS", 认证数据=ClientInitialToken)
+    服务器-->>客户端: AUTH (原因码=0x18, 认证方法="GSSAPI-KERBEROS", 认证数据=ServerInitialToken)
     loop SASL 质询-响应
-        客户端->>服务器: AUTH (认证方法="GSSAPI-KERBEROS")
-        服务器-->>客户端: AUTH (认证方法="GSSAPI-KERBEROS")
+        客户端->>服务器: AUTH (原因码=0x18, 认证方法="GSSAPI-KERBEROS", 认证数据=ClientToken)
+        服务器-->>客户端: AUTH (原因码=0x18, 认证方法="GSSAPI-KERBEROS", 认证数据=ServerToken)
     end
-    服务器-->>客户端: CONNACK (返回码=0, 认证方法="GSSAPI-KERBEROS")
+    客户端->>服务器: AUTH (原因码=0x18, 认证方法="GSSAPI-KERBEROS", 认证数据=ClientFinalToken)
+    服务器-->>客户端: CONNACK (原因码=0, 认证方法="GSSAPI-KERBEROS")
 
 ```
 
 ## 常见问题
 
 以下是一些配置 EMQX 中 Kerberos 身份验证时可能遇到的常见问题的解决指南：
+
+### `enhanced_auth_username_mismatch`
+
+EMQX 会在初次连接时通过 `CONNACK` 报文返回 `Not authorized`（`0x87`），或在重新认证时通过 `DISCONNECT` 报文返回该原因码。`authentication_failure` 日志会记录 `enhanced_auth_username_mismatch` 原因及对应的认证方法。
+
+**原因：** MQTT `CONNECT` 报文中的 `Username` 缺失、为空或与认证身份不一致。
+
+**解决方案：** 配置客户端在 `CONNECT` 报文中发送 Cyrus SASL 返回的规范用户名，并在重新认证时使用同一身份。
 
 ### `Keytab contains no suitable keys for mqtt/cluster1.example.com@EXAMPLE.COM`
 

@@ -13,6 +13,18 @@ Since there is no mechanism negotiation, the client must explicitly specify `GSS
 
 :::
 
+::: warning CONNECT Username Requirement
+Starting with EMQX 6.0.6, the client must send a non-empty `Username` in the MQTT `CONNECT` packet that exactly matches the canonical SASL username returned by Cyrus SASL. Configure your clients to meet this requirement before upgrading. During re-authentication, the authenticated identity must still match the `Username` in the original `CONNECT` packet.
+
+The following examples use Cyrus SASL 2.1.28 and MIT Kerberos. Use the exact username that Cyrus SASL returns in your environment.
+
+| Realm | Client Principal | MQTT `CONNECT` `Username` |
+| --- | --- | --- |
+| Server's default realm (`EXAMPLE.COM`) | `client1@EXAMPLE.COM` | `client1` |
+| Trusted foreign realm (`PARTNER.EXAMPLE.NET`) | `client1@PARTNER.EXAMPLE.NET` | `client1@PARTNER.EXAMPLE.NET` |
+
+:::
+
 ## Prerequisites for Configuration
 
 Before configuring Kerberos authentication in EMQX, ensure that your environment meets the requirements, including installing essential libraries and properly setting up the Kerberos system.
@@ -91,25 +103,34 @@ The `principal` is the server principal, which must be present in the system's d
 
 ## Authentication Flow
 
-The following diagram shows how the authentication process works.
+The following diagram shows the MQTT packet exchange for successful Kerberos authentication.
 
 ```mermaid
 sequenceDiagram
     participant Client
     participant Server
 
-    Client->>Server: CONNECT (Authentication Method="GSSAPI-KERBEROS", Authentication Data=ClientInitialToken)
+    Client->>Server: CONNECT (Username=Canonical SASL username, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ClientInitialToken)
     Server-->>Client: AUTH (rc=0x18, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ServerInitialToken)
     loop SASL Challenge-Response
-        Client->>Server: AUTH (Authentication Method="GSSAPI-KERBEROS")
-        Server-->>Client: AUTH (Authentication Method="GSSAPI-KERBEROS")
+        Client->>Server: AUTH (rc=0x18, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ClientToken)
+        Server-->>Client: AUTH (rc=0x18, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ServerToken)
     end
+    Client->>Server: AUTH (rc=0x18, Authentication Method="GSSAPI-KERBEROS", Authentication Data=ClientFinalToken)
     Server-->>Client: CONNACK (rc=0, Authentication Method="GSSAPI-KERBEROS")
 ```
 
 ## Common Issues and Troubleshooting
 
 Here’s a guide to resolving some common issues you may encounter when configuring Kerberos authentication in EMQX:
+
+### `enhanced_auth_username_mismatch`
+
+EMQX returns `Not authorized` (`0x87`) in a `CONNACK` packet during initial connection or in a `DISCONNECT` packet during re-authentication. The `authentication_failure` log includes `enhanced_auth_username_mismatch` and the authentication method.
+
+**Cause:** The `Username` in the MQTT `CONNECT` packet is missing, empty, or different from the authenticated identity.
+
+**Solution:** Configure the client to send the canonical username returned by Cyrus SASL in the `CONNECT` packet and use the same identity during re-authentication.
 
 ### `Keytab contains no suitable keys for mqtt/cluster1.example.com@EXAMPLE.COM`
 

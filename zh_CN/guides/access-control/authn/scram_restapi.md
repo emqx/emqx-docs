@@ -1,6 +1,6 @@
 # 基于 REST API 的 MQTT 5.0 SCRAM 认证
 
-EMQX 支持通过 REST API 实现的 MQTT 5.0 增强认证，采用了[加盐挑战响应认证机制（SCRAM）](https://en.wikipedia.org/wiki/Salted_Challenge_Response_Authentication_Mechanism)。在此实现中，SCRAM 认证器利用外部 Web 资源来获取所需的认证数据。当启用该认证器后，如果客户端通过 SCRAM 发起连接请求，EMQX 将使用提供的用户名构建一个 HTTP 请求，并发送至外部服务，从而获取认证过程中所需的认证数据。
+EMQX 支持通过 REST API 实现的 MQTT 5.0 增强认证，采用了[加盐挑战响应认证机制（SCRAM）](https://en.wikipedia.org/wiki/Salted_Challenge_Response_Authentication_Mechanism)。认证器从外部 HTTP 服务获取客户端认证数据。
 
 虽然 SCRAM 本质上是一种轻量级且简单的认证机制，但此实现通过与外部 REST API 集成增强了其功能。这使得 EMQX 能够安全、高效地从各种外部系统获取认证数据，支持更复杂的认证场景。
 
@@ -12,9 +12,15 @@ EMQX 支持通过 REST API 实现的 MQTT 5.0 增强认证，采用了[加盐挑
 
 :::
 
+::: warning CONNECT 用户名要求
+从 EMQX 6.0.6 开始，客户端必须在 MQTT `CONNECT` 报文中发送非空的 `Username`，且其值必须与 SCRAM 交换中解码后的用户名完全一致。请在升级前配置客户端以满足此要求。重新认证时，认证身份仍须与最初的 `CONNECT` 报文中的 `Username` 一致。
+
+如果 `CONNECT` 报文中的 `Username` 缺失、为空或与认证身份不一致，EMQX 会在初次连接时通过 `CONNACK` 报文返回 `Not authorized`（`0x87`），或在重新认证时通过 `DISCONNECT` 报文返回该原因码。排查时，可在 `authentication_failure` 日志中查看 `enhanced_auth_username_mismatch` 原因及对应的认证方法。
+:::
+
 ## HTTP 请求和响应
 
-基于 REST API 的 MQTT 5.0 增强认证过程类似于 HTTP API 调用。EMQX 作为客户端，构建并发送 HTTP 请求至外部 HTTP 服务。该服务根据 `username` 返回所需的认证数据。
+EMQX 向外部服务发送 HTTP 请求。如果请求模板使用了 `${username}`，EMQX 会将其替换为解码后的 SCRAM 用户名。服务返回该用户的认证数据。
 
 ### 响应格式要求
 
