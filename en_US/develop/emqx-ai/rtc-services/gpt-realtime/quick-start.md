@@ -4,7 +4,9 @@
 
 Start a WebRTC voice session in a browser and verify that you can hear a reply. Optionally, connect EMQX MCP Bridge and approve a request to control a simulated light. OpenAI API calls may incur charges.
 
-## Before you begin
+<span id="before-you-begin"></span>
+
+## Prerequisites
 
 - Install Node.js 22 or later and use a browser that supports microphone input and audio playback.
 - Set `OPENAI_API_KEY` in the server environment. Never put the project API key in HTML, client code, or source control.
@@ -14,7 +16,7 @@ Leave `MCP_SERVER_URL`, `MCP_BEARER_TOKEN`, and `MCP_DEVICE_ID` unset for the vo
 
 <span id="obtain-a-temporary-api-key"></span>
 
-## 1. Issue a short-lived browser credential
+## 1. Issue a Short-Lived Browser Credential
 
 Create a directory for `server.mjs` and `index.html`. Save the following as `server.mjs`. The server calls `POST /v1/realtime/client_secrets` and returns only the temporary credential to the browser.
 
@@ -86,11 +88,11 @@ createServer(async (req, res) => {
 }).listen(3000, '127.0.0.1', () => console.log(`Open ${origin}`));
 ```
 
-Treat the temporary credential as a secret. This server is for local testing only. Before deployment, authenticate users, authorize sessions and devices, validate request origins, and rate-limit credential requests. See [WebRTC authentication](https://developers.openai.com/api/docs/guides/voice-webrtc).
+Treat the temporary credential as a secret. This server is for local testing only. Before deployment, authenticate users, authorize sessions, and devices, validate request origins, and rate-limit credential requests. See [WebRTC authentication](https://developers.openai.com/api/docs/guides/voice-webrtc).
 
 <span id="implement-real-time-voice-chat"></span>
 
-## 2. Connect the browser and handle events
+## 2. Connect the Browser and Handle Events
 
 Save the following as `index.html` in the same directory. The browser sends an SDP offer to `/v1/realtime/calls` and applies the answer to the peer connection. Audio flows over media tracks. The `oai-events` data channel carries session, conversation, and tool events.
 
@@ -231,11 +233,11 @@ window.addEventListener('pagehide', cleanup);
 
 <span id="send-messages-to-the-model"></span>
 
-### Send device context
+### Send Device Context
 
 Click **Send device context** to supply a client ID during a conversation. `conversation.item.create` adds text to the conversation and `response.create` requests an immediate reply. Voice input uses automatic turn detection by default. Changing the text must never grant access to another device.
 
-## 3. Verify voice chat
+## 3. Verify Voice Chat
 
 In the example directory, run the following command with both OpenAI environment variables set.
 
@@ -247,23 +249,21 @@ Open `http://localhost:3000`, click **Start**, and allow microphone access. Wait
 
 <span id="control-devices-using-mcp"></span>
 
-## 4. Control a simulated light with MCP (optional)
+<span id="_4-control-a-simulated-light-with-mcp-optional"></span>
 
-::: warning EMQX 6.3.4 compatibility
+## 4. [Optional] Control a Simulated Light with MCP
+
+::: warning EMQX 6.3.4 Compatibility
 MCP Bridge 1.0.15 installs but cannot start on EMQX Enterprise 6.3.4. Continue only with a verified, compatible plugin and broker. Otherwise, stop after the voice test.
 :::
 
-
-
-### Verify the device and gateway
+### Verify the Device and Gateway
 
 Follow the [MCP Bridge quick start](../../mcp-bridge/quick-start.md) to start the simulated lights. Use only test devices. The bridge tutorial may leave `abc123` on. In your HTTP MCP client, call `turn_off` and then `get_state` with `{"target-mqtt-client-id":"abc123"}` for both calls. Verify that `device_id` is `abc123` and `on` is `false`.
 
 Expose only the Streamable HTTP `/mcp` endpoint through a public HTTPS gateway with a domain name and a publicly trusted certificate chain. Do not use the legacy `/sse` endpoint. Validate the bearer token at the gateway and restrict access to the authorized device and actions. For the light example, have the gateway set `Tool-Types: devices/light` on requests to the bridge. Verify tool discovery through the gateway before connecting OpenAI.
 
-
-
-### Enable tools and verify approval
+### Enable Tools and Verify Approval
 
 Stop the Node.js server and set these environment variables on the server.
 
@@ -279,9 +279,9 @@ Stop the Node.js server and set these environment variables on the server.
 
 The example automatically rejects requests until all three tools are available and rejects tools outside this list. It matches each `mcp_approval_response` to the request ID. Keep approval enabled. Neither `allowed_tools` nor a routing argument replaces authorization. See [Realtime tools and approvals](https://developers.openai.com/api/docs/guides/realtime-mcp).
 
-## Troubleshoot connection and tool errors
+## Troubleshoot Connection and Tool Errors
 
-| Symptom | What to check |
+| Symptom | What to Check |
 | --- | --- |
 | Token request fails | API key, project access to the model, network connectivity, and provider request ID |
 | Microphone access denied | Browser permission, audio device, and secure context (HTTPS or localhost) |
@@ -289,12 +289,12 @@ The example automatically rejects requests until all three tools are available a
 | Events arrive without audio | Remote audio track, autoplay permission, and output device |
 | `mcp_list_tools.failed` | Public HTTPS route, certificate chain, gateway authentication, and `/mcp` endpoint |
 | Tool call stalls | Approval or rejection with the matching request ID |
-| `response.mcp_call.failed` or tool error | Device authorization, MQTT discovery and connectivity, arguments, and execution result |
+| `response.mcp_call.failed` or tool error | Device authorization, MQTT discovery, and connectivity, arguments, and execution result |
 | Spoken confirmation without a state change | Actual tool result and device state |
 
 Use event types and request IDs for diagnosis. Do not log credentials, private conversations, or unredacted tool arguments.
 
-## Clean up
+## Clean Up
 
 Click **Stop** to release microphone tracks and close the data channel and peer connection. The example also releases local media if setup fails. Stop the Node.js server, simulators, and any plugin instance created for the test. Remove temporary gateway routes and revoke test credentials.
 

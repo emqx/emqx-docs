@@ -8,6 +8,8 @@ title: TypeScript SDK
 
 在 Node.js 中运行 MCP 服务器，提供 `add` 和 `multiply` 两个工具，以及问候语和服务器状态两种资源。客户端通过 EMQX 发现服务器，检查初始化结果，调用工具并读取资源。
 
+## 前提条件
+
 示例使用 [`@emqx-ai/mcp-mqtt-sdk`](https://github.com/emqx/mcp-typescript-sdk) 0.2.7、TypeScript 5.9.3 和 Node.js 的 ES 模块。SDK 要求 Node.js 18 或更高版本。部署时请选择仍受支持的 Node.js 版本。
 
 <span id="创建演示项目"></span>

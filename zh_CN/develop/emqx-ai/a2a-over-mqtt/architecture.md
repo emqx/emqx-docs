@@ -8,7 +8,7 @@ title: A2A over MQTT 工作原理
 
 请求方发现响应方的 Agent Card 后，先订阅自己的回复主题，再通过 EMQX 发送任务。A2A Registry 管理用于发现 Agent 的元数据。双方负责执行任务、处理重试和维护会话状态。
 
-本文介绍 EMQX 企业版 6.3.4 的注册表行为。请求和回复遵循基于 A2A 1.0.0 的 [A2A over MQTT 0.1 传输规范](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html)。
+本文介绍 EMQX Enterprise 6.3.4 的注册表行为。请求和回复遵循基于 A2A 1.0.0 的 [A2A over MQTT 0.1 传输规范](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html)。
 
 <span id="架构"></span>
 
@@ -65,7 +65,7 @@ Agent 的 MQTT 客户端 ID 格式为 `{org_id}/{unit_id}/{agent_id}`，例如 `
 | --- | --- |
 | `$a2a/v1/discovery/{org_id}/{unit_id}/{agent_id}` | 以保留消息形式发布 Agent Card。 |
 | `$a2a/v1/request/{org_id}/{unit_id}/{agent_id}` | 向指定 Agent 发送任务请求。 |
-| `$a2a/v1/reply/{org_id}/{unit_id}/{agent_id}/{suffix}` | 推荐的回复主题格式。实际回复地址由请求中的 **Response Topic** 属性指定。 |
+| `$a2a/v1/reply/{org_id}/{unit_id}/{agent_id}/{suffix}` | 推荐的回复主题格式。实际回复地址由请求中的 Response Topic 属性指定。 |
 | `$a2a/v1/event/{org_id}/{unit_id}/{agent_id}` | 主动发布事件。 |
 | `$a2a/v1/request/{org_id}/{unit_id}/pool/{pool_id}` | 可选。通过共享订阅在池内分发任务。 |
 
@@ -103,7 +103,7 @@ Agent 断开连接后，保留的 Agent Card 仍可用于发现。EMQX 在投递
 ## 请求与回复及任务状态
 
 1. 请求方先订阅自己的回复主题。
-2. 请求方向响应方的请求主题发布消息，设置 MQTT 5 的 **Response Topic** 和 **Correlation Data** 属性。传输规范建议使用 QoS 1。
+2. 请求方向响应方的请求主题发布消息，设置 MQTT 5 的 Response Topic 和 Correlation Data 属性。传输规范建议使用 QoS 1。
 3. 响应方向指定的回复主题发送结果，在每条回复或流式更新中原样返回关联数据。
 4. 请求方只接受与请求匹配的回复，并处理超时和协议错误。收到 PUBACK 不代表任务已完成。
 

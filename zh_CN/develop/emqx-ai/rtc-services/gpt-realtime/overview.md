@@ -44,4 +44,4 @@ Realtime API 支持文本和语音交互、打断对话、函数调用和远程 
 
 请使用允许访问麦克风的浏览器，并确认 OpenAI 项目有权使用所选 Realtime 模型。API 密钥应保存在服务端。OpenAI 的用量限制和费用与 EMQX 许可证无关。
 
-控制设备还需要兼容的桥接插件，以及 OpenAI 可访问且启用了身份验证的 HTTPS `/mcp` 端点。MCP Bridge 1.0.15 无法在 EMQX 企业版 6.3.4 上启动。配置设备访问前，请先确认[插件兼容性](../../mcp-bridge/quick-start.md)。
+控制设备还需要兼容的桥接插件，以及 OpenAI 可访问且启用了身份验证的 HTTPS `/mcp` 端点。MCP Bridge 1.0.15 无法在 EMQX Enterprise 6.3.4 上启动。配置设备访问前，请先确认[插件兼容性](../../mcp-bridge/quick-start.md)。

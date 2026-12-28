@@ -9,12 +9,14 @@ title: 使用 EMQX MCP 桥接访问物联网设备
 本教程使用两个 Python 进程模拟两盏灯，通过 MCP 工具控制指定的灯，再读取两盏灯的状态验证结果。直接从 HTTP MCP 客户端调用工具无需大语言模型账号。完成验证后，您还可以尝试通过对话控制灯具。
 
 ::: warning EMQX 6.3.4 兼容性
-MCP Bridge 1.0.15 可以在 EMQX 企业版 6.3.4 上安装，但无法启动。插件注册工具时调用的 `emqx_retainer_dispatcher:dispatch/2` 接口在该版本中已不再导出。您可以使用 [Python SDK](../sdks/mcp-sdk-python.md) 通过 MQTT 直接连接。如需使用 HTTP，请先确认插件可以在您的 Broker 上启动。以下配置和工具名称适用于在兼容环境中运行的 1.0.15。
+MCP Bridge 1.0.15 可以在 EMQX Enterprise 6.3.4 上安装，但无法启动。插件注册工具时调用的 `emqx_retainer_dispatcher:dispatch/2` 接口在该版本中已不再导出。您可以使用 [Python SDK](../sdks/mcp-sdk-python.md) 通过 MQTT 直接连接。如需使用 HTTP，请先确认插件可以在您的 Broker 上启动。以下配置和工具名称适用于在兼容环境中运行的 1.0.15。
 :::
 
 <span id="前置条件"></span>
 
-## 准备工作
+<span id="准备工作"></span>
+
+## 前提条件
 
 - 准备隔离的 EMQX 环境，确认插件包与 EMQX 版本兼容，并取得安装和启动权限。仅凭插件包声明的 `~> 5.7` 无法确定它支持 6.3.4。
 - 在客户端计算机上安装 Python 3.10 或更高版本、Git 和 `uv`。示例使用支持 MQTT 的 MCP Python SDK 分支。
@@ -28,15 +30,15 @@ MCP Bridge 1.0.15 可以在 EMQX 企业版 6.3.4 上安装，但无法启动。�
 
 在兼容的环境中，从 [1.0.15 发布页](https://github.com/emqx/emqx_mcp_bridge/releases/tag/1.0.15)下载 `mcp_bridge-1.0.15.tar.gz`，核对 SHA-256 校验值（`362a36024351ffa1c424a97d514dd369cd92c31b8282cae8350df80019482235`）。按照当前版本的[插件安装说明](../../../guides/extensions/plugin-management.md)完成必要的授权和安装。
 
-在 EMQX Dashboard 中进入**管理 > 插件**，选择 MCP Bridge。插件默认监听所有网络接口（`0.0.0.0`），且未启用认证。首次启动前，请按下表配置本地测试环境。如果当前版本要求先启动插件才能配置，请先在网络层限制对端口 `9909` 的访问，仅允许本机连接。
+在 EMQX Dashboard 中进入**管理** -> **插件**，选择 MCP Bridge。插件默认监听所有网络接口（`0.0.0.0`），且未启用认证。首次启动前，请按下表配置本地测试环境。如果当前版本要求先启动插件才能配置，请先在网络层限制对端口 `9909` 的访问，仅允许本机连接。
 
 | 配置项 | 值 |
 | --- | --- |
-| 监听地址 | `http://127.0.0.1:9909/mcp` |
-| SSE 路径 | `/sse` |
-| 获取目标 MQTT 客户端 ID 的方式 | **工具参数**（`tool_params`） |
-| 获取工具类型的方式 | **HTTP 头**（`http_headers`） |
-| 启用认证 | 仅在本地回环测试时关闭。 |
+| **监听地址** | `http://127.0.0.1:9909/mcp` |
+| **SSE 路径** | `/sse` |
+| **获取目标 MQTT 客户端 ID 的方式** | **工具参数**（`tool_params`） |
+| **获取工具类型的方式** | **HTTP 头**（`http_headers`） |
+| **启用认证** | 仅在本地回环测试时关闭。 |
 
 下图为早期版本的配置示例。本地测试请使用上表中的设置。
 
@@ -149,7 +151,7 @@ MQTT_CLIENT_ID=abc456 uv run python smart_light.py
 
 安装 [Cherry Studio](https://docs.cherry-ai.com/)，配置支持工具调用的模型提供商，并将凭据保存在客户端的密钥设置中。
 
-在 **MCP > MCP Servers** 中添加服务器，将 **Type** 设为 **Streamable HTTP**，在 **URL** 中填写 `http://127.0.0.1:9909/mcp`，在 **Headers** 中填写 `Tool-Types=devices/light`。保存并启用服务器。
+在 **MCP** -> **MCP Servers** 中添加服务器，将 **Type** 设为 **Streamable HTTP**，在 **URL** 中填写 `http://127.0.0.1:9909/mcp`，在 **Headers** 中填写 `Tool-Types=devices/light`。保存并启用服务器。
 
 <img src="./assets/cherry-studio-mcp-config-model-providers.png" width="2534" height="1722" alt="模型提供商设置" style="max-width: 100%; height: auto;" />
 

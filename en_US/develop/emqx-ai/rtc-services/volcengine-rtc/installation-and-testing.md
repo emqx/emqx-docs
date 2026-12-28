@@ -4,23 +4,25 @@ title: Installation and Testing
 
 <span id="installation-and-testing"></span>
 
-# Install and test a Volcengine RTC client
+# Install and Test a Volcengine RTC Client
 
 Add a web client to the companion demo's RTC proxy. Join the configured room, publish microphone audio, start the voice task, and verify an audible response before adding device tools.
 
-**Scope:** `@volcengine/rtc` 4.67.8 and the [pinned companion demo](quick-start.md). The proxy endpoints below belong to that application, not to the EMQX Management API. For native or embedded platforms, use the SDK entries later on this page.
+This guide uses `@volcengine/rtc` 4.67.8 and the [pinned companion demo](quick-start.md). The proxy endpoints below belong to that application, not to the EMQX Management API. For native or embedded platforms, use the SDK entries later on this page.
 
-<span id="prerequisites"></span><span id="install-the-sdk"></span>
+<span id="install-the-sdk"></span>
 
-## Prepare the server and browser
+<span id="prepare-the-server-and-browser"></span>
+
+## Prerequisites
 
 Complete the [provider credentials and callback setup](quick-start.md#before-you-begin). Run one test client against the demo's single shared scene. A multi-user application must allocate and authorize separate room/user/task identities per session.
 
-| Server secret | Purpose |
+| Server Secret | Purpose |
 | --- | --- |
 | RTC `AppKey` | Sign room tokens for the selected application, room, and user |
 | `AccessKeyId` / `SecretKey` | Sign provider Start/Stop/Update requests |
-| ASR/TTS application settings and token | Select and authorize speech services |
+| ASR/TTS application settings and token | Select and authorize speech services. |
 | CustomLLM callback key | Authenticate provider callbacks to the agent |
 
 Do not send these secrets to a browser. The demo proxy returns an RTC token and room metadata; protect that endpoint before using it outside a local test.
@@ -33,7 +35,7 @@ npm install @volcengine/rtc@4.67.8
 
 <span id="authentication-proxy-service"></span><span id="example-api-design"></span><span id="_1-get-scene-configuration"></span>
 
-## Use the proxy's actual routes
+## Use the Proxy's Actual Routes
 
 | Request | Body | Result |
 | --- | --- | --- |
@@ -47,7 +49,7 @@ The demo does not implement `/api/scenes`, `/api/voice/start`, or `/api/voice/st
 
 <span id="web-integration"></span><span id="basic-integration-flow"></span><span id="_2-create-the-rtc-engine"></span><span id="_3-register-event-listeners"></span><span id="_4-join-the-room"></span><span id="_5-start-the-microphone-and-publish-audio"></span><span id="_6-start-voice-session"></span><span id="receiving-remote-audio-streams"></span>
 
-## Connect, publish, and start a voice task
+## Connect, Publish, and Start a Voice Task
 
 [Call Flow](https://lf3-static.bytednsdoc.com/obj/eden-cn/UJjvKJ%5BY/ljhwZthlaukjlkulzlp/1310560_plantuml_diagram2.png) · [Web integration](https://www.volcengine.com/docs/6348/1310560)
 
@@ -154,7 +156,7 @@ Prevent concurrent starts and save the returned cleanup function. Each proxy req
 
 <span id="generating-an-rtc-token"></span><span id="calling-volcano-engine-openapi"></span>
 
-## Generate room tokens and sign calls
+## Generate Room Tokens and Sign Calls
 
 The demo's server-side `AccessToken` helper supports this usage:
 
@@ -175,7 +177,7 @@ Use `@volcengine/openapi` and its `Signer` to sign provider requests server-side
 
 <span id="ai-noise-reduction-optional"></span>
 
-## Add optional noise reduction
+## Add Optional Noise Reduction
 
 The web SDK includes `@volcengine/rtc/extension-ainr`. In your client integration, register the extension and test its support before enabling it:
 
@@ -194,7 +196,7 @@ Here `engine` is the RTC instance created by your application. Tune the client e
 
 <span id="testing-and-validation"></span><span id="verify-rtc-connection"></span><span id="verify-speech-recognition"></span><span id="verify-speech-synthesis"></span>
 
-## Verify the complete path
+## Verify the Complete Path
 
 | Checkpoint | Observe |
 | --- | --- |
@@ -210,7 +212,7 @@ Repeat with a denied microphone permission and an invalid/expired token. Confirm
 
 <span id="_7-leave-the-room"></span>
 
-## Stop and release resources
+## Stop and Release Resources
 
 Call the cleanup function from the Stop control. It attempts StopVoiceChat and then releases local publication, capture, room membership, and engine resources even if the provider stop fails. Surface that failure and retry with the same task identifiers; local silence alone does not prove the provider task ended.
 
@@ -218,9 +220,9 @@ In a production application, track provider task IDs server-side and provide a b
 
 <span id="sdks-for-other-platforms"></span><span id="software-applications"></span><span id="hardware-devices"></span><span id="related-resources"></span>
 
-## Choose another platform
+## Choose Another Platform
 
-| Platform | Provider SDK entry |
+| Platform | Provider SDK Entry |
 | --- | --- |
 | Web | [Web RTC SDK](https://www.volcengine.com/docs/6348/104398) |
 | iOS | [iOS RTC SDK](https://www.volcengine.com/docs/6348/70080) |
@@ -238,9 +240,9 @@ Check platform-specific media APIs, SDK versions, and support with the provider.
 
 <span id="common-issues"></span><span id="connection-and-authentication"></span><span id="agent-startup"></span><span id="devices-and-media"></span><span id="model-configuration"></span>
 
-## Troubleshoot by checkpoint
+## Troubleshoot by Checkpoint
 
-| Symptom | Next check |
+| Symptom | Next Check |
 | --- | --- |
 | Invalid token or join failure | Expiry and exact AppId/RoomId/UserId; network route and SDK errors |
 | Invalid authorization/signature | Server AK/SK, system time, signed service/region/version/body |
@@ -250,6 +252,6 @@ Check platform-specific media APIs, SDK versions, and support with the provider.
 | Microphone/camera unavailable | Secure context, browser permission, selected input device; [provider media troubleshooting](https://www.volcengine.com/docs/6348/1169947) |
 | No ASR output | Capture/publication and speech-service settings |
 | No spoken response | Callback stream, TTS settings, subscription, remote track, autoplay permission |
-| Avatar or model-specific failure | Separately enabled service, resource and quota; the minimal client does not configure an avatar |
+| Avatar or model-specific failure | Separately enabled service, resource, and quota; the minimal client does not configure an avatar. |
 
 Preserve provider request ID, SDK error code, task identifiers, and the failed checkpoint. Redact room tokens, credentials, transcripts, and media before sharing logs.

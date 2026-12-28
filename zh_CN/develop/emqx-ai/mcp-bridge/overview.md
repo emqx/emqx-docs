@@ -9,7 +9,7 @@ title: MCP 桥接插件
 MCP Bridge 让 HTTP MCP 客户端可以调用 MQTT 设备提供的工具。插件运行在 EMQX 中，提供 Streamable HTTP 和旧版 SSE 端点。您也可以通过自定义 Erlang 工具访问普通 MQTT 设备或外部服务。
 
 ::: warning EMQX 6.3.4 兼容性
-MCP Bridge 1.0.15 可以在 EMQX 企业版 6.3.4 上安装，但无法启动。插件注册工具时调用的 `emqx_retainer_dispatcher:dispatch/2` 接口在该版本中已不再导出。您可以使用 [Python SDK](../sdks/mcp-sdk-python.md) 通过 MQTT 直接连接。如需使用 HTTP，请先确认插件可以在您的 Broker 上启动。以下配置和工具名称适用于在兼容环境中运行的 1.0.15。
+MCP Bridge 1.0.15 可以在 EMQX Enterprise 6.3.4 上安装，但无法启动。插件注册工具时调用的 `emqx_retainer_dispatcher:dispatch/2` 接口在该版本中已不再导出。您可以使用 [Python SDK](../sdks/mcp-sdk-python.md) 通过 MQTT 直接连接。如需使用 HTTP，请先确认插件可以在您的 Broker 上启动。以下配置和工具名称适用于在兼容环境中运行的 1.0.15。
 :::
 
 [MCP Bridge 插件](https://github.com/emqx/emqx_mcp_bridge/releases/tag/1.0.15)独立于 EMQX 发布。
@@ -49,7 +49,7 @@ graph LR
 
 设备使用 [MCP over MQTT SDK](../mcp-over-mqtt/overview.md#选择实现方式) 发布服务器在线状态。MCP Bridge 收到上线通知后，与服务器初始化会话，再调用 `tools/list` 获取工具列表。
 
-MCP 服务器名称（`server-name`）对应**工具类型**。在 1.0.15 中，工具名称格式为 `ToolType|--|ServerVersion|--|ToolName`。例如，名称为 `devices/light`、版本为 `1.0.0` 的服务器提供的 `turn_on` 工具会显示为 `devices/light|--|1.0.0|--|turn_on`。请使用 `tools/list` 返回的完整名称，并确认 HTTP MCP 客户端和模型提供商支持这种格式。
+MCP 服务器名称（`server-name`）对应工具类型。在 1.0.15 中，工具名称格式为 `ToolType|--|ServerVersion|--|ToolName`。例如，名称为 `devices/light`、版本为 `1.0.0` 的服务器提供的 `turn_on` 工具会显示为 `devices/light|--|1.0.0|--|turn_on`。请使用 `tools/list` 返回的完整名称，并确认 HTTP MCP 客户端和模型提供商支持这种格式。
 
 同一工具类型下的设备必须提供兼容的工具定义。1.0.15 只保留该类型最近一次上报的工具列表，不为每台设备单独保存工具定义。请为工具参数不兼容的固件版本分配不同的工具类型。
 

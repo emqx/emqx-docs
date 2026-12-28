@@ -247,10 +247,12 @@ node server.mjs
 
 <span id="使用-mcp-控制设备"></span>
 
-## 4. 通过 MCP 控制模拟灯具（可选）
+<span id="_4-通过-mcp-控制模拟灯具-可选"></span>
+
+## 4. [可选] 通过 MCP 控制模拟灯具
 
 ::: warning EMQX 6.3.4 兼容性
-MCP Bridge 1.0.15 可以在 EMQX 企业版 6.3.4 上安装，但无法启动。只有确认插件与 EMQX 兼容并能正常运行后，才能继续此步骤。否则，请在完成语音测试后结束教程。
+MCP Bridge 1.0.15 可以在 EMQX Enterprise 6.3.4 上安装，但无法启动。只有确认插件与 EMQX 兼容并能正常运行后，才能继续此步骤。否则，请在完成语音测试后结束教程。
 :::
 
 <span id="_1-安装、配置-mcp-桥接插件-并启动-mcp-server-以模拟设备"></span>

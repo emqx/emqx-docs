@@ -1013,7 +1013,7 @@
       title_cn: 快速开始
       title_ja: クイックスタート
       path: develop/emqx-ai/mcp-bridge/quick-start
-  - title_en: Realtime Audio & Video AI
+  - title_en: Real-Time Audio and Video AI
     title_cn: 实时音视频 AI
     title_ja: リアルタイム音声＆ビデオAI
     collapsed: true
@@ -1049,13 +1049,13 @@
             title_cn: 设备感知语音反馈
             title_ja: デバイス起動音声フィードバック
             path: develop/emqx-ai/rtc-services/volcengine-rtc/scenarios/device-triggered-voice
-      - title_en: GPT-Realtime
-        title_cn: GPT-Realtime
+      - title_en: OpenAI Realtime
+        title_cn: OpenAI Realtime
         title_ja: GPT-Realtime
         path: develop/emqx-ai/rtc-services/gpt-realtime/overview
         collapsed: true
         children:
-        - title_en: Build Real-Time Voice Agent
+        - title_en: Build a Real-Time Voice Agent
           title_cn: 构建实时语音智能体
           title_ja: リアルタイム音声エージェント構築
           path: develop/emqx-ai/rtc-services/gpt-realtime/quick-start

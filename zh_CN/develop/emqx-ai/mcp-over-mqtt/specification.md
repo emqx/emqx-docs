@@ -6,9 +6,9 @@ title: 协议规范
 
 # MCP over MQTT 传输协议参考
 
-本文介绍如何配置主题权限，排查服务发现、初始化和 RPC 通信问题。内容依据 [MCP over MQTT 传输规范（2025-03-26）](https://www.emqx.com/mqtt-for-ai/mcp-over-mqtt/specification/2025-03-26/basic/mqtt_transport.html)，并注明部分 SDK 的实现差异。通信双方仍需按照 [MCP 规范](https://modelcontextprotocol.io/specification/2025-06-18)协商协议版本和能力。
+您可以参考本页配置主题权限，排查服务发现、初始化和 RPC 通信问题。内容依据 [MCP over MQTT 传输规范（2025-03-26）](https://www.emqx.com/mqtt-for-ai/mcp-over-mqtt/specification/2025-03-26/basic/mqtt_transport.html)，并注明部分 SDK 的实现差异。通信双方仍需按照 [MCP 规范](https://modelcontextprotocol.io/specification/2025-06-18)协商协议版本和能力。
 
-EMQX 企业版 6.3.4 负责转发 MQTT 消息。可选元数据、基于角色的访问控制（RBAC）和应用恢复机制需要 SDK、Broker 或应用提供相应支持。示例请参见 [SDK 指南](./overview.md#选择实现方式)。
+EMQX Enterprise 6.3.4 负责转发 MQTT 消息。可选元数据、基于角色的访问控制（RBAC）和应用恢复机制需要 SDK、Broker 或应用提供相应支持。示例请参见 [SDK 指南](./overview.md#选择实现方式)。
 
 <span id="术语"></span>
 
@@ -35,13 +35,13 @@ EMQX 企业版 6.3.4 负责转发 MQTT 消息。可选元数据、基于角色�
 
 ## MQTT 连接要求
 
-- 使用 **MQTT 5.0**。
-- 将**会话过期间隔**设为 **0**。会话丢失后，由应用重新连接并初始化。
+- 使用 MQTT 5.0。
+- 将会话过期间隔设为 `0`。会话丢失后，由应用重新连接并初始化。
 - 为每条并发连接分配唯一的客户端 ID。
 - 连接前配置遗嘱消息。服务器使用空载荷清除在线保留消息，客户端向自己的在线状态主题发送 `notifications/disconnected`。
-- 订阅双向 RPC 主题时启用**禁止本地转发（No Local）**。
+- 订阅双向 RPC 主题时启用禁止本地转发（No Local）。
 
-部分 SDK 的默认设置与规范不同。例如，ESP32 SDK（提交 `67a3a0500a0f8d79ee8aaaf183ee06697a9c40ca`）将会话过期间隔设为 **10 秒**。请核对并调整 SDK 的连接配置，测试断开和重新连接时会话能否正常清理。详见 [ESP32 集成指南](../sdks/mcp-sdk-esp32-c.md)。
+部分 SDK 的默认设置与规范不同。例如，ESP32 SDK（提交 `67a3a0500a0f8d79ee8aaaf183ee06697a9c40ca`）将会话过期间隔设为 10 秒。请核对并调整 SDK 的连接配置，测试断开和重新连接时会话能否正常清理。详见 [ESP32 集成指南](../sdks/mcp-sdk-esp32-c.md)。
 
 如果 Broker 未建议服务名称或发现过滤器，服务器和客户端应根据各自的功能选择默认名称和过滤器。
 
@@ -84,10 +84,10 @@ EMQX 企业版 6.3.4 负责转发 MQTT 消息。可选元数据、基于角色�
 
 | 操作 | 主题和选项 |
 | --- | --- |
-| 订阅 | 自身的控制主题，各初始化客户端的能力通知和在线状态主题，以及与各客户端通信的 RPC 主题。订阅 RPC 主题时启用 **No Local**。 |
+| 订阅 | 自身的控制主题，各初始化客户端的能力通知和在线状态主题，以及与各客户端通信的 RPC 主题。订阅 RPC 主题时启用 No Local。 |
 | 发布 | 自身的能力通知主题和在线状态主题，以及与客户端通信的 RPC 主题。在线状态消息需保留。 |
 
-服务器应将遗嘱主题设为自己的在线状态主题，载荷留空并启用 **Will Retain**。不保留的空消息只能通知当前订阅者，后续订阅者仍会收到原来的在线保留消息。
+服务器应将遗嘱主题设为自己的在线状态主题，载荷留空并启用 Will Retain。不保留的空消息只能通知当前订阅者，后续订阅者仍会收到原来的在线保留消息。
 
 <span id="mcp-客户端订阅"></span>
 
@@ -98,7 +98,7 @@ EMQX 企业版 6.3.4 负责转发 MQTT 消息。可选元数据、基于角色�
 | 操作 | 主题和选项 |
 | --- | --- |
 | 订阅以发现服务 | `$mcp-server/presence/+/{server-name-filter}`。 |
-| 订阅指定实例的消息 | `$mcp-server/capability/{S}/{server-name-filter}` 和 `$mcp-rpc/{C}/{S}/{server-name-filter}`。订阅 RPC 主题时启用 **No Local**。尽量使用选定的服务名称缩小订阅范围。 |
+| 订阅指定实例的消息 | `$mcp-server/capability/{S}/{server-name-filter}` 和 `$mcp-rpc/{C}/{S}/{server-name-filter}`。订阅 RPC 主题时启用 No Local。尽量使用选定的服务名称缩小订阅范围。 |
 | 发布 | 所选服务器的控制主题、自身的能力通知和在线状态主题，以及与所选服务器通信的 RPC 主题。 |
 
 客户端的遗嘱消息载荷请参见[断开连接和清理会话](#断开连接和清理会话)。
@@ -175,7 +175,7 @@ EMQX 企业版 6.3.4 负责转发 MQTT 消息。可选元数据、基于角色�
 
 <span id="服务注销"></span>
 
-上述 Python SDK 从主题中获取服务名称，载荷中省略 `server_name`。客户端按服务名称记录在线实例，收到空载荷后只移除对应实例，同一服务的其他实例仍可用。服务器正常断开前，应向原在线状态主题发布空载荷的**保留消息**注销服务。异常断开时由遗嘱消息完成清理。
+上述 Python SDK 从主题中获取服务名称，载荷中省略 `server_name`。客户端按服务名称记录在线实例，收到空载荷后只移除对应实例，同一服务的其他实例仍可用。服务器正常断开前，应向原在线状态主题发布空载荷的保留消息注销服务。异常断开时由遗嘱消息完成清理。
 
 <div style="max-width: 1254px; aspect-ratio: 1254 / 817; margin-inline: auto;">
 

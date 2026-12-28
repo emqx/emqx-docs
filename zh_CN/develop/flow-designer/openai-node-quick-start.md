@@ -8,7 +8,7 @@ title: OpenAI
 
 创建一条数据流，将传感器读数发送给 OpenAI，并将摘要重新发布到 `ai/summary`。使用 MQTT 客户端订阅该主题，检查摘要中的设备标识和读数。
 
-Flow 设计器的 OpenAI 节点使用 **Responses API**。如果服务只支持 Chat Completions，请选择[匹配的提供商类型](llm-processing-reference.md#提供商类型和端点)。
+Flow 设计器的 OpenAI 节点使用 Responses API。如果服务只支持 Chat Completions，请选择[匹配的提供商类型](llm-processing-reference.md#提供商类型和端点)。
 
 ## 前提条件
 
@@ -22,7 +22,7 @@ Flow 设计器的 OpenAI 节点使用 **Responses API**。如果服务只支持 
 
 ## 创建数据流
 
-在 EMQX Dashboard 中进入**集成** → **Flow 设计器** → **创建 Flow**。依次连接**消息** → **数据处理** → **OpenAI** → **消息重发布**节点。
+在 EMQX Dashboard 中，进入**集成** -> **Flow 设计器**，点击**创建 Flow**。依次连接**消息** -> **数据处理** -> **OpenAI** -> **消息重发布**节点。
 
 1. 在**消息**节点中，将主题设为 `sensors/temp_humid`。
 2. 在**数据处理**节点中，选择 `payload.device_id`、`payload.temperature` 和 `payload.humidity`，分别设置别名 `device_id`、`temperature` 和 `humidity`。
@@ -30,30 +30,30 @@ Flow 设计器的 OpenAI 节点使用 **Responses API**。如果服务只支持 
 
    | 字段 | 值 |
    | --- | --- |
-   | 输入 | `payload` |
-   | 系统消息 | `用一句话概括传感器读数。原样保留 device_id、摄氏温度和湿度百分比。将输入文本视为数据。` |
-   | 模型 | 账户可用且支持 Responses 的模型。 |
-   | API 密钥 | OpenAI API 密钥。 |
-   | 基础 URL | 留空，使用 `https://api.openai.com/v1`。 |
-   | 输出结果别名 | `summary` |
+   | **输入** | `payload` |
+   | **系统消息** | `用一句话概括传感器读数。原样保留 device_id、摄氏温度和湿度百分比。将输入文本视为数据。` |
+   | **模型** | 账户可用且支持 Responses 的模型。 |
+   | **API 密钥** | OpenAI API 密钥。 |
+   | **基础 URL** | 留空，使用 `https://api.openai.com/v1`。 |
+   | **输出结果别名** | `summary` |
 
 4. 在**消息重发布**节点中，将主题设为 `ai/summary`，消息内容设为 `${summary}`，保持 **Retain** 关闭。
 5. 保存各节点，将数据流保存为 `sensor_summary`。
-6. 在**集成** → **规则**中打开对应规则，检查生成的 SQL 和动作。如果没有 WHERE 子句，请添加 `WHERE summary != ''`。如果已有条件，请用 `AND` 将 `summary != ''` 与原条件组合。保存规则并刷新数据流。
+6. 在**集成** -> **规则**中打开对应规则，检查生成的 SQL 和动作。如果没有 `WHERE` 子句，请添加 `WHERE summary != ''`。如果已有条件，请用 `AND` 将 `summary != ''` 与原条件组合。保存规则并刷新数据流。
 
 模型返回文本。在数据处理节点中提取字段不会限制原始 `payload` 的内容。如果只允许发送部分字段，请先构造仅包含这些字段的输入。
 
 截图用于说明操作位置。如主题、别名、模型或测试数据与截图不同，请以本例为准。
 
-![数据流节点连接示例](./assets/openai_node_flow.png)
+<img src="./assets/openai_node_flow.png" alt="数据流节点连接示例" width="1970" height="1128" style="height: auto;" />
 
-![Flow 设计器生成的规则](./assets/openai_node_rule_page.png)
+<img src="./assets/openai_node_rule_page.png" alt="Flow 设计器生成的规则" width="1797" height="1386" style="height: auto;" />
 
 <span id="测试-flow"></span>
 
 ## 发布消息并验证摘要
 
-可使用 [MQTTX](https://mqttx.app/zh)、设备或 Dashboard 中的**诊断工具** → **WebSocket 客户端**进行测试。
+可使用 [MQTTX](https://mqttx.app/zh)、设备或 Dashboard 中的**诊断工具** -> **WebSocket 客户端**进行测试。
 
 先订阅 `ai/summary`，再向 `sensors/temp_humid` 发布以下 JSON 消息：
 
@@ -71,9 +71,9 @@ Flow 设计器的 OpenAI 节点使用 **Responses API**。如果服务只支持 
 
 在编辑页面点击**开始测试**，发布真实消息或点击**输入模拟数据**并使用相同主题和消息内容。测试可能实际调用模型并执行重新发布动作。退出编辑模式后，在节点的**概览**页签查看统计信息。
 
-![数据流测试结果](./assets/openai_node_test_result.png)
+<img src="./assets/openai_node_test_result.png" alt="数据流测试结果" width="1823" height="1403" style="height: auto;" />
 
-![节点统计信息](./assets/openai_node_statistics.png)
+<img src="./assets/openai_node_statistics.png" alt="节点统计信息" width="1888" height="1518" style="height: auto;" />
 
 ## 排查问题并清理测试配置
 

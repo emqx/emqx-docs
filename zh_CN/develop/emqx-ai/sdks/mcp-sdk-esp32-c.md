@@ -12,9 +12,11 @@ title: ESP32 C SDK
 
 <span id="基于-esp-idf-构建的项目中使用-mcp-服务器"></span>
 
-## 准备 ESP-IDF 项目
+## 前提条件
 
 准备一块 ESP32 开发板和一个能够通过 Wi-Fi 或以太网连接网络的 ESP-IDF 项目。SDK 依赖 ESP-IDF 的 MQTT 5 API 以及 `mqtt` 和 `json` 组件。请在项目的 MQTT 配置中启用 MQTT 5 支持。
+
+## 准备 ESP-IDF 项目
 
 在 ESP-IDF 项目根目录执行以下命令。
 
@@ -28,7 +30,7 @@ git -C components/mcp-over-mqtt checkout 67a3a0500a0f8d79ee8aaaf183ee06697a9c40c
 
 此版本将 MQTT 会话过期间隔设为 10 秒，而[传输规范](../mcp-over-mqtt/specification.md#mqtt-连接要求)要求设为 0。请在重连测试中检查会话是否正常清理。
 
-此版本将初始化函数的最后一个参数 `cert` 传给 ESP-IDF 的**客户端证书**字段。该参数不用于设置验证服务器证书的 CA 证书，单独传入此参数也无法启用双向 TLS。如需在生产环境使用 TLS，请显式配置 MQTT 客户端的信任链和客户端私钥，并核对 [EMQX 的 TLS 配置](../../tls/index.md)。
+此版本将初始化函数的最后一个参数 `cert` 传给 ESP-IDF 的客户端证书字段。该参数不用于设置验证服务器证书的 CA 证书，单独传入此参数也无法启用双向 TLS。如需在生产环境使用 TLS，请显式配置 MQTT 客户端的信任链和客户端私钥，并核对 [EMQX 的 TLS 配置](../../tls/index.md)。
 
 <span id="创建-mcp-服务器"></span>
 

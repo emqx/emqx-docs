@@ -6,7 +6,7 @@ title: 管理 Agent
 
 # 注册和管理 A2A Agent
 
-本文介绍如何注册 Agent Card、从另一个 MQTT 客户端发现该卡片，并验证 EMQX 报告的连接状态。示例使用 EMQX 企业版 6.3.4，验证范围为 Agent 发现和管理，不涉及实际任务执行。
+注册 Agent Card 后，您可以通过另一个 MQTT 客户端发现该卡片，并验证 EMQX 报告的连接状态。示例使用 EMQX Enterprise 6.3.4，验证范围为 Agent 发现和管理，不涉及实际任务执行。
 
 ## 前提条件
 
@@ -22,7 +22,7 @@ EMQX 从 6.2.0 开始提供 A2A Registry。
 
 ## 启用 A2A Registry
 
-在 EMQX Dashboard 中进入 **A2A 注册** → **设置**，打开**启用 A2A Registry** 开关，保持**验证 Schema** 开启并保存修改。
+在 EMQX Dashboard 中进入 **A2A 注册** -> **设置**，打开**启用 A2A Registry** 开关，保持**验证 Schema** 开启并保存修改。
 
 <span id="通过配置文件"></span>
 

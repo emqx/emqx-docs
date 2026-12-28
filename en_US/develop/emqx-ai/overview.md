@@ -6,9 +6,9 @@ Choose a path for processing MQTT data with a model, exposing device tools, coor
 
 EMQX carries MQTT messages and provides the broker features described below. Model inference, audio/video processing, and device actions require the corresponding provider, service, or application.
 
-## Choose your task
+## Choose Your Task
 
-| I want to… | Start here | What to deploy |
+| Goal | Start Here | What to Deploy |
 | --- | --- | --- |
 | Classify, summarize, or enrich MQTT payloads | [Choose an LLM processing provider](../flow-designer/llm-based-data-processing.md) | EMQX Flow Designer/rules, a supported model provider, and an output destination. |
 | Let an AI application call tools on a device | [MCP over MQTT](mcp-over-mqtt/overview.md) | An MCP host/client and a device-side MCP server using an MQTT-capable SDK. |
@@ -22,42 +22,42 @@ For data processing, each provider has a direct guide: [OpenAI](../flow-designer
 
 <span id="an-intelligent-iot-architecture-centered-on-emqx-and-rtc-services"></span>
 
-## Place each component in the data path
+## Place Each Component in the Data Path
 
-![Device, MQTT, RTC and application layers](./assets/overview2.png)
+<img src="./assets/overview2.png" alt="Device, MQTT, RTC, and application layers" width="2136" height="880" style="height: auto;" />
 
-| Layer | Responsibility | Design decision |
+| Layer | Responsibility | Design Decision |
 | --- | --- | --- |
-| Device inputs | Sensors publish state and events; microphones and cameras capture media. | Decide which readings, timestamps, identity and context the application needs. |
-| MQTT communication | EMQX authenticates clients, applies topic permissions, and routes messages. | Define topic ownership, delivery requirements and tenant boundaries. |
-| Model and application | An application or processing step combines device data with permitted external knowledge and invokes a model. | Select the model, input policy, validation and failure path. |
-| Audio/video service | The RTC or Realtime service handles the media path. | Select supported client media, authentication and session lifecycle. |
+| Device inputs | Sensors publish state and events; microphones and cameras capture media. | Decide which readings, timestamps, identity, and context the application needs. |
+| MQTT communication | EMQX authenticates clients, applies topic permissions, and routes messages. | Define topic ownership, delivery requirements, and tenant boundaries. |
+| Model and application | An application or processing step combines device data with permitted external knowledge and invokes a model. | Select the model, input policy, validation, and failure path. |
+| Audio/video service | The RTC or Realtime service handles the media path. | Select supported client media, authentication, and session lifecycle. |
 | Device tools | An MCP server exposes specific operations; the MCP host/client invokes them. | Authorize the caller and validate arguments before changing device state. |
-| Agent coordination | Agent Cards support discovery; agents exchange requests and results through the A2A transport. | Implement task state, timeouts and application-level result handling. |
+| Agent coordination | Agent Cards support discovery; agents exchange requests and results through the A2A transport. | Implement task state, timeouts, and application-level result handling. |
 
 An MQTT acknowledgement, a model response, and a completed device action are different checkpoints. For a control workflow, verify the device's resulting state and report it to the caller. For an event workflow, measure the complete path from sensor event to application response instead of assuming a latency guarantee from the messaging protocol.
 
 <span id="core-of-ai-hardware-real-time-accurate-and-context-rich-perception-with-multimodal-interaction"></span><span id="multi-source-data-enabling-ai-to-understand-the-real-world"></span><span id="real-time-event-awareness-understanding-changes-at-the-millisecond-level"></span><span id="perception-emqx-as-the-provider-of-real-time-context-for-ai-world-models"></span><span id="further-reading"></span>
 
-### Supply useful context
+### Supply Useful Context
 
-Include the device identity, observation time and relevant units with sensor readings. Combine them with approved cloud knowledge or application context only when the task needs it. A model does not learn the current device state merely because the device is connected to EMQX.
+Include the device identity, observation time, and relevant units with sensor readings. Combine them with approved cloud knowledge or application context only when the task needs it. A model does not learn the current device state merely because the device is connected to EMQX.
 
 Use rules or application logic to select meaningful state changes before invoking a model. Keep deterministic calculations and safety-critical decisions in validated code. Treat model output as input to a validation step, particularly when it can trigger a physical action.
 
 <span id="multimedia-interaction-enabling-natural-human–machine-communication"></span><span id="hearing-seeing-and-speaking-audio-and-video-stream-access-and-processing"></span><span id="further-reading-1"></span>
 
-### Keep media and control responsibilities clear
+### Keep Media and Control Responsibilities Clear
 
 For the voice examples, audio follows the RTC/Realtime media path. MQTT carries device events and tool-control messages when the scenario uses them. File transfer handles completed binary files; it does not replace a live audio/video session.
 
 <span id="six-essential-elements-for-building-intelligent-hardware"></span><span id="input-capabilities"></span><span id="output-capabilities"></span>
 
-### Connect device inputs to actions
+### Connect Device Inputs to Actions
 
 A device can combine sensor readings, speech from a microphone and images from a camera. For example, an edge application can suppress noise and cancel echoes before speech recognition. An LLM can interpret the transcript, or a vision-language model (VLM) can use an image alongside the text. The application can then synthesize a spoken reply or call a tool to adjust the volume or activate the camera.
 
-![Sensor, voice and visual inputs and device responses](./assets/overview1.png)
+<img src="./assets/overview1.png" alt="Sensor, voice, and visual inputs and device responses" width="1280" height="820" style="height: auto;" />
 
 <span id="understanding-integrating-llms-and-vlms"></span>
 
@@ -65,11 +65,11 @@ For application-side model integration, see [Qwen](https://www.aliyun.com/produc
 
 <span id="action-mcp-device-control-—-the-bridge-between-ai-and-devices"></span><span id="further-reading-2"></span>
 
-### Control devices and coordinate agents
+### Control Devices and Coordinate Agents
 
 Use [MCP over MQTT](mcp-over-mqtt/overview.md) to expose a device operation as a tool. Check the execution result before reporting success.
 
-![MCP device control](./assets/overview3.png)
+<img src="./assets/overview3.png" alt="MCP device control" width="1920" height="285" style="height: auto;" />
 
 <span id="coordination-a2a-over-mqtt-—-agent-to-agent-collaboration"></span><span id="further-reading-3"></span>
 
@@ -77,9 +77,9 @@ For a task involving multiple agents, use [A2A over MQTT](a2a-over-mqtt/overview
 
 <span id="typical-intelligent-agent-interaction-scenarios"></span>
 
-## Choose a voice or device scenario
+## Choose a Voice or Device Scenario
 
-| Scenario | Path to follow | Success signal |
+| Scenario | Path to Follow | Success Signal |
 | --- | --- | --- |
 | Voice conversation | [Pure voice conversation](rtc-services/volcengine-rtc/scenarios/voice-chat.md) | The user speaks, receives a response, and the session can be stopped. |
 | Voice-controlled hardware | [Voice control](rtc-services/volcengine-rtc/scenarios/voice-control-hardware.md) | An authorized tool call changes the intended device state and returns the result. |
@@ -100,8 +100,8 @@ Choose the SDK for your application or device:
 
 For protocol work, use the [MCP architecture](mcp-over-mqtt/architecture.md), [transport specification](mcp-over-mqtt/specification.md), and [A2A architecture](a2a-over-mqtt/architecture.md).
 
-## Prepare for production
+## Prepare for Production
 
-Bind credentials and permissions to the device, agent or application identity. Keep provider secrets in the backend and grant only the MQTT topics and tools the workflow needs. Validate model-generated tool arguments and require appropriate approval before sensitive actions.
+Bind credentials and permissions to the device, agent, or application identity. Keep provider secrets in the backend and grant only the MQTT topics and tools the workflow needs. Validate model-generated tool arguments and require appropriate approval before sensitive actions.
 
-Set timeouts, concurrency and cost limits at the application/provider boundary. Record input/output correlation without logging secrets or unnecessary payload data. Verify a successful result, a denied operation and a provider or device failure before expanding the rollout. See [security tasks](../../guides/access-control/security-checklist.md) and [tenant isolation](../../guides/multi-tenancy/namespace-overview.md).
+Set timeouts, concurrency, and cost limits at the application/provider boundary. Record input/output correlation without logging secrets or unnecessary payload data. Verify a successful result, a denied operation, and a provider or device failure before expanding the rollout. See [security tasks](../../guides/access-control/security-checklist.md) and [tenant isolation](../../guides/multi-tenancy/namespace-overview.md).

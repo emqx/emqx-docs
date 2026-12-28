@@ -8,6 +8,8 @@ title: Erlang SDK
 
 本示例通过回调模块实现 MCP 服务器和客户端。服务器提供加法和乘法工具，客户端通过 MQTT 获取工具列表并调用工具。
 
+## 前提条件
+
 示例使用 [`emqx/mcp-mqtt-erl`](https://github.com/emqx/mcp-mqtt-erl/tree/7ac8c7ecce9884b1950c96c1f65565092769efbc)（提交 `7ac8c7e`），依赖 `emqtt` 1.14.4。SDK 使用 Erlang/OTP 的[内置 JSON 模块](https://www.erlang.org/doc/apps/stdlib/json.html)，请安装 Erlang/OTP 27 或更高版本和兼容的 rebar3。
 
 <span id="示例"></span>
