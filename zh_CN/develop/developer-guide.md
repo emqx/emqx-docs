@@ -22,9 +22,11 @@ prev:
 
 - [实用教程](./tutorial/tutorial.md) 提供 MQTT 编程和常见 EMQX 开发场景的实践指南。
 
-- [高级功能](./advanced-features.md) 介绍订阅过滤器、消息队列、MQTT 消息流、MQTT over WebSocket、MQTT over QUIC、集群连接、基于 MQTT 的文件传输、多协议网关和客户端属性等高级能力。
+- [高级功能](./advanced-features.md) 介绍订阅过滤器、消息队列、MQTT 消息流、MQTT over WebSocket、MQTT over QUIC、集群连接、多协议网关和客户端属性等高级能力。
 
 - [EMQX AI](./emqx-ai/overview.md) 介绍 EMQX 的 AI 能力，包括 A2A over MQTT、MCP over MQTT、MCP Bridge、SDK 以及实时音视频 AI 服务。
+
+- [文件传输](./file-transfer/introduction.md) 介绍如何通过 MQTT 上传并验证文件、[配置文件传输](./file-transfer/broker.md)，以及开发文件传输客户端。
 
 - [架构设计](./architecture-introduction.md) 介绍 EMQX 集群、持久化存储、飞行窗口与消息队列，以及消息重传等架构内容。
 
