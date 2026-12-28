@@ -1,560 +1,301 @@
-# API Reference
+---
+title: API Reference
+---
 
-This document describes the core APIs of Volcano Engine Real-Time Conversational AI, including `StartVoiceChat`, `UpdateVoiceChat`, `StopVoiceChat`, and related configuration parameters.
+<span id="api-reference"></span>
 
-## API Overview
+# Volcengine voice API integration
 
-| API | Description |
-|-----|-------------|
-| [StartVoiceChat](#startvoicechat) | Start an AI voice session, creating an AI agent in the specified room |
-| [StopVoiceChat](#stopvoicechat) | Stop a voice session and release AI agent resources |
-| [UpdateVoiceChat](#updatevoicechat) | Update an ongoing voice session (interrupt, custom announcements, etc.) |
+Use these server-side operations to manage the voice task used by the EMQX companion demo. They belong to Volcengine, not to the EMQX Management API.
 
-All APIs require V4 signing with AccessKey. See [Authentication Proxy Service](./installation-and-testing.md#authentication-proxy-service).
+**Version:** `2024-12-01`, matching demo commit `58f15579ad0b7018383717d4c805e54de798f7ce`. Volcengine recommends its newer `2025-06-01` API for new integrations. Follow the [migration guide](https://docs.volcengine.com/docs/real_time_communication/Migrationguide) before changing API version or application/resource identifiers.
+
+<span id="api-overview"></span><span id="response"></span><span id="response-2"></span>
+
+## Request and response contract
+
+Send a signed JSON `POST` to `https://rtc.volcengineapi.com`, with `Action` and `Version` query parameters. The demo uses V4 signing, service `rtc`, and region `cn-north-1` through `@volcengine/openapi`. Sign the exact body you send, using server-side credentials. See [provider signing](https://www.volcengine.com/docs/6369/67269).
+
+| Action | Required task identity | Purpose |
+| --- | --- | --- |
+| `StartVoiceChat` | `AppId`, `RoomId`, `TaskId` | Submit a configured voice task |
+| `UpdateVoiceChat` | Same three values | Interrupt, provide text/results, or update supported task settings |
+| `StopVoiceChat` | Same three values | End the task and release its agent resources |
+
+Check both HTTP status and `ResponseMetadata.Error`. Keep `ResponseMetadata.RequestId` for diagnosis. Do not require `Result` to equal `{}`: provider examples and operations vary, and a successful response can omit operation-specific result fields.
+
+Start acceptance is not proof of room admission, working ASR, or audible output. Use provider task events and an end-to-end spoken turn. A lost HTTP response can leave the operation's outcome unknown; reconcile the known task before starting a duplicate or announcing success.
+
+<span id="request-parameters"></span>
 
 ## StartVoiceChat
 
-Starts an AI voice session and creates an AI agent in the specified room.
+Endpoint: `POST https://rtc.volcengineapi.com?Action=StartVoiceChat&Version=2024-12-01`.
 
-**Request endpoint**: `POST https://rtc.volcengineapi.com?Action=StartVoiceChat&Version=2024-12-01`
+| Field | Type | Contract |
+| --- | --- | --- |
+| `AppId` | string | Required RTC application ID; matches the token's application |
+| `RoomId` | string | Required room ID; matches the client's joined room |
+| `TaskId` | string | Required application-assigned ID, unique within the AppId/RoomId combination; retain for update/stop |
+| `AgentConfig` | object | Required agent and target-user configuration |
+| `Config` | object | Required selected speech/model configuration |
 
-### Request Parameters
+<span id="agentconfig"></span>
 
-| Parameter     | Type   | Required | Description                                               |
-| ------------- | ------ | -------- | --------------------------------------------------------- |
-| `AppId`       | string | Yes      | RTC application ID                                        |
-| `RoomId`      | string | Yes      | Room ID                                                   |
-| `TaskId`      | string | Yes      | Task ID used to identify the session                      |
-| `AgentConfig` | object | Yes      | Agent configuration, see [AgentConfig](#agentconfig)      |
-| `Config`      | object | Yes      | Session configuration, including ASR, TTS, LLM parameters, see [Config](#config) |
+### Agent configuration
 
-### AgentConfig
+| Field | Type | Use |
+| --- | --- | --- |
+| `TargetUserId` | string array | Client's RTC UserId; the legacy API supports one target user, distinct from the agent |
+| `UserId` | string | Agent ID; choose distinct IDs across rooms in the same application where provider callbacks require uniqueness |
+| `WelcomeMessage` | string | Optional opening speech |
+| `EnableConversationStateCallback` | boolean | Request conversation-state callbacks |
+| `AnsMode` | integer | Server noise reduction: 0 off, 1 light, 2 medium, 3 strong; choose for the actual audio environment |
+| `VoicePrint` | object | Provider voiceprint configuration, including `Mode` and, where supported, `IdList`; consult its restrictions before combining with noise reduction |
+| `IdleTimeout` | integer | Seconds to wait before stopping the task after the user specified by `TargetUserId` leaves the room. The default is 180 seconds. Billing continues during this interval. Call `StopVoiceChat` as soon as the session ends. |
 
-Agent configuration:
+The companion demo's default agent ID and room are intended for a single-scene example. A production proxy must allocate room/user/task identities and authorize who may access them.
 
-| Parameter                         | Type     | Required | Description                        |
-| --------------------------------- | -------- | -------- | ---------------------------------- |
-| `TargetUserId`                    | string[] | Yes      | Target user ID list (client user IDs) |
-| `UserId`                          | string   | Yes      | Agent user ID (AI Bot identifier)  |
-| `WelcomeMessage`                  | string   | No       | Welcome message, auto-played at session start |
-| `EnableConversationStateCallback` | boolean  | No       | Enable conversation state callback for listening/thinking/speaking states |
-| `AnsMode`                         | number   | No       | AI noise reduction mode (0: off, 1: low, 2: medium, 3: high, recommended 3) |
-| `VoicePrint`                      | object   | No       | Voiceprint recognition: `Mode` (0: off, 1: on), `IdList` (voiceprint ID list) |
+<span id="config"></span>
 
-### Config
+### Session configuration
 
-Session configuration:
+`Config.ASRConfig`, `Config.TTSConfig`, and `Config.LLMConfig` select the speech/model pipeline described below. `Config.InterruptMode` is **not** the announcement priority used by UpdateVoiceChat:
 
-| Parameter       | Type   | Description                                                 |
-| --------------- | ------ | ----------------------------------------------------------- |
-| `ASRConfig`     | object | Speech recognition configuration, see [ASRConfig](#asrconfig) |
-| `TTSConfig`     | object | Speech synthesis configuration, see [TTSConfig](#ttsconfig) |
-| `LLMConfig`     | object | Large language model configuration, see [LLMConfig](#llmconfig) |
-| `InterruptMode` | number | Interrupt mode (0: semantic interrupt, 1: manual interrupt) |
+| `Config.InterruptMode` | Behavior |
+| --- | --- |
+| `0` | Allow automatic voice interruption; ASR interruption settings refine the trigger |
+| `1` | Disable automatic voice interruption; voice received while the agent speaks is ignored by that mode |
 
-### Response
+Use [manual interruption](#updatevoicechat) when the application must initiate it. Refer to [StartVoiceChat](https://docs.volcengine.com/docs/real_time_communication/StartAIconversationStartVoiceChat) for the complete version-specific contract and provider task callbacks.
 
-```json
-{
-  "ResponseMetadata": {
-    "RequestId": "20250104123456789abcdef01234567",
-    "Action": "StartVoiceChat",
-    "Version": "2024-12-01",
-    "Service": "rtc",
-    "Region": "cn-north-1"
-  },
-  "Result": {}
-}
-```
-
-On success, `Result` is an empty object. On failure, `ResponseMetadata.Error` contains the error information.
-
-::: tip Note
-`StartVoiceChat` is used to start an AI agent in an existing room.
-:::
-
-Official documentation: [StartVoiceChat](https://www.volcengine.com/docs/6348/1404673)
+<span id="request-parameters-1"></span><span id="response-1"></span>
 
 ## StopVoiceChat
 
-Stops a voice session and releases AI agent resources.
+Endpoint: `POST https://rtc.volcengineapi.com?Action=StopVoiceChat&Version=2024-12-01`.
 
-**Request endpoint**: `POST https://rtc.volcengineapi.com?Action=StopVoiceChat&Version=2024-12-01`
-
-### Request Parameters
-
-| Parameter | Type   | Required | Description        |
-| --------- | ------ | -------- | ------------------ |
-| `AppId`   | string | Yes      | RTC application ID (same as StartVoiceChat) |
-| `RoomId`  | string | Yes      | Room ID (same as StartVoiceChat) |
-| `TaskId`  | string | Yes      | Task ID (same as StartVoiceChat) |
-
-### Response
+The complete task-identification body is:
 
 ```json
 {
-  "ResponseMetadata": {
-    "RequestId": "20250104123456789abcdef01234567",
-    "Action": "StopVoiceChat",
-    "Version": "2024-12-01"
-  },
-  "Result": {}
+  "AppId": "your-rtc-app-id",
+  "RoomId": "your-active-room-id",
+  "TaskId": "your-active-task-id"
 }
 ```
 
-On success, `Result` is an empty object. On failure, `ResponseMetadata.Error` contains the error information.
+Send this from the trusted server using the same identifiers as StartVoiceChat. Check the response, then release client capture/room resources. If the request fails, still release local media and retain the task identity for cleanup retry. Closing the browser alone can leave the provider task active until its idle policy applies.
 
-Official documentation: [StopVoiceChat](https://www.volcengine.com/docs/6348/1404672)
+See [StopVoiceChat](https://www.volcengine.com/docs/6348/1404672) and the [client cleanup flow](installation-and-testing.md#stop-and-release-resources).
+
+<span id="request-parameters-2"></span><span id="command-types"></span>
 
 ## UpdateVoiceChat
 
-Updates an ongoing voice session. Supports interruption, function calling, and custom announcements.
+Endpoint: `POST https://rtc.volcengineapi.com?Action=UpdateVoiceChat&Version=2024-12-01`.
 
-**Request endpoint**: `POST https://rtc.volcengineapi.com?Action=UpdateVoiceChat&Version=2024-12-01`
+Every request requires `AppId`, `RoomId`, `TaskId`, and case-sensitive `Command`. Additional fields depend on the command:
 
-### Request Parameters
+| Command | Fields and behavior |
+| --- | --- |
+| `interrupt` | Stop current agent output; lowercase spelling is required by the provider contract |
+| `function` | `Message` is an escaped JSON string containing `ToolCallID` and `Content`; the ID must match the received function call |
+| `ExternalTextToSpeech` | Required `Message` and `InterruptMode`; speak supplied text |
+| `ExternalPromptsForLLM` | Required `Message`; add context for the next spoken turn without an immediate reply |
+| `ExternalTextToLLM` | Text via `Message`, or image input via `ImageConfig`; requires the matching priority and provider image parameters |
+| `FinishSpeechRecognition` | End speech recognition for the current turn and trigger the next turn. |
+| `UpdateParameters` | `Parameters` contains only provider-supported mutable settings; consult their effect timing |
+| `SetTTSContext` | `Message` carries provider-specific encoded TTS context; requires compatible TTS configuration |
+| `AudioCtrl` | `AudioConfig.Action` selects `pause` or `play` for the current turn, subject to provider restrictions |
+| `UpdateVoicePrintSV` | Update voiceprint noise suppression. Requires `VoicePrint.Mode` set to `1` in `StartVoiceChat`. |
+| `UpdateFarfieldConfig` | Update far-field voice suppression. Requires a Doubao Speech large model for speech recognition or voice cloning. |
 
-| Parameter       | Type   | Required | Description                            |
-| --------------- | ------ | -------- | -------------------------------------- |
-| `AppId`         | string | Yes      | RTC application ID                     |
-| `RoomId`        | string | Yes      | Room ID                                |
-| `TaskId`        | string | Yes      | Task ID                                |
-| `Command`       | string | Yes      | Command type                           |
-| `Message`       | string | No       | Announcement text (max 200 characters) |
-| `InterruptMode` | number | No       | Announcement priority                  |
+The companion proxy forwards only `StartVoiceChat`, `StopVoiceChat`, and `GetAccessInfo`. Implement a separately authorized route for these updates; do not add an unrestricted signing proxy.
 
-### Command Types
+<span id="interruptmode-priority"></span>
 
-| Command                | Description                    |
-| ---------------------- | ------------------------------ |
-| `Interrupt`            | Interrupt current agent output |
-| `ExternalTextToSpeech` | Custom text-to-speech playback |
-| `FunctionCallResult`   | Return function calling result |
+### Announcement priority
 
-### InterruptMode Priority
+For `ExternalTextToSpeech` and supported `ExternalTextToLLM` requests, `InterruptMode` is required:
 
-Used with `ExternalTextToSpeech` to specify announcement priority:
+| Value | Behavior |
+| --- | --- |
+| `1` | Terminate the current interaction and execute immediately |
+| `2` | Wait for the current interaction to finish |
+| `3` | Drop the request while an interaction is in progress |
 
-| Value | Description                                                  |
-| ----- | ------------------------------------------------------------ |
-| 1     | High priority: stop current interaction and play immediately |
-| 2     | Medium priority: play after current interaction ends         |
-| 3     | Low priority: drop if interaction is in progress             |
+The provider recommends announcements of no more than 200 characters to limit synthesis latency; this is guidance, not a hard limit. Use [device-triggered announcements](scenarios/device-triggered-voice.md) to define application retry and deduplication behavior.
 
-### Examples
+<span id="examples"></span>
 
-**Interrupt the agent**:
+### Request examples
+
+Manual interruption:
 
 ```json
 {
-  "AppId": "your-app-id",
-  "RoomId": "room-uuid",
-  "TaskId": "task-id",
-  "Command": "Interrupt"
+  "AppId": "your-rtc-app-id",
+  "RoomId": "your-active-room-id",
+  "TaskId": "your-active-task-id",
+  "Command": "interrupt"
 }
 ```
 
-**Custom announcement**:
+An announcement that waits for the current interaction:
 
 ```json
 {
-  "AppId": "your-app-id",
-  "RoomId": "room-uuid",
-  "TaskId": "task-id",
+  "AppId": "your-rtc-app-id",
+  "RoomId": "your-active-room-id",
+  "TaskId": "your-active-task-id",
   "Command": "ExternalTextToSpeech",
-  "Message": "You have a new message",
-  "InterruptMode": 1
+  "Message": "Device demo-light has completed its self-test.",
+  "InterruptMode": 2
 }
 ```
 
-### Response
+Return a provider function result:
 
 ```json
 {
-  "ResponseMetadata": {
-    "RequestId": "20250104123456789abcdef01234567",
-    "Action": "UpdateVoiceChat",
-    "Version": "2024-12-01"
-  },
-  "Result": {}
+  "AppId": "your-rtc-app-id",
+  "RoomId": "your-active-room-id",
+  "TaskId": "your-active-task-id",
+  "Command": "function",
+  "Message": "{\"ToolCallID\":\"replace-with-received-call-id\",\"Content\":\"The light state is on.\"}"
 }
 ```
 
-On success, `Result` is an empty object. On failure, `ResponseMetadata.Error` contains the error information.
+This provider function-result API is distinct from the companion agent's internal MCP request/result exchange. See [UpdateVoiceChat](https://docs.volcengine.com/docs/real_time_communication/UpdateVoiceChat) for complete command-specific fields, including image, configuration, audio, and announcement metadata.
 
-Official documentation: [UpdateVoiceChat](https://www.volcengine.com/docs/6348/1404671)
+<span id="configuration-details"></span>
 
-## Configuration Details
+## Configure ASR, TTS, and the model
 
-The following configurations are used in the `Config` parameter of `StartVoiceChat`.
+Keep provider field casing intact. The demo's `runtimeConfig` is an application schema that its scene loader translates into provider fields; it is not identical to the provider request body.
 
-### ASRConfig
+<span id="asrconfig"></span>
 
-Speech recognition configuration:
+### ASR configuration
 
-| Parameter           | Type   | Required | Description                            |
-| ------------------- | ------ | -------- | -------------------------------------- |
-| `Provider`          | string | Yes      | Service provider, fixed as `volcano`   |
-| `ProviderParams`    | object | Yes      | Provider-specific parameters           |
-| `VADConfig`         | object | No       | Voice activity detection configuration |
-| `VolumeGain`        | number | No       | Volume gain (0.0–1.0), default `0.5`   |
-| `TurnDetectionMode` | number | No       | Turn detection mode                    |
-| `InterruptConfig`   | object | No       | Interrupt configuration                |
+| Configuration | Purpose and constraint |
+| --- | --- |
+| `Provider` / `ProviderParams` | Select the speech provider and its required resource credentials |
+| `ProviderParams.AppId` | Speech application; distinct from the RTC application |
+| `Mode`, `Cluster` | Model/service selection; the pinned demo uses `smallmodel` and `volcengine_streaming_common`, which must be enabled for your account |
+| `AccessToken`, `ApiResourceId`, `StreamMode` | Additional parameters for supported large-model ASR configurations; obtain current values from the provider |
+| `context`, `boosting_table_id`, `correct_table_id` | Model-specific hotword and correction settings |
+| `VADConfig` | Turn-end configuration, including `SilenceTime`; supported extra VAD fields depend on model/version |
+| `VolumeGain` | Input gain; tune against actual capture volume |
+| `TurnDetectionMode` | Automatic or application-controlled turn triggering |
+| `InterruptConfig` | `InterruptSpeechDuration` and `InterruptKeywords`; their interaction depends on the chosen interruption mode |
 
-**ProviderParams**:
+The source demo's 600 ms silence threshold, gain 0.5, and 400 ms interruption threshold are **configured demo values**, not a provider default table. Do not transfer small-model settings wholesale to a newer ASR resource. Keep advanced VAD options such as `SpeechTime`, `PrefixTime`, `SuffixTime`, `Sensitivity`, and `AIVAD` only when supported by the selected service. Use the provider [ASR configuration guide](https://docs.volcengine.com/docs/real_time_communication/StartAIconversationStartVoiceChat) and its versioned API for current fields.
 
-| Parameter           | Type   | Description                                            |
-| ------------------- | ------ | ------------------------------------------------------ |
-| `AppId`             | string | ASR application ID                                     |
-| `Mode`              | string | Recognition mode: `smallmodel` or `bigmodel`           |
-| `Cluster`           | string | Service cluster, default `volcengine_streaming_common` |
-| `context`           | string | Hotword context (JSON format)                          |
-| `boosting_table_id` | string | Hotword table ID                                       |
-| `correct_table_id`  | string | Correction table ID                                    |
+<span id="ttsconfig"></span>
 
-**VADConfig** (Voice Activity Detection):
+### TTS configuration
 
-| Parameter     | Type    | Description                                    |
-| ------------- | ------- | ---------------------------------------------- |
-| `SilenceTime` | number  | Silence duration threshold (ms), default `600` |
-| `SpeechTime`  | number  | Speech duration threshold (ms)                 |
-| `PrefixTime`  | number  | Prefix duration (ms)                           |
-| `SuffixTime`  | number  | Suffix duration (ms)                           |
-| `Sensitivity` | number  | Sensitivity                                    |
-| `AIVAD`       | boolean | Enable AI VAD                                  |
+The demo translates these settings into `TTSConfig.ProviderParams`:
 
-**InterruptConfig**:
+| Setting | Provider body location |
+| --- | --- |
+| TTS application/token/cluster | `app.appid`, `app.token`, and applicable `app.cluster` |
+| Voice | `audio.voice_type`; select a voice compatible with `ResourceId` |
+| Standard-mode speech/pitch/volume | `audio.speed_ratio`, `audio.pitch_ratio`, `audio.volume_ratio` |
+| Demo `bigtts` mode | `audio.speech_ratio`, `audio.pitch_rate`, `audio.volume_ratio` |
+| Demo `bidirection` mode | `audio.speech_rate` and the fields emitted by the scene loader |
+| Emotion | `audio.emotion` and `audio.emotion_strength`, only for a compatible voice/model |
+| Resource and additional behavior | `ResourceId`, mode-specific additions, and `TTSConfig.IgnoreBracketText` at the parent level |
 
-| Parameter                 | Type     | Description                                   |
-| ------------------------- | -------- | --------------------------------------------- |
-| `InterruptSpeechDuration` | number   | Interrupt speech duration (ms), default `400` |
-| `InterruptKeywords`       | string[] | Semantic interrupt keyword list               |
+`ttsConfig.Mode` changes the demo's field mapping; it does not automatically select the right provider, voice, or resource. The pinned example uses the legacy standard voice `BV033_streaming`. Do not reuse its values or ranges for a different TTS generation. Choose the resource and fields together using [provider TTS configuration](https://docs.volcengine.com/docs/real_time_communication/ConfigureTextToSpeechTTS) and the [voice catalog](https://www.volcengine.com/docs/6561).
 
-**Example configuration**:
+<span id="llmconfig"></span>
 
-```json
-{
-  "Provider": "volcano",
-  "ProviderParams": {
-    "AppId": "your-asr-app-id",
-    "Mode": "smallmodel",
-    "Cluster": "volcengine_streaming_common"
-  },
-  "VADConfig": {
-    "SilenceTime": 600
-  },
-  "VolumeGain": 0.5,
-  "TurnDetectionMode": 0,
-  "InterruptConfig": {
-    "InterruptSpeechDuration": 400,
-    "InterruptKeywords": ["stop", "wait"]
-  }
-}
-```
+### LLM configuration
 
-### TTSConfig
+| Field | Purpose |
+| --- | --- |
+| `Mode` | `CustomLLM` for your callback service; `ArkV3` for a provider-hosted endpoint |
+| `Url` / `APIKey` | CustomLLM callback HTTPS URL and callback authentication key |
+| `EndPointId` | Ark endpoint identifier for this legacy API |
+| `ModelName` | Model name forwarded to the custom service where supported |
+| `SystemMessages` | System instruction strings |
+| `UserPrompts` | Initial history with `Role` / `Content` entries |
+| `Temperature`, `TopP`, `MaxTokens` | Model generation controls; supported ranges depend on model/provider |
+| `HistoryLength` | Retained conversation history, constrained by model context size |
+| `EnableRoundId` | Request provider round identifiers |
+| `VisionConfig` | Enable supported visual input and snapshot configuration |
+| `Custom` | JSON-encoded application data passed to the custom backend |
 
-Speech synthesis configuration:
-
-| Parameter           | Type     | Required | Description                          |
-| ------------------- | -------- | -------- | ------------------------------------ |
-| `Provider`          | string   | Yes      | Service provider, fixed as `volcano` |
-| `ProviderParams`    | object   | Yes      | Provider-specific parameters         |
-| `IgnoreBracketText` | number[] | No       | Bracket types to ignore              |
-
-**ProviderParams**:
-
-| Parameter    | Type   | Description        |
-| ------------ | ------ | ------------------ |
-| `app`        | object | Application config |
-| `audio`      | object | Audio config       |
-| `ResourceId` | string | TTS resource ID    |
-| `Additions`  | object | Additional config  |
-
-**app configuration**:
-
-| Parameter | Type   | Description                            |
-| --------- | ------ | -------------------------------------- |
-| `appid`   | string | TTS application ID                     |
-| `token`   | string | TTS application token                  |
-| `cluster` | string | Service cluster, default `volcano_tts` |
-
-**audio configuration**:
-
-Parameters vary slightly by TTS mode:
-
-| Parameter          | Type   | Description      | Applicable Mode |
-| ------------------ | ------ | ---------------- | --------------- |
-| `voice_type`       | string | Voice type       | All modes       |
-| `volume_ratio`     | number | Volume (0.5–2.0) | All modes       |
-| `speed_ratio`      | number | Speech rate (0.5–2.0) | standard   |
-| `pitch_ratio`      | number | Pitch (0.5–2.0)  | standard        |
-| `speech_ratio`     | number | Speech rate (0.5–2.0) | bigtts     |
-| `pitch_rate`       | number | Pitch rate       | bigtts          |
-| `speech_rate`      | number | Speech rate      | bidirection     |
-| `emotion`          | string | Emotion: `happy`, `sad`, `angry`, `neutral` | Voices with emotion support |
-| `emotion_strength` | number | Emotion strength (0.0–1.0) | With emotion |
-
-::: tip TTS Modes
-- `standard`: Standard mode, uses `speed_ratio`, `pitch_ratio`
-- `bigtts`: Large model TTS, uses `speech_ratio`, `pitch_rate`
-- `bidirection`: Bidirectional streaming, uses `speech_rate`, supports `Additions` config
-:::
-
-**Common voices**:
-
-| Voice ID          | Description    |
-| ----------------- | -------------- |
-| `BV033_streaming` | Female, gentle |
-| `BV001_streaming` | Male, magnetic |
-| `BV700_streaming` | Female, sweet  |
-| `BV406_streaming` | Male, calm     |
-
-More voices: [Volcano Engine TTS Voice List](https://www.volcengine.com/docs/6561)
-
-**Example configuration**:
-
-```json
-{
-  "Provider": "volcano",
-  "ProviderParams": {
-    "app": {
-      "appid": "your-tts-app-id",
-      "token": "your-tts-token",
-      "cluster": "volcano_tts"
-    },
-    "audio": {
-      "voice_type": "BV033_streaming",
-      "speed_ratio": 1.2,
-      "pitch_ratio": 1.1,
-      "volume_ratio": 1.0,
-      "emotion": "happy",
-      "emotion_strength": 0.8
-    },
-    "ResourceId": "your-resource-id"
-  }
-}
-```
-
-### LLMConfig
-
-Large language model configuration:
-
-| Parameter        | Type     | Required       | Description                                     |
-| ---------------- | -------- | -------------- | ----------------------------------------------- |
-| `Mode`           | string   | Yes            | Mode: `ArkV3` (Ark) or `CustomLLM` (custom)     |
-| `Url`            | string   | CustomLLM only | CustomLLM callback URL                          |
-| `APIKey`         | string   | No             | API authentication key                          |
-| `EndPointId`     | string   | ArkV3 only     | Ark model endpoint ID                           |
-| `ModelName`      | string   | No             | Model name                                      |
-| `SystemMessages` | string[] | No             | System prompts                                  |
-| `UserPrompts`    | object[] | No             | Preset conversation history                     |
-| `Temperature`    | number   | No             | Sampling temperature (0.0–1.0), default `0.5`   |
-| `TopP`           | number   | No             | Top-p sampling (0.0–1.0), default `0.9`         |
-| `MaxTokens`      | number   | No             | Max tokens, default `256`                       |
-| `HistoryLength`  | number   | No             | Number of history turns to keep, default `15`   |
-| `EnableRoundId`  | boolean  | No             | Enable round ID                                 |
-| `VisionConfig`   | object   | No             | Vision understanding: `Enable` (boolean), `SnapshotConfig` (object) |
-| `Custom`         | string   | No             | Custom parameters (JSON string), passed through to CustomLLM |
-
-**UserPrompts** (Preset conversation history):
-
-```json
-[
-  { "Role": "assistant", "Content": "Hello! How can I help you?" },
-  { "Role": "user", "Content": "Hello" }
-]
-```
-
-**CustomLLM mode example**:
+A minimal CustomLLM configuration object is:
 
 ```json
 {
   "Mode": "CustomLLM",
-  "Url": "https://your-server.com/chat-stream",
-  "APIKey": "your-api-key",
+  "Url": "https://voice-demo.example.com/chat-stream",
+  "APIKey": "replace-with-callback-secret",
   "ModelName": "qwen-flash",
-  "Temperature": 0.5,
-  "TopP": 0.9,
-  "MaxTokens": 256,
-  "HistoryLength": 15,
-  "EnableRoundId": true,
-  "VisionConfig": {
-    "Enable": false
-  },
-  "UserPrompts": [
-    { "Role": "assistant", "Content": "Hi, I'm your assistant. Nice to meet you!" }
-  ]
+  "Custom": "{\"device_id\":\"web-ui-hardware-controller/demo\"}"
 }
 ```
 
-**ArkV3 mode example**:
+The corresponding Ark object uses `Mode: "ArkV3"` and `EndPointId`. In the demo configuration file, the spelling is `llmConfig.EndpointId`; its loader produces provider `EndPointId`. The demo's generation values (0.5 temperature, 0.9 top-p, 256 tokens, 15 history turns) are explicit application settings, not universal provider defaults.
+
+<span id="customllm-callback"></span><span id="callback-flow"></span><span id="request-format"></span><span id="response-format"></span>
+
+## Implement the CustomLLM callback
+
+The provider sends a POST containing model conversation input to `LLMConfig.Url`. Authenticate its bearer key before processing. The application must expose this route over public HTTPS and return a streamed completion; a Docker-only address is not reachable by the provider.
+
+Example request body shape:
 
 ```json
 {
-  "Mode": "ArkV3",
-  "EndPointId": "your-endpoint-id",
-  "Temperature": 0.7,
-  "MaxTokens": 512
-}
-```
-
-## CustomLLM Callback
-
-When using CustomLLM mode, Volcano Engine sends user speech recognition results to your custom service.
-
-### Callback Flow
-
-```
-User speech → Volcano Engine ASR → CustomLLM service → Volcano Engine TTS → User
-```
-
-### Request Format
-
-Request from Volcano Engine to your CustomLLM service:
-
-```http
-POST /chat-stream HTTP/1.1
-Authorization: Bearer YOUR_API_KEY
-Content-Type: application/json
-
-{
-  "messages": [
-    {"role": "system", "content": "You are an intelligent assistant"},
-    {"role": "user", "content": "Hello"}
-  ],
+  "messages": [{"role": "user", "content": "What is the light state?"}],
   "stream": true,
-  "temperature": 0.7,
-  "max_tokens": 256,
-  "device_id": "custom-device-id"
+  "model": "qwen-flash",
+  "custom": {"device_id": "web-ui-hardware-controller/demo"}
 }
 ```
 
-**Request fields**:
+Custom metadata is not a universally top-level `device_id` contract. The pinned demo accepts top-level `device_id` and parses `custom` as an object or encoded JSON; its agent uses the resolved ID. Authorize that identity against the session rather than trusting arbitrary callback content.
 
-| Field         | Description                                    |
-| ------------- | ---------------------------------------------- |
-| `messages`    | Conversation history in OpenAI format          |
-| `stream`      | Fixed `true`, requires streaming response      |
-| `temperature` | Sampling temperature                           |
-| `max_tokens`  | Maximum generation length                      |
-| `device_id`   | Custom parameter, passed through from `LLMConfig.Custom` |
+Return `Content-Type: text/event-stream`, with JSON completion chunks in `data:` events, a blank line between events, and a final `[DONE]` marker:
 
-### Response Format
+```text
+data: {"id":"demo-1","object":"chat.completion.chunk","model":"qwen-flash","created":1704355200,"choices":[{"index":0,"delta":{"content":"The light is on."},"finish_reason":null}]}
 
-Response must follow OpenAI SSE format:
-
-```
-data: {"id":"resp-1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}],"model":"qwen-flash","created":1704355200}
-
-data: {"id":"resp-1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"Hello"},"finish_reason":null}],"model":"qwen-flash","created":1704355200}
-
-data: {"id":"resp-1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"!"},"finish_reason":"stop"}],"model":"qwen-flash","created":1704355200}
+data: {"id":"demo-1","object":"chat.completion.chunk","model":"qwen-flash","created":1704355200,"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
 
 data: [DONE]
 ```
 
-**Response requirements**:
+This is the application/provider streaming contract, not an EMQX MQTT acknowledgment. Ensure the ingress does not buffer the stream, and preserve errors/timeouts for diagnosis. See [CustomLLM requirements](https://www.volcengine.com/docs/6348/1399966).
 
-- Must return SSE streaming response
-- Content-Type: `text/event-stream`
-- Each line starts with `data: `
-- Last line must be `data: [DONE]`
+<span id="rtc-token"></span><span id="token-structure"></span><span id="token-privileges"></span><span id="validity"></span><span id="example"></span>
 
-Official documentation: [CustomLLM Integration](https://www.volcengine.com/docs/6348/1399966)
+## RTC tokens
 
-## RTC Token
+The pinned helper serializes version `001`, a 24-character AppId, and a base64 binary payload containing the room/user, issue/expiry data, privileges, and HMAC-SHA256 signature. Use the helper or provider library rather than manually assembling that format.
 
-Clients need a token to join an RTC room. Tokens are generated server-side using `AppKey`.
+`PrivPublishStream` grants the helper's publish privileges; `PrivSubscribeStream` grants subscription. The demo sets both privilege and token expiry to 24 hours from issuance. Refresh expired tokens and keep the token identity consistent with the joined room/user. See the [server-side token example](installation-and-testing.md#generate-room-tokens-and-sign-calls).
 
-### Token Structure
+<span id="error-codes"></span><span id="response-format-1"></span><span id="common-error-codes"></span><span id="business-error-codes"></span><span id="related-resources"></span>
 
-```
-Token = Version + AppId + Base64(Message + Signature)
-```
+## Diagnose provider errors
 
-- **Version**: fixed value `001`
-- **AppId**: 24-character application identifier
-- **Message**: binary-encoded payload (RoomId, UserId, expiry time, privileges)
-- **Signature**: HMAC-SHA256 signature using AppKey
+| Failure class | Examples to recognize | Check next |
+| --- | --- | --- |
+| Missing/invalid request | `MissingParameter`, `InvalidParameter`, `MissingRequestInfo` | Required fields, casing, model/resource-specific body |
+| Signing/identity | `InvalidTimestamp`, `InvalidAuthorization`, `InvalidCredential`, `InvalidAccessKey`, `SignatureDoesNotMatch`, `InvalidSecretToken` | Clock, AK/SK or STS credentials, exact signing inputs |
+| Permission | `AccessDenied` | API role and cross-service authorization |
+| Endpoint/version | `ServiceNotFound`, `InvalidActionOrVersion` | Host, action, selected API version |
+| Throttling | `FlowLimitExceeded` | Account rate/concurrency limits and bounded retry policy |
+| Temporary provider failure | `InternalError`, `InternalServiceError`, `ServiceUnavailableTemp`, `InternalServiceTimeout` | Request ID, provider status, ambiguous task outcome before retry |
+| Room/task/token mismatch | Room missing, task missing/already started, invalid token | Current AppId/RoomId/TaskId and client token identity/expiry |
 
-### Token Privileges
+Preserve the actual error code and message instead of assuming every service emits the same business-error spelling or HTTP mapping. Never log signing keys, RTC tokens, or callback keys. The [provider common error reference](https://www.volcengine.com/docs/6369/68677) and [client troubleshooting](installation-and-testing.md#troubleshoot-by-checkpoint) provide the next diagnostic step.
 
-| Privilege             | Description          |
-| --------------------- | -------------------- |
-| `PrivPublishStream`   | Publish audio/video  |
-| `PrivSubscribeStream` | Subscribe to streams |
-
-### Validity
-
-Default validity is 24 hours (86,400 seconds). Must be regenerated after expiry.
-
-### Example
-
-```typescript
-import { AccessToken } from './rtctoken'
-
-const token = new AccessToken(appId, appKey, roomId, userId)
-const expireAt = Math.floor(Date.now() / 1000) + 24 * 3600
-token.addPrivilege('PrivPublishStream', expireAt)
-token.addPrivilege('PrivSubscribeStream', expireAt)
-token.expireTime(expireAt)
-const tokenString = token.serialize()
-```
-
-For token generation libraries, see [Installation and Testing - Generating an RTC Token](./installation-and-testing.md#generating-an-rtc-token).
-
-## Error Codes
-
-### Response Format
-
-```json
-{
-  "ResponseMetadata": {
-    "RequestId": "xxx",
-    "Action": "StartVoiceChat",
-    "Error": {
-      "Code": "InvalidParameter",
-      "Message": "Parameter AppId must not be empty"
-    }
-  }
-}
-```
-
-### Common Error Codes
-
-| Error Code               | HTTP Status | Description                     |
-| ------------------------ | ----------- | ------------------------------- |
-| `MissingParameter`       | 400         | Missing required parameter      |
-| `InvalidParameter`       | 400         | Invalid parameter format        |
-| `MissingRequestInfo`     | 400         | Missing request info            |
-| `InvalidTimestamp`       | 400         | Invalid or expired timestamp    |
-| `InvalidAuthorization`   | 400         | Invalid Authorization header    |
-| `InvalidCredential`      | 400         | Invalid credential format       |
-| `InvalidAccessKey`       | 401         | Invalid AccessKey               |
-| `SignatureDoesNotMatch`  | 401         | Signature verification failed   |
-| `InvalidSecretToken`     | 401         | Invalid or expired STS token    |
-| `AccessDenied`           | 403         | Insufficient IAM permissions    |
-| `ServiceNotFound`        | 404         | Service not found               |
-| `InvalidActionOrVersion` | 404         | Invalid API Action or Version   |
-| `FlowLimitExceeded`      | 429         | Rate limit exceeded             |
-| `InternalError`          | 500         | Internal error                  |
-| `InternalServiceError`   | 502         | Gateway error                   |
-| `ServiceUnavailableTemp` | 503         | Service temporarily unavailable |
-| `InternalServiceTimeout` | 504         | Service timeout                 |
-
-### Business Error Codes
-
-| Error Code     | Description                     |
-| -------------- | ------------------------------- |
-| `RoomNotExist` | Room does not exist             |
-| `TaskNotExist` | Task does not exist             |
-| `InvalidToken` | RTC token is invalid or expired |
-
-Official documentation: [Common Error Codes](https://www.volcengine.com/docs/6369/68677)
-
-## Related Resources
-
-- [Installation and Testing](./installation-and-testing.md)
-- [Volcano Engine Real-Time Conversational API Documentation](https://www.volcengine.com/docs/6348/1315560) - Official complete documentation
-- [Volcano Engine Real-Time Audio and Video Documentation](https://www.volcengine.com/docs/6348)
+[Volcengine voice API documentation](https://www.volcengine.com/docs/6348/1315560)

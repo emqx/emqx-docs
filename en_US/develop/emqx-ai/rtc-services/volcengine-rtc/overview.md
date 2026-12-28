@@ -1,85 +1,74 @@
-# Volcano Engine Speech Services
+---
+title: Volcano Engine Speech Services
+---
 
-Volcano Engine Real-Time Conversational AI provides core capabilities such as RTC audio/video transmission, ASR speech recognition, and TTS speech synthesis. Developers can integrate their own AI backends through the CustomLLM mode to build voice-driven intelligent interactions.
+<span id="volcano-engine-speech-services"></span>
 
-## What Is Volcano Engine Speech Services
+# Connect a voice agent through Volcengine RTC
 
-Volcano Engine Real-Time Conversational AI is an end-to-end voice interaction solution that enables intelligent agents to “hear, speak, see, and reason.” It is suitable for scenarios such as AI assistants, AI customer service, AI companionship, AI spoken-language learning, and intelligent hardware.
+Use Volcengine RTC to carry device audio, ASR to transcribe speech, and TTS to speak the agent's response. Add EMQX when the agent needs to call device tools or receive MQTT events.
 
-### Core Components
+**Scope:** an application integration around EMQX Enterprise. RTC, speech services, model inference, and application code run outside the broker. The EMQX demo uses the Volcengine `2024-12-01` API and a separate CustomLLM backend.
 
-#### RTC (Real-Time Audio and Video)
+## Choose your starting point
 
-Responsible for audio and video transmission between clients and the cloud.
+| Your goal | Start here |
+| --- | --- |
+| Run the browser companion demo and control its simulated device | [Voice agent quick start](quick-start.md) |
+| Add RTC to your own web application | [Install and test the integration](installation-and-testing.md) |
+| Configure, start, update, or stop a provider session | [Volcengine API integration reference](api.md) |
+| Provide voice conversation without device actions | [Voice conversation design](scenarios/voice-chat.md) |
+| Execute device commands requested by voice | [Voice control design](scenarios/voice-control-hardware.md) |
+| Announce an event received from a device | [Device-triggered announcement design](scenarios/device-triggered-voice.md) |
 
-- Based on the WebRTC protocol, supporting mainstream browsers
-- Multi-platform SDKs: Web (`@volcengine/rtc`), iOS, Android, Windows, Linux, macOS
-- Built-in AI noise suppression (AI-ANS) to filter environmental noise
-- Binary message channel for transmitting structured data such as subtitles and status
-- Strong resilience to weak network conditions, ensuring reliable transmission in complex environments
+<span id="what-is-volcano-engine-speech-services"></span><span id="core-components"></span><span id="rtc-real-time-audio-and-video"></span><span id="asr-automatic-speech-recognition"></span><span id="tts-text-to-speech"></span>
 
-#### ASR (Automatic Speech Recognition)
+## Understand the components
 
-Converts user speech into text in real time.
+| Component | Responsibility | What you configure |
+| --- | --- | --- |
+| Device or browser RTC client | Capture the microphone; join a room; play remote audio | RTC SDK, room/user/token, media permissions |
+| Volcengine RTC | Media transport and voice-session orchestration | RTC application, API credentials, service permissions |
+| ASR | Convert incoming audio into text | Speech application, recognition mode, turn detection |
+| LLM | Interpret text, generate replies, and select tools | Ark endpoint or CustomLLM URL and authentication |
+| TTS | Convert the generated text into speech | Speech application, voice, compatible resource, synthesis settings |
+| Application agent | Apply business logic and invoke MCP tools | Model credentials, device identity, tool policy, error handling |
+| EMQX | Carry MQTT messages between the agent and devices | MQTT listeners, authentication, topic authorization |
 
-- Streaming recognition with real-time transcription
-- Supports multiple languages, including Chinese, English, Japanese, and Spanish
-- Supports hotword configuration to improve recognition accuracy for domain-specific terms
-- Frame-level Voice Activity Detection (VAD) for accurate speech start and end detection
+The speech path and device path are separate:
 
-#### TTS (Text-to-Speech)
+```text
+Speech:  browser → RTC → ASR → application agent → TTS → RTC → browser
+Tools:   application agent ↔ MCP over MQTT ↔ EMQX ↔ device tools
+Events:  device → MQTT → application agent → UpdateVoiceChat → RTC audio
+```
 
-Converts AI-generated text responses into natural-sounding speech.
+<span id="llm-large-language-models"></span><span id="extended-capabilities"></span>
 
-- Streaming synthesis with low latency
-- Multiple voice options (male, female, and different styles)
-- Supports adjustment of speech rate, pitch, and volume
-- Supports emotional synthesis (e.g., happy, calm)
+## Choose the model boundary
 
-#### LLM (Large Language Models)
+Use **CustomLLM** for the EMQX companion demo. Volcengine calls the application's public `/chat-stream` endpoint; the application calls the model and device tools, then returns streaming text. Model API credentials and the callback authentication secret have different purposes.
 
-Handles user intent understanding and response generation, with two integration modes:
+The backend can use a compatible hosted or local model and retrieve information from a private knowledge base. The application must implement retrieval and control access to that data.
 
-**Volcano Ark (ArkV3)**
+Use **ArkV3** when Volcengine should call an Ark endpoint directly. This removes the demo's CustomLLM agent from the conversation path; it does not automatically preserve the demo's MCP tool calls. A different model endpoint alone does not implement device control.
 
-Uses large language models hosted by Volcano Engine, ready to use out of the box.
+The provider also offers interruption, subtitles, noise reduction, vision, and function-calling options. Enable only features supported by the selected model, SDK, and API version. Conversation storage and long-term memory belong to your application or configured provider service; EMQX does not add them to RTC sessions.
 
-- Supports multiple models such as Doubao, Claude, and GLM
-- No additional service deployment required
-- Automatic cloud scaling
+<span id="pricing"></span>
 
-**CustomLLM (Custom Backend)**
+## Plan deployment and cost
 
-Volcano Engine invokes the developer’s custom service to obtain LLM responses.
+- Keep RTC application keys and API signing credentials on the server. Return room tokens to authenticated clients for their assigned room and user.
+- The CustomLLM callback must be reachable **from Volcengine**, over HTTPS. A Docker service name such as `app` is only reachable inside its Docker network.
+- For a browser loaded over HTTPS, use HTTPS for the application/proxy and WSS for MQTT. Supply a microphone, speaker, and supported RTC client; optional camera tools also need camera permission.
+- Check provider availability, concurrency, and billing before rollout. RTC, ASR/TTS, and model usage have separate costs. See [Volcengine pricing](https://www.volcengine.com/docs/6348/1392584); do not infer a free production allowance from a demo.
+- The demo pins the legacy provider API. New provider applications may use `2025-06-01`, which changes application and resource configuration; follow the [provider migration guide](https://docs.volcengine.com/docs/real_time_communication/Migrationguide) before changing the version.
 
-- Can integrate with any LLM (OpenAI, Qwen, local models, etc.)
-- Full control over conversation logic
-- Supports agent architectures and tool invocation
-- Can integrate private knowledge bases
+<span id="related-resources"></span>
 
-The EMQX MCP AI voice assistant uses the CustomLLM mode to enable MCP tool invocation.
+## Continue
 
-## Extended Capabilities
+Run the [quick start](quick-start.md), or compare this pipeline with [GPT-Realtime](../gpt-realtime/overview.md).
 
-Volcano Engine Speech Services also provide the following extended features:
-
-| Capability               | Description                                                  |
-| ------------------------ | ------------------------------------------------------------ |
-| Intelligent Interruption | Full-duplex communication; users can interrupt the AI at any time for more natural interaction |
-| Visual Understanding     | Supports image and video input, enabling AI to “see” and understand visual content |
-| Function Calling         | Allows the LLM to identify user intent and invoke external functions |
-| MCP Protocol Support     | Standardized access to external tool ecosystems              |
-| Real-Time Subtitles      | Returns ASR results and LLM responses in real time           |
-| Context Management       | Supports short-term and long-term memory (via vector databases) |
-
-For detailed feature descriptions, see the
- [Volcano Engine Real-Time Conversational AI Documentation](https://www.volcengine.com/docs/6348/1310537).
-
-## Pricing
-
-Volcano Engine Speech Services are billed based on usage. Each billing item includes a free trial quota. For details, see
- [Conversational AI Real-Time Pricing](https://www.volcengine.com/docs/6348/1392584).
-
-## Related Resources
-
-- [Volcano Engine Real-Time Conversational AI Documentation](https://www.volcengine.com/docs/6348/1310537)
+[Volcengine conversational AI documentation](https://www.volcengine.com/docs/6348/1310537)
