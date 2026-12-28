@@ -1,380 +1,228 @@
-# TypeScript SDK
+---
+title: TypeScript SDK
+---
 
-本文将使用 [@emqx-ai/mcp-mqtt-sdk](https://github.com/emqx/mcp-typescript-sdk) 创建一个 MCP over MQTT 服务端和客户端。该 SDK 支持浏览器和 Node.js 环境，提供完整的 TypeScript 类型安全支持。
+<span id="typescript-sdk"></span>
 
-本文为了方便快速演示，我们将在 Node.js 环境中运行示例。您也可以轻松地将其集成到浏览器环境中，在 Vue、React 等前端框架中使用。
+# 使用 TypeScript 开发 MCP 客户端和服务器
 
-## 创建演示项目
+在 Node.js 中运行 MCP 服务器，提供 `add` 和 `multiply` 两个工具，以及问候语和服务器状态两种资源。客户端通过 EMQX 发现服务器，检查初始化结果，调用工具并读取资源。
 
-首先创建一个新的 Node.js 项目（需要 Node.js >= 18）：
+示例使用 [`@emqx-ai/mcp-mqtt-sdk`](https://github.com/emqx/mcp-typescript-sdk) 0.2.7、TypeScript 5.9.3 和 Node.js 的 ES 模块。SDK 要求 Node.js 18 或更高版本。部署时请选择仍受支持的 Node.js 版本。
+
+<span id="创建演示项目"></span>
+
+<span id="安装依赖"></span>
+
+<span id="配置项目"></span>
+
+## 创建和配置项目
+
+按照[快速开始](../../../get-started/quick-start.md)启动 EMQX，确保客户端和服务器都能访问同一个 MQTT 5 监听器。
+
+在运行示例的主机上创建项目目录。
 
 ```bash
-mkdir mcp_typescript_demo
-cd mcp_typescript_demo
-npm init -y
+mkdir mcp-typescript-demo
+cd mcp-typescript-demo
 ```
 
-## 安装依赖
-
-安装 TypeScript MCP SDK：
-
-```bash
-# 使用 npm
-npm install @emqx-ai/mcp-mqtt-sdk
-npm install -D typescript @types/node ts-node
-
-# 或使用 yarn
-yarn add @emqx-ai/mcp-mqtt-sdk
-yarn add -D typescript @types/node ts-node
-
-# 或使用 pnpm
-pnpm add @emqx-ai/mcp-mqtt-sdk
-pnpm add -D typescript @types/node ts-node
-```
-
-## 创建简单的 MCP 服务器
-
-在 `mcp_typescript_demo` 项目中，创建一个暴露计算器工具和资源的简单 MCP 服务器。创建一个名为 `demo_mcp_server.ts` 的文件，并添加以下代码：
-
-```typescript
-// demo_mcp_server.ts
-import { McpMqttServer } from "@emqx-ai/mcp-mqtt-sdk";
-
-// 创建 MCP 服务器
-const server = new McpMqttServer({
-  host: "mqtt://broker.emqx.io:1883",
-  serverId: "demo-calculator-server",
-  serverName: "demo_server/calculator",
-  name: "Calculator MCP Server",
-  version: "1.0.0",
-  description: "一个简单的计算器 MCP 服务器",
-  capabilities: {
-    tools: { listChanged: true },
-    resources: { listChanged: true },
-  },
-});
-
-// 添加加法工具
-server.tool(
-  "add",
-  "两个数字相加",
-  {
-    type: "object",
-    properties: {
-      a: { type: "number", description: "第一个数字" },
-      b: { type: "number", description: "第二个数字" },
-    },
-    required: ["a", "b"],
-  },
-  async (params: Record<string, any>) => {
-    const { a, b } = params as { a: number; b: number };
-    const result = a + b;
-    return {
-      content: [
-        {
-          type: "text",
-          text: `${a} + ${b} = ${result}`,
-        },
-      ],
-    };
-  },
-);
-
-// 添加乘法工具
-server.tool(
-  "multiply",
-  "两个数字相乘",
-  {
-    type: "object",
-    properties: {
-      a: { type: "number", description: "第一个数字" },
-      b: { type: "number", description: "第二个数字" },
-    },
-    required: ["a", "b"],
-  },
-  async (params: Record<string, any>) => {
-    const { a, b } = params as { a: number; b: number };
-    const result = a * b;
-    return {
-      content: [
-        {
-          type: "text",
-          text: `${a} × ${b} = ${result}`,
-        },
-      ],
-    };
-  },
-);
-
-// 添加具体的问候资源
-const names = ["Alice", "Bob", "Charlie", "Diana", "World"];
-names.forEach((name) => {
-  server.resource(
-    `greeting://${name}`,
-    `个性化问候 - ${name}`,
-    async () => {
-      return {
-        contents: [
-          {
-            uri: `greeting://${name}`,
-            mimeType: "text/plain",
-            text: `Hello, ${name}! Welcome to our calculator service.`,
-          },
-        ],
-      };
-    },
-    {
-      description: `生成给${name}的个性化问候消息`,
-      mimeType: "text/plain",
-    },
-  );
-});
-
-// 添加服务器状态资源
-server.resource(
-  "status://server",
-  "服务器状态",
-  async () => {
-    return {
-      contents: [
-        {
-          uri: "status://server",
-          mimeType: "application/json",
-          text: JSON.stringify(
-            {
-              name: "Calculator MCP Server",
-              status: "running",
-              uptime: process.uptime(),
-              availableTools: ["add", "multiply"],
-              timestamp: new Date().toISOString(),
-            },
-            null,
-            2,
-          ),
-        },
-      ],
-    };
-  },
-  {
-    description: "服务器运行状态信息",
-    mimeType: "application/json",
-  },
-);
-
-// 事件处理
-server.on("ready", () => {
-  console.log("Calculator MCP Server 已启动");
-});
-
-server.on("error", (error) => {
-  console.error("服务器错误:", error);
-});
-
-// 启动服务器
-async function startServer() {
-  try {
-    await server.start();
-  } catch (error) {
-    console.error("启动服务器失败:", error);
-    process.exit(1);
-  }
-}
-
-// 优雅关闭
-process.on("SIGINT", async () => {
-  console.log("正在关闭服务器...");
-  await server.stop();
-  process.exit(0);
-});
-
-startServer();
-```
-
-## 创建简单的 MCP 客户端
-
-在同一个项目中，创建一个连接到服务器并列出可用工具和资源的简单 MCP 客户端。在项目目录中创建一个名为 `demo_mcp_client.ts` 的文件，并添加以下代码：
-
-```typescript
-// demo_mcp_client.ts
-import { McpMqttClient } from "@emqx-ai/mcp-mqtt-sdk";
-
-// 创建 MCP 客户端
-const client = new McpMqttClient({
-  host: "mqtt://broker.emqx.io:1883",
-  name: "Demo MCP Client",
-  version: "1.0.0",
-});
-
-async function onServerDiscovered(server: any) {
-  console.log(`发现服务器 ${server.name}，正在连接...`);
-  await client.initializeServer(server.serverId);
-}
-
-async function onServerConnected(server: any, initResult: any) {
-  if (!initResult) {
-    console.error(`连接到 ${server.name} 失败`);
-    return;
-  }
-
-  console.log(`已连接到 ${server.name}`);
-  const capabilities = initResult.capabilities;
-
-  // 列出工具
-  if (capabilities.tools) {
-    try {
-      const tools = await client.listTools(server.serverId);
-      console.log(
-        `${server.name} 的工具:`,
-        tools.map((t) => t.name),
-      );
-
-      // 测试加法工具
-      if (tools.some((t) => t.name === "add")) {
-        const result = await client.callTool(server.serverId, "add", {
-          a: 1,
-          b: 2,
-        });
-        console.log("调用 add(a=1, b=2) 工具结果:", result.content[0]?.text);
-      }
-
-      // 测试乘法工具
-      if (tools.some((t) => t.name === "multiply")) {
-        const result = await client.callTool(server.serverId, "multiply", {
-          a: 3,
-          b: 4,
-        });
-        console.log(
-          "调用 multiply(a=3, b=4) 工具结果:",
-          result.content[0]?.text,
-        );
-      }
-    } catch (error) {
-      console.error("工具操作错误:", error);
-    }
-  }
-
-  // 列出和读取资源
-  if (capabilities.resources) {
-    try {
-      const resources = await client.listResources(server.serverId);
-      console.log(
-        `${server.name} 的资源:`,
-        resources.map((r) => r.uri),
-      );
-
-      // 读取服务器状态
-      if (resources.some((r) => r.uri === "status://server")) {
-        const status = await client.readResource(
-          server.serverId,
-          "status://server",
-        );
-        console.log("服务器状态:", status.contents[0]?.text);
-      }
-
-      // 读取动态问候资源
-      const greeting = await client.readResource(
-        server.serverId,
-        "greeting://Alice",
-      );
-      console.log("问候资源:", greeting.contents[0]?.text);
-    } catch (error) {
-      console.error("资源操作错误:", error);
-    }
-  }
-}
-
-async function onServerDisconnected(serverId: string) {
-  console.log(`与服务器 ${serverId} 断开连接`);
-}
-
-// 设置事件处理器
-client.on("serverDiscovered", onServerDiscovered);
-client.on("serverInitialized", (server) => {
-  // 这里我们需要获取初始化结果，简化处理
-  onServerConnected(server, { capabilities: { tools: true, resources: true } });
-});
-client.on("serverDisconnected", onServerDisconnected);
-client.on("error", (error) => {
-  console.error("客户端错误:", error);
-});
-
-// 启动客户端
-async function startClient() {
-  try {
-    await client.connect();
-    console.log("Demo MCP Client 已启动");
-
-    // 保持运行
-    while (true) {
-      // 模拟其他工作，同时 MQTT 传输客户端在后台运行
-      await new Promise((resolve) => setTimeout(resolve, 20000));
-    }
-  } catch (error) {
-    console.error("启动客户端失败:", error);
-    process.exit(1);
-  }
-}
-
-// 优雅关闭
-process.on("SIGINT", async () => {
-  console.log("正在关闭客户端...");
-  await client.disconnect();
-  process.exit(0);
-});
-
-startClient();
-```
-
-## 配置项目
-
-由于 SDK 使用 ES 模块，需要配置项目支持现代 JavaScript 模块系统。
-
-在 `package.json` 中添加模块类型和运行脚本：
+创建 `package.json`，写入以下内容。
 
 ```json
 {
+  "name": "docs-mcp-typescript",
+  "private": true,
   "type": "module",
   "scripts": {
-    "start:server": "ts-node --esm demo_mcp_server.ts",
-    "start:client": "ts-node --esm demo_mcp_client.ts"
+    "build": "tsc",
+    "server": "node dist/server.js",
+    "client": "node dist/client.js"
+  },
+  "dependencies": {
+    "@emqx-ai/mcp-mqtt-sdk": "0.2.7"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22.18.10"
   }
 }
 ```
 
-创建 `tsconfig.json` 配置文件：
+创建 `tsconfig.json`，配置 TypeScript 编译选项。
 
 ```json
 {
   "compilerOptions": {
     "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "node",
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
-    "strict": false,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
+    "outDir": "dist"
   },
-  "ts-node": {
-    "esm": true
-  }
+  "include": [
+    "*.ts"
+  ]
 }
 ```
 
-## 运行演示
-
-1. 首先运行客户端：
+安装依赖。
 
 ```bash
-npm run start:client
+npm install
 ```
 
-2. 打开新终端并运行服务器：
+使用 npm 时，请保留 `package-lock.json`，以便后续安装相同版本的依赖。如果使用 Yarn 或 pnpm，请统一使用相应的安装和运行命令，并分别保留对应的锁文件 `yarn.lock` 或 `pnpm-lock.yaml`。
+
+示例默认连接 `mqtt://127.0.0.1:1883`。请根据 EMQX 的地址和映射端口设置 `MQTT_URL`，如需认证，请设置 `MQTT_USERNAME` 和 `MQTT_PASSWORD`。为每个进程分配唯一的 MQTT 客户端 ID，并授予相应的 [MCP 主题权限](../mcp-over-mqtt/specification.md#主题约定)。
+
+示例使用隔离测试环境中的 TCP 监听器。SDK 也支持浏览器端应用，例如 Vue 或 React 应用。在浏览器中，请使用 WebSocket 连接并单独设计凭据分发方式，避免将长期有效的服务器凭据打包到前端代码中。
+
+<span id="创建简单的-mcp-服务器"></span>
+
+## 创建服务器
+
+将以下代码保存为 `server.ts`。
+
+```typescript
+import { McpMqttServer } from "@emqx-ai/mcp-mqtt-sdk";
+
+const server = new McpMqttServer({
+  host: process.env.MQTT_URL ?? "mqtt://127.0.0.1:1883",
+  username: process.env.MQTT_USERNAME,
+  password: process.env.MQTT_PASSWORD,
+  serverId: "docs-ts-server",
+  serverName: "docs/typescript-calculator",
+  name: "Documentation calculator",
+  version: "1.0.0",
+  capabilities: { tools: {}, resources: {} },
+});
+
+const schema = {
+  type: "object",
+  properties: { a: { type: "number" }, b: { type: "number" } },
+  required: ["a", "b"],
+};
+for (const name of ["add", "multiply"] as const) {
+  server.tool(name, name === "add" ? "Add two numbers" : "Multiply two numbers",
+    schema, async (args: Record<string, unknown>) => {
+      if (typeof args.a !== "number" || typeof args.b !== "number") {
+        throw new Error("a and b must be numbers");
+      }
+      const value = name === "add" ? args.a + args.b : args.a * args.b;
+      return { content: [{ type: "text", text: String(value) }] };
+    });
+}
+server.resource("greeting://Alice", "Greeting", async () => ({
+  contents: [{ uri: "greeting://Alice", mimeType: "text/plain", text: "Hello, Alice!" }],
+}));
+server.resource("status://server", "Server status", async () => ({
+  contents: [{ uri: "status://server", mimeType: "application/json",
+    text: JSON.stringify({ status: "running", uptime: process.uptime() }) }],
+}));
+server.on("error", console.error);
+process.on("SIGINT", async () => { await server.stop(); process.exit(0); });
+await server.start();
+console.log("Server ready");
+```
+
+工具处理函数检查参数是否为数值，并以 MCP 文本内容返回结果。服务器在收到请求时生成状态信息。要为其他用户提供问候语，请按相同格式注册更多资源 URI。
+
+<span id="创建简单的-mcp-客户端"></span>
+
+## 创建客户端
+
+将以下代码保存为 `client.ts`。
+
+```typescript
+import { McpMqttClient } from "@emqx-ai/mcp-mqtt-sdk";
+
+const client = new McpMqttClient({
+  host: process.env.MQTT_URL ?? "mqtt://127.0.0.1:1883",
+  username: process.env.MQTT_USERNAME,
+  password: process.env.MQTT_PASSWORD,
+  clientId: "docs-ts-client",
+  name: "Documentation client",
+  version: "1.0.0",
+});
+let started = false;
+let complete!: () => void;
+let fail!: (error: unknown) => void;
+const done = new Promise<void>((resolve, reject) => { complete = resolve; fail = reject; });
+client.on("error", fail);
+client.on("serverDiscovered", (discovered) => {
+  if (discovered.serverName !== "docs/typescript-calculator" || started) return;
+  started = true;
+  void (async () => {
+    const server = await client.initializeServer(discovered.serverId);
+    if (!server.capabilities.tools || !server.capabilities.resources) {
+      throw new Error("Required capabilities were not negotiated");
+    }
+    const tools = await client.listTools(server.serverId);
+    if (!["add", "multiply"].every(name => tools.some(tool => tool.name === name))) {
+      throw new Error("Expected tools are missing");
+    }
+    for (const [name, a, b, expected] of [
+      ["add", 1, 2, "3"], ["multiply", 3, 4, "12"],
+    ] as const) {
+      const result = await client.callTool(server.serverId, name, { a, b });
+      if (result.isError || result.content[0]?.text !== expected) {
+        throw new Error(`Unexpected ${name} result: ${JSON.stringify(result)}`);
+      }
+      console.log(`${name}(${a}, ${b}) = ${expected}`);
+    }
+    const resources = await client.listResources(server.serverId);
+    console.log("Resources:", resources.map(resource => resource.uri));
+    const greeting = await client.readResource(server.serverId, "greeting://Alice");
+    if (greeting.contents[0]?.text !== "Hello, Alice!") throw new Error("Wrong greeting");
+    const status = await client.readResource(server.serverId, "status://server");
+    if (JSON.parse(status.contents[0].text).status !== "running") throw new Error("Wrong status");
+    console.log("Greeting and status verified");
+    complete();
+  })().catch(fail);
+});
+const timeout = setTimeout(() => fail(new Error("MCP task timed out after 30 seconds")), 30_000);
+try { await client.connect(); await done; }
+finally { clearTimeout(timeout); await client.disconnect(); }
+```
+
+客户端根据 `initializeServer()` 返回的能力判断服务器是否支持工具和资源。发现服务器后，仍需等待初始化成功才能调用工具或读取资源。
+
+<span id="运行演示"></span>
+
+## 编译并验证
+
+编译项目并启动服务器。
 
 ```bash
-npm run start:server
+npm run build
+npm run server
 ```
 
-即便客户端先于服务器启动，它也会发现服务器并连接到它。客户端将列出可用的工具，并使用参数 `a=1` 和 `b=2` 调用 `add` 工具，使用参数 `a=3` 和 `b=4` 调用 `multiply` 工具。
+在另一个终端中进入同一目录，设置相同的连接参数后运行客户端。
 
-通过这个完整的演示，您已经成功创建了一个功能完整的 MCP over MQTT 系统。现在，大模型（如 DeepSeek、Claude、GPT、Gemini 等）就可以通过 MCP 协议发现并调用您暴露的计算器工具，实现与外部服务的无缝集成和智能交互。
+```bash
+npm run client
+```
+
+确认输出包含以下内容。
+
+```text
+add(1, 2) = 3
+multiply(3, 4) = 12
+Greeting and status verified
+```
+
+资源列表还应包含 `greeting://Alice` 和 `status://server`。客户端验证成功后退出。示例将超时时间设为 30 秒。如果先启动客户端，请确保在超时前完成服务发现、初始化和验证。
+
+## 排查问题并停止示例
+
+| 现象 | 检查方法 |
+| --- | --- |
+| TypeScript 编译或模块加载失败 | 核对依赖版本、`"type": "module"` 和 NodeNext 配置，确认已编译项目。 |
+| 已连接 MQTT，但未初始化目标服务器 | 检查 Broker 地址、`serverName`、客户端 ID 以及服务发现和 RPC 主题权限。 |
+| 工具或资源验证失败 | 检查初始化响应中的能力和实际返回的内容。 |
+| 连接频繁断开 | 检查客户端 ID 是否重复，以及 Broker 的访问控制设置。 |
+
+按 Ctrl+C 停止服务器，信号处理函数会调用 `server.stop()`。客户端退出时会调用 `disconnect()`。如需让模型调用这些工具，请在 AI 应用中集成 MCP 客户端或使用兼容的桥接服务。详见 [MCP over MQTT 架构](../mcp-over-mqtt/architecture.md)。
