@@ -1051,11 +1051,11 @@
     path: develop/file-transfer/quick-start
   - title_en: Configure File Transfer
     title_cn: 配置文件传输
-    title_ja: ストレージと保持期間の設定
+    title_ja: ファイル転送の設定
     path: develop/file-transfer/broker
   - title_en: Develop a File Transfer Client
     title_cn: 开发文件传输客户端
-    title_ja: ファイル転送クライアントプロトコル
+    title_ja: ファイル転送クライアントの開発
     path: develop/file-transfer/client
 - title_en: Architecture
   title_cn: 架构设计
