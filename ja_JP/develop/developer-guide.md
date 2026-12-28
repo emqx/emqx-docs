@@ -1,12 +1,12 @@
 ---
 prev:
-  text: 'Telemetry'
+  text: 'テレメトリ'
   link: '../guides/telemetry/telemetry'
 ---
 
-# Developer Guides
+# 開発者ガイド
 
-Developer Guides は、クライアントを EMQX に接続し、MQTT メッセージを処理し、外部システムと連携して高度な機能を利用するためのガイドです。
+このガイドでは、クライアントを EMQX に接続し、MQTT メッセージを処理する方法を説明します。外部システムとの連携方法や、EMQX の高度な機能の活用方法も紹介します。
 
 - [クライアント接続](./clients/overview.md)では、接続方式の選択、MQTT 接続とメッセージ配信のテスト、TLS と相互 TLS の設定を説明します。
 
