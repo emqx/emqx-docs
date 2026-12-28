@@ -24,7 +24,7 @@ Developer Guides は、クライアントを EMQX に接続し、MQTT メッセ�
 
 - [高度な機能](./advanced-features.md)では、サブスクリプションフィルター、メッセージキュー、MQTT Streams、MQTT over WebSocket、MQTT over QUIC、クラスターリンク、MQTT によるファイル転送、マルチプロトコルゲートウェイ、クライアント属性を紹介します。
 
-- [EMQX AI](./emqx-ai/overview.md)では、A2A over MQTT、MCP over MQTT、MCP Bridge、SDK、リアルタイム音声・映像 AI サービスを紹介します。
+- [AI 連携](./emqx-ai/overview.md)では、LLM による MQTT メッセージの処理、A2A や MCP を使ったエージェントとデバイスツールの連携、リアルタイム音声アプリケーションの構築について説明します。
 
 - [Architecture](./architecture-introduction.md) は、EMQXのクラスタリング、耐久性ストレージ、インフライトウィンドウとメッセージキュー、メッセージ再送機能について解説します。
 

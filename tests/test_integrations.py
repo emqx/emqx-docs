@@ -399,12 +399,11 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                 }
                 develop = value['sidebar']['/develop/']
                 ai = next(item for item in develop if item.get('path') == 'develop/emqx-ai/overview')
-                self.assertEqual(ai['title'], {'cn': 'AI 集成', 'ja': 'EMQX AI'}[lang])
+                self.assertEqual(ai['title'], {'cn': 'AI 集成', 'ja': 'AI 連携'}[lang])
                 llm = ai['children'][0]
                 expected_llm = ['llm-based-data-processing', 'openai-node-quick-start',
                                 'anthropic-node-quick-start', 'gemini-node-quick-start']
-                if lang == 'cn':
-                    expected_llm.append('llm-processing-reference')
+                expected_llm.append('llm-processing-reference')
                 paths = ['develop/flow-designer/' + name for name in expected_llm]
                 self.assertEqual([path for path, _ in entries([llm])], paths)
                 routes = [path for path, _ in entries(develop)]

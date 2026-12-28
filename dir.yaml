@@ -959,13 +959,13 @@
   - develop/client-attributes/client-attributes
 - title_en: AI Integrations
   title_cn: AI 集成
-  title_ja: EMQX AI
+  title_ja: AI 連携
   path: develop/emqx-ai/overview
   collapsed: true
   children:
   - title_en: Process MQTT Messages with LLMs
     title_cn: 使用 LLM 处理 MQTT 消息
-    title_ja: LLM ベースの MQTT データ処理
+    title_ja: LLM による MQTT メッセージの処理
     path: develop/flow-designer/llm-based-data-processing
     collapsed: true
     children:
@@ -1015,13 +1015,13 @@
       path: develop/emqx-ai/mcp-bridge/quick-start
   - title_en: Realtime Audio & Video AI
     title_cn: 实时音视频 AI
-    title_ja: リアルタイム音声＆ビデオAI
+    title_ja: リアルタイム音声・映像 AI
     collapsed: true
     children:
     - develop/emqx-ai/rtc-services/volcengine-rtc/quick-start
     - title_en: RTC Services
       title_cn: RTC 服务
-      title_ja: RTCサービス
+      title_ja: RTC サービス
       collapsed: true
       children:
       - title_en: Volcengine RTC
@@ -1039,15 +1039,15 @@
           children:
           - title_en: Pure Voice Conversation
             title_cn: 纯语音对话
-            title_ja: ピュアボイス会話
+            title_ja: 音声のみの対話
             path: develop/emqx-ai/rtc-services/volcengine-rtc/scenarios/voice-chat
           - title_en: Voice-Controlled Hardware
             title_cn: 语音控制硬件
-            title_ja: 音声制御ハードウェア
+            title_ja: 音声による機器の制御
             path: develop/emqx-ai/rtc-services/volcengine-rtc/scenarios/voice-control-hardware
           - title_en: Device-Initiated Voice Feedback
             title_cn: 设备感知语音反馈
-            title_ja: デバイス起動音声フィードバック
+            title_ja: デバイスイベントによる音声応答
             path: develop/emqx-ai/rtc-services/volcengine-rtc/scenarios/device-triggered-voice
       - title_en: GPT-Realtime
         title_cn: GPT-Realtime
@@ -1057,7 +1057,7 @@
         children:
         - title_en: Build Real-Time Voice Agent
           title_cn: 构建实时语音智能体
-          title_ja: リアルタイム音声エージェント構築
+          title_ja: リアルタイム音声エージェントの構築
           path: develop/emqx-ai/rtc-services/gpt-realtime/quick-start
 - title_en: Architecture
   title_cn: 架构设计

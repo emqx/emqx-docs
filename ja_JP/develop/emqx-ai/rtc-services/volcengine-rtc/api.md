@@ -1,560 +1,303 @@
-# APIリファレンス
+---
+title: API リファレンス
+---
 
-本ドキュメントでは、Volcano Engine リアルタイム会話型AIのコアAPIである `StartVoiceChat`、`UpdateVoiceChat`、`StopVoiceChat` および関連する設定パラメータについて説明します。
+<span id="api-reference"></span><span id="apiリファレンス"></span>
 
-## API概要
+# Volcengine 音声 API の統合
 
-| API | 説明 |
-|-----|-------------|
-| [StartVoiceChat](#startvoicechat) | AI音声セッションを開始し、指定したルームにAIエージェントを作成します |
-| [StopVoiceChat](#stopvoicechat) | 音声セッションを停止し、AIエージェントのリソースを解放します |
-| [UpdateVoiceChat](#updatevoicechat) | 進行中の音声セッションを更新します（割り込み、カスタムアナウンスなど） |
+以下のサーバー側の操作で、EMQX のコンパニオンデモが使用する音声タスクを管理します。これらは Volcengine の API であり、EMQX Management API には含まれません。
 
-すべてのAPIはAccessKeyによるV4署名が必要です。詳細は[認証プロキシサービス](./installation-and-testing.md#authentication-proxy-service)をご参照ください。
+**バージョン**：`2024-12-01`。デモのコミット `58f15579ad0b7018383717d4c805e54de798f7ce` に対応します。Volcengine は新規の統合には新しい `2025-06-01` API を推奨しています。API バージョンやアプリケーション、リソースの識別子を変更する前に[移行ガイド](https://docs.volcengine.com/docs/real_time_communication/Migrationguide)に従ってください。
+
+<span id="api-overview"></span><span id="api概要"></span><span id="response"></span><span id="レスポンス"></span><span id="response-2"></span><span id="レスポンス-2"></span>
+
+## リクエストとレスポンスの仕様
+
+署名済みの JSON `POST` リクエストを `https://rtc.volcengineapi.com` に送信し、クエリパラメーターに `Action` と `Version` を指定します。デモでは V4 署名、サービス `rtc`、リージョン `cn-north-1` を `@volcengine/openapi` 経由で使用します。サーバー側の認証情報を使用して実際に送信するボディに署名します。[プロバイダーの署名方法](https://www.volcengine.com/docs/6369/67269)を参照してください。
+
+| アクション | 必須のタスク識別情報 | 用途 |
+| --- | --- | --- |
+| `StartVoiceChat` | `AppId`、`RoomId`、`TaskId` | 設定済みの音声タスクを送信 |
+| `UpdateVoiceChat` | 上記と同じ 3 つの値 | 割り込み、テキストや結果の提供、対応するタスク設定の更新 |
+| `StopVoiceChat` | 上記と同じ 3 つの値 | タスクを終了し、エージェントのリソースを解放 |
+
+HTTP ステータスと `ResponseMetadata.Error` の両方を確認します。診断用に `ResponseMetadata.RequestId` を保存してください。`Result` が `{}` と一致することを必須条件にしないでください。プロバイダーの例や操作によって形式が異なり、成功時でも操作固有の結果フィールドが省略される場合があります。
+
+開始リクエストが受け付けられても、ルームへの参加、ASR の動作、実際の音声出力までは確認できません。プロバイダーのタスクイベントと、発話から応答までの 1 ターン全体を確認します。HTTP レスポンスが失われると操作結果が不明になる場合があります。重複してタスクを開始したり成功を通知したりする前に、既知のタスクの状態を照合してください。
+
+<span id="request-parameters"></span><span id="リクエストパラメータ"></span>
 
 ## StartVoiceChat
 
-AI音声セッションを開始し、指定したルームにAIエージェントを作成します。
+エンドポイント：`POST https://rtc.volcengineapi.com?Action=StartVoiceChat&Version=2024-12-01`。
 
-**リクエストエンドポイント**: `POST https://rtc.volcengineapi.com?Action=StartVoiceChat&Version=2024-12-01`
+| フィールド | 型 | 仕様 |
+| --- | --- | --- |
+| `AppId` | string | 必須。トークンのアプリケーションと一致する RTC アプリケーション ID |
+| `RoomId` | string | 必須。クライアントが参加したルームと一致するルーム ID |
+| `TaskId` | string | 必須。アプリケーションが割り当てる ID。AppId と RoomId の組み合わせごとに一意とし、更新と停止のために保持 |
+| `AgentConfig` | object | 必須。エージェントと対象ユーザーの設定 |
+| `Config` | object | 必須。選択した音声サービスとモデルの設定 |
 
-### リクエストパラメータ
+<span id="agentconfig"></span>
 
-| パラメータ     | 型       | 必須     | 説明                                               |
-| ------------- | -------- | -------- | -------------------------------------------------- |
-| `AppId`       | string   | 必須     | RTCアプリケーションID                              |
-| `RoomId`      | string   | 必須     | ルームID                                           |
-| `TaskId`      | string   | 必須     | セッション識別用のタスクID                         |
-| `AgentConfig` | object   | 必須     | エージェント設定、詳細は[AgentConfig](#agentconfig)参照 |
-| `Config`      | object   | 必須     | セッション設定（ASR、TTS、LLMパラメータ含む）、詳細は[Config](#config)参照 |
+### エージェントの設定
 
-### AgentConfig
+| フィールド | 型 | 用途 |
+| --- | --- | --- |
+| `TargetUserId` | string array | クライアントの RTC UserId。旧 API はエージェントとは異なる対象ユーザー 1 人に対応 |
+| `UserId` | string | エージェント ID。プロバイダーのコールバックで一意性が必要な場合、同一アプリケーションのルーム間で異なる ID を使用 |
+| `WelcomeMessage` | string | 開始時の発話（任意） |
+| `EnableConversationStateCallback` | boolean | 対話状態のコールバックを要求 |
+| `AnsMode` | integer | サーバー側のノイズ抑制。0 は無効、1 は弱、2 は中、3 は強。実際の音声環境に合わせて選択 |
+| `VoicePrint` | object | プロバイダーの声紋設定。`Mode` と、対応している場合は `IdList` を含む。ノイズ抑制と併用する前に制限を確認 |
+| `IdleTimeout` | integer | `TargetUserId` で指定したユーザーの退室後、タスクを停止するまでの待機時間（秒）。デフォルトは 180 秒。待機中も課金が続くため、セッション終了後すぐに `StopVoiceChat` を呼び出す |
 
-エージェント設定:
+コンパニオンデモのデフォルトのエージェント ID とルームは、単一シーンの例を想定しています。本番用プロキシではルーム、ユーザー、タスクの識別情報を割り当て、それぞれへのアクセスを認可する必要があります。
 
-| パラメータ                         | 型         | 必須     | 説明                                  |
-| --------------------------------- | ---------- | -------- | ------------------------------------ |
-| `TargetUserId`                    | string[]   | 必須     | 対象ユーザーIDリスト（クライアントユーザーID） |
-| `UserId`                          | string     | 必須     | エージェントユーザーID（AIボット識別子） |
-| `WelcomeMessage`                  | string     | 任意     | セッション開始時に自動再生されるウェルカムメッセージ |
-| `EnableConversationStateCallback` | boolean    | 任意     | 聞き取り・思考・発話状態のコールバックを有効化 |
-| `AnsMode`                         | number     | 任意     | AIノイズリダクションモード（0: オフ、1: 低、2: 中、3: 高、推奨3） |
-| `VoicePrint`                      | object     | 任意     | ボイスプリント認識設定：`Mode`（0: オフ、1: オン）、`IdList`（ボイスプリントIDリスト） |
+<span id="config"></span>
 
-### Config
+### セッションの設定
 
-セッション設定:
+`Config.ASRConfig`、`Config.TTSConfig`、`Config.LLMConfig` で後述の音声とモデルの処理パイプラインを選択します。`Config.InterruptMode` は UpdateVoiceChat の音声通知の優先度とは**異なります**。
 
-| パラメータ       | 型     | 説明                                               |
-| --------------- | ------ | -------------------------------------------------- |
-| `ASRConfig`     | object | 音声認識設定、詳細は[ASRConfig](#asrconfig)参照   |
-| `TTSConfig`     | object | 音声合成設定、詳細は[TTSConfig](#ttsconfig)参照   |
-| `LLMConfig`     | object | 大規模言語モデル設定、詳細は[LLMConfig](#llmconfig)参照 |
-| `InterruptMode` | number | 割り込みモード（0: セマンティック割り込み、1: 手動割り込み） |
+| `Config.InterruptMode` | 動作 |
+| --- | --- |
+| `0` | 音声による自動割り込みを許可。ASR の割り込み設定で発動条件を調整 |
+| `1` | 音声による自動割り込みを無効化。このモードではエージェントの発話中に受信した音声を無視 |
 
-### レスポンス
+アプリケーションから割り込む必要がある場合は[手動割り込み](#updatevoicechat)を使用します。バージョン別の詳細な仕様とプロバイダーのタスクコールバックについては [StartVoiceChat](https://docs.volcengine.com/docs/real_time_communication/StartAIconversationStartVoiceChat) を参照してください。
 
-```json
-{
-  "ResponseMetadata": {
-    "RequestId": "20250104123456789abcdef01234567",
-    "Action": "StartVoiceChat",
-    "Version": "2024-12-01",
-    "Service": "rtc",
-    "Region": "cn-north-1"
-  },
-  "Result": {}
-}
-```
-
-成功時は `Result` が空オブジェクトです。失敗時は `ResponseMetadata.Error` にエラー情報が含まれます。
-
-::: tip 注意
-`StartVoiceChat` は既存のルーム内でAIエージェントを開始するために使用します。
-:::
-
-公式ドキュメント: [StartVoiceChat](https://www.volcengine.com/docs/6348/1404673)
+<span id="request-parameters-1"></span><span id="リクエストパラメータ-1"></span><span id="response-1"></span><span id="レスポンス-1"></span>
 
 ## StopVoiceChat
 
-音声セッションを停止し、AIエージェントのリソースを解放します。
+エンドポイント：`POST https://rtc.volcengineapi.com?Action=StopVoiceChat&Version=2024-12-01`。
 
-**リクエストエンドポイント**: `POST https://rtc.volcengineapi.com?Action=StopVoiceChat&Version=2024-12-01`
-
-### リクエストパラメータ
-
-| パラメータ | 型     | 必須 | 説明                                      |
-| --------- | ------ | ---- | ----------------------------------------- |
-| `AppId`   | string | 必須 | RTCアプリケーションID（StartVoiceChatと同じ） |
-| `RoomId`  | string | 必須 | ルームID（StartVoiceChatと同じ）          |
-| `TaskId`  | string | 必須 | タスクID（StartVoiceChatと同じ）          |
-
-### レスポンス
+タスクを識別するリクエストボディの全体を以下に示します。
 
 ```json
 {
-  "ResponseMetadata": {
-    "RequestId": "20250104123456789abcdef01234567",
-    "Action": "StopVoiceChat",
-    "Version": "2024-12-01"
-  },
-  "Result": {}
+  "AppId": "your-rtc-app-id",
+  "RoomId": "your-active-room-id",
+  "TaskId": "your-active-task-id"
 }
 ```
 
-成功時は `Result` が空オブジェクトです。失敗時は `ResponseMetadata.Error` にエラー情報が含まれます。
+StartVoiceChat と同じ識別子を使用して、信頼できるサーバーから送信します。レスポンスを確認し、クライアントの音声取得とルームのリソースを解放します。リクエストが失敗した場合もローカルのメディアを解放し、クリーンアップを再試行できるようにタスク識別情報を保持します。ブラウザを閉じるだけでは、アイドル時のポリシーが適用されるまでプロバイダーのタスクが実行され続ける場合があります。
 
-公式ドキュメント: [StopVoiceChat](https://www.volcengine.com/docs/6348/1404672)
+[StopVoiceChat](https://www.volcengine.com/docs/6348/1404672) と[クライアントのクリーンアップ手順](installation-and-testing.md#stop-and-release-resources)を参照してください。
+
+<span id="request-parameters-2"></span><span id="リクエストパラメータ-2"></span><span id="command-types"></span><span id="コマンドタイプ"></span>
 
 ## UpdateVoiceChat
 
-進行中の音声セッションを更新します。割り込み、関数呼び出し、カスタムアナウンスに対応しています。
+エンドポイント：`POST https://rtc.volcengineapi.com?Action=UpdateVoiceChat&Version=2024-12-01`。
 
-**リクエストエンドポイント**: `POST https://rtc.volcengineapi.com?Action=UpdateVoiceChat&Version=2024-12-01`
+すべてのリクエストに `AppId`、`RoomId`、`TaskId`、および大文字と小文字を区別する `Command` が必要です。追加フィールドはコマンドによって異なります。
 
-### リクエストパラメータ
+| コマンド | フィールドと動作 |
+| --- | --- |
+| `interrupt` | エージェントの現在の出力を停止。プロバイダーの仕様により小文字での指定が必須 |
+| `function` | `Message` は `ToolCallID` と `Content` を含むエスケープ済み JSON 文字列。ID は受信した関数呼び出しと一致する必要がある |
+| `ExternalTextToSpeech` | `Message` と `InterruptMode` が必須。指定したテキストを読み上げる |
+| `ExternalPromptsForLLM` | `Message` が必須。すぐには応答せず、次の発話ターンにコンテキストを追加 |
+| `ExternalTextToLLM` | `Message` でテキスト、または `ImageConfig` で画像を入力。対応する優先度とプロバイダーの画像パラメーターが必要 |
+| `FinishSpeechRecognition` | 現在のターンの音声認識を終了し、次のターンを開始 |
+| `UpdateParameters` | `Parameters` に指定できるのはプロバイダーが変更をサポートする設定のみ。反映タイミングを確認 |
+| `SetTTSContext` | `Message` でプロバイダー固有の形式にエンコードした TTS コンテキストを渡す。互換性のある TTS 設定が必要 |
+| `AudioCtrl` | プロバイダーの制限に従い、`AudioConfig.Action` で現在のターンの `pause` または `play` を選択 |
+| `UpdateVoicePrintSV` | 声紋に基づくノイズ抑制を更新。`VoicePrint.Mode` を `1` に設定しておく必要がある（`StartVoiceChat` 内） |
+| `UpdateFarfieldConfig` | 遠距離音声の抑制を更新。音声認識または音声クローン用の Doubao Speech 大規模モデルが必要 |
 
-| パラメータ       | 型     | 必須 | 説明                                   |
-| --------------- | ------ | ---- | -------------------------------------- |
-| `AppId`         | string | 必須 | RTCアプリケーションID                  |
-| `RoomId`        | string | 必須 | ルームID                              |
-| `TaskId`        | string | 必須 | タスクID                              |
-| `Command`       | string | 必須 | コマンドタイプ                        |
-| `Message`       | string | 任意 | アナウンステキスト（最大200文字）    |
-| `InterruptMode` | number | 任意 | アナウンスの優先度                    |
+コンパニオンデモのプロキシが転送するのは `StartVoiceChat`、`StopVoiceChat`、`GetAccessInfo` だけです。これらの更新操作には個別に認可を行うルートを実装してください。無制限に署名できるプロキシを追加しないでください。
 
-### コマンドタイプ
+<span id="interruptmode-priority"></span><span id="interruptmodeの優先度"></span>
 
-| コマンド                | 説明                             |
-| ---------------------- | -------------------------------- |
-| `Interrupt`            | 現在のエージェント出力を割り込み |
-| `ExternalTextToSpeech` | カスタムテキスト読み上げ再生     |
-| `FunctionCallResult`   | 関数呼び出し結果の返却           |
+### 音声通知の優先度
 
-### InterruptModeの優先度
+`ExternalTextToSpeech` と、対応する `ExternalTextToLLM` リクエストでは `InterruptMode` が必須です。
 
-`ExternalTextToSpeech`で使用し、アナウンスの優先度を指定します：
+| 値 | 動作 |
+| --- | --- |
+| `1` | 現在のやり取りを終了し、直ちに実行 |
+| `2` | 現在のやり取りが終わるまで待機 |
+| `3` | やり取りの進行中はリクエストを破棄 |
 
-| 値   | 説明                                                |
-| ---- | --------------------------------------------------- |
-| 1    | 高優先度：現在の対話を停止して即時再生               |
-| 2    | 中優先度：現在の対話終了後に再生                      |
-| 3    | 低優先度：対話中の場合は破棄                          |
+プロバイダーは合成のレイテンシを抑えるために通知を 200 文字以内にすることを推奨しています。これは目安であり、厳密な上限ではありません。[デバイスイベントに応じた音声通知](scenarios/device-triggered-voice.md)を参照して、アプリケーションの再試行と重複排除の動作を定義してください。
 
-### 例
+<span id="examples"></span><span id="例"></span>
 
-**エージェントを割り込み**:
+### リクエスト例
+
+手動で割り込む場合
 
 ```json
 {
-  "AppId": "your-app-id",
-  "RoomId": "room-uuid",
-  "TaskId": "task-id",
-  "Command": "Interrupt"
+  "AppId": "your-rtc-app-id",
+  "RoomId": "your-active-room-id",
+  "TaskId": "your-active-task-id",
+  "Command": "interrupt"
 }
 ```
 
-**カスタムアナウンス**:
+現在のやり取りが終了するまで音声通知を待つ場合
 
 ```json
 {
-  "AppId": "your-app-id",
-  "RoomId": "room-uuid",
-  "TaskId": "task-id",
+  "AppId": "your-rtc-app-id",
+  "RoomId": "your-active-room-id",
+  "TaskId": "your-active-task-id",
   "Command": "ExternalTextToSpeech",
-  "Message": "You have a new message",
-  "InterruptMode": 1
+  "Message": "Device demo-light has completed its self-test.",
+  "InterruptMode": 2
 }
 ```
 
-### レスポンス
+プロバイダーに関数の結果を返す場合
 
 ```json
 {
-  "ResponseMetadata": {
-    "RequestId": "20250104123456789abcdef01234567",
-    "Action": "UpdateVoiceChat",
-    "Version": "2024-12-01"
-  },
-  "Result": {}
+  "AppId": "your-rtc-app-id",
+  "RoomId": "your-active-room-id",
+  "TaskId": "your-active-task-id",
+  "Command": "function",
+  "Message": "{\"ToolCallID\":\"replace-with-received-call-id\",\"Content\":\"The light state is on.\"}"
 }
 ```
 
-成功時は `Result` が空オブジェクトです。失敗時は `ResponseMetadata.Error` にエラー情報が含まれます。
+このプロバイダーの関数結果 API は、コンパニオンエージェント内部での MCP リクエストと結果のやり取りとは異なります。画像、設定、音声、通知のメタデータを含むコマンド別の全フィールドについては [UpdateVoiceChat](https://docs.volcengine.com/docs/real_time_communication/UpdateVoiceChat) を参照してください。
 
-公式ドキュメント: [UpdateVoiceChat](https://www.volcengine.com/docs/6348/1404671)
+<span id="configuration-details"></span><span id="設定詳細"></span>
 
-## 設定詳細
+<span id="configure-asr-tts-and-the-model"></span>
 
-以下の設定は `StartVoiceChat` の `Config` パラメータで使用されます。
+## ASR、TTS、モデルの設定
 
-### ASRConfig
+プロバイダーのフィールド名では大文字と小文字を正確に区別してください。デモの `runtimeConfig` はアプリケーション側のスキーマです。シーンローダーがこれをプロバイダーのフィールドに変換するため、プロバイダーへのリクエストボディとは異なります。
 
-音声認識設定:
+<span id="asrconfig"></span>
 
-| パラメータ           | 型     | 必須 | 説明                                         |
-| ------------------- | ------ | ---- | -------------------------------------------- |
-| `Provider`          | string | 必須 | サービスプロバイダー、固定値 `volcano`       |
-| `ProviderParams`    | object | 必須 | プロバイダー固有のパラメータ                 |
-| `VADConfig`         | object | 任意 | 音声活動検出設定                             |
-| `VolumeGain`        | number | 任意 | 音量ゲイン（0.0～1.0）、デフォルト `0.5`    |
-| `TurnDetectionMode` | number | 任意 | ターン検出モード                             |
-| `InterruptConfig`   | object | 任意 | 割り込み設定                                 |
+### ASR の設定
 
-**ProviderParams**:
+| 設定 | 用途と制約 |
+| --- | --- |
+| `Provider` / `ProviderParams` | 音声プロバイダーと必要なリソース認証情報を選択 |
+| `ProviderParams.AppId` | 音声アプリケーション。RTC アプリケーションとは別 |
+| `Mode`、`Cluster` | モデルとサービスの選択。指定バージョンのデモが使用する `smallmodel` と `volcengine_streaming_common` をアカウントで有効にする必要がある |
+| `AccessToken`、`ApiResourceId`、`StreamMode` | 対応する大規模モデルの ASR 構成で使用する追加パラメーター。最新の値をプロバイダーから取得 |
+| `context`、`boosting_table_id`、`correct_table_id` | モデル固有のホットワードと補正設定 |
+| `VADConfig` | `SilenceTime` を含むターン終了設定。追加で使用できる VAD フィールドはモデルとバージョンによって異なる |
+| `VolumeGain` | 入力ゲイン。実際の収録音量に合わせて調整 |
+| `TurnDetectionMode` | 自動またはアプリケーション制御によるターンの開始 |
+| `InterruptConfig` | `InterruptSpeechDuration` と `InterruptKeywords`。両者の関係は選択した割り込みモードによって異なる |
 
-| パラメータ           | 型     | 説明                                         |
-| ------------------- | ------ | -------------------------------------------- |
-| `AppId`             | string | ASRアプリケーションID                        |
-| `Mode`              | string | 認識モード：`smallmodel` または `bigmodel`   |
-| `Cluster`           | string | サービスクラスター、デフォルト `volcengine_streaming_common` |
-| `context`           | string | ホットワードコンテキスト（JSON形式）         |
-| `boosting_table_id` | string | ホットワードテーブルID                        |
-| `correct_table_id`  | string | 補正テーブルID                               |
+デモのソースにある無音しきい値 600 ms、ゲイン 0.5、割り込みしきい値 400 ms は**デモで設定した値**です。プロバイダーのデフォルト値ではありません。小規模モデルの設定を新しい ASR リソースにそのまま移さないでください。`SpeechTime`、`PrefixTime`、`SuffixTime`、`Sensitivity`、`AIVAD` などの高度な VAD オプションは選択したサービスでサポートされている場合だけ使用します。最新のフィールドはプロバイダーの [ASR 設定ガイド](https://docs.volcengine.com/docs/real_time_communication/StartAIconversationStartVoiceChat)とバージョン別 API で確認してください。
 
-**VADConfig**（音声活動検出）:
+<span id="ttsconfig"></span>
 
-| パラメータ     | 型      | 説明                                          |
-| ------------- | ------- | --------------------------------------------- |
-| `SilenceTime` | number  | 無音継続時間閾値（ms）、デフォルト `600`      |
-| `SpeechTime`  | number  | 発話継続時間閾値（ms）                        |
-| `PrefixTime`  | number  | プレフィックス時間（ms）                       |
-| `SuffixTime`  | number  | サフィックス時間（ms）                         |
-| `Sensitivity` | number  | 感度                                          |
-| `AIVAD`       | boolean | AI VADを有効化                                |
+### TTS の設定
 
-**InterruptConfig**:
+デモは以下の設定を `TTSConfig.ProviderParams` に変換します。
 
-| パラメータ                 | 型       | 説明                                          |
-| ------------------------- | -------- | --------------------------------------------- |
-| `InterruptSpeechDuration` | number   | 割り込み発話継続時間（ms）、デフォルト `400`  |
-| `InterruptKeywords`       | string[] | セマンティック割り込みキーワードリスト        |
+| 設定 | プロバイダーへのリクエストボディ内の位置 |
+| --- | --- |
+| TTS アプリケーション、トークン、クラスター | `app.appid`、`app.token`、該当する場合は `app.cluster` |
+| 声の種類 | `audio.voice_type`。`ResourceId` と互換性のある声を選択 |
+| 標準モードの話速、ピッチ、音量 | `audio.speed_ratio`、`audio.pitch_ratio`、`audio.volume_ratio` |
+| デモの `bigtts` モード | `audio.speech_ratio`、`audio.pitch_rate`、`audio.volume_ratio` |
+| デモの `bidirection` モード | `audio.speech_rate` とシーンローダーが出力するフィールド |
+| 感情 | `audio.emotion` と `audio.emotion_strength`。対応する声とモデルでのみ使用可能 |
+| リソースと追加動作 | `ResourceId`、モード固有の追加項目、親レベルの `TTSConfig.IgnoreBracketText` |
 
-**設定例**:
+`ttsConfig.Mode` はデモのフィールドの対応付けを変更します。適切なプロバイダー、声、リソースが自動的に選ばれるわけではありません。指定バージョンの例は旧世代の標準音声 `BV033_streaming` を使用します。異なる世代の TTS に同じ値や範囲を流用しないでください。[プロバイダーの TTS 設定](https://docs.volcengine.com/docs/real_time_communication/ConfigureTextToSpeechTTS)と[音声カタログ](https://www.volcengine.com/docs/6561)を参照し、リソースとフィールドを組み合わせて選択します。
 
-```json
-{
-  "Provider": "volcano",
-  "ProviderParams": {
-    "AppId": "your-asr-app-id",
-    "Mode": "smallmodel",
-    "Cluster": "volcengine_streaming_common"
-  },
-  "VADConfig": {
-    "SilenceTime": 600
-  },
-  "VolumeGain": 0.5,
-  "TurnDetectionMode": 0,
-  "InterruptConfig": {
-    "InterruptSpeechDuration": 400,
-    "InterruptKeywords": ["stop", "wait"]
-  }
-}
-```
+<span id="llmconfig"></span>
 
-### TTSConfig
+### LLM の設定
 
-音声合成設定:
+| フィールド | 用途 |
+| --- | --- |
+| `Mode` | 独自のコールバックサービスには `CustomLLM`、プロバイダーがホストするエンドポイントには `ArkV3` を使用 |
+| `Url` / `APIKey` | CustomLLM コールバックの HTTPS URL と認証キー |
+| `EndPointId` | この旧 API で使用する Ark エンドポイント識別子 |
+| `ModelName` | 対応している場合にカスタムサービスに転送するモデル名 |
+| `SystemMessages` | システム指示の文字列 |
+| `UserPrompts` | `Role` と `Content` のエントリを含む初期履歴 |
+| `Temperature`、`TopP`、`MaxTokens` | モデルの生成制御。使用可能な範囲はモデルとプロバイダーによって異なる |
+| `HistoryLength` | 保持する対話履歴。モデルのコンテキストサイズによる制限あり |
+| `EnableRoundId` | プロバイダーのラウンド識別子を要求 |
+| `VisionConfig` | 対応する視覚入力とスナップショット設定を有効化 |
+| `Custom` | カスタムバックエンドに渡す JSON エンコード済みのアプリケーションデータ |
 
-| パラメータ           | 型       | 必須 | 説明                                         |
-| ------------------- | -------- | ---- | -------------------------------------------- |
-| `Provider`          | string   | 必須 | サービスプロバイダー、固定値 `volcano`       |
-| `ProviderParams`    | object   | 必須 | プロバイダー固有のパラメータ                 |
-| `IgnoreBracketText` | number[] | 任意 | 無視する括弧タイプ                           |
-
-**ProviderParams**:
-
-| パラメータ    | 型     | 説明                   |
-| ------------ | ------ | ---------------------- |
-| `app`        | object | アプリケーション設定    |
-| `audio`      | object | オーディオ設定         |
-| `ResourceId` | string | TTSリソースID          |
-| `Additions`  | object | 追加設定               |
-
-**app設定**:
-
-| パラメータ | 型     | 説明                         |
-| --------- | ------ | ---------------------------- |
-| `appid`   | string | TTSアプリケーションID        |
-| `token`   | string | TTSアプリケーショントークン  |
-| `cluster` | string | サービスクラスター、デフォルト `volcano_tts` |
-
-**audio設定**:
-
-パラメータはTTSモードにより若干異なります：
-
-| パラメータ          | 型     | 説明                          | 適用モード         |
-| ------------------ | ------ | ----------------------------- | ------------------ |
-| `voice_type`       | string | 音声タイプ                    | 全モード           |
-| `volume_ratio`     | number | 音量（0.5～2.0）             | 全モード           |
-| `speed_ratio`      | number | 話速（0.5～2.0）             | standard           |
-| `pitch_ratio`      | number | ピッチ（0.5～2.0）           | standard           |
-| `speech_ratio`     | number | 話速（0.5～2.0）             | bigtts             |
-| `pitch_rate`       | number | ピッチレート                 | bigtts             |
-| `speech_rate`      | number | 話速                         | bidirection        |
-| `emotion`          | string | 感情：`happy`、`sad`、`angry`、`neutral` | 感情対応音声       |
-| `emotion_strength` | number | 感情強度（0.0～1.0）         | 感情対応時          |
-
-::: tip TTSモード
-- `standard`: 標準モード、`speed_ratio`、`pitch_ratio`を使用
-- `bigtts`: 大規模モデルTTS、`speech_ratio`、`pitch_rate`を使用
-- `bidirection`: 双方向ストリーミング、`speech_rate`を使用し、`Additions`設定に対応
-:::
-
-**代表的な音声**:
-
-| 音声ID             | 説明           |
-| ------------------ | -------------- |
-| `BV033_streaming`  | 女性、やわらかい声 |
-| `BV001_streaming`  | 男性、磁性のある声 |
-| `BV700_streaming`  | 女性、甘い声     |
-| `BV406_streaming`  | 男性、落ち着いた声 |
-
-詳細音声リスト: [Volcano Engine TTS音声一覧](https://www.volcengine.com/docs/6561)
-
-**設定例**:
-
-```json
-{
-  "Provider": "volcano",
-  "ProviderParams": {
-    "app": {
-      "appid": "your-tts-app-id",
-      "token": "your-tts-token",
-      "cluster": "volcano_tts"
-    },
-    "audio": {
-      "voice_type": "BV033_streaming",
-      "speed_ratio": 1.2,
-      "pitch_ratio": 1.1,
-      "volume_ratio": 1.0,
-      "emotion": "happy",
-      "emotion_strength": 0.8
-    },
-    "ResourceId": "your-resource-id"
-  }
-}
-```
-
-### LLMConfig
-
-大規模言語モデル設定:
-
-| パラメータ        | 型       | 必須       | 説明                                                       |
-| ---------------- | -------- | ---------- | ---------------------------------------------------------- |
-| `Mode`           | string   | 必須       | モード：`ArkV3`（Ark）または `CustomLLM`（カスタム）       |
-| `Url`            | string   | CustomLLMのみ | CustomLLMコールバックURL                                   |
-| `APIKey`         | string   | 任意       | API認証キー                                               |
-| `EndPointId`     | string   | ArkV3のみ  | ArkモデルエンドポイントID                                  |
-| `ModelName`      | string   | 任意       | モデル名                                                  |
-| `SystemMessages` | string[] | 任意       | システムプロンプト                                        |
-| `UserPrompts`    | object[] | 任意       | 事前設定された会話履歴                                    |
-| `Temperature`    | number   | 任意       | サンプリング温度（0.0～1.0）、デフォルト `0.5`            |
-| `TopP`           | number   | 任意       | Top-pサンプリング（0.0～1.0）、デフォルト `0.9`           |
-| `MaxTokens`      | number   | 任意       | 最大トークン数、デフォルト `256`                          |
-| `HistoryLength`  | number   | 任意       | 保持する履歴ターン数、デフォルト `15`                      |
-| `EnableRoundId`  | boolean  | 任意       | ラウンドIDを有効化                                        |
-| `VisionConfig`   | object   | 任意       | ビジョン理解設定：`Enable`（boolean）、`SnapshotConfig`（object） |
-| `Custom`         | string   | 任意       | カスタムパラメータ（JSON文字列）、CustomLLMに透過的に渡される |
-
-**UserPrompts**（事前設定された会話履歴）例:
-
-```json
-[
-  { "Role": "assistant", "Content": "Hello! How can I help you?" },
-  { "Role": "user", "Content": "Hello" }
-]
-```
-
-**CustomLLMモード例**:
+CustomLLM の最小構成の設定オブジェクトを以下に示します。
 
 ```json
 {
   "Mode": "CustomLLM",
-  "Url": "https://your-server.com/chat-stream",
-  "APIKey": "your-api-key",
+  "Url": "https://voice-demo.example.com/chat-stream",
+  "APIKey": "replace-with-callback-secret",
   "ModelName": "qwen-flash",
-  "Temperature": 0.5,
-  "TopP": 0.9,
-  "MaxTokens": 256,
-  "HistoryLength": 15,
-  "EnableRoundId": true,
-  "VisionConfig": {
-    "Enable": false
-  },
-  "UserPrompts": [
-    { "Role": "assistant", "Content": "Hi, I'm your assistant. Nice to meet you!" }
-  ]
+  "Custom": "{\"device_id\":\"web-ui-hardware-controller/demo\"}"
 }
 ```
 
-**ArkV3モード例**:
+対応する Ark オブジェクトでは `Mode: "ArkV3"` と `EndPointId` を使用します。デモの設定ファイルでは `llmConfig.EndpointId` と表記し、ローダーがプロバイダー用の `EndPointId` を出力します。デモの生成設定（temperature 0.5、top-p 0.9、256 トークン、履歴 15 ターン）はアプリケーションで明示的に指定した値であり、プロバイダー共通のデフォルト値ではありません。
+
+<span id="customllm-callback"></span><span id="customllmコールバック"></span><span id="callback-flow"></span><span id="コールバックフロー"></span><span id="request-format"></span><span id="リクエスト形式"></span><span id="response-format"></span><span id="レスポンス形式"></span>
+
+## CustomLLM コールバックの実装
+
+プロバイダーはモデルへの対話入力を含む POST リクエストを `LLMConfig.Url` に送信します。処理の前に Bearer キーを検証してください。アプリケーションはこのルートを公開 HTTPS で提供し、生成結果をストリーミングで返す必要があります。Docker 内部専用のアドレスにはプロバイダーからアクセスできません。
+
+リクエストボディの構成例
 
 ```json
 {
-  "Mode": "ArkV3",
-  "EndPointId": "your-endpoint-id",
-  "Temperature": 0.7,
-  "MaxTokens": 512
-}
-```
-
-## CustomLLMコールバック
-
-CustomLLMモード使用時、Volcano Engineはユーザーの音声認識結果をカスタムサービスに送信します。
-
-### コールバックフロー
-
-```
-ユーザー音声 → Volcano Engine ASR → CustomLLMサービス → Volcano Engine TTS → ユーザー
-```
-
-### リクエスト形式
-
-Volcano EngineからCustomLLMサービスへのリクエスト例:
-
-```http
-POST /chat-stream HTTP/1.1
-Authorization: Bearer YOUR_API_KEY
-Content-Type: application/json
-
-{
-  "messages": [
-    {"role": "system", "content": "You are an intelligent assistant"},
-    {"role": "user", "content": "Hello"}
-  ],
+  "messages": [{"role": "user", "content": "What is the light state?"}],
   "stream": true,
-  "temperature": 0.7,
-  "max_tokens": 256,
-  "device_id": "custom-device-id"
+  "model": "qwen-flash",
+  "custom": {"device_id": "web-ui-hardware-controller/demo"}
 }
 ```
 
-**リクエストフィールド**:
+カスタムメタデータでは、常にトップレベルに `device_id` があるとは限りません。指定バージョンのデモではトップレベルの `device_id` を受け付け、`custom` をオブジェクトまたはエンコードされた JSON として解析します。エージェントは特定した ID を使用します。コールバックの内容を無条件に信頼せず、セッションに基づいてその ID の使用を認可してください。
 
-| フィールド      | 説明                                         |
-| -------------- | -------------------------------------------- |
-| `messages`     | OpenAI形式の会話履歴                         |
-| `stream`       | 固定値 `true`、ストリーミング応答が必要       |
-| `temperature`  | サンプリング温度                             |
-| `max_tokens`   | 最大生成長さ                                |
-| `device_id`    | カスタムパラメータ、`LLMConfig.Custom`から透過的に渡される |
+`Content-Type: text/event-stream` を返します。`data:` イベントで生成結果を JSON チャンクとして送り、イベントの間に空行を入れ、最後に `[DONE]` マーカーを送信します。
 
-### レスポンス形式
+```text
+data: {"id":"demo-1","object":"chat.completion.chunk","model":"qwen-flash","created":1704355200,"choices":[{"index":0,"delta":{"content":"The light is on."},"finish_reason":null}]}
 
-レスポンスはOpenAI SSE形式に準拠する必要があります：
-
-```
-data: {"id":"resp-1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}],"model":"qwen-flash","created":1704355200}
-
-data: {"id":"resp-1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"Hello"},"finish_reason":null}],"model":"qwen-flash","created":1704355200}
-
-data: {"id":"resp-1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"!"},"finish_reason":"stop"}],"model":"qwen-flash","created":1704355200}
+data: {"id":"demo-1","object":"chat.completion.chunk","model":"qwen-flash","created":1704355200,"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
 
 data: [DONE]
 ```
 
-**レスポンス要件**:
+これはアプリケーションとプロバイダー間のストリーミング仕様です。EMQX の MQTT 確認応答とは異なります。受信経路がストリームをバッファリングしないことを確認し、診断用にエラーとタイムアウトの情報を保存します。[CustomLLM の要件](https://www.volcengine.com/docs/6348/1399966)を参照してください。
 
-- SSEストリーミングレスポンスであること
-- Content-Typeは `text/event-stream`
-- 各行は `data: ` で始まること
-- 最終行は `data: [DONE]` であること
+<span id="rtc-token"></span><span id="rtcトークン"></span><span id="token-structure"></span><span id="トークン構造"></span><span id="token-privileges"></span><span id="トークン権限"></span><span id="validity"></span><span id="有効期限"></span><span id="example"></span><span id="例-1"></span>
 
-公式ドキュメント: [CustomLLM連携](https://www.volcengine.com/docs/6348/1399966)
+## RTC トークン
 
-## RTCトークン
+指定バージョンのヘルパーは、バージョン `001`、24 文字の AppId、および Base64 エンコードされたバイナリペイロードをシリアライズします。ペイロードにはルームとユーザー、発行日時と有効期限、権限、HMAC-SHA256 署名が含まれます。この形式を手作業で組み立てず、ヘルパーまたはプロバイダーのライブラリを使用してください。
 
-クライアントはRTCルームに参加するためにトークンが必要です。トークンはサーバー側で `AppKey` を使って生成します。
+`PrivPublishStream` はヘルパーのパブリッシュ権限を、`PrivSubscribeStream` はサブスクライブ権限を付与します。デモでは権限とトークンの有効期限をどちらも発行から 24 時間後に設定します。期限切れのトークンは更新し、トークンの識別情報を参加先ルームとユーザーに一致させてください。[サーバー側のトークン生成例](installation-and-testing.md#generate-room-tokens-and-sign-calls)を参照してください。
 
-### トークン構造
+<span id="error-codes"></span><span id="エラーコード"></span><span id="response-format-1"></span><span id="レスポンス形式-1"></span><span id="common-error-codes"></span><span id="よくあるエラーコード"></span><span id="business-error-codes"></span><span id="ビジネスエラーコード"></span><span id="related-resources"></span><span id="関連リソース"></span>
 
-```
-Token = Version + AppId + Base64(Message + Signature)
-```
+## プロバイダーエラーの診断
 
-- **Version**: 固定値 `001`
-- **AppId**: 24文字のアプリケーション識別子
-- **Message**: バイナリエンコードされたペイロード（RoomId、UserId、有効期限、権限）
-- **Signature**: AppKeyを使ったHMAC-SHA256署名
+| 障害の種類 | エラーの例 | 次に確認する項目 |
+| --- | --- | --- |
+| リクエストの欠落や不備 | `MissingParameter`、`InvalidParameter`、`MissingRequestInfo` | 必須フィールド、大文字と小文字、モデルやリソース固有のボディ |
+| 署名や識別情報 | `InvalidTimestamp`、`InvalidAuthorization`、`InvalidCredential`、`InvalidAccessKey`、`SignatureDoesNotMatch`、`InvalidSecretToken` | 時刻、AK/SK または STS 認証情報、署名入力の完全一致 |
+| 権限 | `AccessDenied` | API ロールとサービス間の認可 |
+| エンドポイントやバージョン | `ServiceNotFound`、`InvalidActionOrVersion` | ホスト、アクション、選択した API バージョン |
+| スロットリング | `FlowLimitExceeded` | アカウントのレート制限と同時実行数の上限、上限付きの再試行ポリシー |
+| プロバイダーの一時的な障害 | `InternalError`、`InternalServiceError`、`ServiceUnavailableTemp`、`InternalServiceTimeout` | リクエスト ID、プロバイダーの状態、再試行前に結果が不明なタスクの状態 |
+| ルーム、タスク、トークンの不一致 | ルームまたはタスクが存在しない、タスクが開始済み、トークンが無効 | 現在の AppId、RoomId、TaskId、クライアントトークンの識別情報と有効期限 |
 
-### トークン権限
+サービスごとに業務エラーの表記や HTTP ステータスとの対応が異なる場合があるため、実際のエラーコードとメッセージを保存してください。署名キー、RTC トークン、コールバックキーはログに記録しないでください。次の診断手順は[プロバイダーの共通エラーリファレンス](https://www.volcengine.com/docs/6369/68677)と[クライアントのトラブルシューティング](installation-and-testing.md#troubleshoot-by-checkpoint)を参照してください。
 
-| 権限名               | 説明                     |
-| -------------------- | ------------------------ |
-| `PrivPublishStream`   | 音声/映像のパブリッシュ   |
-| `PrivSubscribeStream` | ストリームのサブスクライブ |
-
-### 有効期限
-
-デフォルトの有効期限は24時間（86,400秒）です。有効期限切れ後は再生成が必要です。
-
-### 例
-
-```typescript
-import { AccessToken } from './rtctoken'
-
-const token = new AccessToken(appId, appKey, roomId, userId)
-const expireAt = Math.floor(Date.now() / 1000) + 24 * 3600
-token.addPrivilege('PrivPublishStream', expireAt)
-token.addPrivilege('PrivSubscribeStream', expireAt)
-token.expireTime(expireAt)
-const tokenString = token.serialize()
-```
-
-トークン生成ライブラリについては[インストールとテスト - RTCトークン生成](./installation-and-testing.md#generating-an-rtc-token)をご参照ください。
-
-## エラーコード
-
-### レスポンス形式
-
-```json
-{
-  "ResponseMetadata": {
-    "RequestId": "xxx",
-    "Action": "StartVoiceChat",
-    "Error": {
-      "Code": "InvalidParameter",
-      "Message": "Parameter AppId must not be empty"
-    }
-  }
-}
-```
-
-### よくあるエラーコード
-
-| エラーコード             | HTTPステータス | 説明                           |
-| ------------------------ | -------------- | ------------------------------ |
-| `MissingParameter`       | 400            | 必須パラメータが不足している   |
-| `InvalidParameter`       | 400            | パラメータ形式が不正           |
-| `MissingRequestInfo`     | 400            | リクエスト情報が不足している   |
-| `InvalidTimestamp`       | 400            | タイムスタンプが無効または期限切れ |
-| `InvalidAuthorization`   | 400            | 認証ヘッダーが無効             |
-| `InvalidCredential`      | 400            | 認証情報の形式が不正           |
-| `InvalidAccessKey`       | 401            | AccessKeyが無効                |
-| `SignatureDoesNotMatch`  | 401            | 署名検証に失敗                 |
-| `InvalidSecretToken`     | 401            | STSトークンが無効または期限切れ |
-| `AccessDenied`           | 403            | IAM権限が不足している           |
-| `ServiceNotFound`        | 404            | サービスが見つからない         |
-| `InvalidActionOrVersion` | 404            | APIアクションまたはバージョンが無効 |
-| `FlowLimitExceeded`      | 429            | レート制限を超過している       |
-| `InternalError`          | 500            | 内部エラー                   |
-| `InternalServiceError`   | 502            | ゲートウェイエラー             |
-| `ServiceUnavailableTemp` | 503            | サービスが一時的に利用不可     |
-| `InternalServiceTimeout` | 504            | サービスタイムアウト           |
-
-### ビジネスエラーコード
-
-| エラーコード     | 説明                           |
-| ---------------- | ------------------------------ |
-| `RoomNotExist`   | ルームが存在しない             |
-| `TaskNotExist`   | タスクが存在しない             |
-| `InvalidToken`   | RTCトークンが無効または期限切れ |
-
-公式ドキュメント: [共通エラーコード](https://www.volcengine.com/docs/6369/68677)
-
-## 関連リソース
-
-- [インストールとテスト](./installation-and-testing.md)
-- [Volcano Engine リアルタイム会話APIドキュメント](https://www.volcengine.com/docs/6348/1315560) - 公式完全ドキュメント
-- [Volcano Engine リアルタイム音声・映像ドキュメント](https://www.volcengine.com/docs/6348)
+[Volcengine 音声 API ドキュメント](https://www.volcengine.com/docs/6348/1315560)

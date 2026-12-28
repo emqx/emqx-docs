@@ -1,596 +1,237 @@
-# EMQX + Volcano Engine RTCでリアルタイム音声エージェントを構築する
+---
+title: EMQX と Volcengine RTC によるリアルタイム音声エージェントの構築
+---
 
-本ドキュメントでは、Docker Composeを使ってAIエージェントのデモをデプロイする方法を説明します。本デモはブラウザ上の知能人形をスマートデバイスのシミュレーションとして使用し、[Volcano Engine RTC](https://www.volcengine.com/product/veRTC/ConversationalAI)を活用して低レイテンシの音声対話を実現します。さらに、MCPを介したMQTTプロトコルによるデバイス側機能（写真撮影、表情切替、音量制御など）の呼び出しや、Volcano Engineの`CustomLLM`モードを利用したカスタムAIエージェントサービスとの統合による多ターン対話やツール呼び出しを紹介します。音声対話からデバイス制御までの一連のワークフローを体験できます。
+<span id="build-a-real-time-voice-agent-with-emqx-volcano-engine-rtc"></span><span id="emqx-volcano-engine-rtcでリアルタイム音声エージェントを構築する"></span>
 
-[デモ動画](https://www.bilibili.com/video/BV1P2WTzBEu4/)もぜひご覧ください。
+# Volcengine RTC を使用した音声エージェントの構築
 
-## アーキテクチャ概要
+EMQX のコンパニオンデモを実行し、ブラウザ上のデバイスに話しかけて、デバイスツールを 1 つ使い、画面上の状態が変わることを確認します。このデモは Volcengine RTC、ASR/TTS、CustomLLM エージェント、MCP over MQTT を組み合わせています。
 
-### コンポーネント
+このガイドは EMQX Enterprise 6.3.4 を対象とし、デモのコミット `58f15579ad0b7018383717d4c805e54de798f7ce` と Volcengine API `2024-12-01` を使用します。外部の有料サービスを利用する統合デモです。ローカルで起動に成功しただけでは音声対話やデバイス制御の動作は確認できません。
 
-システムは以下の3つのコアコンポーネントで構成されています。
+一連の動作は[デモ動画](https://www.bilibili.com/video/BV1P2WTzBEu4/)で確認できます。
 
-| コンポーネント | 役割                  | ポート | 主な責務                                                   |
-| -------------- | --------------------- | ------ | ---------------------------------------------------------- |
-| volc-server    | Volcano Engineプロキシ | 3002   | RTCルーム・トークン管理、CustomLLMのコールバック先設定    |
-| web            | MCPサーバー            | 8080   | フロントエンドUI、カメラ・表情・音量などのハードウェア制御ツールを公開 |
-| app            | MCPクライアント＋AIエージェント | 8081   | `/chat-stream`エンドポイント提供、LLM/VLM推論およびMCPツール呼び出し処理 |
+<span id="prerequisites"></span><span id="前提条件"></span><span id="_1-docker-environment"></span><span id="_1-docker環境"></span><span id="_2-mqtt-broker"></span><span id="_2-mqttブローカー"></span><span id="_3-llm-api-key"></span><span id="_3-llm-apiキー"></span><span id="enable-alibaba-cloud-bailian"></span><span id="alibaba-cloud-bailianの有効化"></span><span id="create-an-api-key"></span><span id="apiキーの作成"></span><span id="_4-volcano-engine-credentials"></span><span id="_4-volcano-engine認証情報"></span><span id="permission-configuration"></span><span id="権限設定"></span><span id="quickly-retrieve-parameters"></span><span id="パラメータの迅速取得"></span><span id="_5-network-requirements"></span><span id="_5-ネットワーク要件"></span>
 
-### 通信フロー
+<span id="before-you-begin"></span>
+
+## 事前準備
+
+Compose が使える Docker、Git、マイクとスピーカーが使えるブラウザ、および以下のサービスを用意します。
+
+| サービス | 必要な設定 |
+| --- | --- |
+| EMQX | アプリケーションコンテナから MQTT、ブラウザから WebSocket で接続できるブローカー。[EMQX をインストール](../../../../get-started/deploy/install-enterprise.md)するか、[EMQX Cloud](https://docs.emqx.com/en/cloud/latest/) を使用 |
+| モデル推論 | デモの `qwen-flash` モデル用の Bailian/DashScope API キー、または OpenAI 互換のモデルエンドポイント、キー、モデルの組み合わせ |
+| Volcengine RTC | RTC アプリケーション ID とキー、API 署名用の認証情報 |
+| Volcengine 音声サービス | 有効化済みの ASR および TTS アプリケーション、TTS トークン、対応する音声リソース |
+| プロバイダーの権限 | サービス間の認可、音声タスクの開始と停止の権限 |
+| コールバックの受信経路 | 末尾が `/chat-stream` の公開 HTTPS URL。SSE のバッファリングを無効にして app サービスに転送 |
+
+モデルの認証情報は [Bailian キーコンソール](https://bailian.console.aliyun.com/#/api-key)で取得します。Volcengine では [RTC](https://console.volcengine.com/rtc)、[音声サービス](https://console.volcengine.com/speech/app)、[サービス間の認可](https://console.volcengine.com/rtc/aigc/iam)を有効にし、[キー管理](https://console.volcengine.com/iam/keymanage/)で署名用の認証情報を取得します。サブアカウントには API 権限の委任も必要です。アカウント別の手順は[プロバイダーの前提条件](https://www.volcengine.com/docs/6348/1315561)を参照してください。
+
+[RTC アプリケーション一覧](https://console.volcengine.com/rtc/aigc/listRTC)から RTC の AppId と AppKey をコピーします。音声サービスのコンソールでストリーミング音声認識と音声合成を有効にします。各アプリケーションの ID、TTS トークン、選択した声のリソース ID を控えます。[プロバイダーのデモ](https://console.volcengine.com/rtc/aigc/run)を実行して API 設定を自分の設定と比較することもできます。
+
+テスト専用の ID とブローカーを使用します。デモのプロキシはプロバイダーへの呼び出しに署名し、RTC ルームトークンを返しますが、付属の HTTP ルートは呼び出し元を認証しません。プロキシを保護するため、このチュートリアルではローカルでのみ使用してください。共有環境ではこれらのルートの前段でアプリケーション認証とルームおよびデバイスの認可が必要です。
+
+<span id="architecture-overview"></span><span id="アーキテクチャ概要"></span><span id="components"></span><span id="コンポーネント"></span><span id="communication-flow"></span><span id="通信フロー"></span><span id="quick-tutorial-voice-interaction-device-control-demo-in-10-minutes"></span><span id="クイックチュートリアル-10分で音声対話-デバイス制御デモを動かす"></span><span id="step-1-get-the-code"></span><span id="ステップ1-コードを取得"></span>
+
+## 1. 指定バージョンのデモの取得
+
+Docker ホスト上の新しいディレクトリで以下を実行します。
+
+```bash
+git clone --branch volcengine/rtc https://github.com/emqx/mcp-ai-companion-demo.git
+cd mcp-ai-companion-demo
+git checkout 58f15579ad0b7018383717d4c805e54de798f7ce
+cp app/.env.example app/.env
+cp volc-server/.env.example volc-server/.env
+chmod 600 app/.env volc-server/.env
+printf '%s\n' '.env' '.env.*' 'uploads/' >> app/.dockerignore
+```
+
+ビルド前に、認証情報や写真がイメージに含まれないよう、`app/.dockerignore` で環境変数ファイルとアップロードファイルが除外されていることを確認します。Compose は実行時に `app/.env` を `env_file` 経由で読み込みます。
+
+Compose の 3 つのサービスはそれぞれ異なる役割を担います。
+
+| サービス | ホストのエンドポイント | 役割 |
+| --- | --- | --- |
+| `web` | `http://localhost:8080` | ブラウザ上のデバイスと MCP サーバー。コンテナの HTTP ポートは **80** |
+| `app` | `http://localhost:8081/chat-stream` | CustomLLM コールバック、モデル推論、MCP クライアント |
+| `volc-server` | `http://localhost:3002` | RTC トークンの生成と署名付きのプロバイダー API 呼び出し |
+
+音声はブラウザと Volcengine の間で伝送されます。Volcengine はエージェントのコールバックを呼び出し、エージェントは MQTT で EMQX を介してブラウザ上のデバイスツールを呼び出します。
+
+Compose ファイルではコンテナ名を `mcp-web`、`mcp-app`、`mcp-volc-server` に固定しています。これらの名前とポートが未使用のホストを選んでください。ローカルデモでは、各公開ポートのマッピングをループバックへのバインド（`127.0.0.1:8080:80`、`127.0.0.1:8081:8081`、`127.0.0.1:3002:3002`）に変更します。変更対象のファイルは `docker/docker-compose.web-volc.yml` です。HTTPS の受信経路から、そのホストのアプリケーションのループバックポートにアクセスできるように設定します。
 
 ```mermaid
 sequenceDiagram
-    autonumber
-    participant WebUI as Web UI
-    participant Volc as volc-server
-    participant RTC as Volcano Cloud RTC
-    participant App as App
-    participant Cloud as Volcano Cloud
-
-    WebUI ->> Volc: シナリオ設定とRTC認証情報のリクエスト
-
-    WebUI ->> RTC: リアルタイム音声/映像接続の確立
-    RTC ->> WebUI: リアルタイム音声/映像接続の確立
-    note over WebUI, RTC: ASR / TTS
-
-    Cloud ->> App: CustomLLMコールバック（/chat-stream、SSEストリーミング応答）
-
-    App ->> WebUI: MQTT経由でMCPツールを呼び出し
-    WebUI ->> App: カメラ・表情などの操作応答
-
-    Cloud ->> WebUI: TTS合成音声の再生
+    participant B as Browser
+    participant P as volc-server
+    participant R as Volcengine RTC
+    participant A as app
+    participant M as EMQX
+    B->>P: POST /getScenes
+    P-->>B: RTC Token
+    B->>R: Join room and publish audio
+    B->>P: StartVoiceChat
+    P->>R: Signed StartVoiceChat
+    R->>A: POST /chat-stream
+    A->>M: MCP tool call
+    M->>B: MCP tool call
+    B-->>M: Tool result
+    M-->>A: Tool result
+    A-->>R: SSE
+    R-->>B: TTS audio
 ```
 
-コア機能：
+<span id="use-other-model-services-optional"></span><span id="他のモデルサービスの利用-任意"></span><span id="step-2-configure-environment-variables"></span><span id="ステップ2-環境変数を設定"></span><span id="_2-1-configure-the-app-service-ai-agent-backend"></span><span id="_2-1-appサービス-aiエージェントバックエンド-の設定"></span>
 
-- MCP over MQTT：EMQXブローカーを介したネットワーク越えのツール呼び出し。AIエージェントがカメラ、表情、音量などのデバイス機能を制御
-- マルチモーダル理解：VLMを統合し、「今何を持っている？」などの視覚的ユースケースに対応
-- リアルタイム音声対話：Volcano Engine RTC＋ASR/TTSによる低レイテンシの音声認識と合成をエンドツーエンドで実現
-- 並列処理アーキテクチャ：ツール呼び出しと音声合成を非同期で処理し、滑らかなユーザー体験を提供
+## 2. エージェントとブローカーの設定
 
-## 前提条件
+`app/.env` を編集し、以下のサンプル値を置き換えます。
 
-### 1. Docker環境
-
-Docker 24以上（`docker --version`で確認可能）。
-
-### 2. MQTTブローカー
-
-本プロジェクトでは、webサービス（MCPサーバー）とappサービス（MCPクライアント＋AIエージェント）コンテナが接続可能なEMQXブローカーが必要です。
-
-デプロイ方法（いずれかを選択）：
-
-- 自己ホスト型：[EMQXインストールガイド](https://docs.emqx.com/zh/emqx/latest/deploy/install.html)を参照
-- マネージドサービス：[EMQX Cloud](https://docs.emqx.com/zh/cloud/latest/)を利用
-
-設定例：
-
-```
-MQTT_BROKER_HOST=localhost        # EMQXブローカーのホスト
-MQTT_BROKER_PORT=1883             # MQTTポート
-MQTT_USERNAME=your_username       # 認証有効時のユーザー名
-MQTT_PASSWORD=your_password       # 認証有効時のパスワード
+```dotenv
+DASHSCOPE_API_KEY=replace-with-model-service-key
+LLM_MODEL=qwen-flash
+CUSTOM_LLM_API_KEY=replace-with-a-random-callback-secret
+MQTT_BROKER_HOST=emqx.example.com
+MQTT_BROKER_PORT=1883
+MQTT_USERNAME=voice-demo-agent
+MQTT_PASSWORD=replace-with-agent-mqtt-password
+PHOTO_UPLOAD_DIR=uploads
 ```
 
-### 3. LLM APIキー
+`openssl rand -hex 32` などを使用してコールバック用のシークレットをローカルで生成します。次の手順で同じ値を `VOLC_LLM_API_KEY` に設定します。これらのファイルはバージョン管理の対象外にしてください。
 
-本プロジェクトはVolcano Engine CustomLLMモードを通じてカスタムAIエージェントを統合します。デフォルトではAlibaba Cloud Bailianの`qwen-flash`モデルを使用します。
+`MQTT_BROKER_HOST` は**アプリケーションコンテナ内**で名前解決されます。Docker Desktop では `host.docker.internal` でホスト上のブローカーに接続できます。Linux では到達可能なブローカーアドレスを使用するか、host-gateway のマッピングを明示的に設定します。このコンテナ内で `localhost` が指すのはアプリケーションコンテナ自身であり、EMQX ホストではありません。
 
-#### Alibaba Cloud Bailianの有効化
+別の互換モデルサービスを使用する場合は、`LLM_API_BASE`、`LLM_API_KEY`、`LLM_MODEL` を `app/.env` に設定します。`LLM_API_KEY` は `DASHSCOPE_API_KEY` より優先されます。選択したプロバイダーがモデルとツールのワークフローに対応していることを確認してください。これらのフィールドを変更しても Volcengine の音声サービスは設定されません。写真撮影や画像認識のツールには別のモデル要件があるため、まず音量や表情の制御を試してください。
 
-1. [Alibaba Cloud Bailianコンソール](https://bailian.console.aliyun.com)にアクセス
-2. 上部に有効化の案内があればクリックしてサービスを有効化（無料枠内は無料、有料枠超過時のみ課金）
-3. 必要に応じて本人確認を完了
+<span id="_2-2-configure-the-volc-server-service-volcano-engine-proxy"></span><span id="_2-2-volc-serverサービス-volcano-engineプロキシ-の設定"></span><span id="_2-3-configure-the-web-service-frontend-ui"></span><span id="_2-3-webサービス-フロントエンドui-の設定"></span><span id="configuration-mapping-summary"></span><span id="設定マッピングまとめ"></span>
 
-#### APIキーの作成
+## 3. Volcengine とコールバックの設定
 
-1. [API-KEY管理画面](https://bailian.console.aliyun.com/#/api-key)にアクセス
-2. API-Keyタブで「API-KEY作成」をクリック
-3. アカウントとワークスペース（通常はデフォルト）を選択し、説明を入力して作成
-4. APIキー横のコピーアイコンでシークレットを取得
-5. `app/.env`の`DASHSCOPE_API_KEY`に設定
+`volc-server/.env` を編集します。
 
-#### 他のモデルサービスの利用（任意）
-
-OpenAI互換のモデルサービスを利用する場合は`app/.env`を以下のように更新：
-
-```
-LLM_API_BASE=https://your-model-service.com/v1  # モデルサービスのベースURL
-LLM_API_KEY=your_api_key                        # モデルサービスのAPIキー
-LLM_MODEL=your_model_name                       # モデル名
+```dotenv
+VOLC_ACCESS_KEY_ID=replace-with-access-key-id
+VOLC_SECRET_KEY=replace-with-signing-secret
+VOLC_RTC_APP_ID=replace-with-rtc-app-id
+VOLC_RTC_APP_KEY=replace-with-rtc-app-key
+VOLC_ASR_APP_ID=replace-with-asr-app-id
+VOLC_TTS_APP_ID=replace-with-tts-app-id
+VOLC_TTS_APP_TOKEN=replace-with-tts-token
+VOLC_TTS_RESOURCE_ID=replace-with-resource-for-selected-voice
+VOLC_LLM_URL=https://voice-demo.example.com/chat-stream
+VOLC_LLM_API_KEY=replace-with-the-same-random-callback-secret
 ```
 
-代表的なモデルサービスのエンドポイント：
+`VOLC_LLM_URL` は **Volcengine のクラウドサービス**から呼び出されます。`http://app:8081/chat-stream` も `localhost` もクラウドからのコールバック先には使用できません。有効な証明書チェーン一式を備えた、外部からアクセス可能な HTTPS の受信経路を使用します。ストリーミング応答と最後の `data: [DONE]` イベントをそのまま転送します。
 
-- OpenAI: `https://api.openai.com/v1`
-- DeepSeek: `https://api.deepseek.com/v1`
-- その他互換サービス：各プロバイダーのドキュメントを参照
+プロバイダー、モデル、署名の機密情報はサーバー側に保管します。`app` と `volc-server` の間で共有するのは CustomLLM コールバック用のシークレットだけです。このシークレットは受信したコールバックを認証し、モデルキーは外部への推論リクエストを認可します。
 
-LLMサービスによってレイテンシやコストは大きく異なります。要件に応じて選択してください。低レイテンシを重視する場合はデフォルトのAlibaba Cloud Bailian `qwen-flash`がおすすめです。
+機密情報以外の設定は `volc-server/src/config.ts` にあります。`llmConfig.Mode` が `CustomLLM` であることを確認し、互換性のある ASR/TTS 設定を選択します。デモのデフォルトの声とプロバイダーのリソースは、アカウントで有効にしたサービスと一致する必要があります。[設定リファレンス](api.md#configure-asr-tts-and-the-model)を参照してください。
 
-### 4. Volcano Engine認証情報
+ブラウザが使用するプロキシ URL は**ビルド時**に設定します。ローカルデモでは `http://localhost:3002` のままにします。リモートにデプロイする場合は、ビルド前に `VITE_AIGC_PROXY_HOST` をブラウザから接続できる認証付き HTTPS プロキシの URL に設定します。HTTPS ページでは MQTT 接続にも WSS が必要です。
 
-本プロジェクトは複数のVolcano Engineサービスを利用します。[Volcano Engineコンソール](https://console.volcengine.com/home)で登録・ログインしてください。
+<span id="step-3-start-the-services"></span><span id="ステップ3-サービスを起動"></span><span id="_4-1-open-the-web-ui"></span><span id="_4-1-web-uiを開く"></span><span id="_4-2-configure-mqtt-connection-first-use"></span><span id="_4-2-mqtt接続の設定-初回のみ"></span>
 
-有効化が必要なサービス：
+## 4. サービスの起動
 
-1. RTCサービス — [有効化ガイド](https://www.volcengine.com/docs/6348/69865)
-   - 有効化後、`VOLC_RTC_APP_ID`と`VOLC_RTC_APP_KEY`を取得
-   - 取得場所：[RTCコンソール](https://console.volcengine.com/rtc/aigc/listRTC)
-2. ASR/TTS音声サービス — [Doubao Speechコンソール](https://console.volcengine.com/speech/app)
-   - アプリ作成時に以下を選択：
-     - ASR：ストリーミング音声認識
-     - TTS：音声合成
-   - 以下の認証情報を取得：
-     - `VOLC_ASR_APP_ID` - ASRアプリID
-     - `VOLC_TTS_APP_ID` - TTSアプリID
-     - `VOLC_TTS_APP_TOKEN` - TTSアプリトークン
-     - `VOLC_TTS_RESOURCE_ID` - TTSリソースID（選択した音声による）
-3. アカウント認証情報 — [キー管理](https://console.volcengine.com/iam/keymanage/)
-   - `VOLC_ACCESS_KEY_ID` - アクセスキーID
-   - `VOLC_SECRET_KEY` - シークレットアクセスキー
-
-#### 権限設定
-
-必須：RTCコンソールでクロスサービス認可を設定しないと、エージェントがASR/TTS/LLMサービスを正しく呼び出せません。
-
-メインアカウント呼び出し（推奨、簡単）：
-
-1. メインアカウントで[RTCコンソール](https://console.volcengine.com/rtc)にログイン
-2. [クロスサービス認可](https://console.volcengine.com/rtc/aigc/iam)へ移動
-3. 「ワンクリックでクロスサービス認可を有効化」をクリックし、`VoiceChatRoleForRTC`ロールを設定
-4. メインアカウントのAK/SKを使ってサービスを呼び出す
-
-サブアカウント呼び出し（任意、追加設定が必要）：
-
-1. メインアカウントで[RTCコンソール](https://console.volcengine.com/rtc)にログイン
-2. [クロスサービス認可](https://console.volcengine.com/rtc/aigc/iam)で「サブアカウントに権限付与」をクリック
-3. サブアカウントを選択し権限を付与
-
-詳細ガイド：[リアルタイム会話AIの前提条件](https://www.volcengine.com/docs/6348/1315561)
-
-#### LLM設定
-
-本プロジェクトはCustomLLMモードを使用し、Volcano EngineがアプリのカスタムAIエージェントサービスにコールバックしてLLM応答を取得します。
-
-主要設定：
-
-- `VOLC_LLM_URL` - アプリの`/chat-stream`エンドポイントを指す
-  - ローカル環境：`http://app:8081/chat-stream`（コンテナネットワーク内）
-  - 本番環境：`https://your-domain.com/chat-stream`（公開アクセス可能であること）
-- `VOLC_LLM_API_KEY` - カスタム認証キー。アプリの`CUSTOM_LLM_API_KEY`と完全一致させる必要あり（後述の「ステップ2：環境変数設定」参照）
-
-オプションのモデルソース：
-
-- Volcano Ark：[Arkコンソール](https://console.volcengine.com/ark/region:ark+cn-beijing/endpoint)で推論エンドポイントやアプリを作成
-- Cozeプラットフォーム：[Coze](https://www.coze.cn)でエージェントを作成 — [ガイド](https://www.coze.cn/open/docs/guides/quickstart)
-- サードパーティモデル：OpenAI互換サービスURLを準備 — [要件](https://www.volcengine.com/docs/6348/1399966)
-
-注意：本プロジェクトのアプリサービスはすでにCustomLLMプロトコルを実装済みです。`DASHSCOPE_API_KEY`などのAPIキーを設定するだけで、追加のモデルサービスデプロイは不要です。
-
-#### パラメータの迅速取得
-
-推奨：公式Volcano Engineデモで設定を素早く検証可能。
-
-1. [リアルタイム会話AIデモ](https://console.volcengine.com/rtc/aigc/run)を開く
-2. デモ実行後、右上の「APIアクセス」ボタンをクリック
-3. パラメータ設定スニペットをコピーし、必要な認証情報を抽出
-
-### 5. ネットワーク要件
-
-開放すべきポート（デフォルト、Composeファイルで調整可能）：
-
-- `8080` - Web UI
-- `8081` - Appバックエンド（SSEエンドポイント）
-- `3002` - volc-serverプロキシ（Volcano Engineサービス設定）
-
-アクセス要件：
-
-重要：本プロジェクトでMCP over MQTTを完全に体験するには、appサービスの`/chat-stream`エンドポイントを公開可能なHTTPS環境にデプロイし、Volcano Engineがコールバックできるようにする必要があります。
-
-- 本番環境（推奨）：appを公開HTTPS URL（例：`https://your-domain.com/chat-stream`）にデプロイし、SSEストリームが`data: [DONE]`で正しく終了することを確認
-- ローカルテスト：非公開環境ではLLM推論やMCPツール呼び出しAPIのみテスト可能。Volcano Engineの音声対話は完全には体験できません
-
-## クイックチュートリアル：10分で音声対話＋デバイス制御デモを動かす
-
-前提条件をすべて満たしたら、以下の手順で音声対話とデバイス制御を備えたAIエージェントデモを素早くセットアップできます（「デバイス」はWeb UI上でシミュレーションされます）。
-
-### ステップ1：コードを取得
+リポジトリのルートで以下を実行します。
 
 ```bash
-git clone -b volcengine/rtc https://github.com/emqx/mcp-ai-companion-demo.git
-cd mcp-ai-companion-demo
+docker compose -f docker/docker-compose.web-volc.yml up --build -d
+docker compose -f docker/docker-compose.web-volc.yml ps
+docker compose -f docker/docker-compose.web-volc.yml logs --tail=100 app volc-server
 ```
 
-### ステップ2：環境変数を設定
+`http://localhost:8080` を開きます。ブラウザ上のデバイスの設定で、デバイス専用の EMQX WebSocket 接続を設定します。たとえばブラウザと同じホストで EMQX が動作している場合は `ws://localhost:8083/mqtt` を使用します。デバイスの MQTT 認証情報を入力し、**Save**、**Confirm** の順にクリックします。ページが再読み込みされ、自動的に接続されます。
 
-最も重要なステップです。前提条件で取得した認証情報を3つのサービスの設定ファイルに正しく入力してください。各項目の説明と取得元をよく確認してください。
+ブラウザとアプリケーションコンテナではブローカーのアドレスが異なる場合があります。ブラウザは MQTT の TCP ポートを使用せず、WebSocket/WSS で接続します。生成されるデバイス ID は `web-ui-hardware-controller/` で始まります。エージェントは MCP over MQTT を介してこの同じデバイスを検出する必要があります。
 
-#### 2.1 appサービス（AIエージェントバックエンド）の設定
+<span id="step-4-validate-functionality"></span><span id="ステップ4-動作確認"></span><span id="_4-3-start-voice-interaction"></span><span id="_4-3-音声対話を開始"></span><span id="_4-4-success-criteria"></span><span id="_4-4-成功の目安"></span><span id="_4-5-partial-feature-test"></span><span id="_4-5-部分機能テスト"></span>
 
-設定ファイルを作成：
+## 5. 音声とデバイス操作の検証
+
+1. マイクボタンをクリックし、マイクへのアクセスを許可します。
+2. 「こんにちは」と話しかけ、音声が認識され、応答が聞こえることを確認します。ルームへの参加だけでは確認は不十分です。
+3. 「音量を 50 パーセントにして」と伝えます。変更がデバイスの UI に反映され、エージェントがツールの結果を受信することを確認します。
+4. 表情を変更するツールが有効な場合は、表情の変更を依頼し、対象デバイスの表情が変わることを確認します。
+5. （任意）カメラへのアクセスを許可し、機密情報を含まない被写体を撮影します。撮影の成功だけではアップロードや画像認識の成功は確認できません。
+
+   デフォルトの Web サービスは写真に関するリクエストを `app` に転送しません。認識をテストするには、Web リバースプロキシで `/api/upload` と `/api/download/{file_id}` を `app:8081` に転送します。アップロード時に認証を行い、保護された有効期限付きのダウンロード URL をモデルに提供します。デモのエンドポイントを直接公開しないでください。`DASHSCOPE_API_KEY`（`app/.env` 内）に `qwen-vl-plus` へのアクセス権を持つ DashScope キーを設定し、`app` コンテナを再作成します。画像認識ツールは `LLM_API_KEY` を無視します。
+
+外部からコールバックにアクセスできなくても、UI、MQTT 接続、ローカルのモデル API とツール API は確認できます。ただし、これは部分的なテストであり、RTC 音声対話の検証にはなりません。`/chat-stream` を直接テストすると有料モデルやデバイスツールが呼び出される場合があるため、音声テストと同じ一時的なデモ環境で内容を管理したリクエストを使用してください。
+
+<span id="llm-configuration"></span><span id="llm設定"></span>
+
+## CustomLLM エージェントを使わずに Ark を使用する
+
+[Ark コンソール](https://console.volcengine.com/ark)で推論エンドポイントを作成し、ID をコピーします。
+
+プロバイダーのみで音声テストを行うには、既存の `llmConfig` オブジェクト（`volc-server/src/config.ts` 内）を編集します。
+
+```typescript
+llmConfig: {
+  Mode: 'ArkV3',
+  EndpointId: 'replace-with-ark-endpoint-id',
+  SystemMessage: 'You are a concise voice assistant.',
+  HistoryLength: 5,
+},
+```
+
+大文字と小文字は例のとおりに指定します。すべてのサービスが実行中の場合は、ブラウザでセッションを終了し、`StopVoiceChat` が成功したことを確認してから `app` を停止します。`volc-server` と `web` だけを起動しても、既存の `app` は実行されたままです。
 
 ```bash
-cp app/.env.example app/.env
+docker compose -f docker/docker-compose.web-volc.yml stop app
+docker compose -f docker/docker-compose.web-volc.yml up --build -d volc-server web
 ```
 
-`app/.env`を編集し、以下を入力：
+この経路では、適切な Ark エンドポイントでプロバイダーの対話機能を検証できます。CustomLLM エージェントとその MCP デバイスツールは経由しません。デバイス制御を再度テストする前に `CustomLLM` とすべての設定を元に戻してください。
 
-```bash
-# ===== LLM設定 =====
-# 出典：前提条件「3. LLM APIキー」
-# 目的：AIエージェントがLLMを呼び出して対話推論を行う
-DASHSCOPE_API_KEY=sk-xxxxxxxxxxxxx  # Alibaba Cloud BailianのAPIキーに置き換え
+<span id="faq-and-troubleshooting"></span><span id="faqおよびトラブルシューティング"></span><span id="common-issues"></span><span id="よくある問題"></span><span id="service-startup-issues"></span><span id="サービス起動問題"></span><span id="volcano-engine-service-issues"></span><span id="volcano-engineサービス問題"></span><span id="llm-request-issues"></span><span id="llmリクエスト問題"></span><span id="mcp-tool-invocation-issues"></span><span id="mcpツール呼び出し問題"></span><span id="mqtt-connection-issues"></span><span id="mqtt接続問題"></span><span id="viewing-logs"></span><span id="ログの確認"></span>
 
-# 他のモデルサービスを使う場合は以下も設定：
-# LLM_API_BASE=https://api.openai.com/v1
-# LLM_MODEL=gpt-4
+<span id="troubleshoot-by-checkpoint"></span>
 
-# ===== CustomLLM認証キー =====
-# 出典：自分で生成（強力なランダム文字列を推奨）
-# 目的：Volcano Engineがコールバックリクエストを検証するために使用
-# 要件：volc-serverのVOLC_LLM_API_KEYと完全一致させること
-CUSTOM_LLM_API_KEY=your-strong-random-secret-key-here
+## 確認箇所別のトラブルシューティング
 
-# 生成例（ターミナルで実行）：
-# openssl rand -base64 32
-# またはオンラインツール：https://www.random.org/strings/
+| 症状 | 確認項目 | 復旧の目安 |
+| --- | --- | --- |
+| コンテナが起動しない | ポートやコンテナ名の競合、必要な `.env` ファイル | 対象の 3 サービスがすべて実行中 |
+| ブラウザからプロキシに到達できない | `VITE_AIGC_PROXY_HOST`、公開ポート、HTTPS の混在コンテンツ | `/getScenes` が設定したシーンを返す |
+| ブラウザから EMQX に接続できない | WS/WSS リスナー、`/mqtt` パス、デバイスの認証情報と認可 | デバイスが接続し、MCP プレゼンスをパブリッシュする |
+| エージェントがツールを検出できない | アプリケーションコンテナからブローカーへの経路、認証情報、検出処理、デバイス ID の完全一致 | 対象デバイスのツールが一覧に表示される |
+| 音声が準備中のまま進まない | プロバイダー API エラー、権限、有効なサービス、クォータ、モデルリソース | 対象のルームとタスクで StartVoiceChat が成功する |
+| コールバックが拒否されるか到達しない | 両側のコールバック用シークレット、`/chat-stream` を含む公開 URL、証明書チェーン、SSE 転送 | アプリケーションが認可されたコールバックを受信し、応答をストリーミングする |
+| 音声は認識されるが応答がない | モデルの認証情報とアクセス権、アプリケーションログ | モデルの応答がコールバックのストリームに届く |
+| テキスト応答はあるが音が出ない | TTS リソースと声の対応、リモート音声のサブスクリプション、再生許可 | 選択したデバイスで応答が聞こえる |
+| カメラツールが失敗する | ブラウザの権限、アップロード経路、画像認識モデル固有の要件 | 撮影が完了し、ツールが利用可能な結果を返す |
 
-# ===== MQTTブローカー設定 =====
-# 出典：前提条件「2. MQTTブローカー」
-# 目的：MCP over MQTT通信のためEMQXブローカーに接続
-MQTT_BROKER_HOST=localhost        # EMQXブローカーのホスト
-MQTT_BROKER_PORT=1883             # MQTTポート
+関連するログだけを確認し、共有前に認証情報、トークン、文字起こし、画像データを削除します。SDK レベルの確認については[インストールとテスト](installation-and-testing.md#troubleshoot-by-checkpoint)を参照してください。
 
-# EMQX認証が有効な場合：
-MQTT_USERNAME=your_mqtt_username  # EMQXユーザー名（任意）
-MQTT_PASSWORD=your_mqtt_password  # EMQXパスワード（任意）
+<span id="configuration-adjustments"></span><span id="設定調整"></span><span id="port-conflicts"></span><span id="ポート競合"></span><span id="enable-https-production"></span><span id="https有効化-本番環境"></span><span id="build-images-separately"></span><span id="イメージを個別にビルド"></span><span id="performance-optimization"></span><span id="パフォーマンス最適化"></span>
 
-# ===== 任意設定 =====
-MCP_TOOLS_WAIT_SECONDS=5          # MCPツール登録待機秒数
-PHOTO_UPLOAD_DIR=uploads          # 写真アップロードディレクトリ
-# APP_SSL_CERTFILE=/path/to/cert  # HTTPS証明書（本番用）
-# APP_SSL_KEYFILE=/path/to/key    # HTTPS秘密鍵（本番用）
-```
+## ポートの変更と TLS 終端
 
-補足：
+ホストとコンテナのポートを区別してください。たとえば Web のホストポートを `127.0.0.1:8888:80` に変更しても、コンテナは引き続きポート 80 で待ち受けます。プロキシのホストポートを変更した場合は `VITE_AIGC_PROXY_HOST` を更新して `web` を再ビルドします。
 
-- `DASHSCOPE_API_KEY`と`CUSTOM_LLM_API_KEY`の違い：
+設定済みの受信経路で HTTPS を終端することを推奨します。アプリケーションで直接 TLS を使用する場合は、証明書ファイルをコンテナにマウントし、**Compose の変数展開**で使用する `APP_SSL_CERTFILE` と `APP_SSL_KEYFILE` にコンテナ内のパスを設定します。Compose の `environment` の設定は、変数展開のデフォルト値が空の場合も `app/.env` の値を上書きします。`.env` の設定だけでは直接 TLS は有効になりません。`/chat-stream` は `VOLC_LLM_URL` の末尾に残してください。
 
-  - `DASHSCOPE_API_KEY`：アプリがAlibaba Cloud BailianなどのLLMサービスを能動的に呼び出す際に使用
-  - `CUSTOM_LLM_API_KEY`：Volcano Engineからのコールバックを認証するために使用（APIゲートウェイトークンのような役割）
+個別にビルドする場合は、リポジトリのビルドコンテキストと引数を統一するため `docker compose -f docker/docker-compose.web-volc.yml build app volc-server web` を使用します。VAD、声、モデルの設定を変更する前に、モデル、音声、MQTT の実際のレイテンシを測定してください。
 
-- `CUSTOM_LLM_API_KEY`の生成例（いずれかを選択）：
+<span id="step-5-stop-the-services"></span><span id="ステップ5-サービス停止"></span>
 
-  ```bash
-  # オプション1：opensslで生成（推奨）
-  openssl rand -base64 32
-  
-  # オプション2：Pythonで生成
-  python3 -c "import secrets; print(secrets.token_urlsafe(32))"
-  
-  # オプション3：オンラインツール
-  # https://www.random.org/strings/ （長さ32、英数字）
-  ```
+## 停止とクリーンアップ
 
-#### 2.2 volc-serverサービス（Volcano Engineプロキシ）の設定
+まずブラウザの操作ボタンで音声セッションを停止します。実行中のルームとタスクで `StopVoiceChat` が完了したことを確認します。ページを閉じたり Docker を停止したりするだけでは、プロバイダー側のクリーンアップは確認できません。ブラウザがセッションを失った場合は、プロキシのログからタスク識別情報を取得し、[StopVoiceChat](api.md#stopvoicechat) を使用してください。
 
-設定ファイルを作成：
-
-```bash
-cp volc-server/.env.example volc-server/.env
-```
-
-`volc-server/.env`を編集し、Volcano Engine認証情報を入力：
-
-```bash
-# ===== Volcano Engineアカウント認証情報 =====
-# 出典：前提条件「4. Volcano Engine認証情報 > アカウント認証情報」
-# 取得場所：https://console.volcengine.com/iam/keymanage/
-VOLC_ACCESS_KEY_ID=AKLT*********************
-VOLC_SECRET_KEY=************************************
-
-# ===== RTCサービス認証情報 =====
-# 出典：前提条件「4. Volcano Engine認証情報 > RTCサービス」
-# 取得場所：https://console.volcengine.com/rtc/aigc/listRTC
-VOLC_RTC_APP_ID=your_rtc_app_id
-VOLC_RTC_APP_KEY=your_rtc_app_key
-
-# ===== ASR/TTS音声サービス認証情報 =====
-# 出典：前提条件「4. Volcano Engine認証情報 > ASR/TTS音声サービス」
-# 取得場所：https://console.volcengine.com/speech/app
-VOLC_ASR_APP_ID=your_asr_app_id
-VOLC_TTS_APP_ID=your_tts_app_id
-VOLC_TTS_APP_TOKEN=your_tts_app_token
-VOLC_TTS_RESOURCE_ID=your_tts_resource_id
-
-# ===== CustomLLM設定 =====
-# 目的：Volcano EngineにLLM応答取得先を通知
-
-# VOLC_LLM_URL - appの/chat-streamエンドポイント
-# ローカルテスト時：Dockerコンテナネットワークを利用
-# VOLC_LLM_URL=http://app:8081/chat-stream
-# 本番環境：公開HTTPS URLである必要あり（Volcano Engineコールバック用）
-VOLC_LLM_URL=https://your-domain.com/chat-stream
-
-# VOLC_LLM_API_KEY - CustomLLM認証キー
-# 要件：app/.envのCUSTOM_LLM_API_KEYと完全一致させること
-VOLC_LLM_API_KEY=your-strong-random-secret-key-here  # appと一致させる
-```
-
-設定チェックリスト：
-
-| 項目                       | 設定項目                                                     | 取得元                                               |
-| -------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
-| Volcano Engine認証情報     | `VOLC_ACCESS_KEY_ID`、`VOLC_SECRET_KEY`                      | Volcano Engineコンソール                             |
-| RTCアプリ設定              | `VOLC_RTC_APP_ID`、`VOLC_RTC_APP_KEY`                        | RTCコンソール                                        |
-| 音声サービス設定          | `VOLC_ASR_APP_ID`、`VOLC_TTS_APP_ID`、`VOLC_TTS_APP_TOKEN`、`VOLC_TTS_RESOURCE_ID` | Doubao Speechコンソール                              |
-| LLMキー整合性             | `VOLC_LLM_API_KEY`                                           | `app/.env`の`CUSTOM_LLM_API_KEY`と完全一致させること |
-| 権限設定                  | クロスサービス認可                                           | 「権限設定」前提条件を完了済み                       |
-
-#### 2.3 webサービス（フロントエンドUI）の設定
-
-webサービスはビルド時環境変数を使用します。ローカル開発のデフォルト設定で通常は十分です：
-
-```bash
-VITE_AIGC_PROXY_HOST=http://localhost:3002  # volc-serverプロキシのアドレス
-```
-
-カスタマイズが必要なのは：
-
-- volc-serverをリモートホストにデプロイした場合
-- volc-serverが3002以外のポートを使う場合
-
-起動前に環境変数をエクスポートして設定：
-
-```bash
-export VITE_AIGC_PROXY_HOST=http://your-remote-host:3002
-```
-
-#### 設定マッピングまとめ
-
-```text
-前提条件                            設定ファイルの場所
-├─ 3. LLM APIキー             ──►  app/.env (DASHSCOPE_API_KEY)
-├─ 4. Volcano Engine認証情報
-│  ├─ アカウント認証情報       ──►  volc-server/.env (VOLC_ACCESS_KEY_ID/SECRET_KEY)
-│  ├─ RTCサービス             ──►  volc-server/.env (VOLC_RTC_APP_ID/APP_KEY)
-│  ├─ ASR/TTSサービス         ──►  volc-server/.env (VOLC_ASR_*/VOLC_TTS_*)
-│  └─ LLM設定                ──►  volc-server/.env (VOLC_LLM_URL/API_KEY)
-└─ 2. MQTTブローカー          ──►  app/.env (MQTT_BROKER_HOST/PORT/USERNAME/PASSWORD)
-
-自分で生成
-└─ CUSTOM_LLM_API_KEY         ──►  app/.env + volc-server/.env（両方で一致必須）
-```
-
-ポイント：
-
-1. `CUSTOM_LLM_API_KEY`は唯一自分で生成し、`app/.env`と`volc-server/.env`で完全に一致させる必要があります
-2. `DASHSCOPE_API_KEY`はLLM呼び出し用、`CUSTOM_LLM_API_KEY`はVolcano Engineコールバック認証用です
-3. 本番環境では`VOLC_LLM_URL`を公開HTTPS URLに変更しないと、Volcano Engineがアプリにコールバックできません
-
-### ステップ3：サービスを起動
-
-Docker Composeで全サービスを起動：
-
-```bash
-docker compose -f docker/docker-compose.web-volc.yml up --build
-```
-
-起動処理：
-
-1. イメージビルド：`mcp-app`、`mcp-volc-server`、`mcp-web`
-2. コンテナ起動、以下ポートで待機：
-   - `8080` - Web UI
-   - `8081` - AIエージェントバックエンド
-   - `3002` - Volcano Engineプロキシ
-
-初回起動は依存関係のダウンロードやイメージビルドに数分かかる場合があります。
-
-ログ確認（任意）：
-
-```bash
-# 全サービスのログをフォロー
-docker compose -f docker/docker-compose.web-volc.yml logs -f
-
-# 特定サービスのログをフォロー
-docker compose -f docker/docker-compose.web-volc.yml logs -f app
-```
-
-### ステップ4：動作確認
-
-#### 4.1 Web UIを開く
-
-ブラウザで http://localhost:8080 を開きます。
-
-チャットボットのアバター、マイク、カメラボタンなどを備えた仮想デバイス画面が表示されます。
-
-#### 4.2 MQTT接続の設定（初回のみ）
-
-1. 画面右上の設定アイコンをクリック
-2. 設定パネルでEMQXブローカー情報を入力：
-   - ブローカー：`ws://localhost:8083/mqtt`（MQTTポート1883ではなくWebSocketポート8083を使用）
-   - ユーザー名：EMQX認証が有効なら入力
-   - パスワード：EMQX認証が有効なら入力
-3. 「保存」をクリック
-4. 確認ダイアログで「確認」をクリックするとページが自動リロードされ、新設定が反映されてMQTT接続が自動的に確立されます
-
-補足：
-
-- デバイスIDは自動生成されます（形式：`web-ui-hardware-controller/{randomID}`）、手動設定は不要です
-- MQTT接続成功後、MCPツールが自動登録され、AIエージェントから呼び出し可能になります
-- 接続失敗時はEMQXのWebSocketリスナーが有効か（デフォルト8083）を確認してください
-
-#### 4.3 音声対話を開始
-
-画面下部のマイクボタンをクリックし、マイク使用許可を与えます。システムが自動的にRTC接続を確立します。接続成功するとマイクボタンが紫色になり、話しかけられる状態になります。
-
-推奨テスト例：
-
-- 「こんにちは」や「物語を聞かせて」と話しかけて基本対話を確認
-- 「今何を持っている？」と言って写真撮影＋視覚認識をトリガー
-- 「音量を80%にして」や「笑顔の表情にして」と言ってデバイス制御を確認
-
-#### 4.4 成功の目安
-
-- 音声対話：ASRの文字起こしが正確、LLMがストリーミング応答、TTS再生が正常
-- MCPツール呼び出し：写真撮影、表情切替、音量調整がすべて反映される
-- ログにエラーなし：app、volc-server、ブラウザコンソールにエラーが表示されない
-
-#### 4.5 部分機能テスト
-
-カスタムAIエージェントを使わず、UIとVolcano Engine設定のみ検証したい場合：
-
-```
-docker compose -f docker/docker-compose.web-volc.yml up --build volc-server web
-```
-
-モードの特徴：
-
-- 利用可能：ASR、TTS、基本的な対話
-- 利用不可：MCPツール呼び出し（カメラ、表情、音量制御など）
-
-Volcano ArkプラットフォームのLLMを使う場合：
-
-1. [Arkコンソール](https://console.volcengine.com/ark)で推論エンドポイントまたはAgentアプリを作成
-2. `EndpointId`（推論エンドポイント）または`BotId`（Agentアプリ）を取得
-3. `volc-server/src/config.ts`でLLM設定を変更：
-
-   ```typescript
-   llm: {
-     mode: 'ArkV3',                    // ArkプラットフォームLLMを使用
-     endpointId: 'ep-xxx',             // オプション1：推論エンドポイントID（どちらか一方）
-     // botId: 'bot-xxx',               // オプション2：AgentアプリID（どちらか一方）
-     systemMessages: [
-       { role: 'system', content: 'You are a friendly voice assistant' }
-     ],
-     historyLength: 5,                 // コンテキスト履歴ターン数
-   }
-   ```
-
-4. volc-serverサービスを再起動し、ArkプラットフォームLLMを利用開始
-
-ヒント：よりスムーズな対話には、Doubao-proシリーズなどの軽量モデルを推奨します。詳細な設定パラメータは[Volcano Engineドキュメント](https://www.volcengine.com/docs/6348/1581714)を参照してください。
-
-### ステップ5：サービス停止
+次に、同じチェックアウト先で以下を実行します。
 
 ```bash
 docker compose -f docker/docker-compose.web-volc.yml down
 ```
 
-## FAQおよびトラブルシューティング
-
-### 設定調整
-
-#### ポート競合
-
-ポートが使用中の場合、`docker/docker-compose.web-volc.yml`のポートマッピングを変更してください：
-
-```yaml
-services:
-  web:
-    ports:
-      - "8888:8080"  # Web UIポートを変更
-  app:
-    ports:
-      - "8082:8081"  # appポートを変更
-  volc-server:
-    ports:
-      - "3003:3002"  # volc-serverポートを変更
-```
-
-注意：volc-serverのポートを変えた場合は、`VITE_AIGC_PROXY_HOST`環境変数も更新してください。
-
-#### HTTPS有効化（本番環境）
-
-1. 証明書ファイル（`fullchain.pem`、`privkey.pem`）を用意
-
-   重要：単一証明書ファイルではなくフルチェーン（完全な証明書チェーン）を使用してください。Volcano Engineのコールバックはフルチェーン検証を行うため、これがないとSSLハンドシェイクに失敗します。
-
-   - Let’s Encryptの場合：`fullchain.pem`（証明書＋中間証明書を含む）を使用
-   - その他CAの場合：サーバー証明書＋中間証明書を含むフルチェーンファイルを用意
-
-2. プロジェクトディレクトリ（例：`certs/`）に配置
-
-3. `app/.env`に証明書パスを設定：
-
-   ```bash
-   APP_SSL_CERTFILE=./certs/fullchain.pem  # フルチェーンであること
-   APP_SSL_KEYFILE=./certs/privkey.pem
-   ```
-
-4. `volc-server/.env`の`VOLC_LLM_URL`をHTTPSアドレス（例：`https://your-domain.com:8081`）に更新
-
-#### イメージを個別にビルド
-
-特定サービスのイメージをビルドする場合：
-
-```bash
-docker build -t mcp-web:local ./web
-docker build -t mcp-app:local ./app
-docker build -t volc-server:local ./volc-server
-```
-
-### よくある問題
-
-#### サービス起動問題
-
-| 問題                           | 原因候補                 | 対処方法                                                     |
-| ------------------------------ | ------------------------ | ------------------------------------------------------------ |
-| コンテナが起動しない           | ポートが既に使用中       | 1) `lsof -i :8080`でプロセス確認 2) Composeのポート変更 3) 再度`docker compose up --build`実行 |
-| 環境変数が反映されない         | `.env`ファイルが読み込まれていない | 1) `.env`が正しいディレクトリにあるか確認 2) ファイル権限確認 3) イメージ再ビルド |
-
-#### Volcano Engineサービス問題
-
-| 問題                         | 原因候補                             | 対処方法                                                     |
-| ---------------------------- | ---------------------------------- | ------------------------------------------------------------ |
-| 「AI準備中」状態で停止       | クロスサービス認可未設定             | 1) 「権限設定」前提条件を完了 2) サービス有効化と残高確認 3) パラメータの大文字小文字確認 |
-| 401/403エラー                | AK/SKまたはトークン誤り             | 1) `VOLC_ACCESS_KEY_ID`/`VOLC_SECRET_KEY`確認 2) トークン有効期限確認 3) クロスサービス認可確認 |
-| サブアカウントのクォータ制限 | デフォルトクォータ不足               | [クォータセンター](https://console.volcengine.com/quota/productList/ParameterList?ProviderCode=iam)で増枠申請 |
-
-#### LLMリクエスト問題
-
-| 問題                         | 原因候補                   | 対処方法                                                     |
-| ---------------------------- | -------------------------- | ------------------------------------------------------------ |
-| LLMリクエスト失敗            | APIキー誤り                | 1) `DASHSCOPE_API_KEY`が正しいか確認 2) ネットワーク接続確認 3) ログ確認：`docker compose logs app` |
-| CustomLLMコールバック失敗    | 認証キー不一致             | 1) `CUSTOM_LLM_API_KEY`が両者で一致しているか確認 2) `VOLC_LLM_URL`確認 3) volc-serverからappへの到達性確認 |
-| HTTPSコールバック失敗        | 証明書チェーン不完全       | フルチェーン証明書を使用：`APP_SSL_CERTFILE`は`fullchain.pem`を指すこと（単一の`cert.pem`不可）。Volcano Engineコールバックはフルチェーン検証が必須。 |
-
-#### MCPツール呼び出し問題
-
-| 問題                         | 原因候補                     | 対処方法                                                     |
-| ---------------------------- | ---------------------------- | ------------------------------------------------------------ |
-| ツールが利用できない         | MQTT接続またはdevice_id問題   | 1) ブラウザコンソールでMQTT状態確認 2) デバイスIDが一致しているか確認 3) `MCP_TOOLS_WAIT_SECONDS=10`に増やす |
-| カメラ写真撮影が失敗         | 権限が許可されていない       | 1) ブラウザのカメラ権限を確認 2) 許可をクリック 3) ページをリロード |
-
-#### MQTT接続問題
-
-| 問題                         | 原因候補                   | 対処方法                                                     |
-| ---------------------------- | -------------------------- | ------------------------------------------------------------ |
-| MQTT接続失敗                 | ブローカー設定誤り         | 1) EMQXブローカーが起動しているか確認 2) `MQTT_BROKER_HOST`/`PORT`確認 3) 認証情報確認 4) ネットワーク接続テスト |
-| Web UIが接続できない         | WebSocketポートが開いていない | 1) WebSocketリスナーが有効か（デフォルト8083）確認 2) `ws://`スキームを使用（例：`ws://localhost:8083/mqtt`） |
-
-### ログの確認
-
-```
-# 全サービスのログをフォロー
-docker compose -f docker/docker-compose.web-volc.yml logs -f
-
-# 特定サービスのログをフォロー
-docker compose -f docker/docker-compose.web-volc.yml logs -f app
-
-# 最新100行を表示
-docker compose -f docker/docker-compose.web-volc.yml logs --tail=100 app
-```
-
-### パフォーマンス最適化
-
-- LLMレイテンシ：低レイテンシモデルを使用（推奨：Alibaba Cloud Bailian `qwen-flash`）
-- 音声品質：`volc-server/src/config.ts`でASRのVAD閾値やTTS音声選択を調整
-- ツール呼び出しレイテンシ：appとweb間のネットワーク接続を最適化し、MQTTレイテンシを減らす（同一LANや低レイテンシ環境推奨）
-
-ローカル開発（非Docker環境）：
-
-- web：`pnpm dev`
-- app：`uv run ...`
-- volc-server：`bun run dev`
+一時的な HTTPS ルートとデモ用の認証情報を削除し、不要なアップロード写真とテスト設定を削除します。診断資料は機密情報をマスクしたものだけを保管します。続いて[独自の RTC クライアント](installation-and-testing.md)または[音声制御の設計](scenarios/voice-control-hardware.md)を参照してください。

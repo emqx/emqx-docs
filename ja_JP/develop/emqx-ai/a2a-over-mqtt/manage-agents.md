@@ -1,27 +1,38 @@
-# エージェントの管理
+---
+title: エージェントの管理
+---
 
-このページでは、A2Aレジストリの有効化方法と、ダッシュボードUI、CLI、またはMQTTを使用してエージェントの登録、表示、削除を行う方法について説明します。
+<span id="manage-agents"></span><span id="エージェントの管理"></span>
+
+# A2A エージェントの登録と管理
+
+エージェントカードを登録し、別の MQTT クライアントから検出して、EMQX がエージェントの接続状態を報告することを確認します。このガイドでは **EMQX Enterprise 6.3.4** で検出と管理をテストします。エージェントによるタスクの実行は対象外です。
+
+<span id="prerequisites"></span>
+
+<span id="before-you-begin"></span>
 
 ## 前提条件
 
-- EMQX 6.2.0以降。
-- ダッシュボードまたはEMQXノードへの管理者アクセス権。
+A2A レジストリは EMQX 6.2.0 以降で使用できます。
 
-## A2Aレジストリの有効化
+- 管理者権限のあるプライベートな EMQX 環境と MQTT 5 クライアントを使用します。例では自身のブローカーが `127.0.0.1:1883` で動作していることを前提とします。リモート環境の場合はアドレスを置き換え、その環境の TLS と認証の設定を使用してください。
+- [リテインドメッセージ](../../../get-started/messaging/mqtt-retained-message.md)を有効にしておきます。レジストリは保持されたエージェントカードを保存し、一覧表示します。
+- エージェントには自身の検出トピックへのアクセス権限を、監視用クライアントにはサブスクライブ権限を付与します。エージェントの MQTT クライアント ID を認証済みの ID に紐付けます。
+- [マウントポイントとネームスペースによる上書き](./architecture.md#mountpoints-and-namespaces)を確認します。マウント後のトピックをレジストリが認識しない場合、パブリッシュが成功しても登録を確認したことにはなりません。
+- 同じクライアント ID のクライアントを 2 つ起動しないでください。新しい接続が既存の接続を引き継ぐ場合があります。
 
-A2Aレジストリはデフォルトで無効になっています。エージェントを登録する前に有効化してください。
+<span id="enable-the-a2a-registry"></span><span id="a2aレジストリの有効化"></span>
 
-### ダッシュボードから
+<span id="via-the-dashboard"></span><span id="ダッシュボードから"></span>
 
-1. 左側のナビゲーションパネルで **A2A Registry** をクリックします。
-2. **Settings** をクリックします。
-3. **Enable A2A Registry** をオンに切り替えます。
-4. **Validate Schema** はデフォルトで有効です。有効にすると、EMQXは登録時にAgent CardのペイロードをA2Aスキーマに対して検証し、スキーマに準拠しないカードは拒否します。スキーマから逸脱したカードを受け入れる必要がある場合のみ無効にしてください。
-5. **Save Changes** をクリックします。
+## レジストリを有効にする
 
-### 設定ファイルから
+EMQX ダッシュボードで **A2A Registry** → **Settings** に移動します。**Enable A2A Registry** をオンにし、**Validate Schema** を有効にしたまま変更を保存します。
 
-`emqx.conf` に以下を追加します。
+<span id="via-configuration-file"></span><span id="設定ファイルから"></span>
+
+設定ファイルなどで管理する環境では、適切な[設定元](../../../guides/configuration/configuration.md)に以下を追加します。設定の優先順位と再起動の要件に従ってください。
 
 ```hocon
 a2a_registry {
@@ -30,224 +41,207 @@ a2a_registry {
 }
 ```
 
-設定オプションの詳細：
+| 設定 | 6.3.4 のデフォルト値 | 説明 |
+| --- | --- | --- |
+| `enable` | `false` | レジストリのフックと管理操作を有効にします。 |
+| `validate_schema` | `true` | 同梱のエージェントカード用 JSON スキーマでカードのペイロードを検証します。無効にした場合でも、ペイロードは JSON オブジェクトである必要があります。 |
 
-| パラメーター | 型 | デフォルト | 説明 |
-|---|---|---|---|
-| `enable` | Boolean | `false` | A2Aレジストリを有効にします。 |
-| `validate_schema` | Boolean | `true` | 登録時にAgent CardのペイロードをA2Aスキーマに対して検証します。無効なカードは拒否されます。 |
-| `max_card_size` | Integer | `65536` | Agent Cardペイロードの最大サイズ（バイト単位）。 |
-| `registration_rate_limit` | Integer | `10` | エージェントごとの1分あたりの最大登録更新回数。 |
-| `require_security_metadata` | Boolean | `false` | 有効にすると、Agent Cardのセキュリティメタデータ拡張に`jwksUri`を含める必要があります。 |
-| `trusted_jkus` | Array | `[]` | 空でない場合、Agent Card内の`jwksUri`はリスト内のいずれかのプレフィックスと一致する必要があります。空リストはJKU検証を無効にします（許容モード）。 |
-| `verify_jku_tls` | Boolean | `true` | JWKSエンドポイント取得時にTLS証明書を検証します。 |
+6.3.4 のレジストリの設定項目は以上です。トランスポート、ペイロードの制限、アクセス制御は、それぞれに対応する EMQX の機能で設定します。登録レートの制限や JWKS の取得など、サポートされていない項目をレジストリの設定に追加しないでください。
 
-## エージェントの登録
+<span id="prepare-an-agent-card"></span>
 
-エージェントは自身のAgent CardをA2Aレジストリにパブリッシュすることで登録され、他のエージェントから検出可能になります。登録はダッシュボード、MQTT、またはCLIで行えます。
+## エージェントカードを準備する
 
-### ダッシュボードから
+パブリッシュに使用するクライアントが動作するコンピューターに、以下の内容を `agent-card.json` として保存します。例ではローカルのテスト用エンドポイントを指定しています。インターフェースのアドレスは、使用する環境のエージェントの実際のトランスポートエンドポイントに置き換えてください。
 
-1. **A2A Registry** -> **+ Register Agent** をクリックします。
-2. 識別フィールドを入力します：
+```json
+{
+  "name": "IoT Operations Agent",
+  "description": "Inspects factory alerts.",
+  "supportedInterfaces": [
+    {
+      "url": "mqtt://127.0.0.1:1883",
+      "protocolBinding": "MQTT",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "version": "1.0.0",
+  "capabilities": {"streaming": true},
+  "defaultInputModes": ["text/plain"],
+  "defaultOutputModes": ["text/plain"],
+  "skills": [
+    {
+      "id": "inspect",
+      "name": "Inspect alert",
+      "description": "Inspects a factory alert.",
+      "tags": ["diagnostics"]
+    }
+  ]
+}
+```
 
-   - **Organization ID**：エージェントが所属する組織またはトラストドメイン（例：`com.example`）。デプロイ間での一意性を保つためにリバースDNS表記を使用してください。
-   - **Unit ID**：組織内の区分（例：事業部門やデプロイ環境、例：`factory-a`）。
-   - **Agent ID**：組織およびユニット内で一意のエージェント識別子（例：`iot-ops-agent-001`）。
+カードはエージェントを記述するものであり、エージェント自体を実装するものではありません。機能やセキュリティメタデータを追加する際は、[エージェントカードの仕様](./architecture.md#agent-card-contract)を参照してください。
 
-   これら3つの値はすべて英数字、ハイフン、アンダースコア、ピリオド（`^[A-Za-z0-9._-]+$`）のみを含み、`/`、`+`、`#`、空白は含められません。これらはエージェントの完全なアドレス `{org_id}/{unit_id}/{agent_id}` を形成します。
+以下の 3 つの方法から 1 つを選んでカードを登録します。スクリーンショットは操作箇所を示しています。ID と JSON 全文はこのガイドの例を使用してください。
 
-3. Agent CardのJSONをエディタに貼り付けます。必要なフィールドやテンプレートは **Help** ボタンで確認できます。
+<span id="register-an-agent"></span><span id="エージェントの登録"></span>
+
+<span id="via-mqttx"></span><span id="mqttxから"></span>
+
+## MQTT で登録する
+
+オンライン状態の確認中もエージェントの接続を維持するため、[MQTTX Desktop](https://mqttx.app/downloads) を使用します。
+
+1. MQTT 5 を使用し、`a2a-observer-001` などの他と重複しないクライアント ID で監視用の接続を作成します。
+2. 監視用クライアントで `$a2a/v1/discovery/com.example/factory-a/+` を QoS 1 でサブスクライブします。
+3. MQTT 5 を使用し、クライアント ID `com.example/factory-a/iot-ops-agent-001` でエージェントの接続を作成します。
+
+   <img src="./assets/register_agent_mqttx_connection.png" alt="MQTTX の接続設定" width="1370" height="904" style="max-width: 100%; height: auto;" />
+
+4. **QoS 1** を指定し、**Retain** を有効にして、`agent-card.json` の内容全体をペイロードとして `$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001` にパブリッシュします。
+
+   <img src="./assets/register_agent_mqttx_send.png" alt="MQTTX のパブリッシュ設定" width="1462" height="1284" style="max-width: 100%; height: auto;" />
+
+5. 監視用クライアントが同じカードを受信し、**A2A Registry** にエージェントが表示されることを確認します。接続中に配信される検出メッセージには `a2a-status=online` と `a2a-status-source=emqx` が含まれます。
+
+識別子の各セグメントに使用できるのは英数字、ピリオド、アンダースコア、ハイフンのみです。EMQX はパブリッシャーのクライアント ID が検出トピックの組織 ID、ユニット ID、エージェント ID と一致するか確認します。
+
+### MQTTX CLI で一度だけ登録する
+
+ブローカーに接続できるコンピューターで [MQTTX CLI](https://mqttx.app/cli) を実行します。同じクライアント ID を使用している場合は、先に MQTTX Desktop でエージェントの接続を切断します。
+
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5 \
+  -i 'com.example/factory-a/iot-ops-agent-001' \
+  -t '$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001' \
+  -m "$(cat agent-card.json)" -q 1 -r
+```
+
+一度だけパブリッシュするクライアントは、送信後に切断できます。保持されたカードは登録されたままですが、レジストリには **offline** と表示される場合があります。レジストリからカードを読み出して登録の成否を確認してください。
+
+::: warning 保存と配信を確認してください
+6.3.4 では、パブリッシャーがエラーを示さない理由コードの PUBACK を受信しても、カードが無効な場合、パブリッシャーのクライアント ID が一致しない場合、または Retain が無効な場合にレジストリが登録を拒否することがあります。レジストリとサブスクライバーの両方で目的のカードを確認してください。更新が拒否されても以前の有効なカードが残る場合があるため、更新時は内容を比較してください。
+:::
+
+<span id="via-the-dashboard-1"></span><span id="ダッシュボードから-1"></span>
+
+## ダッシュボードから登録する
+
+1. ダッシュボードで現在のネームスペースを確認します。未選択の場合、EMQX はグローバルネームスペースにエージェントを登録します。**A2A Registry** に移動し、**Register Agent** をクリックします。
+2. **Organization ID** に `com.example`、**Unit ID** に `factory-a`、**Agent ID** に `iot-ops-agent-001` を設定します。
+3. **Agent Card JSON** にカードの全文を貼り付けます。**Help** をクリックすると必須項目と例を確認できます。
 4. **Register Agent** をクリックします。
 
-### MQTTXから
+管理者による登録ではカードが保存されるだけで、エージェントは起動しません。対応する MQTT 接続が確立されるまではオフラインと表示されるのが正常です。
 
-エージェントは自身のAgent Cardを保持メッセージとしてディスカバリートピックにパブリッシュして登録します。要件は以下の通りです：
+<span id="via-the-cli"></span><span id="cliから"></span>
 
-- MQTTプロトコルバージョン5。
-- クライアントIDは `{org_id}/{unit_id}/{agent_id}` に設定。
-- Retainフラグ有効、QoS 1。
-- ペイロードは`name`、`description`、`version`、`url`、`skills`を最低限含むAgent CardのJSON。
+## ノードの CLI から登録する
 
-**[MQTTX Desktop](https://mqttx.app/downloads)を使用する場合：**
-
-1. MQTTXを開き、**New Connection** をクリックします。
-
-2. 接続情報を入力します：
-   - **Name**：接続名（例：`IoT Operations Agent`）
-   - **Host**：EMQXブローカーのアドレス
-   - **Port**：`1883`（または適切なポート）
-   - **Client ID**：`com.example/factory-a/iot-ops-agent-001` に設定
-   - **MQTT Version**：`5.0`
-   
-   <img src="./assets/register_agent_mqttx_connection.png" alt="register_agent_mqttx_connection" style="zoom:67%;" />
-   
-3. **Connect** をクリックします。
-
-4. 画面下部のメッセージ作成エリアに以下を入力：
-   - **Topic**：`$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001`
-   - **QoS**：`1`
-   - **Retain**：有効
-   - **Payload**：Agent CardのJSON（以下の例を参照）
-   
-5. 送信ボタンをクリックします。
-
-```json
-{
-  "name": "IoT Operations Agent",
-  "description": "Monitors factory telemetry and coordinates remediation actions.",
-  "version": "1.2.3",
-  "url": "mqtts://broker.example.com:8883",
-  "skills": [
-    {
-      "id": "device-diagnostics",
-      "name": "Device Diagnostics",
-      "description": "Analyzes telemetry and detects device anomalies."
-    }
-  ]
-}
-```
-
-<img src="./assets/register_agent_mqttx_send.png" alt="register_agent_mqttx_send" style="zoom:67%;" />
-
-**[MQTTX CLI](https://mqttx.app/cli)を使用する場合：**
+EMQX ノードに `agent-card.json` を配置し、EMQX サービスの実行ユーザーが読み取れるようにします。EMQX のインストール環境で次のコマンドを実行します。
 
 ```bash
-mqttx pub \
-  -h localhost -p 1883 \
-  -V 5 \
-  -i "com.example/factory-a/iot-ops-agent-001" \
+emqx ctl a2a_registry register \
+  com.example factory-a iot-ops-agent-001 /path/to/agent-card.json
+```
+
+3 つの識別子をコマンド引数として渡します。ファイルには上記のエージェントカードを保存します。Docker の場合はファイルをコンテナにコピーし、コンテナ内のファイルパスを指定してコンテナ内でコマンドを実行します。
+
+<span id="view-registered-agents"></span><span id="登録済みエージェントの表示"></span>
+
+## エージェントの表示と検出
+
+<span id="via-the-dashboard-2"></span><span id="ダッシュボードから-2"></span>
+
+### ダッシュボードでカードを表示する
+
+**A2A Registry** で **Organization ID**、**Unit ID**、**Agent ID** を使ってエージェントを絞り込みます。いずれのフィルターも完全一致が必要です。一覧にはエージェントの名前、バージョン、ネームスペース、説明、接続状態も表示されます。
+
+エージェントの行で **Edit** をクリックすると、**Agent Card JSON** の内容を表示またはコピーできます。変更せずに一覧に戻るには **Cancel** をクリックします。変更する場合はカードを編集し、**Save** をクリックします。
+
+<img src="./assets/view_agent_via_dashboard.png" alt="登録済みのエージェント一覧" width="1585" height="419" style="max-width: 100%; height: auto;" />
+
+<span id="via-the-cli-1"></span><span id="cliから-1"></span>
+
+### EMQX ノードでカードを照会する
+
+```bash
+emqx ctl a2a_registry list
+emqx ctl a2a_registry list --org-id com.example --status online
+emqx ctl a2a_registry get com.example factory-a iot-ops-agent-001
+emqx ctl a2a_registry stats
+```
+
+`get` コマンドはカードのレコードを返します。一致するカードがない場合は `null` を返します。`stats` コマンドは、オフラインのエージェントも含め、指定したネームスペースに登録されたカードを集計します。
+
+デフォルトでは、これらのコマンドはグローバルネームスペースを照会します。`tenantA` などの管理対象ネームスペースを照会するには `--namespace` を指定します。
+
+```bash
+emqx ctl a2a_registry list --namespace tenantA --org-id com.example
+emqx ctl a2a_registry get --namespace tenantA com.example factory-a iot-ops-agent-001
+emqx ctl a2a_registry stats --namespace tenantA
+```
+
+<span id="discover-agents-via-mqtt"></span><span id="mqtt経由でのエージェント検出"></span>
+
+### MQTT でエージェントを検出する
+
+必要な範囲を満たす最も限定的なフィルターを選択します。
+
+| 範囲 | トピックフィルター |
+| --- | --- |
+| 組織 | `$a2a/v1/discovery/com.example/+/+` |
+| ユニット | `$a2a/v1/discovery/com.example/factory-a/+` |
+| 単一のエージェント | `$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001` |
+
+クライアント側のコンピューターでサブスクライバーを起動します。
+
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5 \
+  -i 'a2a-observer-cli-001' \
+  -t '$a2a/v1/discovery/com.example/factory-a/+' -v
+```
+
+サブスクライブすると、保持済みのカードが届きます。`-v` はペイロードとともにトピックを表示します。ライブネスを確認するには、MQTT 5 のプロパティを表示できるクライアントでプロパティを確認してください。カードをヘルスチェックに使用する前に、[接続のライブネスに関する制約](./architecture.md#connection-liveness)を確認してください。
+
+<span id="via-the-dashboard-3"></span><span id="ダッシュボードから-3"></span>
+
+<span id="via-mqtt"></span><span id="mqttから"></span>
+
+<span id="via-the-cli-2"></span><span id="cliから-2"></span>
+
+<span id="remove-an-agent"></span><span id="エージェントの削除"></span>
+
+## エージェントを削除する
+
+カードを削除すると検出情報が消去されます。エージェントの切断や再登録の防止は行われません。削除した状態を維持するには、先にエージェントの登録ループを停止してください。
+
+| インターフェース | 操作 |
+| --- | --- |
+| ダッシュボード | エージェントの行で **Delete** をクリックします。確認ダイアログでネームスペース、組織 ID、ユニット ID、エージェント ID、カードの内容を確認し、**Delete** をクリックします。 |
+| MQTT | 対象のエージェントと同じクライアント ID で、Retain を有効にし、QoS 1 で空のペイロードをその検出トピックにパブリッシュします。 |
+| ノードの CLI | `emqx ctl a2a_registry delete com.example factory-a iot-ops-agent-001` を実行します。特定のネームスペースのカードの場合は、識別子の前に `--namespace tenantA` を追加します。 |
+
+MQTT で削除を一度だけ実行するには、先に同じ ID の既存クライアントを切断します。
+
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5 \
+  -i 'com.example/factory-a/iot-ops-agent-001' \
   -t '$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001' \
-  -m '{"name":"IoT Operations Agent","description":"Monitors factory telemetry and coordinates remediation actions.","version":"1.2.3","url":"mqtts://broker.example.com:8883","skills":[{"id":"device-diagnostics","name":"Device Diagnostics","description":"Analyzes telemetry and detects device anomalies."}]}' \
-  -q 1 -r
+  -m '' -q 1 -r
 ```
 
-**Validate Schema** が有効な場合、EMQXはペイロードを登録前に検証します。無効なカードはPUBACKの理由コードで拒否されます。
+CLI の `get` が `null` を返し、検出トピックを新たにサブスクライブしても対象エージェントの保持済みカードが届かないことを確認します。終了後はテスト用クライアントを閉じ、ローカルのカードファイルを削除します。
 
-### CLIから
+## カードが見つからない場合や古い場合のトラブルシューティング
 
-```bash
-emqx ctl a2a-registry register <path-to-agent-card.json>
-```
+| 症状 | 確認事項 |
+| --- | --- |
+| レジストリでリテインドメッセージが無効と報告される | サポートされている設定方法でリテインドメッセージを有効にし、再試行します。 |
+| パブリッシャーが PUBACK を受信しても新しいカードが表示されない | レジストリの有効化、カードのスキーマ、Retain フラグ、パブリッシャーのクライアント ID の完全一致、トピックとマウントポイントを確認します。ログでレジストリの検証に関する警告を確認します。 |
+| 更新後も古いカードが残る | ペイロード全体を比較し、更新が拒否されたか確認します。 |
+| 登録済みのカードがオフラインになる | 保存されたクライアント ID で接続中か確認します。CLI やダッシュボードで登録しただけでは接続されません。 |
+| 既存のサブスクライバーに状態の変化が通知されない | 接続状態は配信時に付加されます。変化を能動的に検出するには、カードの再パブリッシュ、Will、またはリクエストと応答によるヘルスチェックを使用します。 |
+| 削除したカードが再び表示される | カードを再パブリッシュするエージェントプロセスを停止するか、設定を変更します。 |
 
-JSONファイルにはAgent Cardのフィールドに加え、ルーティングに使用する識別フィールドを含める必要があります：
-
-```json
-{
-  "org_id": "com.example",
-  "unit_id": "factory-a",
-  "agent_id": "iot-ops-agent-001",
-  "name": "IoT Operations Agent",
-  "description": "Monitors factory telemetry and coordinates remediation actions.",
-  "version": "1.2.3",
-  "url": "mqtts://broker.example.com:8883",
-  "skills": [
-    {
-      "id": "device-diagnostics",
-      "name": "Device Diagnostics",
-      "description": "Analyzes telemetry and detects device anomalies."
-    }
-  ]
-}
-```
-
-## 登録済みエージェントの表示
-
-登録済みエージェントはダッシュボードで閲覧・検査でき、CLIでクエリも可能です。
-
-### ダッシュボードから
-
-**A2A Registry** ページには登録されたすべてのエージェントが一覧表示されます。各行には **Agent Card JSON** と **Delete** の2つの操作ボタンがあります。
-
-上部の **Organization ID**、**Unit ID**、**Agent ID** のフィルターでリストを絞り込めます。
-
-任意の行の **Agent Card JSON** をクリックすると、Agent Cardの生JSONがコピー用ボタン付きで表示されます。
-
-![view_agent_via_dashboard](./assets/view_agent_via_dashboard.png)
-
-### CLIから
-
-```bash
-# すべてのエージェントを一覧表示
-emqx ctl a2a-registry list
-
-# 組織とステータスでフィルター
-emqx ctl a2a-registry list --org com.example --status online
-
-# 特定エージェントのAgent Cardを取得
-emqx ctl a2a-registry get com.example factory-a iot-ops-agent-001
-
-# レジストリ統計を表示
-emqx ctl a2a-registry stats
-```
-
-## エージェントの削除
-
-エージェントを削除するとA2Aレジストリから登録解除され、保持されたAgent Cardがクリアされて検出不可になります。
-
-### ダッシュボードから
-
-エージェント一覧で削除したいエージェントの削除アクションをクリックします。確認画面で完全な `{org_id}/{unit_id}/{agent_id}` を入力して確定します。
-
-### MQTTから
-
-エージェントのディスカバリートピックに空の保持メッセージをパブリッシュします。これにより保持されたカードがクリアされ、レジストリから削除されます。
-
-**MQTTX Desktopを使用する場合：**
-
-1. エージェントのクライアントID（`com.example/factory-a/iot-ops-agent-001`）で接続します。
-2. トピックを `$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001`、QoS `1`、**Retain** 有効に設定し、ペイロードは空のままにします。
-3. 送信ボタンをクリックします。
-
-**MQTTX CLIを使用する場合：**
-
-```bash
-mqttx pub \
-  -h localhost -p 1883 \
-  -V 5 \
-  -i "com.example/factory-a/iot-ops-agent-001" \
-  -t '$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001' \
-  -m '' \
-  -q 1 -r
-```
-
-### CLIから
-
-```bash
-emqx ctl a2a-registry delete com.example factory-a iot-ops-agent-001
-```
-
-## MQTT経由でのエージェント検出
-
-クライアントエージェントはワイルドカードを使ってディスカバリートピックをサブスクライブし、利用可能なエージェントを検出します。カードは保持されているため、サブスクライブ時に即座に配信されます。
-
-**MQTTX Desktopを使用する場合：**
-
-1. EMQXブローカーに接続します。
-2. **+ New Subscription** をクリックし、ワイルドカードトピックを入力します。例：`$a2a/v1/discovery/com.example/+/+`（組織内のすべてのエージェントを検出）。
-3. **Confirm** をクリックします。保持されたAgent Cardがメッセージペインに即時表示されます。
-
-**MQTTX CLIを使用する場合：**
-
-```bash
-# 組織内のすべてのエージェント
-mqttx sub -h localhost -p 1883 -V 5 -t '$a2a/v1/discovery/com.example/+/+' -v
-
-# 特定ユニット内のすべてのエージェント
-mqttx sub -h localhost -p 1883 -V 5 -t '$a2a/v1/discovery/com.example/factory-a/+' -v
-
-# 特定エージェント
-mqttx sub -h localhost -p 1883 -V 5 -t '$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001' -v
-```
-
-`-v` フラグは受信したペイロードの前にトピック名を表示します。
-
-受信する各メッセージのペイロードはAgent CardのJSONです。EMQXはMQTT v5のユーザープロパティとして以下を付加し、エージェントの生存状態を示します：
-
-| ユーザープロパティ | 値 | 意味 |
-|---|---|---|
-| `a2a-status` | `online` | エージェントが現在接続中。 |
-| `a2a-status` | `offline` | エージェントが切断済み。 |
-| `a2a-status-source` | `broker` | EMQXが接続状態に基づき設定したステータス。 |
-| `a2a-status-source` | `agent` | エージェント自身が積極的にパブリッシュしたステータス（例：正常なオフライン）。 |
-| `a2a-status-source` | `lwt` | Last Will and Testamentによる異常切断を反映したステータス。 |
+[A2A のリクエスト、応答、タスクの状態](./architecture.md#request-reply-and-task-state)に進みます。

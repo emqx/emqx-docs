@@ -1297,9 +1297,9 @@
   },
   "locale_navigation": {
     "ce:cn": "53dc3b8e14cde25ede52441d9423411dffb7b242ab8cbbbd59bcfec868337863",
-    "ce:ja": "0bd61079a938a8b4e0c84dc996720ac58f71375edb50b9211b70f05e7a578281",
+    "ce:ja": "82cad9ceec0ca622d9fdbcb59d55eaff7190a0a442ff12e8c02802747e4f2f3e",
     "ee:cn": "53dc3b8e14cde25ede52441d9423411dffb7b242ab8cbbbd59bcfec868337863",
-    "ee:ja": "0bd61079a938a8b4e0c84dc996720ac58f71375edb50b9211b70f05e7a578281"
+    "ee:ja": "82cad9ceec0ca622d9fdbcb59d55eaff7190a0a442ff12e8c02802747e4f2f3e"
   },
   "restored_paths": {
     "develop/integrations/data-quality/avro": "develop/data-integration/schema-registry-example-avro",
