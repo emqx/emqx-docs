@@ -490,17 +490,6 @@
     title_cn: 使用 Flow 设计器创建数据流
     title_ja: Flow Designer でデータフローを作成
     path: develop/flow-designer/introduction
-    collapsed: true
-    children:
-    - title_en: LLM-Based MQTT Data Processing
-      title_cn: 基于 LLM 的 MQTT 数据处理
-      title_ja: LLM ベースの MQTT データ処理
-      path: develop/flow-designer/llm-based-data-processing
-      collapsed: true
-      children: &llm_flow_quick_starts
-      - develop/flow-designer/openai-node-quick-start
-      - develop/flow-designer/anthropic-node-quick-start
-      - develop/flow-designer/gemini-node-quick-start
   - title_en: Manage Connectors
     title_cn: 管理数据集成连接器
     title_ja: コネクターの管理
@@ -968,12 +957,22 @@
       children:
       - develop/gateway/gbt32960_data_exchange
   - develop/client-attributes/client-attributes
-- title_en: EMQX AI
-  title_cn: EMQX AI
+- title_en: AI Integrations
+  title_cn: AI 集成
   title_ja: EMQX AI
   path: develop/emqx-ai/overview
   collapsed: true
   children:
+  - title_en: Process MQTT Messages with LLMs
+    title_cn: 使用 LLM 处理 MQTT 消息
+    title_ja: LLM ベースの MQTT データ処理
+    path: develop/flow-designer/llm-based-data-processing
+    collapsed: true
+    children:
+    - develop/flow-designer/openai-node-quick-start
+    - develop/flow-designer/anthropic-node-quick-start
+    - develop/flow-designer/gemini-node-quick-start
+    - develop/flow-designer/llm-processing-reference
   - title_en: A2A over MQTT
     title_cn: A2A over MQTT
     title_ja: A2A over MQTT

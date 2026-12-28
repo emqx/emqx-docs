@@ -1296,10 +1296,10 @@
     "en_US/guides/dashboard/rules.md": "9b5d8000b0145420d1686f1551dbf82b9b4f90f5a4857ff09406083d58ec4567"
   },
   "locale_navigation": {
-    "ce:cn": "9817af6a30a76fc09dce662be06e311862c40d0ed7b385f274a756a62b2ffac6",
-    "ce:ja": "a840f60a9ff88b843f90511ea0686599b053c9c20e63f92749ad7987ce2b69b6",
-    "ee:cn": "9817af6a30a76fc09dce662be06e311862c40d0ed7b385f274a756a62b2ffac6",
-    "ee:ja": "a840f60a9ff88b843f90511ea0686599b053c9c20e63f92749ad7987ce2b69b6"
+    "ce:cn": "53dc3b8e14cde25ede52441d9423411dffb7b242ab8cbbbd59bcfec868337863",
+    "ce:ja": "0bd61079a938a8b4e0c84dc996720ac58f71375edb50b9211b70f05e7a578281",
+    "ee:cn": "53dc3b8e14cde25ede52441d9423411dffb7b242ab8cbbbd59bcfec868337863",
+    "ee:ja": "0bd61079a938a8b4e0c84dc996720ac58f71375edb50b9211b70f05e7a578281"
   },
   "restored_paths": {
     "develop/integrations/data-quality/avro": "develop/data-integration/schema-registry-example-avro",

@@ -1,139 +1,84 @@
-# 快速开始：使用 Gemini 节点创建 Flow
+---
+title: Gemini
+---
 
-本页演示如何通过一个实际用例，在 Flow 设计器中快速创建并测试一个使用 Gemini 节点进行数据处理的 Flow。
+<span id="快速开始-使用-gemini-节点创建-flow"></span><span id="场景描述"></span>
 
-此示例展示了如何构建一个 Flow，集成 Gemini LLM 用于处理包含结构化传感器数据的 MQTT 设备消息，同时保留 `clientid` 用于后续消息路由。Gemini 节点根据消息 payload 内容生成智能回复，Republish 节点将 AI 结果发送至每个设备专属主题  `devices/${clientid}/reply`，确保每台设备都能收到定制化响应。
+# 将 Gemini 分析结果发回 MQTT 发布客户端
 
-## 场景描述
+创建一条数据流，将传感器数据发送给 Gemini，并将模型回复重新发布到包含发布者客户端 ID 的主题。
 
-在工业监测场景中，每台设备会定期将结构化的传感器数据（JSON 格式）发布至主题 `devices/<device_id>`。传统的基于阈值的告警（例如温度超标）可能会遗漏潜在的模式或多项异常组合。
+Gemini 节点使用 Google 提供的 **OpenAI 兼容 Chat Completions API**。模型输出仅供参考。设备保护应使用确定性规则和经过验证的控制逻辑。
 
-该 Flow 利用 Gemini 对多个字段（如振动、温度、压力）进行整体分析，从而检测出可能存在的复杂异常，例如机械故障风险。比如，当振动与温度同时升高时，Gemini 可推断出更严重的风险（如轴承过载），并输出精确可解释的告警信息。
+## 前提条件
 
-- **数据处理**：提取负载中的设备读数，并暴露 `clientid`（如 `device_1`）供下游节点使用。
-- **LLM 处理**：将完整的消息 payload 发送至 Gemini，进行跨字段的综合分析。
-- **消息重发布**：将 AI 生成的告警信息发布至每个设备专属的主题 `devices/<device_id>/reply`。
+- 准备一个有权管理数据集成的 EMQX Dashboard 账户。
+- 准备 Gemini API 密钥和支持 Google [OpenAI 兼容接口](https://ai.google.dev/gemini-api/docs/openai)的文本模型。
+- 检查[模型生命周期](https://ai.google.dev/gemini-api/docs/deprecations)。表单中的预设值 `gemini-2.0-flash` 不保证仍然可用。
+- 允许 EMQX 通过 HTTPS 访问 `generativelanguage.googleapis.com`。使用模拟数据，注意模型调用可能产生费用。
+- 使用客户端 ID `docs-gemini-001` 连接 MQTT 客户端，授予其发布到 `devices/reading` 和订阅 `devices/docs-gemini-001/reply` 的权限。
 
-**示例消息（发布到 `devices/device_1`）：**
+路由使用 EMQX 实际采用的 `clientid`，与消息体中的字段或输入主题的最后一层无关。客户端 ID 覆盖和租户前缀可能影响该值。请通过[授权](../authorization/index.md)限制订阅权限，仅按客户端命名主题无法实现访问隔离。
+
+<span id="创建流程"></span>
+
+## 创建数据流
+
+在 EMQX Dashboard 中进入**集成** → **Flow 设计器** → **创建 Flow**。依次连接**消息** → **数据处理** → **Gemini** → **消息重发布**节点。
+
+1. 在**消息**节点中，将主题设为 `devices/reading`。精确匹配输入主题，避免再次处理 `devices/.../reply` 上的回复。
+2. 在**数据处理**节点中选择 `clientid`，转换函数留空，别名设为 `clientid`。这样路由无需依赖模型返回的内容。
+3. 配置 **Gemini** 节点。
+
+   | 字段 | 值 |
+   | --- | --- |
+   | 输入 | `payload` |
+   | 系统消息 | `分析振动、温度和压力读数。如果同一条读数中振动大于 8 且温度大于 80，指出两项均超过阈值。只返回一句简短提示，不要断言发生故障或建议自动控制操作。` |
+   | 模型 | 账户可用且支持 Chat Completions 的文本模型。 |
+   | API 密钥 | Gemini API 密钥。 |
+   | 基础 URL | `https://generativelanguage.googleapis.com/v1beta/openai/` |
+   | 输出结果别名 | `ai_reply` |
+
+4. 在**消息重发布**节点中，将主题设为 `devices/${clientid}/reply`，消息内容设为 `${ai_reply}`，保持 **Retain** 关闭。
+5. 保存各节点，将数据流保存为 `gemini_advisory`。
+6. 在**集成** → **规则**中打开对应规则，检查生成的 SQL 和动作。如果没有 WHERE 子句，请添加 `WHERE ai_reply != ''`。如果已有条件，请用 `AND` 将 `ai_reply != ''` 与原条件组合。保存规则并刷新数据流。
+
+截图用于说明操作位置。如主题、别名、模型或测试数据与截图不同，请以本例为准。
+
+![数据流节点连接示例](./assets/gemini_node_flow.png)
+
+![Flow 设计器生成的规则](./assets/gemini_node_rule_page.png)
+
+<span id="测试-flow"></span>
+
+## 发布消息并验证路由
+
+可使用 [MQTTX](https://mqttx.app/zh)、设备或 Dashboard 中的**诊断工具** → **WebSocket 客户端**进行测试。
+
+使用客户端 `docs-gemini-001` 先订阅 `devices/docs-gemini-001/reply`，再向 `devices/reading` 发布以下 JSON 消息：
 
 ```json
-{
-  "振动值": 9.5,
-  "温度": 85,
-  "压力": 1.2
-}
+{"vibration":9.5,"temperature":85,"pressure":1.2}
 ```
 
-**期望输出（由 LLM 生成，发布到 `devices/device_1/reply`）：**
+确认 `devices/docs-gemini-001/reply` 收到非空提示，准确指出振动和温度都超过阈值。措辞可以不同，但不应出现虚构读数或未经证实的故障判断。
 
-```
-紧急告警：检测到剧烈振动与高温并发，表明设备存在严重故障风险。
-```
+再连接客户端 `docs-gemini-002`，订阅其对应的回复主题并发送另一组读数。确认回复主题使用第二个客户端 ID。此测试仅验证路由，订阅权限需单独验证。
 
-## 创建流程
+点击**开始测试**可查看消息处理路径。使用**输入模拟数据**时，请显式设置与回复主题对应的 `clientid`，模拟数据不会自动继承真实发布者的身份。测试可能实际调用模型并发布消息。退出编辑模式后，在节点的**概览**页签查看统计信息。
 
-::: tip 前置条件
+![数据流测试结果](./assets/gemini_node_test_result.png)
 
-确保您拥有有效的 Gemini API 密钥。
+![节点统计信息](./assets/gemini_node_statistics.png)
 
-:::
+## 排查问题并清理测试配置
 
-1. 点击 **Flows** 页面上的 **创建 Flow** 按钮。
+| 现象 | 检查方法 |
+| --- | --- |
+| 回复出现在其他主题 | 核对发布者实际使用的客户端 ID、选取的 `clientid` 字段和重新发布主题模板。 |
+| 无法获取 Gemini 模型列表 | Dashboard 通过浏览器直接获取模型列表。请检查浏览器能否访问基础 URL 下的 `models` 接口。实际调用模型时，由 EMQX 节点发送请求，请单独检查节点到 Gemini 的网络连接。 |
+| Gemini 请求失败 | 检查基础路径 `/v1beta/openai/`、密钥和模型可用性。此节点不能使用原生 `generateContent` 地址。 |
+| 过滤空结果后没有回复 | 检查服务错误、配额、限流、模型可用性及请求超时。 |
+| 模型输出不符合要求 | 验证结果。需要精确判断阈值时，请改用 SQL。 |
 
-2. 添加一个**消息**节点：
-
-    - 从左侧面板的 **Source** 区域拖拽一个**消息**节点。
-    - 设置订阅主题为 `devices/+`。
-    - 点击**保存**。
-
-3. 添加一个 **Processing** 节点：
-
-   - 从 **Processing** 区域拖拽一个**数据处理**节点。
-   - 在表单中填写以下配置。此设置会将 `clientid` 暴露出来，以便在后续节点中使用（例如在重发布主题中使用 `${clientid}`）。
-     - **字段**：`clientid`
-     - **转换**：留空
-     - **别名**：`clientid`
-   - 点击**保存**。
-
-4. 添加一个 **Gemini** 节点：
-
-   - 从 **Processing** 区域拖拽一个 **Gemini** 节点。
-
-   - 配置节点参数如下：
-
-     - **输入**：填写 `payload`。
-
-     - **系统消息**：填写以下提示消息：
-
-       ```
-       你是一名工业异常检测助手。
-       请对输入的传感器数据（振动、温度、压力）进行整体分析。
-       如果多个指标在同一条读数中同时超过风险阈值（例如振动值 > 8 且温度 > 80），其综合风险远高于单一指标异常。在这种情况下，请生成一条精准的告警信息。
-       只返回一条告警语句，不要添加额外说明。
-       ```
-
-     - **模型**：保持默认的 `gemini-2.0-flash`。
-
-     - **API 密钥**：填写你的 Gemini API 密钥。
-
-     - **基础 URL**：留空以使用默认端点。
-
-     - **输出结果别名**：`ai_reply`。
-
-   - 点击**保存**。
-
-5. 添加一个**消息重发布**节点：
-
-   - 从 **Sink** 区域拖拽一个**消息重发布**节点。
-   - 设置**主题**为：`devices/${clientid}/reply`。
-   - 设置 **Payload** 为：`${ai_reply}`。
-   - 点击**保存**。
-
-6. 将所有节点连接，然后点击页面右上角**保存**，完成 Flow 创建。
-
-   ![gemini_node_flow](./assets/gemini_node_flow.png)
-
-   Flow 与规则引擎的表单规则兼容，也可以在规则页面中查看对应的 SQL 和配置。
-
-   ![gemini_node_rule_page](./assets/gemini_node_rule_page.png)
-
-## 测试 Flow
-
-1. 使用 MQTT 客户端连接至 EMQX。
-
-   你可以使用 Dashboard 中的**诊断工具 -> WebSocket 客户端**模拟发布者，也可以使用 [MQTTX](https://mqttx.app/zh) 或真实设备：
-
-   - 连接至 EMQX；
-   - 订阅主题 `devices/device_1/reply`。
-
-2. 启动测试：
-
-   - 在 Flow 设计器中点击任意节点打开编辑面板。
-
-   - 点击**编辑**，再点击**开始测试**，底部将出现测试窗口。
-
-   - 点击**输入模拟数据**，并发布如下消息至主题 `devices/device_1`：
-
-     ```json
-     {
-       "振动值": 9.5,
-       "温度": 85,
-       "压力": 1.2
-     }
-     ```
-
-3. 查看测试结果：
-
-   - 若流程执行成功，将显示响应内容：
-
-     ![openai_node_test_result](./assets/gemini_node_test_result.png)
-
-   - 返回 WebSocket 客户端页面，可收到类似以下内容：
-
-     > "告警：振动值和温度同时严重超限，设备存在高风险，请立即检查！"
-
-   - 若测试失败，系统会提示错误原因。
-
-   - 若需查看该 **Gemini** 节点的运行统计，退出编辑页面，在创建 Flow 页面中点击节点，在弹出的编辑面板中点击**概览**选项卡。
-
-     ![openai_node_statistics](./assets/gemini_node_statistics.png)
+停止测试，停用或删除示例规则。确认没有其他引用后再删除补全配置和提供商。参见 [LLM 处理参考](llm-processing-reference.md)。

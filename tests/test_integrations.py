@@ -199,12 +199,15 @@ class IntegrationTests(unittest.TestCase):
             develop = config['en']['/develop/']
             group = next(node for node in develop if node['title'] == 'Rules and Transformations')
             flow = next(node for node in group['children'] if node['title'] == 'Create a Flow Visually')
-            llm, = flow['children']
+            self.assertNotIn('children', flow)
+            ai = next(node for node in develop if node['title'] == 'AI Integrations')
+            self.assertEqual(ai['path'], 'develop/emqx-ai/overview')
+            llm = ai['children'][0]
             legacy = 'develop/flow-designer/'
             self.assertEqual(llm['path'], legacy + 'llm-based-data-processing')
             self.assertEqual([node['path'] for node in llm['children']], [
                 legacy + name + '-node-quick-start' for name in ('openai', 'anthropic', 'gemini')
-            ])
+            ] + [legacy + 'llm-processing-reference'])
             routes = [path for path, _ in entries(develop)]
             for path, _ in entries([llm]):
                 self.assertEqual(routes.count(path), 1, path)
@@ -364,14 +367,6 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                               'mysql/send', 'opentsdb/send', 'oracle/send', 'postgresql/send', 'quasardb/send', 'rabbitmq/send', 'rabbitmq/receive', 'rabbitmq/reference', 'redis/send', 'rocketmq/send', 'snowflake/send', 'syskeeper/send', 'tablestore/send', 'tdengine/send', 'timescaledb/send', 'http/webhook',
                           )]},
         }
-        flow_group = chinese_groups['/develop/']['规则与转换']
-        flow_index = flow_group.index('develop/flow-designer/introduction') + 1
-        flow_group[flow_index:flow_index] = [
-            'develop/flow-designer/' + name for name in (
-                'llm-based-data-processing', 'openai-node-quick-start',
-                'anthropic-node-quick-start', 'gemini-node-quick-start',
-            )
-        ]
         versions = dict(
             line.split('=', 1) for line in (REPO / 'current-version.env').read_text().splitlines() if line
         )
@@ -403,6 +398,18 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                     'develop/connect-emqx/apache-nifi', 'develop/connect-emqx/aveva-pi-system',
                 }
                 develop = value['sidebar']['/develop/']
+                ai = next(item for item in develop if item.get('path') == 'develop/emqx-ai/overview')
+                self.assertEqual(ai['title'], {'cn': 'AI 集成', 'ja': 'EMQX AI'}[lang])
+                llm = ai['children'][0]
+                expected_llm = ['llm-based-data-processing', 'openai-node-quick-start',
+                                'anthropic-node-quick-start', 'gemini-node-quick-start']
+                if lang == 'cn':
+                    expected_llm.append('llm-processing-reference')
+                paths = ['develop/flow-designer/' + name for name in expected_llm]
+                self.assertEqual([path for path, _ in entries([llm])], paths)
+                routes = [path for path, _ in entries(develop)]
+                for path in paths:
+                    self.assertEqual(routes.count(path), 1, path)
                 tools_title = {'cn': '客户端工具与应用', 'ja': 'クライアントツールとアプリケーション'}[lang]
                 tools_index = next(i for i, item in enumerate(develop)
                                    if item['title'] == tools_title)
@@ -574,13 +581,14 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                     rules = next(item for item in develop if item['title'] == '规则与转换')
                     flow = next(item for item in rules['children']
                                 if item.get('path') == 'develop/flow-designer/introduction')
+                    self.assertNotIn('children', flow)
                     self.assertFalse(any(item.get('path') == 'develop/flow-designer/introduction'
                                          for item in develop))
                     # Restore the original nesting before comparing unrelated navigation.
                     advanced = next(item for item in develop if item.get('path') == 'develop/advanced-features')
                     develop.insert(develop.index(advanced), {
                         'title': 'Flow 设计器', 'path': 'develop/flow-designer/introduction',
-                        'collapsed': True, 'children': flow['children'],
+                        'collapsed': True, 'children': [],
                     })
                     for section, expected in chinese_groups.items():
                         groups = value['sidebar'][section]

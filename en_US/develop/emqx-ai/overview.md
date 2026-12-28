@@ -1,128 +1,107 @@
-# EMQX AI
+<span id="emqx-ai"></span>
 
-With the rapid advancement of large language models (LLMs), AI is reshaping industries at an unprecedented pace, and the Internet of Things (IoT) is undergoing a fundamental transformation. Traditional smart hardware was built around fixed functions and operated mainly as passive executors. Today, devices are evolving into intelligent agents with integrated capabilities for perception, understanding, interaction, and action, enabling autonomy and context-aware decision-making. This evolution is driving disruptive upgrades across many application domains.
+# AI Integrations
 
-In emotional companionship, simple electronic toys are becoming intelligent partners capable of emotion recognition, contextual understanding, and empathetic interaction. In smart homes, isolated devices are being replaced by coordinated, whole-home ecosystems controlled through natural language. In robotics, embodied intelligent systems, ranging from service and industrial robots to humanoid robots, require real-time perception, intent understanding, and immediate response. In the automotive sector, intelligent vehicles are emerging as mobile intelligent spaces, where in-vehicle AI assistants manage complex traffic scenarios and enhance driving experiences through continuous, natural voice interaction.
+Choose a path for processing MQTT data with a model, exposing device tools, coordinating agents, or adding real-time voice. Start with the component that produces the result you need.
 
-![overview](./assets/overview1.png)
+EMQX carries MQTT messages and provides the broker features described below. Model inference, audio/video processing, and device actions require the corresponding provider, service, or application.
 
-## Core of AI Hardware: Real-Time, Accurate, and Context-Rich Perception with Multimodal Interaction
+## Choose your task
 
-Although large models possess powerful reasoning and generation capabilities, their performance is fundamentally constrained by the quality of the context they receive. When a system fails to accurately understand the current situation, environmental changes, or the user’s true intent, the model may hallucinate or produce irrelevant responses. Humans behave similarly—limited information leads to flawed judgments, while complete context enables accurate decisions. For intelligent hardware, enabling AI to *understand the real world* is critical to improving interaction stability and trustworthiness. A reliable AI agent must therefore possess the following three core capabilities.
+| I want to… | Start here | What to deploy |
+| --- | --- | --- |
+| Classify, summarize, or enrich MQTT payloads | [Choose an LLM processing provider](../flow-designer/llm-based-data-processing.md) | EMQX Flow Designer/rules, a supported model provider, and an output destination. |
+| Let an AI application call tools on a device | [MCP over MQTT](mcp-over-mqtt/overview.md) | An MCP host/client and a device-side MCP server using an MQTT-capable SDK. |
+| Connect an HTTP-based MCP client to MQTT device tools | [MCP Bridge](mcp-bridge/overview.md) | A compatible Bridge plugin and the MQTT tool servers. Check the plugin's version requirements. |
+| Discover agents and exchange tasks | [A2A over MQTT](a2a-over-mqtt/overview.md) | EMQX A2A Registry plus agents implementing the documented transport. |
+| Build voice interaction with Volcengine RTC | [Volcengine voice quick start](rtc-services/volcengine-rtc/quick-start.md) | The demo backend/frontend, RTC/model services, and optionally MQTT device tools. |
+| Build voice interaction with OpenAI Realtime | [Realtime voice quick start](rtc-services/gpt-realtime/quick-start.md) | A backend that provisions sessions, a browser/device media client, and the Realtime API. |
+| Send recordings, images, or diagnostic files from a device | [File transfer over MQTT](../file-transfer/introduction.md) | EMQX file transfer, a client implementing its command protocol, and local or S3-compatible storage. |
 
-### Multi-Source Data: Enabling AI to Understand the Real World
+For data processing, each provider has a direct guide: [OpenAI](../flow-designer/openai-node-quick-start.md), [Anthropic](../flow-designer/anthropic-node-quick-start.md), and [Gemini](../flow-designer/gemini-node-quick-start.md). Use [Flow Designer](../flow-designer/introduction.md) to connect the input, processing step, and output; use the [LLM reference](../flow-designer/llm-processing-reference.md) for request and failure behavior.
 
-Data from diverse sources collectively form the AI’s *world model*:
+<span id="an-intelligent-iot-architecture-centered-on-emqx-and-rtc-services"></span>
 
-- **Environmental data**: Physical signals such as temperature, humidity, brightness, and gravity provide real-time state awareness.
-- **Cloud-based knowledge**: Maps, weather, traffic conditions, charging station availability, and other services extend the device’s global awareness.
-- **Third-party context**: Content services and knowledge bases enable the device to handle more complex questions and user needs.
+## Place each component in the data path
 
-The richer the data sources, the more precisely the system can determine *what is happening now* and *what the user truly needs*.
+![Device, MQTT, RTC and application layers](./assets/overview2.png)
 
-### Real-Time Event Awareness: Understanding Changes at the Millisecond Level
+| Layer | Responsibility | Design decision |
+| --- | --- | --- |
+| Device inputs | Sensors publish state and events; microphones and cameras capture media. | Decide which readings, timestamps, identity and context the application needs. |
+| MQTT communication | EMQX authenticates clients, applies topic permissions, and routes messages. | Define topic ownership, delivery requirements and tenant boundaries. |
+| Model and application | An application or processing step combines device data with permitted external knowledge and invokes a model. | Select the model, input policy, validation and failure path. |
+| Audio/video service | The RTC or Realtime service handles the media path. | Select supported client media, authentication and session lifecycle. |
+| Device tools | An MCP server exposes specific operations; the MCP host/client invokes them. | Authorize the caller and validate arguments before changing device state. |
+| Agent coordination | Agent Cards support discovery; agents exchange requests and results through the A2A transport. | Implement task state, timeouts and application-level result handling. |
 
-Events act as anchors for contextual understanding and are the key triggers that drive LLMs and VLMs:
+An MQTT acknowledgement, a model response, and a completed device action are different checkpoints. For a control workflow, verify the device's resulting state and report it to the caller. For an event workflow, measure the complete path from sensor event to application response instead of assuming a latency guarantee from the messaging protocol.
 
-- **Environmental changes**: For example, a sudden change in room brightness.
-- **State changes**: Such as a toy unexpectedly tipping over.
-- **Special scenarios**: For instance, abnormal rear-seat pressure sensor readings after a car has been locked.
+<span id="core-of-ai-hardware-real-time-accurate-and-context-rich-perception-with-multimodal-interaction"></span><span id="multi-source-data-enabling-ai-to-understand-the-real-world"></span><span id="real-time-event-awareness-understanding-changes-at-the-millisecond-level"></span><span id="perception-emqx-as-the-provider-of-real-time-context-for-ai-world-models"></span><span id="further-reading"></span>
 
-The ability to capture events at millisecond-level latency directly determines how fast and how accurately the system can respond intelligently.
+### Supply useful context
 
-### Multimedia Interaction: Enabling Natural Human–Machine Communication
+Include the device identity, observation time and relevant units with sensor readings. Combine them with approved cloud knowledge or application context only when the task needs it. A model does not learn the current device state merely because the device is connected to EMQX.
 
-Multimedia interaction represents a fundamental leap from traditional “voice assistants” to truly immersive intelligent experiences:
+Use rules or application logic to select meaningful state changes before invoking a model. Keep deterministic calculations and safety-critical decisions in validated code. Treat model output as input to a validation step, particularly when it can trigger a physical action.
 
-- **Voice**: Emotional expression, natural prosody, and multilingual support.
-- **Video**: Facial expression recognition, scene understanding, and real-time visual feedback.
-- **Control capabilities**: Combining voice and visual understanding to drive more intelligent, context-aware scenarios.
+<span id="multimedia-interaction-enabling-natural-human–machine-communication"></span><span id="hearing-seeing-and-speaking-audio-and-video-stream-access-and-processing"></span><span id="further-reading-1"></span>
 
-## Six Essential Elements for Building Intelligent Hardware
+### Keep media and control responsibilities clear
 
-From both input and output perspectives, we define six essential elements required to build qualified intelligent hardware.
+For the voice examples, audio follows the RTC/Realtime media path. MQTT carries device events and tool-control messages when the scenario uses them. File transfer handles completed binary files; it does not replace a live audio/video session.
 
-### Input Capabilities
+<span id="six-essential-elements-for-building-intelligent-hardware"></span><span id="input-capabilities"></span><span id="output-capabilities"></span>
 
-- **Perception**: The agent can perceive the physical world through various sensors: temperature sensors for environmental conditions, positioning systems for location awareness, and accelerometers for motion and posture detection.
-- **Hearing**: Microphones capture ambient sounds and user speech. With noise suppression and echo cancellation, combined with multilingual speech recognition, the device can truly “hear” natural human language.
-- **Vision**: Cameras collect visual information to enable image recognition, object detection, face recognition, and gesture recognition, allowing the device to “see” and understand its surroundings and user behavior.
+### Connect device inputs to actions
 
-### Output Capabilities
+A device can combine sensor readings, speech from a microphone and images from a camera. For example, an edge application can suppress noise and cancel echoes before speech recognition. An LLM can interpret the transcript, or a vision-language model (VLM) can use an image alongside the text. The application can then synthesize a spoken reply or call a tool to adjust the volume or activate the camera.
 
-- **Understanding**: By integrating LLM and VLM models, the device achieves semantic understanding, emotion recognition, and contextual memory, enabling accurate intent comprehension and coherent multi-turn conversations.
-- **Speech**: High-quality speakers deliver synthesized speech with multiple voices, emotional expressiveness, and context-aware intonation, allowing natural and fluent communication with users.
-- **Action**: Through the MCP protocol, the device controls its functions, such as volume adjustment, camera activation, and multi-device coordination, executing user commands and producing tangible actions.
+![Sensor, voice and visual inputs and device responses](./assets/overview1.png)
 
-## An Intelligent IoT Architecture Centered on EMQX and RTC Services
+<span id="understanding-integrating-llms-and-vlms"></span>
 
-![overview2.png](./assets/overview2.png)
+For application-side model integration, see [Qwen](https://www.aliyun.com/product/tongyi) and [Doubao](https://www.volcengine.com/product/doubao). Check API compatibility before using a Flow Designer node.
 
-The EMQX end-to-end solution adopts a layered architecture that integrates the device layer, communication layer, processing layer, and application layer into a cohesive system. From sensor data collection and edge processing, to real-time communication (MQTT + WebRTC), and onward to cloud-based large models, it forms a closed-loop chain of **“Perception** -> **Understanding** -> **Action.”** This architecture is suitable for both lightweight devices and complex scenarios such as robotics and in-vehicle systems.
+<span id="action-mcp-device-control-—-the-bridge-between-ai-and-devices"></span><span id="further-reading-2"></span>
 
-### Perception: EMQX as the Provider of Real-Time Context for AI World Models
+### Control devices and coordinate agents
 
-Perception is the foundation of all intelligent behavior. For humans, most input comes from vision, hearing, and touch, while spoken language accounts for only 6–10% of daily activity. Similarly, an AI agent without real-time world perception is merely an algorithm, not an entity operating in the physical world.
+Use [MCP over MQTT](mcp-over-mqtt/overview.md) to expose a device operation as a tool. Check the execution result before reporting success.
 
-EMQX provides a comprehensive *real-time context infrastructure* for devices:
+![MCP device control](./assets/overview3.png)
 
-- **Millisecond-level data pipelines**: End-to-end message forwarding from devices to the cloud occurs with millisecond latency, ensuring immediate event processing.
-- **Full-spectrum SDKs**: Unified access from low-power MCUs to Linux-based devices simplifies sensor integration.
-- **Massive device management**: Supports large-scale concurrent connections, message processing, and state tracking, suitable for scenarios ranging from toys to automotive systems.
+<span id="coordination-a2a-over-mqtt-—-agent-to-agent-collaboration"></span><span id="further-reading-3"></span>
 
-#### Further Reading
+For a task involving multiple agents, use [A2A over MQTT](a2a-over-mqtt/overview.md) to discover agents and exchange tasks. For the media path, see [Volcengine RTC](rtc-services/volcengine-rtc/overview.md).
 
-[Building Perception-to-Control Feedback with EMQX](./rtc-services/volcengine-rtc/scenarios/device-triggered-voice.md)
+<span id="typical-intelligent-agent-interaction-scenarios"></span>
 
-### Hearing, Seeing, and Speaking: Audio and Video Stream Access and Processing
+## Choose a voice or device scenario
 
-WebRTC is the core technology for real-time audio and video interaction. Its low latency and high compatibility make it the preferred solution for multimedia interaction in intelligent hardware.
+| Scenario | Path to follow | Success signal |
+| --- | --- | --- |
+| Voice conversation | [Pure voice conversation](rtc-services/volcengine-rtc/scenarios/voice-chat.md) | The user speaks, receives a response, and the session can be stopped. |
+| Voice-controlled hardware | [Voice control](rtc-services/volcengine-rtc/scenarios/voice-control-hardware.md) | An authorized tool call changes the intended device state and returns the result. |
+| Device-triggered voice feedback | [Device-triggered scenario](rtc-services/volcengine-rtc/scenarios/device-triggered-voice.md) | A selected sensor event produces the expected voice response without a feedback loop. |
 
-- **Voice input**: Enables devices to truly “understand” users. High-quality microphones combined with noise reduction and echo cancellation maintain speech clarity in complex environments. Real-time ASR converts speech to text with multilingual support, forming the basis for semantic understanding.
-- **Visual input**: Provides devices with “eyes.” High-definition cameras combined with object recognition, face recognition, and action understanding allow devices to perceive user states and actions. Gesture interaction enables touch-free, more natural operation.
-- **Voice output**: Makes communication more natural. Modern TTS supports multiple voices and emotional synthesis, automatically adjusting tone and rhythm to context, making machine responses more human-like and engaging.
+The linked samples have specific provider and component versions. Adding camera input, another model, or another hardware platform requires checking that provider's supported API and adapting the application; it is not implied by enabling an EMQX feature.
 
-#### Further Reading
+## Find an MCP SDK
 
-[Building Audio and Video Access with Volcano Engine RTC](./rtc-services/volcengine-rtc/overview.md)
+Choose the SDK for your application or device:
 
-### Understanding: Integrating LLMs and VLMs
+- [Python](sdks/mcp-sdk-python.md)
+- [TypeScript](sdks/mcp-sdk-typescript.md)
+- [Erlang](sdks/mcp-sdk-erlang.md)
+- [ESP32 C](sdks/mcp-sdk-esp32-c.md)
+- [C with Paho MQTT](sdks/mcp-sdk-paho-c.md)
+- [Kotlin](sdks/mcp-sdk-kotlin.md)
 
-LLMs handle language understanding and generation, while VLMs integrate vision and language. Together, they enable devices not only to “hear and see,” but to truly *understand*. Compared to traditional rule-based engines, modern large models offer powerful reasoning, memory, and generalization capabilities, making them suitable for highly complex and open-ended interaction scenarios.
+For protocol work, use the [MCP architecture](mcp-over-mqtt/architecture.md), [transport specification](mcp-over-mqtt/specification.md), and [A2A architecture](a2a-over-mqtt/architecture.md).
 
-Further Reading:
+## Prepare for production
 
-- [Alibaba Tongyi Qianwen Model](https://www.aliyun.com/product/tongyi)
-- [Volcano Engine Doubao Large Model](https://www.volcengine.com/product/doubao)
+Bind credentials and permissions to the device, agent or application identity. Keep provider secrets in the backend and grant only the MQTT topics and tools the workflow needs. Validate model-generated tool arguments and require appropriate approval before sensitive actions.
 
-### Action: MCP Device Control — The Bridge Between AI and Devices
-
-![overview3.png](./assets/overview3.png)
-
-The Model Context Protocol (MCP) enables AI to invoke device capabilities in a natural, standardized, and dynamic manner.
-
-- **MCP Server**: Deployed on the device side, responsible for registering device capabilities such as camera control, volume adjustment, and mechanical motion commands.
-- **MCP Client**: Runs in the cloud or at the edge, translating AI decisions into executable device control commands.
-- **MCP Hosts**: Embedded in AI applications, responsible for converting user intent into tool invocations and enabling bidirectional collaboration with devices.
-
-Through MCP, AI gains the ability to act, while devices gain a unified control interface—making multi-device coordination and complex scenario control achievable.
-
-#### Further Reading
-
-- [MCP over MQTT Protocol Overview](./mcp-over-mqtt/overview.md)
-
-### Coordination: A2A over MQTT — Agent-to-Agent Collaboration
-
-As intelligent hardware and AI agents proliferate, individual agents increasingly need to delegate tasks to, and collaborate with, other agents. The Agent-to-Agent (A2A) protocol defines how agents discover each other, exchange task requests, and stream results, forming a multi-agent system that can tackle complex workflows no single agent can handle alone.
-
-EMQX implements A2A over MQTT through its built-in A2A Registry, which records Agent Cards published by agents, tracks their connection state, and routes task requests between them using standard MQTT topics.
-
-#### Further Reading
-
-- [A2A over MQTT Overview](./a2a-over-mqtt/overview.md)
-
-### Typical Intelligent Agent Interaction Scenarios
-
-- **Pure voice interaction**: Voice as the sole input; real-time, high-quality interaction can be achieved using WebRTC alone.
-- **Voice/video-based device control**: Devices are operated via microphones or cameras, requiring both WebRTC and MQTT to ensure a stable control pipeline.
-- **Perception-driven control with multimedia interaction**: Devices detect events through sensors, AI makes decisions, and responses are delivered via voice and video, creating immersive intelligent experiences. Like the previous scenario, this requires integration of both WebRTC and MQTT.
+Set timeouts, concurrency and cost limits at the application/provider boundary. Record input/output correlation without logging secrets or unnecessary payload data. Verify a successful result, a denied operation and a provider or device failure before expanding the rollout. See [security tasks](../../guides/access-control/security-checklist.md) and [tenant isolation](../../guides/multi-tenancy/namespace-overview.md).
