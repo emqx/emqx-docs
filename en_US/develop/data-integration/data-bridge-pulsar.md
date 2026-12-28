@@ -51,7 +51,7 @@ The following steps assume that you run both EMQX and Pulsar on the local machin
      - **Enable TLS**: If you want to establish an encrypted connection, click the toggle switch. For more information about TLS connection, see [TLS for External Resource Access](https://docs.emqx.com/en/emqx/latest/guides/network/overview.html#tls-for-external-resource-access).
 5. Advanced settings (optional): See [Advanced Configurations](data-bridge-pulsar.md#producer-settings).
 6. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the Pulsar server.
-7. Click the **Create** button at the bottom to complete the creation of the connector. In the pop-up dialog, you can click **Back to Connector List** or click **Create Rule** to continue creating rules and Sink to specify the data to be forwarded to Pulsar. For detailed steps, see [Create a Rule with Pulsar Sink](#create-a-rule-with-pulsar-sink).
+7. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**. For detailed steps, see [Create a Rule with Pulsar Sink](#create-a-rule-with-pulsar-sink).
 
 ## Create a Rule with Pulsar Sink
 

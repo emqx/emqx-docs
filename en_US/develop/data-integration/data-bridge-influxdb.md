@@ -10,9 +10,9 @@ Write MQTT readings into an InfluxDB v2 bucket. Publish two identifiable reading
 
 ## Before You Begin
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses InfluxDB OSS 2.7.12 and EMQX Enterprise 6.3.1 in a disposable local lab.
+You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses InfluxDB OSS 2.7.12 and EMQX Enterprise 6.3.1 in a disposable local test environment.
 
-Reuse `docs-di-lab` and `docs-di-emqx` from [the HTTP lab setup](data-bridge-webhook.md#before-you-begin). If they do not exist, complete only that setup section, then return here. You do not need the HTTP receiver. You can also continue from [MongoDB](data-bridge-mongodb.md) using the same lab broker.
+If the shared Docker network `emqx-integration-network` already exists and the EMQX container `emqx-integration` is running on it, reuse this shared test environment. Otherwise, follow the [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial, then return here. You do not need to start the HTTP receiver or create an HTTP integration. You can also continue from [MongoDB](data-bridge-mongodb.md) using the same environment.
 
 The database below has no published host port. EMQX reaches it through the shared Docker network. For an existing deployment, use an endpoint reachable from every EMQX node, a bucket-scoped token, and the required TLS settings.
 
@@ -23,11 +23,11 @@ The database below has no published host port. EMQX reaches it through the share
 Run on your computer to create the local InfluxDB v2 instance:
 
 ```bash
-docker run -d --name docs-di-influxdb --network docs-di-lab --network-alias influxdb -e DOCKER_INFLUXDB_INIT_MODE=setup -e DOCKER_INFLUXDB_INIT_USERNAME=emqx -e DOCKER_INFLUXDB_INIT_PASSWORD=emqx-local-demo -e DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=emqx-influx-local-demo-admin-token -e DOCKER_INFLUXDB_INIT_ORG=emqx -e DOCKER_INFLUXDB_INIT_BUCKET=emqx_data influxdb:2.7.12
+docker run -d --name docs-di-influxdb --network emqx-integration-network --network-alias influxdb -e DOCKER_INFLUXDB_INIT_MODE=setup -e DOCKER_INFLUXDB_INIT_USERNAME=emqx -e DOCKER_INFLUXDB_INIT_PASSWORD=emqx-local-demo -e DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=emqx-influx-local-demo-admin-token -e DOCKER_INFLUXDB_INIT_ORG=emqx -e DOCKER_INFLUXDB_INIT_BUCKET=emqx_data influxdb:2.7.12
 docker exec docs-di-influxdb influx bucket list --org emqx --name emqx_data --token emqx-influx-local-demo-admin-token
 ```
 
-Initialization can take a few seconds. Repeat the second command until it lists the `emqx_data` bucket, then copy its **ID**. The password and administrator token above are public examples for this isolated lab.
+Initialization can take a few seconds. Repeat the second command until it lists the `emqx_data` bucket, then copy its **ID**. The password and administrator token above are public examples for this isolated test environment.
 
 Create a separate token limited to reading and writing this bucket. Replace both occurrences of `BUCKET_ID` with the copied ID:
 
@@ -57,11 +57,11 @@ For production, give the Connector a write-only token and use a separate read to
    | Token | The bucket-scoped token created above |
    | Organization | `emqx` |
    | Bucket | `emqx_data` |
-   | Enable TLS | Off for this lab |
+   | Enable TLS | Off for this test environment |
 
 2. Select **Test Connectivity**, then **Create**. In the **Created Successfully** dialog, select **Back to Connector List** and confirm `docs_influxdb` is connected. The destination query later confirms that the token can write to the intended bucket.
 
-Do not use `127.0.0.1:8086` here: in the EMQX container, it refers to EMQX's own network namespace. The hostname `influxdb` resolves to the destination container on `docs-di-lab`.
+Do not use `127.0.0.1:8086` here: in the EMQX container, it refers to EMQX's own network namespace. The hostname `influxdb` resolves to the destination container on `emqx-integration-network`.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -132,7 +132,7 @@ Do not use `127.0.0.1:8086` here: in the EMQX container, it refers to EMQX's own
 
 Delete this tutorial's rule, then Sink `docs_influxdb_sink`, then Connector `docs_influxdb` in Dashboard. Check linked resources before removing a Connector used by another integration.
 
-The following commands remove this lab database, its tokens, and its data. Run them only for the container created above:
+The following commands remove the test database, its tokens, and its data. Run them only for the container created above:
 
 ```bash
 docker stop docs-di-influxdb
@@ -140,7 +140,7 @@ docker rm -v docs-di-influxdb
 unset INFLUX_DEMO_TOKEN
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with [ClickHouse](data-bridge-clickhouse.md). When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
+Keep `emqx-integration` and `emqx-integration-network` if continuing with [ClickHouse](data-bridge-clickhouse.md). When all integration tutorials are finished, follow the [shared test environment cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
 
 ## Options and Behavior
 
@@ -172,7 +172,7 @@ For acknowledgement boundaries, retries, duplicates, buffers, and fallback behav
 
 ## Next Steps
 
-- [Store MQTT payloads in ClickHouse](data-bridge-clickhouse.md), reusing the integration lab.
+- [Store MQTT payloads in ClickHouse](data-bridge-clickhouse.md), reusing the shared test environment.
 - [Store MQTT documents in MongoDB](data-bridge-mongodb.md).
 - [Transform or filter rule output](rule-get-started.md).
 - [Choose another integration](data-bridges.md).

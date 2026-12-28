@@ -12,7 +12,7 @@ description: "通过 RabbitMQ 交换机将 MQTT 消息路由到队列，并验�
 
 准备可运行 Linux 容器的 Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、`curl` 和 EMQX Dashboard 访问权限。本文使用临时测试环境和公开的示例凭证。使用现有部署时，请确保每个 EMQX 节点都能访问 RabbitMQ，账号拥有所需的虚拟主机权限，并按需配置 TLS。
 
-如果已有 `docs-di-lab` 和 `docs-di-emqx`，可以直接复用。否则，先按 [HTTP 集成教程的前提条件](data-bridge-webhook.md#前提条件)启动共享环境。完成后返回本页。
+如果共享 Docker 网络 `emqx-integration-network` 已存在，且 EMQX 容器 `emqx-integration` 正在该网络中运行，可以直接复用该测试环境。否则，请先按 HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)完成环境搭建，再返回本页。无需启动 HTTP 接收服务或创建 HTTP 集成。
 
 打开 [Dashboard](http://127.0.0.1:18083)。此测试 Broker 允许 MQTT 客户端不带凭证连接，其认证和授权配置独立于快速开始教程中的实例。
 
@@ -23,7 +23,7 @@ description: "通过 RabbitMQ 交换机将 MQTT 消息路由到队列，并验�
 在本机启动 RabbitMQ。AMQP 监听器仅在 Docker 网络内开放，管理 API 绑定到本机端口 `15672`。
 
 ```bash
-docker run -d --name docs-di-rabbitmq --network docs-di-lab --network-alias rabbitmq --hostname docs-di-rabbitmq -e RABBITMQ_DEFAULT_USER=setup -e RABBITMQ_DEFAULT_PASS=emqx-root-local-demo -e RABBITMQ_DEFAULT_VHOST=docs-di -p 127.0.0.1:15672:15672 rabbitmq:4.1.8-management
+docker run -d --name docs-di-rabbitmq --network emqx-integration-network --network-alias rabbitmq --hostname docs-di-rabbitmq -e RABBITMQ_DEFAULT_USER=setup -e RABBITMQ_DEFAULT_PASS=emqx-root-local-demo -e RABBITMQ_DEFAULT_VHOST=docs-di -p 127.0.0.1:15672:15672 rabbitmq:4.1.8-management
 docker exec docs-di-rabbitmq rabbitmq-diagnostics -q ping
 ```
 
@@ -78,7 +78,7 @@ curl -fsS -u setup:emqx-root-local-demo http://127.0.0.1:15672/api/bindings/docs
    | **虚拟主机** | `docs-di` |
    | **启用 TLS** | 此隔离的本地测试环境中关闭 |
 
-2. 点击**测试连接**。通过后点击**创建**，返回连接器列表并确认 `docs_rabbitmq` 已连接。
+2. 点击**测试连接**。通过后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认 `docs_rabbitmq` 已连接。
 
 在 EMQX 容器内，`127.0.0.1` 指向容器本身。请使用网络别名 `rabbitmq` 和 AMQP 端口 `5672`。端口 `15672` 用于管理 API。
 
@@ -154,7 +154,7 @@ docker stop docs-di-rabbitmq
 docker rm -v docs-di-rabbitmq
 ```
 
-如需继续其他集成测试，请保留 `docs-di-emqx` 和 `docs-di-lab`。全部测试结束后，按 [HTTP 集成教程中的清理步骤](data-bridge-webhook.md#清理)移除共享环境。
+如需继续其他集成测试，请保留 `emqx-integration` 和 `emqx-integration-network`。全部测试结束后，按 [HTTP 集成教程中的清理步骤](data-bridge-webhook.md#清理)移除共享测试环境。跳过未创建的 HTTP 专用资源。
 
 ## 下一步
 

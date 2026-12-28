@@ -161,6 +161,8 @@ Block-Wise 設定オプションの説明は以下の通りです。EMQX 6.3.3 �
 
 EMQX 6.3.3 以降、`blockwise.max_body_size`、`blockwise.max_total_size`、`blockwise.exchange_lifetime` は 0 より大きい必要があります。REST API は非正の値を拒否し、保存済みのゲートウェイ設定は変更しません。
 
+<a id="customize-your-coap-gateway"></a>
+
 ## CoAP ゲートウェイのカスタマイズ
 
 デフォルト設定に加え、EMQX はさまざまな設定オプションを提供し、特定のビジネス要件に柔軟に対応できます。本節では **Gateways** ページの各フィールドについて詳しく解説します。下のスクリーンショットと説明をご参照ください。
@@ -365,6 +367,8 @@ coap-client -m put -e "" "coap://127.0.0.1/mqtt/connection?clientid=123&token=34
 ハートビート間隔は CoAP ゲートウェイの `heartbeat` オプションで決まり、デフォルトは 30 秒です。
 :::
 
+<a id="message-publish"></a>
+
 ### メッセージパブリッシュ
 
 このインターフェースは CoAP クライアントが指定されたトピックにメッセージを送信するために使用します。`Connection Mode` が有効な場合は追加の識別情報を含める必要があります。
@@ -401,6 +405,8 @@ coap-client -m post -e "Hi, this is libcoap" "coap://127.0.0.1/ps/coap/test"
 ```bash
 coap-client -m post -e "Hi, this is libcoap" "coap://127.0.0.1/ps/coap/test?clientid=123&token=3404490787"
 ```
+
+<a id="topic-subscribe"></a>
 
 ### トピックサブスクライブ
 
@@ -442,6 +448,8 @@ coap-client -m get -s 60 -O 6,0x00 -o - -T "obstoken" "coap://127.0.0.1/ps/coap/
 ```
 
 `-T "obstoken"` で設定した CoAP トークンは Observe 関係を識別します。これは URI クエリパラメータの `token`（`Connection Mode` での認証用）とは別物です。
+
+<a id="topic-unsubscribe"></a>
 
 ### トピックサブスクリプション解除
 

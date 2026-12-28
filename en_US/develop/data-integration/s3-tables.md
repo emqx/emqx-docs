@@ -113,7 +113,7 @@ Before creating a Sink in EMQX, you need to prepare the destination of MQTT data
    - **Health Check Timeout**: Specify the timeout duration for the connector to perform automatic health checks on its connection with S3 Tables.
 7. Use the default values for the remaining settings.
 8. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can connect to the S3 Tables service.
-9. Click the **Create** button at the bottom to complete the connector creation.
+9. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 ## Create a Rule with Amazon S3 Tables Sink
 

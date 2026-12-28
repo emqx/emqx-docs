@@ -16,7 +16,7 @@ description: "从 Google Cloud Pub/Sub 接收消息，并将数据重新发布�
 
 ## 创建消费者连接器
 
-在**数据集成** -> **连接器**中创建 **Google PubSub Consumer** 连接器，命名为 `my-pubsub-consumer`。选择已准备好的认证方式并填写[认证字段](data-bridge-gcp-pubsub-reference.md#认证)，点击**测试连接**和**创建**。
+在**数据集成** -> **连接器**中创建 **Google PubSub Consumer** 连接器，命名为 `my-pubsub-consumer`。选择已准备好的认证方式并填写[认证字段](data-bridge-gcp-pubsub-reference.md#认证)，点击**测试连接**和**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器状态为**已连接**。
 
 <a id="2-add-the-source-to-a-rule"></a>
 

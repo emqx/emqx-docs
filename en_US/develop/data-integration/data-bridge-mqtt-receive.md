@@ -13,9 +13,9 @@ You can continue from [Send messages to another MQTT broker](data-bridge-mqtt.md
 ## Before You Begin
 
 - Start Docker and install [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation).
-- If `docs-di-emqx` and `docs-di-lab` are not running, complete the [integration lab setup](data-bridge-webhook.md#before-you-begin), then return here. You do not need to create an HTTP integration.
+- If the shared Docker network `emqx-integration-network` already exists and the EMQX container `emqx-integration` is running on it, reuse this shared test environment. Otherwise, follow the [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial, then return here. You do not need to start the HTTP receiver or create an HTTP integration.
 - If `docs-di-remote` is not running, complete the [second-broker setup](data-bridge-mqtt.md#before-you-begin), then return here. The sending Sink and rule are not required for this direction.
-- Open the local [Dashboard](http://127.0.0.1:18083) with an account that can create Connectors and rules. The local lab accepts anonymous clients; your local subscriber must be allowed to subscribe to `sub/f/1` if you use another deployment.
+- Open the local [Dashboard](http://127.0.0.1:18083) with an account that can create Connectors and rules. The local test environment accepts anonymous clients; your local subscriber must be allowed to subscribe to `sub/f/1` if you use another deployment.
 
 Clients reach the local broker at `127.0.0.1:1883` and the second broker at `127.0.0.1:1884`. The Connector reaches the second broker within Docker at `mqtt-remote:1883`. For your own remote service, use its reachable TCP/TLS listener and credentials authorized to subscribe to `f/#`. The Connector does not use WebSocket or QUIC.
 
@@ -23,7 +23,7 @@ The sending tutorial uses local `t/#` -> remote `pub/t/#`. This tutorial uses re
 
 ## Create the Shared Connector
 
-Reuse `my-mqtt-bridge` from the sending tutorial. If it does not exist, follow [Create the shared connector](data-bridge-mqtt.md#create-the-shared-connector), then return here. Use `mqtt-remote:1883`, MQTT `5.0`, **Connection Pool Size** `1`, and TLS off for this lab. Confirm the Connector is connected before adding the Source.
+Reuse `my-mqtt-bridge` from the sending tutorial. If it does not exist, follow [Create the shared connector](data-bridge-mqtt.md#create-the-shared-connector), then return here. Use `mqtt-remote:1883`, MQTT `5.0`, **Connection Pool Size** `1`, and TLS off for this test environment. Confirm the Connector is connected before adding the Source.
 
 ## Create the Source and Rule
 
@@ -38,7 +38,7 @@ Reuse `my-mqtt-bridge` from the sending tutorial. If it does not exist, follow [
 SELECT * FROM "$sources/mqtt:mqtt-in"
 ```
 
-For a cluster or multiple Connector connections, use `$share/emqx-docs/f/#` if the remote service supports shared subscriptions. Otherwise, each matching subscription can receive its own copy. Confirm the remote service's shared-subscription and authorization behavior before changing the single-connection lab.
+For a cluster or multiple Connector connections, use `$share/emqx-docs/f/#` if the remote service supports shared subscriptions. Otherwise, each matching subscription can receive its own copy. Confirm the remote service's shared-subscription and authorization behavior before changing the single-connection test environment.
 
 Select **Action Outputs**, then **Add Action**. Set **Type of Action** to **Republish** and configure:
 
@@ -82,13 +82,13 @@ Stop the subscriber with Ctrl+C. In Dashboard, delete `remote-to-mqtt`, then `mq
 
 If you also completed the sending tutorial and have not already removed its resources, delete `mqtt-to-remote`, then `mqtt-send`. Delete `my-mqtt-bridge` only after neither direction uses it. For a remote service with persistent sessions, inspect its subscriptions and session expiry according to your Clean Start/session settings.
 
-When finished with both directions, remove the second broker. These commands delete its lab data:
+When finished with both directions, remove the second broker. These commands delete its test data:
 
 ```bash
 docker stop docs-di-remote
 docker rm -v docs-di-remote
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with another integration. Otherwise, follow the [shared lab cleanup](data-bridge-webhook.md#clean-up) after removing all destination containers.
+Keep `emqx-integration` and `emqx-integration-network` if continuing with another integration. Otherwise, follow the [shared test environment cleanup](data-bridge-webhook.md#clean-up) after removing all destination containers.
 
 Next: [Choose another integration](data-bridges.md), return to [Send messages to another MQTT broker](data-bridge-mqtt.md), or review [MQTT Source fields and retain behavior](data-bridge-mqtt-reference.md) and [delivery behavior](delivery.md).

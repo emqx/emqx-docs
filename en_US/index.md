@@ -1,7 +1,9 @@
 ---
 description: "Explore EMQX Enterprise documentation to connect MQTT clients, develop messaging applications, and operate your deployment."
 prev: false
-next: false
+next:
+  text: "What's New"
+  link: ./get-started/new-features
 aside: false
 pageClass: enterprise-home-page
 ---
@@ -30,7 +32,7 @@ Run EMQX locally with Docker. Subscribe to a topic, publish a message, and check
 
   Work through connections, messaging, and client access control in a guided learning path.
 
-- [Connect a client <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/developer-guide.md)
+- [Connect a client <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/connect-emqx/introduction.md)
 
   Find a client library and connect your application to EMQX.
 
@@ -38,9 +40,9 @@ Run EMQX locally with Docker. Subscribe to a topic, publish a message, and check
 
   Configure a protocol gateway and verify uplink and downlink messages.
 
-- [Control access <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/authentication/index.md)
+- [Control access <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](guides/access-control/authn/authn.md)
 
-  [Authenticate clients](develop/authentication/index.md), [authorize topic access](develop/authorization/index.md), and [protect connections with TLS](develop/tls/index.md).
+  Authenticate clients, authorize topic access, and protect connections with TLS.
 
 - [Process and retain MQTT messages <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](get-started/messaging/introduction.md)
 

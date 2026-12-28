@@ -13,9 +13,9 @@ You can continue from [Send MQTT messages to Kafka](data-bridge-kafka.md) or sta
 ## Before You Begin
 
 - Start Docker and install [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation).
-- If `docs-di-emqx` and `docs-di-lab` are not running, complete the [integration lab setup](data-bridge-webhook.md#before-you-begin), then return here.
+- If the shared Docker network `emqx-integration-network` already exists and the EMQX container `emqx-integration` is running on it, reuse this shared test environment. Otherwise, follow the [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial, then return here. You do not need to start the HTTP receiver or create an HTTP integration.
 - If `docs-di-kafka` is not running, complete [the Kafka container setup](data-bridge-kafka.md#1-prepare-the-kafka-topic), then return here. You do not need the sending Connector, Sink, or rule for this direction.
-- Open [Dashboard](http://127.0.0.1:18083) with an account that can create Connectors and rules. The local lab accepts anonymous MQTT clients. For another broker, supply its MQTT credentials and ensure the subscriber can subscribe to `kafka/incoming`.
+- Open [Dashboard](http://127.0.0.1:18083) with an account that can create Connectors and rules. The local test environment accepts anonymous MQTT clients. For another broker, supply its MQTT credentials and ensure the subscriber can subscribe to `kafka/incoming`.
 
 For an existing Kafka cluster, use its reachable bootstrap and advertised broker addresses, authentication, TLS, and client tools. You need permission to produce to `testtopic-out` and for EMQX to consume it with the group `emqx-docs-check`. Use a dedicated test topic and group that no other application uses.
 
@@ -38,7 +38,7 @@ For an existing Kafka cluster, use its reachable bootstrap and advertised broker
    - **Connector Name**: `my-kafka-consumer`
    - **Bootstrap Hosts**: `kafka:9092`. See [Network Requirements](data-bridge-kafka-reference.md#network-requirements) for IPv6 address formatting and the **IP Family** setting.
    - **Authentication**: Select **None**.
-   - **Enable TLS**: Turn it off for this lab.
+   - **Enable TLS**: Turn it off for this test environment.
 
 4. Select **Test Connectivity**. If the test succeeds, select **Create**. In the **Created Successfully** dialog, select **Back to Connector List** and confirm the Connector is connected.
 
@@ -92,7 +92,7 @@ Wait for the subscription to succeed and for the Source to be connected. In anot
 docker exec docs-di-kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group emqx-docs-check --state
 ```
 
-Wait for the group to show `Stable` with one member in this single-node lab. Then start the Kafka producer:
+Wait for the group to show `Stable` with one member in this single-node test environment. Then start the Kafka producer:
 
 ```bash
 docker exec -it docs-di-kafka /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka:9092 --topic testtopic-out
@@ -118,13 +118,13 @@ If no record arrives, check that the rule is enabled and uses the correct Source
 
 Stop the Kafka producer and MQTT subscriber with Ctrl+C. In Dashboard, delete `kafka-to-mqtt`, then `kafka-in`, and then the unused `my-kafka-consumer` Connector.
 
-If you also completed the sending tutorial and have not already removed its resources, delete `mqtt-to-kafka`, then `kafka-send`, then the unused `my-kafka` Connector. When both directions are finished, remove the Kafka container. These commands delete this lab's Kafka topics, records, and consumer-group offsets:
+If you also completed the sending tutorial and have not already removed its resources, delete `mqtt-to-kafka`, then `kafka-send`, then the unused `my-kafka` Connector. When both directions are finished, remove the Kafka container. These commands delete this test environment's Kafka topics, records, and consumer-group offsets:
 
 ```bash
 docker stop docs-di-kafka
 docker rm -v docs-di-kafka
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with another integration. Otherwise, follow the [shared lab cleanup](data-bridge-webhook.md#clean-up).
+Keep `emqx-integration` and `emqx-integration-network` if continuing with another integration. Otherwise, follow the [shared test environment cleanup](data-bridge-webhook.md#clean-up).
 
 Next: [Choose another integration](data-bridges.md), return to [Send MQTT messages to Kafka](data-bridge-kafka.md), or review [Kafka settings](data-bridge-kafka-reference.md) and [delivery behavior](delivery.md).

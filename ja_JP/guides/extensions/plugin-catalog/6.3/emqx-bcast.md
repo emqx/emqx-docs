@@ -175,6 +175,8 @@ JSONリクエストボディの `Action` フィールドで操作を選択しま
 
 `MessageContent` と `MessageId` は相互排他的です。
 
+<a id="delivery-semantics"></a>
+
 ## 配信セマンティクス
 
 `BatchPub` の `Qos` フィールドは `0` または `1` を受け付け、デフォルトは `0` です。
@@ -327,6 +329,8 @@ POST /api/v5/plugin_api/emqx_bcast/metrics/reset
 
 <!-- PLUGIN-DOWNLOADS:BEGIN (auto-generated, do not edit) -->
 
+<a id="download"></a>
+
 ## ダウンロード
 
 各EMQXリリース向けのtarball：
@@ -334,5 +338,6 @@ POST /api/v5/plugin_api/emqx_bcast/metrics/reset
 | EMQXバージョン | プラグインバージョン | パッケージ |
 |---|---|---|
 | 6.3.3 | 0.4.4 | [emqx_bcast-0.4.4.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.3/emqx_bcast-0.4.4.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.3/emqx_bcast-0.4.4.sha256)) |
+| 6.3.4 | 0.4.5 | [emqx_bcast-0.4.5.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_bcast-0.4.5.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_bcast-0.4.5.sha256)) |
 
 <!-- PLUGIN-DOWNLOADS:END -->

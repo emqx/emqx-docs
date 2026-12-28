@@ -1,16 +1,18 @@
 ---
-description: "ProtobufのPersonメッセージをデコードして名前でルーティングします。次にJSONを同じProtobufメッセージタイプにエンコードし、サブスクライバーでバイナリ出力を検証します。"
+description: "ProtobufのPersonメッセージをデコードし、名前に応じてルーティングします。次にJSONを同じProtobufメッセージ型にエンコードし、サブスクライバーでバイナリ出力を検証します。"
 ---
 
-# ProtobufメッセージをJSONに変換およびJSONからProtobufに変換する
+# ProtobufメッセージとJSONの相互変換
 
-Protobufの`Person`メッセージをデコードして名前でルーティングします。次にJSONを同じProtobufメッセージタイプにエンコードし、サブスクライバーでバイナリ出力を検証します。
+Protobufの `Person` メッセージをデコードし、名前に応じてルーティングします。次にJSONを同じProtobufメッセージ型にエンコードし、サブスクライバーでバイナリ出力を検証します。
 
-## はじめに
+<a id="before-you-begin"></a>
 
-テスト用のEMQX Enterpriseデプロイメント、スキーマレジストリおよびルールへのダッシュボードアクセス、MQTTX CLI、Python 3.12を使用します。例では`protobuf==4.25.3`、`grpcio-tools==1.62.2`、`paho-mqtt==2.1.0`（コールバックAPIバージョン2）を使用しています。
+## はじめる前に
 
-クライアントは認証なしでローカルのブローカー`127.0.0.1:1883`を使用します。接続情報、認証情報、TLSは環境に合わせて調整してください。空の作業ディレクトリで仮想環境を作成します。
+テスト用EMQX Enterprise環境、Dashboardのスキーマレジストリとルールへのアクセス権限、MQTTX CLI、Python 3.12を用意します。この例では `protobuf==4.25.3`、`grpcio-tools==1.62.2`、およびコールバックAPIバージョン2を使用する `paho-mqtt==2.1.0` を利用します。
+
+クライアントは `127.0.0.1:1883` のローカルブローカーに認証なしで接続します。環境に合わせて接続設定、認証情報、およびTLSを変更してください。作業用マシンの空のディレクトリで、仮想環境を作成します。
 
 ```bash
 python3 -m venv .venv
@@ -20,9 +22,11 @@ python -m pip install protobuf==4.25.3 grpcio-tools==1.62.2 paho-mqtt==2.1.0
 
 <a id="1-register-and-compile-the-message-definition"></a>
 
+<a id="register-and-compile-the-message-definition"></a>
+
 ## メッセージ定義の登録とコンパイル
 
-以下を`person.proto`として保存します。
+次の内容を `person.proto` として保存します。
 
 ```protobuf
 syntax = "proto2";
@@ -33,23 +37,25 @@ message Person {
 }
 ```
 
-ダッシュボードで **Smart Data Hub -> スキーマレジストリ -> Internal -> 作成** を開きます。**Name**に`protobuf_person`、**Type**に**Protobuf**、**Creation Method**に**Input**を設定します。同じ定義を貼り付けてスキーマを作成します。
+Dashboardで **Smart Data Hub -> Schema Registry -> Internal -> Create** を開きます。**Name** を `protobuf_person`、**Type** を **Protobuf**、**Creation Method** を **Input** に設定します。同じ定義を貼り付けて、スキーマを作成します。
 
-マルチファイルスキーマの場合は**Upload Protobuf Bundle**を選択し、`.tar.gz`をアップロードして**Root Proto File**を指定します。エントリファイルはバンドルのルートにある必要があります。この例では単一の入力ファイルを使用します。
+複数のファイルで構成されるスキーマでは **Upload Protobuf Bundle** を選択し、`.tar.gz` をアップロードして **Root Proto File** を指定します。エントリーファイルはバンドルのルートに配置する必要があります。この例では単一の入力ファイルを使用します。
 
-例のディレクトリでデバイス側のPythonモジュールをコンパイルします。
+サンプルのディレクトリで、デバイス側のPythonモジュールをコンパイルします。
 
 ```bash
 python -m grpc_tools.protoc -I. --python_out=. person.proto
 ```
 
-これにより`person_pb2.py`が作成されます。EMQXのコーデック関数に渡すメッセージタイプは定義の`Person`名と一致している必要があります。
+これによって `person_pb2.py` が生成されます。EMQXのコーデック関数に渡すメッセージ型は、定義で指定された名前 `Person` と一致する必要があります。
 
 <a id="2-prepare-the-client"></a>
 
+<a id="prepare-the-client"></a>
+
 ## クライアントの準備
 
-以下の完全なプログラムを`person_pb2.py`の隣に`protobuf_client.py`として保存します。
+次のプログラム全体を `protobuf_client.py` として、`person_pb2.py` と同じディレクトリに保存します。
 
 ```python
 import json
@@ -115,9 +121,11 @@ if __name__ == "__main__":
 
 <a id="3-decode-protobuf-into-json"></a>
 
-## ProtobufをJSONにデコードする
+<a id="decode-protobuf-into-json"></a>
 
-ダッシュボードで **Integration → ルール → 作成** を開きます。**Rule ID**に`decode_protobuf_person`を設定し、以下のSQLを入力します。
+## ProtobufからJSONへのデコード
+
+Dashboardで **Integration → Rules → Create** を開きます。**Rule ID** を `decode_protobuf_person` に設定し、次のSQLを入力します。
 
 ```sql
 SELECT
@@ -126,21 +134,21 @@ FROM "t/protobuf"
 WHERE person.name = 'Shawn'
 ```
 
-**Republish**を追加し、トピックを`person/${person.name}`、ペイロードを`${person}`、QoSを`0`、retainを`false`、Direct Dispatchを有効にします。ルールを保存します。
+**Republish** を追加し、トピックを `person/${person.name}`、ペイロードを `${person}`、QoSを `0`、retainを `false` に設定します。Direct Dispatchを有効にし、ルールを保存します。
 
-ターミナルAでサブスクライブして確認を待ちます。
+ターミナルAでサブスクライブし、登録完了を待ちます。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -i protobuf-json-sub -t person/Shawn
 ```
 
-ターミナルBで環境を有効にして次を実行します。
+ターミナルBで仮想環境を有効化して、次のコマンドを実行します。
 
 ```bash
 python protobuf_client.py publish-binary
 ```
 
-サブスクライバーは以下を受信します。
+サブスクライバーで次のデータが受信されることを確認します。
 
 ```json
 {"name":"Shawn","id":1,"email":"shawn@example.com"}
@@ -150,9 +158,11 @@ python protobuf_client.py publish-binary
 
 <a id="4-encode-json-into-protobuf"></a>
 
-## JSONをProtobufにエンコードする
+<a id="encode-json-into-protobuf"></a>
 
-再び **Integration → ルール → 作成** に戻ります。**Rule ID**に`encode_protobuf_person`を設定し、以下のSQLを入力します。
+## JSONからProtobufへのエンコード
+
+**Integration → Rules → Create** に戻ります。**Rule ID** を `encode_protobuf_person` に設定し、次のSQLを入力します。
 
 ```sql
 SELECT
@@ -160,24 +170,26 @@ SELECT
 FROM "protobuf_in"
 ```
 
-**Republish**を追加し、トピックを`protobuf_out`、ペイロードを`${protobuf_person}`、QoSを`0`、retainを`false`、Direct Dispatchを有効にします。ルールを保存します。
+**Republish** を追加し、トピックを `protobuf_out`、ペイロードを `${protobuf_person}`、QoSを `0`、retainを `false` に設定します。Direct Dispatchを有効にし、ルールを保存します。
 
-入力を送信する前にバイナリサブスクライバーを起動します。
+入力を送信する前に、バイナリデータを受信するサブスクライバーを起動します。
 
 ```bash
 python protobuf_client.py receive-binary
 ```
 
-`Subscribed to protobuf_out; publish the JSON input now`が表示されるのを待ちます。別のターミナルで次をパブリッシュします。
+`Subscribed to protobuf_out; publish the JSON input now` が表示されるのを待ちます。別のターミナルで次のデータをパブリッシュします。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -i protobuf-json-pub -t protobuf_in -m '{"name":"Shawn","id":1,"email":"shawn@example.com"}'
 ```
 
-Pythonクライアントは`protobuf_out`と同じ`name`、`id`、`email`を表示し、終了します。これにより受信側の変換が正常に行われたことを確認できます。
+Pythonクライアントは `protobuf_out` と、元のデータと同じ `name`、`id`、`email` を出力して終了するはずです。デコードが成功することで、変換されたデータを受信側で正しく処理できることが確認できます。
+
+<a id="diagnose-and-clean-up"></a>
 
 ## トラブルシューティングとクリーンアップ
 
-ルールが失敗する場合は、スキーマ名、`Person`メッセージタイプ、必須フィールドを確認してください。Protobufバイトは`t/protobuf`に、JSONは`protobuf_in`に送信します。結果が届かない場合は、ルールの有効化、サブスクリプションのタイミング、トピックの認可、`name = 'Shawn'`フィルターを確認してください。
+ルールの実行に失敗する場合は、スキーマ名、`Person` メッセージ型、および必須フィールドを確認します。Protobufのバイトデータは `t/protobuf` に、JSONは `protobuf_in` に送信してください。結果を受信できない場合は、ルールが有効になっているかどうか、サブスクライブのタイミング、トピックの認可、および `name = 'Shawn'` のフィルターを確認します。
 
-MQTTXサブスクライバーを停止します。**Integration → ルール**で2つのサンプルルールを無効化して設定を保持するか、例の使用が終わったら削除してください。`protobuf_person`を削除する前に、ルールや他の設定で参照されていないことを確認してください。アプリケーションを維持する場合は`.proto`ファイルと生成されたクライアントファイルを一緒に保管してください。
+MQTTXサブスクライバーを停止します。**Integration → Rules** で、後で設定を再利用するために2つのサンプルルールを無効にするか、サンプルの使用が終了している場合は削除します。`protobuf_person` を削除する前に、保持したサンプルルールも含め、ルールやその他の設定から参照されていないことを確認してください。アプリケーションのメンテナンス時は `.proto` と生成されたクライアントファイルを一緒に管理します。

@@ -31,7 +31,7 @@ Create a dedicated directory on every EMQX node that runs the connector. Grant t
    - **Retention Period**: Specify how long to keep file sets from previous periods. The default value is `infinity`.
    - **Rotation Timezone**: Specify `UTC`, `local`, or a fixed UTC offset such as `+02:00` for determining period boundaries and filename timestamps. For details about these rotation settings, see [Log Rotation](disk-log.md#rotation-and-retention).
 6. Before clicking **Create**, you can click **Test Connectivity** to test if the connector can write logs to the configured path.
-7. Click the **Create** button at the bottom to complete the connector creation.
+7. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 ## Create a Rule with Disk Log Sink
 

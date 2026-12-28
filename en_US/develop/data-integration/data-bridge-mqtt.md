@@ -13,13 +13,13 @@ You can continue from [Cache messages in Redis](data-bridge-redis.md) or start w
 ## Before You Begin
 
 - Start Docker and install [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation).
-- If `docs-di-emqx` and `docs-di-lab` are not running, complete the [integration lab setup](data-bridge-webhook.md#before-you-begin), then return here. You do not need to create an HTTP integration.
+- If the shared Docker network `emqx-integration-network` already exists and the EMQX container `emqx-integration` is running on it, reuse this shared test environment. Otherwise, follow the [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial, then return here. You do not need to start the HTTP receiver or create an HTTP integration.
 - Open the local [Dashboard](http://127.0.0.1:18083) with an account that can create Connectors and rules.
 
 Start a second broker on the shared Docker network. Run on your computer:
 
 ```bash
-docker run -d --name docs-di-remote --network docs-di-lab --network-alias mqtt-remote --hostname docs-remote.emqx.local -e EMQX_NODE_NAME=emqx@docs-remote.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1884:1883 emqx/emqx-enterprise:6.3.1
+docker run -d --name docs-di-remote --network emqx-integration-network --network-alias mqtt-remote --hostname docs-remote.emqx.local -e EMQX_NODE_NAME=emqx@docs-remote.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1884:1883 emqx/emqx-enterprise:6.3.1
 docker exec docs-di-remote emqx ctl status
 ```
 
@@ -31,7 +31,7 @@ Wait for **is started**. If you already created `docs-di-remote` for the receivi
 | MQTT clients -> second broker | `127.0.0.1:1884` |
 | Local EMQX Connector -> second broker | `mqtt-remote:1883` |
 
-Both brokers accept anonymous MQTT connections in this disposable lab. The second broker has no published Dashboard port. For your own remote service, use its reachable TCP/TLS listener and credentials authorized for the test topics; this Connector does not use WebSocket or QUIC.
+Both brokers accept anonymous MQTT connections in this disposable test environment. The second broker has no published Dashboard port. For your own remote service, use its reachable TCP/TLS listener and credentials authorized for the test topics; this Connector does not use WebSocket or QUIC.
 
 Keep the two directions separate: local `t/#` is sent to remote `pub/t/#`; remote `f/#` is republished as local `sub/f/#`. Neither output matches the other direction's input, preventing a loop through these two tutorial rules.
 
@@ -46,8 +46,8 @@ If `my-mqtt-bridge` already exists from the receiving tutorial and points to thi
    | Connector Name | `my-mqtt-bridge` |
    | Server Host | `mqtt-remote:1883` |
    | MQTT Version | `v5 (5.0)` |
-   | Username / Password | Leave empty for this lab |
-   | Enable TLS | Off for this lab |
+   | Username / Password | Leave empty for this test environment |
+   | Enable TLS | Off for this test environment |
    | Clean start | On; keep the default |
    | Advanced Settings -> Connection Pool Size | `1`; replace the default `8` |
 
@@ -106,13 +106,13 @@ Stop the subscriber with Ctrl+C. If continuing to [Receive remote MQTT messages]
 
 When finished with this direction, delete `mqtt-to-remote`, then `mqtt-send`. Delete `my-mqtt-bridge` only if no Source or other Action uses it. This example uses Retain `false`, so it does not intentionally create retained test data.
 
-When neither tutorial needs the second broker, remove it. These commands delete its lab data:
+When neither tutorial needs the second broker, remove it. These commands delete its test data:
 
 ```bash
 docker stop docs-di-remote
 docker rm -v docs-di-remote
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` for another integration, or follow the [shared lab cleanup](data-bridge-webhook.md#clean-up) after removing all destination containers.
+Keep `emqx-integration` and `emqx-integration-network` for another integration, or follow the [shared test environment cleanup](data-bridge-webhook.md#clean-up) after removing all destination containers.
 
 Next: [Receive remote MQTT messages](data-bridge-mqtt-receive.md), [choose another integration](data-bridges.md), or review [MQTT bridge settings](data-bridge-mqtt-reference.md).

@@ -1,35 +1,39 @@
 ---
-description: "MQTTのJSONペイロードをElasticsearchインデックスに書き込みます。識別可能なメッセージを2つパブリッシュし、インデックスを検索して内容を比較し、配信を確認します。"
+description: "MQTT の JSON ペイロードを Elasticsearch インデックスに書き込みます。識別可能な 2 件のメッセージをパブリッシュし、インデックスを検索して内容を比較し、配信を確認します。"
 ---
 
-# MQTTデータをElasticsearchに送信する
+# MQTT データを Elasticsearch に送信する
 
-MQTTのJSONペイロードをElasticsearchインデックスに書き込みます。識別可能なメッセージを2つパブリッシュし、インデックスを検索して内容を比較し、配信を確認します。
+MQTT の JSON ペイロードを Elasticsearch インデックスに書き込みます。識別可能な 2 件のメッセージをパブリッシュし、インデックスを検索して内容を比較し、配信を確認します。
 
-**テスト環境:** EMQX Enterprise 6.3.1、Elasticsearch 8.17.5、MQTTX CLI 1.13.0（macOS ARM64 Dockerホスト上）。コネクター、シンク、およびルールはダッシュボードで作成しました。アプリケーションアカウントで2つのドキュメントを読み取り、ペイロードとミリ秒単位のタイムスタンプが一致しました。
+**検証済みの環境:** macOS ARM64 の Docker ホスト上の EMQX Enterprise 6.3.1、Elasticsearch 8.17.5、MQTTX CLI 1.13.0。コネクター、Sink、ルールは Dashboard で作成しました。アプリケーションアカウントで 2 件のドキュメントを読み取り、ペイロードとミリ秒単位のタイムスタンプが一致しました。
 
-## はじめに
+<a id="before-you-begin"></a>
 
-Linuxコンテナを実行できるDocker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、およびEMQXダッシュボードへのアクセスが必要です。本チュートリアルでは、使い捨てのローカルラボ環境としてEMQX Enterprise 6.3.1とElasticsearch 8.17.5を使用します。
+## 前提条件
 
-[HTTPラボセットアップ](data-bridge-webhook.md#before-you-begin)から`docs-di-lab`と`docs-di-emqx`を再利用してください。存在しない場合は、そのセットアップセクションのみを完了してからここに戻ってください。HTTPレシーバーは必要ありません。同じブローカーを使って[RabbitMQ](data-bridge-rabbitmq-receive.md)から続行することも可能です。
+Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX Dashboard へのアクセスが必要です。このチュートリアルでは、一時的なローカルテスト環境で EMQX Enterprise 6.3.1 と Elasticsearch 8.17.5 を使用します。
 
-このラボのElasticsearchはホストポートを公開していません。EMQXは共有Dockerネットワーク経由でアクセスします。認証は有効のままで、HTTP（TLSなし）はこの使い捨てラボ内のみで使用します。別のデプロイメントでは、すべてのEMQXノードから到達可能なアドレス、認証情報、および必要なTLS設定を使用してください。
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用します。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。[RabbitMQ](data-bridge-rabbitmq-receive.md) のチュートリアルで使用した環境も再利用できます。
+
+このテスト環境では Elasticsearch のホストポートを公開しません。EMQX は共有 Docker ネットワーク経由でアクセスします。認証は有効のままにし、TLS を使用しない HTTP はこの一時的なテスト環境内でのみ使用します。別の環境では、すべての EMQX ノードからアクセス可能なアドレス、認証情報、必要な TLS 設定を使用してください。
 
 <a id="1-prepare-the-destination"></a>
 
-## 宛先の準備
+<a id="prepare-the-destination"></a>
 
-ご自身のコンピューターで以下を実行してください。
+## 転送先を準備する
+
+手元のコンピューターで以下を実行します。
 
 ```bash
-docker run -d --name docs-di-elasticsearch --network docs-di-lab --network-alias elasticsearch -m 2g -e discovery.type=single-node -e xpack.security.enabled=true -e xpack.security.http.ssl.enabled=false -e ELASTIC_PASSWORD=emqx-root-local-demo -e 'ES_JAVA_OPTS=-Xms512m -Xmx512m' docker.elastic.co/elasticsearch/elasticsearch:8.17.5
+docker run -d --name docs-di-elasticsearch --network emqx-integration-network --network-alias elasticsearch -m 2g -e discovery.type=single-node -e xpack.security.enabled=true -e xpack.security.http.ssl.enabled=false -e ELASTIC_PASSWORD=emqx-root-local-demo -e 'ES_JAVA_OPTS=-Xms512m -Xmx512m' docker.elastic.co/elasticsearch/elasticsearch:8.17.5
 docker exec docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo http://127.0.0.1:9200/
 ```
 
-2つ目のコマンドは、`version.number`を含むJSONが返るまで繰り返してください。以下の公開パスワードはこのラボ用の例です。管理者アカウントはインデックスとアプリケーションアカウントの準備にのみ使用してください。
+`version.number` を含む JSON が返されるまで 2 つ目のコマンドを繰り返します。以下の公開パスワードはこのテスト環境用のサンプルです。管理者アカウントはインデックスとアプリケーションアカウントの準備にのみ使用してください。
 
-明示的なマッピングを指定して`device_data`を作成します。以下のブロックをコンピューター上で実行してください。
+明示的なマッピングを指定して `device_data` を作成します。手元のコンピューターで以下のブロック全体を実行します。
 
 ```bash
 docker exec -i docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo -X PUT http://127.0.0.1:9200/device_data -H 'Content-Type: application/json' --data-binary @- <<'JSON'
@@ -51,9 +55,9 @@ docker exec -i docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo -
 JSON
 ```
 
-レスポンスに`"acknowledged":true`が含まれていることを確認してください。このマッピングはサンプルフィールドを受け入れ、アプリケーションアカウントがインデックススキーマを変更することはできません。
+レスポンスには `"acknowledged":true` が含まれるはずです。このマッピングはアプリケーションアカウントにインデックススキーマの変更を許可せずに、サンプルのフィールドを受け入れます。
 
-コネクターと検証クエリ用のロールとユーザーを作成します。
+コネクターと確認用クエリに使用するロールとユーザーを作成します。
 
 ```bash
 docker exec -i docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo -X PUT http://127.0.0.1:9200/_security/role/docs_di_writer -H 'Content-Type: application/json' --data-binary @- <<'JSON'
@@ -64,46 +68,50 @@ docker exec -i docs-di-elasticsearch curl -fsS -u elastic:emqx-root-local-demo -
 JSON
 ```
 
-`emqx`ユーザーは`device_data`に対してドキュメントの作成と読み取り、およびクラスター監視情報の読み取りのみ可能です。マッピングの変更、ドキュメントの削除、ユーザー管理はできません。既存のリソースに対して同じ名前で作成手順を再実行しないでください。
+`emqx` は `device_data` 内のドキュメントの作成と読み取り、およびクラスターの監視情報の読み取りのみを実行できます。マッピングの変更、ドキュメントの削除、ユーザーの管理はできません。同じ名前のリソースがすでに存在する環境では、作成手順を再実行しないでください。
 
 <a id="2-create-the-connector"></a>
 
-## コネクターの作成
+<a id="create-the-connector"></a>
 
-1. **Integration -> Connectors** を開きます。リストが空の場合は **Elasticsearch** を選択します。そうでなければ **Create -> Elasticsearch -> Next** を選択し、以下のように設定します。
+## コネクターを作成する
 
-   | 設定項目 | 値 |
+1. **Integration -> Connectors** を開きます。一覧が空の場合は **Elasticsearch** を選択します。それ以外の場合は **Create -> Elasticsearch -> Next** を選択し、以下のように設定します。
+
+   | 設定 | 値 |
    | --- | --- |
    | Connector Name | `docs_elasticsearch` |
    | Server | `elasticsearch:9200` |
    | Username | `emqx` |
    | Password | `emqx-local-demo` |
-   | TLS | このローカルラボでは無効 |
+   | TLS | このローカルテスト環境では無効 |
 
-   ホストとポートは`http://`プレフィックスなしで入力してください。ここで`127.0.0.1`を指定するとEMQXコンテナ自身を指し、Elasticsearchには接続できません。
+   ホストとポートを入力します。`http://` プレフィックスは付けないでください。ここで `127.0.0.1` を使用すると Elasticsearch ではなく EMQX コンテナを指します。
 
-2. **Test Connectivity** を選択し、成功したら **Create** をクリックします。成功ダイアログで **Back to Connector List** を選択し、コネクターが接続済みであることを確認してください。以下の宛先クエリは認証情報、ドキュメント権限、実際の書き込みを個別にチェックします。
+2. **Test Connectivity** を選択し、続いて **Create** を選択します。成功ダイアログで **Back to Connector List** を選択し、コネクターが接続済みであることを確認します。認証情報、ドキュメントの権限、実際の書き込みは以下の転送先へのクエリによって別途確認します。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-## ルールとシンクの作成
+<a id="create-the-rule-and-sink"></a>
 
-1. **Integration -> Rules -> Create** を開き、**ID** に `docs_elasticsearch_send` を設定し、SQLを以下に置き換えます。
+## ルールと Sink を作成する
+
+1. **Integration -> Rules -> Create** を開き、**ID** を `docs_elasticsearch_send` に設定して SQL を以下に置き換えます。
 
    ```sql
    SELECT clientid, timestamp AS ts, payload
    FROM "docs/elasticsearch"
    ```
 
-2. **Add Action** を選択し、**Type of Action** を **Elasticsearch** に設定、**Action** は **Create Action** のままにします。シンク名を `docs_elasticsearch_sink` とし、**Connectors** で `docs_elasticsearch` を選択、以下のように設定します。
+2. **Add Action** を選択し、**Type of Action** を **Elasticsearch**、**Action** は **Create Action** のままにします。Sink 名を `docs_elasticsearch_sink` とし、**Connectors** で `docs_elasticsearch` を選択して、以下のように設定します。
 
-   | 設定項目 | 値 |
+   | 設定 | 値 |
    | --- | --- |
    | Action | **Create** |
    | Index Name | `device_data` |
-   | Document ID | 空欄（ElasticsearchがIDを生成） |
+   | Document ID | Elasticsearch が ID を生成するように空欄のままにする |
    | Document Template | 以下のテンプレート |
-   | Overwrite Document | 無効（作成のみのタスクのため） |
+   | Overwrite Document | 作成のみを行うこの手順では無効 |
 
    ```text
    {
@@ -113,22 +121,24 @@ JSON
    }
    ```
 
-   他のフィールドは変更しないでください。アクションフォームで **Create** を選択し、シンクが **Action Outputs** に表示されたことを確認してから、メインのルールページで **Save** を選択します。シンクを作成しただけではルールは保存されません。
+   その他のフィールドは変更しません。アクションフォームで **Create** を選択し、**Action Outputs** に Sink が表示されていることを確認してから、ルールのメインページで **Save** を選択します。Sink の作成だけではルールは保存されません。
 
-   クォートされていない`${payload}`はJSONオブジェクトを挿入します。クォートすると文字列になります。`ts`はMQTTメッセージのミリ秒単位のタイムスタンプで、インデックスの`epoch_millis`マッピングに対応しています。
+   引用符で囲まれていない `${payload}` は JSON オブジェクトを挿入します。引用符で囲むと値が文字列に変わります。`ts` はミリ秒単位の MQTT メッセージのタイムスタンプであり、インデックスの `epoch_millis` マッピングに対応します。
 
 <a id="4-publish-and-verify"></a>
 
-## パブリッシュと検証
+<a id="publish-and-verify"></a>
 
-1. ご自身のコンピューターで以下を実行してください。
+## パブリッシュと確認
+
+1. 手元のコンピューターで以下を実行します。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-elasticsearch-pub -t docs/elasticsearch -m '{"event_id":"elasticsearch-001","temp":21.5,"humidity":41}'
    mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-elasticsearch-pub -t docs/elasticsearch -m '{"event_id":"elasticsearch-002","temp":22.5,"humidity":42}'
    ```
 
-2. アプリケーションアカウントで以下のクエリを実行します。
+2. アプリケーションアカウントでクエリします。
 
    ```bash
    docker exec -i docs-di-elasticsearch curl -fsS -u emqx:emqx-local-demo 'http://127.0.0.1:9200/device_data/_search?pretty' -H 'Content-Type: application/json' --data-binary @- <<'JSON'
@@ -139,38 +149,44 @@ JSON
    JSON
    ```
 
-   `hits.total.value` が `2` であることを確認してください。2つの`_source`オブジェクトには一致するイベントIDと温度が含まれ、`clientid`は`docs-elasticsearch-pub`で、`ts`は最近のミリ秒タイムスタンプである必要があります。インデックスのリフレッシュまでに書き込みの検索反映が遅れることがあるため、必要に応じて数秒待って再度クエリを実行してください。
+   `hits.total.value` が `2` であることを確認します。2 つの `_source` オブジェクトに対応するイベント ID と温度が含まれ、`clientid` が `docs-elasticsearch-pub`、`ts` が直近のミリ秒単位のタイムスタンプである必要があります。書き込みが成功してもインデックスがリフレッシュされるまでは検索結果に反映されない場合があります。必要に応じて数秒待ってからクエリを再実行してください。
 
-   テストを繰り返す場合は新しいイベントIDを使用してください。生成されたドキュメントIDの場合、同じイベントを再送信すると別のドキュメントが作成されます。ダッシュボードのカウンターは失敗箇所の特定に役立ちますが、宛先ドキュメントの一致が完了確認となります。
+   テストを繰り返す場合は新しいイベント ID を使用してください。自動生成のドキュメント ID を使用する場合、同じイベントを再送すると別のドキュメントが作成されます。Dashboard のカウンターは失敗箇所の特定に役立ちます。完了したことは転送先で一致するドキュメントによって確認してください。
+
+<a id="if-the-data-is-missing"></a>
 
 ## データが見つからない場合
 
-| 症状 | 確認すべき事項 |
+| 症状 | 確認事項 |
 | --- | --- |
-| コネクターが切断されている | 共有ネットワーク、`elasticsearch:9200`、サーバーの準備状況、TLS設定を確認してください。URLスキームなしのホストとポートを使用してください。 |
-| ルールがマッチしない | このブローカーの`docs/elasticsearch`にパブリッシュし、ルールが有効か確認してください。 |
-| 書き込みで`401`または`403`が返る | アプリケーションのユーザー名/パスワードと`device_data`に対する`create_doc`権限を確認してください。Document IDを設定する場合は、作成のみの動作を維持するために上書きを無効にしてください。 |
-| 書き込みでマッピングエラーが返る | JSONフィールドと数値型が明示的なマッピングと一致しているか確認してください。サンプルアカウントはフィールド追加やマッピング変更ができません。例を拡張する場合は管理者権限でマッピングを意図的に更新してください。 |
-| ルールはマッチするが検索結果が空 | シンクのエラー、インデックス名、サンプルID、リフレッシュ遅延を確認してください。数秒後に再度クエリを実行してください。 |
+| コネクターが切断されている | 共有ネットワーク、`elasticsearch:9200`、サーバーの準備状態、TLS 設定を確認します。URL スキームを付けずにホストとポートを使用してください。 |
+| ルールがマッチしない | 対象のブローカーで `docs/elasticsearch` にパブリッシュし、ルールが有効になっていることを確認します。 |
+| 書き込みで `401` または `403` が返される | アプリケーションのユーザー名とパスワード、および `device_data` に対する `create_doc` 権限を確認します。Document ID を設定する場合は、作成専用の動作を維持するため上書きを無効にしてください。 |
+| 書き込みでマッピングエラーが返される | JSON フィールドや数値型を明示的なマッピングと比較します。サンプルアカウントはフィールドの追加やマッピングの変更ができません。例を拡張する場合は管理者アカウントで意図的にマッピングを更新してください。 |
+| ルールにはマッチするが検索結果が空 | Sink のエラー、インデックス名、サンプル ID、リフレッシュの遅延を確認します。数秒待ってからクエリを再実行します。 |
 
-原因を修正後、新しいイベントIDでパブリッシュし、インデックスに反映されていることを確認してください。
+原因を修正した後、新しいイベント ID でパブリッシュし、インデックスで確認してください。
+
+<a id="clean-up"></a>
 
 ## クリーンアップ
 
-`docs_elasticsearch_send`を無効化し、保留中の書き込みを確認してからルールと`docs_elasticsearch_sink`を削除してください。ほかのアクションで使用されていなければ`docs_elasticsearch`も削除します。
+`docs_elasticsearch_send` を無効にして未処理の書き込みを確認し、ルールと `docs_elasticsearch_sink` を削除します。他のアクションが使用していない場合にのみ `docs_elasticsearch` を削除します。
 
-上記で作成した使い捨てElasticsearchコンテナが不要になった場合は、以下を実行してください。
+上記の一時的な Elasticsearch コンテナを作成し、そのデータが不要になった場合は以下を実行します。
 
 ```bash
 docker rm -f -v docs-di-elasticsearch
 ```
 
-これによりラボのインデックス、ユーザー、ロールがコンテナとともに削除されます。共有Elasticsearch環境の場合は、管理者にテスト用レコードとリソースのみの削除を依頼してください。次のチュートリアルのために`docs-di-emqx`と`docs-di-lab`は保持し、完全なラボ終了時には[HTTPラボのクリーンアップ](data-bridge-webhook.md#clean-up)を実行してください。
+これによりコンテナとともにテスト用のインデックス、ユーザー、ロールが削除されます。共有の Elasticsearch 環境では、テスト用レコードとリソースのみを削除するよう管理者に依頼してください。次のチュートリアルに進む場合は `emqx-integration` と `emqx-integration-network` を保持します。すべてのテストが終了したら[HTTP テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)を実施してください。
 
-## オプションと動作
+<a id="options-and-behavior"></a>
 
-**Create**はドキュメントを挿入します。**Update**と**Delete**はDocument IDと異なるアカウント権限が必要です。明示的なIDでCreateする場合、上書き設定により既存ドキュメントの置換可否を制御します。作成のみアカウントでは上書きを無効にし、同じIDの再送信は競合エラーになります。**Upsert**が有効ならUpdateは対象IDが存在しない場合にドキュメントを作成します。
+## 設定オプションと動作
 
-**Index Name**はインデックス名またはインデックスエイリアスを受け入れます。**Index Name**、**Document ID**、**Document Template**はプレースホルダーをサポートします。ドキュメントテンプレートはJSONオブジェクトとしてレンダリングされる必要があります。カスタム**Routing**を設定した場合、更新や削除時にも同じルーティング値を使用してください。
+**Create** はドキュメントを挿入します。**Update** と **Delete** には Document ID とそれぞれ異なるアカウント権限が必要です。Create で ID を明示的に指定する場合、上書き設定によって既存のドキュメントを置き換えられるかどうかが決まります。作成専用アカウントでは上書きを無効にします。その場合、同じ ID を再使用すると競合が発生します。**Upsert** が有効な場合、対象 ID が存在しないときに Update がドキュメントを作成します。
 
-EMQX 6.3.3では、**Max Retries**のデフォルトは`2`で、単一アクションクエリ内の失敗したHTTPリクエストの再試行回数を制御します。アクションバッファは回復可能なエラーを独立して再試行可能です。[配信と障害処理](delivery.md)を参照すると、アック境界、再試行動作、バッファリング、フォールバックアクションについて詳しく説明しています。
+**Index Name** にはインデックスまたはインデックスのエイリアスを指定できます。**Index Name**、**Document ID**、**Document Template** はプレースホルダーに対応しています。ドキュメントテンプレートの展開結果は JSON オブジェクトである必要があります。カスタムの **Routing** を設定した場合、そのドキュメントを更新または削除する際は同じルーティング値を指定します。
+
+EMQX 6.3.3 では **Max Retries** のデフォルト値は `2` です。1 回のアクションクエリ内で失敗した HTTP リクエストのリトライを制御します。アクションのバッファーでも復旧可能なエラーを独立して再試行できます。確認応答の範囲、リトライの動作、バッファリング、フォールバックアクションについては[配信と障害処理](delivery.md)を参照してください。

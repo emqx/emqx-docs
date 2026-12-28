@@ -10,13 +10,11 @@ Cache the most recent MQTT message from each client in Redis. Publish two differ
 
 ## Before You Begin
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and Redis 7.4.2 in a disposable local lab. Redis runs without authentication inside the lab network and has no published host port. For an existing deployment, use an address reachable **from every EMQX node**, the configured credentials, and TLS as appropriate.
+You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and Redis 7.4.2 in a disposable local test environment. Redis runs without authentication inside the test network and has no published host port. For an existing deployment, use an address reachable **from every EMQX node**, the configured credentials, and TLS as appropriate.
 
-If `docs-di-lab` and `docs-di-emqx` are already running from [MySQL](data-bridge-mysql.md) or another integration tutorial, reuse them and continue to **Prepare the destination** below.
+If the shared Docker network `emqx-integration-network` already exists and the EMQX container `emqx-integration` is running on it, reuse this shared test environment and continue to [Prepare the Destination](#1-prepare-the-destination) below. You can also continue from [MySQL](data-bridge-mysql.md) using the same environment. Otherwise, follow the [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial, then return here. You do not need to start the HTTP receiver or create an HTTP integration.
 
-For a new lab, complete only [Before you begin in the HTTP tutorial](data-bridge-webhook.md#before-you-begin), then return here. You do not need to start the HTTP receiver or create an HTTP integration.
-
-Use [Dashboard](http://127.0.0.1:18083) for this lab. The separate EMQX node accepts MQTT clients without credentials and does not inherit authentication or authorization settings from Quick Start. Keep it local; review the [security guide](../../guides/security-guide.md) before exposing a deployment to other computers.
+Use [Dashboard](http://127.0.0.1:18083) for this test environment. The separate EMQX node accepts MQTT clients without credentials and does not inherit authentication or authorization settings from Quick Start. Keep it local; review the [security guide](../../guides/security-guide.md) before exposing a deployment to other computers.
 
 <a id="1-prepare-the-destination"></a>
 
@@ -25,7 +23,7 @@ Use [Dashboard](http://127.0.0.1:18083) for this lab. The separate EMQX node acc
 Run on your computer:
 
 ```bash
-docker run -d --name docs-di-redis --network docs-di-lab --network-alias redis redis:7.4.2
+docker run -d --name docs-di-redis --network emqx-integration-network --network-alias redis redis:7.4.2
 docker exec docs-di-redis redis-cli PING
 ```
 
@@ -44,13 +42,13 @@ For a Redis deployment that requires authentication, the Connector must be allow
    | Connector Name | `docs_redis` |
    | Redis Mode | **Single** |
    | Server Host | `redis:6379` |
-   | Username / Password | Leave both empty for this isolated local lab |
+   | Username / Password | Leave both empty for this isolated local test environment |
    | Database Name | `0` |
-   | Enable TLS | Off for this isolated local lab |
+   | Enable TLS | Off for this isolated local test environment |
 
 2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_redis` is connected before continuing.
 
-`127.0.0.1` inside the EMQX container refers to that container, not Redis. Use the network alias `redis` in this lab.
+`127.0.0.1` inside the EMQX container refers to that container, not Redis. Use the network alias `redis` in this test environment.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -123,7 +121,7 @@ docker stop docs-di-redis
 docker rm -v docs-di-redis
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with [MQTT bridging](data-bridge-mqtt.md) or another integration. When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
+Keep `emqx-integration` and `emqx-integration-network` if continuing with [MQTT bridging](data-bridge-mqtt.md) or another integration. When all integration tutorials are finished, follow the [shared test environment cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
 
 ## Options and Behavior
 

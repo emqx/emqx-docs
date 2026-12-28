@@ -162,6 +162,8 @@ gateway.lwm2m {
 ::::
 
 
+<a id="message-format"></a>
+
 ## メッセージフォーマット
 
 LwM2Mプロトコルのメッセージモデルは[リソースモデルと操作](https://technical.openmobilealliance.org/OMNA/LwM2M/LwM2MRegistry.html)に基づいており、MQTTのパブリッシュ/サブスクライブモデルとは全く異なります。そのため、LwM2Mゲートウェイではこれらのメッセージモデルを互換させるためのメッセージフォーマットを作成しています。

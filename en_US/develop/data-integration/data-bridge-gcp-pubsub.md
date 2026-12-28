@@ -23,7 +23,7 @@ In Google Cloud **Pub/Sub -> Topics**, open `my-iot-core` and create a **Pull** 
 ## Create the Producer Connector
 
 1. In EMQX **Integration -> Connectors**, select **Create -> Google PubSub Producer** and name the connector `my-pubsub-producer`. Select the authentication method prepared above and enter its [required fields](data-bridge-gcp-pubsub-reference.md#authentication).
-2. Use **Test Connectivity**, then **Create**.
+2. Use **Test Connectivity**, then **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 <a id="3-create-the-rule-and-sink"></a>
 

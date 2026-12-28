@@ -1,61 +1,71 @@
 ---
-description: "RabbitMQのキューを消費し、各メッセージの本文をMQTTトピックに再パブリッシュします。最初にサブスクライブし、キューに2つのメッセージをパブリッシュして、両方がMQTTクライアントに届くことを確認します。"
+description: "RabbitMQ キューからメッセージを受信し、各メッセージのボディを MQTT トピックに再パブリッシュします。先にサブスクライブしてからキューに2件のメッセージをパブリッシュし、両方が MQTT クライアントに到達することを確認します。"
 ---
 
-# MQTTでRabbitMQメッセージを受信する
+# RabbitMQ メッセージを MQTT で受信する
 
-RabbitMQのキューを消費し、各メッセージの本文をMQTTトピックに再パブリッシュします。最初にサブスクライブし、キューに2つのメッセージをパブリッシュして、両方がMQTTクライアントに届くことを確認します。
+RabbitMQ キューからメッセージを受信し、各メッセージのボディを MQTT トピックに再パブリッシュします。先にサブスクライブしてからキューに2件のメッセージをパブリッシュし、両方が MQTT クライアントに到達することを確認します。
 
-**動作確認環境:** EMQX 6.3.1、RabbitMQ 4.1.8、MQTTX CLI 1.13.0（macOS ARM64 Dockerホスト）。Sourceとルールはダッシュボードで共有コネクターを使い、No Ackはオフで作成しました。パブリッシュ前に接続したサブスクライバーは、設定したトピックでQoS `1` のJSON本文2件を受信しました。
+**テスト済み環境:** macOS ARM64 の Docker ホスト上の EMQX 6.3.1、RabbitMQ 4.1.8、および MQTTX CLI 1.13.0。共有コネクターを使用し、No Ack をオフにしてダッシュボードで Source とルールを作成しました。パブリッシュ前に接続したサブスクライバーは、設定済みのトピックで想定された2件の JSON ボディを QoS `1` で受信しました。
 
-## はじめに
+<a id="before-you-begin"></a>
 
-[Send MQTT messages to RabbitMQ](data-bridge-rabbitmq.md)の使い捨てEMQX Enterprise 6.3.1とRabbitMQ 4.1.8のラボを使用してください。Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、`curl`、EMQXダッシュボードへのアクセスが必要です。
+## 前提条件
 
-ここから始める場合は、送信チュートリアルの[はじめに](data-bridge-rabbitmq.md#before-you-begin)、[RabbitMQの準備](data-bridge-rabbitmq.md#prepare-rabbitmq)、[コネクターの作成](data-bridge-rabbitmq.md#create-the-connector)を完了してから戻ってきてください。この受信タスクでは、送信で使ったアウトゴーイングエクスチェンジ、キュー、Sink、ルールは不要です。そこで準備したアプリケーションアカウントは、以下で使う受信用キューの読み取り権限を持っています。
+[MQTT メッセージを RabbitMQ に送信する](data-bridge-rabbitmq.md) の一時的なテスト環境（EMQX Enterprise 6.3.1 と RabbitMQ 4.1.8）を使用します。Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、`curl`、および EMQX ダッシュボードへのアクセスが必要です。
 
-既存のデプロイメントを使う場合は、到達可能なAMQPアドレス、仮想ホスト、キュー、認証情報、TLS設定を利用してください。EMQXノードはRabbitMQに接続可能でなければなりません。RabbitMQのデフォルト`guest`アカウントでのリモートアクセスに依存しないでください。
+ここから始める場合は、送信チュートリアルの [前提条件](data-bridge-rabbitmq.md#before-you-begin)、[RabbitMQ を準備する](data-bridge-rabbitmq.md#prepare-rabbitmq)、[コネクターを作成する](data-bridge-rabbitmq.md#create-the-connector) の手順を完了してからここに戻ってください。この受信タスクには送信用のエクスチェンジ、キュー、Sink、ルールは必要ありません。そこで準備したアプリケーションアカウントには、以下で使用する受信用キューに対する読み取り権限がすでに付与されています。
 
-## コネクターの作成
+既存の環境では、アクセス可能な AMQP アドレス、仮想ホスト、キュー、認証情報、および TLS 設定を使用します。EMQX ノードから RabbitMQ へのアクセスが可能である必要があります。RabbitMQ のデフォルトの `guest` アカウントによるリモートアクセスに依存しないでください。
 
-`docs_rabbitmq`が既に接続済みなら再利用してください。そうでなければ、[コネクターの作成](data-bridge-rabbitmq.md#create-the-connector)に従ってから続行します。ローカルラボではサーバー名`rabbitmq`、ポート`5672`、仮想ホスト`docs-di`、アプリケーションアカウント`emqx` / `emqx-local-demo`を使用します。
+<a id="create-the-connector"></a>
 
-両方向に1つのコネクターを使えます。この例では、SourceとSinkで別々のキューを使い、メッセージが送信経路に戻らないようにしています。複数ノード設定やメッセージプロパティは[RabbitMQリファレンス](data-bridge-rabbitmq-reference.md)を参照してください。
+## コネクターを作成する
+
+`docs_rabbitmq` がすでに接続されている場合は再利用します。それ以外の場合は、[コネクターを作成する](data-bridge-rabbitmq.md#create-the-connector) の手順に従ってから続行します。ローカルテスト環境では、サーバー `rabbitmq`、ポート `5672`、仮想ホスト `docs-di`、およびアプリケーションアカウント `emqx` / `emqx-local-demo` を使用します。
+
+1つのコネクターを双方向で使用できます。この例では、メッセージが送信ルートに戻らないよう、Source と Sink に別々のキューを使用します。複数ノードの設定およびメッセージプロパティについては、[RabbitMQ リファレンス](data-bridge-rabbitmq-reference.md) を参照してください。
 
 <a id="1-create-the-incoming-queue"></a>
 
-## 受信用キューの作成
+<a id="create-the-incoming-queue"></a>
 
-ラボセットアップアカウントを使い、ローカルで実行してください。
+## 受信用キューを作成する
+
+コンピューター上でテスト環境のセットアップ用アカウントを使用して、次を実行します。
 
 ```bash
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X PUT http://127.0.0.1:15672/api/queues/docs-di/docs_incoming -d '{"durable":true,"auto_delete":false,"arguments":{"x-queue-type":"classic"}}'
 curl -fsS -u setup:emqx-root-local-demo http://127.0.0.1:15672/api/queues/docs-di/docs_incoming
 ```
 
-仮想ホスト`docs-di`に`docs_incoming`という名前のキューがあることを確認してください。送信タスクの`docs_outgoing`とは別です。Sourceは既存のキューを消費し、キューを作成しません。
+仮想ホスト `docs-di` で、キュー名が `docs_incoming` であることを確認します。これは送信タスクで使用する `docs_outgoing` とは別のキューです。Source は既存のキューからメッセージを取得します。キューを作成することはありません。
 
 <a id="2-create-the-source-and-rule"></a>
 
-## Sourceとルールの作成
+<a id="create-the-source-and-rule"></a>
 
-1. **Integration -> Rules -> Create**を開き、**ID**に`docs_rabbitmq_receive`を設定します。
-2. **Data Inputs**でデフォルトの**Message**入力カードを選択し、**Delete**を選んで削除を確認します。次に**Add Input**を選択し、**Input Type**を**RabbitMQ**に設定、**Source**は**Create Source**のままにします。
-3. **Name**に`docs_rabbitmq_source`を設定し、**Connectors**で`docs_rabbitmq`を選択します。
-4. **Queue**に`docs_incoming`を設定します。この例ではNo Ackを**off**にします。EMQX 6.3.1のフォームではデフォルトでオンです。
-5. Sourceを作成し、SQLが以下のように読まれることを確認します。
+## Source とルールを作成する
+
+1. **Integration -> Rules -> Create** を開き、**ID** を `docs_rabbitmq_receive` に設定します。
+2. **Data Inputs** でデフォルトの **Message** 入力カードを選択し、**Delete** を選択して削除を確定します。続いて **Add Input** を選択し、**Input Type** を **RabbitMQ** に設定します。**Source** は **Create Source** のままにします。
+3. **Name** を `docs_rabbitmq_source` に設定し、**Connectors** で `docs_rabbitmq` を選択します。
+4. **Queue** を `docs_incoming` に設定します。この例では **No Ack** を **off** に設定します。この EMQX 6.3.1 のフォームではデフォルトでオンになっています。
+5. Source を作成し、SQL が次のとおりであることを確認します。
 
 ```sql
 SELECT * FROM "$sources/rabbitmq:docs_rabbitmq_source"
 ```
 
-No Ackがオンの場合、RabbitMQはコンシューマのアックを待たずにメッセージを配信済みとみなします。オフの場合、EMQXはルールフック実行後にアックを送信しますが、これは最終的なMQTTサブスクライバーの応答やエンドツーエンドのトランザクションを待つものではありません。
+No Ack がオンの場合、RabbitMQ はコンシューマーの確認応答を待たずにメッセージを配信済みと見なします。オフの場合、EMQX はルールフックを実行した後に確認応答を送信します。最終的な MQTT サブスクライバーを待つことや、エンドツーエンドのトランザクションを作成することはありません。
 
 <a id="3-republish-the-body"></a>
 
-## 本文の再パブリッシュ
+<a id="republish-the-body"></a>
 
-**Add Action**を選択し、**Republish**を選びます。設定は以下の通りです。
+## ボディを再パブリッシュする
+
+**Add Action** を選択して **Republish** を選択します。次のように設定します。
 
 | フィールド | 値 |
 | --- | --- |
@@ -64,51 +74,59 @@ No Ackがオンの場合、RabbitMQはコンシューマのアックを待たず
 | Retain | `false` |
 | Payload | `${payload}` |
 
-Republishフォームで**Add**を選択し、アクションが**Action Outputs**に表示されることを確認してから、メインのルールページで**Save**を選択します。Sourceやアクションだけを作成してもルールは保存されません。
+Republish フォームで **Add** を選択して、アクションが **Action Outputs** に表示されることを確認します。その後、メインルールページで **Save** を選択します。Source やアクションを作成するだけではルールは保存されません。
 
-RabbitMQメッセージにはMQTTのQoS情報がないため、`${qos}`に代入できません。新しいMQTTパブリッシュのQoSを選択してください。`${payload}`はメッセージ本文を転送します。空や全レコードのテンプレートは、MQTTアプリケーションが期待しないメタデータを含む可能性があります。
+RabbitMQ メッセージには `${qos}` に代入できる受信 MQTT QoS がないため、新しい MQTT パブリッシュの QoS を選択してください。`${payload}` はメッセージボディを転送します。空のテンプレートやレコード全体を指定するテンプレートには、MQTT アプリケーションが想定していないメタデータが含まれる可能性があります。
 
 <a id="4-verify-the-mqtt-message"></a>
 
-## MQTTメッセージの確認
+<a id="verify-the-mqtt-message"></a>
 
-コンピューターのターミナルで、最初にサブスクライブします。
+## MQTT メッセージを検証する
+
+コンピューターのターミナルで、まずサブスクライブします。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-rabbitmq-sub -t docs/rabbitmq/incoming -q 1
 ```
 
-サブスクリプションが成功し、ダッシュボードでSourceが接続されていることを確認してください。サブスクライバーを起動したままにします。別のターミナルでRabbitMQの管理APIを使い、2つのメッセージをパブリッシュします。
+サブスクライブが成功するまで待ち、ダッシュボードで Source が接続されていることを確認します。サブスクライバーを実行したまま、別のターミナルで RabbitMQ の管理 API を使用してメッセージを2件パブリッシュします。
 
 ```bash
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X POST http://127.0.0.1:15672/api/exchanges/docs-di/amq.default/publish -d '{"properties":{"delivery_mode":2},"routing_key":"docs_incoming","payload":"{\"event_id\":\"rabbitmq-in-001\",\"temperature\":23.5}","payload_encoding":"string"}'
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X POST http://127.0.0.1:15672/api/exchanges/docs-di/amq.default/publish -d '{"properties":{"delivery_mode":2},"routing_key":"docs_incoming","payload":"{\"event_id\":\"rabbitmq-in-002\",\"temperature\":24.5}","payload_encoding":"string"}'
 ```
 
-各リクエストは`{"routed":true}`を返す必要があります。デフォルトエクスチェンジは`routing_key`で指定したキューにメッセージをルーティングします。このHTTP APIは小規模テストに便利ですが、アプリケーショントラフィックにはAMQPパブリッシャーを使用してください。あるいはRabbitMQ管理UIの**Queues and Streams -> docs_incoming -> Publish message**から同じJSON本文をデフォルトエクスチェンジ経由でパブリッシュできます。
+各リクエストは `{"routed":true}` を返す必要があります。デフォルトのエクスチェンジは、`routing_key` で指定されたキューにメッセージをルーティングします。この HTTP API は小規模なテストに便利です。アプリケーションのトラフィックには AMQP パブリッシャーを使用してください。あるいは、RabbitMQ の管理 UI で **Queues and Streams -> docs_incoming -> Publish message** を開き、デフォルトのエクスチェンジを介して同じ JSON ボディをパブリッシュします。
 
-MQTTサブスクライバーが`docs/rabbitmq/incoming`で温度`23.5`と`24.5`の両方のイベントIDを受信することを確認してください。JSONのフィールド順は変わることがあります。フィールド値を照合し、本文がルールメタデータを含むラッパーでないことを確認してください。テストを繰り返す場合は新しいイベントIDを使ってください。
+MQTT サブスクライバーが `docs/rabbitmq/incoming` で2件のイベント ID と、温度 `23.5` および `24.5` を受信することを確認します。JSON のフィールド順序は変わる可能性があります。フィールドの値を照合し、ボディがルールのメタデータを含むラッパーになっていないことを確認します。テストを繰り返す場合は新しいイベント ID を使用してください。
 
-ダッシュボードで`docs_rabbitmq_receive`とそのSource統計を確認し、メッセージが欠落していないか調べてください。キューが空になったりHTTPリクエストが成功しただけでは、MQTTサブスクライバーがデータを受信した証明にはなりません。
+メッセージが見つからない場合は、ダッシュボードで `docs_rabbitmq_receive` とその Source の統計を確認します。キューが空になったことや HTTP リクエストの成功だけでは、MQTT サブスクライバーがデータを受信したことは証明できません。
 
-## MQTTメッセージが届かない場合
+<a id="if-the-mqtt-message-is-missing"></a>
 
-| 症状 | チェック項目 |
+## MQTT メッセージが見つからない場合
+
+| 症状 | 確認事項 |
 | --- | --- |
-| Sourceが切断されている | コネクターが接続済みか、`docs_incoming`キューが存在するか、仮想ホストが一致しているか、アプリケーションアカウントに読み取り権限があるか。 |
-| PublishがHTTP 405を返す | RabbitMQ 4.1.8ラボではパブリッシュエンドポイントに`POST`を使う必要があります。 |
-| Publishが`routed:false`を返す | パブリッシュリクエストのキュー名と仮想ホストを確認してください。RabbitMQがメッセージをルーティングするまで進めないでください。 |
-| メッセージがキューに残る | Sourceの有効状態と接続状況、キューのコンシューマ、Sourceのエラーを確認してください。 |
-| キューは空になるがMQTTメッセージが届かない | ルールのマッチとRepublishのエラー、正確な送信先トピック、パブリッシュ前に接続されたサブスクライバーを確認してください。セキュアな環境ではサブスクライバーのトピック権限も確認してください。 |
-| MQTT本文にメタデータが含まれる | RepublishのPayloadは`${payload}`である必要があります。 |
+| Source が切断されている | コネクターの接続、既存のキュー `docs_incoming`、仮想ホストの一致、およびアプリケーションアカウントの読み取り権限を確認します。 |
+| パブリッシュで HTTP 405 が返される | この RabbitMQ 4.1.8 テスト環境では、パブリッシュエンドポイントに `POST` を使用します。 |
+| パブリッシュで `routed:false` が返される | パブリッシュリクエストのキュー名と仮想ホストを確認します。RabbitMQ がメッセージをルーティングするまで続行しないでください。 |
+| メッセージがキューに残る | Source が有効で接続されていること、キューのコンシューマー、および Source のエラーを確認します。 |
+| キューが空になるが MQTT メッセージが届かない | ルールのマッチ回数と Republish のエラー、正確な宛先トピック、パブリッシュ前にサブスクライバーが接続済みであることを確認します。セキュリティが設定された環境では、サブスクライバーのトピック権限を確認します。 |
+| MQTT ボディにメタデータが含まれる | Republish の Payload は `${payload}` に設定する必要があります。 |
+
+<a id="clean-up"></a>
 
 ## クリーンアップ
 
-サブスクライバーを**Ctrl+C**で停止します。ルール`docs_rabbitmq_receive`を削除し、続いてSource`docs_rabbitmq_source`を削除します。Sinkがまだ使っている間は共有コネクターは残してください。
+**Ctrl+C** でサブスクライバーを停止します。ルール `docs_rabbitmq_receive` を削除し、その後 Source `docs_rabbitmq_source` を削除します。Sink が使用している間は共有コネクターを保持してください。
 
-両方のRabbitMQタスクが終了したら、残った統合オブジェクトを削除し、[RabbitMQラボのクリーンアップ](data-bridge-rabbitmq.md#clean-up)に従ってください。ラボコンテナを削除するとキューと残ったメッセージも削除されます。別の統合に進む場合は共有のEMQXブローカーとネットワークは維持してください。
+両方の RabbitMQ タスクが終了したら、残りのデータ統合オブジェクトを削除し、[RabbitMQ テスト環境のクリーンアップ](data-bridge-rabbitmq.md#clean-up) の手順に従います。テスト用コンテナを削除すると、キューと残りのメッセージが削除されます。別のデータ統合を続行する場合は共有 EMQX ブローカーとネットワークを保持してください。
+
+<a id="next-steps"></a>
 
 ## 次のステップ
 
-- [RabbitMQ設定の確認](data-bridge-rabbitmq-reference.md)
-- [配信と障害処理の理解](delivery.md)
+- [RabbitMQ 設定を確認する](data-bridge-rabbitmq-reference.md)。
+- [配信と障害処理を理解する](delivery.md)。

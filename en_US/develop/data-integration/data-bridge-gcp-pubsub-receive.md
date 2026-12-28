@@ -16,7 +16,7 @@ Read messages from `my-iot-core` and republish their data to `gcp/incoming` in E
 
 ## Create the Consumer Connector
 
-In **Integration -> Connectors**, create a **Google PubSub Consumer** connector named `my-pubsub-consumer`. Select your authentication method and enter the [authentication fields](data-bridge-gcp-pubsub-reference.md#authentication). Use **Test Connectivity** and **Create**.
+In **Integration -> Connectors**, create a **Google PubSub Consumer** connector named `my-pubsub-consumer`. Select your authentication method and enter the [authentication fields](data-bridge-gcp-pubsub-reference.md#authentication). Use **Test Connectivity** and **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 <a id="2-add-the-source-to-a-rule"></a>
 

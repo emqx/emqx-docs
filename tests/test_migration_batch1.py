@@ -31,13 +31,9 @@ class MigrationCompatibilityTests(unittest.TestCase):
             "guides/network/crl", "guides/network/ocsp",
             "guides/network/psk-authentication", "guides/network/mqtt-client-tls",
         ):
-            for locale in ("en_US", "zh_CN"):
+            self.assertNotIn(name, entries)
+            for locale in ("en_US", "zh_CN", "ja_JP"):
                 self.assertFalse((REPO / locale / (name + ".md")).exists())
-            self.assertTrue((REPO / "ja_JP" / (name + ".md")).is_file())
-            self.assertIn(name, entries)
-        entry = next(item for item in tree["/"] if isinstance(item, dict)
-                     and item.get("path") == "get-started/getting-started")
-        self.assertEqual(entry["lang"], "ja")
         for locale, heading in (("en_US", "EMQX Overview and Use Cases"),
                                 ("zh_CN", "EMQX 概览和使用场景")):
             self.assertNotIn("::: details " + heading, (REPO / locale / "index.md").read_text())

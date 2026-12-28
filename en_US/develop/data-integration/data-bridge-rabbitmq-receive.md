@@ -10,7 +10,7 @@ Consume a RabbitMQ queue and republish each message body to an MQTT topic. Subsc
 
 ## Before You Begin
 
-Use the disposable EMQX Enterprise 6.3.1 and RabbitMQ 4.1.8 lab from [Send MQTT messages to RabbitMQ](data-bridge-rabbitmq.md). You need Docker, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), `curl`, and EMQX Dashboard access.
+Use the disposable test environment with EMQX Enterprise 6.3.1 and RabbitMQ 4.1.8 from [Send MQTT messages to RabbitMQ](data-bridge-rabbitmq.md). You need Docker, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), `curl`, and EMQX Dashboard access.
 
 If starting here, complete [Before you begin](data-bridge-rabbitmq.md#before-you-begin), [Prepare RabbitMQ](data-bridge-rabbitmq.md#prepare-rabbitmq), and [Create the connector](data-bridge-rabbitmq.md#create-the-connector) in the send tutorial, then return here. You do not need the outgoing exchange, queue, Sink, or rule for this receive task. The application account prepared there already has read permission on the incoming queue used below.
 
@@ -18,7 +18,7 @@ For an existing deployment, use its reachable AMQP address, virtual host, queue,
 
 ## Create the Connector
 
-Reuse `docs_rabbitmq` if it is already connected. Otherwise, follow [Create the connector](data-bridge-rabbitmq.md#create-the-connector) before continuing. It uses server `rabbitmq`, port `5672`, virtual host `docs-di`, and the application account `emqx` / `emqx-local-demo` in the local lab.
+Reuse `docs_rabbitmq` if it is already connected. Otherwise, follow [Create the connector](data-bridge-rabbitmq.md#create-the-connector) before continuing. It uses server `rabbitmq`, port `5672`, virtual host `docs-di`, and the application account `emqx` / `emqx-local-demo` in the local test environment.
 
 You can use one Connector for both directions. Source and Sink use separate queues in this example to avoid feeding messages back into the sending route. See the [RabbitMQ reference](data-bridge-rabbitmq-reference.md) for multiple-node settings and message properties.
 
@@ -26,7 +26,7 @@ You can use one Connector for both directions. Source and Sink use separate queu
 
 ## Create the Incoming Queue
 
-Run on your computer, using the lab setup account:
+Run on your computer, using the test setup account:
 
 ```bash
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X PUT http://127.0.0.1:15672/api/queues/docs-di/docs_incoming -d '{"durable":true,"auto_delete":false,"arguments":{"x-queue-type":"classic"}}'
@@ -96,7 +96,7 @@ In Dashboard, inspect `docs_rabbitmq_receive` and its Source statistics if a mes
 | Symptom | What to check |
 | --- | --- |
 | Source disconnected | Connected Connector, existing queue `docs_incoming`, matching virtual host, and read permission for the application account. |
-| Publish returns HTTP 405 | Use `POST` for the publish endpoint in this RabbitMQ 4.1.8 lab. |
+| Publish returns HTTP 405 | Use `POST` for the publish endpoint in this RabbitMQ 4.1.8 test environment. |
 | Publish returns `routed:false` | Queue name and virtual host in the publish request. Do not proceed until RabbitMQ routes the message. |
 | Messages remain queued | Source enabled state and connection, queue consumers, and Source errors. |
 | Queue drains but no MQTT message arrives | Rule matches and Republish errors, exact destination topic, and a subscriber connected before publication. In a secured deployment, check the subscriber's topic permission. |
@@ -106,7 +106,7 @@ In Dashboard, inspect `docs_rabbitmq_receive` and its Source statistics if a mes
 
 Stop the subscriber with **Ctrl+C**. Delete rule `docs_rabbitmq_receive`, then Source `docs_rabbitmq_source`. Keep the shared Connector while a Sink still uses it.
 
-When both RabbitMQ tasks are finished, remove their remaining integration objects and follow [RabbitMQ lab cleanup](data-bridge-rabbitmq.md#clean-up). Removing the lab container deletes its queues and remaining messages. Keep the shared EMQX broker and network when continuing to another integration.
+When both RabbitMQ tasks are finished, remove their remaining integration objects and follow [RabbitMQ test environment cleanup](data-bridge-rabbitmq.md#clean-up). Removing the test container deletes its queues and remaining messages. Keep the shared EMQX broker and network when continuing to another integration.
 
 ## Next Steps
 

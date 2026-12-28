@@ -38,6 +38,8 @@ debug < info < notice < warning < error < critical
 
 :::
 
+<a id="configure-logging-via-dashboard"></a>
+
 ## ダッシュボードによるログ設定
 
 このセクションでは主にEMQXダッシュボードを使ったログ設定方法を説明します。設定変更はノードの再起動なしに即時反映されます。
@@ -141,6 +143,8 @@ log {
 }
 ```
 
+<a id="log-format"></a>
+
 ## ログフォーマット
 
 ログメッセージのフォーマット（各フィールドはスペースで区切られます）は以下の通りです。
@@ -165,6 +169,8 @@ log {
 ```bash
 2024-03-20T11:08:39.568980+01:00 [warning] tag: AUTHZ, clientid: client1, msg: cannot_publish_to_topic_due_to_not_authorized, peername: 127.0.0.1:47860, username: user1, topic: republish-event/1, reason: not_authorized
 ```
+
+<a id="log-throttling"></a>
 
 ## ログスロットリング
 

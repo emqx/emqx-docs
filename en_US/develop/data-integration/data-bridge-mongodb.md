@@ -10,22 +10,20 @@ Create a rule that writes MQTT messages to a MongoDB collection. Publish two mes
 
 ## Before You Begin
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and MongoDB 7.0.17 in a disposable local lab with public sample credentials. For an existing deployment, use an address reachable **from every EMQX node**, an account with the required collection privileges, and TLS as appropriate.
+You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and MongoDB 7.0.17 in a disposable local test environment with public sample credentials. For an existing deployment, use an address reachable **from every EMQX node**, an account with the required collection privileges, and TLS as appropriate.
 
-If `docs-di-lab` and `docs-di-emqx` are already running from another integration tutorial, reuse them and continue to **Prepare the destination** below.
+If the shared Docker network `emqx-integration-network` already exists and the EMQX container `emqx-integration` is running on it, reuse this shared test environment and continue to [Prepare the Destination](#1-prepare-the-destination) below. Otherwise, follow the [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial, then return here. You do not need to start the HTTP receiver or create an HTTP integration. The setup starts the shared EMQX broker and preserves the data in any existing Quick Start container.
 
-For a new lab, complete only [Before you begin in the HTTP tutorial](data-bridge-webhook.md#before-you-begin), then return here. That section starts the shared EMQX broker and handles an existing Quick Start container without removing its data. You do not need to start the HTTP receiver or create an HTTP integration.
-
-Use [Dashboard](http://127.0.0.1:18083) for this lab. The separate EMQX node accepts MQTT clients without credentials and does not inherit authentication or authorization settings from Quick Start. Keep it local; use the [security checklist](../../guides/security-guide.md) before exposing a deployment to other computers.
+Use [Dashboard](http://127.0.0.1:18083) for this test environment. The separate EMQX node accepts MQTT clients without credentials and does not inherit authentication or authorization settings from Quick Start. Keep it local; use the [security checklist](../../guides/security-guide.md) before exposing a deployment to other computers.
 
 <a id="1-prepare-the-destination"></a>
 
 ## Prepare the Destination
 
-Run on your computer. MongoDB is reachable inside `docs-di-lab`; its port is not published to your host. These environment variables create a bootstrap administrator and enable authentication on the first startup of a fresh container:
+Run on your computer. MongoDB is reachable inside `emqx-integration-network`; its port is not published to your host. These environment variables create a bootstrap administrator and enable authentication on the first startup of a fresh container:
 
 ```bash
-docker run -d --name docs-di-mongodb --network docs-di-lab --network-alias mongodb -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=emqx-root-local-demo mongo:7.0.17
+docker run -d --name docs-di-mongodb --network emqx-integration-network --network-alias mongodb -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=emqx-root-local-demo mongo:7.0.17
 ```
 
 Check readiness:
@@ -87,11 +85,11 @@ Expect `0` before publishing any messages. This account is created in `emqx_data
    | Auth Source | `emqx_data` |
    | Use Legacy Protocol | **Auto** |
    | Srv Record | Off |
-   | Enable TLS | Off for this isolated local lab |
+   | Enable TLS | Off for this isolated local test environment |
 
 2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_mongodb` is connected before continuing.
 
-`127.0.0.1` inside the EMQX container refers to that container, not MongoDB. Use the network alias `mongodb` in this lab. This tutorial explicitly selects acknowledged writes with `safe`; it does not use the default `unsafe` write mode.
+`127.0.0.1` inside the EMQX container refers to that container, not MongoDB. Use the network alias `mongodb` in this test environment. This tutorial explicitly selects acknowledged writes with `safe`; it does not use the default `unsafe` write mode.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -165,14 +163,14 @@ In Dashboard, inspect `docs_mongodb_send` and its Sink statistics if a write fai
 
 Delete this tutorial's rule, then Sink `docs_mongodb_sink`, then Connector `docs_mongodb` in Dashboard. Check linked resources before removing a Connector used by another integration.
 
-The following commands remove this lab database, its users, and its data. Run them only for the container created above:
+The following commands remove the test database, its users, and its data. Run them only for the container created above:
 
 ```bash
 docker stop docs-di-mongodb
 docker rm -v docs-di-mongodb
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with [InfluxDB](data-bridge-influxdb.md) or another integration. When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
+Keep `emqx-integration` and `emqx-integration-network` if continuing with [InfluxDB](data-bridge-influxdb.md) or another integration. When all integration tutorials are finished, follow the [shared test environment cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
 
 ## Options and Behavior
 
@@ -188,7 +186,7 @@ For acknowledgement boundaries, retries, duplicates, buffers, and fallback behav
 
 ## Next Steps
 
-- [Write time-series data to InfluxDB](data-bridge-influxdb.md), reusing the integration lab.
+- [Write time-series data to InfluxDB](data-bridge-influxdb.md), reusing the shared test environment.
 - [Store analytical data in ClickHouse](data-bridge-clickhouse.md).
 - [Transform or filter rule output](rule-get-started.md).
 - [Choose another integration](data-bridges.md).

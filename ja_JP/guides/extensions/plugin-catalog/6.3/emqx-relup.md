@@ -74,6 +74,8 @@ emqx ctl relup logs           # 最近のアップグレード試行を表示
 emqx ctl relup logs-clear     # このノードのログ行をすべて削除
 ```
 
+<a id="rollback"></a>
+
 ## ロールバック
 
 適用済みホップのインプレースロールバックはありません。Hot UpgradeはライブVMに対して`code_changes`を実行し、`post_upgrade_callbacks`でディスク上のデータを変更している可能性があるため、これを元に戻すことはプラグインでサポートされていません。
@@ -113,5 +115,6 @@ emqx ctl relup logs-clear     # このノードのログ行をすべて削除
 | 6.3.1 | 1.0.2 | [emqx_relup-1.0.2.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.1/emqx_relup-1.0.2.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.1/emqx_relup-1.0.2.sha256)) |
 | 6.3.2 | 1.0.2 | [emqx_relup-1.0.2.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.2/emqx_relup-1.0.2.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.2/emqx_relup-1.0.2.sha256)) |
 | 6.3.3 | 1.0.3 | [emqx_relup-1.0.3.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.3/emqx_relup-1.0.3.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.3/emqx_relup-1.0.3.sha256)) |
+| 6.3.4 | 1.0.3 | [emqx_relup-1.0.3.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_relup-1.0.3.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_relup-1.0.3.sha256)) |
 
 <!-- PLUGIN-DOWNLOADS:END -->

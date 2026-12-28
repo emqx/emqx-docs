@@ -16,6 +16,8 @@ EMQX 6.1 では、個別のネームスペースインスタンスの設定に�
 
 ![拒否されたネームスペース名を含むグローバルネームスペース設定](./assets/namespace_global_settings.png)
 
+<a id="allow-only-explicitly-created-namespaces"></a>
+
 ## 明示的に作成されたネームスペースのみを許可
 
 この設定は、クライアントが明示的に作成されたネームスペースにのみ接続を許可するかどうかを制御します。設定ファイルの `multi_tenancy.allow_only_managed_namespaces` に対応します。
@@ -47,6 +49,8 @@ EMQX 6.1 では、個別のネームスペースインスタンスの設定に�
   - 新規作成されるネームスペースはデフォルトでセッション制限なし（`infinity`）となります。
 
 この設定は設定適用後に作成されるネームスペースにのみ適用されます。既存のネームスペースには影響せず、必要に応じて個別に更新する必要があります。
+
+<a id="denied-namespace-names"></a>
 
 ## 拒否されるネームスペース名
 
@@ -147,6 +151,8 @@ coalesce(client_attrs.tag, username)
 
 この設定では、EMQX は認証チェーン完了を待ち、マージされた `client_attrs` から `tag` 値を読み取り、それをネームスペース識別子として割り当てます。
 
+<a id="empty-or-failed-post-authentication-expressions"></a>
+
 ### ポスト認証式が空または失敗した場合
 
 `multi_tenancy.post_auth_tns_expression` が設定されているが空文字を返すか評価に失敗した場合、EMQX は以下のように接続を処理します。評価失敗は警告ログも生成します。
@@ -155,6 +161,8 @@ coalesce(client_attrs.tag, username)
 2. それ以外の場合、クライアントはネームスペースなしとして扱われます：
    - `multi_tenancy.allow_only_managed_namespaces = true` の場合、EMQX は `not_authorized` で接続を拒否します。
    - `multi_tenancy.allow_only_managed_namespaces = false` の場合、プリ認証の `tns` 値を削除し、ネームスペースなしで接続を許可します。
+
+<a id="client-id-isolation"></a>
 
 ## Client ID 分離
 

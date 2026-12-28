@@ -53,7 +53,7 @@ aws dynamodb create-table \
    | **DynamoDB 端点** | 实际服务端点，或 DynamoDB Local 的本地端点。 |
    | **AWS Access Key ID 和 AWS Secret Access Key** | 同时填写两个字段。如果部署可使用 ECS 任务角色或 EC2 实例角色，可以同时留空。 |
 
-4. 点击**测试连接**。如果测试失败，请参阅[排查连接测试失败](connector.md#排查连接测试失败)，修正后重新测试。测试通过后点击**创建**。写入是否成功需查询目标表。
+4. 点击**测试连接**。如果测试失败，请参阅[排查连接测试失败](connector.md#排查连接测试失败)，修正后重新测试。测试通过后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器状态为**已连接**。
 
 <a id="3-create-the-rule-and-sink"></a>
 
