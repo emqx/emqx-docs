@@ -1,7 +1,9 @@
 ---
 description: "查阅 EMQX 企业版文档，了解如何接入 MQTT 客户端、开发消息应用及部署和运维 EMQX。"
 prev: false
-next: false
+next:
+  text: "全新功能"
+  link: ./get-started/new-features
 aside: false
 pageClass: enterprise-home-page
 ---
@@ -30,7 +32,7 @@ pageClass: enterprise-home-page
 
   从连接客户端开始，逐步练习消息收发，并了解如何控制客户端访问。
 
-- [接入应用 <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/developer-guide.md)
+- [接入应用 <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/connect-emqx/introduction.md)
 
   选择客户端库，将应用连接到 EMQX。
 
@@ -38,9 +40,9 @@ pageClass: enterprise-home-page
 
   配置协议网关，验证上下行消息。
 
-- [控制客户端访问 <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](develop/authentication/index.md)
+- [控制客户端访问 <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](guides/access-control/authn/authn.md)
 
-  [验证客户端身份](develop/authentication/index.md)、[设置主题访问权限](develop/authorization/index.md)，并[使用 TLS 加密连接](develop/tls/index.md)。
+  验证客户端身份、设置主题访问权限，并使用 TLS 加密连接。
 
 - [处理和保留 MQTT 消息 <span class="vpi-arrow-right home-card-arrow" aria-hidden="true"></span>](get-started/messaging/introduction.md)
 

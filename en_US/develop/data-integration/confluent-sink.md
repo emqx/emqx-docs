@@ -57,7 +57,7 @@ Replace angle-bracketed values with your cluster details. The key-store command 
    - **Request Timeout**: Specify how long EMQX waits for a reply from Confluent for a pending request. The default is `30` seconds. When the timeout is exceeded, EMQX considers the connection stale and re-establishes it. If this value is too small, Confluent may accept a produce request but delay its acknowledgment. EMQX may then resend the accepted batch after reconnecting, resulting in duplicate messages and excessive downstream data volume.
    - Keep TLS enabled for Confluent Cloud and verify the server certificate.
 
-5. Click the **Create** button to complete the creation of the connector.
+5. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 Once created, the connector will automatically connect to Confluent Cloud. Next, you need to create a rule based on this connector to forward data to the Confluent cluster configured in the connector.
 

@@ -41,7 +41,7 @@ send_omf container '[{"id":"sensor-001-temperature","typeid":"emqx-sensor-type"}
 1. 在 EMQX Dashboard 中进入**数据集成** -> **连接器**，点击**创建**并选择 **HTTP Server**。
 2. 将连接器命名为 `aveva_pi_connector`，将 **URL** 设为 PI Web API 的基础地址，例如 `https://pi-web-api.example.com`。
 3. 启用 TLS，并按需配置受信任的 CA。在**请求头**中添加 `Authorization`，值为 `Basic <base64-encoded-credentials>`，其中编码部分为 PI Web API 账号的 `username:password` 经 Base64 编码后的值。
-4. 测试连接，成功后创建连接器。
+4. 点击**测试连接**。测试通过后，点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器状态为**已连接**。
 
 ## 创建规则和 Sink
 

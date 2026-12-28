@@ -10,22 +10,20 @@ Create a rule that writes MQTT payloads to a MySQL table. Publish two messages, 
 
 ## Before You Begin
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and MySQL 8.4.5 in a disposable local lab with public sample credentials. For an existing deployment, use an address reachable **from every EMQX node**, an account with the required table privileges, and TLS as appropriate.
+You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and MySQL 8.4.5 in a disposable local test environment with public sample credentials. For an existing deployment, use an address reachable **from every EMQX node**, an account with the required table privileges, and TLS as appropriate.
 
-If `docs-di-lab` and `docs-di-emqx` are already running from another integration tutorial, reuse them and continue to **Prepare the destination** below.
+If the shared Docker network `emqx-integration-network` already exists and the EMQX container `emqx-integration` is running on it, reuse this shared test environment and continue to [Prepare the Destination](#1-prepare-the-destination) below. Otherwise, follow the [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial, then return here. You do not need to start the HTTP receiver or create an HTTP integration. The setup starts the shared EMQX broker and preserves the data in any existing Quick Start container.
 
-For a new lab, complete only [Before you begin in the HTTP tutorial](data-bridge-webhook.md#before-you-begin), then return here. That section starts the shared EMQX broker and handles an existing Quick Start container without removing its data. You do not need to start the HTTP receiver or create an HTTP integration.
-
-Use [Dashboard](http://127.0.0.1:18083) for this lab. The separate EMQX node accepts MQTT clients without credentials and does not inherit authentication or authorization settings from Quick Start. Keep it local; review the [security guide](../../guides/security-guide.md) before exposing a deployment to other computers.
+Use [Dashboard](http://127.0.0.1:18083) for this test environment. The separate EMQX node accepts MQTT clients without credentials and does not inherit authentication or authorization settings from Quick Start. Keep it local; review the [security guide](../../guides/security-guide.md) before exposing a deployment to other computers.
 
 <a id="1-prepare-the-destination"></a>
 
 ## Prepare the Destination
 
-Run on your computer. MySQL is reachable inside `docs-di-lab`; its port is not published to your host. The image creates database `emqx_data` and application account `emqx` on its first startup:
+Run on your computer. MySQL is reachable inside `emqx-integration-network`; its port is not published to your host. The image creates database `emqx_data` and application account `emqx` on its first startup:
 
 ```bash
-docker run -d --name docs-di-mysql --network docs-di-lab --network-alias mysql -e MYSQL_ROOT_PASSWORD=emqx-root-local-demo -e MYSQL_DATABASE=emqx_data -e MYSQL_USER=emqx -e MYSQL_PASSWORD=emqx-local-demo mysql:8.4.5 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+docker run -d --name docs-di-mysql --network emqx-integration-network --network-alias mysql -e MYSQL_ROOT_PASSWORD=emqx-root-local-demo -e MYSQL_DATABASE=emqx_data -e MYSQL_USER=emqx -e MYSQL_PASSWORD=emqx-local-demo mysql:8.4.5 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 ```
 
 Check readiness using the application account:
@@ -71,11 +69,11 @@ The local account can create tables in `emqx_data`. In production, create databa
    | Database Name | `emqx_data` |
    | Username | `emqx` |
    | Password | `emqx-local-demo` |
-   | Enable TLS | Off for this isolated local lab |
+   | Enable TLS | Off for this isolated local test environment |
 
 2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_mysql` is connected before continuing.
 
-`127.0.0.1` inside the EMQX container refers to that container, not MySQL. Use the network alias `mysql` in this lab.
+`127.0.0.1` inside the EMQX container refers to that container, not MySQL. Use the network alias `mysql` in this test environment.
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -141,14 +139,14 @@ The local account can create tables in `emqx_data`. In production, create databa
 
 Delete this tutorial's rule, then Sink `docs_mysql_sink`, then Connector `docs_mysql` in Dashboard. If you created the optional client-event rule below, remove that rule and its Sink first. Check linked resources before removing a Connector used by another integration.
 
-The following commands remove this lab database and its data. Run them only for the container created above:
+The following commands remove the test database and its data. Run them only for the container created above:
 
 ```bash
 docker stop docs-di-mysql
 docker rm -v docs-di-mysql
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with [Redis](data-bridge-redis.md) or another integration. When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
+Keep `emqx-integration` and `emqx-integration-network` if continuing with [Redis](data-bridge-redis.md) or another integration. When all integration tutorials are finished, follow the [shared test environment cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
 
 ## Options and Behavior
 

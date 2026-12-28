@@ -62,7 +62,7 @@ Expect `public` and `sensor_data` when using the default schema. Give the Connec
    | TLS | Match the service’s connection requirements |
 
 4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
-5. After the test passes, click **Create**. This checks the connection; the later destination query checks the write.
+5. After the test passes, click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 <a id="3-create-the-rule-and-sink"></a>
 

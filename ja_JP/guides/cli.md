@@ -1018,6 +1018,8 @@ wss:default
   max_conns             : 5000000
 ```
 
+<a id="listener-address-information"></a>
+
 #### リスナーアドレス情報
 
 以下のフィールドは設定されたバインドとローカルノードで選択されたアドレスを区別します：

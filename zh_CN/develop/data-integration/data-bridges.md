@@ -24,6 +24,8 @@ EMQX 使用规则处理数据，用 Sink 将数据发送到外部系统，用 So
 
 第一次配置时，可以尝试[向 HTTP Server 发送消息](data-bridge-webhook.md)。创建一条规则并转发消息，到目标端查看收到的 HTTP 请求。
 
+HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)会创建临时 EMQX 容器和 Docker 网络，供其他本地集成教程复用。如果此前完成了快速开始，该节也介绍如何在保留原有 EMQX 实例及认证设置的情况下释放本地端口。只需完成所选教程需要的准备步骤。
+
 也可以使用 Apache Kafka 练习[发送](data-bridge-kafka.md)和[接收](data-bridge-kafka-receive.md)，或直接选择下表中的系统。
 
 ## 选择集成

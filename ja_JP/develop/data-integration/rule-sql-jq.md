@@ -1,18 +1,22 @@
 ---
-description: "JSON変換で繰り返し処理やフィルタリングが長いSQL式よりも分かりやすい場合に、ルールSQLでjqを使用します。jqは結果の配列を返すため、FOREACHで各結果ごとにアクションを実行します。"
+description: "JSON の変換で繰り返しやフィルタリングが必要な場合、長い SQL 式より明確に記述できる jq をルール SQL で使用します。jq は結果の配列を返します。結果ごとにアクションを実行するには FOREACH を使用します。"
 ---
 
-# jqでJSONを変換する
+# jq を使用して JSON を変換する
 
-JSON変換で繰り返し処理やフィルタリングが長いSQL式よりも分かりやすい場合に、ルールSQLで`jq`を使用します。`jq`は結果の配列を返すため、`FOREACH`を使って各結果ごとにアクションを実行します。
+JSON の変換で繰り返しやフィルタリングが必要な場合、長い SQL 式より明確に記述できる `jq` をルール SQL で使用します。`jq` は結果の配列を返します。結果ごとにアクションを実行するには `FOREACH` を使用します。
 
-## 温度データの変換
+<a id="convert-a-temperature-reading"></a>
 
-この例では、読み取りIDと摂氏温度を保持し、対応する華氏温度を追加します。
+## 温度測定値を変換する
 
-### ダッシュボードでSQLをテストする
+この例では測定 ID と摂氏温度を保持し、対応する華氏温度を追加します。
 
-ダッシュボードで **Integration → Rules → Create** を開き、以下のSQLを入力します。
+<a id="test-the-sql-in-dashboard"></a>
+
+### ダッシュボードで SQL をテストする
+
+ダッシュボードで **Integration → Rules → Create** を開き、以下の SQL を入力します。
 
 ```sql
 SELECT
@@ -24,61 +28,71 @@ SELECT
 FROM "emqx/jq/temperature"
 ```
 
-1. **Try It Out** をオンにし、テスト対象に **SQL** を選択します。  
-2. データソースに **Message Publish** を選び、**Topic** に `emqx/jq/temperature` を設定します。  
-3. **Payload** に以下のJSONを入力します。
+1. **Try It Out** を有効にし、テスト対象として **SQL** を選択します。
+2. データソースとして **Message Publish** を選択し、**Topic** を `emqx/jq/temperature` に設定します。
+3. **Payload** に以下の JSON を入力します。
 
    ```json
    {"id":"jq-001","temperature":10}
    ```
 
-4. **Run Test** をクリックし、**Output Result** に `reading` が以下のオブジェクトを含むことを確認します。
+4. **Run Test** をクリックします。**Output Result** で `reading` に以下のオブジェクトが含まれていることを確認します。
 
    ```json
    {"id":"jq-001","temperature_c":10,"temperature_f":50}
    ```
 
-jqプログラムは1つのオブジェクトを出力します。`jq()`関数はそれを配列で返し、`first()`がそのオブジェクトを`reading`として選択します。
+jq プログラムは 1 つのオブジェクトを出力します。`jq()` 関数はそのオブジェクトを配列に格納して返し、`first()` はそのオブジェクトを `reading` として選択します。
 
-### MQTT配信の検証
+<a id="verify-mqtt-delivery"></a>
 
-1. [Republishアクション](rule-get-started.md#add-republish-action)を追加し、**Topic** に `emqx/jq/result`、**Payload** に `${reading}` を設定してルールを保存します。  
-2. MQTTクライアントで `emqx/jq/result` をサブスクライブします。  
-3. 同じ入力JSONを `emqx/jq/temperature` にパブリッシュします。
+### MQTT メッセージの配信を確認する
 
-サブスクライバーはSQLテストで表示されたJSONオブジェクトを受信します。`${reading}` テンプレートは`reading`の値をメッセージペイロードとして使用します。JSONのフィールド順序や数値の書式は異なる場合があります。
+1. [再パブリッシュアクション](rule-get-started.md#add-republish-action)を追加します。**Topic** を `emqx/jq/result`、**Payload** を `${reading}` に設定し、ルールを保存します。
+2. MQTT クライアントで `emqx/jq/result` をサブスクライブします。
+3. 同じ入力 JSON を `emqx/jq/temperature` にパブリッシュします。
 
-## `jq`関数について
+サブスクライバーは SQL テストで示された JSON オブジェクトを受信するはずです。`${reading}` テンプレートは `reading` の値をメッセージペイロードとして使用します。JSON フィールドの順序や数値の書式は異なる場合があります。
+
+<a id="the-jq-function"></a>
+
+## `jq` 関数
 
 ::: warning 重要なお知らせ
 
-EMQX 6.3.3以降、ルールSQLで実行されるjqプログラム内の`env`および`$ENV`はどちらも空のオブジェクトを返します。これらの式で変数を参照すると`null`になります。OS環境変数を読み取るには、jqプログラムの外側で[ルールSQLの`getenv`関数](rule-sql-builtin-functions.md#system-function)を呼び出してください。例えば、`getenv('FOO')`は`EMQXVAR_FOO`を読み取ります。
+EMQX 6.3.3 以降、ルール SQL が実行する jq プログラム内の `env` と `$ENV` は、どちらも空のオブジェクトを返します。いずれの式を使用して変数を参照しても `null` が返ります。OS の環境変数を読み取るには、jq プログラムの外部で[ルール SQL の `getenv` 関数](rule-sql-builtin-functions.md#system-function)を呼び出します。例えば、`getenv('FOO')` は `EMQXVAR_FOO` を読み取ります。
 
 :::
 
-ルールエンジンSQLにおける`jq`文の基本形式は以下の通りです。
+ルールエンジン SQL における `jq` 文の基本形式は以下のとおりです。
 
 ```
 jq('<JQ_program>', '<JSON_input>', <timeout_value>)
 ```
 
-- `<JQ_program>`: 有効なjqプログラムを含む文字列  
-- `<JSON_input>`: jqプログラムの入力となるJSONエンコード済みの文字列またはオブジェクト  
-- `<timeout_value>`: オプションのタイムアウト値（ミリ秒単位）、デフォルトは10秒  
+各引数の意味は以下のとおりです。
 
-`jq`関数は指定された入力に対してjqプログラムを実行し、生成されたオブジェクトのリストを返します。タイムアウト前に実行が完了しない場合やjqプログラムが例外を発生させた場合、関数はエラーをスローします。
+1. `<JQ_program>` は有効な jq プログラムを含む文字列です。
+2. `<JSON_input>` は jq プログラムへの入力となる JSON エンコード済み文字列またはオブジェクトです。
+3. `<timeout_value>` は省略可能な整数のタイムアウト値です。単位はミリ秒で、デフォルトは 10 秒です。
 
-負荷の高い式の場合は明示的にタイムアウトを指定するか、`rule_engine.jq_function_default_timeout`でデフォルト値を変更してください。
+`jq` 関数は、指定された入力に対して jq プログラムが生成したオブジェクトのリストを返します。タイムアウトまでに実行が完了しない場合や jq プログラムで例外が発生した場合、関数はエラーをスローします。
 
-## 実例
+処理負荷の高い式では、タイムアウトを明示的に指定するか、`rule_engine.jq_function_default_timeout` を設定してデフォルト値を変更します。
 
-以下は簡単な`jq`関数呼び出しとその結果の例です。
+<a id="worked-examples"></a>
 
-### JSONデータ操作
+## 使用例
 
-この例では、JSONオブジェクト内の値へのアクセス、変換、計算など様々な方法を示します。
+以下は簡単な `jq` 関数の呼び出しとその結果の例です。
 
-コード例:
+<a id="json-data-manipulation"></a>
+
+### JSON データの操作
+
+この例では `jq` を使用した JSON データのさまざまな操作を示します。JSON オブジェクト内の値へのアクセス、変換、計算などが含まれます。
+
+コード例
 
 ```sql
 jq('.', '{"temperature": 10}') =
@@ -99,9 +113,11 @@ jq('.temperature,(.temperature * 1.8 + 32)', '{"temperature": 10}') =
 [10, 50]
 ```
 
-### 外れ値を除いた平均値の計算
+<a id="calculate-averages-by-removing-outliers"></a>
 
-以下のJSONオブジェクトは日付と複数のセンサーを含み、それぞれ名前とデータポイントの配列を持ち、特定の日のセンサー読み取り値を表します。
+### 外れ値を除外して平均値を計算する
+
+例えば、以下の JSON オブジェクトには、特定の日付のセンサー測定値を表す日付とセンサーの配列が含まれています。各センサーには名前と一連のデータポイントがあります。
 
 ```json
 {
@@ -123,7 +139,7 @@ jq('.temperature,(.temperature * 1.8 + 32)', '{"temperature": 10}') =
 }
 ```
 
-`jq`関数と`FOREACH`文を組み合わせることで、jqの出力オブジェクトを複数のメッセージに分割できます。各メッセージには日付フィールドと、外れ値を除いたセンサーのデータフィールドの平均値が含まれます。
+`jq` 関数を `FOREACH` 文と組み合わせると、jq の出力オブジェクトを複数のメッセージに分割できます。各メッセージには日付のフィールドと、外れ値を除いたセンサーデータの平均値のフィールドが含まれます。
 
 ```sql
 FOREACH   jq('def rem_first:
@@ -138,9 +154,9 @@ FOREACH   jq('def rem_first:
 FROM    "jq_demo/complex_rule/jq/#"
 ```
 
-すると3つの出力メッセージは以下のペイロードになります。
+このとき、3 つの出力メッセージは以下のペイロードになります。
 
-メッセージ1:
+メッセージ 1
 
 ```json
 {
@@ -149,7 +165,7 @@ FROM    "jq_demo/complex_rule/jq/#"
 }
 ```
 
-メッセージ2:
+メッセージ 2
 
 ```json
 {
@@ -158,7 +174,7 @@ FROM    "jq_demo/complex_rule/jq/#"
 }
 ```
 
-メッセージ3:
+メッセージ 3
 
 ```json
 {
@@ -167,17 +183,19 @@ FROM    "jq_demo/complex_rule/jq/#"
 }
 ```
 
-### 1つのメッセージを複数に分割する
+<a id="split-one-message-into-separate-messages"></a>
 
-この例では、複数のセンサー測定値を含む入力メッセージをセンサー種別ごとに分割して別々のメッセージにします。動作は以下の通りです。
+### 1 つのメッセージを複数のメッセージに分割する
 
-- `FOREACH`はjq関数で入力メッセージを`sensor_type`と`value`フィールドを持つオブジェクトの配列に変換します。  
-- `DO`句は出力メッセージに必要なフィールドを選択します。  
-- `FROM`句はルールを`car/measurements`の[トピックフィルター](rule-sql-events-and-fields.md)に適用します。
+サンプルコードは複数のセンサーの測定値を含む入力メッセージを処理し、センサーの種類ごとに別々のメッセージに分割します。処理の流れは以下のとおりです。
+
+- `FOREACH` は jq 関数を使用して入力メッセージを `sensor_type` フィールドと `value` フィールドを含むオブジェクトの配列に変換します。
+- `DO` 句は出力メッセージに必要なフィールドを選択します。
+- `FROM` 句は、[トピックフィルター](rule-sql-events-and-fields.md) `car/measurements` に一致するメッセージにルールを適用します。
 
 ```sql
 FOREACH
-    -- jqは結果の配列を返す
+    -- jq returns an array of results
     jq('
        [{
          sensor_type: "temperature",
@@ -212,19 +230,21 @@ DO
 FROM "car/measurements"
 ```
 
-### メッセージ分割の別の方法
+<a id="alternative-way-for-splitting-messages"></a>
 
-この例は、複数のセンサー測定値を含む入力メッセージをセンサー種別ごとに分割する別の方法を示します。
+### メッセージを分割する別の方法
 
-`FOREACH`内のjq関数は入力とすべてのセンサー種別を保存し、各センサー種別ごとに関連フィールドを持つオブジェクトを出力します。
+この例は、複数のセンサー測定値を含む入力メッセージをセンサーの種類ごとに別々のメッセージに分割するもう一つの方法を示します。
+
+`FOREACH` 句内の jq 関数は入力とすべてのセンサーの種類を保存し、種類ごとに関連するフィールドを含むオブジェクトを出力します。
 
 ```sql
 FOREACH
     jq('
-       # 入力を保存
+       # Save the input
        . as $payload |
 
-       # すべてのセンサー種別
+       # All sensor types
        [
          "temperature",
          "humidity",
@@ -234,7 +254,7 @@ FOREACH
          "speed"
        ] as $sensor_types |
 
-       # 各センサー種別ごとにオブジェクトを出力
+       # Output an object for each sensor type
        $sensor_types[] |
        {
          client_id: $payload.client_id,
@@ -247,16 +267,20 @@ FOREACH
 FROM "car/measurements"
 ```
 
-## jq言語リファレンス
+<a id="jq-language-reference"></a>
 
-jq関数を初めて使う場合、以下の資料をおすすめします。
+## jq 言語リファレンス
 
-- [jqドキュメント](https://jqlang.org/manual/v1.8/)  
-- [オンラインjqプログラミングプレイグラウンド](https://jqplay.org/)  
-- [EMQXのjq紹介動画](https://www.youtube.com/watch?v=_GwF8zvhNcQ)  
+jq 関数を初めて使用する場合は、以下の資料を参照してください。
 
-## 配列サイズと失敗時の挙動の確認
+- [jq ドキュメント](https://jqlang.org/manual/v1.8/)
+- [オンライン jq プログラミング環境](https://jqplay.org/)
+- [EMQX の jq 紹介動画](https://www.youtube.com/watch?v=_GwF8zvhNcQ)
 
-`FOREACH`では、Sinkを接続する前にSQL結果の数と値の両方を確認してください。jqプログラムが1つの配列を出力すると、その配列を含む配列が返されます。配列の要素を個別の結果にしたい場合は`| .[]`を付けてください。
+<a id="verify-array-size-and-failure-behavior"></a>
 
-jqプログラムが例外をスローするかタイムアウトを超えると、SQL実行は失敗します。ルールテストのエラーやルールメトリクスを確認し、式を簡素化し、ペイロードの形状を確認してください。jqの結果が成功しても、受信側で設定したアクションのチェックが必要です。
+## 配列のサイズと失敗時の動作を確認する
+
+`FOREACH` の場合は、Sink を追加する前に SQL の結果の数と値の両方を確認します。1 つの配列を出力する jq プログラムは、その配列を要素とする配列を生成します。各要素を個別の結果とするには `| .[]` を追加してください。
+
+jq プログラムで例外が発生したりタイムアウトを超過したりすると、SQL の実行は失敗します。ルールテストのエラーやルールのメトリクスを確認し、式を簡略化してペイロードの構造を確認します。jq の結果が正常でも、設定したアクションについて受信側での確認が必要です。

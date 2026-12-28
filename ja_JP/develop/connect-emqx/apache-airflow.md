@@ -1,20 +1,24 @@
-# EMQXでApache Airflowを使用する
+# Apache Airflow を EMQX と連携する
 
-Apache Airflowを使用して、EMQXがオブジェクトストレージやデータベースに書き込んだMQTTデータのバッチジョブを実行します。どちらの例でも、EMQXのルールとSinkが受信したメッセージを保存し、AirflowのDAGが保存されたデータを読み取ります。
+Apache Airflow を使用して、EMQX がオブジェクトストレージまたはデータベースに書き込む MQTT データに対してバッチジョブを実行します。両方の例で、EMQX のルールと Sink が受信メッセージを保存し、その後 Airflow の DAG が保存済みデータを読み取ります。
 
-## はじめに
+<a id="before-you-begin"></a>
 
-- データ統合が有効なEMQXのデプロイメントとAirflow 3の環境を準備してください。
-- EMQXがストレージ先にアクセスでき、Airflowのワーカーもアクセス可能であることを確認してください。EMQXの書き込み用とAirflowの読み取り用で別々の認証情報を使用してください。
-- DAGを解析または実行するすべてのAirflowコンポーネントに、Airflowのバージョンに対応したプロバイダーと依存関係をインストールしてください。S3の例では、`apache-airflow-providers-amazon`、`pandas`、`pyarrow`をインストールします。PostgreSQLの場合は、Common SQLプロバイダーに依存する`apache-airflow-providers-postgres`をインストールします。
+## 前提条件
 
-## Amazon S3からMQTTデータを読み取る
+- データ統合が有効な EMQX 環境と Airflow 3 環境を準備します。
+- EMQX からストレージの送信先にアクセスでき、Airflow ワーカーからもアクセスできることを確認します。EMQX の書き込み側と Airflow の読み取り側には別々の認証情報を使用してください。
+- DAG を解析または実行するすべての Airflow コンポーネントに、Airflow のバージョンと互換性のあるプロバイダーと依存関係をインストールします。S3 の例では `apache-airflow-providers-amazon`、`pandas`、`pyarrow` をインストールします。PostgreSQL の例では Common SQL プロバイダーに依存する `apache-airflow-providers-postgres` をインストールします。
 
-ファイルベースのバッチ処理や分析にこの方法を使用します。
+<a id="read-mqtt-data-from-amazon-s3"></a>
 
-1. [Send MQTT Data to Amazon S3](../data-integration/s3.md) に従ってS3 Sinkを設定します。Parquet形式の**Aggregated Upload**を使用し、Avroスキーマをルールで選択したフィールドに合わせてください。サンプルをパブリッシュし、EMQXがオブジェクトをアップロードするのを待ちます。
-2. IDが`emqx_telemetry_s3`の**Amazon Web Services**接続を作成し、テストオブジェクトに対して`s3:GetObject`の権限を付与します。DAGがアップロード完了前に開始される可能性がある場合は、対象バケットに対して`s3:ListBucket`も付与してください。これがないと、Amazon S3は存在しないオブジェクトに対して`403`を返し、センサーが失敗することがあります。S3互換ストレージの場合は、同じAirflow接続でエンドポイントと認証情報を設定してください。
-3. 以下のDAGをAirflowのDAGフォルダーに保存します。`BUCKET`と`OBJECT_KEY`をアップロードしたファイルのバケット名と完全なオブジェクトキーに設定してください。キーはバケット名と`s3://`プレフィックスを除いたものです。EMQXのAggregated Uploadは異なるキーの複数ファイルを生成することがあります。
+## Amazon S3 から MQTT データを読み取る
+
+ファイルベースのバッチ処理と分析には、この方法を使用します。
+
+1. [MQTT データを Amazon S3 に送信する](../data-integration/s3.md)に従って S3 Sink を設定します。Parquet を使用する **Aggregated Upload** を選択し、ルールで選択したフィールドに Avro スキーマを一致させます。サンプルをパブリッシュし、EMQX がオブジェクトをアップロードするまで待ちます。
+2. ID `emqx_telemetry_s3` の **Amazon Web Services** コネクションを作成し、テストオブジェクトに対する `s3:GetObject` 権限を付与します。アップロード完了前に DAG が開始される可能性がある場合は、対象バケットに対する `s3:ListBucket` 権限も付与してください。この権限がない場合、Amazon S3 は存在しないオブジェクトに対して `403` を返し、センサーが失敗することがあります。S3 互換ストレージの場合は、同じ Airflow コネクション内でエンドポイントと認証情報を設定します。
+3. 以下の DAG を Airflow の DAG フォルダーに保存します。`BUCKET` と `OBJECT_KEY` を、アップロード済みファイルのバケットと完全なオブジェクトキーに設定します。キーにはバケット名と `s3://` プレフィックスを含めません。EMQX の集約アップロードでは、異なるキーを持つ複数のファイルが生成される場合があります。
 
 ```python
 import logging
@@ -57,15 +61,17 @@ with DAG(
     wait_for_object >> inspect_parquet()
 ```
 
-DAGを手動でトリガーします。センサーが成功し、`inspect_parquet`タスクのログに期待した行数とオブジェクトキーが表示されることを確認してください。この例はファイル全体をメモリに読み込むため、小さなテストオブジェクトを使用してください。スケジュールされたバッチの場合は、対象期間のすべてのオブジェクトを検出し、すでに処理済みのキーを追跡してください。JSON Linesの場合は対応するJSON Linesリーダーを使用してください。
+DAG を手動でトリガーします。センサーが成功し、`inspect_parquet` タスクのログに想定した行数とオブジェクトキーが表示されることを確認します。この例ではファイル全体をメモリに読み込むため、小さなテストオブジェクトを使用してください。スケジュールされたバッチ処理では、対象期間のすべてのオブジェクトを検出し、処理済みのキーを追跡します。JSON Lines の場合は対応する JSON Lines リーダーを使用してください。
 
-## PostgreSQLでMQTTデータをクエリする
+<a id="query-mqtt-data-in-postgresql"></a>
 
-EMQXがすでにテレメトリをデータベースに書き込み、AirflowでSQL分析を実行する場合にこの方法を使用します。
+## PostgreSQL の MQTT データをクエリする
 
-1. [Send MQTT Data to PostgreSQL](../data-integration/data-bridge-pgsql.md) に従って`mqtt_messages`を作成し、テストイベント`pg-001`を書き込みます。
-2. IDが`emqx_telemetry_postgres`の**Postgres**接続を作成します。Airflowがアクセス可能なホスト、ポート、データベースを設定し、アカウントに`mqtt_messages`への`SELECT`権限を付与します。
-3. 以下のDAGをAirflowのDAGフォルダーに保存します。異なるテストイベントを使用した場合はイベントIDを変更してください。
+EMQX がすでにテレメトリをデータベースに書き込んでおり、Airflow で SQL 分析を実行する必要がある場合は、この方法を使用します。
+
+1. [MQTT データを PostgreSQL に送信する](../data-integration/data-bridge-pgsql.md)に従って `mqtt_messages` を作成し、テストイベント `pg-001` を書き込みます。
+2. ID `emqx_telemetry_postgres` の **Postgres** コネクションを作成します。Airflow からアクセス可能なホスト、ポート、データベースを設定し、そのアカウントに `mqtt_messages` の `SELECT` 権限を付与します。
+3. 以下の DAG を Airflow の DAG フォルダーに保存します。別のテストイベントを使用した場合はイベント ID を変更してください。
 
 ```python
 import pendulum
@@ -94,11 +100,13 @@ with DAG(
     )
 ```
 
-DAGを手動でトリガーします。`pg-001`を温度`21.5`で1回パブリッシュしていれば、タスクログにカウント1、平均温度と最大温度が`21.5`と表示されるはずです。
+DAG を手動でトリガーします。`pg-001` を温度 `21.5` で 1 回パブリッシュした場合は、タスクログに件数 1、平均温度と最大温度がそれぞれ `21.5` と表示されるはずです。
 
-スケジュールされた集計の場合は、各DAG実行で明示的な時間範囲をクエリし、タスクが集計結果を保存する場合は冪等な書き込みを使用してください。[ClickHouse](../data-integration/data-bridge-clickhouse.md)や[TimescaleDB](../data-integration/data-bridge-timescale.md)を使用する場合はクエリを適宜変更し、対応するAirflowオペレーターやフックがサポートする接続実装を使用してください。
+スケジュールされた集約処理では、DAG の実行ごとに明示的な時間範囲をクエリし、タスクが集計行を保存する場合は冪等な書き込みを使用します。[ClickHouse](../data-integration/data-bridge-clickhouse.md) や [TimescaleDB](../data-integration/data-bridge-timescale.md) を使用する場合は、クエリを調整して対応する Airflow オペレーターまたはフックがサポートするコネクション実装を使用してください。
+
+<a id="other-integration-options"></a>
 
 ## その他の統合オプション
 
-- **Kafka.** [Apache Kafka Sink](../data-integration/data-bridge-kafka.md)を使用し、DAG実行ごとに境界のあるバッチを消費します。リトライ時に意図したレコードの再開や再生ができるようにオフセット管理を設定してください。
-- **運用レポート.** [EMQX REST API](../../guides/api.md)を定期的に呼び出してブローカー統計やクライアント情報を取得します。AirflowのHTTP接続と必要な権限を持つEMQX APIキーを使用してください。
+- **Kafka。** [Apache Kafka Sink](../data-integration/data-bridge-kafka.md) を使用して、DAG の実行ごとに範囲を限定したバッチをコンシュームします。再試行時に意図したレコードから処理を再開したり再生したりできるように、オフセット管理を設定してください。
+- **運用レポート。** [EMQX REST API](../../guides/api.md) に対してスケジュールされたリクエストを実行し、ブローカーの統計情報やクライアント情報を取得します。Airflow の HTTP コネクションと必要な権限を付与した EMQX API キーを使用してください。

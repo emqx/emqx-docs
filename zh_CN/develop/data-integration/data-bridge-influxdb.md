@@ -10,7 +10,9 @@ description: "将 MQTT 读数写入 InfluxDB v2 Bucket，并查询两条记录�
 
 ## 前提条件
 
-准备可运行 Linux 容器的 Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。本教程使用临时的本地测试环境。可复用 [HTTP 教程的前提条件](data-bridge-webhook.md#前提条件)中创建的 `docs-di-lab` 和 `docs-di-emqx`。如果尚未创建它们，只需完成该节的环境准备，再返回本页。无需启动 HTTP 接收服务。
+准备可运行 Linux 容器的 Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) 和 EMQX Dashboard 访问权限。本教程使用临时的本地测试环境。
+
+如果共享 Docker 网络 `emqx-integration-network` 已存在，且 EMQX 容器 `emqx-integration` 正在该网络中运行，可以直接复用该测试环境。否则，请先按 HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提条件)完成环境搭建，再返回本页。无需启动 HTTP 接收服务或创建 HTTP 集成。也可以复用 [MongoDB 教程](data-bridge-mongodb.md)中的共享测试环境。
 
 示例中的数据库端口仅通过共用 Docker 网络访问。若使用现有部署，请使用每个 EMQX 节点都可访问的端点、限定到目标 Bucket 的 Token，并按服务要求配置 TLS。
 
@@ -21,7 +23,7 @@ description: "将 MQTT 读数写入 InfluxDB v2 Bucket，并查询两条记录�
 在本机运行以下命令，创建 InfluxDB v2 实例。
 
 ```bash
-docker run -d --name docs-di-influxdb --network docs-di-lab --network-alias influxdb -e DOCKER_INFLUXDB_INIT_MODE=setup -e DOCKER_INFLUXDB_INIT_USERNAME=emqx -e DOCKER_INFLUXDB_INIT_PASSWORD=emqx-local-demo -e DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=emqx-influx-local-demo-admin-token -e DOCKER_INFLUXDB_INIT_ORG=emqx -e DOCKER_INFLUXDB_INIT_BUCKET=emqx_data influxdb:2.7.12
+docker run -d --name docs-di-influxdb --network emqx-integration-network --network-alias influxdb -e DOCKER_INFLUXDB_INIT_MODE=setup -e DOCKER_INFLUXDB_INIT_USERNAME=emqx -e DOCKER_INFLUXDB_INIT_PASSWORD=emqx-local-demo -e DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=emqx-influx-local-demo-admin-token -e DOCKER_INFLUXDB_INIT_ORG=emqx -e DOCKER_INFLUXDB_INIT_BUCKET=emqx_data influxdb:2.7.12
 docker exec docs-di-influxdb influx bucket list --org emqx --name emqx_data --token emqx-influx-local-demo-admin-token
 ```
 
@@ -57,9 +59,9 @@ INFLUX_DEMO_TOKEN='paste-the-bucket-token-here'
    | **Bucket** | `emqx_data` |
    | **启用 TLS** | 本地隔离测试环境中关闭。 |
 
-2. 点击**测试连接**，然后点击**创建**。返回连接器列表，确认 `docs_influxdb` 已连接。Token 能否写入目标 Bucket 将在后续步骤中验证。
+2. 点击**测试连接**，然后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认 `docs_influxdb` 已连接。Token 能否写入目标 Bucket 将在后续步骤中验证。
 
-EMQX 容器中的 `127.0.0.1:8086` 指向容器自身。此处使用主机名 `influxdb`，通过 `docs-di-lab` 访问目标容器。
+EMQX 容器中的 `127.0.0.1:8086` 指向容器自身。此处使用主机名 `influxdb`，通过 `emqx-integration-network` 访问目标容器。
 
 <a id="3-create-the-rule-and-sink"></a>
 
@@ -139,7 +141,7 @@ docker rm -v docs-di-influxdb
 unset INFLUX_DEMO_TOKEN
 ```
 
-若继续配置 [ClickHouse](data-bridge-clickhouse.md)，请保留 `docs-di-emqx` 和 `docs-di-lab`。所有集成教程完成后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共用资源。跳过未创建的 HTTP 专用资源。
+若继续配置 [ClickHouse](data-bridge-clickhouse.md)，请保留 `emqx-integration` 和 `emqx-integration-network`。所有集成教程完成后，参照 [HTTP 教程的清理步骤](data-bridge-webhook.md#清理)移除共享测试环境中的资源。跳过未创建的 HTTP 专用资源。
 
 ## 配置选项和投递行为
 

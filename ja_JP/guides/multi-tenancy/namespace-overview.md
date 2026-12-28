@@ -1,3 +1,5 @@
+<a id="namespace"></a>
+
 # ネームスペース
 
 EMQX 5.9.0以降、ネームスペース機能により、ユーザーはMQTTクライアントを論理的にグループ化し、単一のEMQXクラスター内でトラフィック制限を適用できるようになりました。この機能は、複数のクライアントグループ（事業部門、アプリケーション、顧客など）が同じインフラを共有しつつ、論理的に分離されたスケーラブルなデプロイメントを可能にします。
@@ -81,6 +83,8 @@ EMQX 6.3.4以降、グローバル管理者はダッシュボードやREST API�
 
 詳細は[ルールエンジンポリシーとファイアウォールルールによるSSRF緩和](../cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules)をご覧ください。
 
+<a id="isolation-mechanisms"></a>
+
 ## 分離メカニズム
 
 EMQXは非常に柔軟で、ネームスペース導入前から複数の分離メカニズムをサポートしています。
@@ -108,6 +112,8 @@ mqtt.clientid_override = "concat([client_attrs.tns, '-', clientid])"
 ```
 
 このルールはクライアントIDにネームスペースをプレフィックスとして付加し、競合を回避します。認証バックエンドがネームスペースやオーバーライド用の値を判別する場合は、`clientid_override`を返すよう設定してください。両方の機構を同時に設定しないでください。詳細は[クライアントID分離](./namespace-global-settings.md#client-id-isolation)をご覧ください。
+
+<a id="topic-isolation-using-mountpoints"></a>
 
 ### マウントポイントを使ったトピック分離
 
@@ -142,6 +148,8 @@ authorization.include_mountpoint = true
 クライアントが使用可能なネームスペース値を制御するには、`multi_tenancy.allow_only_managed_namespaces = true`を設定するか、認証でネームスペース導出値の厳格な形式を強制してください。`multi_tenancy.allow_only_managed_namespaces`を有効にすると、管理者が作成したネームスペースのみを持つクライアントを受け入れます。設定手順は[ネームスペースの明示的作成](./create-namespace.md#explicitly-create-a-namespace)をご覧ください。
 
 :::
+
+<a id="rule-namespace-isolation"></a>
 
 ### ルールネームスペース分離
 

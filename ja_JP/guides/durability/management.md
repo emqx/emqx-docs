@@ -58,6 +58,8 @@ EMQX 6.0.2以降、Durable Storageは[データベースグループ](../../deve
 | `durable_storage.db_groups.<group>.rocksdb_nthreads_high` | 高優先度のRocksDBバックグラウンドスレッド数です。           |
 | `durable_storage.db_groups.<group>.rocksdb_nthreads_low`  | 低優先度のRocksDBバックグラウンドスレッド数です。           |
 
+<a id="buffering"></a>
+
 #### バッファリング
 
 EMQXはクライアントからのMQTTメッセージをバッチ単位で耐久ストレージに書き込み、スループットを最大化します。
@@ -68,6 +70,8 @@ EMQXはクライアントからのMQTTメッセージをバッチ単位で耐久
 | `max_pending`         | 指定したメッセージ数に達した時点でバッファをフラッシュします。 |
 | `flush_interval`      | 少なくとも1件のメッセージがある場合、この時間間隔でバッファをフラッシュします。 |
 | `idle_flush_interval` | 新しいメッセージがこの間隔内に到着しない場合、早期にバッファをフラッシュします。 |
+
+<a id="write-overload-protection"></a>
 
 #### 書き込み過負荷保護
 
@@ -82,9 +86,11 @@ EMQXはクライアントからのMQTTメッセージをバッチ単位で耐久
 | `max_mql`      | `1000`     | 楽観的トランザクションリーダープロセスのメッセージキュー長の閾値です。キュー長がこの値に達すると、リーダーは最も古い保留中トランザクションを回復可能な `overloaded` エラーで中止します。呼び出し元は後で再試行可能です。正の整数で閾値を設定し、`infinity` でキュー長チェックを無効化します。 |
 | `max_ops`      | `10000`    | トランザクションあたりの最大操作数です。書き込みおよびトピック削除による個別レコード削除がカウントされます。制限を超えると、EMQXは回復不能な `transaction_too_large` エラーで拒否します。正の整数で設定してください。 |
 
+<a id="storage-layout-configuration"></a>
+
 #### ストレージレイアウト設定
 
-ストレージレイアウトはEMQXがディスク上にデータを配置する方法を決定します。`durable_storage.<DS>.layout.type` パラメータを設定することで、新しい[世代](./durability_introduction.md#generation)で使用されるレイアウトを変更できます。この変更は既存の世代には影響しません。各レイアウトタイプの設定は `durable_storage.<DS>.layout` サブツリーに含まれます。現在利用可能なのは `wildcard_optimized` レイアウトタイプです。
+ストレージレイアウトはEMQXがディスク上にデータを配置する方法を決定します。`durable_storage.<DS>.layout.type` パラメータを設定することで、新しい[世代](../../develop/design/durable-storage.md#generation)で使用されるレイアウトを変更できます。この変更は既存の世代には影響しません。各レイアウトタイプの設定は `durable_storage.<DS>.layout` サブツリーに含まれます。現在利用可能なのは `wildcard_optimized` レイアウトタイプです。
 
 ##### `wildcard_optimized` レイアウトタイプの設定
 

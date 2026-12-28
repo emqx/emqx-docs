@@ -48,7 +48,7 @@ confluent kafka topic create testtopic-in
    - **请求超时**：EMQX 等待 Confluent 返回待处理请求响应的最长时间，默认为 `30` 秒。超时后，EMQX 会重新建立连接。如果 Confluent 已接收批次但尚未返回确认，重新连接后可能重发批次，导致重复消息并增加下游数据量。
    - 连接 Confluent Cloud 时，保持 TLS 和服务器证书验证开启。
 
-5. 点击**创建**。连接器会自动连接到 Confluent Cloud。
+5. 点击**创建**。连接器会自动连接到 Confluent Cloud。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器状态为**已连接**。
 
 ## 创建规则和 Sink
 

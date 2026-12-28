@@ -12,9 +12,9 @@ For simple message/event forwarding without custom rule SQL, use the [Webhook wo
 
 ## Before You Begin
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. Check the client installation with `mqttx --version`. This lab uses JSON payloads and a disposable HTTP receiver. For a real service, use its reachable URL, authentication requirements, and HTTPS settings.
+You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), and EMQX Dashboard access. Check the client installation with `mqttx --version`. This tutorial uses JSON payloads and a disposable HTTP receiver. For a real service, use its reachable URL, authentication requirements, and HTTPS settings.
 
-If you already created `docs-di-lab` and `docs-di-emqx` for another integration tutorial, keep using them and continue to **Start a receiving service**.
+The shared test environment uses a Docker network named `emqx-integration-network` and an EMQX container named `emqx-integration` for data integration tests. If the network already exists and the EMQX container is running on it, reuse them and continue to [Start a Receiving Service](#start-a-receiving-service). Otherwise, follow the steps below to set up the shared test environment.
 
 If you are continuing from [Quick Start](../../get-started/quick-start.md) with `emqx-quickstart` still running, stop it first to free ports `1883` and `18083`:
 
@@ -22,17 +22,33 @@ If you are continuing from [Quick Start](../../get-started/quick-start.md) with 
 docker stop emqx-quickstart
 ```
 
-Stopping preserves its data and the authentication settings from the MQTT lessons. This tutorial uses a separate broker with its own configuration; you can restart Quick Start after this lab. If another service uses these ports, resolve that conflict before continuing.
+Stopping preserves its data and the authentication settings from the MQTT lessons. This tutorial uses a separate broker with its own configuration. You can restart Quick Start after you finish using the shared test environment. If another service uses these ports, resolve that conflict before continuing.
 
-For a new integration lab, run on your computer:
+On your computer, create the shared Docker network only if it does not already exist:
 
 ```bash
-docker network create docs-di-lab
-docker run -d --name docs-di-emqx --network docs-di-lab --hostname docs-di.emqx.local -e EMQX_NODE_NAME=emqx@docs-di.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1883:1883 -p 127.0.0.1:18083:18083 emqx/emqx-enterprise:6.3.1
-docker exec docs-di-emqx emqx ctl status
+docker network create emqx-integration-network
 ```
 
-Wait for **is started**. Open [Dashboard](http://127.0.0.1:18083); on a fresh instance, sign in with `admin` / `public` and change the password when prompted. The `legacy` profile accepts anonymous MQTT connections; this lab is for local evaluation only.
+If you previously created the `emqx-integration` container on this network and it is stopped, start it without creating a new container:
+
+```bash
+docker start emqx-integration
+```
+
+If the container does not exist, create it on the shared network:
+
+```bash
+docker run -d --name emqx-integration --network emqx-integration-network --hostname docs-di.emqx.local -e EMQX_NODE_NAME=emqx@docs-di.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1883:1883 -p 127.0.0.1:18083:18083 emqx/emqx-enterprise:6.3.1
+```
+
+Check that EMQX is running:
+
+```bash
+docker exec emqx-integration emqx ctl status
+```
+
+Wait for **is started**. Open [Dashboard](http://127.0.0.1:18083); on a fresh instance, sign in with `admin` / `public` and change the password when prompted. The `legacy` profile accepts anonymous MQTT connections; this test environment is for local evaluation only.
 
 <a id="1-start-a-receiving-service"></a>
 
@@ -66,7 +82,7 @@ ThreadingHTTPServer(("0.0.0.0", 8080), Receiver).serve_forever()
 From that directory, start the receiver. No third-party Python packages are needed:
 
 ```bash
-docker run -d --name docs-di-http --network docs-di-lab --network-alias http-receiver -v "$PWD/http_receiver.py:/app/http_receiver.py:ro" python:3.13.7-alpine python /app/http_receiver.py
+docker run -d --name docs-di-http --network emqx-integration-network --network-alias http-receiver -v "$PWD/http_receiver.py:/app/http_receiver.py:ro" python:3.13.7-alpine python /app/http_receiver.py
 ```
 
 The server listens inside its container. Its port is not published to your host; EMQX reaches it through the shared Docker network. This receiver prints requests for verification and is not a production application server.
@@ -82,8 +98,8 @@ The server listens inside its container. Its port is not published to your host;
    | Connector Name | `docs_http` |
    | URL | `http://http-receiver:8080` |
    | Header | `content-type: application/json` |
-   | OAuth2 Client Credentials | Off for this lab |
-   | Enable TLS | Off for this lab |
+   | OAuth2 Client Credentials | Off for this test environment |
+   | Enable TLS | Off for this test environment |
 
 2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_http` is connected before continuing.
 
@@ -139,7 +155,7 @@ In another deployment, replace the URL with an address reachable from each EMQX 
    docker logs docs-di-http
    ```
 
-   Find a new `/messages` request containing `http-002` and `21.5`. Allow a few seconds for asynchronous delivery and repeat the log command if needed. In Dashboard, open `docs_http_rule` to inspect its matched and successful action counts. These counters are intermediate checkpoints; the receiver's matching request confirms this flow. In this lab, HTTP `200` means the receiver parsed and printed the JSON, not that another business system committed it.
+   Find a new `/messages` request containing `http-002` and `21.5`. Allow a few seconds for asynchronous delivery and repeat the log command if needed. In Dashboard, open `docs_http_rule` to inspect its matched and successful action counts. These counters are intermediate checkpoints; the receiver's matching request confirms this flow. In this test environment, HTTP `200` means the receiver parsed and printed the JSON, not that another business system committed it.
 
 ## If the Request Does Not Arrive
 
@@ -224,7 +240,7 @@ oauth2 {
 
 ## Clean Up
 
-Remove only resources you created. If you used this page only to prepare the shared lab, skip the HTTP-specific steps below.
+Remove only resources you created. If you used this page only to prepare the shared test environment, skip the HTTP-specific steps below.
 
 Delete `docs_http_rule`, then `docs_http_sink`, then the now-unused `docs_http` Connector in Dashboard. Stop and remove this tutorial's receiver:
 
@@ -233,15 +249,15 @@ docker stop docs-di-http
 docker rm docs-di-http
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with [PostgreSQL](data-bridge-pgsql.md) or [Kafka](data-bridge-kafka.md). When all integration tutorials are finished, remove their destination containers using each tutorial's cleanup steps, then remove the shared lab. The following commands delete the lab broker's data:
+Keep `emqx-integration` and `emqx-integration-network` if continuing with [PostgreSQL](data-bridge-pgsql.md) or [Kafka](data-bridge-kafka.md). When all integration tutorials are finished, remove their destination containers using each tutorial's cleanup steps, then remove the shared test environment. The following commands delete the test broker's data:
 
 ```bash
-docker stop docs-di-emqx
-docker rm -v docs-di-emqx
-docker network rm docs-di-lab
+docker stop emqx-integration
+docker rm -v emqx-integration
+docker network rm emqx-integration-network
 ```
 
-If you stopped Quick Start earlier, resume it after the lab releases ports `1883` and `18083`:
+If you stopped Quick Start earlier, resume it after the test environment releases ports `1883` and `18083`:
 
 ```bash
 docker start emqx-quickstart
@@ -251,7 +267,7 @@ You can also remove the `http_receiver.py` file you created for this tutorial wh
 
 ## Next Steps
 
-- [Store messages in PostgreSQL](data-bridge-pgsql.md), then [send messages to Kafka](data-bridge-kafka.md) and [receive Kafka messages in MQTT](data-bridge-kafka-receive.md). Reuse the integration lab between tutorials.
+- [Store messages in PostgreSQL](data-bridge-pgsql.md), then [send messages to Kafka](data-bridge-kafka.md) and [receive Kafka messages in MQTT](data-bridge-kafka-receive.md). Reuse the shared test environment between tutorials.
 - [Choose another integration](data-bridges.md).
 - [Filter and transform rule output](rule-get-started.md).
 - [Understand retries, buffering, and fallback actions](delivery.md).

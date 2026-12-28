@@ -11,8 +11,8 @@ Write MQTT messages from `t/#` to `testtopic-in`, then read the matching records
 ## Before You Begin
 
 - Start Docker and install [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation).
-- If `docs-di-emqx` and `docs-di-lab` are not already running, complete the [integration lab setup](data-bridge-webhook.md#before-you-begin), then return here. That setup creates a separate local broker and preserves an existing Quick Start broker's authentication settings.
-- Open [Dashboard](http://127.0.0.1:18083) with an account that can create Connectors and rules. The isolated lab accepts anonymous MQTT connections. For another broker, supply its MQTT credentials and ensure the client can publish to `t/1`.
+- If the shared Docker network `emqx-integration-network` already exists and the EMQX container `emqx-integration` is running on it, reuse this shared test environment. Otherwise, follow the [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial, then return here. You do not need to start the HTTP receiver or create an HTTP integration. The setup creates a separate local broker and preserves the authentication settings of any existing Quick Start broker.
+- Open [Dashboard](http://127.0.0.1:18083) with an account that can create Connectors and rules. The isolated test environment accepts anonymous MQTT connections. For another broker, supply its MQTT credentials and ensure the client can publish to `t/1`.
 
 If you already have a Kafka cluster, use its connection settings and Kafka client tools instead of creating the container below. EMQX must reach the bootstrap hosts **and every broker address returned in Kafka metadata**. Use the cluster's TLS settings, authentication, and topic permissions. `127.0.0.1` inside the EMQX container does not refer to another container or your computer.
 
@@ -23,7 +23,7 @@ If you already have a Kafka cluster, use its connection settings and Kafka clien
 Run on your computer. If `docs-di-kafka` already exists from the receiving tutorial, reuse it and skip the container creation command:
 
 ```bash
-docker run -d --name docs-di-kafka --hostname kafka --network docs-di-lab --network-alias kafka \
+docker run -d --name docs-di-kafka --hostname kafka --network emqx-integration-network --network-alias kafka \
   -e KAFKA_NODE_ID=1 \
   -e KAFKA_PROCESS_ROLES=broker,controller \
   -e KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093 \
@@ -39,7 +39,7 @@ docker run -d --name docs-di-kafka --hostname kafka --network docs-di-lab --netw
   apache/kafka:3.9.1
 ```
 
-This single-node KRaft setup uses the [official Apache Kafka image](https://kafka.apache.org/39/getting-started/docker/). Kafka is available as `kafka:9092` on the shared Docker network; no Kafka port is published to your computer. It uses no Kafka authentication or TLS and is only for this disposable local lab.
+This single-node KRaft setup uses the [official Apache Kafka image](https://kafka.apache.org/39/getting-started/docker/). Kafka is available as `kafka:9092` on the shared Docker network; no Kafka port is published to your computer. It uses no Kafka authentication or TLS and is only for this disposable local test environment.
 
 Allow Kafka to start, then create the sending topic:
 
@@ -56,7 +56,7 @@ Confirm the topic has one partition and a leader. If the first command cannot re
 
 1. Open **Integration -> Connectors -> Create**, select **Kafka Producer**, and select **Next**. If the Connector list is empty, select the **Kafka Producer** card directly. Set **Connector Name** to `my-kafka` and configure:
 
-   | Field | Value for this lab |
+   | Field | Value for this test environment |
    | --- | --- |
    | Bootstrap Hosts | `kafka:9092`. See [Network Requirements](data-bridge-kafka-reference.md#network-requirements) for IPv6 address formatting and the **IP Family** setting. |
    | Authentication | `None` |
@@ -127,7 +127,7 @@ If you use EMQX 6.3.4 or later and your Kafka deployment requires a specific cli
 
 | Symptom | Check |
 | --- | --- |
-| Connector cannot connect | Both containers must be on `docs-di-lab`; Bootstrap Hosts must be `kafka:9092` for this lab. Check Kafka startup logs. |
+| Connector cannot connect | Both containers must be on `emqx-integration-network`; Bootstrap Hosts must be `kafka:9092` for this test environment. Check Kafka startup logs. |
 | Connection succeeds, then writes fail | Broker `advertised.listeners` addresses, TLS, credentials, and topic permissions. |
 | Rule does not match | Publish topic is `t/1`; rule filter is `t/#`; the rule is enabled. |
 | Unknown topic or rendering error | Pre-create `testtopic-in` and include each template field in the rule result. |
@@ -138,15 +138,15 @@ If you use EMQX 6.3.4 or later and your Kafka deployment requires a specific cli
 
 Stop the consumer with Ctrl+C. In Dashboard, delete `mqtt-to-kafka`, then delete `kafka-send`, and remove `my-kafka` if unused.
 
-If continuing to [receive Kafka messages in MQTT](data-bridge-kafka-receive.md), keep `docs-di-kafka`, `docs-di-emqx`, and `docs-di-lab` running. The receiving tutorial uses a separate Kafka topic and Connector.
+If continuing to [receive Kafka messages in MQTT](data-bridge-kafka-receive.md), keep the `docs-di-kafka` and `emqx-integration` containers running and retain the `emqx-integration-network` network. The receiving tutorial uses a separate Kafka topic and Connector.
 
-When both Kafka directions are finished, delete `kafka-to-mqtt`, `kafka-in`, and the unused `my-kafka-consumer` Connector if you created them. Then remove the Kafka container. These commands delete this lab's Kafka records:
+When both Kafka directions are finished, delete `kafka-to-mqtt`, `kafka-in`, and the unused `my-kafka-consumer` Connector if you created them. Then remove the Kafka container. These commands delete this test environment's Kafka records:
 
 ```bash
 docker stop docs-di-kafka
 docker rm -v docs-di-kafka
 ```
 
-Keep the shared broker and network for other integration tutorials. When all tutorials are complete, follow the [shared lab cleanup](data-bridge-webhook.md#clean-up).
+Keep the shared broker and network for other integration tutorials. When all tutorials are complete, follow the [shared test environment cleanup](data-bridge-webhook.md#clean-up).
 
 Next: [Receive Kafka messages in MQTT](data-bridge-kafka-receive.md), [choose another integration](data-bridges.md), or review [delivery behavior](delivery.md).

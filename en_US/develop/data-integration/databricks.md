@@ -47,11 +47,11 @@ EMQX writes ordinary files through S3. This procedure does not create a managed 
    - **Access Key ID** and **Secret Access Key**: Enter the AWS access credentials for the identity granted upload access in [Prepare an S3 External Location](#prepare-an-s3-external-location).
 6. Use the default values for the remaining settings.
 7. Before clicking **Create**, you can click **Test Connectivity** to verify that EMQX can connect to the S3 service.
-8. Click the **Create** button to complete the connector setup. A **Created Successfully** dialog appears asking whether to create a rule now. Click **Create Rule** to proceed directly to rule creation with the connector pre-selected, or click **Back To Connector List** to return and create a rule later.
+8. Click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.
 
 ## Create a Rule with Amazon S3 Sink
 
-1. If you clicked **Create Rule** in the previous step, the **Add Action** panel opens automatically with **Type of Action** set to `Amazon S3` and the connector pre-selected. Skip to step 5. Otherwise, go to the Dashboard **Integration** -> **Rules** page, click **Create** in the top right corner.
+1. In the Dashboard, go to **Integration** -> **Rules** and click **Create**.
 
 2. Enter a rule ID and input the following rule SQL in the SQL editor:
 

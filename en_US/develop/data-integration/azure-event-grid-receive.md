@@ -29,7 +29,7 @@ In **Integration -> Connectors**, create an **Azure Event Grid** connector named
 
 Use **Static ClientId Entries** when a stable session name is needed: assign the entry to the actual EMQX node, choose a distinct client ID, and set that entry's username to the authentication name. Only explicitly assigned nodes connect when static entries are present. Keep session counts within the namespace limit.
 
-Use **Test Connectivity**, then **Create**. [The reference](azure-event-grid-reference.md) explains authentication, session limits, and supported MQTT features.
+Use **Test Connectivity**, then **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**. [The reference](azure-event-grid-reference.md) explains authentication, session limits, and supported MQTT features.
 
 ## Create the Source and Rule
 

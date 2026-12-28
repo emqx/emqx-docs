@@ -225,6 +225,8 @@ stream {
 }
 ```
 
+<a id="configure-reverse-proxy-for-mqtt-ssl"></a>
+
 ### MQTT SSLのリバースプロキシ設定
 
 NGINXでMQTTのTLS接続を終端し、クライアントからの暗号化されたMQTTリクエストをバックエンドMQTTサーバに転送して通信の安全性を確保できます。TCPベースの設定にSSL関連パラメータを追加するだけです。

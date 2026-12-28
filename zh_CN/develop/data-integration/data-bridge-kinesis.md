@@ -68,7 +68,7 @@ description: "将 MQTT 消息写入 Amazon Kinesis 数据流，并在 AWS 或 Lo
 2. 选择 **Amazon Kinesis** 并点击**下一步**。填写连接器名称，例如 `my_kinesis`，以及以下字段：
    - **Amazon Kinesis 端点**：填写服务的 [AWS 端点](https://docs.aws.amazon.com/general/latest/gr/ak.html)。如果 EMQX 运行在 LocalStack 映射端口的同一台主机上，可使用 `http://127.0.0.1:4566`。如果 EMQX 在独立容器中，请将两个容器连接到同一个用户定义的 Docker 网络，并使用 `http://localstack:4566`。
    - **AWS Access Key ID** 和 **AWS Secret Access Key**：按[凭据方式](#选择凭据方式)填写。
-3. 点击**测试连接**检查可达性，再点击**创建**。可返回连接器列表，也可点击**创建规则**继续配置 Sink。
+3. 点击**测试连接**检查可达性，再点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器状态为**已连接**。
 
 ## 创建规则和 Amazon Kinesis Sink
 

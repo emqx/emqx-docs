@@ -334,5 +334,6 @@ POST /api/v5/plugin_api/emqx_bcast/metrics/reset
 | EMQX 版本 | 插件版本 | 安装包 |
 |---|---|---|
 | 6.3.3 | 0.4.4 | [emqx_bcast-0.4.4.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.3/emqx_bcast-0.4.4.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.3/emqx_bcast-0.4.4.sha256)) |
+| 6.3.4 | 0.4.5 | [emqx_bcast-0.4.5.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_bcast-0.4.5.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_bcast-0.4.5.sha256)) |
 
 <!-- PLUGIN-DOWNLOADS:END -->

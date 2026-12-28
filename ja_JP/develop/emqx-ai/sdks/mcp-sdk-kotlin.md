@@ -1,19 +1,19 @@
 # Kotlin SDK
 
-このガイドでは、Kotlin SDK を使用して MCP over MQTT 対応のシンプルな MCP サーバーを作成する方法を説明します。  
+このガイドでは、Kotlin SDK を使用して MCP over MQTT 対応のシンプルな MCP サーバーを作成する方法を示します。\
 リポジトリ：https://github.com/terry-xiaoyu/kotlin-sdk
 
 ## 環境セットアップ
 
 ### Kotlin ツールチェーンのインストール
 
-以下のツールがインストールされていることを確認してください：
+以下のツールがインストールされていることを確認してください。
 
 - JDK 21+
 - Kotlin 2.2+
 - Gradle 9.2+
 
-[SDKMAN](https://sdkman.io/) を使うのが、これらツールのインストールおよび管理に推奨される方法です：
+[SDKMAN](https://sdkman.io/) を使用するのが、これらのツールをインストールおよび管理する推奨方法です。
 
 ```bash
 curl -s "https://get.sdkman.io" | bash
@@ -26,27 +26,27 @@ sdk install gradle 9.2.1
 
 ### EMQX のインストールと起動
 
-[クイックスタート](../../../get-started/quick-start.md) ガイドに従って、EMQX ブローカーをインストールし起動してください。
+[Getting Started](../../../get-started/quick-start.md) ガイドに従って、EMQX ブローカーをインストールし起動してください。
 
-## MCP サーバーの例をダウンロードして実行
+## MCP サーバーのサンプルをダウンロードして実行
 
-例のプロジェクトをクローンします：
+サンプルプロジェクトをクローンします。
 
 ```bash
 git clone https://github.com/terry-xiaoyu/kotlin-mcp-server-demo.git
 cd kotlin-mcp-server-demo
 ```
 
-この例では、以下の2つの MCP ツールを登録しています：
+このサンプルでは、2つの MCP ツールを登録しています。
 
-- **Calculator tool**：基本的な算術演算（加算、減算、乗算、除算）を提供します。
-- **Light control tool**：ライトのオン/オフ状態と明るさを制御します。
+- **Calculator tool**: 基本的な算術演算（加算、減算、乗算、除算）を提供します。
+- **Light control tool**: ライトのオン/オフ状態と明るさを制御します。
 
-ツール登録のコードはこちらで確認できます：  
+ツール登録のコードは以下で確認できます。\
 https://github.com/terry-xiaoyu/kotlin-mcp-server-demo/blob/e83d5166c5eefb3a45758623e3ee69f92cecb911/src/main/kotlin/io/modelcontextprotocol/sample/server/server.kt#L93
 
 ```bash
-// 計算ツールを追加
+// 計算機ツールを追加
 server.addTool(
     name = "calculator",
     description = "このツールは基本的な数学演算（加算、減算、乗算、除算）を実行できます。",
@@ -62,7 +62,7 @@ server.addTool(
             }
             putJsonObject("op") {
                 put("type", JsonPrimitive("string"))
-                put("description", JsonPrimitive("実行する演算子: +, -, *, /"))
+                put("description", JsonPrimitive("実行する演算子：+, -, *, /"))
             }
         },
         required = listOf("num1", "num2", "op"),
@@ -91,12 +91,12 @@ server.addTool(
 // ライト制御ツールを追加
 server.addTool(
     name = "set_light_brightness",
-    description = "パネル上のライトを制御します。明るさを変更できます。ライトをオフにするには明るさを0に設定してください。'last_value'に設定すると、以前の明るさを復元します。これはライトがオフのときに再度オンにする場合に便利です。",
+    description = "パネル上のライトを制御します。明るさを変更できます。ライトを消すには明るさを0に設定します。明るさを 'last_value' に設定すると、前回の明るさを復元します。これはライトが消灯中に再度点灯させたい場合に便利です。",
     inputSchema = ToolSchema(
         properties = buildJsonObject {
             putJsonObject("value") {
                 put("type", JsonArray(listOf(JsonPrimitive("number"), JsonPrimitive("string"))))
-                put("description", JsonPrimitive("0から100の明るさの値、または以前の明るさを復元する 'last_value'"))
+                put("description", JsonPrimitive("0から100の明るさの値、または前回の明るさを復元する 'last_value'"))
             }
         },
         required = listOf("value")
@@ -110,7 +110,7 @@ server.addTool(
 }
 ```
 
-以下のコマンドで MCP サーバーの例を起動します：
+以下のコマンドで MCP サーバーのサンプルを起動します。
 
 ```bash
 ./gradlew run --args="--mqtt kt001 demo/kotlin-mcp-server"
@@ -118,12 +118,12 @@ server.addTool(
 
 パラメーターの説明：
 
-- **MQTT クライアントID**：`kt001`
-- **MCP サーバー名**：`demo/kotlin-mcp-server`
+- **MQTT クライアントID**: `kt001`
+- **MCP サーバー名**: `demo/kotlin-mcp-server`
 
 ## MCP クライアントでのテスト
 
-現時点で Kotlin SDK には MCP クライアントの実装は含まれていません。テスト用に Python SDK を使ってシンプルな MCP クライアントを作成できます。
+現時点で Kotlin SDK は MCP クライアントの実装を提供していません。テストには Python SDK を使用してシンプルな MCP クライアントを作成できます。
 
 Python 環境のセットアップ：
 
@@ -135,7 +135,7 @@ uv add "mcp[cli]"
 source .venv/bin/activate
 ```
 
-`light_controller.py` というファイルを作成し、以下の内容を記述してください：
+`light_controller.py` というファイルを作成し、以下の内容を記述してください。
 
 ```bash
 # light_controller.py
@@ -148,7 +148,7 @@ configure_logging(level="INFO")
 logger = logging.getLogger(__name__)
 
 async def on_mcp_server_discovered(client, server_name):
-    logger.info(f"{server_name} を検出しました。接続中 ...")
+    logger.info(f"{server_name} を発見しました。接続中...")
     await client.initialize_mcp_server(server_name)
 
 async def on_mcp_connect(client, server_name, connect_result):
@@ -171,7 +171,7 @@ async def on_mcp_connect(client, server_name, connect_result):
                     arguments={"value": 50}
                 )
                 logger.info(
-                    f"set_light_brightness(value=50) を呼び出しました。結果: {result}"
+                    f"ツールを呼び出しました: set_light_brightness(value=50), 結果: {result}"
                 )
 
 async def main():
@@ -187,17 +187,17 @@ async def main():
     ) as client:
         await client.start()
         while True:
-            # MQTT クライアントがバックグラウンドで動作している間、他の処理をシミュレート
+            # MQTT クライアントがバックグラウンドで動作中に他の処理をシミュレート
             await anyio.sleep(20)
 
 if __name__ == "__main__":
     anyio.run(main)
 ```
 
-この Python クライアントは、`demo/kotlin-mcp-server` という名前の MCP サーバーを自動検出し、`set_light_brightness` ツールを呼び出してライトの明るさを50に設定します：
+この Python クライアントは `demo/kotlin-mcp-server` という名前の MCP サーバーを自動検出し、`set_light_brightness` ツールを呼び出してライトの明るさを50に設定します。
 
 ```bash
-INFO 2025-12-19 13:07:44,445 - set_light_brightness(value=50) を呼び出しました。結果: meta=None
+INFO 2025-12-19 13:07:44,445 - ツールを呼び出しました: set_light_brightness(value=50), 結果: meta=None
                              content=[TextContent(type='text', text='ライトの明るさを 50% に設定しました',
                              annotations=None)] isError=False
 ```

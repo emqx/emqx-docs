@@ -10,18 +10,18 @@ Route MQTT payloads through a RabbitMQ exchange to a queue. Publish two messages
 
 ## Before You Begin
 
-You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), `curl`, and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and RabbitMQ 4.1.8 in a disposable local lab with public sample credentials. For an existing deployment, use an address reachable **from every EMQX node**, an account with the required virtual-host permissions, and TLS as appropriate.
+You need Docker running Linux containers, [MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation), `curl`, and EMQX Dashboard access. This tutorial uses EMQX Enterprise 6.3.1 and RabbitMQ 4.1.8 in a disposable local test environment with public sample credentials. For an existing deployment, use an address reachable **from every EMQX node**, an account with the required virtual-host permissions, and TLS as appropriate.
 
-Reuse `docs-di-lab` and `docs-di-emqx` if they are already running. For a new lab, complete only [Before you begin in the HTTP tutorial](data-bridge-webhook.md#before-you-begin), then return here. You do not need to start the HTTP receiver or create an HTTP integration.
+If the shared Docker network `emqx-integration-network` already exists and the EMQX container `emqx-integration` is running on it, reuse this shared test environment. Otherwise, follow the [shared test environment setup](data-bridge-webhook.md#before-you-begin) in the HTTP tutorial, then return here. You do not need to start the HTTP receiver or create an HTTP integration.
 
-Open [Dashboard](http://127.0.0.1:18083). This separate lab broker accepts MQTT connections without credentials; it does not inherit the authentication and authorization settings from Quick Start.
+Open [Dashboard](http://127.0.0.1:18083). This separate test broker accepts MQTT connections without credentials; it does not inherit the authentication and authorization settings from Quick Start.
 
 ## Prepare RabbitMQ
 
 Run on your computer. The AMQP listener stays inside the Docker network. The management API is available only on your computer at port `15672`:
 
 ```bash
-docker run -d --name docs-di-rabbitmq --network docs-di-lab --network-alias rabbitmq --hostname docs-di-rabbitmq -e RABBITMQ_DEFAULT_USER=setup -e RABBITMQ_DEFAULT_PASS=emqx-root-local-demo -e RABBITMQ_DEFAULT_VHOST=docs-di -p 127.0.0.1:15672:15672 rabbitmq:4.1.8-management
+docker run -d --name docs-di-rabbitmq --network emqx-integration-network --network-alias rabbitmq --hostname docs-di-rabbitmq -e RABBITMQ_DEFAULT_USER=setup -e RABBITMQ_DEFAULT_PASS=emqx-root-local-demo -e RABBITMQ_DEFAULT_VHOST=docs-di -p 127.0.0.1:15672:15672 rabbitmq:4.1.8-management
 docker exec docs-di-rabbitmq rabbitmq-diagnostics -q ping
 ```
 
@@ -38,13 +38,13 @@ docker exec docs-di-rabbitmq rabbitmqctl add_user emqx emqx-local-demo
 docker exec docs-di-rabbitmq rabbitmqctl set_permissions -p docs-di emqx '^$' '^docs_out$' '^docs_incoming$'
 ```
 
-These permissions let `emqx` publish to exchange `docs_out` and consume queue `docs_incoming` in virtual host `docs-di`. The account cannot create resources and does not have management access. The `setup` account prepares and inspects this lab; do not use it in the Connector. Keep these public credentials in the disposable lab. Do not enable remote access for RabbitMQ's default `guest` account.
+These permissions let `emqx` publish to exchange `docs_out` and consume queue `docs_incoming` in virtual host `docs-di`. The account cannot create resources and does not have management access. The `setup` account prepares and inspects this test environment; do not use it in the Connector. Keep these public credentials in the disposable test environment. Do not enable remote access for RabbitMQ's default `guest` account.
 
 <a id="1-create-the-exchange-and-queue"></a>
 
 ## Create the Exchange and Queue
 
-Run on your computer, using the lab setup account:
+Run on your computer, using the test setup account:
 
 ```bash
 curl -fsS -u setup:emqx-root-local-demo -H 'content-type: application/json' -X PUT http://127.0.0.1:15672/api/exchanges/docs-di/docs_out -d '{"type":"direct","durable":true,"auto_delete":false,"internal":false,"arguments":{}}'
@@ -74,7 +74,7 @@ The exchange, queue, and binding must exist before testing the Sink. A durable e
    | Username | `emqx` |
    | Password | `emqx-local-demo` |
    | Virtual Host | `docs-di` |
-   | Enable TLS | Off for this isolated local lab |
+   | Enable TLS | Off for this isolated local test environment |
 
 2. Select **Test Connectivity** and confirm it succeeds, then select **Create**. In the **Created Successfully** dialog, select **Back to Connector List**. Confirm `docs_rabbitmq` is connected.
 
@@ -143,17 +143,17 @@ In Dashboard, inspect the rule and Sink counters if a message is missing. A conn
 
 If continuing to [Receive RabbitMQ messages in MQTT](data-bridge-rabbitmq-receive.md), keep the RabbitMQ container and shared Connector. You can delete rule `docs_rabbitmq_send`, then Sink `docs_rabbitmq_sink`, when you no longer need the send flow.
 
-When both RabbitMQ tasks are finished, remove their rules, Sink, and Source before deleting the unused Connector. The following commands delete this lab's RabbitMQ data, accounts, virtual host, queues, and messages. Run them only for the container created above:
+When both RabbitMQ tasks are finished, remove their rules, Sink, and Source before deleting the unused Connector. The following commands delete this test environment's RabbitMQ data, accounts, virtual host, queues, and messages. Run them only for the container created above:
 
 ```bash
 docker stop docs-di-rabbitmq
 docker rm -v docs-di-rabbitmq
 ```
 
-Keep `docs-di-emqx` and `docs-di-lab` if continuing with another integration. When all integration tutorials are finished, follow the [shared-lab cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
+Keep `emqx-integration` and `emqx-integration-network` if continuing with another integration. When all integration tutorials are finished, follow the [shared test environment cleanup in the HTTP tutorial](data-bridge-webhook.md#clean-up). Skip HTTP-specific resources you did not create.
 
 ## Next Steps
 
-- [Receive RabbitMQ messages in MQTT](data-bridge-rabbitmq-receive.md), reusing the Connector and local lab.
+- [Receive RabbitMQ messages in MQTT](data-bridge-rabbitmq-receive.md), reusing the Connector and local test environment.
 - [Configure message headers and properties](data-bridge-rabbitmq-reference.md).
 - [Understand delivery and failure handling](delivery.md).

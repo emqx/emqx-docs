@@ -1,116 +1,128 @@
 ---
-description: "MQTTデータを外部システムに移動するか、外部のレコードをEMQXに取り込むことができます。以下から方向性とシステムを選択し、宛先側の検証ステップを含むタスクに従ってください。"
+description: "MQTT データを外部システムに送信したり、外部のレコードを EMQX に取り込んだりします。以下から方向とシステムを選択し、送信先での確認手順を含むタスクを実行します。"
 ---
 
 # データ統合
 
-MQTTデータを外部システムに移動するか、外部のレコードをEMQXに取り込むことができます。以下から方向性とシステムを選択し、宛先側の検証ステップを含むタスクに従ってください。
+MQTT データを外部システムに送信したり、外部のレコードを EMQX に取り込んだりします。以下から方向とシステムを選択し、送信先での確認手順を含むタスクを実行します。
 
-![MQTTデバイスをEMQX経由でHTTPサービス、PostgreSQL、Kafka、時系列データベースに接続するデータ統合アーキテクチャの例](./assets/data-integration-arch.png)
+![EMQX を介して MQTT デバイスを HTTP サービス、PostgreSQL、Kafka、時系列データベースに接続するデータ統合アーキテクチャの例](./assets/data-integration-arch.png)
 
-デプロイメントで明示的に`EMQX_FEATURES`を設定している場合は、`data_integration`が有効になっていることを確認してください。これにより依存する`schema_registry`も自動的に有効になります。デフォルトの`FULL`プリセットでは追加設定は不要です。[Feature Gates](../../get-started/deploy/feature-gates.md)を参照してください。
+デプロイメントで `EMQX_FEATURES` を明示的に設定している場合は、`data_integration` が有効であることを確認してください。依存する `schema_registry` は自動的に有効になります。デフォルトの `FULL` プリセットでは追加設定は不要です。[機能ゲート](../../get-started/deploy/feature-gates.md)を参照してください。
+
+<a id="how-data-integration-works"></a>
 
 ## データ統合の仕組み
 
-EMQXはルールを使ってデータを処理し、Sinkで外部システムへデータを送信し、Sourceで外部システムからデータを受信します。ルールはMQTTメッセージ、ブローカーイベント、またはSourceからの入力を選択し、そのデータをフィルターや変換した上で、1つ以上の設定されたアクションに結果を渡します。
+EMQX はルールでデータを処理し、Sink で外部システムにデータを送信し、Source で外部システムからデータを受信します。ルールは MQTT メッセージ、ブローカーイベント、Source から入力を選択し、データをフィルタリングまたは変換して、設定された 1 つ以上のアクションに結果を渡します。
 
-送信データの場合、Sinkはルールの結果を外部システムに送ります。受信データの場合、Sourceは外部メッセージをルールに供給し、それをMQTTクライアントに再パブリッシュしたり、別のシステムに送信したりできます。
+データの送信時、Sink はルールの結果を外部システムに送信します。データの受信時、Source は外部メッセージをルールに渡し、ルールは MQTT クライアントに再パブリッシュしたり、別のシステムに送信したりできます。
 
-ConnectorはSinkやSourceが使用する接続および認証設定を提供します。Connectorは互換性のある複数のSinkやSourceで共有可能ですが、Connectorを作成しただけではデータ転送は開始されません。RepublishやConsole Outputなどの組み込みアクションはConnectorを必要としません。
+コネクターは Sink と Source が使用する接続設定と認証設定を提供します。互換性のある Sink や Source がコネクターを共有できます。データ転送を開始するには Sink または Source の設定も必要です。再パブリッシュやコンソール出力などの組み込みアクションにはコネクターは不要です。
 
-詳細は[EMQXルールの仕組み](rules.md)および[Connectorの管理](connector.md)を参照してください。
+詳細は [EMQX のルールの仕組み](rules.md)と[コネクターの管理](connector.md)を参照してください。
 
-## タスクから始める
+<a id="start-with-a-task"></a>
 
-最初の統合として、[HTTPエンドポイントへのメッセージ送信](data-bridge-webhook.md)を試してください。ペイロードを投稿するルールを作成し、受信リクエストを確認して配信を検証します。
+## 最初のタスク
 
-[HTTPラボの準備](data-bridge-webhook.md#before-you-begin)では、使い捨てのEMQXコンテナとネットワークを作成し、他のローカルチュートリアルでも再利用可能です。クイックスタートから来た場合は、以前のブローカーと認証設定を保持しつつローカルポートを解放する方法が説明されています。選択したチュートリアルに必要なセットアップのみを完了してください。
+初めてデータ統合を使用する場合は、[HTTP エンドポイントへのメッセージ送信](data-bridge-webhook.md)を試してください。ペイロードを POST するルールを作成し、受信したリクエストを確認して配信を検証します。
 
-双方向の統合を試すには、[Kafkaへの送信](data-bridge-kafka.md)と[Kafkaからの受信](data-bridge-kafka-receive.md)をお試しください。以下の表にある任意のシステムを選択できます。タスクは順番に完了する必要はありません。
+HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)では、他のローカルチュートリアルでも再利用できる一時的な EMQX コンテナと Docker ネットワークを作成します。クイックスタートを実施した場合は、以前のブローカーと認証設定を保持しながらローカルポートを解放する方法も説明しています。選択したチュートリアルに必要な準備のみを行ってください。
 
-## 統合の選択
+双方向の連携を確認するには、[Kafka への送信](data-bridge-kafka.md)と[Kafka からの受信](data-bridge-kafka-receive.md)を試します。以下の表から任意のシステムを選択することもできます。タスクは順番に実施する必要はありません。
 
-**送信**はEMQXから外部システムへデータを転送します。**受信**は外部システムからEMQXにデータを取り込みます。受信データをMQTTクライアントに配信するには、ルールにRepublishアクションを追加してください。
+<a id="choose-an-integration"></a>
 
-ダッシュ（—）はその項目に受信タスクがないことを示しており、すべての統合方法における保証ではありません。
+## データ統合を選択する
 
-各タスクには要件やバージョン依存の設定が記載されています。資格情報、バッファサイズ、デプロイメントオプションを選択する前に、リンク先のガイドを参照してください。
+**送信**は EMQX から外部システムへデータを転送します。**受信**は外部システムから EMQX にデータを取り込みます。受信したデータを MQTT クライアントに配信するには、ルールに再パブリッシュアクションを追加します。
 
-| システム | カテゴリ | EMQXから送信 | EMQXへ受信 |
+「—」はこのセクションに該当項目の受信タスクがないことを示します。利用できる統合方法全体を示すものではありません。
+
+各タスクには要件とバージョンに依存する設定が記載されています。認証情報、バッファサイズ、デプロイメントオプションを選択する前に、リンク先のガイドを参照してください。
+
+| システム | カテゴリ | EMQX から送信 | EMQX で受信 |
 | --- | --- | --- | --- |
 | AlloyDB | リレーショナルデータベース | [送信](alloydb.md) | — |
 | Amazon Timestream for InfluxDB | 時系列データベース | [送信](timestream-for-influxdb.md) | — |
-| Apache Doris | 分析およびデータウェアハウス | [送信](apache-doris.md) | — |
+| Apache Doris | 分析・データウェアハウス | [送信](apache-doris.md) | — |
 | Apache IoTDB | 時系列データベース | [送信](data-bridge-iotdb.md) | — |
-| Apache Kafka | ストリームおよびメッセージング | [送信](data-bridge-kafka.md) | [受信](data-bridge-kafka-receive.md) |
-| Apache Pulsar | ストリームおよびメッセージング | [送信](data-bridge-pulsar.md) | — |
-| AWS Kinesis | ストリームおよびメッセージング | [送信](data-bridge-kinesis.md) | — |
+| Apache Kafka | ストリーム・メッセージング | [送信](data-bridge-kafka.md) | [受信](data-bridge-kafka-receive.md) |
+| Apache Pulsar | ストリーム・メッセージング | [送信](data-bridge-pulsar.md) | — |
+| AWS Kinesis | ストリーム・メッセージング | [送信](data-bridge-kinesis.md) | — |
 | AWS Redshift | リレーショナルデータベース | [送信](redshift.md) | — |
-| AWS S3 | ファイルおよびオブジェクトストレージ | [送信](s3.md) | — |
-| AWS S3 Tables | ファイルおよびオブジェクトストレージ | [送信](s3-tables.md) | — |
-| AVEVA PI System | HTTPおよびWebhook | [PI Web API経由で送信](aveva-pi-system.md) または [PI Connector for MQTTでサブスクライブ](../connect-emqx/aveva-pi-system.md) | — |
-| Azure Blob Storage | ファイルおよびオブジェクトストレージ | [送信](azure-blob-storage.md) | — |
-| Azure Event Grid | ストリームおよびメッセージング | [送信](azure-event-grid.md) | [受信](azure-event-grid-receive.md) |
-| Azure Event Hubs | ストリームおよびメッセージング | [送信](data-bridge-azure-event-hub.md) | — |
-| BigQuery | 分析およびデータウェアハウス | [送信](bigquery.md) | — |
-| Bigtable | NoSQLおよび検索 | [送信](bigtable.md) | — |
-| Cassandra | NoSQLおよび検索 | [送信](data-bridge-cassa.md) | — |
-| ClickHouse | 分析およびデータウェアハウス | [送信](data-bridge-clickhouse.md) | — |
+| AWS S3 | ファイル・オブジェクトストレージ | [送信](s3.md) | — |
+| AWS S3 Tables | ファイル・オブジェクトストレージ | [送信](s3-tables.md) | — |
+| AVEVA PI System | HTTP・Webhook | [PI Web API 経由で送信](aveva-pi-system.md) または [PI Connector for MQTT でサブスクライブ](../connect-emqx/aveva-pi-system.md) | — |
+| Azure Blob Storage | ファイル・オブジェクトストレージ | [送信](azure-blob-storage.md) | — |
+| Azure Event Grid | ストリーム・メッセージング | [送信](azure-event-grid.md) | [受信](azure-event-grid-receive.md) |
+| Azure Event Hubs | ストリーム・メッセージング | [送信](data-bridge-azure-event-hub.md) | — |
+| BigQuery | 分析・データウェアハウス | [送信](bigquery.md) | — |
+| Bigtable | NoSQL・検索 | [送信](bigtable.md) | — |
+| Cassandra | NoSQL・検索 | [送信](data-bridge-cassa.md) | — |
+| ClickHouse | 分析・データウェアハウス | [送信](data-bridge-clickhouse.md) | — |
 | CockroachDB | リレーショナルデータベース | [送信](cockroachdb.md) | — |
-| Confluent | ストリームおよびメッセージング | [送信](confluent-sink.md) | — |
-| Couchbase | NoSQLおよび検索 | [送信](data-bridge-couchbase.md) | — |
-| Databricks | 分析およびデータウェアハウス | [送信](databricks.md) | — |
+| Confluent | ストリーム・メッセージング | [送信](confluent-sink.md) | — |
+| Couchbase | NoSQL・検索 | [送信](data-bridge-couchbase.md) | — |
+| Databricks | 分析・データウェアハウス | [送信](databricks.md) | — |
 | Datalayers | 時系列データベース | [送信](data-bridge-datalayers.md) | — |
-| Disk Log | ファイルおよびオブジェクトストレージ | [送信](disk-log.md) | — |
-| DynamoDB | NoSQLおよび検索 | [送信](data-bridge-dynamo.md) | — |
-| Elasticsearch | NoSQLおよび検索 | [送信](elasticsearch.md) | — |
-| EMQX Tables | NoSQLおよび検索 | [送信](emqx-tables.md) | — |
-| Google Cloud Pub/Sub | ストリームおよびメッセージング | [送信](data-bridge-gcp-pubsub.md) | [受信](data-bridge-gcp-pubsub-receive.md) |
+| Disk Log | ファイル・オブジェクトストレージ | [送信](disk-log.md) | — |
+| DynamoDB | NoSQL・検索 | [送信](data-bridge-dynamo.md) | — |
+| Elasticsearch | NoSQL・検索 | [送信](elasticsearch.md) | — |
+| EMQX Tables | NoSQL・検索 | [送信](emqx-tables.md) | — |
+| Google Cloud Pub/Sub | ストリーム・メッセージング | [送信](data-bridge-gcp-pubsub.md) | [受信](data-bridge-gcp-pubsub-receive.md) |
 | GreptimeDB | 時系列データベース | [送信](data-bridge-greptimedb.md) | — |
-| HTTP endpoint | HTTPおよびWebhook | [送信](data-bridge-webhook.md) | — |
+| HTTP エンドポイント | HTTP・Webhook | [送信](data-bridge-webhook.md) | — |
 | InfluxDB | 時系列データベース | [送信](data-bridge-influxdb.md) | — |
 | Lindorm | リレーショナルデータベース | [送信](lindorm.md) | — |
 | Microsoft SQL Server | リレーショナルデータベース | [送信](data-bridge-sqlserver.md) | — |
-| MongoDB | NoSQLおよび検索 | [送信](data-bridge-mongodb.md) | — |
-| MQTT | ストリームおよびメッセージング | [送信](data-bridge-mqtt.md) | [受信](data-bridge-mqtt-receive.md) |
+| MongoDB | NoSQL・検索 | [送信](data-bridge-mongodb.md) | — |
+| MQTT | ストリーム・メッセージング | [送信](data-bridge-mqtt.md) | [受信](data-bridge-mqtt-receive.md) |
 | MySQL | リレーショナルデータベース | [送信](data-bridge-mysql.md) | — |
 | OpenTSDB | 時系列データベース | [送信](data-bridge-opents.md) | — |
 | Oracle Database | リレーショナルデータベース | [送信](data-bridge-oracle.md) | — |
 | PostgreSQL | リレーショナルデータベース | [送信](data-bridge-pgsql.md) | — |
 | QuasarDB | 時系列データベース | [送信](quasardb.md) | — |
-| RabbitMQ | ストリームおよびメッセージング | [送信](data-bridge-rabbitmq.md) | [受信](data-bridge-rabbitmq-receive.md) |
-| Redis | NoSQLおよび検索 | [送信](data-bridge-redis.md) | — |
-| RocketMQ | ストリームおよびメッセージング | [送信](data-bridge-rocketmq.md) | — |
-| Snowflake | 分析およびデータウェアハウス | [送信](snowflake.md) | — |
-| SysKeeper | ストリームおよびメッセージング | [送信](syskeeper.md) | — |
-| Tablestore | NoSQLおよび検索 | [送信](tablestore.md) | — |
+| RabbitMQ | ストリーム・メッセージング | [送信](data-bridge-rabbitmq.md) | [受信](data-bridge-rabbitmq-receive.md) |
+| Redis | NoSQL・検索 | [送信](data-bridge-redis.md) | — |
+| RocketMQ | ストリーム・メッセージング | [送信](data-bridge-rocketmq.md) | — |
+| Snowflake | 分析・データウェアハウス | [送信](snowflake.md) | — |
+| SysKeeper | ストリーム・メッセージング | [送信](syskeeper.md) | — |
+| Tablestore | NoSQL・検索 | [送信](tablestore.md) | — |
 | TDengine | 時系列データベース | [送信](data-bridge-tdengine.md) | — |
 | TimescaleDB | 時系列データベース | [送信](data-bridge-timescale.md) | — |
-| Webhook | HTTPおよびWebhook | [Webhookの設定](webhook.md) | — |
+| Webhook | HTTP・Webhook | [Webhook の設定](webhook.md) | — |
 
-## データ処理の設定
+<a id="configure-data-processing"></a>
 
-メッセージの処理方法や統合管理のニーズに応じて、以下のタスクから選択してください。
+## データ処理を設定する
 
-| ニーズ | 開始はこちら |
+メッセージの処理やデータ統合の管理方法に応じてタスクを選択します。
+
+| 目的 | 参照先 |
 | --- | --- |
-| トピックやイベントの選択、レコードのフィルター、フィールドの再構成 | [ルールの作成](rule-get-started.md) |
-| ペイロードのエンコード・デコード、JSONのスキーマ検証 | [スキーマレジストリ](schema-registry.md) |
-| 無効なメッセージの拒否 | [メッセージスキーマの検証](schema-validation.md) |
-| ルーティング前のメッセージフィールド変更 | [メッセージ変換](message-transformation.md) |
-| 共有接続設定の作成またはトラブルシューティング | [Connectorの管理](connector.md) |
-| ビジュアルでフローを構築 | [Flowデザイナーでのデータフロー作成](../flow-designer/introduction.md) |
+| トピックやイベントを選択し、レコードをフィルタリングしたりフィールドを整形したりする | [ルールの作成](rule-get-started.md) |
+| ペイロードをエンコードまたはデコードしたり、スキーマに対して JSON を検証したりする | [スキーマレジストリ](schema-registry.md) |
+| 無効なメッセージを拒否する | [メッセージのスキーマ検証](schema-validation.md) |
+| ルーティング前にメッセージのフィールドを変更する | [メッセージ変換](message-transformation.md) |
+| 共有接続設定を作成したりトラブルシューティングしたりする | [コネクターの管理](connector.md) |
+| データフローを視覚的に作成する | [データフローを視覚的に作成する](../flow-designer/introduction.md) |
 
-ダッシュボードの**Integration**メニューでは、HTTPのショートカットに**Webhooks**、ビジュアルフローに**Flow Designer**、SQLとアクション管理に**Rules**、共有接続設定に**Connectors**を使用します。検証、変換、コーデックは[Smart Data Hub](smart-data-hub.md)で設定可能です。
+ダッシュボードの **Integration** メニューでは、HTTP の簡易設定に **Webhooks**、視覚的なフローの作成に **Flow Designer**、SQL とアクションの管理に **Rules**、共有接続設定に **Connectors** を使用します。検証、変換、コーデックは [Smart Data Hub](smart-data-hub.md) で設定します。
 
-## 本番環境前の確認
+<a id="before-production"></a>
 
-[アック境界、バッファリング、有効期限、リトライ、メトリクス](delivery.md)を確認してください。宛先の結果と代表的な障害をテストし、Connectedバッジだけで配信が保証されるわけではないことに注意してください。認証、TLS、順序付け、バッチ処理、サービスバージョン制限については、Connector固有のガイドを参照してください。
+## 本番環境で使用する前に
+
+[確認応答の範囲、バッファリング、有効期限、再試行、メトリクス](delivery.md)を確認してください。送信先での結果と代表的な障害をテストします。Connected バッジだけでは配信を確認できません。認証、TLS、順序、バッチ処理、サービスバージョンの制限については、各コネクターのガイドを参照してください。
+
+<a id="reference"></a>
 
 ## リファレンス
 
-- [ルールSQL構文](rule-sql-syntax.md)
+- [ルール SQL 構文](rule-sql-syntax.md)
 - [データソースとイベントフィールド](rule-sql-events-and-fields.md)
-- [組み込みSQL関数](rule-sql-builtin-functions.md)
+- [組み込み SQL 関数](rule-sql-builtin-functions.md)
 - [ルールエンジンの動作](rules.md)
-- [配信と障害時の動作](delivery.md)
+- [配信と失敗時の動作](delivery.md)
