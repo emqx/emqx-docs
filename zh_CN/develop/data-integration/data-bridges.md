@@ -134,6 +134,7 @@ D1 -->|发布消息| E[客户端]
 - [Disk Log](./disk-log.md)
 - [BigQuery](./bigquery.md)
 - [Databricks](./databricks.md)
+- [Databricks Zerobus](./databricks-zerobus.md)
 
 ## Sink 的特性
 

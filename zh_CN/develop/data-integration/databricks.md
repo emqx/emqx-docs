@@ -4,6 +4,8 @@
 
 本页详细介绍了 EMQX 与 Databricks 的数据集成，并提供了连接器和 Sink 创建的实用指导。
 
+如果需要查询 S3 中的文件，请按本页步骤操作。如果需要将规则输出直接写入 Delta 表，请参阅[通过 Databricks Zerobus 写入 MQTT 数据](./databricks-zerobus.md)。
+
 ## 工作原理
 
 Databricks 数据集成基于 EMQX 的 Amazon S3 集成实现。EMQX 将 MQTT 数据写入 Databricks 工作区管理的 S3 存储桶，Databricks 通过外部位置访问该存储桶，从而可以直接使用 SQL 查询存储的数据。

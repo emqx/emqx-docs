@@ -528,6 +528,7 @@
     title_cn: Databricks
     title_ja: Databricks
     path: develop/data-integration/databricks
+  - develop/data-integration/databricks-zerobus
   - title_en: Disk Log
     title_cn: Disk Log
     title_ja: Disk Log

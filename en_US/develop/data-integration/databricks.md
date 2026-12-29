@@ -4,6 +4,8 @@
 
 This page provides a detailed introduction to the data integration between EMQX and Databricks and offers practical guidance on the connector and Sink creation.
 
+Use this approach to query files in S3. To write rule results directly to a Delta table, see [Ingest MQTT Data with Databricks Zerobus](./databricks-zerobus.md).
+
 ## How It Works
 
 Databricks data integration in EMQX is built on top of the Amazon S3 integration. EMQX writes MQTT data into an S3 bucket managed by Databricks. Databricks accesses this bucket via an external location, allowing direct SQL queries over the stored data.
