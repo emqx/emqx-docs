@@ -24,7 +24,7 @@ prev:
 
 - [高度な機能](./advanced-features.md)では、サブスクリプションフィルター、メッセージキュー、MQTT Streams、MQTT over WebSocket、MQTT over QUIC、クラスターリンク、マルチプロトコルゲートウェイ、クライアント属性を紹介します。
 
-- [EMQX AI](./emqx-ai/overview.md)では、A2A over MQTT、MCP over MQTT、MCP Bridge、SDK、リアルタイム音声・映像 AI サービスを紹介します。
+- [AI 連携](./emqx-ai/overview.md)では、LLM による MQTT メッセージの処理、A2A や MCP を使ったエージェントとデバイスツールの連携、リアルタイム音声アプリケーションの構築について説明します。
 
 - [ファイル転送](./file-transfer/introduction.md)では、MQTTでファイルをアップロードして検証する方法、[ファイル転送の設定](./file-transfer/broker.md)、ファイル転送クライアントの開発方法を説明します。
 
