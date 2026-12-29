@@ -24,7 +24,7 @@ The Developer Guides help you connect clients to EMQX, process MQTT messages, in
 
 - [Advanced Features](./advanced-features.md) introduces subscription filters, Message Queue, MQTT Streams, MQTT over WebSocket, MQTT over QUIC, Cluster Linking, multi-protocol gateways, and client attributes.
 
-- [EMQX AI](./emqx-ai/overview.md) introduces AI-related capabilities, including A2A over MQTT, MCP over MQTT, MCP Bridge, SDKs, and real-time audio and video AI services.
+- [AI Integrations](./emqx-ai/overview.md) explains how to process MQTT messages with LLMs, connect agents and device tools through A2A and MCP, and build real-time voice applications.
 
 - [File Transfer](./file-transfer/introduction.md) shows how to upload and verify files over MQTT, [configure file transfer](./file-transfer/broker.md), and develop a file transfer client.
 

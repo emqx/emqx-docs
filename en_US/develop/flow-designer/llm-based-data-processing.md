@@ -1,27 +1,29 @@
-# LLM-Based MQTT Data Processing
+<span id="llm-based-mqtt-data-processing"></span>
 
-Starting from EMQX 5.10.0, Flow Designer supports integrating Large Language Models (LLMs) such as OpenAI GPT, Anthropic Claude, and Google Gemini. With this feature, users can build intelligent message flows capable of summarizing logs, classifying sensor data, enriching MQTT messages, or generating real-time insights, all using natural language prompts.
+# Choose an LLM Processing Node
 
-## Feature Overview
+Use an LLM node to turn selected MQTT message content into text, such as a summary, classification, or explanation. Start with a low-volume test topic and confirm the returned text at the destination.
 
-LLM-Based Processing Nodes in Flow Designer are AI-powered components that connect to external LLM APIs to process message content. These nodes allow users to send MQTT data to models like `gpt-4o` or `claude-3-sonnet`, receive the response, and pass it along downstream in the flow.
+For deterministic calculations, validation, or routing, use [Rule SQL](../data-integration/rule-sql-syntax.md). For agents discovering and invoking tools, use [MCP over MQTT](../emqx-ai/mcp-over-mqtt/overview.md).
 
-::: tip Note
+Flow Designer has supported LLM processing since EMQX 5.10.0. The available APIs depend on your EMQX version and provider.
 
-Invoking an LLM and processing data takes time. The entire process may take several seconds to over ten seconds, depending on the response speed of the model. Therefore, LLM processing nodes are not suitable for scenarios with high message throughput (TPS).
+<span id="supported-llm-providers"></span><span id="quick-start"></span>
 
-:::
+## Select an API and Provider
 
-### Key Concepts
+| Your Service | Starting Point | API Used in EMQX 6.3.4 |
+|---|---|---|
+| OpenAI | [Summarize sensor readings](openai-node-quick-start.md) | The Flow Designer OpenAI node creates an `openai_response` profile and calls `/responses` |
+| Anthropic | [Process readings with Claude](anthropic-node-quick-start.md) | `anthropic`, calling `/messages` |
+| Google Gemini | [Route an analysis to the publishing client](gemini-node-quick-start.md) | `openai`, calling Gemini's OpenAI-compatible `/chat/completions` endpoint |
+| Another OpenAI-compatible service | [Provider and profile reference](llm-processing-reference.md#provider-types-and-endpoints) | Match its actual Responses or Chat Completions support; a compatible brand label alone is insufficient. |
 
-- **LLM Provider**: A named configuration for an AI service (OpenAI, Anthropic, or Gemini).
-- **Completion Profile**: A reusable bundle of LLM model parameters (model ID, system prompt, token limits, etc.).
-- **AI Completion Node**: A flow component that sends input to the LLM and stores its result as a user-defined alias.
-- `ai_completion`: A Rule SQL function that sends text/binary data to an LLM and returns its response.
+Select a model that your provider account can access and that supports the selected API. The Dashboard can fall back to a bundled model list when discovery fails. A model appearing in that list is not proof that it remains available or that your key can use it.
 
-### How It Works
+<span id="feature-overview"></span><span id="key-concepts"></span><span id="how-it-works"></span>
 
-When an MQTT message is received in Flow Designer, the AI Completion Node internally calls the built-in SQL function `ai_completion/2,3` to send data to the configured LLM.
+## Plan the Data Path
 
 ```mermaid
 graph LR
@@ -32,150 +34,42 @@ graph LR
   E --> F[Downstream Node]
 ```
 
-1. The message enters the Flow via a **Messages** node (e.g., subscribed to a topic).
-2. A **Data Processing** node *(optional)* can extract or transform fields like `device_id`, `payload`, or `timestamp`.
-3. The **AI Completion Node** (OpenAI, Anthropic, or Gemini) uses the `ai_completion` function behind the scenes to:
+A named provider holds the endpoint and credentials. A completion profile selects that provider, model, and prompt. The flow calls the `ai_completion` Rule SQL function and assigns the returned text to an alias such as `summary`. A Republish node, database action, or another supported sink can consume it.
 
-     - Look up the selected **Completion Profile**, which includes provider info, model name, system message, and other parameters.
-     - Send the selected input (e.g., `payload`) to the LLM.
-     - Receive a response from the LLM API (e.g., a summary or classification result).
-4. The response is stored under the **Output Result Alias**, making it available to any downstream node, such as:
+The LLM call runs during rule evaluation. Its latency and provider limits affect processing, so avoid sending every message in a high-throughput stream to it without a measured capacity plan. Filter or aggregate data before the model call where your application allows it.
 
-     - **Republish** (publish to another topic)
+<span id="configure-llm-based-processing-nodes"></span>
 
-     - **Database** (insert the result into PostgreSQL, MongoDB, etc.)
+## Configure a Processing Node
 
-     - **Bridge** (forward to remote brokers or cloud services)
+In [Flow Designer](./introduction.md), drag the node from **Processing**, connect it to **Messages** or **Data Processing**, and select an input such as `event`, `id`, `clientid`, `username`, or `payload`. Configure the [node fields](llm-processing-reference.md#configure-the-node-fields) and save the node.
 
-### Supported LLM Providers
+<span id="configure-an-openai-node"></span>
 
-EMQX 5.10.0 supports the following providers:
+### OpenAI
 
-- **OpenAI**: GPT-4.1, o4-mini, etc.
-- **Anthropic**: claude-3-5-haiku, claude-3-7-sonnet, claude-sonnet-4, etc.
-- **Gemini**: gemini-2.0-flash, gemini-2.5-flash, gemini-2.5-pro, etc.
+Use a Responses model and set the output alias to `summary`. [Configure the OpenAI node](./openai-node-quick-start.md).
 
-::: tip Compatibility Note
+<span id="configure-an-anthropic-node"></span>
 
-In addition to the officially listed providers, EMQX also supports any LLM service that is API-compatible with the OpenAI Platform.
+### Anthropic
 
-:::
+Set Max Tokens and the Anthropic API version separately from the model ID. [Configure the Anthropic node](./anthropic-node-quick-start.md).
 
-## Configure LLM-Based Processing Nodes
+<span id="configure-a-gemini-node"></span>
 
-To use LLMs in Flow Designer, you must configure a dedicated processing node for your chosen provider, either an OpenAI or an Anthropic node. Each node allows you to define how MQTT message data is sent to the LLM, including which input fields to use, how the model should behave via system prompts, and where to store the AI-generated result for further processing. Once configured, these nodes seamlessly invoke the `ai_completion` function behind the scenes to process data using the selected LLM.
+### Gemini
 
-### Configure an OpenAI Node
+Use the OpenAI-compatible base URL and preserve `clientid` for per-client replies. [Configure the Gemini node](./gemini-node-quick-start.md).
 
-To use an OpenAI node:
+## Define Acceptance before Enabling Traffic
 
-1. Drag the **OpenAI** node from the **Processing** panel.
+- Send only fields that the provider is allowed to receive. Prompts, input, and output can also appear in debug logs or traces.
+- Treat the output as generated text. Validate it before using it for machine actions, billing, or equipment protection.
+- Preserve identifiers outside the model response so you can correlate an output to its input.
+- Test a provider failure. Common HTTP/transport errors produce an empty completion string; an ordinary successful SQL evaluation can therefore contain no useful result.
+- Monitor provider errors, elapsed time, and destination receipts. Use a nonempty-result filter and an application policy for missing or rejected results.
 
-2. Connect it to a source or preprocessing node.
+Use the [LLM processing reference](llm-processing-reference.md) for defaults, API types, SQL signatures, and failure behavior.
 
-3. Configure the following fields:
-
-   - **Input**: Type or select the source field. Options are: `event`, `id`, `clientid`, `username`, `payload`, etc.
-
-   - **System Message**: Enter the prompt message, used to guide AI models to generate outputs that meet expectations. Example: "Add up the values of numeric keys in the input JSON data and output the result; only return the output result".
-
-   - **Model**: Select the LLM provider, e.g., `gpt-4o`, `gpt-3.5-turbo`.
-
-   - **API Key**: Enter your OpenAI API key.
-
-   - **Base URL**: Enter an optional custom endpoint. Leave empty to use OpenAI’s default endpoint.
-
-     ::: tip
-
-     You can use this field to connect to other OpenAI-compatible services by entering the provider’s API base URL and your API key.
-
-     :::
-
-   - **Output Result Alias**: Variable name to hold the LLM output, used to reference output results in actions or subsequent processing, e.g., `summary`.
-   
-     ::: tip
-   
-     If the alias contains characters other than letters, numbers, and underscores, or starts with a number, or is a SQL keyword, please add double quotes to the alias.
-   
-     :::
-
-
-4. Click **Save** to apply your configuration.
-
-### Configure an Anthropic Node
-
-To use an Anthropic node:
-
-1. Drag the **Anthropic** node from the **Processing** panel.
-
-2. Connect it to the message input or a Data Processing node.
-
-3. Fill out the configuration:
-
-   - **Input**: Type or select the source field. Options are: `event`, `id`, `clientid`, `username`, `payload`, etc.
-
-   - **System Message**: Enter the prompt message, used to guide AI models to generate outputs that meet expectations. Example: "Add up the values of numeric keys in the input JSON data and output the result; only return the output result".
-
-   - **Model**: Select the LLM provider, e.g., `claude-3-sonnet-20240620`.
-
-   - **Max Tokens**: Controls response length (default: `100`).
-
-   - **Anthropic Version**: Select the version of Anthropic (default: `2023-06-01`).
-
-   - **API Key**: Enter your Anthropic API key.
-
-   - **Base URL**: Enter an optional custom endpoint. Leave empty to use Anthropic’s default endpoint.
-
-   - **Output Result Alias**: Variable name to hold the LLM output, used to reference output results in actions or subsequent processing, e.g., `summary`.
-
-     ::: tip
-
-     If the alias contains characters other than letters, numbers, and underscores, or starts with a number, or is a SQL keyword, please add double quotes to the alias.
-
-     :::
-
-
-4. Click **Save** to apply your configuration.
-
-### Configure a Gemini Node
-
-To use a Gemini node:
-
-1. Drag the **Gemini** node from the **Processing** panel.
-
-2. Connect it to a source or preprocessing node.
-
-3. Configure the following fields:
-
-   - **Input**: Type or select the source field. Options are: `event`, `id`, `clientid`, `username`, `payload`, etc.
-
-   - **System Message**: Enter the prompt message, used to guide AI models to generate outputs that meet expectations. Example: "Add up the values of numeric keys in the input JSON data and output the result; only return the output result".
-
-   - **Model**: Select the LLM provider, e.g., `gemini-2.0-flash`, `gemini-2.5-pro`.
-
-   - **API Key**: Enter your Gemini API key.
-
-   - **Base URL**: Enter an optional custom endpoint. Leave empty to use Gemini’s default endpoint.
-
-   - **Output Result Alias**: Variable name to hold the LLM output, used to reference output results in actions or subsequent processing, e.g., `summary`.
-
-     ::: tip
-
-     If the alias contains characters other than letters, numbers, and underscores, or starts with a number, or is a SQL keyword, please add double quotes to the alias.
-
-     :::
-
-
-4. Click **Save** to apply your configuration.
-
-## Quick Start
-
-The following two examples demonstrate how to quickly build and test Flows using LLM-based processing nodes in EMQX:
-
-- [Create a Flow Using OpenAI Node](./openai-node-quick-start.md): Use GPT models to summarize or transform MQTT messages.
-- [Create a Flow Using Anthropic Node](./anthropic-node-quick-start.md): Use Claude models to process numeric values in MQTT messages.
-- [Create a Flow Using Gemini Node](./gemini-node-quick-start.md): Use Gemini models to generate contextual responses based on prompts in MQTT messages, and route the results to per-client topics using the MQTT client ID.
-
-## More Information
-
-To explore the LLM‑powered MQTT data processing capabilities, see the blog post: [Real-Time AI for IoT: Introducing LLM Integration in EMQX 5.10](https://www.emqx.com/en/blog/introducing-llm-integration-in-emqx-5-10).
+<span id="more-information"></span>

@@ -1,211 +1,185 @@
-# Specification
+---
+title: Specification
+---
 
-This specification defines the MQTT-specific requirements like MQTT topics and client ID formats. It also outlines the lifecycle of the MQTT transport, including service discovery, initialization, capability list changes, resource updates, and shutdown procedures.
+<span id="specification"></span>
 
-It should be read in conjunction with the [MCP Specification](https://modelcontextprotocol.io/specification/2025-06-18).
+# MCP over MQTT Transport Reference
 
-## Terminology
+Use this reference to implement topic permissions or diagnose discovery, initialization, and RPC traffic. It describes the [MCP over MQTT transport profile published under 2025-03-26](https://www.emqx.com/mqtt-for-ai/mcp-over-mqtt/specification/2025-03-26/basic/mqtt_transport.html) and identifies relevant SDK differences. The peers still negotiate a protocol version and capabilities as described in the [MCP specification](https://modelcontextprotocol.io/specification/2025-06-18).
 
-- **server-name**: The server name is the identifier of a MCP server, which will be included in the topic.
+EMQX Enterprise 6.3.4 routes the MQTT messages. A transport convention is not a promise that every SDK or broker automatically implements optional metadata, RBAC, or application recovery. See the [SDK guides](./overview.md#choose-an-implementation-path) for implementation examples.
 
-  Multiple connections with the same `server-name` are considered multiple instances of the same MCP server and provide exactly the same service. When the MCP client sends an initialize message, it should select one of them according to a client-side determined strategy.
+<span id="terminology"></span>
 
-  Multiple MCP servers with different `server-name`s may still provide similar functions. In this case, when the client sends an initialize message, it should select one of them to establish a connection as needed. The selection criteria can be based on the client's permissions, recommendations from a LLM, or the user's choice.
+<span id="mqtt-client-id"></span>
 
-  After connected to the MQTT broker, the broker may suggest a `server-name` to the MCP server by including a `MCP-SERVER-NAME` user property in the MQTT CONNECT message. If so, the MCP server **MUST** use this `server-name` as its server name. If the broker does not suggest a `server-name`, the MCP server **SHOULD** use a default `server-name` based on the functionality it provides.
+<span id="mcp-server"></span>
 
-  The `server-name` must be a hierarchical topic style separated by `/` so that the client can subscribe to a certain type of MCP server using MQTT topic wildcards, for example: `server-type/sub-type/name`.
+<span id="mcp-client"></span>
 
-  The `server-name` should not `+` and `#` characters.
+## Names and Identifiers
 
-  The `server-name` should be unique among all MCP servers.
+| Name | Contract |
+| --- | --- |
+| `server-name` | Hierarchical service name such as `devices/light`; `/` separates levels, and `+`/`#` are not valid name characters. Equivalent instances share a name; different services should use distinct names. |
+| `server-name-filter` | MQTT filter matching a service name, with `+` or `#` where permitted. For example `devices/#`. |
+| `server-id` | Unique MQTT Client ID of a server instance; cannot contain `/`, `+`, or `#`. |
+| `mcp-client-id` | Unique MQTT Client ID of a client connection; cannot contain `/`, `+`, or `#`. |
 
-- **server-name-filter**: The MQTT topic filter to match the `server-name`, it may include `/`, `+` and `#` characters. See descriptions about **server-name** for more details.
+The published profile says to use a new client ID for each initialization. The Python MQTT fork at commit `9088cc3a33b080e0afc7159a1728f921e0d68523` instead maintains a connection-level client ID and sessions keyed by server name. Use the pinned SDK's lifecycle for its supported peers; do not assume the profile's wording means a connected client's ID can be changed in place. Avoid simultaneous sessions with the same client/server topic tuple.
 
-  After connected to the MQTT broker, the broker may suggest a `server-name-filter` to the MCP client by including a `MCP-SERVER-NAME-FILTERS` user property in the MQTT CONNACK message. If so, the MCP client **MUST** use this `server-name-filter` to subscribe to the server's presence topic. The value of the `MCP-SERVER-NAME-FILTERS` is a JSON array of strings, each string is a MQTT topic filter.
-  If the broker does not suggest a `server-name-filter`, the MCP client **SHOULD** use a default `server-name-filter` based on the functionality it provides.
+<span id="mqtt-protocol-version"></span>
 
-- **server-id**: The MQTT Client ID of a MCP server instance. Any string except `/`, `+` and `#`. It must be globally unique and will also be included in the topic.
+<span id="session-expiry-interval"></span>
 
-- **mcp-client-id**: The MQTT Client ID of the client. Any string except `/`, `+` and `#`. It must be globally unique and will be included in the topic. Each time an initialization request is made, a different client-id must be used.
+## MQTT Connection Requirements
 
-## Message Topics
+- Use MQTT 5.0.
+- Set Session Expiry Interval to `0`. Reconnect and reinitialize at the application layer after losing a session.
+- Give each concurrent connection a unique Client ID.
+- Configure the Will before connecting: servers clear retained presence with an empty payload; clients send `notifications/disconnected` to client presence.
+- Use No Local when subscribing to the bidirectional RPC topic.
 
-MCP over MQTT transmits messages through MQTT topics. This protocol includes the following message topics:
+The profile's zero-expiry requirement is not a universal SDK default. For example, the ESP32 SDK at commit `67a3a0500a0f8d79ee8aaaf183ee06697a9c40ca` configures Session Expiry Interval as 10 seconds. Review and align the SDK's connection settings with your intended profile, and test disconnect/reconnect cleanup with the chosen peers. See the [ESP32 integration guide](../sdks/mcp-sdk-esp32-c.md).
 
-| Topic Name                       | Topic Name                                                          | Description                                                                        |
-|----------------------------------|---------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| Server's Control Topic           | `$mcp-server/{server-id}/{server-name}`                             | Used for sending and receiving initialization messages and other control messages. |
-| Server's Capability Change Topic | `$mcp-server/capability/{server-id}/{server-name}`     | Used for sending and receiving server capability list changed or the resource updated notification.        |
-| Server's Presence Topic          | `$mcp-server/presence/{server-id}/{server-name}`                    | Used for sending and receiving server's online/offline status messages.            |
-| Client's Presence Topic          | `$mcp-client/presence/{mcp-client-id}`                              | Used for sending and receiving client's online/offline status messages.            |
-| Client's Capability Change Topic | `$mcp-client/capability/{mcp-client-id}`               | Used for sending and receiving client capability list changed notification.        |
-| RPC Topic                        | `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`                   | Used for sending and receiving RPC requests/responses, and notification messages.  |
+If the broker suggests no service name or discovery filter, the server and client should choose defaults based on their respective functions.
 
-## MQTT Protocol Version
+<span id="user-property"></span>
 
-The MCP server and client **MUST** use MQTT Protocol version 5.0.
+## User Properties
 
-## User Property
+| Packet | Property | Profile Meaning |
+| --- | --- | --- |
+| CONNECT | `MCP-COMPONENT-TYPE` | Required role string: `mcp-client` or `mcp-server`. |
+| CONNECT | `MCP-META` | JSON metadata required by the profile, such as version, implementation, and location. SDK support varies; the pinned Python fork does not populate this property. |
+| CONNACK | `MCP-SERVER-NAME` | Optional broker-suggested server name; a supporting server uses it. This is a CONNACK property, not a broker-originated CONNECT. |
+| CONNACK | `MCP-SERVER-NAME-FILTERS` | Optional JSON array of discovery filters for a supporting client. |
+| CONNACK | `MCP-RBAC` | Optional array of objects containing `server_name` and `role_name`. Metadata requires a separate enforcement implementation. |
+| PUBLISH | `MCP-COMPONENT-TYPE` | Required. Sender role. |
+| PUBLISH | `MCP-MQTT-CLIENT-ID` | Required. Sender's MQTT Client ID. |
 
-For `CONNECT` messages, the following user properties **MUST** be set:
-- `MCP-COMPONENT-TYPE`: `mcp-client` or `mcp-server`.
-- `MCP-META`: A JSON object containing metadata about the MCP component, such as its version, implementation details, and location. This metadata can be used by the broker to suggest a server name to the MCP server or a server name filter to the MCP client.
+Do not trust a caller-supplied property as authentication. Do not assume EMQX emits the optional CONNACK properties or enforces tool RBAC without a configured implementation.
 
-For `CONNACK` messages sent by the broker, the following user properties **MAY** be set:
-- `MCP-SERVER-NAME`: The broker suggested server name for the MCP server. Only present if it's a MCP server.
-- `MCP-RBAC`: A JSON array of server names and its corresponding role names, which can be used by the MCP client to determine the roles it has for the MCP server. Each element in the array is a JSON object with two fields: `server_name` and `role_name`. Only present if it's a MCP client.
-- `MCP-SERVER-NAME-FILTERS`: The broker suggested server name filters. It's a JSON array of strings, each string is a MQTT topic filter that the MCP client can use to subscribe to the server's presence topic. This allows the client to filter the servers it is interested in based on its permissions or other criteria. Only present if it's a MCP client.
+<span id="message-topics"></span>
 
-For `PUBLISH` messages, the following user properties **MUST** be set:
-- `MCP-COMPONENT-TYPE`: `mcp-client` or `mcp-server`.
-- `MCP-MQTT-CLIENT-ID`: MQTT client ID of the sender.
+<span id="mqtt-topics-and-topic-filters"></span>
 
-## Session Expiry Interval
+## Topic Contract
 
-The session expiry interval **MUST** be set to 0, meaning the session will be cleaned up when the client disconnects.
+In the tables, `C` means `mcp-client-id`, `S` means `server-id`, and `N` means `server-name`. These abbreviations stand for actual values, not literal topic levels.
 
-## MQTT Client ID
+| Topic | Purpose |
+| --- | --- |
+| `$mcp-server/{S}/{N}` | Server control, including initial `initialize` requests. |
+| `$mcp-server/presence/{S}/{N}` | Retained server online metadata, or empty retained deletion. |
+| `$mcp-server/capability/{S}/{N}` | Server capability-list changes and resource updates. |
+| `$mcp-client/presence/{C}` | Client disconnected notification. |
+| `$mcp-client/capability/{C}` | Client capability-list changes. |
+| `$mcp-rpc/{C}/{S}/{N}` | Bidirectional JSON-RPC requests, responses, and notifications after initialization starts. |
 
-### MCP Server
+<span id="mcp-server-subscriptions"></span>
 
-The Client ID of the MCP server can be any string except `/`, `+` and `#`, referred to as `server-id`.
+<span id="mcp-server-publications"></span>
 
-### MCP Client
+### Server Subscriptions and Publications
 
-The Client ID of the MCP client, referred to as `mcp-client-id`, can be any string except `/`, `+` and `#`, each time an initialization request is made, a different client-id must be used.
+| Direction | Topics and Options |
+| --- | --- |
+| Subscribe | Own control topic; each initialized client's capability and presence topics; each client/server RPC topic with No Local. |
+| Publish | Own server capability topic; own retained presence topic; the client/server RPC topic. |
 
-## MQTT Topics and Topic Filters
+The server's Will uses its presence topic with empty payload and Will Retain enabled. A non-retained empty message can notify current subscribers but does not clear a retained presence message for future subscribers.
 
-### MCP Server Subscriptions
+<span id="mcp-client-subscriptions"></span>
 
-| Topic Filter                                          | Explanation                                                                                              |
-|-------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
-| `$mcp-server/{server-id}/{server-name}`                         | The control topic of the MCP server to receive control messages.                                         |
-| `$mcp-client/capability/{mcp-client-id}` | The MCP client’s capability change topic to receive capability list changed notification of the clients. |
-| `$mcp-client/presence/{mcp-client-id}`                | The MCP client’s presence topic to receive the disconnected notification of the clients.                 |
-| `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`    | The RPC topic to receive RPC requests, RPC responses, and notifications from a MCP client.               |
+<span id="mcp-client-publications"></span>
 
-::: info
-- The server **MUST** set the **No Local** option for the RPC topic (`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`) subscription to avoid receiving its own messages.
-:::
+### Client Subscriptions and Publications
 
-### MCP Server Publications
+| Direction | Topics and Options |
+| --- | --- |
+| Subscribe for discovery | `$mcp-server/presence/+/{server-name-filter}`. |
+| Subscribe for an instance | `$mcp-server/capability/{S}/{server-name-filter}` and `$mcp-rpc/{C}/{S}/{server-name-filter}`; use No Local for RPC. Narrow to the selected name when possible. |
+| Publish | Selected server control topic; own client capability and presence topics; selected client/server RPC topic. |
 
-| Topic Name                                                             | Messages                                                                                               |
-|------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------|
-| `$mcp-server/capability/{server-id}/{server-name}`     | capability list changed or resource updated notification.                                                                  |
-| `$mcp-server/presence/{server-id}/{server-name}`                    | Presence messages for the MCP server. <br> See [ServiceDiscovery](#service-discovery) for more details |
-| `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`                     | RPC requests, responses and notifications.                                                             |
+The client's Will payload is the disconnected notification shown under [shutdown](#shutdown-and-session-cleanup).
 
-::: info
-- The server **MUST** set the **RETAIN** flag to `True` for the topic `$mcp-server/presence/{server-id}/{server-name}` when publishing the server presence message.
-- When connecting to the MQTT broker, the server **MUST** set `$mcp-server/presence/{server-id}/{server-name}` as the will topic with an empty payload to clear the retain message in case of an unexpected disconnection.
-:::
+<span id="service-discovery"></span>
 
+<span id="service-registration"></span>
 
-### MCP Client Subscriptions
+## Register and Discover Services
 
-| Topic Filter                                                       | Explanation                                                                                    |
-|--------------------------------------------------------------------|------------------------------------------------------------------------------------------------|
-| `$mcp-server/capability/{server-id}/{server-name-filter}`     | The capability change topic to receive capability list changed or resource updated notification of the MCP server. |
-| `$mcp-server/presence/+/{server-name-filter}`                    | The presence topic to receive the presence message of the MCP server.                          |
-| `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name-filter}`          | The RPC topic to receive PRC requests, responses and notifications sent by the MCP server.     |
-
-::: tip Note
-
-The client **MUST** set the **No Local** option for the RPC topic (`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name-filter}`) subscription to avoid receiving its own messages.
-:::
-
-### MCP Client Publications
-
-| Topic Name                                           | Messages                                                           |
-|------------------------------------------------------|--------------------------------------------------------------------|
-| `$mcp-server/{server-id}/{server-name}`              | Send control messages like the initialize request.                 |
-| `$mcp-client/capability/{mcp-client-id}`             | Send client capability list changed notification                   |
-| `$mcp-client/presence/{mcp-client-id}`               | Send disconnected notification for the MCP client.                 |
-| `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}` | The RPC topic to send RPC requests/responses to a specific server. |
-
-::: tip Note
-
-When connecting to the MQTT broker, the client **MUST** set `$mcp-client/presence/{mcp-client-id}` as the will topic with a "disconnected" notification as the payload to notify the server in case of an unexpected disconnection.
-:::
-
-## Service Discovery
-
-### Service Registration
-
-After the MCP server starts, it registers its service with the MQTT broker. The presence topic for service discovery and registration is: `$mcp-server/presence/{server-id}/{server-name}`.
-
-The MCP server **MUST** publish a "server/online" notification to the service presence topic when they start, with the **RETAIN** flag set to `True`.
-
-The "server/online" notification **SHOULD** provide only limited information about the server to avoid the message size being too large. The client can request more detailed information after initialization.
-
-- A brief description of the MCP server's functionality to help clients determine which MCP servers they need to initialize.
-- Some metadata, such as roles and permissions, to help clients understand the access control policies of the MCP server. The `rbac` field in the metadata can include roles, each with a name, description, allowed methods, allowed tools, and allowed resources, which maybe used by the MQTT broker to implement role-based access control (RBAC) for the MCP server.
+When ready, a server publishes a retained `notifications/server/online` message to its presence topic. Keep discovery metadata small; fetch full tools, resources, and prompts through the corresponding MCP list methods after initialization.
 
 ```json
 {
   "jsonrpc": "2.0",
   "method": "notifications/server/online",
   "params": {
-      "server_name": "example/server",
-      "description": "This is a brief description about the functionalities provided by this MCP server to allow clients to choose as needed. If tools are provided, it explains what tools are available but does not include tool parameters to reduce message size.",
-      "meta": {
-        "rbac": {
-          "roles": [
-            {
-              "name": "admin",
-              "description": "Administrator role with full access",
-              "allowed_methods": [
-                "notifications/initialized",
-                "ping", "tools/list", "tools/call", "resources/list", "resources/read",
-                "resources/subscribe", "resources/unsubscribe"
-              ],
-              "allowed_tools": "all",
-              "allowed_resources": "all"
-            },
-            {
-              "name": "user",
-              "description": "User role with limited access",
-              "allowed_methods": [
-                "notifications/initialized",
-                "ping", "tools/list", "tools/call", "resources/list", "resources/read"
-              ],
-              "allowed_tools": [
-                "get_vehicle_status", "get_vehicle_location"
-              ],
-              "allowed_resources": [
-                "file:///vehicle/telemetry.data"
-              ]
-            }
-          ]
-        }
-      }
+    "server_name": "devices/light",
+    "description": "Read and change a light's state.",
+    "meta": {}
   }
 }
 ```
 
-More detailed information, such as parameter details of the tools, **SHOULD** only be fetched by the client when needed, by sending `**/list` requests to the server.
+Optional `meta.rbac.roles` entries can describe role `name`, `description`, `allowed_methods`, `allowed_tools`, and `allowed_resources`. Their presence does not itself authorize or deny operations.
 
-The client can subscribe to the `$mcp-server/presence/+/{server-name-filter}` topic at any time, where `{server-name-filter}` is a filter for the server name.
+For example, a vehicle service can advertise these roles in `meta`.
 
-For example, if the server name is `{server-type}/{sub-type}/{name}`, and the client determines through its permissions that it can only access MCP servers of type `{server-type}/{sub-type}`, it can subscribe to `$mcp-server/presence/+/{server-type}/{sub-type}/#`, thereby subscribing to the service presence topic for all MCP servers of the `{sub-type}` type at once.
+```json
+{
+  "rbac": {
+    "roles": [
+      {
+        "name": "admin",
+        "description": "Administrator role with full access",
+        "allowed_methods": [
+          "notifications/initialized",
+          "ping",
+          "tools/list",
+          "tools/call",
+          "resources/list",
+          "resources/read",
+          "resources/subscribe",
+          "resources/unsubscribe"
+        ],
+        "allowed_tools": "all",
+        "allowed_resources": "all"
+      },
+      {
+        "name": "user",
+        "description": "User role with limited access",
+        "allowed_methods": [
+          "notifications/initialized",
+          "ping",
+          "tools/list",
+          "tools/call",
+          "resources/list",
+          "resources/read"
+        ],
+        "allowed_tools": [
+          "get_vehicle_status",
+          "get_vehicle_location"
+        ],
+        "allowed_resources": [
+          "file:///vehicle/telemetry.data"
+        ]
+      }
+    ]
+  }
+}
+```
 
-Although the client can subscribe to `$mcp-server/presence/+/#` to get all types of MCP servers, the administrator might restrict it through ACL (Access Control List) on the MQTT broker to only send and receive messages on RPC topics like `$mcp-rpc/{mcp-client-id}/{server-id}/{server-type}/{sub-type}/#`. Therefore, subscribing to overly broad topics is not useful. By designing the `{server-name-filter}` appropriately, the client can reduce interference from irrelevant information.
+For example, subscribe to `$mcp-server/presence/+/devices/light` to discover lights and limit RPC permissions to `$mcp-rpc/{C}/{S}/devices/light`.
 
-### Service Unregistration
+<span id="service-unregistration"></span>
 
-When connecting to the MQTT broker, the server must set `$mcp-server/presence/{server-id}/{server-name}` as the will topic, with an empty payload will message, to clear the registration information in case of an unexpected disconnection.
+The Python SDK revision above derives the service name from the topic and omits `server_name` from the payload. A discovery client records each online instance under its service name. On an empty presence payload, it removes that instance. Other instances of the same service can remain available. To unregister, publish an empty retained payload to the same presence topic before disconnecting; the server Will covers an unexpected disconnect.
 
-Before actively disconnecting from the MQTT broker, the server **MUST** send an empty payload message to the `$mcp-server/presence/{server-id}/{server-name}` topic to clear the registration information.
-
-On the `$mcp-server/presence/{server-id}/{server-name}` topic:
-
-- When the client receives a `server/online` notification, it should record the `{server-id}` as one of the instances of that `{server-name}`.
-- When the client receives an empty payload message, it should clear the cached `{server-id}`. As long as any instance of that `{server-name}` is online, the client should consider the MCP server to be online.
-
-The message flow for service registration and unregistration is as follows:
+<div style="max-width: 1251px; aspect-ratio: 1251 / 817; margin-inline: auto;">
 
 ```mermaid
 sequenceDiagram
@@ -216,7 +190,7 @@ sequenceDiagram
     MCP_Server ->> MQTT_Broker: Register Service<br/>Topic: $mcp-server/presence/{server-id}/{server-name}<br/>Retain: True
     Note right of MQTT_Broker: Store Retained Messages
 
-    MCP_Client ->> MQTT_Broker: Subscribe Services<br/>Topic Filter: $mcp-server/presence/+/ {server-name-filter}
+    MCP_Client ->> MQTT_Broker: Subscribe Services<br/>Topic Filter: $mcp-server/presence/+/{server-name-filter}
 
     MQTT_Broker ->> MCP_Client: Description of Service<br/>Topic: $mcp-server/presence/{server-id}/{server-name}<br/>Payload: "notifications/server/online"
     Note left of MCP_Client: Record the server-id for a server-name.
@@ -228,15 +202,19 @@ sequenceDiagram
     Note left of MCP_Client: Remove the server-id
 ```
 
-## Initialization
+</div>
 
-This section only describes the MQTT transport specific parts of the initialization phase, please see [Lifecycle](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle#initialization) for more details.
+<span id="initialization"></span>
 
-The initialization phase **MUST** be the first interaction between client and server.
+## Initialize a Session
 
-The client **MUST** subscribe to the RPC topic (`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`) before sending the initialization request, with the **No Local** subscription option.
+1. The client selects an instance and subscribes to its RPC and server capability topics. Set No Local on RPC and wait for successful subscription acknowledgment.
+2. The client sends `initialize` to the server control topic, with a JSON-RPC request ID, supported protocol version, client capabilities, and client implementation information.
+3. Before replying, the server subscribes to that client's RPC, capability, and presence topics.
+4. The server replies on the RPC topic with the same request ID, a protocol version, its capabilities, and server information. It must return the requested version if it supports it. Otherwise, it must return another version it supports.
+5. If the client does not support the returned version, it should disconnect. Otherwise, it checks the server capabilities and sends `notifications/initialized` on the RPC topic. Use only the negotiated capabilities.
 
-The server **MUST** subscribe to the RPC topic (`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`) before responding to the initialization response, with the **No Local** subscription option.
+<div style="max-width: 767px; aspect-ratio: 767 / 657; margin-inline: auto;">
 
 ```mermaid
 sequenceDiagram
@@ -252,11 +230,9 @@ sequenceDiagram
   MCP_Server ->> MCP_Client: RPC Req/Resp/Notification<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
 ```
 
-The client **MUST** initiate this phase by sending an `initialize` request to the topic `$mcp-server/{server-id}/{server-name}` containing:
+</div>
 
-- Protocol version supported
-- Client capabilities
-- Client implementation information
+For example, peers that support MCP `2025-06-18` can exchange this initial request; use a protocol version both installed peers support:
 
 ```json
 {
@@ -264,29 +240,21 @@ The client **MUST** initiate this phase by sending an `initialize` request to th
   "id": 1,
   "method": "initialize",
   "params": {
-    "protocolVersion": "2024-11-05",
-    "capabilities": {
-      "roots": {
-        "listChanged": true
-      },
-      "sampling": {}
-    },
-    "clientInfo": {
-      "name": "ExampleClient",
-      "version": "1.0.0"
-    }
+    "protocolVersion": "2025-06-18",
+    "capabilities": {},
+    "clientInfo": {"name": "factory-client", "version": "1.0.0"}
   }
 }
 ```
 
-The server **MUST** respond with its own capabilities to the topic `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}` and information:
+Example server response:
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 1,
   "result": {
-    "protocolVersion": "2024-11-05",
+    "protocolVersion": "2025-06-18",
     "capabilities": {
       "logging": {},
       "prompts": {
@@ -308,27 +276,21 @@ The server **MUST** respond with its own capabilities to the topic `$mcp-rpc/{mc
 }
 ```
 
-After successful initialization, the client **MUST** send an initialized notification to indicate it is ready to begin normal operations, to the topic `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`:
+The completion notification has no request ID.
 
 ```json
-{
-  "jsonrpc": "2.0",
-  "method": "notifications/initialized"
-}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
 ```
 
-## Capability List Changed
+A successful MQTT publication is not an initialize response. Check the JSON-RPC result and protocol negotiation before calling tools. Follow [MCP lifecycle rules](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle) for version negotiation and allowed initialization-time messages.
 
-Before initiating the Initialize request, the MCP client **MUST** subscribe to the MCP server's capability list changed topic: `$mcp-server/capability/{server-id}/{server-name-filter}`, where `{server-name-filter}` is a filter for the server name.
+<span id="capability-list-changed"></span>
 
-Before the MCP server responds to the initialization request, it **MUST** first subscribe to the MCP client's capability list changed topic: `$mcp-client/capability/{mcp-client-id}`.
+## Capability and Resource Updates
 
-If there are subsequent capability list updates:
+Server changes use `$mcp-server/capability/{S}/{N}`; client changes use `$mcp-client/capability/{C}`. When you receive `notifications/tools/list_changed`, `notifications/prompts/list_changed`, `notifications/resources/list_changed` or `notifications/roots/list_changed`, refresh the corresponding cached list over RPC.
 
-- The server will send a notification to: `$mcp-server/capability/{server-id}/{server-name}`
-- The client will send a notification to: `$mcp-client/capability/{mcp-client-id}`
-
-The payload of the capability list changed notification depends on the specific capability that has changed. For example "notifications/tools/list_changed" for tools. After receiving a capability list change notification, the client or server needs to retrieve the updated capability list. See the specific capability documentation for details.
+<div style="max-width: 767px; aspect-ratio: 767 / 667; margin-inline: auto;">
 
 ```mermaid
 
@@ -350,15 +312,13 @@ sequenceDiagram
     MCP_Server -->> MCP_Client: List Capability Response<br/>$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
 ```
 
-## Resource Update
+</div>
 
-The MCP protocol specifies that the client can subscribe to changes of a specific resource.
+<span id="resource-update"></span>
 
-If the server provides the capability to subscribe to resources, the client can subscribe to the resource changes before sending the initialized notification.
+For resource subscriptions, first negotiate support, then use MCP `resources/subscribe` for the required URI. An MQTT subscription to the capability topic only makes notifications reachable; it does not replace the MCP resource-subscription request. `notifications/resources/updated` notifications carry the URI, and the client uses `resources/read` to retrieve its current value. Stop subscriptions with `resources/unsubscribe` when no longer needed.
 
-The topic for the client to subscribe to resource changes is: `$mcp-server/capability/{server-id}/{server-name}`.
-
-When a resource changes, the server **SHOULD** send a notification to `$mcp-server/capability/{server-id}/{server-name}`.
+<div style="max-width: 767px; aspect-ratio: 767 / 869; margin-inline: auto;">
 
 ```mermaid
 
@@ -375,6 +335,7 @@ sequenceDiagram
 
     MCP_Server -->> MCP_Client: List Resources Response<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}<br/>URIs: [{resource-uri}, {resource-uri}, ...]
 
+    MCP_Client ->> MCP_Server: resources/subscribe ({resource-uri})
     MCP_Server -->> MCP_Client: Resource Updated<br/>Topic: $mcp-server/capability/{server-id}/{server-name}<br/>URI: {resource-uri}
 
     MCP_Client ->> MCP_Server: Read Resource<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}<br/>URI: {resource-uri}
@@ -382,105 +343,63 @@ sequenceDiagram
     MCP_Server -->> MCP_Client: Read Resource Response<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}<br/>URI: {resource-uri}
 ```
 
-## Shutdown
+</div>
 
-### Server Disconnect
+<span id="shutdown"></span>
 
-The server **MUST** connect with a will message to notify the client when it disconnects unexpectedly, the will topic is `$mcp-server/presence/{server-id}/{server-name}` and the payload is empty.
+<span id="server-disconnect"></span>
 
-Before a MCP server disconnects from the MQTT broker, the server **MUST** send an empty message to the presence topic `$mcp-server/presence/{server-id}/{server-name}`.
+<span id="client-disconnect"></span>
 
-The MCP server may want to 'de-initialize' with a MCP client but still keep the connection with the MQTT broker, in this case it **MUST** send a "disconnected" notification to the rpc topic `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}` and then unsubscribe from the following topics:
-- `$mcp-client/capability/{mcp-client-id}`
-- `$mcp-client/presence/{mcp-client-id}`
-- `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`
-
-The message format for the MCP server's "disconnected" notification is:
+## Shutdown and Session Cleanup
 
 ```json
-{
-  "jsonrpc": "2.0",
-  "method": "notifications/disconnected"
-}
+{"jsonrpc":"2.0","method":"notifications/disconnected"}
 ```
 
-When a MCP client receives an empty payload message on the server's presence topic or a "disconnected" notification on the rpc topic, it **MUST** consider the server to be offline and clear the cached `{server-id}` for that `{server-name}` and unsubscribe from the following topics:
-- `$mcp-server/capability/{server-id}/{server-name-filter}`
-- `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name-filter}`
+| Event | Required Cleanup |
+| --- | --- |
+| Server connection closes | Clear its retained presence before graceful disconnect; configure an empty retained Will for failure. Clients discard that instance and its sessions. |
+| Server ends only one MCP relationship | Send disconnected on its RPC topic; unsubscribe from that client's capability, presence, and RPC topics. |
+| Client connection closes | Publish disconnected to its client-presence topic before graceful disconnect; configure the same notification as its Will for failure. Servers remove that client's subscriptions/session. |
+| Client ends only one MCP relationship | Send disconnected on that relationship's RPC topic, then unsubscribe from its server capability and RPC topics. |
 
-### Client Disconnect
+After a server disappears, a client removes the instance from its cache and unsubscribes from that relationship's capability and RPC topics. Reinitialize with another permitted instance if the application needs to continue. Do not replay a side-effecting tool call blindly after a timeout.
 
-The server **MUST** subscribe to the client's presence topic (`$mcp-client/presence/{mcp-client-id}`) before sending the initialization response.
+<span id="health-checks"></span>
 
-The client **MUST** connect with a will message to notify the server when it disconnects unexpectedly, the will topic is `$mcp-client/presence/{mcp-client-id}` and the payload is a "disconnected" notification.
+<span id="timeouts"></span>
 
-Before the client disconnects from the MQTT broker, it **MUST** send a "disconnected" notification to the topic `$mcp-client/presence/{mcp-client-id}`.
+## Health Checks and Timeouts
 
-The client may want to 'de-initialize' with a MCP server but still keep the connection with the MQTT broker, in this case it **MUST** send a "disconnected" notification to the rpc topic `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}` and then unsubscribe from the following topics:
-- `$mcp-server/capability/{server-id}/{server-name-filter}`
-- `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name-filter}`
+MQTT keepalive checks the connection. MCP `ping` checks whether the application responds. Set a timeout for every request to avoid holding resources indefinitely.
 
-After the MCP server receives the "disconnected" notification, it **MUST** unsubscribe from the following topics:
-- `$mcp-client/capability/{mcp-client-id}`
-- `$mcp-client/presence/{mcp-client-id}`
-- `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`
+If the server does not respond to a client’s `ping` before the timeout, the transport profile requires the client to send `notifications/disconnected` to `$mcp-client/presence/{C}` and then disconnect from MQTT. This ends all MCP sessions sharing that connection. After reconnecting, initialize each session you still need.
 
-The message format for the MCP client's "disconnected" notification is:
+The table lists the timeouts recommended by the transport profile. Actual timeouts depend on the SDK and application settings.
 
-```json
-{
-  "jsonrpc": "2.0",
-  "method": "notifications/disconnected"
-}
-```
+| Timeout | Requests |
+| --- | --- |
+| 10 seconds | `ping` |
+| 30 seconds | `initialize`, `roots/list`, `resources/list`, `resources/read`, `resources/templates/list`, `resources/subscribe`, `tools/list`, `prompts/list`, `prompts/get`, `logging/setLevel` |
+| 60 seconds | `tools/call`, `sampling/createMessage`, `completion/complete` |
 
-## Health Checks
+Progress notifications have no response timeout because they are notifications; retain an overall task deadline for the underlying request. Use [MCP ping behavior](https://modelcontextprotocol.io/specification/2025-06-18/basic/utilities/ping) and your SDK's timeout settings to decide when to terminate an unresponsive relationship.
 
-The client or the server **MAY** send `ping` requests to the server at any time to check the health of their counterpart.
+<span id="error-handling"></span>
 
-- If the client does not receive a `ping` response from the server within a reasonable time, it **MUST** send a "disconnected" notification to the topic `$mcp-client/presence/{mcp-client-id}` and disconnect itself.
-- If the server does not receive a `ping` response from the client within a reasonable time, it **MUST** send any other PRC requests to the client.
+## Diagnose Protocol Errors
 
-For more information, see [Ping](https://modelcontextprotocol.io/specification/2025-06-18/basic/utilities/ping).
+| Symptom | Check |
+| --- | --- |
+| No service discovered | Presence topic, retained flag, service-name filter, MQTT permissions, and server readiness. |
+| Initialize timeout | Subscriptions acknowledged before sending; control/RPC topics agree; required sender properties present; JSON-RPC ID preserved. |
+| Own publications return as requests | No Local on the RPC subscription. |
+| Unsupported protocol or capability | Check that the client supports the returned version and that the peers negotiated the required capability. |
+| Stale service after shutdown | Empty presence publication/Will was retained, and it used the exact registration topic. |
+| Tool timeout after device action | Check application state or an idempotency record before retrying. Transport delivery is not proof of exactly-once execution. |
 
-## Timeouts
-
-All RPC requests are sent asynchronously via MQTT messages, so timeout issues need to be considered. The timeout duration may vary for different RPC requests, but it should be configurable.
-
-Below are the recommended default timeout values for each type of RPC request in this protocol:
-
-- "initialize": 30 seconds
-- "ping": 10 seconds
-- "roots/list": 30 seconds
-- "resources/list": 30 seconds
-- "tools/list": 30 seconds
-- "prompts/list": 30 seconds
-- "prompts/get": 30 seconds
-- "sampling/createMessage": 60 seconds
-- "resources/read": 30 seconds
-- "resources/templates/list": 30 seconds
-- "resources/subscribe": 30 seconds
-- "tools/call": 60 seconds
-- "completion/complete": 60 seconds
-- "logging/setLevel": 30 seconds
-
-<!-- {< callout type="info" >}
-Progress requests are sent as notifications and do not require a response, so no timeout is needed.
-{< /callout >} -->
-
-## Error Handling
-
-Implementations **SHOULD** be prepared to handle these error cases:
-
-- Protocol version mismatch
-- Failure to negotiate required capabilities
-- Initialize request timeout
-- Shutdown timeout
-
-Implementations **SHOULD** implement appropriate timeouts for all requests, to prevent
-hung connections and resource exhaustion.
-
-Example initialization error:
+For example, a client might receive this error for an unsupported protocol version:
 
 ```json
 {
@@ -496,3 +415,5 @@ Example initialization error:
   }
 }
 ```
+
+Record the MQTT client and server IDs, service name, RPC topic, negotiated protocol version, request ID, and timestamps when investigating. Redact credentials and sensitive tool arguments.

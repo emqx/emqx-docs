@@ -24,7 +24,7 @@ prev:
 
 - [高级功能](./advanced-features.md) 介绍订阅过滤器、消息队列、MQTT 消息流、MQTT over WebSocket、MQTT over QUIC、集群连接、多协议网关和客户端属性等高级能力。
 
-- [EMQX AI](./emqx-ai/overview.md) 介绍 EMQX 的 AI 能力，包括 A2A over MQTT、MCP over MQTT、MCP Bridge、SDK 以及实时音视频 AI 服务。
+- [AI 集成](./emqx-ai/overview.md)介绍如何使用 LLM 处理 MQTT 消息、通过 A2A 和 MCP 连接智能体与设备工具，以及构建实时语音应用。
 
 - [文件传输](./file-transfer/introduction.md) 介绍如何通过 MQTT 上传并验证文件、[配置文件传输](./file-transfer/broker.md)，以及开发文件传输客户端。
 

@@ -487,17 +487,6 @@
     title_cn: 使用 Flow 设计器创建数据流
     title_ja: Flow Designer でデータフローを作成
     path: develop/flow-designer/introduction
-    collapsed: true
-    children:
-    - title_en: LLM-Based MQTT Data Processing
-      title_cn: 基于 LLM 的 MQTT 数据处理
-      title_ja: LLM ベースの MQTT データ処理
-      path: develop/flow-designer/llm-based-data-processing
-      collapsed: true
-      children: &llm_flow_quick_starts
-      - develop/flow-designer/openai-node-quick-start
-      - develop/flow-designer/anthropic-node-quick-start
-      - develop/flow-designer/gemini-node-quick-start
   - title_en: Manage Connectors
     title_cn: 管理数据集成连接器
     title_ja: コネクターの管理
@@ -947,12 +936,22 @@
       children:
       - develop/gateway/gbt32960_data_exchange
   - develop/client-attributes/client-attributes
-- title_en: EMQX AI
-  title_cn: EMQX AI
+- title_en: AI Integrations
+  title_cn: AI 集成
   title_ja: EMQX AI
   path: develop/emqx-ai/overview
   collapsed: true
   children:
+  - title_en: Process MQTT Messages with LLMs
+    title_cn: 使用 LLM 处理 MQTT 消息
+    title_ja: LLM ベースの MQTT データ処理
+    path: develop/flow-designer/llm-based-data-processing
+    collapsed: true
+    children:
+    - develop/flow-designer/openai-node-quick-start
+    - develop/flow-designer/anthropic-node-quick-start
+    - develop/flow-designer/gemini-node-quick-start
+    - develop/flow-designer/llm-processing-reference
   - title_en: A2A over MQTT
     title_cn: A2A over MQTT
     title_ja: A2A over MQTT
@@ -993,9 +992,51 @@
       title_cn: 快速开始
       title_ja: クイックスタート
       path: develop/emqx-ai/mcp-bridge/quick-start
-  - title_en: Realtime Audio & Video AI
+  - title_en: Real-Time Audio and Video AI
+    title_cn: 实时音视频 AI
+    lang: en
+    collapsed: true
+    children: &rtc_ai_children
+    - title_en: Volcengine RTC
+      title_cn: 火山引擎 RTC
+      path: develop/emqx-ai/rtc-services/volcengine-rtc/overview
+      collapsed: true
+      children:
+      - title_en: Quick Start
+        title_cn: 快速开始
+        path: develop/emqx-ai/rtc-services/volcengine-rtc/quick-start
+      - develop/emqx-ai/rtc-services/volcengine-rtc/installation-and-testing
+      - develop/emqx-ai/rtc-services/volcengine-rtc/api
+      - title_en: Scenarios
+        title_cn: 场景样例
+        collapsed: true
+        children:
+        - title_en: Pure Voice Conversation
+          title_cn: 纯语音对话
+          path: develop/emqx-ai/rtc-services/volcengine-rtc/scenarios/voice-chat
+        - title_en: Voice-Controlled Hardware
+          title_cn: 语音控制硬件
+          path: develop/emqx-ai/rtc-services/volcengine-rtc/scenarios/voice-control-hardware
+        - title_en: Device-Initiated Voice Feedback
+          title_cn: 设备感知语音反馈
+          path: develop/emqx-ai/rtc-services/volcengine-rtc/scenarios/device-triggered-voice
+    - title_en: OpenAI Realtime
+      title_cn: OpenAI Realtime
+      path: develop/emqx-ai/rtc-services/gpt-realtime/overview
+      collapsed: true
+      children:
+      - title_en: Quick Start
+        title_cn: 快速开始
+        path: develop/emqx-ai/rtc-services/gpt-realtime/quick-start
+  - title_en: Real-Time Audio and Video AI
+    title_cn: 实时音视频 AI
+    lang: cn
+    collapsed: true
+    children: *rtc_ai_children
+  - title_en: Real-Time Audio and Video AI
     title_cn: 实时音视频 AI
     title_ja: リアルタイム音声＆ビデオAI
+    lang: ja
     collapsed: true
     children:
     - develop/emqx-ai/rtc-services/volcengine-rtc/quick-start
@@ -1029,13 +1070,13 @@
             title_cn: 设备感知语音反馈
             title_ja: デバイス起動音声フィードバック
             path: develop/emqx-ai/rtc-services/volcengine-rtc/scenarios/device-triggered-voice
-      - title_en: GPT-Realtime
-        title_cn: GPT-Realtime
+      - title_en: OpenAI Realtime
+        title_cn: OpenAI Realtime
         title_ja: GPT-Realtime
         path: develop/emqx-ai/rtc-services/gpt-realtime/overview
         collapsed: true
         children:
-        - title_en: Build Real-Time Voice Agent
+        - title_en: Build a Real-Time Voice Agent
           title_cn: 构建实时语音智能体
           title_ja: リアルタイム音声エージェント構築
           path: develop/emqx-ai/rtc-services/gpt-realtime/quick-start

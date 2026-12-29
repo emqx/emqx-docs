@@ -1,14 +1,24 @@
-# How A2A over MQTT Works
+---
+title: How A2A over MQTT Works
+---
 
-This page explains the core concepts behind A2A over MQTT: how agents, clients, and the broker are organized, how agents identify and discover each other, what an Agent Card contains, and the interaction patterns agents use to communicate. Understanding these concepts is the foundation for working with the A2A Registry in EMQX.
+<span id="how-a2a-over-mqtt-works"></span>
 
-## Architecture
+# Understand A2A over MQTT Communication
 
-A2A over MQTT uses a broker-centric model with three participants:
+A requester discovers a responder's Agent Card, subscribes to its own reply topic, and sends a task through EMQX. The Registry manages discovery metadata; the two agents own task execution, retries, and conversation state.
 
-- **Agent (responder)**: Publishes its Agent Card as a retained message on its discovery topic, subscribes to its request topic, and replies to incoming task requests.
-- **Client agent (requester)**: Subscribes to discovery topics to find available agents, then sends task requests and receives replies.
-- **MQTT Broker (EMQX)**: Routes all messages, records Agent Cards in the A2A Registry, enforces authentication and authorization, and attaches liveness metadata to discovery messages.
+Registry details below apply to EMQX Enterprise 6.3.4. Request/reply conventions refer to the [A2A over MQTT 0.1 profile](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html), based on A2A 1.0.0.
+
+<span id="architecture"></span>
+
+## Participants and Responsibilities
+
+| Participant | Responsibility |
+| --- | --- |
+| Responder agent | Publish its card; subscribe to its request topic; validate and execute requests; return results. |
+| Requester agent | Discover a suitable responder; subscribe before publishing a request; correlate replies and manage deadlines. An agent can perform both roles. |
+| EMQX | Authenticate MQTT connections, authorize topic access, route messages, retain cards, and annotate discovery delivery with connection status. |
 
 ```mermaid
 graph LR
@@ -18,7 +28,7 @@ graph LR
     end
 
     subgraph "EMQX Broker"
-        B[A2A Registry\n+ Message Router]
+        B[A2A Registry + Message Router]
     end
 
     subgraph "Service Agents (Responders)"
@@ -41,114 +51,98 @@ graph LR
 
 ## Agent Identity
 
-Each agent is identified by a three-level hierarchy:
+Use a reverse domain name such as `com.example` for `org_id`, a team or deployment environment for `unit_id`, and an `agent_id` unique within that unit.
 
-```
-{org_id} / {unit_id} / {agent_id}
-```
+An agent's MQTT Client ID is `{org_id}/{unit_id}/{agent_id}`, for example `com.example/factory-a/iot-ops-agent-001`. Each segment must match `^[A-Za-z0-9_.-]+$`; slashes separate the three segments, and wildcards or whitespace are invalid within a segment.
 
-- **org_id**: the organization the agent belongs to (for example, `com.example`).
-- **unit_id**: a subdivision within the organization, such as a team or deployment environment (for example, `factory-a`).
-- **agent_id**: a unique identifier for the agent within its org and unit (for example, `iot-ops-agent-001`).
+For MQTT card publication, EMQX 6.3.4 checks that the publishing Client ID matches the three identifiers in the discovery topic. Authentication must also prevent a different client from choosing that same identity. [Bind client IDs to authenticated identities](../../../guides/access-control/authn/authn.md#override-client-ids-from-authentication-results).
 
-All three segments must match `^[A-Za-z0-9_.-]+$` and must not contain `/`, `+`, `#`, or whitespace. The agent's MQTT Client ID must use the combined format: `{org_id}/{unit_id}/{agent_id}`.
+<span id="topic-model"></span>
 
-## Topic Model
+## Topics and Discovery Scope
 
-| Topic | Purpose |
-|---|---|
-| `$a2a/v1/discovery/{org_id}/{unit_id}/{agent_id}` | Agent registration and discovery (retained) |
-| `$a2a/v1/request/{org_id}/{unit_id}/{agent_id}` | Incoming task requests to a specific agent |
-| `$a2a/v1/reply/{org_id}/{unit_id}/{agent_id}/{suffix}` | Recommended reply topic pattern (see note below) |
-| `$a2a/v1/event/{org_id}/{unit_id}/{agent_id}` | Unsolicited event publications |
-| `$a2a/v1/request/{org_id}/{unit_id}/pool/{pool_id}` | Shared pool topic for load-balanced dispatch |
+| Topic | Use |
+| --- | --- |
+| `$a2a/v1/discovery/{org_id}/{unit_id}/{agent_id}` | Retained Agent Card. |
+| `$a2a/v1/request/{org_id}/{unit_id}/{agent_id}` | Direct task requests. |
+| `$a2a/v1/reply/{org_id}/{unit_id}/{agent_id}/{suffix}` | Recommended reply convention; the request's Response Topic determines the actual destination. |
+| `$a2a/v1/event/{org_id}/{unit_id}/{agent_id}` | Unsolicited events. |
+| `$a2a/v1/request/{org_id}/{unit_id}/pool/{pool_id}` | Optional pooled dispatch through shared subscriptions. |
 
-::: tip Note
-The reply topic is not a fixed protocol topic. The requester can use any topic as its reply topic. The responder learns where to reply from the MQTT v5 `Response Topic` property on each incoming request. The pattern above is a recommendation for consistency and to simplify ACL configuration.
-:::
+Subscribe to `$a2a/v1/discovery/com.example/+/+` for an organization or `$a2a/v1/discovery/com.example/factory-a/+` for one unit, subject to ACLs. Retained cards arrive when a new subscription matches them; a replacement publication replaces that agent's discovery state.
 
-Discovery subscriptions use wildcards to scope the view:
+<span id="agent-card"></span>
 
-```
-$a2a/v1/discovery/com.example/+/+     # all agents in an org
-$a2a/v1/discovery/com.example/factory-a/+  # all agents in a unit
-```
+## Agent Card Contract
 
-## Agent Card
+Use the [complete card in the registration guide](./manage-agents.md#prepare-an-agent-card). The schema bundled with EMQX 6.3.4 requires these top-level fields:
 
-The Agent Card is a JSON document that an agent publishes to its discovery topic. It describes the agent's identity, capabilities, HTTP endpoint, and optional security metadata. EMQX records the card in the A2A Registry when it is received.
+| Field | Contract |
+| --- | --- |
+| `name`, `description`, `version` | Strings describing the agent and its implementation version. |
+| `supportedInterfaces` | Array of interfaces; each item requires `url`, `protocolBinding`, and `protocolVersion`. |
+| `capabilities` | Object describing supported optional capabilities, such as `streaming`. |
+| `defaultInputModes`, `defaultOutputModes` | Arrays of media-type strings. |
+| `skills` | Array of skills; each skill requires `id`, `name`, `description`, and `tags`. |
 
-Minimum required fields:
+The schema checks document shape. It does not connect to an advertised URL or prove that a skill works. A legacy card containing only `name`, `description`, `version`, `url`, and `skills` is insufficient with 6.3.4 validation enabled. See the [A2A specification](https://a2a-protocol.org/latest/specification/) for optional security schemes and extensions. Keep extended fields aligned with the installed schema and the peers' protocol versions.
 
-| Field | Type | Description |
-|---|---|---|
-| `name` | String | Human-readable agent name. |
-| `description` | String | Brief description of what the agent does. |
-| `version` | String | Version string, for example `"1.0.0"`. |
-| `url` | String (URI) | The agent's endpoint URI. Optional. |
-| `skills` | Array | At least one skill object, each with `id`, `name`, and `description`. |
+<span id="agent-liveness"></span>
 
-Example minimal Agent Card:
+## Connection Liveness
 
-```json
-{
-  "name": "IoT Operations Agent",
-  "description": "Monitors factory telemetry and coordinates remediation actions.",
-  "version": "1.2.3",
-  "url": "mqtts://broker.example.com:8883",
-  "skills": [
-    {
-      "id": "device-diagnostics",
-      "name": "Device Diagnostics",
-      "description": "Analyzes telemetry and detects device anomalies."
-    }
-  ]
-}
-```
+Cards survive agent disconnection because they are retained. In 6.3.4, EMQX checks the stored publishing Client ID when it delivers a matching discovery message and sets the following properties.
 
-For the full Agent Card schema, including `capabilities`, `securitySchemes`, `supportedInterfaces`, and extension parameters, see the [A2A specification](https://a2a-protocol.org/latest/specification/).
+| MQTT 5 User Property | Value |
+| --- | --- |
+| `a2a-status` | `online` when the associated MQTT connection is connected; otherwise `offline`. |
+| `a2a-status-source` | `emqx`. EMQX replaces the incoming status properties on delivery. |
 
-## Agent Liveness
+This annotation is calculated when a card is delivered. A connection change alone does not promise a new publication to existing subscribers. A CLI-published card is offline until a connection with the matching Client ID exists. An online connection still does not prove the agent's application is responsive.
 
-Agent Cards persist as retained messages after the agent disconnects. EMQX tracks connection state and attaches MQTT v5 User Properties to discovery messages when forwarding them to subscribers:
+For proactive offline notification, the transport profile recommends a retained Will on the discovery topic containing the full Agent Card, QoS 1, and `a2a-status=offline` / `a2a-status-source=lwt`. A graceful shutdown can republish the card with offline status before disconnecting. EMQX's delivery-time annotation takes precedence in this version. The Will payload is fixed at CONNECT; reconnect with an updated Will after changing a card if the old payload would be misleading.
 
-| User Property | Value | Meaning |
-|---|---|---|
-| `a2a-status` | `online` | Agent's MQTT connection is active. |
-| `a2a-status` | `offline` | Agent has disconnected (gracefully or via LWT). |
-| `a2a-status-source` | `broker` | Status was set by EMQX. |
-| `a2a-status-source` | `agent` | Status was set by the agent itself. |
-| `a2a-status-source` | `lwt` | Status reflects an unexpected disconnect (Last Will). |
+## Request, Reply, and Task State
 
-Agents should configure a Last Will message on their discovery topic with `a2a-status=offline` and `a2a-status-source=lwt` so subscribers are notified automatically on ungraceful disconnect.
+1. The requester subscribes to its reply topic before sending any request.
+2. It publishes to the responder's request topic with MQTT 5 Response Topic and Correlation Data. The profile recommends QoS 1.
+3. The responder publishes to that response topic and echoes the Correlation Data on each reply or stream item.
+4. The requester accepts only matching responses and handles timeout or protocol errors. A PUBACK is not a task result.
 
-## Interaction Patterns
+| Identifier | Lifetime and Purpose |
+| --- | --- |
+| MQTT Correlation Data | One request/reply exchange. Generate a fresh value per publish, including retries. |
+| `Task.id` / `Message.task_id` | Entire logical task. This MQTT profile requires the requester to generate a UUIDv4 before the first request, unlike base A2A's responder-generated task ID. Reuse it for subsequent task operations. |
+| `Task.context_id` / `Message.context_id` | Groups related tasks in a conversation. It is not a transport acknowledgment. |
 
-A2A over MQTT supports the following interaction patterns between agents. Each uses the MQTT v5 `Response Topic` and `Correlation Data` properties for request/reply routing, with a requester-generated `Task.id` to track task state across the full lifecycle.
+Deduplicate task-creating retries at the responder; MQTT QoS does not make a device action execute exactly once. Persist the state needed for your recovery policy.
 
-| Pattern | Description |
-|---|---|
-| One request, one response | Requester publishes a task request; responder publishes a single reply to the provided `Response Topic`. |
-| Streaming responses | Responder publishes multiple status and artifact update messages until a terminal task state is reached. |
-| Multi-turn conversation | Related tasks are grouped using `Task.context_id`, allowing interrupted tasks to be resumed. |
-| Shared pool dispatch | Multiple agent instances share a pool topic for load-balanced request handling via MQTT shared subscriptions. |
-| Task handover | A responding agent delegates an in-progress task to another instance using the `a2a-responder-agent-id` User Property. |
-| OAuth 2.0 authorization | Per-request bearer tokens are passed as the `a2a-authorization` MQTT User Property. |
-| End-to-end security | The optional `ubsp-v1` security profile provides end-to-end encrypted payloads for untrusted broker environments. |
+<span id="interaction-patterns"></span>
 
-For the full specification of each pattern, see the [A2A over MQTT Transport Specification](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html).
+## Advanced Interaction Patterns
 
-## Example Workflow: Factory Alert Response
+| Pattern | Design Requirement |
+| --- | --- |
+| Streaming results | Correlate status and artifact updates until a terminal task state; define idle and overall deadlines. |
+| Multi-turn conversations | Preserve the context identifier across related tasks and follow the A2A interrupted-task lifecycle. |
+| Shared pool dispatch | Use a shared subscription for the pool. Record the `a2a-responder-agent-id` returned for a task and route follow-up operations to that responder. |
+| Task handover | A responder may identify another agent with `a2a-responder-agent-id`; retain the same Task ID and use the latest responder identity. |
+| OAuth bearer tokens | Send request-scoped `a2a-authorization` only over TLS; the responder must validate the token and must not echo it. |
+| End-to-end encryption | The optional `ubsp-v1` profile is an agent interoperability choice. Registering a card does not implement encryption or key validation for the agents. |
 
-Two agents collaborate to handle a factory floor alert: a **Monitor Agent** that detects anomalies and delegates diagnostic tasks, and a **Repair Agent** that processes them and streams results back.
+Follow the [versioned transport profile](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html) for complete payload, retry, pool, and security rules.
 
-**Step 1: Both agents register.** Each agent publishes its Agent Card as a retained message to its discovery topic. EMQX records the cards and marks both agents as online.
+## Mountpoints and Namespaces
 
-**Step 2: Monitor Agent discovers the Repair Agent.** The Monitor Agent subscribes to `$a2a/v1/discovery/com.example/factory-a/+` and immediately receives the Repair Agent's retained card, confirming it can diagnose equipment faults.
+The Registry parser recognizes an unprefixed discovery topic or exactly one prefix level. Other mountpoints make the topic ordinary MQTT traffic for Registry purposes. With a namespace prefix, CLI operations can select `--namespace`; create the managed namespace before administrative registration.
 
-**Step 3: Monitor Agent sends a task request.** An abnormal vibration reading arrives from motor `line-7`. The Monitor Agent publishes a request to the Repair Agent's request topic with a unique `Task.id` and a reply topic set in the MQTT `Response Topic` property.
+The MQTT Client ID still has to match `{org_id}/{unit_id}/{agent_id}`. A namespace client-ID override that prepends the tenant to that ID can fail Registry identity validation. Do not combine automatic namespace rewriting and the A2A profile without checking the effective Client ID and mounted topic. Review [namespace settings](../../../guides/multi-tenancy/namespace-global-settings.md) and verify registration, discovery, and isolation with the actual policy.
 
-**Step 4: Repair Agent streams status updates.** The Repair Agent publishes progress updates to the reply topic, followed by a final `completed` status: bearing wear detected, inspection scheduled. Each update echoes the original `Correlation Data` so the Monitor Agent can match it to the request.
+<span id="example-workflow-factory-alert-response"></span>
+
+## Example: Diagnose a Factory Alert
+
+A Monitor Agent and a Repair Agent register their cards. The monitor discovers the repair agent in `factory-a`, subscribes to a unique reply topic and sends an abnormal vibration alert for motor `line-7` with a new Task ID. The repair agent replies with progress and a final diagnosis of bearing wear, echoing both the task identifier and transport correlation. The monitor records completion only after the matching terminal reply; an MQTT connection or a retained card alone is insufficient.
 
 ```mermaid
 sequenceDiagram
@@ -158,12 +152,15 @@ sequenceDiagram
 
     M->>E: Publish Agent Card (retained)
     R->>E: Publish Agent Card (retained)
-    M->>E: Subscribe to discovery/com.example/factory-a/+
+    M->>E: Subscribe to $a2a/v1/discovery/com.example/factory-a/+
     E-->>M: Deliver Repair Agent's card (a2a-status=online)
-    M->>E: Publish task request (Response Topic + Task.id)
+    M->>E: Subscribe to reply topic
+    M->>E: Publish task request (Response Topic + Correlation Data + Task.id)
     E->>R: Forward request
     R-->>E: Stream: "Analyzing vibration signature..."
     E-->>M: Forward update
     R-->>E: Stream: "completed — Bearing wear detected"
     E-->>M: Forward final update
 ```
+
+Continue with [Register and manage A2A agents](./manage-agents.md).
