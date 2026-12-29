@@ -73,5 +73,3 @@ Use the OpenAI-compatible base URL and preserve `clientid` for per-client replie
 Use the [LLM processing reference](llm-processing-reference.md) for defaults, API types, SQL signatures, and failure behavior.
 
 <span id="more-information"></span>
-
-[Introducing LLM integration in EMQX 5.10](https://www.emqx.com/en/blog/introducing-llm-integration-in-emqx-5-10)

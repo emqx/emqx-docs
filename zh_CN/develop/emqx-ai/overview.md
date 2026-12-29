@@ -16,7 +16,6 @@ EMQX 负责 MQTT 消息传输、访问控制和路由。模型推理、音视频
 | 发现智能体并交换任务 | [A2A over MQTT](a2a-over-mqtt/overview.md) | EMQX A2A 注册中心和实现相应传输协议的智能体。 |
 | 通过火山引擎 RTC 实现语音交互 | [火山引擎 RTC 快速开始](rtc-services/volcengine-rtc/quick-start.md) | 示例前后端、RTC 和模型服务。可按需接入 MQTT 设备工具。 |
 | 通过 OpenAI Realtime 实现语音交互 | [实时语音快速开始](rtc-services/gpt-realtime/quick-start.md) | 创建会话的后端、浏览器或设备端媒体客户端和 Realtime API。 |
-| 从设备上传录音、图片或诊断文件 | [文件传输](../file-transfer/introduction.md) | EMQX 文件传输功能、实现文件传输协议的客户端，以及本地磁盘或 S3 兼容存储。 |
 
 如需处理消息，可直接查看 [OpenAI](../flow-designer/openai-node-quick-start.md)、[Anthropic](../flow-designer/anthropic-node-quick-start.md) 或 [Gemini](../flow-designer/gemini-node-quick-start.md) 示例。使用 [Flow 设计器](../flow-designer/introduction.md)连接输入、处理节点和输出。请求参数和失败处理详见 [LLM 处理参考](../flow-designer/llm-processing-reference.md)。
 
@@ -49,7 +48,7 @@ EMQX 负责 MQTT 消息传输、访问控制和路由。模型推理、音视频
 
 ### 区分媒体传输与设备控制
 
-语音示例通过 RTC 或 Realtime 服务传输音频。如果场景涉及设备事件或工具调用，则通过 MQTT 传递事件和控制消息。文件传输适用于已生成的二进制文件，实时音视频需要建立媒体会话。
+语音示例通过 RTC 或 Realtime 服务传输音频。如果场景涉及设备事件或工具调用，则通过 MQTT 传递事件和控制消息。[文件传输](../file-transfer/introduction.md)适用于已生成的二进制文件，实时音视频需要建立媒体会话。
 
 <span id="构建智能硬件的六个要素"></span><span id="输入能力"></span><span id="输出能力"></span>
 

@@ -73,5 +73,3 @@ graph LR
 有关默认值、API 类型、SQL 函数签名和失败行为，请参见 [LLM 处理参考](llm-processing-reference.md)。
 
 <span id="更多信息"></span>
-
-[EMQX 5.10 的 LLM 集成功能](https://www.emqx.com/zh/blog/introducing-llm-integration-in-emqx-5-10)

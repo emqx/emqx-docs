@@ -16,7 +16,6 @@ EMQX carries MQTT messages and provides the broker features described below. Mod
 | Discover agents and exchange tasks | [A2A over MQTT](a2a-over-mqtt/overview.md) | EMQX A2A Registry plus agents implementing the documented transport. |
 | Build voice interaction with Volcengine RTC | [Volcengine voice quick start](rtc-services/volcengine-rtc/quick-start.md) | The demo backend/frontend, RTC/model services, and optionally MQTT device tools. |
 | Build voice interaction with OpenAI Realtime | [Realtime voice quick start](rtc-services/gpt-realtime/quick-start.md) | A backend that provisions sessions, a browser/device media client, and the Realtime API. |
-| Send recordings, images, or diagnostic files from a device | [File transfer over MQTT](../file-transfer/introduction.md) | EMQX file transfer, a client implementing its command protocol, and local or S3-compatible storage. |
 
 For data processing, each provider has a direct guide: [OpenAI](../flow-designer/openai-node-quick-start.md), [Anthropic](../flow-designer/anthropic-node-quick-start.md), and [Gemini](../flow-designer/gemini-node-quick-start.md). Use [Flow Designer](../flow-designer/introduction.md) to connect the input, processing step, and output; use the [LLM reference](../flow-designer/llm-processing-reference.md) for request and failure behavior.
 
@@ -49,7 +48,7 @@ Use rules or application logic to select meaningful state changes before invokin
 
 ### Keep Media and Control Responsibilities Clear
 
-For the voice examples, audio follows the RTC/Realtime media path. MQTT carries device events and tool-control messages when the scenario uses them. File transfer handles completed binary files; it does not replace a live audio/video session.
+For the voice examples, audio follows the RTC/Realtime media path. MQTT carries device events and tool-control messages when the scenario uses them. [File transfer](../file-transfer/introduction.md) handles completed binary files; it does not replace a live audio/video session.
 
 <span id="six-essential-elements-for-building-intelligent-hardware"></span><span id="input-capabilities"></span><span id="output-capabilities"></span>
 
