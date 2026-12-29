@@ -33,16 +33,19 @@ The Databricks Zerobus Sink writes the fields selected by an EMQX rule directly 
 ## Create a Connector
 
 1. In the Dashboard, go to **Integration** -> **Connectors** and click **Create**. Select Databricks Zerobus and click **Next**.
-2. Name the connector `zerobus_rest`. Keep TLS enabled and configure the following fields.
+2. Enter `zerobus_rest` in **Connector Name** and configure the following fields.
 
    | Field | Configuration key | Value |
    | --- | --- | --- |
-   | Zerobus Endpoint | `zerobus_endpoint` | Include the port, for example, `https://<workspace-id>.zerobus.<region>.cloud.databricks.com:443`. |
-   | Workspace URL | `authentication.workspace_url` | Use the base URL, such as `https://<workspace-host>`, without a trailing slash, path, or query string. |
-   | Workspace ID | `authentication.workspace_id` | Enter the numeric workspace ID. |
-   | Client ID | `authentication.client_id` | Enter the service principal's application ID. |
-   | Client Secret | `authentication.client_secret` | Enter the OAuth secret generated for the service principal. |
-   | Transport Type | `transport.type` | Select REST (`rest`) for this example. |
+   | **Zerobus Endpoint** | `zerobus_endpoint` | Include the port, for example, `https://<workspace-id>.zerobus.<region>.cloud.databricks.com:443`. |
+   | **Workspace ID** | `authentication.workspace_id` | Enter the numeric workspace ID. |
+   | **Workspace URL** | `authentication.workspace_url` | Use the base URL, such as `https://<workspace-host>`, without a trailing slash, path, or query string. |
+   | **Client ID** | `authentication.client_id` | Enter the service principal's application ID. |
+   | **Client Secret** | `authentication.client_secret` | Enter the OAuth secret generated for the service principal. |
+   | **Authentication Timeout** | `authentication.timeout` | Keep the default timeout of `5s` for OAuth token requests. |
+   | **Authentication TLS** | `authentication.ssl` | Leave the settings for OAuth token requests at their defaults. EMQX uses TLS for HTTPS workspace URLs. |
+   | **Transport Type** | `transport.type` | Select REST (`rest`) for this example. |
+   | **Enable TLS** | `ssl.enable` | Turn on the switch below **Transport Type** to connect to the Zerobus endpoint over HTTPS. |
 
    EMQX appends `/oidc/v1/token` to the workspace URL and requests OAuth tokens for the target table. You do not need to enter the token endpoint or scope.
 
@@ -63,17 +66,19 @@ A successful connection test confirms that EMQX can reach the Zerobus endpoint. 
 
    Make sure the field names and data types in the rule output match the target table schema. Zerobus Ingest does not automatically update the table schema when the rule output changes.
 
-2. Click **Add Action**. Select Databricks Zerobus as the action type, create an action named `send_readings`, and select the `zerobus_rest` connector.
-3. Configure the destination and record format. Enter each part of the table name separately.
+2. Click **Add Action**. Set **Type of Action** to **Databricks Zerobus** and leave **Action** set to **Create Action**.
+3. Enter `send_readings` in **Name** and select `zerobus_rest` from **Connectors**.
+4. Configure the destination and record format. Enter each part of the table name separately.
 
    | Field | Configuration key | Example |
    | --- | --- | --- |
-   | Catalog | `parameters.catalog` | `main` |
-   | Schema | `parameters.schema` | `default` |
-   | Table | `parameters.table` | `mqtt_readings` |
-   | Record Type | `parameters.record.type` | JSON (`json`) |
+   | **Catalog** | `parameters.catalog` | `main` |
+   | **Schema** | `parameters.schema` | `default` |
+   | **Table** | `parameters.table` | `mqtt_readings` |
+   | **Record Type** | `parameters.record.type` | JSON (`json`) |
 
-4. Click **Add** to attach the Sink to the rule, then click **Create** to save the rule.
+5. Optionally, click **Test Connectivity** to check the Sink connection. Click **Create** to create the Sink.
+6. On the rule creation page, confirm that `send_readings` appears under **Action Outputs**, then click **Save**.
 
 ## Verify the Write
 

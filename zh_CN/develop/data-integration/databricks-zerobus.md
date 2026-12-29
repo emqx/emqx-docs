@@ -33,16 +33,19 @@ Databricks Zerobus Sink 将 EMQX 规则选出的字段直接写入 Databricks De
 ## 创建连接器
 
 1. 在 Dashboard 中，进入**集成** -> **连接器**，点击**创建**。选择 Databricks Zerobus，点击**下一步**。
-2. 将连接器命名为 `zerobus_rest`。保持 TLS 启用，配置以下字段。
+2. 在**连接器名称**中输入 `zerobus_rest`，并配置以下字段。
 
    | 字段 | 配置项 | 值 |
    | --- | --- | --- |
-   | Zerobus 端点 | `zerobus_endpoint` | 必须包含端口，例如 `https://<workspace-id>.zerobus.<region>.cloud.databricks.com:443`。 |
-   | 工作区 URL | `authentication.workspace_url` | 输入工作区基础 URL，例如 `https://<workspace-host>`，不包含末尾斜杠、路径或查询参数。 |
-   | 工作区 ID | `authentication.workspace_id` | 输入数字形式的工作区 ID。 |
-   | 客户端 ID | `authentication.client_id` | 输入服务主体的应用程序 ID。 |
-   | 客户端密钥 | `authentication.client_secret` | 输入为服务主体生成的 OAuth 密钥。 |
-   | 传输类型 | `transport.type` | 本示例选择 REST（`rest`）。 |
+   | **Zerobus 服务地址** | `zerobus_endpoint` | 必须包含端口，例如 `https://<workspace-id>.zerobus.<region>.cloud.databricks.com:443`。 |
+   | **工作区 ID** | `authentication.workspace_id` | 输入数字形式的工作区 ID。 |
+   | **工作区 URL** | `authentication.workspace_url` | 输入工作区基础 URL，例如 `https://<workspace-host>`，不包含末尾斜杠、路径或查询参数。 |
+   | **客户端 ID** | `authentication.client_id` | 输入服务主体的应用程序 ID。 |
+   | **客户端密钥** | `authentication.client_secret` | 输入为服务主体生成的 OAuth 密钥。 |
+   | **Token 请求超时** | `authentication.timeout` | 保留 OAuth 令牌请求的默认超时时间 `5s`。 |
+   | **认证 TLS** | `authentication.ssl` | 保留 OAuth 令牌请求的默认 TLS 设置。工作区 URL 使用 HTTPS 时，EMQX 会启用 TLS。 |
+   | **传输协议** | `transport.type` | 本示例选择 REST（`rest`）。 |
+   | **启用 TLS** | `ssl.enable` | 打开**传输协议**下方的**启用 TLS** 开关，通过 HTTPS 连接到 Zerobus 服务地址。 |
 
    EMQX 在工作区 URL 后追加 `/oidc/v1/token`，为目标表请求 OAuth 令牌。无需手动设置令牌端点或作用域。
 
@@ -63,17 +66,19 @@ Databricks Zerobus Sink 将 EMQX 规则选出的字段直接写入 Databricks De
 
    确保规则输出的字段名和数据类型与目标表的列名和数据类型匹配。规则输出发生变化时，Zerobus Ingest 不会自动更新目标表结构。
 
-2. 点击**添加动作**，选择 Databricks Zerobus 作为动作类型，创建名为 `send_readings` 的动作，并选择连接器 `zerobus_rest`。
-3. 配置写入目标和记录格式。将表的完整名称拆分到以下对应字段中。
+2. 点击**添加动作**，将**动作类型**设为 **Databricks Zerobus**，在**动作**下拉列表中保留默认选项**创建动作**。
+3. 在**名称**中输入 `send_readings`，在**连接器**下拉列表中选择 `zerobus_rest`。
+4. 配置写入目标和记录格式。将表的完整名称拆分到以下对应字段中。
 
    | 字段 | 配置项 | 示例 |
    | --- | --- | --- |
-   | 目录 | `parameters.catalog` | `main` |
-   | 模式 | `parameters.schema` | `default` |
-   | 表 | `parameters.table` | `mqtt_readings` |
-   | 记录类型 | `parameters.record.type` | JSON（`json`） |
+   | **目录** | `parameters.catalog` | `main` |
+   | **模式** | `parameters.schema` | `default` |
+   | **表** | `parameters.table` | `mqtt_readings` |
+   | **记录类型** | `parameters.record.type` | JSON（`json`） |
 
-4. 点击**添加**将 Sink 添加到规则中，然后点击**创建**保存规则。
+5. 可先点击**测试连接**检查 Sink 的连接状态，再点击**创建**。
+6. 返回规则创建页面，确认 `send_readings` 已出现在**动作输出**中，然后点击**保存**。
 
 ## 验证写入结果
 
