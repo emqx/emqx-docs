@@ -2,6 +2,8 @@
 
 Starting from EMQX 5.10.0, EMQX introduces the NATS protocol gateway based on the [NATS Protocol](https://docs.nats.io/reference/reference-protocols/nats-protocol). It enables EMQX to accept connections from NATS clients and perform message interoperability with MQTT. This document describes its capabilities and guides you through the process of enabling and configuring the NATS gateway.
 
+To forward MQTT messages from EMQX to an external NATS server, use the [NATS Sink](../data-integration/data-bridge-nats.md).
+
 ## Feature Overview
 
 The NATS protocol gateway currently supports the following core features:
