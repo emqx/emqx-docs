@@ -2,7 +2,7 @@
 
 # AI 集成
 
-通过 EMQX，你可以将 MQTT 消息发送给大语言模型（LLM）处理，让 AI 应用调用设备工具，使多个智能体协作，或为设备添加实时语音交互功能。
+通过 EMQX，您可以将 MQTT 消息发送给大语言模型（LLM）处理，让 AI 应用调用设备工具，使多个智能体协作，或为设备添加实时语音交互功能。
 
 EMQX 负责 MQTT 消息传输、访问控制和路由。模型推理、音视频处理和设备操作分别由模型服务、音视频服务和设备应用完成。
 
@@ -16,7 +16,6 @@ EMQX 负责 MQTT 消息传输、访问控制和路由。模型推理、音视频
 | 发现智能体并交换任务 | [A2A over MQTT](a2a-over-mqtt/overview.md) | EMQX A2A 注册中心和实现相应传输协议的智能体。 |
 | 通过火山引擎 RTC 实现语音交互 | [火山引擎 RTC 快速开始](rtc-services/volcengine-rtc/quick-start.md) | 示例前后端、RTC 和模型服务。可按需接入 MQTT 设备工具。 |
 | 通过 OpenAI Realtime 实现语音交互 | [实时语音快速开始](rtc-services/gpt-realtime/quick-start.md) | 创建会话的后端、浏览器或设备端媒体客户端和 Realtime API。 |
-| 从设备上传录音、图片或诊断文件 | [文件传输](../file-transfer/introduction.md) | EMQX 文件传输功能、实现文件传输协议的客户端，以及本地磁盘或 S3 兼容存储。 |
 
 如需处理消息，可直接查看 [OpenAI](../flow-designer/openai-node-quick-start.md)、[Anthropic](../flow-designer/anthropic-node-quick-start.md) 或 [Gemini](../flow-designer/gemini-node-quick-start.md) 示例。使用 [Flow 设计器](../flow-designer/introduction.md)连接输入、处理节点和输出。请求参数和失败处理详见 [LLM 处理参考](../flow-designer/llm-processing-reference.md)。
 
@@ -24,7 +23,7 @@ EMQX 负责 MQTT 消息传输、访问控制和路由。模型推理、音视频
 
 ## 了解各组件的职责
 
-![设备、MQTT、RTC 和应用层架构](./assets/overview2.png)
+<img src="./assets/overview2.png" alt="设备、MQTT、RTC 和应用层架构" width="1920" height="814" style="height: auto;" />
 
 | 组件 | 职责 | 设计时需要考虑的问题 |
 | --- | --- | --- |
@@ -49,7 +48,7 @@ EMQX 负责 MQTT 消息传输、访问控制和路由。模型推理、音视频
 
 ### 区分媒体传输与设备控制
 
-语音示例通过 RTC 或 Realtime 服务传输音频。如果场景涉及设备事件或工具调用，则通过 MQTT 传递事件和控制消息。文件传输适用于已生成的二进制文件，实时音视频需要建立媒体会话。
+语音示例通过 RTC 或 Realtime 服务传输音频。如果场景涉及设备事件或工具调用，则通过 MQTT 传递事件和控制消息。[文件传输](../file-transfer/introduction.md)适用于已生成的二进制文件，实时音视频需要建立媒体会话。
 
 <span id="构建智能硬件的六个要素"></span><span id="输入能力"></span><span id="输出能力"></span>
 
@@ -57,7 +56,7 @@ EMQX 负责 MQTT 消息传输、访问控制和路由。模型推理、音视频
 
 设备可以结合传感器读数、麦克风采集的语音和摄像头采集的图像。例如，边缘应用可以先降噪和消除回声，再识别语音。LLM 可以理解转写文本，视觉语言模型（VLM）还可以结合图像理解文本。应用随后可合成语音回复，或调用工具调节音量、开启摄像头。
 
-![传感器、语音和视觉输入与设备响应](./assets/overview1.png)
+<img src="./assets/overview1.png" alt="传感器、语音和视觉输入与设备响应" width="1280" height="820" style="height: auto;" />
 
 <span id="能理解-接入-llm-vlm"></span>
 
@@ -69,7 +68,7 @@ EMQX 负责 MQTT 消息传输、访问控制和路由。模型推理、音视频
 
 通过 [MCP over MQTT](mcp-over-mqtt/overview.md) 将设备操作提供为工具。向用户报告成功前，请检查执行结果。
 
-![MCP 设备控制](./assets/overview3.png)
+<img src="./assets/overview3.png" alt="MCP 设备控制" width="1920" height="285" style="height: auto;" />
 
 <span id="协同-a2a-over-mqtt-—-agent-间任务协作"></span><span id="扩展阅读-3"></span>
 

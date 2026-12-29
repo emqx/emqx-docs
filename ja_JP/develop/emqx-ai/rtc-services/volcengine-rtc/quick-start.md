@@ -57,7 +57,7 @@ Compose の 3 つのサービスはそれぞれ異なる役割を担います。
 
 | サービス | ホストのエンドポイント | 役割 |
 | --- | --- | --- |
-| `web` | `http://localhost:8080` | ブラウザ上のデバイスと MCP サーバー。コンテナの HTTP ポートは **80** |
+| `web` | `http://localhost:8080` | ブラウザ上のデバイスと MCP サーバー。コンテナの HTTP ポートは `80` |
 | `app` | `http://localhost:8081/chat-stream` | CustomLLM コールバック、モデル推論、MCP クライアント |
 | `volc-server` | `http://localhost:3002` | RTC トークンの生成と署名付きのプロバイダー API 呼び出し |
 

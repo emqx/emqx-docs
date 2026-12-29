@@ -16,7 +16,6 @@ EMQX は MQTT メッセージの転送を担い、以下で紹介するブロー
 | エージェントを検出し、タスクをやり取りする | [A2A over MQTT](a2a-over-mqtt/overview.md) | EMQX の A2A レジストリと、対応するトランスポートを実装したエージェント |
 | Volcengine RTC で音声対話を実現する | [Volcengine RTC クイックスタート](rtc-services/volcengine-rtc/quick-start.md) | デモのバックエンドとフロントエンド、RTC サービスとモデルサービス、必要に応じて MQTT デバイスのツール |
 | OpenAI Realtime で音声対話を実現する | [リアルタイム音声対話のクイックスタート](rtc-services/gpt-realtime/quick-start.md) | セッションを設定するバックエンド、ブラウザまたはデバイス上のメディアクライアント、Realtime API |
-| デバイスから録音、画像、診断ファイルを送信する | [MQTT によるファイル転送](../file-transfer/introduction.md) | EMQX のファイル転送機能、そのコマンドプロトコルを実装したクライアント、ローカルまたは S3 互換のストレージ |
 
 データ処理の手順は、プロバイダー別に [OpenAI](../flow-designer/openai-node-quick-start.md)、[Anthropic](../flow-designer/anthropic-node-quick-start.md)、[Gemini](../flow-designer/gemini-node-quick-start.md) を参照してください。[Flow Designer](../flow-designer/introduction.md) で入力、処理、出力を接続します。リクエストの処理や失敗時の動作については、[LLM 処理リファレンス](../flow-designer/llm-processing-reference.md)を参照してください。
 
@@ -49,7 +48,7 @@ MQTT の確認応答、モデルの応答、デバイスの操作完了は、そ
 
 ### メディア転送とデバイス制御を分ける
 
-音声対話の例では、音声は RTC または Realtime サービスを経由します。デバイスイベントやツールの制御メッセージを利用する場合は、MQTT で送受信します。ファイル転送は作成済みのバイナリファイルを扱うため、リアルタイムの音声・映像セッションの代わりにはなりません。
+音声対話の例では、音声は RTC または Realtime サービスを経由します。デバイスイベントやツールの制御メッセージを利用する場合は、MQTT で送受信します。[ファイル転送](../file-transfer/introduction.md)は作成済みのバイナリファイルを扱うため、リアルタイムの音声・映像セッションの代わりにはなりません。
 
 <span id="six-essential-elements-for-building-intelligent-hardware"></span><span id="インテリジェントハードウェア構築のための6つの必須要素"></span><span id="input-capabilities"></span><span id="入力機能"></span><span id="output-capabilities"></span><span id="出力機能"></span>
 

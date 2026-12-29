@@ -1,39 +1,39 @@
-# LLM processing reference
+# LLM Processing Reference
 
 Use this reference to configure a provider and completion profile, invoke the profile from Rule SQL, and interpret its output.
 
-## Provider types and endpoints
+## Provider Types and Endpoints
 
-| Configuration type | Request path appended to Base URL | Default Base URL | Result extracted by EMQX |
+| Configuration Type | Request Path Appended to Base URL | Default Base URL | Result Extracted by EMQX |
 |---|---|---|---|
 | `openai_response` | `responses` | `https://api.openai.com/v1` | Concatenated assistant `output_text` blocks from a response with `status: completed` |
 | `openai` | `chat/completions` | `https://api.openai.com/v1` | `choices[0].message.content` from the expected single-choice response |
 | `anthropic` | `messages` | `https://api.anthropic.com/v1` | Text from the first content block, which must be a text block |
 
-The Flow Designer **OpenAI** node uses `openai_response`. The **Gemini** node uses `openai` with `https://generativelanguage.googleapis.com/v1beta/openai/`. There is no `gemini` provider type in the configuration schema. Do not append `chat/completions`, `responses` or `messages` to Base URL yourself.
+The Flow Designer **OpenAI** node uses `openai_response`. The **Gemini** node uses `openai` with `https://generativelanguage.googleapis.com/v1beta/openai/`. There is no `gemini` provider type in the configuration schema. Do not append `chat/completions`, `responses`, or `messages` to Base URL yourself.
 
 A custom endpoint must accept the selected request format and return the response shape expected by that adapter. Changing only the URL does not convert between APIs. Google documents its [OpenAI-compatible endpoint](https://ai.google.dev/gemini-api/docs/openai); OpenAI documents [Responses](https://developers.openai.com/api/docs/guides/text) and [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create).
 
-## Configure the node fields
+## Configure the Node Fields
 
 | Field | Contract |
 |---|---|
-| Input | A selected rule field or expression, such as raw `payload`; send text/binary content, and serialize structured data deliberately |
-| System Message | Prompt used for each invocation; an empty string is the profile default |
-| Model | Provider model ID, not a provider name. Check account access, API compatibility and model lifecycle |
-| API Key | Provider credential; keep it out of published examples and ordinary client payloads |
-| Base URL | API root reachable from the EMQX node; empty UI values use the relevant default |
-| Output Result Alias | Name for the completion text, such as `summary`; use `${summary}` in an action template |
-| Max Tokens | Anthropic only; positive integer, default `100` in the EMQX schema |
-| Anthropic Version | Provider header value `2023-06-01`; the old profile-level field is deprecated from 6.0.0 |
+| **Input** | A selected rule field or expression, such as raw `payload`; send text/binary content, and serialize structured data deliberately. |
+| **System Message** | Prompt used for each invocation; an empty string is the profile default. |
+| **Model** | Provider model ID, not a provider name. Check account access, API compatibility, and model lifecycle. |
+| **API Key** | Provider credential; keep it out of published examples and ordinary client payloads. |
+| **Base URL** | API root reachable from the EMQX node; empty UI values use the relevant default. |
+| **Output Result Alias** | Name for the completion text, such as `summary`; use `${summary}` in an action template. |
+| **Max Tokens** | Anthropic only; positive integer, default `100` in the EMQX schema |
+| **Anthropic Version** | Provider header value `2023-06-01`; the old profile-level field is deprecated from 6.0.0. |
 
-For simple aliases, start with a letter or underscore and use only letters, digits and underscores. Avoid SQL keywords. The alias and the action template reference must match.
+For simple aliases, start with a letter or underscore and use only letters, digits, and underscores. Avoid SQL keywords. The alias and the action template reference must match.
 
 The schema's model defaults are `gpt-4o` for the OpenAI API types and `claude-3-5-sonnet-20240620` for Anthropic. These are EMQX defaults, not a current model recommendation. The Gemini form's bundled default is also historical. Choose a currently accessible model explicitly.
 
-## Timeouts and request parameters
+## Timeouts and Request Parameters
 
-| Provider transport option | EMQX default | Purpose |
+| Provider Transport Option | EMQX Default | Purpose |
 |---|---|---|
 | `connect_timeout` | `1s` | Establishing the HTTP connection |
 | `recv_timeout` | `5s` | Waiting for received data |
@@ -42,9 +42,9 @@ The schema's model defaults are `gpt-4o` for the OpenAI API types and `claude-3-
 
 Set timeouts to match the selected model and your application's delay budget. Measure effective concurrency and throughput in your deployment; these settings do not establish a message-processing SLA.
 
-The OpenAI Responses adapter sends `model`, `input` and `instructions`. The Chat Completions adapter sends `model` and two messages (system and user). Anthropic sends `model`, `system`, one user message and `max_tokens`. These nodes do not expose every provider parameter, a conversation history, streaming responses, tool execution or a general agent loop.
+The OpenAI Responses adapter sends `model`, `input`, and `instructions`. The Chat Completions adapter sends `model` and two messages (system and user). Anthropic sends `model`, `system`, one user message, and `max_tokens`. These nodes do not expose every provider parameter, a conversation history, streaming responses, tool execution, or a general agent loop.
 
-## Call a completion profile from SQL
+## Call a Completion Profile from SQL
 
 ```sql
 SELECT
@@ -54,7 +54,7 @@ FROM "sensors/temp_humid"
 WHERE summary != ''
 ```
 
-The first argument to `ai_completion` is the completion profile name, which is independent of the flow name. Create a profile named `sensor_summary` or reuse a profile generated by Flow Designer. To reuse one, open the corresponding rule under **Integration** → **Rules** and replace `sensor_summary` in this example with the first argument to `ai_completion` in the generated SQL.
+The first argument to `ai_completion` is the completion profile name, which is independent of the flow name. Create a profile named `sensor_summary` or reuse a profile generated by Flow Designer. To reuse one, open the corresponding rule under **Integration** -> **Rules** and replace `sensor_summary` in this example with the first argument to `ai_completion` in the generated SQL.
 
 The nonempty filter prevents ordinary provider-error responses from being republished as blank payloads; it does not validate the generated text's correctness.
 
@@ -62,31 +62,31 @@ Two signatures are supported:
 
 | Signature | Meaning |
 |---|---|
-| `ai_completion(profile_name, data)` | Use the profile's system prompt |
+| `ai_completion(profile_name, data)` | Use the profile's system prompt. |
 | `ai_completion(profile_name, prompt, data)` | Override the prompt for this call |
 
 The three-argument order is **profile, prompt, data**. Avoid deriving prompts from untrusted input when the generated result controls a consequential downstream action.
 
-## Manage providers and profiles through the API
+## Manage Providers and Profiles through the API
 
 Use the `/api/v5` prefix and an API key with the required role and the `data_integration` scope. Dashboard login credentials and provider API keys are separate credentials.
 
 | Resource | Operations |
 |---|---|
 | `/ai/providers` | GET to list; POST to create |
-| `/ai/providers/{name}` | GET, PUT and DELETE |
+| `/ai/providers/{name}` | GET, PUT, and DELETE |
 | `/ai/providers/{name}/models` | GET provider model IDs |
 | `/ai/models` | POST provider settings to discover models without saving the provider |
 | `/ai/completion_profiles` | GET to list; POST to create |
-| `/ai/completion_profiles/{name}` | GET, PUT and DELETE |
+| `/ai/completion_profiles/{name}` | GET, PUT, and DELETE |
 
 Create the provider first, then a profile whose `provider_name` refers to it and whose `type` matches. The configuration roots are `ai.providers` and `ai.completion_profiles`. See [Configuration management](../../guides/configuration/configuration.md) for file/API precedence and persistence.
 
 Providers and profiles can be shared by rules. Before changing or deleting one, inspect the rules that reference it. For cleanup, remove the rule or its completion expression first, then the profile, then the unused provider. Do not rotate a key by pasting it into a rule expression.
 
-## Interpret failures and delivery
+## Interpret Failures and Delivery
 
-| Condition | Behavior or check |
+| Condition | Behavior or Check |
 |---|---|
 | HTTP error, such as a rejected key or rate limit | The adapter logs an error and returns an empty string for this call |
 | Ordinary connection/receive error returned by the HTTP client | The adapter logs an error and returns an empty string |

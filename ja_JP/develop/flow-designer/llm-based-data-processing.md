@@ -73,5 +73,3 @@ OpenAI 互換のベース URL を使用し、クライアントごとに応答�
 デフォルト値、API の種類、SQL のシグネチャ、障害時の動作は [LLM 処理リファレンス](llm-processing-reference.md)を参照してください。
 
 <span id="more-information"></span><span id="さらに詳しく"></span>
-
-[EMQX 5.10 の LLM 統合の紹介](https://www.emqx.com/en/blog/introducing-llm-integration-in-emqx-5-10)

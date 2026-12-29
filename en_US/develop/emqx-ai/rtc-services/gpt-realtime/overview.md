@@ -1,10 +1,10 @@
 <span id="gpt-realtime-overview"></span>
 
-# Connect OpenAI Realtime to MQTT devices
+# Connect OpenAI Realtime to MQTT Devices
 
 Use OpenAI’s Realtime API to build a voice application. Start with a browser conversation, then use EMQX MCP Bridge to let the model request actions on MQTT devices.
 
-## Choose an integration
+## Choose an Integration
 
 | Goal | Guide |
 | --- | --- |
@@ -22,7 +22,7 @@ Tools:    OpenAI ↔ HTTPS gateway ↔ EMQX MCP Bridge ↔ MQTT device
 
 <span id="traditional-rtc-real-time-voice-pipelines-with-multiple-models"></span>
 
-## Compare voice pipelines
+## Compare Voice Pipelines
 
 A conventional pipeline transcribes speech, sends the text to a language model, and synthesizes speech from its response.
 
@@ -36,11 +36,11 @@ A speech-to-speech model handles audio input and output directly. This simplifie
 
 The Realtime API supports text and audio, interruptions, function calling, and remote MCP tools. Depending on your application, you can use WebRTC, WebSocket, or SIP. The Agents SDK can manage the conversation lifecycle. The quick start uses native browser WebRTC APIs to handle media and events directly.
 
-## Authorize device actions
+## Authorize Device Actions
 
 Use the application, gateway, and device to enforce which users can perform which actions on each device. A client ID in a prompt identifies the target but grants no permissions. Require [approval for tool calls](https://developers.openai.com/api/docs/guides/realtime-mcp) and read the device state after execution. A spoken reply or `response.done` event alone cannot confirm a state change.
 
-## Prepare for the quick start
+## Prepare for the Quick Start
 
 You need a browser with microphone access and an OpenAI project with access to a Realtime model. Keep the API key on the server. OpenAI sets its own usage limits and charges independently of your EMQX license.
 

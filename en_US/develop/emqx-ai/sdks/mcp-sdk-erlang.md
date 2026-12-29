@@ -4,15 +4,17 @@ title: Erlang SDK
 
 <span id="erlang-sdk"></span>
 
-# Build an MCP client and server in Erlang
+# Build an MCP Client and Server in Erlang
 
 Implement a two-tool MCP server and a client callback module, then list and call the tools over MQTT.
 
-This example uses [`emqx/mcp-mqtt-erl`](https://github.com/emqx/mcp-mqtt-erl/tree/7ac8c7ecce9884b1950c96c1f65565092769efbc) at commit `7ac8c7e`. Its pinned MQTT dependency is `emqtt` 1.14.4. Use Erlang/OTP 27 or later because the SDK uses OTP's [built-in JSON module](https://www.erlang.org/doc/apps/stdlib/json.html), plus a compatible rebar3 installation.
+## Prerequisites
+
+This example uses [`emqx/mcp-mqtt-erl`](https://github.com/emqx/mcp-mqtt-erl/tree/7ac8c7ecce9884b1950c96c1f65565092769efbc) at commit `7ac8c7e`. Its pinned MQTT dependency is `emqtt` 1.14.4. Install Erlang/OTP 27 or later and a compatible version of rebar3. The SDK requires OTP's [built-in JSON module](https://www.erlang.org/doc/apps/stdlib/json.html).
 
 <span id="example"></span>
 
-## Prepare the project
+## Prepare the Project
 
 Use a private MQTT 5 test broker. The shell examples connect to `127.0.0.1:1883` from the Erlang host; change the address and port for your deployment.
 
@@ -26,7 +28,7 @@ The SDK's MQTT options are passed to `emqtt`. Add the authentication and TLS opt
 
 <span id="create-a-simple-mcp-server"></span>
 
-## Implement the server callbacks
+## Implement the Server Callbacks
 
 Save this complete module as `src/docs_mcp_server.erl`:
 
@@ -61,13 +63,13 @@ call_tool(_Name, _Args, _State) ->
 
 `server_name/0` is the discovery name. `server_id/2` creates the instance ID from a configured prefix and index. `initialize/2` returns per-client session state; tool callbacks return the updated state with their result.
 
-For example, you can keep `client_info`, `client_capabilities` and `mcp_client_id` from the initialization parameters in the session state.
+For example, you can keep `client_info`, `client_capabilities`, and `mcp_client_id` from the initialization parameters in the session state.
 
 This example advertises only tools. Add resource capabilities only when you also implement the resource callbacks, such as `list_resources/1` and `read_resource/2`. `server_meta/0` can describe application metadata, but listing role names there does not implement authorization.
 
 <span id="create-a-simple-mcp-client"></span>
 
-## Implement the client callbacks
+## Implement the Client Callbacks
 
 Save `src/docs_mcp_client.erl`:
 
@@ -92,7 +94,7 @@ rebar3 compile
 rebar3 shell
 ```
 
-## Start both sides and verify
+## Start Both Sides and Verify
 
 Start the server and client in the Erlang shell. The `server_name_filter` option limits which services the client discovers.
 
@@ -134,7 +136,7 @@ The successful MCP result must contain text `3`. Repeat with `multiply`, argumen
 
 This Erlang server accepts only MCP `2025-03-26` and `2024-11-05`. The [Python probe](./mcp-sdk-python.md#call-a-tool-on-another-sdk-server) requests `2025-11-25`, so the server rejects initialization with `Unsupported protocol version`. Use the Erlang client above to verify this example.
 
-## Stop and troubleshoot
+## Stop and Troubleshoot
 
 Stop the example processes in the Erlang shell:
 

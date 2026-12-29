@@ -10,7 +10,9 @@ title: C SDK with Paho MQTT
 
 示例使用 [`mqtt-ai/paho-mcp-over-mqtt`](https://github.com/mqtt-ai/paho-mcp-over-mqtt/tree/2c71eeef716d60c52b8d46dd2d8e5355b3be83aa)（提交 `2c71eee`）。
 
-## 准备本地测试环境
+<span id="准备本地测试环境"></span>
+
+## 前提条件
 
 示例使用 POSIX 的 `unistd.h` 和 `sleep()`。请准备支持 C99 的编译器、CMake 3.13 或更高版本、支持异步 MQTT 5 API 的 Eclipse Paho MQTT C、cJSON 和支持 MQTT 5 的 EMQX。确保 CMake 能找到依赖库，安装方法请参见 [SDK 构建说明](https://github.com/mqtt-ai/paho-mcp-over-mqtt/blob/2c71eeef716d60c52b8d46dd2d8e5355b3be83aa/README.md#installation-and-dependencies)。
 

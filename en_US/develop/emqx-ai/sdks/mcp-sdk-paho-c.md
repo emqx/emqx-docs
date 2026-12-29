@@ -4,23 +4,25 @@ title: C SDK with Paho MQTT
 
 <span id="c-sdk-with-paho-mqtt"></span>
 
-# Build an MCP server with Paho C
+# Build an MCP Server with Paho C
 
 Expose a sample `get_temperature` tool from a C process, then call it with the Python MCP client. This SDK implements the server side; use a separate client for discovery and tool calls.
 
 This example uses [`mqtt-ai/paho-mcp-over-mqtt`](https://github.com/mqtt-ai/paho-mcp-over-mqtt/tree/2c71eeef716d60c52b8d46dd2d8e5355b3be83aa) at commit `2c71eee`.
 
-## Prepare a local test
+<span id="prepare-a-local-test"></span>
+
+## Prerequisites
 
 This example uses POSIX `unistd.h` and `sleep()`. You need a C99 compiler, CMake 3.13 or later, Eclipse Paho MQTT C with the asynchronous MQTT 5 API, cJSON, and your own MQTT 5 broker. Make the dependencies discoverable to CMake; the [SDK build instructions](https://github.com/mqtt-ai/paho-mcp-over-mqtt/blob/2c71eeef716d60c52b8d46dd2d8e5355b3be83aa/README.md#installation-and-dependencies) identify the upstream dependency projects.
 
-::: warning Use only an isolated local test listener
-This SDK links `paho-mqtt3a`. Although the initialization function accepts a username, password and certificate, this revision does not apply them to the Paho connection options. Passing them does not enable authentication or TLS. For secure connections, use an implementation that configures and verifies those settings. See [MQTT over TLS](../../tls/index.md) for broker configuration.
+::: warning Use Only an Isolated Local Test Listener
+This SDK links `paho-mqtt3a`. Although the initialization function accepts a username, password, and certificate, this revision does not apply them to the Paho connection options. Passing them does not enable authentication or TLS. For secure connections, use an implementation that configures and verifies those settings. See [MQTT over TLS](../../tls/index.md) for broker configuration.
 :::
 
 <span id="create-an-mcp-server"></span>
 
-## Create the server
+## Create the Server
 
 In a new project directory, fetch the exact SDK revision:
 
@@ -70,7 +72,7 @@ The callback returns the fixed test value `25.5`. Replace it with your sensor im
 
 <span id="build-and-compile-the-mcp-server-with-cmake"></span>
 
-## Build and run
+## Build and Run
 
 Save this project `CMakeLists.txt` beside `demo_mcp_server.c`:
 
@@ -96,7 +98,7 @@ After the server connects, verify the tool call from a client.
 
 <span id="create-and-run-an-mcp-client-with-python-sdk"></span>
 
-## Verify from a Python client
+## Verify from a Python Client
 
 Prepare the pinned [Python environment and `probe.py`](./mcp-sdk-python.md#call-a-tool-on-another-sdk-server). In another terminal, open the Python project, activate its environment and point the client at the same broker. Run the following command.
 

@@ -4,11 +4,11 @@ title: Specification
 
 <span id="specification"></span>
 
-# MCP over MQTT transport reference
+# MCP over MQTT Transport Reference
 
-Use this reference to implement topic permissions or diagnose discovery, initialization and RPC traffic. It describes the [MCP over MQTT transport profile published under 2025-03-26](https://www.emqx.com/mqtt-for-ai/mcp-over-mqtt/specification/2025-03-26/basic/mqtt_transport.html) and identifies relevant SDK differences. The peers still negotiate a protocol version and capabilities as described in the [MCP specification](https://modelcontextprotocol.io/specification/2025-06-18).
+Use this reference to implement topic permissions or diagnose discovery, initialization, and RPC traffic. It describes the [MCP over MQTT transport profile published under 2025-03-26](https://www.emqx.com/mqtt-for-ai/mcp-over-mqtt/specification/2025-03-26/basic/mqtt_transport.html) and identifies relevant SDK differences. The peers still negotiate a protocol version and capabilities as described in the [MCP specification](https://modelcontextprotocol.io/specification/2025-06-18).
 
-EMQX Enterprise 6.3.4 routes the MQTT messages. A transport convention is not a promise that every SDK or broker automatically implements optional metadata, RBAC or application recovery. See the [SDK guides](./overview.md#choose-an-implementation-path) for implementation examples.
+EMQX Enterprise 6.3.4 routes the MQTT messages. A transport convention is not a promise that every SDK or broker automatically implements optional metadata, RBAC, or application recovery. See the [SDK guides](./overview.md#choose-an-implementation-path) for implementation examples.
 
 <span id="terminology"></span>
 
@@ -18,14 +18,14 @@ EMQX Enterprise 6.3.4 routes the MQTT messages. A transport convention is not a 
 
 <span id="mcp-client"></span>
 
-## Names and identifiers
+## Names and Identifiers
 
 | Name | Contract |
 | --- | --- |
 | `server-name` | Hierarchical service name such as `devices/light`; `/` separates levels, and `+`/`#` are not valid name characters. Equivalent instances share a name; different services should use distinct names. |
 | `server-name-filter` | MQTT filter matching a service name, with `+` or `#` where permitted. For example `devices/#`. |
-| `server-id` | Unique MQTT Client ID of a server instance; cannot contain `/`, `+` or `#`. |
-| `mcp-client-id` | Unique MQTT Client ID of a client connection; cannot contain `/`, `+` or `#`. |
+| `server-id` | Unique MQTT Client ID of a server instance; cannot contain `/`, `+`, or `#`. |
+| `mcp-client-id` | Unique MQTT Client ID of a client connection; cannot contain `/`, `+`, or `#`. |
 
 The published profile says to use a new client ID for each initialization. The Python MQTT fork at commit `9088cc3a33b080e0afc7159a1728f921e0d68523` instead maintains a connection-level client ID and sessions keyed by server name. Use the pinned SDK's lifecycle for its supported peers; do not assume the profile's wording means a connected client's ID can be changed in place. Avoid simultaneous sessions with the same client/server topic tuple.
 
@@ -33,15 +33,15 @@ The published profile says to use a new client ID for each initialization. The P
 
 <span id="session-expiry-interval"></span>
 
-## MQTT connection requirements
+## MQTT Connection Requirements
 
-- Use **MQTT 5.0**.
-- Set **Session Expiry Interval to 0**. Reconnect and reinitialize at the application layer after losing a session.
+- Use MQTT 5.0.
+- Set Session Expiry Interval to `0`. Reconnect and reinitialize at the application layer after losing a session.
 - Give each concurrent connection a unique Client ID.
 - Configure the Will before connecting: servers clear retained presence with an empty payload; clients send `notifications/disconnected` to client presence.
-- Use **No Local** when subscribing to the bidirectional RPC topic.
+- Use No Local when subscribing to the bidirectional RPC topic.
 
-The profile's zero-expiry requirement is not a universal SDK default. For example, the ESP32 SDK at commit `67a3a0500a0f8d79ee8aaaf183ee06697a9c40ca` configures Session Expiry Interval as **10 seconds**. Review and align the SDK's connection settings with your intended profile, and test disconnect/reconnect cleanup with the chosen peers. See the [ESP32 integration guide](../sdks/mcp-sdk-esp32-c.md).
+The profile's zero-expiry requirement is not a universal SDK default. For example, the ESP32 SDK at commit `67a3a0500a0f8d79ee8aaaf183ee06697a9c40ca` configures Session Expiry Interval as 10 seconds. Review and align the SDK's connection settings with your intended profile, and test disconnect/reconnect cleanup with the chosen peers. See the [ESP32 integration guide](../sdks/mcp-sdk-esp32-c.md).
 
 If the broker suggests no service name or discovery filter, the server and client should choose defaults based on their respective functions.
 
@@ -49,10 +49,10 @@ If the broker suggests no service name or discovery filter, the server and clien
 
 ## User Properties
 
-| Packet | Property | Profile meaning |
+| Packet | Property | Profile Meaning |
 | --- | --- | --- |
 | CONNECT | `MCP-COMPONENT-TYPE` | Required role string: `mcp-client` or `mcp-server`. |
-| CONNECT | `MCP-META` | JSON metadata required by the profile, such as version, implementation and location. SDK support varies; the pinned Python fork does not populate this property. |
+| CONNECT | `MCP-META` | JSON metadata required by the profile, such as version, implementation, and location. SDK support varies; the pinned Python fork does not populate this property. |
 | CONNACK | `MCP-SERVER-NAME` | Optional broker-suggested server name; a supporting server uses it. This is a CONNACK property, not a broker-originated CONNECT. |
 | CONNACK | `MCP-SERVER-NAME-FILTERS` | Optional JSON array of discovery filters for a supporting client. |
 | CONNACK | `MCP-RBAC` | Optional array of objects containing `server_name` and `role_name`. Metadata requires a separate enforcement implementation. |
@@ -65,7 +65,7 @@ Do not trust a caller-supplied property as authentication. Do not assume EMQX em
 
 <span id="mqtt-topics-and-topic-filters"></span>
 
-## Topic contract
+## Topic Contract
 
 In the tables, `C` means `mcp-client-id`, `S` means `server-id`, and `N` means `server-name`. These abbreviations stand for actual values, not literal topic levels.
 
@@ -76,31 +76,31 @@ In the tables, `C` means `mcp-client-id`, `S` means `server-id`, and `N` means `
 | `$mcp-server/capability/{S}/{N}` | Server capability-list changes and resource updates. |
 | `$mcp-client/presence/{C}` | Client disconnected notification. |
 | `$mcp-client/capability/{C}` | Client capability-list changes. |
-| `$mcp-rpc/{C}/{S}/{N}` | Bidirectional JSON-RPC requests, responses and notifications after initialization starts. |
+| `$mcp-rpc/{C}/{S}/{N}` | Bidirectional JSON-RPC requests, responses, and notifications after initialization starts. |
 
 <span id="mcp-server-subscriptions"></span>
 
 <span id="mcp-server-publications"></span>
 
-### Server subscriptions and publications
+### Server Subscriptions and Publications
 
-| Direction | Topics and options |
+| Direction | Topics and Options |
 | --- | --- |
-| Subscribe | Own control topic; each initialized client's capability and presence topics; each client/server RPC topic with **No Local**. |
+| Subscribe | Own control topic; each initialized client's capability and presence topics; each client/server RPC topic with No Local. |
 | Publish | Own server capability topic; own retained presence topic; the client/server RPC topic. |
 
-The server's Will uses its presence topic with empty payload and **Will Retain enabled**. A non-retained empty message can notify current subscribers but does not clear a retained presence message for future subscribers.
+The server's Will uses its presence topic with empty payload and Will Retain enabled. A non-retained empty message can notify current subscribers but does not clear a retained presence message for future subscribers.
 
 <span id="mcp-client-subscriptions"></span>
 
 <span id="mcp-client-publications"></span>
 
-### Client subscriptions and publications
+### Client Subscriptions and Publications
 
-| Direction | Topics and options |
+| Direction | Topics and Options |
 | --- | --- |
 | Subscribe for discovery | `$mcp-server/presence/+/{server-name-filter}`. |
-| Subscribe for an instance | `$mcp-server/capability/{S}/{server-name-filter}` and `$mcp-rpc/{C}/{S}/{server-name-filter}`; use **No Local** for RPC. Narrow to the selected name when possible. |
+| Subscribe for an instance | `$mcp-server/capability/{S}/{server-name-filter}` and `$mcp-rpc/{C}/{S}/{server-name-filter}`; use No Local for RPC. Narrow to the selected name when possible. |
 | Publish | Selected server control topic; own client capability and presence topics; selected client/server RPC topic. |
 
 The client's Will payload is the disconnected notification shown under [shutdown](#shutdown-and-session-cleanup).
@@ -109,9 +109,9 @@ The client's Will payload is the disconnected notification shown under [shutdown
 
 <span id="service-registration"></span>
 
-## Register and discover services
+## Register and Discover Services
 
-When ready, a server publishes a retained `notifications/server/online` message to its presence topic. Keep discovery metadata small; fetch full tools, resources and prompts through the corresponding MCP list methods after initialization.
+When ready, a server publishes a retained `notifications/server/online` message to its presence topic. Keep discovery metadata small; fetch full tools, resources, and prompts through the corresponding MCP list methods after initialization.
 
 ```json
 {
@@ -125,7 +125,7 @@ When ready, a server publishes a retained `notifications/server/online` message 
 }
 ```
 
-Optional `meta.rbac.roles` entries can describe role `name`, `description`, `allowed_methods`, `allowed_tools` and `allowed_resources`. Their presence does not itself authorize or deny operations.
+Optional `meta.rbac.roles` entries can describe role `name`, `description`, `allowed_methods`, `allowed_tools`, and `allowed_resources`. Their presence does not itself authorize or deny operations.
 
 For example, a vehicle service can advertise these roles in `meta`.
 
@@ -177,7 +177,7 @@ For example, subscribe to `$mcp-server/presence/+/devices/light` to discover lig
 
 <span id="service-unregistration"></span>
 
-The Python SDK revision above derives the service name from the topic and omits `server_name` from the payload. A discovery client records each online instance under its service name. On an empty presence payload, it removes that instance. Other instances of the same service can remain available. To unregister, publish an empty **retained** payload to the same presence topic before disconnecting; the server Will covers an unexpected disconnect.
+The Python SDK revision above derives the service name from the topic and omits `server_name` from the payload. A discovery client records each online instance under its service name. On an empty presence payload, it removes that instance. Other instances of the same service can remain available. To unregister, publish an empty retained payload to the same presence topic before disconnecting; the server Will covers an unexpected disconnect.
 
 <div style="max-width: 1251px; aspect-ratio: 1251 / 817; margin-inline: auto;">
 
@@ -206,12 +206,12 @@ sequenceDiagram
 
 <span id="initialization"></span>
 
-## Initialize a session
+## Initialize a Session
 
 1. The client selects an instance and subscribes to its RPC and server capability topics. Set No Local on RPC and wait for successful subscription acknowledgment.
-2. The client sends `initialize` to the server control topic, with a JSON-RPC request ID, supported protocol version, client capabilities and client implementation information.
-3. Before replying, the server subscribes to that client's RPC, capability and presence topics.
-4. The server replies on the RPC topic with the same request ID, a protocol version, its capabilities and server information. It must return the requested version if it supports it. Otherwise, it must return another version it supports.
+2. The client sends `initialize` to the server control topic, with a JSON-RPC request ID, supported protocol version, client capabilities, and client implementation information.
+3. Before replying, the server subscribes to that client's RPC, capability, and presence topics.
+4. The server replies on the RPC topic with the same request ID, a protocol version, its capabilities, and server information. It must return the requested version if it supports it. Otherwise, it must return another version it supports.
 5. If the client does not support the returned version, it should disconnect. Otherwise, it checks the server capabilities and sends `notifications/initialized` on the RPC topic. Use only the negotiated capabilities.
 
 <div style="max-width: 767px; aspect-ratio: 767 / 657; margin-inline: auto;">
@@ -286,7 +286,7 @@ A successful MQTT publication is not an initialize response. Check the JSON-RPC 
 
 <span id="capability-list-changed"></span>
 
-## Capability and resource updates
+## Capability and Resource Updates
 
 Server changes use `$mcp-server/capability/{S}/{N}`; client changes use `$mcp-client/capability/{C}`. When you receive `notifications/tools/list_changed`, `notifications/prompts/list_changed`, `notifications/resources/list_changed` or `notifications/roots/list_changed`, refresh the corresponding cached list over RPC.
 
@@ -351,16 +351,16 @@ sequenceDiagram
 
 <span id="client-disconnect"></span>
 
-## Shutdown and session cleanup
+## Shutdown and Session Cleanup
 
 ```json
 {"jsonrpc":"2.0","method":"notifications/disconnected"}
 ```
 
-| Event | Required cleanup |
+| Event | Required Cleanup |
 | --- | --- |
 | Server connection closes | Clear its retained presence before graceful disconnect; configure an empty retained Will for failure. Clients discard that instance and its sessions. |
-| Server ends only one MCP relationship | Send disconnected on its RPC topic; unsubscribe from that client's capability, presence and RPC topics. |
+| Server ends only one MCP relationship | Send disconnected on its RPC topic; unsubscribe from that client's capability, presence, and RPC topics. |
 | Client connection closes | Publish disconnected to its client-presence topic before graceful disconnect; configure the same notification as its Will for failure. Servers remove that client's subscriptions/session. |
 | Client ends only one MCP relationship | Send disconnected on that relationship's RPC topic, then unsubscribe from its server capability and RPC topics. |
 
@@ -370,7 +370,7 @@ After a server disappears, a client removes the instance from its cache and unsu
 
 <span id="timeouts"></span>
 
-## Health checks and timeouts
+## Health Checks and Timeouts
 
 MQTT keepalive checks the connection. MCP `ping` checks whether the application responds. Set a timeout for every request to avoid holding resources indefinitely.
 
@@ -388,11 +388,11 @@ Progress notifications have no response timeout because they are notifications; 
 
 <span id="error-handling"></span>
 
-## Diagnose protocol errors
+## Diagnose Protocol Errors
 
 | Symptom | Check |
 | --- | --- |
-| No service discovered | Presence topic, retained flag, service-name filter, MQTT permissions and server readiness. |
+| No service discovered | Presence topic, retained flag, service-name filter, MQTT permissions, and server readiness. |
 | Initialize timeout | Subscriptions acknowledged before sending; control/RPC topics agree; required sender properties present; JSON-RPC ID preserved. |
 | Own publications return as requests | No Local on the RPC subscription. |
 | Unsupported protocol or capability | Check that the client supports the returned version and that the peers negotiated the required capability. |
@@ -416,4 +416,4 @@ For example, a client might receive this error for an unsupported protocol versi
 }
 ```
 
-Record the MQTT client and server IDs, service name, RPC topic, negotiated protocol version, request ID and timestamps when investigating. Redact credentials and sensitive tool arguments.
+Record the MQTT client and server IDs, service name, RPC topic, negotiated protocol version, request ID, and timestamps when investigating. Redact credentials and sensitive tool arguments.

@@ -8,7 +8,7 @@ title: Gemini
 
 创建一条数据流，将传感器数据发送给 Gemini，并将模型回复重新发布到包含发布者客户端 ID 的主题。
 
-Gemini 节点使用 Google 提供的 **OpenAI 兼容 Chat Completions API**。模型输出仅供参考。设备保护应使用确定性规则和经过验证的控制逻辑。
+Gemini 节点使用 Google 提供的 OpenAI 兼容 Chat Completions API。模型输出仅供参考。设备保护应使用确定性规则和经过验证的控制逻辑。
 
 ## 前提条件
 
@@ -24,7 +24,7 @@ Gemini 节点使用 Google 提供的 **OpenAI 兼容 Chat Completions API**。�
 
 ## 创建数据流
 
-在 EMQX Dashboard 中进入**集成** → **Flow 设计器** → **创建 Flow**。依次连接**消息** → **数据处理** → **Gemini** → **消息重发布**节点。
+在 EMQX Dashboard 中，进入**集成** -> **Flow 设计器**，点击**创建 Flow**。依次连接**消息** -> **数据处理** -> **Gemini** -> **消息重发布**节点。
 
 1. 在**消息**节点中，将主题设为 `devices/reading`。精确匹配输入主题，避免再次处理 `devices/.../reply` 上的回复。
 2. 在**数据处理**节点中选择 `clientid`，转换函数留空，别名设为 `clientid`。这样路由无需依赖模型返回的内容。
@@ -32,28 +32,28 @@ Gemini 节点使用 Google 提供的 **OpenAI 兼容 Chat Completions API**。�
 
    | 字段 | 值 |
    | --- | --- |
-   | 输入 | `payload` |
-   | 系统消息 | `分析振动、温度和压力读数。如果同一条读数中振动大于 8 且温度大于 80，指出两项均超过阈值。只返回一句简短提示，不要断言发生故障或建议自动控制操作。` |
-   | 模型 | 账户可用且支持 Chat Completions 的文本模型。 |
-   | API 密钥 | Gemini API 密钥。 |
-   | 基础 URL | `https://generativelanguage.googleapis.com/v1beta/openai/` |
-   | 输出结果别名 | `ai_reply` |
+   | **输入** | `payload` |
+   | **系统消息** | `分析振动、温度和压力读数。如果同一条读数中振动大于 8 且温度大于 80，指出两项均超过阈值。只返回一句简短提示，不要断言发生故障或建议自动控制操作。` |
+   | **模型** | 账户可用且支持 Chat Completions 的文本模型。 |
+   | **API 密钥** | Gemini API 密钥。 |
+   | **基础 URL** | `https://generativelanguage.googleapis.com/v1beta/openai/` |
+   | **输出结果别名** | `ai_reply` |
 
 4. 在**消息重发布**节点中，将主题设为 `devices/${clientid}/reply`，消息内容设为 `${ai_reply}`，保持 **Retain** 关闭。
 5. 保存各节点，将数据流保存为 `gemini_advisory`。
-6. 在**集成** → **规则**中打开对应规则，检查生成的 SQL 和动作。如果没有 WHERE 子句，请添加 `WHERE ai_reply != ''`。如果已有条件，请用 `AND` 将 `ai_reply != ''` 与原条件组合。保存规则并刷新数据流。
+6. 在**集成** -> **规则**中打开对应规则，检查生成的 SQL 和动作。如果没有 `WHERE` 子句，请添加 `WHERE ai_reply != ''`。如果已有条件，请用 `AND` 将 `ai_reply != ''` 与原条件组合。保存规则并刷新数据流。
 
 截图用于说明操作位置。如主题、别名、模型或测试数据与截图不同，请以本例为准。
 
-![数据流节点连接示例](./assets/gemini_node_flow.png)
+<img src="./assets/gemini_node_flow.png" alt="数据流节点连接示例" width="2148" height="1196" style="height: auto;" />
 
-![Flow 设计器生成的规则](./assets/gemini_node_rule_page.png)
+<img src="./assets/gemini_node_rule_page.png" alt="Flow 设计器生成的规则" width="2156" height="1438" style="height: auto;" />
 
 <span id="测试-flow"></span>
 
 ## 发布消息并验证路由
 
-可使用 [MQTTX](https://mqttx.app/zh)、设备或 Dashboard 中的**诊断工具** → **WebSocket 客户端**进行测试。
+可使用 [MQTTX](https://mqttx.app/zh)、设备或 Dashboard 中的**诊断工具** -> **WebSocket 客户端**进行测试。
 
 使用客户端 `docs-gemini-001` 先订阅 `devices/docs-gemini-001/reply`，再向 `devices/reading` 发布以下 JSON 消息：
 
@@ -67,9 +67,9 @@ Gemini 节点使用 Google 提供的 **OpenAI 兼容 Chat Completions API**。�
 
 点击**开始测试**可查看消息处理路径。使用**输入模拟数据**时，请显式设置与回复主题对应的 `clientid`，模拟数据不会自动继承真实发布者的身份。测试可能实际调用模型并发布消息。退出编辑模式后，在节点的**概览**页签查看统计信息。
 
-![数据流测试结果](./assets/gemini_node_test_result.png)
+<img src="./assets/gemini_node_test_result.png" alt="数据流测试结果" width="1963" height="1125" style="height: auto;" />
 
-![节点统计信息](./assets/gemini_node_statistics.png)
+<img src="./assets/gemini_node_statistics.png" alt="节点统计信息" width="1792" height="1216" style="height: auto;" />
 
 ## 排查问题并清理测试配置
 

@@ -34,7 +34,7 @@ graph LR
   E --> F[下游节点]
 ```
 
-**提供商**配置保存端点和凭证。**补全配置**指定提供商、模型和提示词。Flow 通过规则 SQL 函数 `ai_completion` 调用模型，将返回的文本赋给别名（如 `summary`），供消息重发布节点、数据库写入动作或其他 Sink 使用。
+提供商配置保存端点和凭证。补全配置指定提供商、模型和提示词。Flow 通过规则 SQL 函数 `ai_completion` 调用模型，将返回的文本赋给别名（如 `summary`），供消息重发布节点、数据库写入动作或其他 Sink 使用。
 
 规则求值时会同步调用模型，处理速度受模型响应时间和服务限额影响。对高吞吐量消息流，应先评估容量，尽可能在调用前过滤或聚合数据。
 
@@ -73,5 +73,3 @@ graph LR
 有关默认值、API 类型、SQL 函数签名和失败行为，请参见 [LLM 处理参考](llm-processing-reference.md)。
 
 <span id="更多信息"></span>
-
-[EMQX 5.10 的 LLM 集成功能](https://www.emqx.com/zh/blog/introducing-llm-integration-in-emqx-5-10)

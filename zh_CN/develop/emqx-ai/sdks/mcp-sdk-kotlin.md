@@ -16,7 +16,9 @@ title: Kotlin SDK
 
 <span id="安装和运行-emqx"></span>
 
-## 准备环境
+<span id="准备环境"></span>
+
+## 前提条件
 
 项目使用 Gradle 9.2.0、Kotlin 插件 2.2.21 和 JDK 17 编译工具链。建议安装 JDK 17（可使用 [SDKMAN!](https://sdkman.io/) 安装），使用项目自带的 Gradle Wrapper，无需全局安装 Kotlin 或 Gradle。也可以使用能运行该 Wrapper 的其他 JDK，由工具链解析器下载编译所需的 JDK。确保主机能访问项目配置的依赖仓库，包括 JitPack。
 

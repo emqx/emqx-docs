@@ -4,7 +4,7 @@ title: Python SDK
 
 <span id="python-sdk"></span>
 
-# Build an MCP client and server in Python
+# Build an MCP Client and Server in Python
 
 Expose an `add` tool and a greeting resource over MQTT. Run a client that discovers the server, initializes MCP, calls the tool, and verifies the returned values. No language-model API is required.
 
@@ -12,7 +12,9 @@ This example uses Python 3.12, the [EMQX MCP Python SDK](https://github.com/emqx
 
 <span id="create-a-demo-project"></span>
 
-## Prepare the environment
+<span id="prepare-the-environment"></span>
+
+## Prerequisites
 
 Start [EMQX](../../../get-started/quick-start.md) and make sure both processes can reach the same MQTT 5 listener. The example defaults to `127.0.0.1:1883`, as seen from the machine running Python. For a broker in a container, use its published host port. On a remote machine, `127.0.0.1` refers to that machine.
 
@@ -26,7 +28,7 @@ source .venv/bin/activate
 python -m pip install 'mcp[cli] @ git+https://github.com/emqx/mcp-python-sdk@9088cc3a33b080e0afc7159a1728f921e0d68523' 'anyio==4.9.0'
 ```
 
-If you use [uv](https://docs.astral.sh/uv/), you can create the environment with `uv venv`, activate it and use `uv pip install` with the same package specifications.
+If you use [uv](https://docs.astral.sh/uv/), you can create the environment with `uv venv`, activate it, and use `uv pip install` with the same package specifications.
 
 Set `MQTT_HOST` and `MQTT_PORT` if different. Supply `MQTT_USERNAME` and `MQTT_PASSWORD` through your local secret-handling process when the broker requires authentication. The MQTT identities must have the [MCP topic permissions](../mcp-over-mqtt/specification.md#topic-contract) needed for discovery and RPC.
 
@@ -34,7 +36,7 @@ Use a private test listener for this plain-TCP example. For TLS, configure `Mqtt
 
 <span id="create-a-simple-mcp-server"></span>
 
-## Create the server
+## Create the Server
 
 Save this as `server.py` in the project. The server name `docs/calculator` is a discovery name; `docs-python-server` is its MQTT client ID. Change fixed IDs if running another copy.
 
@@ -72,7 +74,7 @@ The tool's integer annotations define its arguments. The resource template expos
 
 <span id="create-a-simple-mcp-client"></span>
 
-## Create the client
+## Create the Client
 
 Save this as `client.py`. The client restricts discovery to the intended server, uses the actual initialization response, and checks the result rather than treating connection as success.
 
@@ -145,7 +147,7 @@ if __name__ == "__main__":
 
 <span id="run-the-demo"></span>
 
-## Run and verify
+## Run and Verify
 
 In one terminal, with the virtual environment active:
 
@@ -166,13 +168,13 @@ add(1, 2) = 3
 greeting://Alice = Hello, Alice!
 ```
 
-The client can also start before the server. It waits up to 30 seconds after connecting to the broker. Discovery and initialization must complete before tool calls. To use the client with another server, change `MCP_SERVER_NAME` and adapt the expected tool, arguments and result checks; the calculator assertions are specific to this server.
+The client can also start before the server. It waits up to 30 seconds after connecting to the broker. Discovery and initialization must complete before tool calls. To use the client with another server, change `MCP_SERVER_NAME` and adapt the expected tool, arguments, and result checks; the calculator assertions are specific to this server.
 
-## Call a tool on another SDK server
+## Call a Tool on Another SDK Server
 
 This probe requests MCP `2025-11-25`. To test the [Erlang example](./mcp-sdk-erlang.md#start-both-sides-and-verify), use its Erlang client because the server accepts only `2025-03-26` and `2024-11-05`.
 
-After setting up the same environment, save this reusable client as `probe.py`. Set the server name, tool and JSON arguments explicitly; inspect the printed MCP content against the expected result in the server guide.
+After setting up the same environment, save this reusable client as `probe.py`. Set the server name, tool, and JSON arguments explicitly; inspect the printed MCP content against the expected result in the server guide.
 
 ```python
 import json
@@ -232,14 +234,14 @@ MCP_SERVER_NAME=docs/calculator MCP_TOOL=add MCP_ARGUMENTS='{"a":1,"b":2}' pytho
 
 The returned text content must be `3` and `isError` must be false.
 
-## Troubleshoot and stop
+## Troubleshoot and Stop
 
 | Symptom | Check |
 |---|---|
-| `mcp.client.mqtt` cannot be imported | Install the pinned EMQX fork in the active environment; a later installation of upstream `mcp` can replace it |
-| MQTT connects but discovery times out | Same broker, exact server name, unique client IDs and permissions for `$mcp-...` topics |
-| Coroutine was never awaited | Call `await client.start(...)` |
+| `mcp.client.mqtt` cannot be imported | Install the pinned EMQX fork in the active environment; a later installation of upstream `mcp` can replace it. |
+| MQTT connects but discovery times out | Same broker, exact server name, unique client IDs, and permissions for `$mcp-...` topics |
+| Coroutine was never awaited | Call `await client.start(...)`. |
 | Cancel-scope errors with a newer AnyIO | Recreate the example environment using its pinned AnyIO version |
-| Missing tools or wrong output | Inspect the negotiated capabilities and tools list; check the actual server implementation |
+| Missing tools or wrong output | Inspect the negotiated capabilities and tools list; check the actual server implementation. |
 
 The client closes its transport on exit. Stop the server with Ctrl+C. Keep real tools scoped to their authenticated caller; automatic discovery alone does not grant authorization.

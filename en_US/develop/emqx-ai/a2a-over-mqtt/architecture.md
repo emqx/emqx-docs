@@ -4,21 +4,21 @@ title: How A2A over MQTT Works
 
 <span id="how-a2a-over-mqtt-works"></span>
 
-# Understand A2A over MQTT communication
+# Understand A2A over MQTT Communication
 
-A requester discovers a responder's Agent Card, subscribes to its own reply topic, and sends a task through EMQX. The Registry manages discovery metadata; the two agents own task execution, retries and conversation state.
+A requester discovers a responder's Agent Card, subscribes to its own reply topic, and sends a task through EMQX. The Registry manages discovery metadata; the two agents own task execution, retries, and conversation state.
 
-Registry details below apply to **EMQX Enterprise 6.3.4**. Request/reply conventions refer to the [A2A over MQTT 0.1 profile](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html), based on A2A 1.0.0.
+Registry details below apply to EMQX Enterprise 6.3.4. Request/reply conventions refer to the [A2A over MQTT 0.1 profile](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html), based on A2A 1.0.0.
 
 <span id="architecture"></span>
 
-## Participants and responsibilities
+## Participants and Responsibilities
 
 | Participant | Responsibility |
 | --- | --- |
 | Responder agent | Publish its card; subscribe to its request topic; validate and execute requests; return results. |
 | Requester agent | Discover a suitable responder; subscribe before publishing a request; correlate replies and manage deadlines. An agent can perform both roles. |
-| EMQX | Authenticate MQTT connections, authorize topic access, route messages, retain cards and annotate discovery delivery with connection status. |
+| EMQX | Authenticate MQTT connections, authorize topic access, route messages, retain cards, and annotate discovery delivery with connection status. |
 
 ```mermaid
 graph LR
@@ -49,7 +49,7 @@ graph LR
     SA3 -- "register / reply" --> B
 ```
 
-## Agent identity
+## Agent Identity
 
 Use a reverse domain name such as `com.example` for `org_id`, a team or deployment environment for `unit_id`, and an `agent_id` unique within that unit.
 
@@ -59,13 +59,13 @@ For MQTT card publication, EMQX 6.3.4 checks that the publishing Client ID match
 
 <span id="topic-model"></span>
 
-## Topics and discovery scope
+## Topics and Discovery Scope
 
 | Topic | Use |
 | --- | --- |
 | `$a2a/v1/discovery/{org_id}/{unit_id}/{agent_id}` | Retained Agent Card. |
 | `$a2a/v1/request/{org_id}/{unit_id}/{agent_id}` | Direct task requests. |
-| `$a2a/v1/reply/{org_id}/{unit_id}/{agent_id}/{suffix}` | Recommended reply convention; the request's **Response Topic** determines the actual destination. |
+| `$a2a/v1/reply/{org_id}/{unit_id}/{agent_id}/{suffix}` | Recommended reply convention; the request's Response Topic determines the actual destination. |
 | `$a2a/v1/event/{org_id}/{unit_id}/{agent_id}` | Unsolicited events. |
 | `$a2a/v1/request/{org_id}/{unit_id}/pool/{pool_id}` | Optional pooled dispatch through shared subscriptions. |
 
@@ -73,23 +73,23 @@ Subscribe to `$a2a/v1/discovery/com.example/+/+` for an organization or `$a2a/v1
 
 <span id="agent-card"></span>
 
-## Agent Card contract
+## Agent Card Contract
 
 Use the [complete card in the registration guide](./manage-agents.md#prepare-an-agent-card). The schema bundled with EMQX 6.3.4 requires these top-level fields:
 
 | Field | Contract |
 | --- | --- |
 | `name`, `description`, `version` | Strings describing the agent and its implementation version. |
-| `supportedInterfaces` | Array of interfaces; each item requires `url`, `protocolBinding` and `protocolVersion`. |
+| `supportedInterfaces` | Array of interfaces; each item requires `url`, `protocolBinding`, and `protocolVersion`. |
 | `capabilities` | Object describing supported optional capabilities, such as `streaming`. |
 | `defaultInputModes`, `defaultOutputModes` | Arrays of media-type strings. |
-| `skills` | Array of skills; each skill requires `id`, `name`, `description` and `tags`. |
+| `skills` | Array of skills; each skill requires `id`, `name`, `description`, and `tags`. |
 
-The schema checks document shape. It does not connect to an advertised URL or prove that a skill works. A legacy card containing only `name`, `description`, `version`, `url` and `skills` is insufficient with 6.3.4 validation enabled. See the [A2A specification](https://a2a-protocol.org/latest/specification/) for optional security schemes and extensions. Keep extended fields aligned with the installed schema and the peers' protocol versions.
+The schema checks document shape. It does not connect to an advertised URL or prove that a skill works. A legacy card containing only `name`, `description`, `version`, `url`, and `skills` is insufficient with 6.3.4 validation enabled. See the [A2A specification](https://a2a-protocol.org/latest/specification/) for optional security schemes and extensions. Keep extended fields aligned with the installed schema and the peers' protocol versions.
 
 <span id="agent-liveness"></span>
 
-## Connection liveness
+## Connection Liveness
 
 Cards survive agent disconnection because they are retained. In 6.3.4, EMQX checks the stored publishing Client ID when it delivers a matching discovery message and sets the following properties.
 
@@ -102,14 +102,14 @@ This annotation is calculated when a card is delivered. A connection change alon
 
 For proactive offline notification, the transport profile recommends a retained Will on the discovery topic containing the full Agent Card, QoS 1, and `a2a-status=offline` / `a2a-status-source=lwt`. A graceful shutdown can republish the card with offline status before disconnecting. EMQX's delivery-time annotation takes precedence in this version. The Will payload is fixed at CONNECT; reconnect with an updated Will after changing a card if the old payload would be misleading.
 
-## Request, reply and task state
+## Request, Reply, and Task State
 
 1. The requester subscribes to its reply topic before sending any request.
-2. It publishes to the responder's request topic with MQTT 5 **Response Topic** and **Correlation Data**. The profile recommends QoS 1.
+2. It publishes to the responder's request topic with MQTT 5 Response Topic and Correlation Data. The profile recommends QoS 1.
 3. The responder publishes to that response topic and echoes the Correlation Data on each reply or stream item.
 4. The requester accepts only matching responses and handles timeout or protocol errors. A PUBACK is not a task result.
 
-| Identifier | Lifetime and purpose |
+| Identifier | Lifetime and Purpose |
 | --- | --- |
 | MQTT Correlation Data | One request/reply exchange. Generate a fresh value per publish, including retries. |
 | `Task.id` / `Message.task_id` | Entire logical task. This MQTT profile requires the requester to generate a UUIDv4 before the first request, unlike base A2A's responder-generated task ID. Reuse it for subsequent task operations. |
@@ -119,9 +119,9 @@ Deduplicate task-creating retries at the responder; MQTT QoS does not make a dev
 
 <span id="interaction-patterns"></span>
 
-## Advanced interaction patterns
+## Advanced Interaction Patterns
 
-| Pattern | Design requirement |
+| Pattern | Design Requirement |
 | --- | --- |
 | Streaming results | Correlate status and artifact updates until a terminal task state; define idle and overall deadlines. |
 | Multi-turn conversations | Preserve the context identifier across related tasks and follow the A2A interrupted-task lifecycle. |
@@ -130,17 +130,17 @@ Deduplicate task-creating retries at the responder; MQTT QoS does not make a dev
 | OAuth bearer tokens | Send request-scoped `a2a-authorization` only over TLS; the responder must validate the token and must not echo it. |
 | End-to-end encryption | The optional `ubsp-v1` profile is an agent interoperability choice. Registering a card does not implement encryption or key validation for the agents. |
 
-Follow the [versioned transport profile](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html) for complete payload, retry, pool and security rules.
+Follow the [versioned transport profile](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html) for complete payload, retry, pool, and security rules.
 
-## Mountpoints and namespaces
+## Mountpoints and Namespaces
 
 The Registry parser recognizes an unprefixed discovery topic or exactly one prefix level. Other mountpoints make the topic ordinary MQTT traffic for Registry purposes. With a namespace prefix, CLI operations can select `--namespace`; create the managed namespace before administrative registration.
 
-The MQTT Client ID still has to match `{org_id}/{unit_id}/{agent_id}`. A namespace client-ID override that prepends the tenant to that ID can fail Registry identity validation. Do not combine automatic namespace rewriting and the A2A profile without checking the effective Client ID and mounted topic. Review [namespace settings](../../../guides/multi-tenancy/namespace-global-settings.md) and verify registration, discovery and isolation with the actual policy.
+The MQTT Client ID still has to match `{org_id}/{unit_id}/{agent_id}`. A namespace client-ID override that prepends the tenant to that ID can fail Registry identity validation. Do not combine automatic namespace rewriting and the A2A profile without checking the effective Client ID and mounted topic. Review [namespace settings](../../../guides/multi-tenancy/namespace-global-settings.md) and verify registration, discovery, and isolation with the actual policy.
 
 <span id="example-workflow-factory-alert-response"></span>
 
-## Example: diagnose a factory alert
+## Example: Diagnose a Factory Alert
 
 A Monitor Agent and a Repair Agent register their cards. The monitor discovers the repair agent in `factory-a`, subscribes to a unique reply topic and sends an abnormal vibration alert for motor `line-7` with a new Task ID. The repair agent replies with progress and a final diagnosis of bearing wear, echoing both the task identifier and transport correlation. The monitor records completion only after the matching terminal reply; an MQTT connection or a retained card alone is insufficient.
 

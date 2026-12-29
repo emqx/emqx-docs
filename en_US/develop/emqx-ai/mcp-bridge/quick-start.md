@@ -4,39 +4,39 @@ title: Access IoT Devices Using the EMQX MCP Bridge
 
 <span id="access-iot-devices-using-the-emqx-mcp-bridge"></span>
 
-# Control a simulated light through MCP Bridge
+# Control a Simulated Light through MCP Bridge
 
-Expose two Python light simulators as MCP tools, route a call to one device and read both devices' state to verify the result. An HTTP MCP client can perform the deterministic test without an LLM account; a conversational client is an optional final step.
+Expose two Python light simulators as MCP tools, route a call to one device, and read both devices' state to verify the result. An HTTP MCP client can perform the deterministic test without an LLM account; a conversational client is an optional final step.
 
-::: warning EMQX 6.3.4 compatibility
+::: warning EMQX 6.3.4 Compatibility
 MCP Bridge 1.0.15 installs on EMQX Enterprise 6.3.4 but fails to start. Its tool registry calls `emqx_retainer_dispatcher:dispatch/2`, which this broker version no longer exports. Use the [Python SDK](../sdks/mcp-sdk-python.md) to connect directly over MQTT. To use HTTP, first verify that the plugin starts on your broker. The settings and tool names below describe 1.0.15 on a compatible broker.
 :::
 
-<span id="prerequisites"></span>
+<span id="before-you-begin"></span>
 
-## Before you begin
+## Prerequisites
 
 - Use an isolated EMQX installation with an explicitly supported plugin package and permission to install and start it. The package metadata (`~> 5.7`) does not establish compatibility with 6.3.4.
-- Use Python 3.10 or later, Git and `uv` on the client computer. The device examples use the MQTT fork, not the unmodified upstream MCP package.
+- Use Python 3.10 or later, Git, and `uv` on the client computer. The device examples use the MQTT fork, not the unmodified upstream MCP package.
 - Run the example client processes and broker on the same machine, or replace the broker address appropriately. Container `localhost` refers to that container.
 - Keep this unauthenticated demo bound to loopback. For remote access, configure HTTPS and the [Bridge authentication and authorization boundary](./overview.md#http-endpoints-and-authentication) before connecting a hosted client.
 - Allow each simulator to publish retained messages to its presence topic, subscribe to its control topic and the MCP client’s presence and capability topics, and publish and subscribe to the corresponding RPC topic. See [Server subscriptions and publications](../mcp-over-mqtt/specification.md#server-subscriptions-and-publications). If MQTT authentication is enabled, supply credentials through environment variables.
 
 <span id="install-and-configure-the-mcp-bridge-plugin"></span>
 
-## Install and configure the plugin
+## Install and Configure the Plugin
 
 On a compatible broker, download `mcp_bridge-1.0.15.tar.gz` from the [1.0.15 release](https://github.com/emqx/emqx_mcp_bridge/releases/tag/1.0.15). Verify its SHA-256 checksum (`362a36024351ffa1c424a97d514dd369cd92c31b8282cae8350df80019482235`). Follow the [plugin installation procedure](../../../guides/extensions/plugin-management.md) for your broker version, including any required installation grants.
 
-In EMQX Dashboard, go to **Management > Plugins** and select MCP Bridge. By default, the plugin listens on all interfaces (`0.0.0.0`) with authentication disabled. Apply the local test settings below before the first start. If your version requires the plugin to be running before you can configure it, restrict port `9909` to local connections at the network level before starting it.
+In the EMQX Dashboard, go to **Management** -> **Plugins** and select MCP Bridge. By default, the plugin listens on all interfaces (`0.0.0.0`) with authentication disabled. Apply the local test settings below before the first start. If your version requires the plugin to be running before you can configure it, restrict port `9909` to local connections at the network level before starting it.
 
 | Setting | Value |
 | --- | --- |
-| Listening Address | `http://127.0.0.1:9909/mcp` |
-| SSE Path | `/sse` |
-| Method to Get Target MQTT Client ID | **Tool Parameters** (`tool_params`) |
-| Method to Get Tool Types | **HTTP Headers** (`http_headers`) |
-| Enable Authentication | Disabled only for this loopback experiment. |
+| **Listening Address** | `http://127.0.0.1:9909/mcp` |
+| **SSE Path** | `/sse` |
+| **Method to Get Target MQTT Client ID** | **Tool Parameters** (`tool_params`) |
+| **Method to Get Tool Types** | **HTTP Headers** (`http_headers`) |
+| **Enable Authentication** | Disabled only for this loopback experiment. |
 
 This screenshot illustrates an earlier version. Use the settings in the table for this local test.
 
@@ -48,7 +48,7 @@ If the broker is in Docker, a loopback listener inside the container is not reac
 
 <span id="simulate-devices-using-the-mcp-over-mqtt-sdk"></span>
 
-## Create the light simulator
+## Create the Light Simulator
 
 Run these commands on the client computer in a new project directory:
 
@@ -116,7 +116,7 @@ if __name__ == "__main__":
 
 This program changes in-memory simulator state; it does not control physical hardware. A process restart resets the state.
 
-## Start two devices
+## Start Two Devices
 
 Open two terminals in the project directory. Run one command in each:
 
@@ -130,9 +130,9 @@ MQTT_CLIENT_ID=abc456 uv run python smart_light.py
 
 Both devices advertise `devices/light`, so they must expose the same tool schema. Their MQTT Client IDs distinguish the target devices. Confirm both MQTT connections are present in EMQX; this is an intermediate check, not yet a successful tool call.
 
-## Verify a tool call and its target
+## Verify a Tool Call and Its Target
 
-In an HTTP MCP client, create a **Streamable HTTP** connection to `http://127.0.0.1:9909/mcp` and add the header **`Tool-Types: devices/light`**. Complete MCP initialization and list the tools. Use a client's explicit tool-call interface for this check so model behavior does not determine the outcome.
+In an HTTP MCP client, create a **Streamable HTTP** connection to `http://127.0.0.1:9909/mcp` and add the header `Tool-Types: devices/light`. Complete MCP initialization and list the tools. Use a client's explicit tool-call interface for this check so model behavior does not determine the outcome.
 
 1. Confirm the tool list includes `devices/light|--|1.0.0|--|get_state`, `devices/light|--|1.0.0|--|turn_on`, `devices/light|--|1.0.0|--|turn_off` and `devices/light|--|1.0.0|--|change_brightness`, each with `target-mqtt-client-id` as required by Tool Parameters mode.
 2. Call `devices/light|--|1.0.0|--|get_state` with `{"target-mqtt-client-id":"abc123"}`, then with `abc456`. Both new processes should report `on: false` and `brightness: 0`.
@@ -141,15 +141,15 @@ In an HTTP MCP client, create a **Streamable HTTP** connection to `http://127.0.
 5. Read both states again. `abc123` should be on with brightness 0; `abc456` should be off with brightness 75. Match the returned `device_id` to each target.
 6. Call `change_brightness` with `level: 101`; expect a tool error and confirm the device's brightness did not change.
 
-Check both device IDs and states to verify that each command reached the intended device and took effect. Tool discovery, a client connection or the text of a model answer alone does not.
+Check both device IDs and states to verify that each command reached the intended device and took effect. Tool discovery, a client connection, or the text of a model answer alone does not.
 
 <span id="test-with-the-cherry-studio-client"></span>
 
-## Try conversational control with Cherry Studio
+## Try Conversational Control with Cherry Studio
 
 Install [Cherry Studio](https://docs.cherry-ai.com/), configure a model provider that supports tool calling, and store the credential in the client’s secret settings.
 
-Under **MCP > MCP Servers**, add a server. Set **Type** to **Streamable HTTP**, enter `http://127.0.0.1:9909/mcp` in **URL**, and enter `Tool-Types=devices/light` in **Headers**. Save and enable the server.
+Under **MCP** -> **MCP Servers**, add a server. Set **Type** to **Streamable HTTP**, enter `http://127.0.0.1:9909/mcp` in **URL**, and enter `Tool-Types=devices/light` in **Headers**. Save and enable the server.
 
 <img src="./assets/cherry-studio-mcp-config-model-providers.png" width="2534" height="1722" alt="Model provider settings" style="max-width: 100%; height: auto;" />
 
@@ -174,11 +174,11 @@ Ask “Turn on the living room light” or “Set the bedroom light brightness t
 
 For a hosted MCP client, `127.0.0.1` refers to that client's environment and cannot reach your local plugin. Configure a reachable authenticated HTTPS endpoint with the required access policy before trying that deployment.
 
-## Diagnose failures
+## Diagnose Failures
 
 | Symptom | Check |
 | --- | --- |
-| Plugin fails to start | Package compatibility, EMQX/plugin logs, bind address and port conflicts. |
+| Plugin fails to start | Package compatibility, EMQX/plugin logs, bind address, and port conflicts. |
 | Startup reports undefined `emqx_retainer_dispatcher:dispatch/2` | Use a plugin release verified with your broker. Reinstalling 1.0.15 or changing the simulator cannot restore this missing API. |
 | HTTP client cannot connect | Correct Streamable HTTP `/mcp` or legacy `/sse` transport; reachability from the actual client; proxy/TLS requirements. |
 | No light tools appear | Devices connected and published presence; correct `Tool-Types` header; matching server name; plugin received registration/tool-list response. |
@@ -186,7 +186,7 @@ For a hosted MCP client, `127.0.0.1` refers to that client's environment and can
 | Tool schema changes unexpectedly | Devices with the same tool type must use compatible definitions; latest registration supplies the shared type's list. |
 | Model claims success without state change | Inspect the actual MCP call and response, then run `get_state` directly. |
 
-## Clean up
+## Clean Up
 
 Stop both simulator processes with Ctrl+C and remove the MCP server from the test client. Confirm the device connections disappear; remove stale retained presence for only these test devices if necessary. Stop or uninstall the test plugin through the [plugin management workflow](../../../guides/extensions/plugin-management.md) if it is no longer needed. Revoke temporary credentials and remove only the test project's files.
 

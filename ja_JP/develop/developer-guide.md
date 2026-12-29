@@ -1,12 +1,12 @@
 ---
 prev:
-  text: 'Telemetry'
+  text: 'テレメトリ'
   link: '../guides/telemetry/telemetry'
 ---
 
-# Developer Guides
+# 開発者ガイド
 
-Developer Guides は、クライアントを EMQX に接続し、MQTT メッセージを処理し、外部システムと連携して高度な機能を利用するためのガイドです。
+このガイドでは、クライアントを EMQX に接続し、MQTT メッセージを処理する方法を説明します。外部システムとの連携方法や、EMQX の高度な機能の活用方法も紹介します。
 
 - [クライアント接続](./clients/overview.md)では、接続方式の選択、MQTT 接続とメッセージ配信のテスト、TLS と相互 TLS の設定を説明します。
 
@@ -22,9 +22,11 @@ Developer Guides は、クライアントを EMQX に接続し、MQTT メッセ�
 
 - [実用的なチュートリアル](./tutorial/tutorial.md)では、MQTT プログラミングと一般的な EMQX 開発シナリオを紹介します。
 
-- [高度な機能](./advanced-features.md)では、サブスクリプションフィルター、メッセージキュー、MQTT Streams、MQTT over WebSocket、MQTT over QUIC、クラスターリンク、MQTT によるファイル転送、マルチプロトコルゲートウェイ、クライアント属性を紹介します。
+- [高度な機能](./advanced-features.md)では、サブスクリプションフィルター、メッセージキュー、MQTT Streams、MQTT over WebSocket、MQTT over QUIC、クラスターリンク、マルチプロトコルゲートウェイ、クライアント属性を紹介します。
 
 - [AI 連携](./emqx-ai/overview.md)では、LLM による MQTT メッセージの処理、A2A や MCP を使ったエージェントとデバイスツールの連携、リアルタイム音声アプリケーションの構築について説明します。
+
+- [ファイル転送](./file-transfer/introduction.md)では、MQTTでファイルをアップロードして検証する方法、[ファイル転送の設定](./file-transfer/broker.md)、ファイル転送クライアントの開発方法を説明します。
 
 - [Architecture](./architecture-introduction.md) は、EMQXのクラスタリング、耐久性ストレージ、インフライトウィンドウとメッセージキュー、メッセージ再送機能について解説します。
 

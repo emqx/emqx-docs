@@ -43,7 +43,7 @@ Gemini ノードは Google の **OpenAI 互換 Chat Completions API** を使用�
 
 4. **Republish** のトピックを `devices/${clientid}/reply`、ペイロードを `${ai_reply}` に設定します。Retain は無効のままにします。
 5. 各ノードを保存し、フローを `gemini_advisory` という名前で保存します。
-6. **Integration** → **Rules** で対応するルールを開き、生成された SQL とアクションを確認します。WHERE 句がない場合は `WHERE ai_reply != ''` を追加します。すでにある場合は、既存の条件と `ai_reply != ''` を `AND` で結合します。ルールを保存し、フローを再読み込みします。
+6. **Integration** → **Rules** で対応するルールを開き、生成された SQL とアクションを確認します。`WHERE` 句がない場合は `WHERE ai_reply != ''` を追加します。すでにある場合は、既存の条件と `ai_reply != ''` を `AND` で結合します。ルールを保存し、フローを再読み込みします。
 
 スクリーンショットはエディターの操作例です。表示されている値が異なる場合は、このガイドのトピック、エイリアス、モデル、テストデータを使用してください。
 

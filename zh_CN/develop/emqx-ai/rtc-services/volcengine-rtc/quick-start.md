@@ -1,5 +1,5 @@
 ---
-title: 使用 EMQX + 火山引擎 RTC 构建实时语音智能体
+title: 使用 EMQX 和火山引擎 RTC 构建实时语音智能体
 ---
 
 <span id="使用-emqx-火山引擎-rtc-构建实时语音智能体"></span>
@@ -8,13 +8,15 @@ title: 使用 EMQX + 火山引擎 RTC 构建实时语音智能体
 
 运行 EMQX 陪伴助手示例，与浏览器中的智能玩偶对话，并通过 MCP over MQTT 调用设备工具，观察音量或表情变化。火山引擎 RTC 负责传输音频，ASR 和 TTS 负责语音识别和合成，CustomLLM 智能体负责调用模型和工具。
 
-本文适用于 EMQX 企业版 6.3.4。示例使用 `mcp-ai-companion-demo` 的提交 `58f15579ad0b7018383717d4c805e54de798f7ce` 和火山引擎 `2024-12-01` 版 API。外部服务可能产生费用。容器启动后，还需分别验证语音对话和设备控制。
+本文适用于 EMQX Enterprise 6.3.4。示例使用 `mcp-ai-companion-demo` 的提交 `58f15579ad0b7018383717d4c805e54de798f7ce` 和火山引擎 `2024-12-01` 版 API。外部服务可能产生费用。容器启动后，还需分别验证语音对话和设备控制。
 
 观看[演示视频](https://www.bilibili.com/video/BV1P2WTzBEu4/)了解 Demo 完整效果。
 
 <span id="_1-docker-环境"></span><span id="_2-mqtt-broker"></span><span id="_3-llm-api-key"></span><span id="开通阿里云百炼"></span><span id="创建-api-key"></span><span id="_4-火山引擎凭证"></span><span id="权限配置"></span><span id="快速获取参数"></span><span id="_5-网络要求"></span><span id="before-you-begin"></span>
 
-## 前置准备
+<span id="前置准备"></span>
+
+## 前提条件
 
 准备 Git、支持 Compose 的 Docker 环境，以及可使用麦克风和扬声器的浏览器。
 
@@ -156,7 +158,7 @@ docker compose -f docker/docker-compose.web-volc.yml logs --tail=100 app volc-se
 2. 说“你好”，确认能看到语音识别结果并听到回复。仅加入房间无法验证语音对话。
 3. 说“把音量调到 50%”，确认界面音量发生变化，智能体收到工具返回的结果。
 4. 如果启用了表情工具，请要求玩偶切换表情，确认目标设备的表情发生变化。
-5. （可选）授予摄像头权限，用不涉及隐私的物品测试拍照。拍照成功并不代表照片已上传或识别。
+5. [可选] 授予摄像头权限，用不涉及隐私的物品测试拍照。拍照成功并不代表照片已上传或识别。
 
    默认 Web 服务不会将照片请求转发到 `app`。如需验证识别结果，请在 Web 反向代理中将 `/api/upload` 和 `/api/download/{file_id}` 转发至 `app:8081`。对上传请求进行身份验证，并为模型提供有时限的受保护下载链接。请勿直接公开示例接口。在 `app/.env` 中配置有权调用 `qwen-vl-plus` 的百炼 `DASHSCOPE_API_KEY`，重新创建 `app` 容器。视觉工具不使用 `LLM_API_KEY`。
 

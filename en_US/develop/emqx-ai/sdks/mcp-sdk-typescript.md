@@ -4,11 +4,13 @@ title: TypeScript SDK
 
 <span id="typescript-sdk"></span>
 
-# Build an MCP client and server in TypeScript
+# Build an MCP Client and Server in TypeScript
 
-Run a Node.js MCP server that provides two tools (`add` and `multiply`) and two resources (a greeting and server status). The client verifies initialization, tool results and resource content over your MQTT broker.
+Run a Node.js MCP server that provides two tools (`add` and `multiply`) and two resources (a greeting and server status). The client verifies initialization, tool results, and resource content over your MQTT broker.
 
-This example uses [`@emqx-ai/mcp-mqtt-sdk`](https://github.com/emqx/mcp-typescript-sdk) 0.2.7, TypeScript 5.9.3 and ES modules in Node.js. The SDK requires Node.js 18 or later. Choose a supported Node.js release for deployment.
+## Prerequisites
+
+This example uses [`@emqx-ai/mcp-mqtt-sdk`](https://github.com/emqx/mcp-typescript-sdk) 0.2.7, TypeScript 5.9.3, and ES modules in Node.js. The SDK requires Node.js 18 or later. Choose a supported Node.js release for deployment.
 
 <span id="create-a-demo-project"></span>
 
@@ -16,7 +18,7 @@ This example uses [`@emqx-ai/mcp-mqtt-sdk`](https://github.com/emqx/mcp-typescri
 
 <span id="configure-the-project"></span>
 
-## Create and configure the project
+## Create and Configure the Project
 
 Follow the [Quick Start](../../../get-started/quick-start.md) to start EMQX. Make sure both the client and server can reach the same MQTT 5 listener.
 
@@ -81,7 +83,7 @@ This page uses Node.js over a private test TCP listener. For browser application
 
 <span id="create-a-simple-mcp-server"></span>
 
-## Create the server
+## Create the Server
 
 Save `server.ts`:
 
@@ -131,7 +133,7 @@ The handlers validate numeric arguments and return MCP text content. The status 
 
 <span id="create-a-simple-mcp-client"></span>
 
-## Create the client
+## Create the Client
 
 Save `client.ts`:
 
@@ -191,7 +193,7 @@ The client uses the capabilities returned by `initializeServer()`. Do not fabric
 
 <span id="run-the-demo"></span>
 
-## Build and verify
+## Build and Verify
 
 Compile before running:
 
@@ -214,16 +216,16 @@ multiply(3, 4) = 12
 Greeting and status verified
 ```
 
-The resource list should include `greeting://Alice` and `status://server`. The client exits on success and sets a 30-second timeout. If you start the client first, allow enough time for discovery, initialization and verification within that window.
+The resource list should include `greeting://Alice` and `status://server`. The client exits on success and sets a 30-second timeout. If you start the client first, allow enough time for discovery, initialization, and verification within that window.
 
 <span id="conclusion"></span>
 
-## Troubleshoot and stop
+## Troubleshoot and Stop
 
 | Symptom | Check |
 |---|---|
-| TypeScript or module-loading error | Exact package versions, `type: module`, NodeNext configuration and the build step |
-| MQTT connects but no intended server is initialized | Broker URL, `serverName`, client IDs and discovery/RPC authorization |
+| TypeScript or module-loading error | Exact package versions, `type: module`, NodeNext configuration, and the build step |
+| MQTT connects but no intended server is initialized | Broker URL, `serverName`, client IDs, and discovery/RPC authorization |
 | Tool or resource check fails | Actual initialization capabilities and returned content; connection alone is not acceptance |
 | Connection continually drops | Duplicate client IDs or broker access controls |
 

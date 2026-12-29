@@ -4,13 +4,13 @@ title: Manage Agents
 
 <span id="manage-agents"></span>
 
-# Register and manage A2A agents
+# Register and Manage A2A Agents
 
-Register an Agent Card, discover it from another MQTT client, and verify that EMQX reports the agent's connection state. This guide uses **EMQX Enterprise 6.3.4**; it tests discovery and administration, not agent task execution.
+Register an Agent Card, discover it from another MQTT client, and verify that EMQX reports the agent's connection state. This guide uses EMQX Enterprise 6.3.4; it tests discovery and administration, not agent task execution.
 
-<span id="prerequisites"></span>
+<span id="before-you-begin"></span>
 
-## Before you begin
+## Prerequisites
 
 The A2A Registry is available from EMQX 6.2.0.
 
@@ -26,7 +26,7 @@ The A2A Registry is available from EMQX 6.2.0.
 
 ## Enable the Registry
 
-In EMQX Dashboard, go to **A2A Registry** → **Settings**. Turn on **Enable A2A Registry**, leave **Validate Schema** enabled, and save your changes.
+In the EMQX Dashboard, go to **A2A Registry** -> **Settings**. Turn on **Enable A2A Registry**, leave **Validate Schema** enabled, and save your changes.
 
 <span id="via-configuration-file"></span>
 
@@ -39,12 +39,12 @@ a2a_registry {
 }
 ```
 
-| Setting | 6.3.4 default | Meaning |
+| Setting | 6.3.4 Default | Meaning |
 | --- | --- | --- |
 | `enable` | `false` | Enables Registry hooks and management operations. |
 | `validate_schema` | `true` | Validates card payloads against the bundled Agent Card JSON schema. If disabled, payloads must still be JSON objects. |
 
-These are the Registry's configuration fields in 6.3.4. Configure transport, payload limits and access control through their respective EMQX features; do not add unsupported Registry fields for registration rate limits or JWKS fetching.
+These are the Registry's configuration fields in 6.3.4. Configure transport, payload limits, and access control through their respective EMQX features; do not add unsupported Registry fields for registration rate limits or JWKS fetching.
 
 ## Prepare an Agent Card
 
@@ -94,15 +94,15 @@ Use [MQTTX Desktop](https://mqttx.app/downloads) to keep the agent connection op
 
    <img src="./assets/register_agent_mqttx_connection.png" alt="MQTTX connection settings" width="1370" height="904" style="max-width: 100%; height: auto;" />
 
-4. Publish the complete `agent-card.json` payload to `$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001`, with **QoS 1** and **Retain** enabled.
+4. Publish the complete `agent-card.json` payload to `$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001`, with **QoS** set to `1` and **Retain** enabled.
 
    <img src="./assets/register_agent_mqttx_send.png" alt="MQTTX publish settings" width="1462" height="1284" style="max-width: 100%; height: auto;" />
 
 5. Confirm that the observer receives the same card and that **A2A Registry** lists the agent. While the connection is open, the delivered discovery message has `a2a-status=online` and `a2a-status-source=emqx`.
 
-Each identity segment must use only letters, digits, periods, underscores or hyphens. EMQX checks that the publishing Client ID matches the discovery topic's organization, unit and agent IDs.
+Each identity segment must use only letters, digits, periods, underscores, or hyphens. EMQX checks that the publishing Client ID matches the discovery topic's organization, unit, and agent IDs.
 
-### Use MQTTX CLI for a one-shot registration
+### Use MQTTX CLI for a One-Shot Registration
 
 Run [MQTTX CLI](https://mqttx.app/cli) on a computer that can reach your broker. Stop the Desktop agent connection first if it uses the same Client ID.
 
@@ -115,7 +115,7 @@ mqttx pub -h 127.0.0.1 -p 1883 -V 5 \
 
 The one-shot publisher can disconnect after publishing. Its retained card remains registered, but the Registry can then show it as **offline**. Use registry/card readback as the success signal.
 
-::: warning Verify storage and delivery
+::: warning Verify Storage and Delivery
 In 6.3.4, an invalid card, a mismatched publishing Client ID or a non-retained card can be blocked by the Registry even when the publisher receives a PUBACK with a non-error reason code. Confirm the expected card in the Registry and at the subscriber. When updating a card, compare its contents; a previous valid card can remain after a rejected update.
 :::
 
@@ -132,7 +132,7 @@ Administrative registration stores the card without starting the agent. An offli
 
 <span id="via-the-cli"></span>
 
-## Register through the node CLI
+## Register through the Node CLI
 
 Place `agent-card.json` on the EMQX node, readable by the EMQX service user. Run the following in the EMQX installation environment:
 
@@ -145,11 +145,11 @@ Pass the three identifiers as command arguments. The file contains the Agent Car
 
 <span id="view-registered-agents"></span>
 
-## View and discover agents
+## View and Discover Agents
 
 <span id="via-the-dashboard-2"></span>
 
-### View cards in the Dashboard
+### View Cards in the Dashboard
 
 In **A2A Registry**, filter agents by **Organization ID**, **Unit ID**, and **Agent ID**. All three filters require an exact match. The list also shows the agent’s name, version, namespace, description, and connection status.
 
@@ -159,7 +159,7 @@ Click **Edit** in the agent’s row to view or copy the contents of **Agent Card
 
 <span id="via-the-cli-1"></span>
 
-### Query cards on an EMQX node
+### Query Cards on an EMQX Node
 
 ```bash
 emqx ctl a2a_registry list
@@ -180,11 +180,11 @@ emqx ctl a2a_registry stats --namespace tenantA
 
 <span id="discover-agents-via-mqtt"></span>
 
-### Discover agents through MQTT
+### Discover Agents through MQTT
 
 Choose the narrowest required filter:
 
-| Scope | Topic filter |
+| Scope | Topic Filter |
 | --- | --- |
 | Organization | `$a2a/v1/discovery/com.example/+/+` |
 | Unit | `$a2a/v1/discovery/com.example/factory-a/+` |
@@ -206,7 +206,7 @@ Existing retained cards arrive after subscription. `-v` prints the topic with th
 
 <span id="via-the-cli-2"></span>
 
-## Remove an agent
+## Remove an Agent
 
 Deleting a card removes discovery state. It does not disconnect the agent or prevent it from registering again. Stop its registration loop first if the removal must persist.
 
@@ -227,7 +227,7 @@ mqttx pub -h 127.0.0.1 -p 1883 -V 5 \
 
 Verify that CLI `get` returns `null` and a fresh discovery subscription receives no retained card for the agent. Close test clients and remove the local card file when finished.
 
-## Diagnose missing or stale cards
+## Diagnose Missing or Stale Cards
 
 | Symptom | Check |
 | --- | --- |

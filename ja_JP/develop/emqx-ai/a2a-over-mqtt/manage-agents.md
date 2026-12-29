@@ -98,7 +98,7 @@ a2a_registry {
 
    <img src="./assets/register_agent_mqttx_connection.png" alt="MQTTX の接続設定" width="1370" height="904" style="max-width: 100%; height: auto;" />
 
-4. **QoS 1** を指定し、**Retain** を有効にして、`agent-card.json` の内容全体をペイロードとして `$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001` にパブリッシュします。
+4. **QoS** に `1` を指定し、**Retain** を有効にして、`agent-card.json` の内容全体をペイロードとして `$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001` にパブリッシュします。
 
    <img src="./assets/register_agent_mqttx_send.png" alt="MQTTX のパブリッシュ設定" width="1462" height="1284" style="max-width: 100%; height: auto;" />
 

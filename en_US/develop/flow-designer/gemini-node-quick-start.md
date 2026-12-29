@@ -4,25 +4,27 @@ title: Gemini
 
 <span id="quick-start-create-a-flow-using-gemini-node"></span><span id="scenario-description"></span>
 
-# Send a Gemini analysis to the publishing client
+# Send a Gemini Analysis to the Publishing Client
 
 Create a flow that sends sensor data to Gemini and republishes the response to a topic containing the MQTT publisher's client ID.
 
-The Gemini node uses Google's **OpenAI-compatible Chat Completions API**. This example produces advisory text; use deterministic rules and validated control logic for equipment protection.
+The Gemini node uses Google's OpenAI-compatible Chat Completions API. This example produces advisory text; use deterministic rules and validated control logic for equipment protection.
 
-## Before you begin
+<span id="before-you-begin"></span>
+
+## Prerequisites
 
 - Use an EMQX Dashboard account with permission to manage integrations.
 - Have a Gemini API key and an accessible text model that supports Google's [OpenAI-compatible API](https://ai.google.dev/gemini-api/docs/openai).
 - Check the provider's [model lifecycle](https://ai.google.dev/gemini-api/docs/deprecations). The form's historical `gemini-2.0-flash` default is not an availability guarantee.
 - Allow EMQX to reach `generativelanguage.googleapis.com` over HTTPS; use synthetic data and account for charges.
-- Connect the publishing MQTT client with **client ID `docs-gemini-001`**. Give it permission to publish `devices/reading` and subscribe to `devices/docs-gemini-001/reply`.
+- Connect the publishing MQTT client with client ID `docs-gemini-001`. Give it permission to publish `devices/reading` and subscribe to `devices/docs-gemini-001/reply`.
 
 The route uses the broker's effective `clientid`, not a payload field or the final segment of the input topic. Client ID overrides or tenant prefixes affect the value. Restrict reply subscriptions with [authorization](../authorization/index.md); a per-client topic name alone does not enforce isolation.
 
-## Create the flow
+## Create the Flow
 
-Open **Integration → Flow Designer → Create Flow**. Connect **Messages → Data Processing → Gemini → Republish**.
+In the EMQX Dashboard, go to **Integration** -> **Flow Designer** and click **Create Flow**. Connect **Messages** -> **Data Processing** -> **Gemini** -> **Republish**.
 
 1. Set the **Messages** topic to `devices/reading`. The exact input topic avoids matching `devices/.../reply` outputs.
 2. In **Data Processing**, select field `clientid`, leave the transform empty, and use alias `clientid`. This preserves the routing value outside the model's response.
@@ -30,28 +32,28 @@ Open **Integration → Flow Designer → Create Flow**. Connect **Messages → D
 
    | Field | Value |
    |---|---|
-   | Input | `payload` |
-   | System Message | `Analyze the supplied vibration, temperature and pressure readings. If vibration > 8 and temperature > 80 in the same reading, report that both thresholds were exceeded. Return one short advisory sentence. Do not claim a confirmed fault or prescribe an automatic control action.` |
-   | Model | A currently accessible text model supporting Chat Completions |
-   | API Key | Your Gemini API key |
-   | Base URL | `https://generativelanguage.googleapis.com/v1beta/openai/` |
-   | Output Result Alias | `ai_reply` |
+   | **Input** | `payload` |
+   | **System Message** | `Analyze the supplied vibration, temperature and pressure readings. If vibration > 8 and temperature > 80 in the same reading, report that both thresholds were exceeded. Return one short advisory sentence. Do not claim a confirmed fault or prescribe an automatic control action.`. |
+   | **Model** | A currently accessible text model supporting Chat Completions |
+   | **API Key** | Your Gemini API key |
+   | **Base URL** | `https://generativelanguage.googleapis.com/v1beta/openai/` |
+   | **Output Result Alias** | `ai_reply` |
 
-4. Set **Republish** topic to `devices/${clientid}/reply` and payload to `${ai_reply}`. Leave retain disabled.
+4. Set **Republish** topic to `devices/${clientid}/reply` and payload to `${ai_reply}`. Leave **Retain** disabled.
 5. Save each node, then save the flow as `gemini_advisory`.
-6. Go to **Integration** → **Rules**, open the corresponding rule, and check the generated SQL and actions. If the rule has no WHERE clause, add `WHERE ai_reply != ''`. Otherwise, use `AND` to combine the existing condition with `ai_reply != ''`. Save the rule and refresh the flow.
+6. Go to **Integration** -> **Rules**, open the corresponding rule, and check the generated SQL and actions. If the rule has no `WHERE` clause, add `WHERE ai_reply != ''`. Otherwise, use `AND` to combine the existing condition with `ai_reply != ''`. Save the rule and refresh the flow.
 
-The screenshots illustrate the editor. Use the topics, aliases, model and test data in this guide if the screenshots show different values.
+The screenshots illustrate the editor. Use the topics, aliases, model, and test data in this guide if the screenshots show different values.
 
-![Connected flow nodes](./assets/gemini_node_flow.png)
+<img src="./assets/gemini_node_flow.png" alt="Connected flow nodes" width="2338" height="1232" style="height: auto;" />
 
-![Rule generated by Flow Designer](./assets/gemini_node_rule_page.png)
+<img src="./assets/gemini_node_rule_page.png" alt="Rule generated by Flow Designer" width="1967" height="1427" style="height: auto;" />
 
 <span id="test-the-flow"></span>
 
-## Publish and verify the route
+## Publish and Verify the Route
 
-Use [MQTTX](https://mqttx.app/), a device, or **Diagnostic Tools** → **WebSocket Client** in the Dashboard.
+Use [MQTTX](https://mqttx.app/), a device, or **Diagnostic Tools** -> **WebSocket Client** in the Dashboard.
 
 Subscribe to `devices/docs-gemini-001/reply` before publishing. From the client whose ID is `docs-gemini-001`, publish this JSON to `devices/reading`:
 
@@ -59,24 +61,24 @@ Subscribe to `devices/docs-gemini-001/reply` before publishing. From the client 
 {"vibration":9.5,"temperature":85,"pressure":1.2}
 ```
 
-Confirm that a nonempty advisory arrives on **`devices/docs-gemini-001/reply`** and accurately describes the two exceeded thresholds. Exact wording can vary. Reject invented readings or unsupported fault claims.
+Confirm that a nonempty advisory arrives on `devices/docs-gemini-001/reply` and accurately describes the two exceeded thresholds. Exact wording can vary. Reject invented readings or unsupported fault claims.
 
 For the routing check, connect a second publisher with client ID `docs-gemini-002`, subscribe to its corresponding reply topic, and send a distinct reading. Confirm that its reply uses the second ID. This checks routing, not access-control enforcement.
 
 In the editor, **Start Test** shows the selected message's path. When using **Input Simulated Data**, set `clientid` explicitly to match the subscriber's reply topic; simulated data does not inherit a real publisher's identity automatically. Testing can call the real provider and publish real output. Inspect node statistics in **Overview** after leaving edit mode.
 
-![Flow test result](./assets/gemini_node_test_result.png)
+<img src="./assets/gemini_node_test_result.png" alt="Flow test result" width="2763" height="1697" style="height: auto;" />
 
-![Node statistics](./assets/gemini_node_statistics.png)
+<img src="./assets/gemini_node_statistics.png" alt="Node statistics" width="1966" height="1770" style="height: auto;" />
 
-## Diagnose failures and clean up
+## Diagnose Failures and Clean Up
 
 | Symptom | Check |
 |---|---|
 | A reply appears on an unexpected topic | Publisher's effective client ID, the selected `clientid` field and Republish template |
 | Dashboard cannot retrieve the Gemini model list | Check that your browser can reach the `models` endpoint under the Base URL. Dashboard fetches the list directly from the browser. The EMQX node sends inference requests, so check its connectivity to Gemini separately. |
-| Gemini request fails | Use the `/v1beta/openai/` base, the Gemini key and a currently accessible model; do not use a native `generateContent` URL with this adapter |
-| No reply after the nonempty guard | Provider errors, quota/rate limits, model availability and request timeouts |
-| Model output is unsuitable | Validate it before use and move exact thresholds into SQL when deterministic behavior is required |
+| Gemini request fails | Use the `/v1beta/openai/` base, the Gemini key, and a currently accessible model; do not use a native `generateContent` URL with this adapter. |
+| No reply after the nonempty guard | Provider errors, quota/rate limits, model availability, and request timeouts |
+| Model output is unsuitable | Validate it before use and move exact thresholds into SQL when deterministic behavior is required. |
 
 Stop the test and disable or delete the example rule. Remove its completion profile and provider only if they are unused elsewhere. See [LLM processing reference](llm-processing-reference.md).
