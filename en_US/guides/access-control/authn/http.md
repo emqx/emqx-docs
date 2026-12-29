@@ -98,6 +98,16 @@ When configuring dynamic hostname resolution, note the following:
 - For HTTPS requests in `dynamic` mode, EMQX applies the configured TLS options to the rendered host. Unless Server Name Indication (SNI) is explicitly configured, EMQX derives it from the rendered hostname.
 - OAuth2 is not supported when `hostname_resolution` is `dynamic`.
 
+## URL Path Validation
+
+Starting in version 6.3.4, EMQX validates the entire URL path after substituting placeholders when it builds an HTTP request. If the path contains a segment consisting of `.` or `..`, including percent-encoded forms, EMQX logs an error and does not send the request.
+
+EMQX treats `/`, `\`, and their percent-encoded forms (`%2F` and `%5C`, case-insensitive) as segment separators.
+
+If validation fails, EMQX proceeds to the next authenticator in the chain. If there is no next authenticator, authentication fails.
+
+After an upgrade, EMQX can still load existing configurations with dot segments in the URL path. Remove those segments from the configured URL. When using `POST`, send client-supplied values in the request body where possible.
+
 ## Configure with Dashboard
 
 You can use EMQX Dashboard to finish the relevant configuration.
@@ -119,7 +129,7 @@ You can use EMQX Dashboard to finish the relevant configuration.
      The `POST` method is recommended. When using the `GET` method, some sensitive information (such as plain text passwords) may be exposed via HTTP server logs. Also, for untrusted environments, please use HTTPS.
       :::
 
-   - **URL**: Enter the URL address of the HTTP service. The host part can include [authentication placeholders](./authn.md#authentication-placeholders) when **Hostname Resolution** is set to `Dynamic`.
+   - **URL**: Enter the URL address of the HTTP service. The host part can include [authentication placeholders](./authn.md#authentication-placeholders) when **Hostname Resolution** is set to `Dynamic`. See [URL Path Validation](#url-path-validation) for path restrictions.
    - **Hostname Resolution**: Select `Static` to resolve a fixed hostname when creating the authenticator, or `Dynamic` to resolve the hostname for every request. The default option is `Static`. For more information, see [Configure Dynamic Hostname Resolution](#configure-dynamic-hostname-resolution).
    - **Allowed Hosts**: When the URL host contains placeholders, enter the exact hostnames or wildcard patterns that the rendered hostname is allowed to match.
    - **Precondition**: A [Variform expression](../../configuration/configuration.md#variform-expressions) used to control whether this HTTP Server authenticator should be applied to a client connection. The expression is evaluated against attributes from the client (such as `username`, `clientid`, `listener`, etc.). The authenticator will only be invoked if the expression evaluates to the string `"true"`. Otherwise, it will be skipped. For more information about the precondition, see [Authenticator Preconditions](./authn.md#authenticator-preconditions).

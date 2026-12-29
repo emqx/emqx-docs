@@ -1,109 +1,109 @@
-# Amazon Kinesis への MQTT データストリーミング
+---
+description: "MQTT メッセージを Kinesis データストリーム my_stream に書き込み、レコードを読み取ります。既存の AWS ストリームまたは隔離された LocalStack の例を使用します。"
+---
 
-[AWS Kinesis](https://aws.amazon.com/cn/kinesis/) は、AWS 上で提供されるフルマネージドのリアルタイムストリーミングデータ処理サービスで、ストリーミングデータの収集、処理、分析を容易に行えます。あらゆる規模のストリーミングデータをリアルタイムかつ経済的かつ効率的に処理でき、高い柔軟性を持ち、数十万のソースからの大量のストリーミングデータを低レイテンシで処理可能です。
+# MQTT メッセージを Amazon Kinesis に送信する
 
-EMQX は [Amazon Kinesis Data Streams](https://aws.amazon.com/kinesis/data-streams/) とシームレスに統合でき、大量の IoT デバイスを接続してリアルタイムにメッセージを収集・送信できます。このデータ統合により、Amazon Kinesis Data Streams と連携してリアルタイムデータ分析や複雑なストリーム処理を実現します。
+MQTT メッセージを Kinesis データストリーム `my_stream` に書き込み、レコードを読み取ります。既存の AWS ストリームまたは隔離された LocalStack の例を使用します。
 
-本ページでは、EMQX と Amazon Kinesis 間のデータ統合について包括的に紹介し、データ統合の作成と検証方法を実践的に解説します。
+<a id="before-you-begin"></a>
 
-## 動作の仕組み
+## 前提条件
 
-Amazon Kinesis とのデータ統合は、EMQX の標準機能として提供されており、MQTT データストリームを Amazon Kinesis とシームレスに連携させ、IoT アプリケーション開発における豊富なサービスと機能を活用できるよう設計されています。
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- 必要な AWS リージョンに Kinesis ストリーム、または LocalStack のテストインスタンスを用意します。専用のテスト送信先と、そのアクセス権を持つ認証情報を使用します。
+- このデータ統合を実行するすべての EMQX ノードから接続できるようにします。コネクター内の `127.0.0.1` は、その EMQX ノードまたはコンテナを指します。別々のコンテナの場合は共有ネットワークとサービス名を使用し、ホスト上のサービスの場合はコンテナからアクセスできるアドレスを使用します。
+- テストコマンドを実行するマシンに [MQTTX CLI](https://mqttx.app/cli) をインストールします。以下のコマンドは、そのマシンから EMQX の MQTT リスナーに `127.0.0.1:1883` でアクセスできることを前提としています。異なる場合は、使用するリスナーのアドレス、TLS 設定、認証情報を指定してください。
 
-![emqx-integration-aws](./assets/emqx-integration-aws.jpg)
+<a id="prepare-amazon-kinesis"></a>
 
-EMQX はルールエンジンと Sink を介して MQTT データを Amazon Kinesis に転送します。全体の流れは以下の通りです。
+## Amazon Kinesis を準備する
 
-1. **IoT デバイスがメッセージをパブリッシュ**：デバイスは特定のトピックを通じてテレメトリや状態データをパブリッシュし、ルールエンジンをトリガーします。
-2. **ルールエンジンがメッセージを処理**：組み込みのルールエンジンは、特定のソースからの MQTT メッセージをトピックマッチングに基づいて処理します。ルールエンジンは対応するルールをマッチさせ、データ形式の変換、特定情報のフィルタリング、コンテキスト情報によるメッセージの付加などを行います。
-3. **Amazon Kinesis へのブリッジング**：ルールによってトリガーされたアクションでメッセージを Amazon Kinesis に転送します。パーティションキー、書き込み先のデータストリーム、メッセージフォーマットなどをカスタム設定でき、柔軟なデータ統合が可能です。
+AWS でストリームを作成するか、ローカルエミュレーターを実行し、デプロイメントの認証情報の取得方法を選択します。
 
-MQTT メッセージデータが Amazon Kinesis に書き込まれた後は、以下のような柔軟なアプリケーション開発が可能です。
-
-- リアルタイムデータ処理と分析：強力な Amazon Kinesis のデータ処理・分析ツールとストリーミング機能を活用し、メッセージデータのリアルタイム処理・分析を行い、有益なインサイトや意思決定支援を得られます。
-- イベント駆動型機能：Amazon のイベント処理をトリガーし、動的かつ柔軟な関数の起動・処理を実現します。
-- データの保存と共有：メッセージデータを Amazon Kinesis のストレージサービスに送信し、大量データの安全な保存・管理を行います。これにより他の Amazon サービスと連携してデータを共有・分析し、多様なビジネスニーズに対応可能です。
-
-## 特長とメリット
-
-EMQX と AWS Kinesis Data Streams のデータ統合は、以下の機能と利点をビジネスにもたらします。
-
-- **信頼性の高いデータ伝送と順序保証**：EMQX と AWS Kinesis Data Streams はともに信頼性の高いデータ伝送機構を備えています。EMQX は MQTT プロトコルを通じてメッセージの確実な送信を保証し、AWS Kinesis Data Streams はパーティションとシーケンス番号でメッセージの順序を保証します。これにより、デバイスから送信されたメッセージが正確に目的地に届き、正しい順序で処理されることを確実にします。
-- **リアルタイムデータ処理**：デバイスからの高頻度データは、EMQX のルール SQL によるリアルタイムの一次処理を経て、MQTT メッセージのフィルタリング、抽出、付加、変換を容易に行えます。AWS Kinesis Data Streams への送信後は、AWS Lambda や AWS 管理の Apache Flink と連携してさらなるリアルタイム分析が可能です。
-- **弾力的なスケーラビリティ対応**：EMQX は数百万の IoT デバイス接続を容易に実現し、弾力的なスケーラビリティを提供します。一方、AWS Kinesis Data Streams はオンデマンドの自動リソース割り当てと拡張を採用しています。両者を組み合わせたアプリケーションは接続数やデータ量に応じてスケールし、ビジネスの成長に継続的に対応します。
-- **パーシステンスなデータ保存**：AWS Kinesis Data Streams はパーシステンスなデータ保存機能を備え、毎秒数百万件のデバイスデータストリームを確実に保存します。必要に応じて過去データの取得が可能で、オフライン分析や処理を支援します。
-
-AWS Kinesis Data Streams を活用したストリーミングデータパイプラインの構築は、EMQX と AWS プラットフォームの統合の難易度を大幅に軽減し、ユーザーにより豊富で柔軟なデータ処理ソリューションを提供します。これにより、EMQX ユーザーは AWS 上で機能的に充実した高性能なデータ駆動型アプリケーションを構築できます。
-
-## はじめる前に
-
-このセクションでは、Amazon Kinesis データ統合を作成する前に必要な準備について説明します。Kinesis サービスのセットアップやデータストリームサービスのエミュレーション方法も含みます。
-
-### 前提条件
-
-- EMQX データ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
+<a id="create-stream-in-amazon-kinesis-data-streams"></a>
 
 ### Amazon Kinesis Data Streams でストリームを作成する
 
-以下の手順に従い、AWS マネジメントコンソールからストリームを作成します（詳細は[こちらのチュートリアル](https://docs.aws.amazon.com/streams/latest/dev/how-do-i-create-a-stream.html)を参照してください）。
+以下の手順に従って AWS Management Console でストリームを作成します (詳細は[このチュートリアル](https://docs.aws.amazon.com/streams/latest/dev/how-do-i-create-a-stream.html)を参照してください)。
 
-1. AWS マネジメントコンソールにサインインし、[Kinesis コンソール](https://console.aws.amazon.com/kinesis)を開きます。
+1. AWS Management Console にサインインし、[Kinesis コンソール](https://console.aws.amazon.com/kinesis)を開きます。
 
 2. ナビゲーションバーでリージョンセレクターを展開し、リージョンを選択します。
 
 3. **Create data stream** を選択します。
 
-4. **Create Kinesis stream** ページでデータストリーム名を入力し、**On-demand** キャパシティモードを選択します。
+4. **Create Kinesis stream** ページでデータストリームの名前を入力し、容量モードとして **On-demand** を選択します。
+
+<a id="emulate-amazon-kinesis-data-streams-locally"></a>
 
 ### Amazon Kinesis Data Streams をローカルでエミュレートする
 
-開発やテストを容易にするため、[LocalStack](https://localstack.cloud/) を使って Amazon Kinesis Data Streams サービスをローカルでエミュレートできます。LocalStack を利用すると、リモートのクラウドプロバイダーに接続せずにローカルマシン上で AWS アプリケーションを完全に実行可能です。
+開発とテストを容易にするため、[LocalStack](https://localstack.cloud/) を利用して Amazon Kinesis Data Streams サービスをローカルでエミュレートできます。LocalStack を使用すると、リモートのクラウドプロバイダーに接続せず、AWS アプリケーションをローカルマシンだけで実行できます。
 
-1. Docker イメージを使ってインストールおよび起動します。
+1. Docker イメージを使用してインストールし、実行します。
 
    ```bash
-   # LocalStack の Docker イメージをローカルで起動
-   docker run --name localstack -p '4566:4566' -e 'KINESIS_LATENCY=0' -d localstack/localstack:2.1
-   
-   # コンテナにアクセス
+   # To start the LocalStack docker image locally
+   docker run --name localstack -p '127.0.0.1:4566:4566' -e 'KINESIS_LATENCY=0' -d localstack/localstack:2.1
+
+   # Access the container
    docker exec -it localstack bash
    ```
 
-2. シャード数 1 のストリーム `my_stream` を作成します。
+2. シャードが 1 つだけの `my_stream` というストリームを作成します。
 
    ```bash
    awslocal kinesis create-stream --stream-name "my_stream" --shard-count 1
    ```
 
-## コネクターを作成する
+<a id="choose-a-credential-method"></a>
 
-このセクションでは、Sink を Amazon Kinesis Data Streams サービスに接続するためのコネクター作成方法を説明します。
+### 認証情報の取得方法を選択する
+
+EMQX 6.3.3 以降、コネクターは ECS タスクロールまたは EC2 インスタンスロール (IMDSv2 経由) から一時的な AWS 認証情報を取得して更新できます。そのロールに対象 Kinesis ストリームへのアクセス権を付与し、アクセスキーの両方のフィールドを空のままにします。
+
+静的な認証情報を使用するには **AWS Access Key ID** と **AWS Secret Access Key** の両方を入力します。LocalStack の場合は両フィールドに空でない値を入力します。2 つのフィールドは両方入力するか両方空にしてください。
+
+<a id="write-to-a-stream-in-another-aws-account"></a>
+
+### 別の AWS アカウントのストリームに書き込む <Badge type="tip" text="6.3.4+" />
+
+別の AWS アカウントの Kinesis ストリームに書き込むには、`arn:aws:kinesis:us-east-1:123456789012:stream/my_stream` など、対象ストリームの Amazon Resource Name (ARN) を指定します。ストリーム名だけでは別のアカウントのストリームを識別できません。
+
+1. 対象ストリームを所有する AWS アカウントで、ストリームにリソースポリシーを設定し、EMQX コネクターが使用する IAM ユーザーまたはロールにアクセス権を付与します。単一レコードの書き込みには `kinesis:PutRecord`、バッチ書き込みには `kinesis:PutRecords`、Sink のヘルスチェックには `kinesis:DescribeStreamSummary` を許可します。
+2. コネクターが使用する IAM ユーザーまたはロールの AWS アカウントで、アイデンティティベースのポリシーを使用して対象ストリーム ARN に対する同じ権限を付与します。さらに、コネクターのヘルスチェック用として、IAM ユーザーまたはロール自身のアカウントで `kinesis:ListStreams` を付与します。この権限はストリームのリソースベースのポリシーでは付与できません。
+3. **Amazon Kinesis Endpoint** に対象ストリームのリージョンのエンドポイントを設定します。Sink の **Amazon Kinesis Stream** (`stream_name`) にストリーム ARN を入力します。
+
+両方のポリシーの設定については [Kinesis データストリームへのクロスアカウントアクセスに関する AWS ドキュメント](https://docs.aws.amazon.com/streams/latest/dev/controlling-access.html#sharing-data-streams)を参照してください。
+
+<a id="create-a-connector"></a>
+
+## コネクターの作成
 
 1. EMQX ダッシュボードに入り、**Integration** -> **Connectors** をクリックします。
 2. ページ右上の **Create** をクリックします。
-3. **Create Connector** ページで **Amazon Kinesis** を選択し、**Next** をクリックします。
+3. **Create Connector** ページで **Amazon Kinesis** を選択して **Next** をクリックします。
 4. **Configuration** ステップで以下の情報を設定します。
-   - コネクター名を入力します。英数字の大文字・小文字の組み合わせとしてください。例：`my_kinesis`
-   - **Amazon Kinesis Endpoint**：Kinesis サービスの[エンドポイント](https://docs.aws.amazon.com/general/latest/gr/ak.html)を入力します。[LocalStack](#amazon-kinesis-data-streams-をローカルでエミュレートする)を使う場合は `http://localhost:4566` を入力します。
-   - **AWS Access Key ID**：[アクセスキーID](https://docs.aws.amazon.com/powershell/latest/userguide/pstools-appendix-sign-up.html)を入力します。[LocalStack](#amazon-kinesis-data-streams-をローカルでエミュレートする)の場合は任意の値を入力してください。
-   - **AWS Secret Access Key**：[シークレットアクセスキー](https://docs.aws.amazon.com/powershell/latest/userguide/pstools-appendix-sign-up.html)を入力します。[LocalStack](#amazon-kinesis-data-streams-をローカルでエミュレートする)の場合は任意の値を入力してください。
-5. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターが Amazon Kinesis Data Streams サービスに接続できるかテストできます。
-6. ページ下部の **Create** ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログで **Back to Connector List** をクリックするか、**Create Rule** をクリックしてルールと Sink の作成を続行し、Amazon Kinesis に転送するデータを指定できます。詳細は [Amazon Kinesis Sink を使ったルール作成](#create-a-rule-with-amazon-kinesis-sink) を参照してください。
+   - 大文字、小文字、数字を組み合わせたコネクター名を入力します。例: `my_kinesis`。
+   - **Amazon Kinesis Endpoint**: Kinesis サービスの[エンドポイント](https://docs.aws.amazon.com/general/latest/gr/ak.html)を入力します。[LocalStack](#emulate-amazon-kinesis-data-streams-locally) を使用する場合、EMQX が公開ポートと同じホストで動作するなら `http://127.0.0.1:4566` を使用します。EMQX が別のコンテナで実行される場合は、両コンテナを同じユーザー定義 Docker ネットワークに接続し、`http://localstack:4566` を使用します。`localstack` は LocalStack コンテナの名前です。
+   - **AWS Access Key ID** と **AWS Secret Access Key**: [認証情報の取得方法を選択する](#choose-a-credential-method)に従ってください。
+5. **Create** をクリックする前に **Test Connectivity** をクリックし、コネクターが Amazon Kinesis Data Streams サービスに接続できるか確認できます。
+6. **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。詳細は[Amazon Kinesis Sink を使用したルールの作成](#create-a-rule-with-amazon-kinesis-sink)を参照してください。
 
-## Amazon Kinesis Sink を使ったルール作成
+<a id="create-a-rule-with-amazon-kinesis-sink"></a>
 
-このセクションでは、ソース MQTT トピック `t/#` からのメッセージを処理し、処理結果を Amazon データストリーム `my_stream` にストリーミングするルールの作成方法を示します。
+## Amazon Kinesis Sink を使用したルールの作成
 
-1. EMQX ダッシュボードで **Integration** -> **Rules** をクリックします。
+1. EMQX ダッシュボードに移動し、**Integration** -> **Rules** をクリックします。
 
 2. ページ右上の **Create** をクリックします。
 
-3. ルール ID に `my_rule` を入力します。
+3. ルール ID として `my_rule` を入力します。
 
-4. **SQL Editor** でルールを設定します。トピック `t/#` の MQTT メッセージを Amazon Kinesis Data Streams に保存したい場合、以下の SQL 文を使用できます。
+4. **SQL Editor** でルールを設定します。トピック `t/#` の MQTT メッセージを Amazon Kinesis Data Streams に保存する場合は、以下の SQL 構文を使用できます。
 
-   注意：独自の SQL 文を指定する場合は、Sink のペイロードテンプレートで必要なすべてのフィールドが `SELECT` 部分に含まれていることを確認してください。
+   注: 独自の SQL 構文を指定する場合、`SELECT` 部分に Sink のペイロードテンプレートで必要なフィールドがすべて含まれていることを確認してください。
 
    ```sql
    SELECT
@@ -112,109 +112,93 @@ AWS Kinesis Data Streams を活用したストリーミングデータパイプ�
      "t/#"
    ```
 
-   ::: tip
+   [ダッシュボードの SQL テスト](rule-get-started.md#test-the-sql-before-adding-an-action)でサンプルデータを使用してルールを確認します。
 
-   初心者の方は **SQL Examples** と **Enable Test** をクリックして、SQL ルールの学習とテストを行うことをおすすめします。
+5. + **Add Action** ボタンをクリックして、ルールでトリガーされるアクションを定義します。このアクションにより EMQX はルールで処理されたデータを Kinesis に送信します。
 
-   :::
+6. **Type of Action** ドロップダウンリストから `Amazon Kinesis` を選択します。**Action** ドロップダウンはデフォルトの `Create Action` のままにします。既存の Sink がある場合は選択することもできます。この例では新しい Sink を作成します。
 
-5. + **Add Action** ボタンをクリックして、ルールでトリガーされるアクションを定義します。このアクションにより、EMQX はルールで処理したデータを Kinesis に送信します。
+7. Sink の名前と説明を入力します。名前は大文字、小文字、数字を組み合わせます。
 
-6. **Type of Action** ドロップダウンリストから `Amazon Kinesis` を選択します。**Action** ドロップダウンはデフォルトの `Create Action` のままにします。既に作成済みの Sink があれば選択可能ですが、この例では新規に Sink を作成します。
-
-7. Sink の名前と説明を入力します。名前は英数字の大文字・小文字の組み合わせにしてください。
-
-8. **Connector** ドロップダウンから、先に作成した `my_kinesis` を選択します。新しいコネクターを作成する場合は、ドロップダウン横のボタンをクリックしてください。設定パラメータは [コネクター作成](#create-a-connector) を参照してください。
+8. **Connector** ドロップダウンから先ほど作成した `my_kinesis` を選択します。ドロップダウンの隣のボタンをクリックして、新しいコネクターを作成することもできます。設定パラメーターは[コネクターの作成](#create-a-connector)を参照してください。
 
 9. 以下の情報を入力します。
 
-   - **Amazon Kinesis Stream**： [Amazon Kinesis Data Streams でストリームを作成する](#create-stream-in-amazon-kinesis-data-streams) で作成したストリーム名を入力します。
-   - **Partition Key**：このストリームに送信されるレコードに関連付けるパーティションキーを入力します。`${variable_name}` の形式のプレースホルダーも使用可能です（次のステップの例を参照）。
+   - **Amazon Kinesis Stream**: 用意したストリーム名 (例: `my_stream`) を入力します。EMQX 6.3.4 以降、このフィールドにはストリーム ARN も指定できます。別の AWS アカウントのストリームの場合は[別の AWS アカウントのストリームに書き込む](#write-to-a-stream-in-another-aws-account)を参照してください。
+   - **Partition Key**: パブリッシュ元のクライアント ID を使用するには `${clientid}` を入力します。`${variable_name}` 形式のプレースホルダーを指定できます (プレースホルダーの例は次の手順を参照してください)。
 
-10. **Payload Template** フィールドは空欄のままにするか、テンプレートを定義します。
+10. この例では **Payload Template** に `${payload}` を入力します。
 
-    - 空欄の場合、クライアントID、トピック、ペイロードなど MQTT メッセージの可視入力すべてを JSON 形式でエンコードします。
-    - テンプレートを定義した場合、`${variable_name}` の形式のプレースホルダーは MQTT コンテキストの対応する値で置き換えられます。例：`${topic}` は MQTT メッセージのトピックが `my/topic` なら `my/topic` に置換されます。
+    - 空の場合は、clientid、topic、payload など、MQTT メッセージのすべての参照可能な入力を JSON 形式にエンコードします。
+    - 定義したテンプレートを使用する場合、`${variable_name}` 形式のプレースホルダーに MQTT コンテキストの対応する値が設定されます。例えば、MQTT メッセージのトピックが `my/topic` の場合、`${topic}` はその値に置き換えられます。
 
-11. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリ Sink がメッセージ処理に失敗した場合にトリガーされます。詳細は [フォールバックアクション](./data-bridges.md#fallback-actions) を参照してください。
+11. **Fallback Actions (任意)**: メッセージ配信の失敗時の信頼性を向上させるため、1 つ以上のフォールバックアクションを定義できます。メイン Sink がメッセージの処理に失敗すると、これらのアクションがトリガーされます。詳細は [フォールバックアクション](delivery.md#fallback-actions)を参照してください。
 
-12. **詳細設定（任意）**：必要に応じて詳細設定オプションを構成します。詳細は [詳細設定](#advanced-settings) を参照してください。
+12. バッチ処理やバッファリングを調整するには[詳細設定](#advanced-settings)を参照してください。
 
-13. **Create** をクリックする前に、**Test Connectivity** をクリックして Sink が Amazon Kinesis Data Streams サービスに接続できるかテストできます。
+13. **Create** をクリックする前に **Test Connectivity** をクリックし、Sink が Amazon Kinesis Data Streams サービスに接続できるか確認できます。
 
 14. **Create** ボタンをクリックして Sink の設定を完了します。新しい Sink が **Action Outputs** に追加されます。
 
-15. **Create Rule** ページに戻り、設定内容を確認します。**Create** ボタンをクリックしてルールを生成します。
+15. **Create Rule** ページに戻り、設定情報を確認します。**Create** ボタンをクリックしてルールを作成します。
 
-これで、Amazon Kinesis Sink を通じてデータを転送するルールが正常に作成されました。**Integration** -> **Rules** ページで新規作成したルールを確認できます。**Actions(Sink)** タブをクリックすると、新しい Amazon Kinesis Sink が表示されます。
+<a id="verify-delivery"></a>
 
-また、**Integration** -> **Flow Designer** をクリックしてトポロジーを表示すると、トピック `t/#` のメッセージがルール `my_rule` によって解析され、Amazon Kinesis Data Streams に送信・保存されていることが確認できます。
+## 配信を確認する
 
-## ルールのテスト
-
-1. MQTTX を使ってトピック `t/my_topic` にメッセージを送信します。
-
-   ```bash
-   mqttx pub -i emqx_c -t t/my_topic -m '{ "msg": "hello Amazon Kinesis" }'
-   ```
-
-2. Sink の稼働状況を確認すると、新規の受信メッセージと送信メッセージがそれぞれ1件ずつあるはずです。
-
-3. [Amazon Kinesis Data Viewer](https://docs.aws.amazon.com/streams/latest/dev/data-viewer.html) にアクセスし、レコードを取得するとメッセージが確認できます。
-
-### LocalStack を使った確認
-
-LocalStack を使用する場合は、以下の手順で受信データを確認します。
-
-1. メッセージを EMQX に送信する前に、*ShardIterator* を取得します。
+1. LocalStack を使用する場合は、パブリッシュ前に LocalStack シェルで**新しい**イテレーターを取得します。AWS の場合は手順 2 に進みます。
 
    ```bash
    awslocal kinesis get-shard-iterator --stream-name my_stream --shard-id shardId-000000000000 --shard-iterator-type LATEST
-   {
-   "ShardIterator": "AAAAAAAAAAG3YjBK9sp0uSIFGTPIYBI17bJ1RsqX4uJmRllBAZmFRnjq1kPLrgcyn7RVigmH+WsGciWpImxjXYLJhmqI2QO/DrlLfp6d1IyJFixg1s+MhtKoM6IOH0Tb2CPW9NwPYoT809x03n1zL8HbkXg7hpZjWXPmsEvkXjn4UCBf5dBerq7NLKS3RtAmOiXVN6skPpk="
-   }
    ```
 
-2. MQTTX を使ってトピック `t/my_topic` にメッセージを送信します。
+2. MQTT クライアントマシンでパブリッシュします。
 
    ```bash
-   mqttx pub -i emqx_c -t t/my_topic -m '{ "msg": "hello Amazon Kinesis" }'
+   mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/my_topic' -m '{"test_id":"kinesis-001","temperature":25.6}'
    ```
 
-3. レコードを読み取り、受信データをデコードします。
+3. AWS の場合は Kinesis Data Viewer を使用して Sink に設定したストリームからメッセージを読み取ります。LocalStack の場合は手順 1 のイテレーターを使用して以下のコマンドを実行します。
 
    ```bash
-   awslocal kinesis get-records --shard-iterator="AAAAAAAAAAG3YjBK9sp0uSIFGTPIYBI17bJ1RsqX4uJmRllBAZmFRnjq1kPLrgcyn7RVigmH+WsGciWpImxjXYLJhmqI2QO/DrlLfp6d1IyJFixg1s+MhtKoM6IOH0Tb2CPW9NwPYoT809x03n1zL8HbkXg7hpZjWXPmsEvkXjn4UCBf5dBerq7NLKS3RtAmOiXVN6skPpk="
-   {
-       "Records": [
-           {
-               "SequenceNumber": "49642650476690467334495639799144299020426020544120356866",
-               "ApproximateArrivalTimestamp": 1689389148.261,
-               "Data": "eyAibXNnIjogImhlbGxvIEFtYXpvbiBLaW5lc2lzIiB9",
-               "PartitionKey": "key",
-               "EncryptionType": "NONE"
-           }
-       ],
-       "NextShardIterator": "AAAAAAAAAAFj5M3+6XUECflJAlkoSNHV/LBciTYY9If2z1iP+egC/PtdVI2t1HCf3L0S6efAxb01UtvI+3ZSh6BO02+L0BxP5ssB6ONBPfFgqvUIjbfu0GOmzUaPiHTqS8nNjoBtqk0fkYFDOiATdCCnMSqZDVqvARng5oiObgigmxq8InciH+xry2vce1dF9+RRFkKLBc0=",
-       "MillisBehindLatest": 0
-   }
-   
-   echo 'eyAibXNnIjogImhlbGxvIEFtYXpvbiBLaW5lc2lzIiB9' | base64 -d
-   { "msg": "hello Amazon Kinesis" }
+   awslocal kinesis get-records --shard-iterator '<returned-ShardIterator>'
    ```
+
+   返されたレコードの `Data` フィールドを Base64 からデコードし、`kinesis-001` を確認します。レコードがまだ利用できない場合は、レスポンスの `NextShardIterator` を次の読み取りに使用します。サンプルの出力からコピーしたイテレーターを再利用しないでください。
+
+<a id="advanced-settings"></a>
 
 ## 詳細設定
 
-このセクションでは、Amazon Kinesis Sink の詳細設定オプションについて説明します。ダッシュボードの Sink 設定画面で **Advanced Settings** を展開し、用途に応じて以下のパラメータを調整できます。
+EMQX 6.3.3 では、Sink の **Batch Size** に `1` から `500` レコードを指定でき、デフォルトは `100` です。**Batch Time** のデフォルトは `100ms` です。[バッチ処理](delivery.md#batching)と[バッファと有効期限の設定](delivery.md#buffers-and-expiry)を参照してください。
 
-| フィールド名                     | 説明                                                         | デフォルト値   |
-| -------------------------------- | ------------------------------------------------------------ | ------------- |
-| **Buffer Pool Size**             | EMQX と Kinesis 間のデータフローを管理するバッファワーカーの数を指定します。これらのワーカーはデータを一時的に保存・処理し、ターゲットサービスへの送信を最適化しスムーズなデータ伝送を支えます。 | `16`          |
-| **Request TTL**                  | バッファに入ったリクエストが有効とみなされる最大時間（秒）を指定します。リクエストがこの TTL を超えてバッファに滞留するか、送信後に Kinesis からの応答やアックがタイムリーに得られない場合、リクエストは期限切れと判断されます。 | `45` 秒       |
-| **Health Check Interval**        | Sink が Kinesis との接続の自動ヘルスチェックを行う間隔（秒）を指定します。 | `15` 秒       |
-| **Health Check Interval Jitter** | 複数ノードが同時にヘルスチェックを開始する確率を減らすため、基本間隔に加える一様ランダム遅延です。複数のアクションやソースが同じコネクターを共有する場合、ジッターを有効にするとヘルスチェックがわずかにずれて実行されます。 | `15` 秒       |
-| **Health Check Timeout**         | コネクターが Kinesis との接続ヘルスチェックを行う際のタイムアウト時間（秒）を指定します。 | `60` 秒       |
-| **Max Buffer Queue Size**        | Kinesis Sink の各バッファワーカーがバッファリングできる最大バイト数を指定します。バッファワーカーはデータを一時保存し、より効率的にデータストリームを処理します。システム性能やデータ伝送要件に応じて調整してください。 | `256`         |
-| **Query Mode**                   | メッセージ送信を最適化するために、`synchronous`（同期）または `asynchronous`（非同期）リクエストモードを選択できます。非同期モードでは Kinesis への書き込みが MQTT メッセージのパブリッシュ処理をブロックしませんが、クライアントがメッセージを受信するタイミングが Kinesis 到達前になる可能性があります。 | `Async`       |
-| **Batch Size**                   | EMQX から Kinesis へ一度に転送するデータバッチの最大サイズを指定します。サイズを調整することで、EMQX と Kinesis 間のデータ転送効率と性能を微調整できます。<br />「Batch Size」を「1」に設定すると、データレコードはバッチ化されず個別に送信されます。 | `1`           |
-| **Inflight Window**             | 「インフライトキューリクエスト」とは、送信済みで応答やアックをまだ受け取っていないリクエストを指します。この設定は、Sink と Kinesis 間の通信中に同時に存在できるインフライトキューリクエストの最大数を制御します。<br/>**Request Mode** が `asynchronous` の場合、このパラメータは特に重要です。同一 MQTT クライアントからのメッセージを厳密に順序通り処理したい場合は、この値を `1` に設定してください。 | `100`         |
+以下は `resource_opts` の設定です。ヘルスチェックの間隔とタイムアウトはコネクターと Sink に個別に適用されます。
+
+| 適用対象 | 設定 | デフォルト | 説明 |
+| --- | --- | --- | --- |
+| コネクターと Sink | `health_check_interval` | `15s` | ヘルスチェック間の基本間隔。 |
+| コネクターと Sink | `health_check_timeout` | `60s` | 1 回のヘルスチェックの最大待機時間。 |
+| Sink | `health_check_interval_jitter` | `15s` | ランダムな遅延を追加してヘルスチェックを分散します。 |
+| Sink | `worker_pool_size` | `16` | バッファワーカーの数。 |
+| Sink | `request_ttl` | `45s` | バッファリングされたリクエストの最大有効期間。 |
+| Sink | `max_buffer_bytes` | `256MB` | ワーカーごとのバッファ容量。 |
+| Sink | `query_mode` | `async` | `sync` または `async` リクエストを使用します。 |
+| Sink | `inflight_window` | `100` | 非同期モードで結果を待機する同時リクエストの最大数。 |
+
+<a id="if-the-record-does-not-arrive"></a>
+
+## レコードが届かない場合
+
+ルールのマッチ数と失敗数のカウンターを確認し、次にアクションの状態とエラー詳細を確認します。マッチしない場合は通常、MQTT トピックと SQL フィルターが一致していません。マッチしても配信されない場合は、ストリーム名や ARN、認証情報、ネットワークアクセス、ペイロードやスキーマのエラーを確認します。原因を修正した後、**新しい**テスト ID をパブリッシュして Kinesis で確認してください。Connected 状態だけでは配信を確認できません。
+
+<a id="clean-up"></a>
+
+## クリーンアップ
+
+まずテストルールを無効にし、次にアクションと、このテスト専用のコネクターを削除します。作成したテストレコードやリソースのみを削除し、他のアプリケーションで使用する共有の送信先と認証情報は保持します。検証後にローカルのテストコンテナを停止します。クラウドリソースは削除されるまで課金が続く場合があります。
+
+<a id="delivery-and-failure-behavior"></a>
+
+## 配信と失敗時の動作
+
+[配信、バッファリング、再試行、フォールバックアクション](delivery.md)を参照してください。MQTT のパブリッシュ成功、送信先による受け入れ、アプリケーションによる消費はそれぞれ別の確認ポイントです。これらの境界における再試行、重複、容量制限、復旧を考慮してください。

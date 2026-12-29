@@ -1,95 +1,58 @@
-# GreptimeDBへのMQTTデータ取り込み
+---
+description: "MQTT の温度測定値を GreptimeDB に書き込み、測定値のテーブルをクエリします。"
+---
 
-[GreptimeDB](https://github.com/GreptimeTeam/greptimedb)は、スケーラビリティ、分析機能、効率性に特化したオープンソースの時系列データベースです。クラウド時代のインフラ上で動作するよう設計されており、その弾力性と汎用ストレージの利点をユーザーに提供します。EMQXは現在、主流のGreptimeDB、GreptimeCloud、またはGreptimeDB Enterpriseとの接続をサポートしています。
+# MQTT データを GreptimeDB に送信する
 
-本ページでは、EMQXとGreptimeDB間のデータ統合について包括的に紹介し、データ統合の作成および検証に関する実践的な手順を提供します。
+MQTT の温度測定値を GreptimeDB に書き込み、測定値のテーブルをクエリします。
 
-## 動作の仕組み
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-GreptimeDBデータ統合はEMQXに組み込まれた機能であり、EMQXのリアルタイムデータキャプチャおよび送信能力とGreptimeDBのデータ保存・分析能力を組み合わせています。組み込みの[ルールエンジン](./rules.md)コンポーネントにより、EMQXからGreptimeDBへのデータ取り込みを簡素化し、複雑なコーディングを不要にします。ワークフローは以下の通りです。
+<a id="before-you-begin"></a>
 
-下図はEMQXとGreptimeDB間のデータ統合の典型的なアーキテクチャを示しています。
+## 前提条件
 
-![EMQX Integration GreptimeDB](./assets/emqx-integration-greptimedb.png)
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
-1. **メッセージのパブリッシュと受信**：産業用デバイスはMQTTプロトコルを介してEMQXに正常に接続し、定期的にエネルギー消費データをパブリッシュします。このデータには生産ライン識別子やエネルギー消費値が含まれます。EMQXがこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。  
-2. **ルールエンジンによるメッセージ処理**：組み込みのルールエンジンはトピックマッチングに基づき特定のソースからのメッセージを処理します。メッセージが到着するとルールエンジンを通過し、対応するルールとマッチングしてメッセージデータを処理します。これにはデータ形式の変換、特定情報のフィルタリング、コンテキスト情報によるメッセージの付加などが含まれます。
-3. **GreptimeDBへのデータ取り込み**：ルールエンジンで定義されたルールは、メッセージをGreptimeDBに書き込む操作をトリガーします。GreptimeDB SinkはLine Protocolテンプレートを提供し、特定のメッセージフィールドをGreptimeDBの対応テーブルおよびカラムに柔軟に書き込むデータ形式を定義できます。
+<a id="1-prepare-the-destination"></a>
 
-エネルギー消費データがGreptimeDBに書き込まれた後は、SQL文やPrometheusクエリ言語を使って柔軟にデータ分析が可能です。例えば：
+<a id="prepare-the-destination"></a>
 
-- Grafanaなどの可視化ツールに接続し、チャートを生成してエネルギー消費データを表示する。
-- ERPなどのアプリケーションシステムに接続し、生産分析や生産計画の調整を行う。
-- ビジネスシステムに接続し、リアルタイムのエネルギー使用状況分析を実施し、データ駆動型のエネルギー管理を促進する。
+## 送信先の準備
 
-## 特長と利点
+EMQX からアクセス可能な gRPC エンドポイントを備えた GreptimeDB デプロイメントと、対象データベースの認証情報を用意します。ローカルの例ではポート `4001` とデータベース `public` を使用します。GreptimeCloud の場合はサービスエンドポイント、ポート `443`、サービスのデータベース名、TLS を使用します。デプロイメントに応じた値を取得してください。
 
-GreptimeDBとのデータ統合は、以下の特長と利点をビジネスにもたらします。
+<a id="2-create-the-connector"></a>
 
-- **使いやすさ**：EMQXとGreptimeDBはどちらも開発者にとって使いやすい設計です。EMQXは標準のMQTTプロトコルに加え、多様な認証、認可、クラスタリング機能を提供します。GreptimeDBは時系列テーブルやスキーマレスアーキテクチャなどユーザーフレンドリーな設計を持ちます。両者の統合により、ビジネス統合と開発のスピードを加速できます。
-- **効率的なデータ処理**：EMQXは多数のIoTデバイス接続とメッセージスループットを効率的に処理可能です。GreptimeDBはデータの書き込み、保存、クエリに優れており、IoTシナリオのデータ処理要件をシステムに過負荷をかけずに満たします。
-- **メッセージ変換**：EMQXのルール内でメッセージに対して豊富な処理や変換を行い、GreptimeDBに書き込むことができます。
-- **効率的な保存とスケーラビリティ**：EMQXとGreptimeDBはどちらもクラスターのスケールアウト機能を持ち、ビジネスの成長に応じて柔軟に水平スケーリングが可能です。
-- **高度なクエリ機能**：GreptimeDBはタイムスタンプデータの効率的なクエリと分析のために最適化された関数、演算子、インデックス技術を提供し、IoT時系列データから正確なインサイトを抽出できます。
-
-## はじめる前に
-
-このセクションでは、GreptimeDBデータ統合の作成を開始する前に必要な準備について説明します。GreptimeDBサーバーのインストール方法も含みます。
-
-### 前提条件
-
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-
-### GreptimeDBサーバーのインストール
-
-1. Dockerを使って[GreptimeDB](https://greptime.com/download)をインストールし、Dockerイメージを起動します。
-
-   ```bash
-   # GreptimeDBのDockerイメージを起動するコマンド
-   docker run -p 127.0.0.1:4000-4003:4000-4003 \
-     -v "$(pwd)/greptimedb_data:/greptimedb_data" \
-     --name greptime --rm \
-     greptime/greptimedb:latest standalone start \
-     --http-addr 0.0.0.0:4000 \
-     --rpc-bind-addr 0.0.0.0:4001 \
-     --mysql-addr 0.0.0.0:4002 \
-     --postgres-addr 0.0.0.0:4003 \
-     --user-provider=static_user_provider:cmd:greptime_user=greptime_pwd
-   ```
-
-2. `user-provider`パラメータはGreptimeDBの認証を設定します。ファイルによる設定も可能です。詳細は[ドキュメント](https://docs.greptime.com/user-guide/deployments-administration/authentication/static/)を参照してください。
-3. GreptimeDBが起動したら、[http://localhost:4000/dashboard](http://localhost:4000/dashboard)にアクセスしてGreptimeDBダッシュボードを利用できます。ユーザー名とパスワードはそれぞれ`greptime_user`と`greptime_pwd`です。
+<a id="create-the-connector"></a>
 
 ## コネクターの作成
 
-このセクションでは、SinkをGreptimeDBサーバーに接続するためのコネクターの作成方法を説明します。
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **GreptimeDB** を選択し、コネクター名を `docs_greptimedb` に設定します。
+3. 接続設定を入力します。
 
-以下の手順は、EMQXとGreptimeDBの両方をローカルマシンで実行していることを前提としています。リモートで実行している場合は設定を適宜調整してください。
+   | フィールド | この手順での値 |
+   | --- | --- |
+   | Server Host | GreptimeDB の gRPC エンドポイント。ローカルの例は `127.0.0.1:4001` |
+   | Database | 使用するデータベース。ローカルの例は `public` |
+   | Username / Password | GreptimeDB の認証情報 |
+   | TLS | GreptimeCloud の安全なエンドポイントを使用する場合は有効にします |
 
-1. EMQXダッシュボードに入り、**Integration** -> **Connectors**をクリックします。
-2. ページ右上の**Create**をクリックします。
-3. **Create Connector**ページで**GreptimeDB**を選択し、**Next**をクリックします。
-4. **Configuration**ステップで以下の情報を設定します：
-   - コネクター名を入力します。英数字の大文字・小文字の組み合わせで、例：`my_greptimedb`。
-   - **Server Host**：`127.0.0.1:4001`を入力します。GreptimeCloudに接続する場合はポートを443にして`{url}:443`と入力してください。
-   - **Database**：`public`を入力します。GreptimeCloudの場合はサービス名を入力してください。
-   - **Username**と**Password**：`greptime_user`と`greptime_pwd`を入力します（[GreptimeDBサーバーのインストール](#greptimedbサーバーのインストール)で設定したもの）。GreptimeCloud接続時はサービスのユーザー名とパスワードを入力してください。
-5. **Advanced Settings**を展開し、必要に応じて詳細設定を行います（任意）。詳細は[高度な設定](#advanced-configuration)を参照してください。
-6. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがGreptimeDBサーバーに接続できるかテストできます。
-7. ページ下部の**Create**ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログで**Back to Connector List**をクリックするか、**Create Rule**をクリックしてGreptimeDB Sinkを使ったルール作成に進めます。詳細は[GreptimeDB Sinkを使ったルール作成](#create-a-rule-with-greptimedb-sink)を参照してください。
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-## GreptimeDB Sinkを使ったルール作成
+<a id="3-create-the-rule-and-sink"></a>
 
-このセクションでは、EMQXでルールを作成し、ソースMQTTトピック`t/#`からのメッセージを処理して、設定したSink経由でGreptimeDBに送信する方法を説明します。
+<a id="create-the-rule-and-sink"></a>
 
-1. EMQXダッシュボードにアクセスし、**Integration** -> **Rules**をクリックします。
+## ルールとSinkの作成
 
-2. ページ右上の**Create**をクリックします。
-
-3. ルールIDに`my_rule`を入力し、**SQL Editor**でルールを設定します。ここではトピック`t/#`のMQTTメッセージをGreptimeDBに保存するため、以下のSQL文を使用します。
-
-   注意：独自のSQL文を指定する場合は、Sinkが必要とするすべてのフィールドを`SELECT`句に含めてください。
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_greptimedb_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -98,65 +61,84 @@ GreptimeDBとのデータ統合は、以下の特長と利点をビジネスに�
      "t/#"
    ```
 
-   ::: tip
+3. **Add Action** をクリックし、**GreptimeDB** を選択して新しいアクション (Sink) を作成します。名前を `docs_greptimedb_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **Write Syntax** を以下のLine Protocolテンプレートに設定し、**Time Precision** を `millisecond` に設定します。
 
-   初心者の方は**SQL Examples**をクリックし、**Enable Test**を有効にしてSQLルールの学習とテストが可能です。
+   ```text
+   mqtt_readings,clientid=${clientid} temp=${payload.temp},hum=${payload.hum} ${timestamp}
+   ```
 
-   :::
+   フィールドとタグの型については[書き込み構文](#write-syntax)を参照してください。
 
-4. + **Add Action**ボタンをクリックし、ルールによってトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをGreptimeDBに送信します。
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
-5. **Type of Action**ドロップダウンから`GreptimeDB`を選択します。**Action**ドロップダウンはデフォルトの`Create Action`のままにします。既に作成したSinkを選択することも可能ですが、ここでは新規Sinkを作成します。
+<a id="4-publish-and-verify"></a>
 
-6. Sinkの名前を入力します。名前は英数字の大文字・小文字の組み合わせで指定してください。
+<a id="publish-and-verify"></a>
 
-7. **Connector**ドロップダウンから先ほど作成した`my_greptimedb`を選択します。ドロップダウン横のボタンから新規コネクター作成も可能です。設定パラメータは[コネクターの作成](#コネクターの作成)を参照してください。
+## パブリッシュと検証
 
-8. **Write Syntax**を設定します。これは、データポイントの計測名、タグ、フィールド、タイムスタンプを指定するテキストベースのフォーマットで、[InfluxDB line protocol](https://docs.influxdata.com/influxdb/v2.3/reference/syntax/line-protocol/)の構文に準拠したプレースホルダーをサポートしています。GreptimeDBはInfluxDB互換のデータフォーマットをサポートしています。
-
-   ::: tip
-
-   - GreptimeDBに符号付き整数型の値を書き込む場合は、プレースホルダーの後に`i`を付けます。例：`${payload.int}i`
-   - 符号なし整数型の場合は`u`を付けます。例：`${payload.int}u`
-
-   :::
-
-9. **Time Precision**を指定します。デフォルトは`millisecond`です。
-
-10. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリSinkがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
-
-11. **高度な設定（任意）**：同期(sync)または非同期(async)クエリモードの選択、キューやバッチの有効化設定を行えます。詳細は[Sinkの機能](./data-bridges.md#features-of-sink)を参照してください。
-
-12. **Create**をクリックする前に、**Test Connectivity**をクリックしてSinkがGreptimeDBサーバーに接続できるかテスト可能です。
-
-13. **Create**ボタンをクリックしてSinkの設定を完了します。新しいSinkが**Action Outputs**に追加されます。
-
-14. **Create Rule**ページに戻り、設定内容を確認して**Create**をクリックしルールを生成します。
-
-これでGreptimeDB Sinkを経由してデータを転送するルールの作成が完了しました。**Integration** -> **Rules**ページで新規作成したルールを確認できます。**Actions(Sink)**タブをクリックすると、新しいGreptimeDB Sinkが表示されます。
-
-また、**Integration** -> **Flow Designer**をクリックするとトポロジーが表示され、トピック`t/#`のメッセージがルール`my_rule`によって解析されGreptimeDBに送信・保存されている様子を確認できます。
-
-## ルールのテスト
-
-MQTTクライアントのMQTTXを使ってトピック`t/1`にメッセージを送信し、オンライン／オフラインイベントをトリガーします。
+MQTTクライアントが稼働するマシンから次のコマンドを実行します。`MQTT_HOST` にアクセス可能なブローカーアドレスを設定し、必要に応じてリスナーの認証やTLSオプションを追加してください。
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello GreptimeDB" }'
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-greptimedb-001 -t t/1 -m '{"temp":27.5,"hum":41.8}'
 ```
 
-Sinkの稼働状況を確認すると、新規の受信メッセージと送信メッセージがそれぞれ1件ずつあるはずです。
+GreptimeDB ダッシュボードでコネクターに設定したデータベースを選択し、以下を実行します。
 
-GreptimeDBダッシュボードでSQLを使い、メッセージがGreptimeDBに書き込まれていることを確認できます。
+```sql
+SELECT * FROM mqtt_readings WHERE clientid = 'docs-greptimedb-001';
+```
 
-## 高度な設定
+新しい行に `temp=27.5` と `hum=41.8` が含まれていることを確認します。
 
-このセクションでは、コネクターのパフォーマンスを最適化し、特定のシナリオに合わせて動作をカスタマイズするための高度な設定オプションを説明します。コネクター作成時に**Advanced Settings**を展開し、ビジネスニーズに応じて以下の設定を行えます。
+テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
 
-| フィールド名                   | 説明                                                         | デフォルト値   |
-| ---------------------------- | ------------------------------------------------------------ | ------------- |
-| Time-To-Live (TTL)           | GreptimeDBで自動作成されるテーブルの有効期限設定。               | -             |
-| Custom Timestamp Column Name | 定義すると、クエリ時に表示されるカスタムタイムスタンプカラム名を指定。 | -             |
-| Start Timeout                | コネクターが自動起動したリソースの正常状態到達を待つ最大時間（秒）。リソース作成要求に応答する前に、接続先リソースが完全に稼働しデータ処理可能であることを確認するための設定。 | `5`秒         |
-| Health Check Interval        | コネクターの稼働状態をチェックする間隔時間。                      | `15`秒        |
-| Health Check Timeout         | GreptimeDBサーバーとの接続に対する自動ヘルスチェックのタイムアウト時間。 | `60`秒        |
+<a id="if-the-data-is-missing"></a>
+
+## データが見つからない場合
+
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sink のエラーを確認します。ルール SQL で選択されたフィールドとテンプレートの変数を比較し、送信先のオブジェクト名、フィールド型、アカウント権限を確認します。アップグレード後にタグ型の不一致が発生した場合は、[アップグレード時の互換性](#upgrade-compatibility)を参照してください。 |
+| 送信先固有の確認事項 | Line Protocol のフィールドがペイロードに存在することを確認し、コネクターに設定したデータベースで `mqtt_readings` テーブルをクエリします。 |
+
+<a id="clean-up"></a>
+
+## クリーンアップ
+
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
+
+<a id="options-and-behavior"></a>
+
+## オプションと動作
+
+<a id="write-syntax"></a>
+
+### 書き込み構文
+
+`${timestamp}` を使用する場合は **Time Precision** を `millisecond` に設定します。EMQX 6.3.3 以降、書き込み前に符号付き整数、符号なし整数、タイムスタンプの範囲が検証されます。
+
+- **フィールド値。** 文字列のフィールド値については Line Protocol の引用符のルールに従います。符号付き整数には `i`、符号なし整数には `u` を使用します。引用符で囲まれていないフィールド値が型のサフィックス `i` または `u` のない単一の整数で構成される場合、EMQX は `float64` として書き込みます。パブリッシュするメッセージにテンプレートが参照するフィールドが含まれていることを確認してください。
+- **タグ値。** EMQX 6.3.4 以降、EMQX はデフォルトでタグ値を文字列として書き込みます。タグ値全体が単一のプレースホルダーで構成され、その評価結果がブール値である場合は、ブール型が保持されます。整数のタグを書き込むには、単一の値のプレースホルダーの直後にリテラル `i` (符号付き) または `u` (符号なし) を付けます。例えば、`tag=${payload.n}i` では `payload.n` が `65` の場合、整数 `65` が書き込まれます。`tag=${payload.n}${payload.suffix}` の場合、`payload.n` が `65`、`payload.suffix` が `i` であれば、EMQX は文字列 `65i` を書き込みます。
+
+<a id="upgrade-compatibility"></a>
+
+#### アップグレード時の互換性
+
+アップグレード後も既存の数値型またはブール型のタグ列は型を保持します。テンプレートがその列に対して文字列を生成するようになり、GreptimeDB が書き込みを拒否する場合は、**Write Syntax** でメジャーメント名を変更します。新しいメジャーメントへの最初の書き込みに成功した時点で、GreptimeDB はテンプレートが指定した型のタグ列を作成します。既存の行は書き換えられません。
+
+<a id="automatic-table-creation"></a>
+
+### テーブルの自動作成
+
+コネクターの **Advanced Settings** にある **Time-To-Live (TTL)** で、GreptimeDB が自動作成するテーブルの保持期間を設定します。クエリでタイムインデックス列の特定の名前が必要な場合は、**Custom Timestamp Column Name** を設定します。
+
+<a id="delivery-and-failure-handling"></a>
+
+### 配信と障害処理
+
+無効なメッセージは書き込み失敗としてカウントされますが、同じバッチ内の有効なメッセージは書き込まれる場合があります。確認応答の範囲、再試行、重複、バッファ、フォールバックの動作については、[配信と障害処理](delivery.md)を参照してください。本番環境の設定は実測した要件に基づいて選択してください。サンプルの書き込み成功だけでは配信は保証されません。

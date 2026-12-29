@@ -141,7 +141,9 @@ In addition to the default settings, EMQX provides various configuration options
 
    - **Heartbeat Timeout Threshold**: If the client fails to respond within this time frame, it is considered disconnected.
 
-   - **Maximum Payload Size**: The maximum size (in bytes) of a single `PUB` or `HPUB` message payload. Default: `1048576` bytes.
+   - **Maximum Payload Size**: The maximum allowed size of message data. For `PUB`, the limit applies to the payload. For `HPUB`, both the header section and the combined size of the headers and payload must not exceed this value. EMQX advertises the configured value as `INFO.max_payload`. Default: `1048576` bytes.
+
+   - **Maximum Control Line** <Badge type="tip" text="6.3.3+" />: The maximum length of a NATS protocol control line, excluding the CRLF delimiter. Default: `4096` bytes. The minimum configurable value is `1024` bytes.
 
    - **Idle Timeout**: The period (in seconds) after which an inactive client connection is considered stale and will be closed. Default: `30` seconds.
 
@@ -158,6 +160,8 @@ In addition to the default settings, EMQX provides various configuration options
      - **Username**: Maps to the `user` field in the `CONNECT` packet.
      - **Password**: Maps to the `pass` field in the `CONNECT` packet.
      - **Client ID**: Can be set to `${generated}` for auto-generation, or customized using specific logic.
+
+   If a control line exceeds `max_control_line`, or a declared message size exceeds `max_payload_size`, EMQX rejects the frame and closes the connection. EMQX checks declared message sizes before buffering the message contents.
 
 3. Click **Update** to apply your changes.
 
@@ -184,7 +188,7 @@ You can further customize your gateway by editing, deleting, or adding new liste
 
    **Verify Peer Settings** (only applicable for SSL and WSS listeners)
 
-   Mutual TLS is enabled by default. You must configure the TLS certificate, private key, and CA certificate. These can be uploaded or directly pasted into the form fields. For more information, see [Enable SSL/TLS Connections](../../guides/network/emqx-mqtt-tls.md).
+   Mutual TLS is enabled by default. You must configure the TLS certificate, private key, and CA certificate. These can be uploaded or directly pasted into the form fields. For more information, see [Enable SSL/TLS Connections](../tls/enable.md).
 
    - **TLS Cert**: The TLS certificate file path or its contents.
    - **TLS Key**: The TLS private key file path or its contents.
@@ -297,7 +301,7 @@ gateway.nats {
 }
 ```
 
-For other authentication types, refer to the documentation on [EMQX Authenticators](../../guides/access-control/authn/authn.md#emqx-authenticators).
+For other authentication types, refer to the documentation on [EMQX Authenticators](../../guides/access-control/authn/authn.md#emqx-authenticator).
 
 #### Configure Internal Authentication (`internal_authn`)
 

@@ -2,35 +2,48 @@
 
 ## 目的
 
-`volumeClaimTemplates` フィールドを使用して、EMQXクラスターのコアノード群のパーシステンスを設定します。
+`persistentVolumeClaimSpec` フィールドを使用して、EMQXクラスターのCoreノードに対して永続ストレージを構成します。
 
 ## EMQXクラスターのパーシステンス設定
 
-EMQX CRD `apps.emqx.io/v2` は、`.spec.coreTemplate.spec.volumeClaimTemplates` を通じて各コアノードのデータのパーシステンス設定をサポートしています。
+`apps.emqx.io/v3beta1` EMQX CRDの `.spec.coreTemplate.spec.persistentVolumeClaimSpec` フィールドは、各Coreノードの永続ストレージを構成します。このフィールドはKubernetesの `PersistentVolumeClaimSpec` スキーマおよびセマンティクスを使用します。
 
-`.spec.coreTemplate.spec.volumeClaimTemplates` フィールドの定義と意味は、Kubernetes APIで定義されている `PersistentVolumeClaimSpec` と一致しています。
+EMQX Operator 3.0は、単一のStatefulSetでCoreノードを管理します。各Core Podはイメージの更新やローリングアップデートを通じて安定したIDと安定したPVCを持ちます。このフィールドを設定すると、EMQX OperatorはEMQXコンテナの `/opt/emqx/data` ボリュームをPersistent Volume Claim（PVC）でバックアップされるように構成します。PVCは指定された[StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/)を使用してPersistent Volume（PV）をプロビジョニングします。
 
-`.spec.coreTemplate.spec.volumeClaimTemplates` フィールドを指定すると、EMQXオペレーターはEMQXコンテナの `/opt/emqx/data` ボリュームをPersistent Volume Claim（PVC）でバックアップするように設定します。PVCは指定された[StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/)を使用してPersistent Volume（PV）をプロビジョニングします。その結果、EMQX Podが削除されても関連するPVとPVCは保持され、EMQXのランタイムデータが保存されます。
+## PVCのライフサイクル
+
+CoreノードのPVCはStatefulSetのPodオーディナルに紐づいています。例えば、`emqx-core-0` のPVCはイメージ更新やローリングアップデート中も `emqx-core-0` にアタッチされたままであり、ノードは同じデータボリュームを使い続けます。
+
+EMQX Operatorは不要になったCoreノードのPVCをKubernetesに削除させるように設定しています。
+
+- Coreノードをスケールダウンすると、削除されたPodオーディナルに対応するPVCが削除されます。
+
+    例えば、Coreレプリカ数を5から3にスケールダウンすると、オーディナル3と4のPVCが削除されます。StatefulSetのスケールダウン前に、EMQX OperatorはDurable Storageのデータを該当Coreノードからリバランスし、データと耐久性を保護します。
+
+- EMQXカスタムリソースを削除すると、KubernetesはCore StatefulSetとそれに関連付けられたPVCを削除します。
+
+- ローリングアップデート中は、StatefulSetの名前とPodオーディナルが変わらないため、PVCは保持されます。
+
+この自動クリーンアップはKubernetesの `StatefulSetAutoDeletePVC` フィーチャーゲートに依存しており、Kubernetes 1.27以降ではデフォルトで有効です。クラスター管理者がこのフィーチャーゲートを無効化している場合、Kubernetesは削除ポリシーを無視し、未使用のPVCを手動でクリーンアップする必要があります。
 
 PVおよびPVCの詳細については、[Persistent Volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)のドキュメントを参照してください。
 
-1. 以下の内容をYAMLファイルとして保存し、`kubectl apply`でデプロイします。
+1. 以下の内容をYAMLファイルとして保存し、`kubectl apply` でデプロイします。
 
    ```yaml
-   apiVersion: apps.emqx.io/v2
+   apiVersion: apps.emqx.io/v3beta1
    kind: EMQX
    metadata:
      name: emqx
    spec:
      image: emqx/emqx:@EE_VERSION@
      config:
-       data: |
-         license {
-           key = "..."
-         }
+       roots:
+         license:
+           key: "..."
      coreTemplate:
        spec:
-         volumeClaimTemplates:
+         persistentVolumeClaimSpec:
            storageClassName: standard
            resources:
              requests:
@@ -48,13 +61,13 @@ PVおよびPVCの詳細については、[Persistent Volumes](https://kubernetes
 
    ::: tip
 
-   `storageClassName` フィールドでEMQXデータに適した[StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/)を選択してください。`kubectl get storageclass` を実行すると、Kubernetesクラスター内に存在するStorageClassの一覧が表示されます。必要に応じてStorageClassを作成してください。
+   `storageClassName` フィールドを使って、EMQXデータに適した[StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/)を選択してください。`kubectl get storageclass` を実行すると、Kubernetesクラスターに既存のStorageClass一覧が表示されます。必要に応じてStorageClassを作成してください。
 
    :::
 
-2. EMQXクラスターがReady状態になるまで待ちます。
+2. EMQXクラスターが準備完了になるまで待ちます。
 
-   `kubectl get` コマンドでEMQXクラスターのステータスを確認し、`STATUS` が `Ready` であることを確認してください。完了までに時間がかかる場合があります。
+   `kubectl get` でEMQXクラスターのステータスを確認し、`STATUS` が `Ready` になることを確認してください。準備完了までに時間がかかる場合があります。
 
    ```bash
    $ kubectl get emqx emqx
@@ -64,46 +77,28 @@ PVおよびPVCの詳細については、[Persistent Volumes](https://kubernetes
 
 ## パーシステンスの検証
 
-1. EMQXダッシュボードでテスト用のルールを作成します。
+Core Podが置き換えられた際にKubernetesが同じPVCを再アタッチすることを検証します。このテストではEMQXリソースを削除しないでください。EMQX OperatorはStatefulSetが削除されると関連するPVCも削除するように構成しています。
+
+1. 最初のCore PodにアタッチされているPVCのUIDを記録します。
 
    ```bash
-   external_ip=$(kubectl get svc emqx-dashboard -o json | jq -r '.status.loadBalancer.ingress[0].ip')
+   pvc_name=emqx-core-data-emqx-core-0
+   pvc_uid_before=$(kubectl get pvc "${pvc_name}" -o jsonpath='{.metadata.uid}')
+   kubectl get pvc "${pvc_name}"
    ```
 
-     - ブラウザで `http://${external_ip}:18083` にアクセスし、EMQXダッシュボードにログインします。
-
-     - **Integration** -> **Rules** に移動し、新しいルールを作成します。
-
-     - 簡単なアクションをこのルールに追加します。
-
-     - **Save** をクリックしてルールを生成します。以下の図のように表示されます：
-
-       ![emqx-core-action](./assets/configure-emqx-persistent/emqx-core-action.png)
-    
-       ルールが正常に作成されると、`emqx-persistent-test` IDを持つ対応するレコードがページに表示されます。以下の図を参照してください：
-    
-       ![emqx-core-rule-old](./assets/configure-emqx-persistent/emqx-core-rule-old.png)
-
-2. 既存のEMQXクラスターを削除します。
-
-   以前にクラスターをデプロイした際に使用したファイル（例：`emqx.yaml`）を指定して、以下のコマンドでEMQXクラスターを削除します。
+2. Podを削除し、StatefulSetが再作成するまで待ちます。
 
    ```bash
-   $ kubectl delete -f emqx.yaml
-   emqx.apps.emqx.io "emqx" deleted
+   kubectl delete pod emqx-core-0
+   kubectl wait --for=condition=Ready pod/emqx-core-0 --timeout=10m
    ```
 
-3. EMQXクラスターを再デプロイします。
-
-   以下のコマンドを実行してEMQXクラスターを再デプロイします。
+3. Podが準備完了後のPVCのUIDを比較します。
 
    ```bash
-   $ kubectl apply -f emqx.yaml
-   emqx.apps.emqx.io/emqx created
+   pvc_uid_after=$(kubectl get pvc "${pvc_name}" -o jsonpath='{.metadata.uid}')
+   test "${pvc_uid_before}" = "${pvc_uid_after}" && echo "Core Podは同じPVCを再利用しました。"
    ```
 
-4. EMQXクラスターがReadyになるまで待ちます。ブラウザでEMQXダッシュボードにアクセスし、以前作成したルールが残っていることを確認してください。以下の図のように表示されます：
-
-   ![](./assets/configure-emqx-persistent/emqx-core-rule-new.png)
-
-   旧クラスターで作成した `emqx-persistent-test` ルールが新クラスターでも存在しているため、パーシステンス設定が正しく機能していることが確認できます。
+UIDが一致すれば、Kubernetesが元のPVCを保持しており、置き換えられたPodが同じ永続ボリュームを引き続き使用していることが確認できます。

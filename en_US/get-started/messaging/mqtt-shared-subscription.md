@@ -79,7 +79,7 @@ These settings take effect immediately and allow EMQX to adjust its message disp
 :::tip Prerequisites
 
 - Knowledge about MQTT [Shared Subscription](./mqtt-concepts.md#shared-subscription)
-- Basic publishing and subscribing operations using [MQTTX](./publish-and-subscribe.md)
+- Basic publishing and subscribing operations using [MQTTX](../../develop/clients/test-clients.md)
 
 :::
 
@@ -95,7 +95,7 @@ In this demonstration, you can create one client connection `demo` as a publishe
 
    ::: tip
 
-   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop).
+   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop).
 
    :::
 

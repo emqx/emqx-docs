@@ -6,7 +6,6 @@ MQTTブローカーが進化する中、EMQXは先進的な機能と能力を導
 - [MQTT over WebSocket](./connect-emqx/mqtt-over-websocket.md) は、ブラウザベースのアプリケーションを含むMQTTクライアントがWebSocket経由でEMQXに接続できるようにします。
 - [MQTT over QUIC](./mqtt-over-quic/introduction.md) は、EMQXにおける画期的な機能を紹介し、その有効化方法を説明します。
 - [クラスターリンク](./cluster-linking/introduction.md) は、複数の独立したクラスターを接続し、地理的に分散したクラスター間でのクライアント通信を可能にする機能を紹介します。
-- [MQTTベースのファイル転送](./file-transfer/introduction.md) は、MQTTプロトコルを用いて大容量ファイルをEMQXに転送する方法について解説します。
 - [マルチプロトコルゲートウェイ](./gateway/gateway.md) は、Stomp、MQTT-SN、CoAP、LwM2M、ExProtoなど、一般的に使用される複数のゲートウェイの設計と利用方法を説明します。
 - [MQTTクライアント属性](./client-attributes/client-attributes.md) は、MQTTクライアントに追加属性を定義・設定できる機能で、アクセス制御、データ統合、MQTT拡張機能を強化し、柔軟なテンプレートによる個別クライアント設定や認証プロセスの簡素化をサポートします。
 

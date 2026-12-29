@@ -335,9 +335,9 @@ timestamp, clientid, recv_oct, recv_cnt, send_oct, send_cnt, subscriptions_cnt, 
 - `timestamp`：数据采集时的 UNIX 时间戳（毫秒）
 - `clientid`：MQTT 客户端 ID
 - `recv_oct`：客户端接收的总字节数
-- `recv_cnt`：接收到的消息数量（或消息片段）
+- `recv_cnt`：从 EMQX 6.3.3 开始，该字段表示接收的 MQTT 报文数量，与客户端统计项 `recv_pkt` 的值相同。在 EMQX 6.3.3 之前，该字段表示套接字 `recv()` 调用次数。为保持向后兼容，该字段予以保留。
 - `send_oct`：发送给客户端的总字节数
-- `send_cnt`：发送的 MQTT 报文数量
+- `send_cnt`：从 EMQX 6.3.3 开始，该字段表示发送的 MQTT 报文数量，与客户端统计项 `send_pkt` 的值相同。在 EMQX 6.3.3 之前，该字段表示套接字 `send()` 调用次数。为保持向后兼容，该字段予以保留。
 - `subscriptions_cnt`：客户端持有的订阅数量
 - `awaiting_rel_cnt`：等待 PUBREL 的 QoS 2 消息数量
 - `mqueue_len`：客户端内存会话消息队列的长度
@@ -502,11 +502,24 @@ ok
 
 ## plugins
 
-查看和管理插件。
+使用 `plugins` 命令查看和管理插件。
+
+::: tip 节点固定插件
+
+从 EMQX 6.2.4 开始，对于在 `node.pinned_plugins` 中配置的插件，`plugins` 命令的行为如下：
+
+- `plugins start`、`plugins stop` 和 `plugins restart` 命令仅管理当前节点上固定的插件版本。
+- 对固定插件执行 `plugins allow`、`plugins install`、`plugins uninstall`、`plugins enable` 或 `plugins disable` 命令时，会返回 `plugin_pinned` 错误。
+- 如果 `node.pinned_plugins` 中配置了某个插件版本，则针对该插件其他版本执行的生命周期命令也会被拒绝。
+- 通过 CLI 停止节点固定插件后，该插件会保持停止状态，直至节点再次启动所有插件，例如节点重启或加入集群时。
+
+更多信息请参见[预先部署节点固定插件](./extensions/plugin-management.md#预先部署节点固定插件)。
+
+:::
 
 ### plugins list
 
-列出所有已安装的插件。
+列出当前节点上可用的插件，包括节点固定插件。
 
 ```bash
 emqx ctl plugins list
@@ -515,7 +528,7 @@ emqx ctl plugins list
 
 ### plugins describe \<Name-Vsn\>
 
-描述已安装插件的详细信息。
+查看当前节点上可用插件的详细信息。
 
 ```bash
 emqx ctl plugins describe emqx_auth_mnesia-3.0.1
@@ -1121,6 +1134,49 @@ Enabled tcp:default listener successfully.
 $ emqx ctl listeners enable tcp:default false
 Disabled tcp:default listener successfully.
 ```
+
+### listeners monitor
+
+从 EMQX 6.3.4 开始，可以使用此命令按来源 IP 地址排查频繁的连接重试。命令监控本节点上一个正在运行的 MQTT TCP 或 SSL/TLS 监听器，按来源 IP 地址和接入结果统计接受和拒绝的连接。
+
+```bash
+emqx ctl listeners monitor <Identifier> <Duration> --out <Path> [--top <N>]
+```
+
+| 参数或选项 | 说明 |
+| --- | --- |
+| `<Identifier>` | 监听器标识符，格式为 `<type>:<name>`，例如 `tcp:default` 或 `ssl:default`。 |
+| `<Duration>` | 监控时长，范围为 `1s` 至 `1h`，含边界值。 |
+| `--out <Path>` | 必填。本节点上用于保存 JSON 报告的新文件路径。文件必须尚不存在，且 EMQX 必须能够创建该文件。 |
+| `--top <N>` | 排名结果最多包含的来源分组数。必须为正整数，默认为 `20`。 |
+
+::: warning 监控可能提前关闭暂留的连接
+开始或结束监控时，EMQX 会重启监听器的连接接收进程（acceptor），并重置仍在等待关闭的限速连接。
+:::
+
+以下示例监控默认 TCP 监听器 30 秒，报告最多 10 项排名结果。
+
+```bash
+emqx ctl listeners monitor tcp:default 30s --out /tmp/listener-monitor.json --top 10
+```
+
+命令会输出报告文件路径并立即返回。节点在后台继续监控，达到指定时长后，EMQX 会将 JSON 报告写入该路径。
+
+要提前停止监控并保存目前已收集的统计结果，请运行：
+
+```bash
+emqx ctl listeners monitor tcp:default --abort
+```
+
+命令成功后会显示文件路径。文件包含停止前收集的结果。
+
+报告包含监听器（`listener`）、节点（`node`）、指定的监控时长（`duration`）和 `aborted` 字段。提前停止时，`aborted` 为 `true`。达到指定时长时，该字段为 `false`。
+
+每个来源 IP 地址各占一组。来源 IP 地址未知的事件合并为一组，该组的 `ip` 为 `null`。对于经代理接入的连接，报告使用代理的 IP 地址。
+
+- `totals`：所有分组中各接入结果的事件总数。结果包括 `accepted`（已接受）、`closed_rate_limited`（因限速立即关闭）和 `closed_rate_limited_tarpit`（因限速延迟关闭）。
+- `peer_count`：分组总数，包括未进入排名的分组。
+- `top`：按连接事件总数排序的分组。每条记录包含 `ip`、`total` 和各接入结果的计数。
 
 ## authz cache-clean
 

@@ -1,24 +1,47 @@
-# GPT-Realtime Overview
+<span id="gpt-realtime-overview"></span>
 
-GPT-Realtime is a multimodal, real-time model developed by OpenAI that can receive live voice input and generate voice output in real time. It is trained on large-scale speech datasets and is designed to align closely with natural human conversational patterns.
+# Connect OpenAI Realtime to MQTT Devices
 
-Key characteristics include:
+Use OpenAI’s Realtime API to build a voice application. Start with a browser conversation, then use EMQX MCP Bridge to let the model request actions on MQTT devices.
 
-- **Protocols**: Supports WebRTC, WebSocket, and SIP. It can process text and speech inputs in real time and stream responses continuously.
-- **Conversation experience**: Low latency, natural and fluent speech synthesis, and robust handling of multiple interruptions during a conversation, closely resembling human dialogue.
-- **Function calling and tools**: Supports function calling and MCP tools.
-- **Developer experience**: For WebRTC integration, it offers two levels of integration:
-  - **Voice Agents SDK**: Higher-level abstractions with out-of-the-box capabilities.
-  - **WebRTC SDK**: Lower-level audio/video transport with greater flexibility and customization.
+## Choose an Integration
 
-## Traditional RTC Real-Time Voice Pipelines with Multiple Models
+| Goal | Guide |
+| --- | --- |
+| Test voice and approve a simulated device action | [Build a voice agent](./quick-start.md) |
+| Verify MQTT device tools independently | [MCP Bridge quick start](../../mcp-bridge/quick-start.md) |
+| Configure speech recognition, a language model, and speech synthesis separately | [Volcengine RTC](../volcengine-rtc/overview.md) |
 
-In traditional RTC real-time voice solutions, multiple types of models are typically chained together to enable voice interaction: speech is first transcribed into text, then processed by a large language model, and finally synthesized back into speech and streamed to the user.
+The application server obtains a short-lived credential for the browser or exchanges the browser’s SDP offer with OpenAI. The browser streams audio directly to OpenAI over [WebRTC](https://developers.openai.com/api/docs/guides/voice-webrtc). EMQX neither hosts the model nor transports the audio.
 
-![traditional models pipeline](./assets/traditional-models-pipeline.png)
+```text
+Audio:    Browser ↔ OpenAI Realtime (WebRTC)
+Session:  Browser ↔ Application server ↔ OpenAI
+Tools:    OpenAI ↔ HTTPS gateway ↔ EMQX MCP Bridge ↔ MQTT device
+```
 
-## GPT-Realtime: Unified Capabilities in a Single Model
+<span id="traditional-rtc-real-time-voice-pipelines-with-multiple-models"></span>
 
-GPT-Realtime eliminates the need to chain multiple model types. The entire speech-to-speech process is handled within a single model, resulting in significantly lower end-to-end latency.
+## Compare Voice Pipelines
 
-![GPT-Realtime](./assets/diagram-speech-to-speech.png)
+A conventional pipeline transcribes speech, sends the text to a language model, and synthesizes speech from its response.
+
+![Speech recognition, language model, and speech synthesis](./assets/traditional-models-pipeline.png)
+
+<span id="gpt-realtime-unified-capabilities-in-a-single-model"></span>
+
+A speech-to-speech model handles audio input and output directly. This simplifies integration and can reduce latency. Measure end-to-end latency with your network, audio devices, model, and tool calls.
+
+![Speech-to-speech processing](./assets/diagram-speech-to-speech.png)
+
+The Realtime API supports text and audio, interruptions, function calling, and remote MCP tools. Depending on your application, you can use WebRTC, WebSocket, or SIP. The Agents SDK can manage the conversation lifecycle. The quick start uses native browser WebRTC APIs to handle media and events directly.
+
+## Authorize Device Actions
+
+Use the application, gateway, and device to enforce which users can perform which actions on each device. A client ID in a prompt identifies the target but grants no permissions. Require [approval for tool calls](https://developers.openai.com/api/docs/guides/realtime-mcp) and read the device state after execution. A spoken reply or `response.done` event alone cannot confirm a state change.
+
+## Prepare for the Quick Start
+
+You need a browser with microphone access and an OpenAI project with access to a Realtime model. Keep the API key on the server. OpenAI sets its own usage limits and charges independently of your EMQX license.
+
+Device control also requires a compatible bridge and an authenticated HTTPS `/mcp` endpoint accessible to OpenAI. MCP Bridge 1.0.15 cannot start on EMQX Enterprise 6.3.4. Check [plugin compatibility](../../mcp-bridge/quick-start.md) before configuring device access.

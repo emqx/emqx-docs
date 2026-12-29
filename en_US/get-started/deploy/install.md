@@ -8,11 +8,11 @@ The table below lists the operating systems and versions that EMQX supports.
 
 | Operating system                  | Versions supported                      | x86_64/amd64 | arm64 |
 | :---------------------------------| :----------------------------------------------- | :-- | :-- |
-| [Ubuntu](./install-ubuntu.md)     | Ubuntu 22.04<br />Ubuntu 24.04 | Yes | Yes |
+| [Ubuntu](./install-ubuntu.md)     | Ubuntu 22.04<br />Ubuntu 24.04<br />Ubuntu 26.04 (EMQX 6.3.4+) | Yes | Yes |
 | [Debian](./install-debian.md)     | Debian 11<br />Debian 12<br />Debian 13 | Yes | Yes |
 | [CentOS/RHEL](./install-rhel.md)  | Rocky Linux 8<br />Rocky Linux 9<br />Rocky Linux 10 | Yes | Yes |
 | [Amazon Linux](./install-rhel.md) | Amazon Linux 2023              | Yes | Yes |
-| [macOS 14+](./install-macOS.md)   | macOS 14<br />macOS 15<br />macOS 26 | No  | Yes |
+| [macOS](./install-macOS.md)       | macOS 15<br />macOS 26 | No  | Yes |
 
 <!-- ## Hardware Specification
 
@@ -84,7 +84,7 @@ Enable the UTF-8 locale in two ways:
 
 ::: tab Ubuntu
 
-Enable the UTF-8 locale with [`update-locale`](https://manpages.ubuntu.com/manpages/jammy/man8/update-locale.8.html):
+Enable the UTF-8 locale with `update-locale`:
 
 ```bash
 sudo update-locale LANG=C.UTF-8

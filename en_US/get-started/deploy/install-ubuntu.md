@@ -4,6 +4,7 @@ This page guides you on installing and starting EMQX on the Ubuntu system.
 
 Supported versions:
 
+- Ubuntu 26.04 (EMQX 6.3.4 and later)
 - Ubuntu 24.04
 - Ubuntu 22.04
 
@@ -12,6 +13,8 @@ Starting from EMQX 6.3.0, installing EMQX through Apt or from a DEB package prov
 :::
 
 ## Install with Apt Package Manager
+
+The EMQX Apt repository does not provide Ubuntu 26.04 packages. For Ubuntu 26.04, download the package from the [EMQX Enterprise download site](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu) and follow the [manual package installation](#manual-package-installation) steps.
 
 EMQX supports installing with Apt Package Manager to provide our users with a convenient and reliable way to manage EMQX installation and updates. Here is how to install EMQX with apt:
 
@@ -24,7 +27,7 @@ EMQX supports installing with Apt Package Manager to provide our users with a co
 2. Install EMQX:
 
    ```bash
-   sudo apt-get install emqx
+   sudo apt-get install emqx-enterprise
    ```
 
 3. Start EMQX:
@@ -40,7 +43,7 @@ EMQX supports installation via deb packages or tar.gz packages. For installation
 ### Install with deb
 
 1. Go to the official download page and select the [**Ubuntu** tab](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu).
-2. Select the latest version `@EE_VERSION@` and select the `deb` package according to the required version and CPU architecture in the **Package Type** dropdown.
+2. Select the EMQX version you want to install. In the **Package Type** dropdown, select the `deb` package that matches your Ubuntu version and CPU architecture.
 3. Click the link below to download. You can also follow the command-line guide steps for downloading and installing.
 
 #### Start EMQX
@@ -60,13 +63,13 @@ Starting from EMQX 6.3.0, set boot-time environment variables such as `EMQX_SECU
 To uninstall EMQX, run:
 
 ```
-sudo apt remove --purge emqx
+sudo apt remove --purge emqx-enterprise
 ```
 
 ### Install with tar.gz
 
 1. Go to the official download page and select the [**Ubuntu** tab](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu).
-2. Select the latest version `@EE_VERSION@` and select the `tar.gz` package according to the required version and CPU architecture in the **Package Type** dropdown.
+2. Select the EMQX version you want to install. In the **Package Type** dropdown, select the `tar.gz` package that matches your Ubuntu version and CPU architecture.
 3. Click the link below for downloading. You can also follow the command-line guide steps for downloading and installing.
 
 #### Start EMQX

@@ -97,6 +97,8 @@ EMQX は、LDAPv3 プロトコルをサポートするディレクトリサー�
 
 これで Microsoft Entra ID SSO が有効になりました。LDAP オプションを使用してダッシュボードにログインする方法は、[ログインとユーザー管理](#login-and-user-management) を参照してください。
 
+<a id="login-and-user-management"></a>
+
 ## ログインとユーザー管理
 
 LDAP ベースの SSO を有効にすると、EMQX ダッシュボードのログインページに LDAP SSO オプションが表示されます。**LDAP** ボタンをクリックし、ユーザーに割り当てられた LDAP 資格情報（例：ユーザー名とパスワード）を入力して、**Login** ボタンをクリックしてください。

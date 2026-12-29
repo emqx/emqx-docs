@@ -20,6 +20,7 @@ This page covers the following topics:
 - Managing certificates in EMQX
 - Supporting multiple certificates
 - Updating SSL/TLS Certificates
+- Configuring trusted CA certificates for outbound TLS
 
 ## Obtain SSL/TLS Certificates
 
@@ -133,7 +134,7 @@ The steps are similar to issuing server certificates, except that:
 
 ## Certificate Management in EMQX
 
-After certificates are obtained, EMQX supports two ways to manage and reference them.
+After you obtain certificates, you can reference them in EMQX by file path or manage them as reusable certificate resources.
 
 ### Path-Based Certificates
 
@@ -211,10 +212,27 @@ A managed certificate bundle may contain the following files:
 | File name          | Required | Description                                       |
 | ------------------ | -------- | ------------------------------------------------- |
 | `key.pem`          | Yes      | Private key                                       |
-| `chain.pem`        | Yes      | Certificate chain (excluding the root CA)         |
-| `ca.pem`           | Optional | Root CA bundle used for validating peers          |
-| `key-password.pem` | Optional | Key to decrypt the private key if it's encrypted. |
+| `chain.pem`        | Yes      | Certificate chain. The root CA is optional.        |
+| `ca.pem`           | Optional | CA certificate bundle used to verify peer certificates. |
+| `key-password`     | Optional | Passphrase for the private key, if it is encrypted. |
 
+##### Private Key File Permissions
+
+Starting in EMQX 6.3.4, when you upload or replace a managed certificate bundle's `key.pem` or `key-password` file, EMQX sets the file mode to `0600` before writing the contents. Only the file owner can read and write the file. If EMQX cannot set the mode, the upload of that file fails. The certificate chain (`chain.pem`) and CA bundle (`ca.pem`) retain their default permission handling.
+
+EMQX does not automatically correct the permissions of files written by an earlier release or files copied to a node when it joins a cluster. Run the following command on each node that needs its file permissions corrected. The node must be running EMQX 6.3.4 or later.
+
+- When upgrading, run the command on each node after it finishes upgrading.
+- When a node joins the cluster, run the command on that node after it finishes copying the managed certificate bundles.
+
+```bash
+emqx eval 'emqx_managed_certs:ensure_private_file_modes().'
+```
+
+The command sets the mode of private files in global and namespaced managed certificate bundles on the local node to `0600` as needed. It leaves certificate chain and CA bundle permissions unchanged and skips non-regular files and paths for which it cannot read file metadata.
+
+- `ok` means no permission changes failed. Some files may have been skipped.
+- `{error, ...}` means one or more permission changes failed. The result includes the file path and reason for each failure.
 
 #### Multiple Certificates with SNI
 
@@ -323,26 +341,45 @@ In addition to the Dashboard, EMQX provides an REST API for managing TLS certifi
 
 #### Upload Certificate Files
 
-Upload certificate files to create or update a managed certificate bundle.
+To create or update a managed certificate bundle, send a POST request to the endpoint for its namespace.
 
-Supported file types:
+- Global namespace: `POST /api/v5/certs/global/name/:name`
+- A specific managed namespace: `POST /api/v5/certs/ns/:namespace/name/:name`
 
-- `key`: private key
-- `chain`: certificate chain (excluding root CA)
-- `ca`: CA certificate bundle
-- `key-password`: Key to decrypt the private key
+Include at least one of the following fields in a JSON or `multipart/form-data` request body.
 
-Upload a certificate file under a specified namespace:
+| Request Field | Contents |
+| --- | --- |
+| `chain` | One or more PEM-encoded X.509 certificates forming the certificate chain. The root CA is optional. |
+| `ca` | One or more PEM-encoded X.509 CA certificates used to verify the peer certificate. |
+| `key` | Exactly one PEM private key. |
+| `key_password` | The passphrase used to decrypt an encrypted private key. Provide it as plain text. |
 
+Omit `acc_key` unless the bundle is intended for the ACME plugin.
+
+Starting in EMQX 6.3.4, if you upload an encrypted private key with a non-empty `key_password` in the same request, EMQX attempts to decrypt the key. If you omit the field or send an empty string, EMQX skips decryption. You can upload the encrypted key first and send its passphrase separately. When you send the passphrase separately, EMQX does not check it against the stored key.
+
+Before uploading, verify that the private key matches the leaf certificate in the chain. The upload API does not check whether they match. A mismatch can cause TLS handshake failures.
+
+Use OpenSSL to compare the SHA-256 hashes of the two public keys. In this example, `cert.pem` contains the leaf certificate and `key.pem` contains the private key. Both commands must succeed and produce the same hash.
+
+```bash
+openssl x509 -in cert.pem -noout -pubkey | openssl sha256
+openssl pkey -in key.pem -pubout | openssl sha256
 ```
-POST /certs/ns/:namespace/name/:name?file=key|chain|ca|key-password
+
+The following example uploads a certificate chain and its unencrypted private key to the global namespace. Run the command from the directory containing `chain.pem` and `key.pem`. Set `EMQX_API_KEY` to an API key with permission to manage the bundle and `EMQX_API_SECRET` to the corresponding secret. Replace the host and port if needed.
+
+```bash
+curl --request POST --user "$EMQX_API_KEY:$EMQX_API_SECRET" \
+  --form 'chain=@chain.pem' \
+  --form 'key=@key.pem' \
+  'http://localhost:18083/api/v5/certs/global/name/my-bundle'
 ```
 
-Upload a certificate file in the global namespace:
+A successful upload returns HTTP `204 No Content`.
 
-```
-POST /certs/global/name/:name?file=key|chain|ca|key-password
-```
+Starting in EMQX 6.3.4, EMQX validates the submitted certificate and private key files before writing any files from the request. For `chain` and `ca`, each PEM entry must decode as an X.509 certificate. If a file fails validation, the API returns HTTP `400 Bad Request` and leaves the bundle unchanged. The error message reports the file type and the reason, without including the uploaded contents.
 
 #### List Certificate Bundles
 
@@ -492,8 +529,42 @@ After ACME is enabled and configured:
 - Listeners continue to reference the same managed certificate bundle.
 - Certificate rotation occurs without service interruption.-->
 
+## Trusted CA Certificates for Outbound TLS <Badge text="6.3.3" />
+
+The `node.trusted_certs` configuration option selects the default CA bundle for supported outbound TLS clients. Its default value, `system_default`, uses the operating system CA bundle. You can also configure a custom CA bundle in PEM format.
+
+### How Clients Use the Default CA Bundle
+
+EMQX automatically uses the default CA bundle when an outbound client verifies the server with `verify_peer` and does not explicitly configure `cacertfile` or `cacerts`. An explicitly configured CA certificate, including one supplied by a managed certificate bundle, takes precedence. Connections that use `verify_none` do not automatically use the default bundle.
+
+An outbound TLS client can also set `cacertfile = system_default` to use the CA bundle selected by `node.trusted_certs`. Listeners do not accept `system_default` as a `cacertfile` value.
+
+### Supported Clients
+
+| Usage | Clients |
+| --- | --- |
+| Automatically use `node.trusted_certs` when `verify_peer` is enabled and neither `cacertfile` nor `cacerts` is configured | The built-in HTTP client used by AI Completion, ClickHouse, OpenTSDB, TDengine, Tablestore, HTTP authentication and authorization, and S3; the HTTP connector; and other clients that use EMQX's common TLS options |
+| Use `node.trusted_certs` only when `cacertfile = system_default` is explicitly configured | GreptimeDB and Datalayers Arrow Flight connectors |
+| Do not support `node.trusted_certs` | DynamoDB and Kinesis |
+
+### How EMQX Resolves `system_default`
+
+At startup, each EMQX node selects the first readable CA bundle file from the locations checked by Erlang/OTP. For example, EMQX checks `/etc/ssl/certs/ca-certificates.crt` on Debian and Ubuntu and `/etc/pki/tls/certs/ca-bundle.crt` on RHEL. If no CA bundle file is found, EMQX logs a `system_ca_bundle_file_not_found` warning. Clients that can load CA certificates directly from the operating system fall back to their own CA-loading mechanism. Other outbound TLS connections can fail because no CA bundle file is available.
+
+For Docker deployments, see [Trusted CA Bundle](../../get-started/deploy/install-docker.md#trusted-ca-bundle) for how the official image provides the system CA bundle.
+
+### Configure a Custom CA Bundle
+
+To use a custom CA bundle, set `node.trusted_certs` in `etc/emqx.conf` before starting EMQX:
+
+```hocon
+node.trusted_certs = "file:///absolute/path/to/ca-bundle.pem"
+```
+
+The path must be absolute, and the file must exist and be readable by the user that runs EMQX. In a cluster, the file must be available at the same path on every node because EMQX does not copy it between nodes. EMQX reloads the CA bundle after its contents change, so replacing the file at the same path does not require an EMQX restart.
+
 ## Next Steps
 
 Once you obtain the SSL/TLS certificates, you can enable the client's SSL/TLS connections.
 
-- [Enable SSL/TLS Connections](./emqx-mqtt-tls.md)
+- [Enable SSL/TLS Connections](../../develop/tls/enable.md)

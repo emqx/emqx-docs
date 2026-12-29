@@ -80,6 +80,8 @@ MQTT-SN プロトコルはすでにパブリッシュ／サブスクライブの
 - `SUBSCRIBE` メッセージはサブスクライブ操作に使用され、トピックと QoS はこのメッセージで指定されます。
 - `UNSUBSCRIBE` メッセージはサブスクライブ解除操作に使用され、トピックはこのメッセージで指定されます。
 
+<a id="customize-your-mqtt-sn-gateway"></a>
+
 ## MQTT-SN ゲートウェイのカスタマイズ
 
 デフォルト設定に加えて、EMQX はさまざまな設定オプションを提供し、特定のビジネス要件により適合させることが可能です。本節では、**Gateways** ページで利用可能な各種フィールドについて詳しく解説します。
@@ -140,7 +142,7 @@ MQTT-SN プロトコルはすでにパブリッシュ／サブスクライブの
 
 **DTLS 設定**（DTLS リスナーのみ）
 
-**TLS Verify** の有効化はトグルスイッチで設定できます。ただし、その前に関連する **TLS Cert**、**TLS Key**、**CA Cert** の情報をファイルの内容を入力するか、**Select File** ボタンでアップロードして設定する必要があります。詳細は [Enable SSL/TLS Connections](../../guides/network/emqx-mqtt-tls.md) を参照してください。
+**TLS Verify** の有効化はトグルスイッチで設定できます。ただし、その前に関連する **TLS Cert**、**TLS Key**、**CA Cert** の情報をファイルの内容を入力するか、**Select File** ボタンでアップロードして設定する必要があります。詳細は [Enable SSL/TLS Connections](../tls/enable.md) を参照してください。
 
 続いて以下の設定が可能です。
 

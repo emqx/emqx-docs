@@ -6,6 +6,8 @@ EMQX 6.0 では、MQTT メッセージ配信の高い信頼性と永続性を確
 
 Durable Storage は実装に依存しない設計で、バックエンドという概念を用いて異なるデータベース管理システムにまたがってデータを保存可能です。
 
+<a id="embedded-backends"></a>
+
 ### 埋め込み型バックエンド
 
 EMQX はサードパーティのサービスに依存しない2つの埋め込み型バックエンドを提供しています。
@@ -57,11 +59,15 @@ flowchart TB
 
 単一の EMQX クラスターは複数の DS データベースをホストできます。
 
+<a id="shard"></a>
+
 #### シャード
 
 シャードは Durable Storage データベースの水平パーティションです。データはパブリッシャーのクライアント ID に基づいてシャード間に分散され、並列処理と高可用性を実現します。各 EMQX ノードは1つ以上のシャードをホストでき、シャードの総数は EMQX 起動時の [n_shards](../../guides/durability/managing-replication.md#number-of-shards) 設定パラメータで決定されます。
 
 シャードはレプリケーションの基本単位でもあります。各シャードは `durable_storage.messages.replication_factor` 設定に従って複数ノードにレプリケートされ、すべてのレプリカが同一のメッセージセットを保持し、冗長性とフォールトトレランスを確保します。
+
+<a id="generation"></a>
 
 #### ジェネレーション
 
@@ -93,6 +99,8 @@ Durable Storage ストリームは Durable Storage におけるサブスクラ�
 - **トピック：** MQTT のセマンティクスに従います。
 - **タイムスタンプ：** 書き込み時刻または論理的な順序キー。
 - **バリュー：** 任意のバイナリデータ。
+
+<a id="durable-storage-database-groups"></a>
 
 ## Durable Storage データベースグループ
 

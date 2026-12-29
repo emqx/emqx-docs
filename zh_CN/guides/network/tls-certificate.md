@@ -20,6 +20,7 @@ SSL/TLS 证书是 EMQX 安全体系的重要组成部分，用于在通信过程
 - EMQX 中证书的管理
 - EMQX 如何支持多证书配置<!--以及自动化证书管理环境（Automated Certificate Management Environment， ACME）-->
 - 更新 SSL/TLS 证书
+- 配置出站 TLS 的受信任 CA 证书
 
 ## 获取 SSL/TLS 证书
 
@@ -128,7 +129,7 @@ openssl req -new -key server.key -out server.csr
 
 ## EMQX 中的证书管理
 
-在获取证书之后，EMQX 支持通过两种方式对证书进行管理和引用。
+获取证书后，可以在 EMQX 中通过文件路径引用证书，也可以将其作为可复用的证书资源进行管理。
 
 ### 基于路径的证书
 
@@ -206,11 +207,29 @@ tenant1/certs1
 | 文件名             | 是否必需 | 说明                                 |
 | ------------------ | -------- | ------------------------------------ |
 | `key.pem`          | 是       | 私钥                                 |
-| `chain.pem`        | 是       | 证书链（不包含根 CA）                |
-| `ca.pem`           | 可选     | 用于校验对端证书的根 CA 证书集合     |
-| `key-password.pem` | 可选     | 用于解密私钥的密钥（当私钥被加密时） |
+| `chain.pem`        | 是       | 证书链，可包含根 CA 证书。           |
+| `ca.pem`           | 可选     | 用于验证对端证书的 CA 证书集合。     |
+| `key-password`     | 可选     | 用于解密已加密私钥的口令             |
 
 <!--并非所有场景都需要上述所有文件。例如，`acc-key.pem` 仅在证书通过 ACME 签发或管理时才会存在。-->
+
+##### 私钥文件权限
+
+从 EMQX 6.3.4 开始，上传或替换托管证书包中的 `key.pem` 或 `key-password` 文件时，EMQX 会先将文件权限设置为 `0600`，再写入内容。只有文件所有者可以读写该文件。如果无法设置权限，该文件上传失败。证书链（`chain.pem`）和 CA 证书集合（`ca.pem`）仍按原有方式处理文件权限。
+
+对于早期版本写入的文件，以及节点加入集群时复制到该节点的文件，EMQX 不会自动修正权限。请在每个需要修正权限的节点上执行以下命令。执行时，节点必须正在运行 EMQX 6.3.4 或更高版本。
+
+- 升级时，在每个节点完成升级后执行。
+- 节点加入集群时，在该节点完成托管证书包复制后执行。
+
+```bash
+emqx eval 'emqx_managed_certs:ensure_private_file_modes().'
+```
+
+该命令会将本节点全局命名空间和各租户命名空间中需要修正的托管证书包私密文件权限设置为 `0600`。命令保留证书链和 CA 证书集合的文件权限，并跳过无法读取文件状态的路径和非普通文件。
+
+- `ok` 表示没有权限修改失败，仍可能有文件被跳过。
+- `{error, ...}` 表示至少有一项权限修改失败，返回结果会列出每个失败的文件路径及原因。
 
 #### 使用 SNI 的多证书支持
 
@@ -315,24 +334,45 @@ listeners.ssl.default {
 
 #### 上传证书文件
 
-上传证书文件以创建或更新托管证书包。支持的文件类型包括：
+要创建或更新托管证书包，请向对应命名空间的端点发送 POST 请求。
 
-- `key`：私钥
-- `chain`：证书链（不包含根 CA）
-- `ca`：CA 证书包
-- `key-password`：用于解密私钥的密钥
+- 全局命名空间：`POST /api/v5/certs/global/name/:name`
+- 指定的托管命名空间：`POST /api/v5/certs/ns/:namespace/name/:name`
 
-上传到指定命名空间：
+请求体支持 JSON 和 `multipart/form-data`，须包含下表中的一个或多个字段。
 
+| 请求字段 | 内容 |
+| --- | --- |
+| `chain` | 由一个或多个 PEM 格式的 X.509 证书组成的证书链，可包含根 CA 证书。 |
+| `ca` | 用于验证对端证书的 CA 证书集合，包含一个或多个 PEM 格式的 X.509 CA 证书。 |
+| `key` | PEM 格式的私钥文件，文件中只能包含一个私钥。 |
+| `key_password` | 私钥口令，无需 PEM 编码。 |
+
+如果证书包不用于 ACME 插件，请省略 `acc_key` 字段。
+
+从 EMQX 6.3.4 开始，上传加密私钥时，如果同一请求中提供了非空的 `key_password`，EMQX 会尝试用该口令解密私钥。未提供口令或口令为空字符串时，EMQX 会跳过解密。你也可以先上传加密私钥，再单独上传口令，接口在接收单独上传的口令时不会验证它能否解密已保存的私钥。
+
+上传前，请确认私钥与证书链中的叶证书匹配。上传接口不会检查两者是否匹配，私钥与叶证书不匹配可能导致 TLS 握手失败。
+
+可以使用 OpenSSL 比较两个公钥的 SHA-256 哈希值。示例中的 `cert.pem` 是叶证书文件，`key.pem` 是私钥文件。两条命令都应成功执行，且输出的哈希值应一致。
+
+```bash
+openssl x509 -in cert.pem -noout -pubkey | openssl sha256
+openssl pkey -in key.pem -pubout | openssl sha256
 ```
-POST /certs/ns/:namespace/name/:name?file=key|chain|ca|key-password
+
+以下示例将证书链及其对应的未加密私钥上传到全局命名空间。请在包含 `chain.pem` 和 `key.pem` 的目录下运行命令。将 `EMQX_API_KEY` 和 `EMQX_API_SECRET` 设置为有权管理该证书包的 API 密钥凭据，并按需替换主机和端口。
+
+```bash
+curl --request POST --user "$EMQX_API_KEY:$EMQX_API_SECRET" \
+  --form 'chain=@chain.pem' \
+  --form 'key=@key.pem' \
+  'http://localhost:18083/api/v5/certs/global/name/my-bundle'
 ```
 
-上传到全局命名空间：
+上传成功时，接口返回 HTTP `204 No Content`。
 
-```
-POST /certs/global/name/:name?file=key|chain|ca|key-password
-```
+从 EMQX 6.3.4 开始，EMQX 会先校验请求中的证书和私钥文件，通过校验后才写入文件。对于 `chain` 和 `ca`，其中的每个 PEM 条目都必须能解码为 X.509 证书。只要有一个文件未通过校验，接口就会返回 HTTP `400 Bad Request`，证书包保持不变。错误消息会指出文件类型和失败原因，且不会包含上传的内容。
 
 #### 列出托管证书包
 
@@ -480,8 +520,42 @@ EMQX 会自动重新加载更新后的证书文件：
 - 监听器继续引用同一个托管证书包。
 - 证书轮换过程不会中断服务连接。-->
 
+## 出站 TLS 的受信任 CA 证书 <Badge text="6.3.3" />
+
+`node.trusted_certs` 配置项用于指定受支持的出站 TLS 客户端默认使用的 CA 证书包。默认值 `system_default` 使用操作系统 CA 证书包。也可以配置 PEM 格式的自定义 CA 证书包。
+
+### 默认 CA 证书包的使用方式
+
+当出站客户端使用 `verify_peer` 校验服务器且未显式配置 `cacertfile` 或 `cacerts` 时，EMQX 会自动使用默认 CA 证书包。显式配置的 CA 证书优先级更高，包括托管证书包中提供的 CA 证书。使用 `verify_none` 的连接不会自动使用默认 CA 证书包。
+
+出站 TLS 客户端也可以将 `cacertfile` 设置为 `system_default`，以使用 `node.trusted_certs` 选择的 CA 证书包。监听器不支持将 `cacertfile` 设置为 `system_default`。
+
+### 支持的客户端
+
+| 使用方式 | 客户端 |
+| --- | --- |
+| 启用 `verify_peer` 且未配置 `cacertfile` 或 `cacerts` 时，自动使用 `node.trusted_certs` | AI Completion、ClickHouse、OpenTSDB、TDengine、Tablestore、HTTP 认证与授权以及 S3 等功能使用的内置 HTTP 客户端；HTTP 连接器；其他使用 EMQX 通用 TLS 配置的客户端 |
+| 仅在显式配置 `cacertfile = system_default` 时使用 `node.trusted_certs` | GreptimeDB 和 Datalayers Arrow Flight 连接器 |
+| 不支持 `node.trusted_certs` | DynamoDB 和 Kinesis |
+
+### `system_default` 的解析方式
+
+每个 EMQX 节点启动时，会从 Erlang/OTP 检查的路径中选择第一个可读的 CA 证书包文件。例如，在 Debian 和 Ubuntu 中检查 `/etc/ssl/certs/ca-certificates.crt`，在 RHEL 中检查 `/etc/pki/tls/certs/ca-bundle.crt`。如果未找到 CA 证书包文件，EMQX 将记录 `system_ca_bundle_file_not_found` 警告。能够直接从操作系统加载 CA 证书的客户端会回退到自身的 CA 加载机制。其他出站 TLS 连接可能因没有可用的 CA 证书包文件而失败。
+
+对于 Docker 部署，官方镜像提供系统 CA 证书包的方式参见[受信任 CA 证书包](../../get-started/deploy/install-docker.md#受信任-ca-证书包)。
+
+### 配置自定义 CA 证书包
+
+如需使用自定义 CA 证书包，请在启动 EMQX 前，在 `etc/emqx.conf` 中设置 `node.trusted_certs`：
+
+```hocon
+node.trusted_certs = "file:///absolute/path/to/ca-bundle.pem"
+```
+
+必须使用绝对路径，且运行 EMQX 的用户必须能够读取该文件。在集群中，该文件必须位于每个节点上的相同路径。EMQX 不会在节点之间复制该文件。CA 证书包内容发生变化后，EMQX 会重新加载该文件，因此替换相同路径下的文件无需重启 EMQX。
+
 ## 下一步
 
 一旦您获得了 SSL/TLS 证书，您便可以启用客户端的 SSL/TLS 连接。
 
-- [启用 SSL/TLS 连接](./emqx-mqtt-tls.md)
+- [启用 SSL/TLS 连接](../../develop/tls/enable.md)

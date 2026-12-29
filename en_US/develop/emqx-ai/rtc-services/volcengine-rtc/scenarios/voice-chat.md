@@ -1,97 +1,59 @@
-# Pure Voice Conversation Scenarios
+---
+title: Pure Voice Conversation Scenarios
+---
 
-Pure voice conversation is the most fundamental and natural form of human–machine interaction. Users simply speak to the device, and the system responds in real time with spoken replies, enabling smooth, multi-turn conversational experiences.
+<span id="pure-voice-conversation-scenarios"></span>
 
-**Technical implementation**: The device establishes a real-time audio channel via Volcano Engine RTC. User speech is converted to text by ASR and sent to an LLM for processing. The LLM’s response is then synthesized into speech via TTS and played back to the user. The end-to-end latency is approximately one second. Combined with VAD (voice activity detection) and interruption mechanisms, this delivers an interaction experience close to natural human conversation.
+# Design a Voice Conversation
 
-**Device requirements**: Only a microphone and speaker are required—no screen or camera—making this suitable for a wide range of voice-enabled devices.
+Build a conversation in which a user speaks to an RTC client and hears an AI response. Use this as the baseline before adding device control or event announcements.
 
-## Flow Diagram
+This scenario uses Volcengine RTC with ASR, an LLM, and TTS. EMQX is needed when the application also exchanges MQTT data or invokes device tools; ordinary voice transport does not pass through the broker.
+
+<span id="flow-diagram"></span>
+
+## Follow the Conversation Path
 
 ![Pure voice conversation flow](./voice-chat.png)
 
-## Typical Scenarios
+1. Your server issues an RTC token bound to the client, room, and application.
+2. The client joins that room, publishes microphone audio, and subscribes to the agent's audio.
+3. Your server starts a voice task for that room and target user.
+4. ASR transcribes speech. The configured model receives the turn and produces text.
+5. TTS synthesizes the response; the client plays the remote audio track.
+6. When the user finishes, stop the provider task, stop media capture, and leave the room.
 
-### Smart Speakers — The Home Information Hub
+Use [install and test](../installation-and-testing.md) for SDK calls and [API reference](../api.md) for session configuration.
 
-In the morning:
+<span id="typical-scenarios"></span><span id="smart-speakers-—-the-home-information-hub"></span><span id="in-vehicle-assistant-—-hands-free-driving"></span><span id="language-learning-—-ai-conversation-practice"></span><span id="child-companionship-—-educational-interaction-and-bedtime-stories"></span>
 
-> **User**: “What’s the weather like today?”
->  **Speaker**: “Today in Hangzhou it will be cloudy turning sunny, with temperatures between 18 and 26 degrees. Air quality is good and suitable for outdoor activities.”
->
-> **User**: “Set an alarm for 3 p.m. to remind me of a meeting.”
->  **Speaker**: “Okay, the 3 p.m. alarm has been set with a meeting reminder.”
->
-> **User**: “What’s in the news today?”
->  **Speaker**: “Today’s top headlines include: first, a tech giant has released a new generation of AI chips…”
+## Decide What the Application Must Supply
 
-The speaker becomes the household’s information gateway, allowing users to access weather, news, schedules, and more hands-free.
+| Application | Conversation Can Provide | Additional Implementation Required |
+| --- | --- | --- |
+| Home speaker or information terminal | Questions and spoken answers | Current weather/news retrieval; a persistent scheduler for alarms |
+| In-vehicle assistant | Spoken interaction with an application | Navigation, calling, media, and vehicle permissions and controls |
+| Language practice | A configured conversation and response style | Curriculum, progress storage, and feedback evaluation |
+| Educational or companion device | Stories and explanations | Audience-appropriate content settings and account/session management |
 
-### In-Vehicle Assistant — Hands-Free Driving
+A spoken statement such as “the alarm is set” is not evidence that a scheduler or device performed the operation. Move tasks with side effects to the [voice control workflow](voice-control-hardware.md).
 
-While driving on the highway:
+<span id="technical-highlights"></span><span id="applicable-devices"></span>
 
-> **User**: “Navigate to the nearest service area.”
->  **Car system**: “Okay. The Yangcheng Lake Service Area is 15 kilometers ahead. Estimated arrival time is 10 minutes. The route has been planned for you.”
->
-> **User**: “Call my wife.”
->  **Car system**: “Calling now…”
->
-> **User**: “Play songs by Jay Chou.”
->  **Car system**: “Playing popular songs by Jay Chou for you.”
+## Tune and Measure the Experience
 
-Voice interaction keeps drivers focused on the road, improving driving safety.
+| Requirement | Design Choice | Verify |
+| --- | --- | --- |
+| Conversation continuity | Configure prompt and history within the model's context limit. | A follow-up refers to the intended earlier turn |
+| Turn completion | Tune VAD against expected pauses and background noise | Speech is not cut off; long silence does not keep a turn open indefinitely |
+| Interruption | Choose automatic speech interruption or application-controlled interruption. | Speak during playback and confirm the intended behavior |
+| Voice and persona | Configure supported TTS voice and model instructions. | Requested language and pronunciation are intelligible |
+| Latency | Measure capture, ASR, model, TTS, and playback stages | Record actual response times for the deployment; do not assume a one-second guarantee. |
 
-### Language Learning — AI Conversation Practice
+Audio devices need a microphone, speaker, a supported client SDK, network access, and sufficient resources for the chosen media configuration. A screen and camera are optional for a voice-only task. Check echo cancellation and playback behavior on the actual speaker, mobile, watch, TV, or embedded platform you deploy.
 
-Practicing spoken English:
+## Verify and Recover
 
-> **User**: “Can you help me practice English conversation?”
->  **AI**: “Of course! Let’s start with a common scenario. Imagine you’re ordering food at a restaurant. I’ll be the waiter. Are you ready?”
->
-> **User**: “Yes, I’m ready.”
->  **AI**: “Good evening! Welcome to our restaurant. Here’s the menu. What would you like to order tonight?”
->
-> **User**: “I want… a beef steak.”
->  **AI**: “Great choice! By the way, a more natural way to say that would be ‘I’d like a beef steak, please.’ How would you like it cooked?”
+Test a complete spoken turn, a follow-up, an interruption, and leaving/rejoining the room. A successful room join proves RTC admission only; confirm an ASR result and audible TTS response as separate checkpoints.
 
-The AI not only engages in situational dialogue but also corrects grammar and word usage during the conversation, providing an immersive learning experience.
-
-### Child Companionship — Educational Interaction and Bedtime Stories
-
-At bedtime:
-
-> **Child**: “I can’t sleep. Can you tell me a story?”
->  **Speaker**: “Sure! What kind of story would you like tonight? Little Red Riding Hood, The Three Little Pigs, or a brand-new story?”
->
-> **Child**: “A new one!”
->  **Speaker**: “Okay. Once upon a time, in a big forest, there lived a brave little rabbit…”
->
-> —
->
-> **Child**: “Why did dinosaurs go extinct?”
->  **Speaker**: “That’s a great question! About 66 million years ago, a huge asteroid hit the Earth… Would you like to know more?”
->
-> **Child**: “How big was the asteroid?”
->  **Speaker**: “It was about 10 kilometers wide—almost as big as a mountain!”
-
-The AI becomes a “why-why encyclopedia” for children, satisfying curiosity while fostering a love of learning.
-
-## Technical Highlights
-
-| Aspect            | Description                                                |
-| ----------------- | ---------------------------------------------------------- |
-| Low latency       | ~1 second end-to-end response, close to human conversation |
-| Multi-turn dialog | Context memory with reference and ellipsis understanding   |
-| Interruption      | Users can interrupt AI responses at any time               |
-| Personalization   | Customizable persona, voice, and response style            |
-
-## Applicable Devices
-
-- Smart speakers (e.g., Tmall Genie, Xiaodu, Echo-like devices)
-- In-vehicle head units / rearview mirrors
-- Mobile phone/tablet apps
-- Smartwatches
-- TVs / set-top boxes
-- Children’s educational devices
-- Voice-enabled IoT devices, such as smart desk lamps
+If there is no response, follow the path in order: microphone capture, audio publication, ASR permission/configuration, CustomLLM callback, TTS configuration, remote subscription, and audio playback. The [troubleshooting table](../installation-and-testing.md#troubleshoot-by-checkpoint) identifies the relevant failure boundary.
