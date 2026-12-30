@@ -1137,7 +1137,7 @@ Disabled tcp:default listener successfully.
 
 ### listeners monitor
 
-从 EMQX 6.3.4 开始，可以使用此命令按来源 IP 地址排查频繁的连接重试。命令监控本节点上一个正在运行的 MQTT TCP 或 SSL/TLS 监听器，按来源 IP 地址和接入结果统计接受和拒绝的连接。
+可以使用此命令按来源 IP 地址排查频繁的连接重试。命令监控本节点上一个正在运行的 MQTT TCP 或 SSL/TLS 监听器，按来源 IP 地址和接入结果统计接受和拒绝的连接。
 
 ```bash
 emqx ctl listeners monitor <Identifier> <Duration> --out <Path> [--top <N>]

@@ -218,7 +218,7 @@ A managed certificate bundle may contain the following files:
 
 ##### Private Key File Permissions
 
-Starting in EMQX 6.3.4, when you upload or replace a managed certificate bundle's `key.pem` or `key-password` file, EMQX sets the file mode to `0600` before writing the contents. Only the file owner can read and write the file. If EMQX cannot set the mode, the upload of that file fails. The certificate chain (`chain.pem`) and CA bundle (`ca.pem`) retain their default permission handling.
+When you upload or replace a managed certificate bundle's `key.pem` or `key-password` file, EMQX sets the file mode to `0600` before writing the contents. Only the file owner can read and write the file. If EMQX cannot set the mode, the upload of that file fails. The certificate chain (`chain.pem`) and CA bundle (`ca.pem`) retain their default permission handling.
 
 EMQX does not automatically correct the permissions of files written by an earlier release or files copied to a node when it joins a cluster. Run the following command on each node that needs its file permissions corrected. The node must be running EMQX 6.3.4 or later.
 
@@ -357,7 +357,7 @@ Include at least one of the following fields in a JSON or `multipart/form-data` 
 
 Omit `acc_key` unless the bundle is intended for the ACME plugin.
 
-Starting in EMQX 6.3.4, if you upload an encrypted private key with a non-empty `key_password` in the same request, EMQX attempts to decrypt the key. If you omit the field or send an empty string, EMQX skips decryption. You can upload the encrypted key first and send its passphrase separately. When you send the passphrase separately, EMQX does not check it against the stored key.
+If you upload an encrypted private key with a non-empty `key_password` in the same request, EMQX attempts to decrypt the key. If you omit the field or send an empty string, EMQX skips decryption. You can upload the encrypted key first and send its passphrase separately. When you send the passphrase separately, EMQX does not check it against the stored key.
 
 Before uploading, verify that the private key matches the leaf certificate in the chain. The upload API does not check whether they match. A mismatch can cause TLS handshake failures.
 
@@ -379,7 +379,7 @@ curl --request POST --user "$EMQX_API_KEY:$EMQX_API_SECRET" \
 
 A successful upload returns HTTP `204 No Content`.
 
-Starting in EMQX 6.3.4, EMQX validates the submitted certificate and private key files before writing any files from the request. For `chain` and `ca`, each PEM entry must decode as an X.509 certificate. If a file fails validation, the API returns HTTP `400 Bad Request` and leaves the bundle unchanged. The error message reports the file type and the reason, without including the uploaded contents.
+EMQX validates the submitted certificate and private key files before writing any files from the request. For `chain` and `ca`, each PEM entry must decode as an X.509 certificate. If a file fails validation, the API returns HTTP `400 Bad Request` and leaves the bundle unchanged. The error message reports the file type and the reason, without including the uploaded contents.
 
 #### List Certificate Bundles
 

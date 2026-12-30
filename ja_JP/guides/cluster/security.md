@@ -130,7 +130,7 @@ rule_engine {
 }
 ```
 
-EMQX 6.3.4 以降では、各ノードの `etc/emqx.conf` に `rule_engine.ssrf` を設定し、そのノードで `emqx ctl conf reload` を実行してください。クラスター全体に設定ファイルをロードするには `emqx ctl conf load <file>` を実行します。REST API および[ルールエンジンセキュリティ](../dashboard/cluster_settings.md#rule-engine-security)ページでは現在のポリシーが読み取り専用で表示されます。
+各ノードの `etc/emqx.conf` に `rule_engine.ssrf` を設定し、そのノードで `emqx ctl conf reload` を実行してください。クラスター全体に設定ファイルをロードするには `emqx ctl conf load <file>` を実行します。REST API および[ルールエンジンセキュリティ](../dashboard/cluster_settings.md#rule-engine-security)ページでは現在のポリシーが読み取り専用で表示されます。
 
 有効化すると、EMQX はコネクター設定のテスト、作成、更新時にこれらの HTTP および MQTT コネクターターゲットを検証します。`deny_hosts` の完全一致は即座に拒否されます。解決された IP はまず `allow_cidrs` と照合され、一致しなければ `deny_cidrs` と照合されます。
 

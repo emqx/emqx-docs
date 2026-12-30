@@ -74,7 +74,7 @@ If you have some customization needs, want to add more listeners, or add authent
 
 The CoAP gateway only supports UDP and DTLS type listeners, for a complete list of configurable parameters, refer to: [Gateway Configuration - Listeners](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/).
 
-## Address Changes and Session Resumption in Connection Mode <Badge type="tip" text="6.3.4+" />
+## Address Changes and Session Resumption in Connection Mode
 
 - **UDP address changes**: When a client's source address changes, the gateway keeps sending messages to the old address. It sends to the new address only after a request from that address passes both the client ID and session token checks. The gateway accepts ACKs, Reset messages, and responses only from the current downlink address.
 - **Client ID binding**: Once a connection is bound to a client ID, the gateway rejects requests for a different ID, even if they carry a valid session token for that ID. To change client IDs, close the connection and reconnect with the new ID.

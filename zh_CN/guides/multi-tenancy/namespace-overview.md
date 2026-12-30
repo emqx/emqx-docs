@@ -51,7 +51,7 @@ EMQX 中的命名空间功能由两部分组成：
 
   - 管理员用户可被指定为仅限访问特定命名空间的角色，例如：`ns:team_a::administrator`。
   - 对于规则、连接器、动作和数据源等支持命名空间的资源，命名空间用户只能根据其角色和权限范围查看与管理所属命名空间内的资源。
-  - 命名空间管理员可以在自己的命名空间内创建、修改和删除规则。从 EMQX 6.3.4 开始，命名空间管理员只能修改 `rule_engine` 下的 `rules` 配置，其他配置项均为集群级配置。
+  - 命名空间管理员可以在自己的命名空间内创建、修改和删除规则。命名空间管理员只能修改 `rule_engine` 下的 `rules` 配置，其他配置项均为集群级配置。
   - MQTT 订阅信息等集群级元数据可跨命名空间查看，但仍受用户角色、权限范围和端点访问限制约束。
   - 尚未支持命名空间隔离的集群级配置项对命名空间用户为只读，仅全局管理员具备修改权限。
   - 从 EMQX 6.0.4 开始，命名空间管理员可以[管理自己命名空间中的 API 密钥](../api.md#命名空间管理员管理-api-密钥)。全局密钥和其他命名空间中的密钥仍不可访问。
@@ -66,7 +66,7 @@ EMQX 中的命名空间功能由两部分组成：
 
 EMQX 的服务端请求伪造（SSRF）防护策略适用于所有命名空间。启用后，EMQX 会在测试、创建或更新连接器配置时校验目标地址。从 EMQX 6.3.0 开始，校验仅适用于 HTTP 和 MQTT 连接器，不覆盖运行时连接。
 
-从 EMQX 6.3.4 开始，全局管理员可通过 Dashboard 或 REST API 查看 SSRF 策略配置（`rule_engine.ssrf`），但无法通过这两个入口修改。命名空间级配置不显示该策略。如需启用，请在每个节点的 `etc/emqx.conf` 中设置 `rule_engine.ssrf.enable = true`，并在相应节点上运行 `emqx ctl conf reload`。
+全局管理员可通过 Dashboard 或 REST API 查看 SSRF 策略配置（`rule_engine.ssrf`），但无法通过这两个入口修改。命名空间级配置不显示该策略。如需启用，请在每个节点的 `etc/emqx.conf` 中设置 `rule_engine.ssrf.enable = true`，并在相应节点上运行 `emqx ctl conf reload`。
 
 要为所有连接器类型建立出站网络边界，请在 EMQX 所在主机上配置出站访问控制：
 
@@ -122,7 +122,7 @@ listener.{TYPE}.{NAME}.mountpoint = "${client_attrs.tns}/"
 authorization.include_mountpoint = true
 ```
 
-启用 `mqtt.namespace_as_mountpoint` 后，如果监听器未配置 `mountpoint`，且 EMQX 能识别客户端的命名空间，EMQX 会在客户端连接时生成 `{namespace}/` 前缀。从 6.3.4 开始，EMQX 还会校验该前缀。如果前缀不是有效的 MQTT 主题名，例如包含 `+` 或 `#`，EMQX 会拒绝连接。主题层级分隔符 `/` 仍可使用。
+启用 `mqtt.namespace_as_mountpoint` 后，如果监听器未配置 `mountpoint`，且 EMQX 能识别客户端的命名空间，EMQX 会在客户端连接时生成 `{namespace}/` 前缀。EMQX 还会校验该前缀。如果前缀不是有效的 MQTT 主题名，例如包含 `+` 或 `#`，EMQX 会拒绝连接。主题层级分隔符 `/` 仍可使用。
 
 ::: warning 6.3 系列中 6.3.4 之前版本的主题隔离风险
 

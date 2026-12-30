@@ -21,7 +21,7 @@
 
 - 在所有集群节点上替换默认 Erlang Cookie，并确保所有节点使用相同的高熵机密值。详见[集群安全](../cluster/security.md)。
 - 对 `emqx.conf`、ACL 文件、证书、私钥以及其他敏感配置文件设置严格的文件权限，并使用安全的密钥管理流程进行分发和轮换。
-- 对于全局配置中的 secret 类型字段，尽可能使用 `file://` 引用。例如，将 SSL 密钥口令或连接器密码设为 `file:///path/to/secret`，EMQX 会在组件使用该 secret 时从文件读取实际值。这样可以避免明文机密出现在配置文件、API 请求体、配置备份和版本控制中。从 EMQX 6.3.4 开始，命名空间配置中的 secret 字段必须直接填写实际值。请妥善保护包含这些值的配置导出文件。详见[从文件加载 Secret](../configuration/secret-from-file.md)。
+- 对于全局配置中的 secret 类型字段，尽可能使用 `file://` 引用。例如，将 SSL 密钥口令或连接器密码设为 `file:///path/to/secret`，EMQX 会在组件使用该 secret 时从文件读取实际值。这样可以避免明文机密出现在配置文件、API 请求体、配置备份和版本控制中。命名空间配置中的 secret 字段必须直接填写实际值。请妥善保护包含这些值的配置导出文件。详见[从文件加载 Secret](../configuration/secret-from-file.md)。
 - 保持集群端口仅在内网开放；当节点间流量经过低信任网络或公有云边界时，应为节点间通信启用 TLS。详见[集群安全](../cluster/security.md)。
 - 在新增节点、迁移网络或调整部署拓扑后，应重新检查防火墙规则、证书配置以及集群成员控制策略。
 
@@ -85,7 +85,7 @@
 
 - 在生产环境使用前修改 Dashboard 默认密码，并定期审查谁拥有管理权限。详见[系统](../dashboard/system.md)。
 - 仅在受信任网络上暴露 Dashboard。管理员访问应优先使用 HTTPS，并尽可能将 Dashboard 监听器绑定到 localhost、私网地址或受保护的管理网络。详见[Dashboard 配置](../configuration/dashboard.md)。
-- 在配置文件中设置 `rule_engine.ssrf`。从 EMQX 6.3.4 起，Dashboard 和 REST API 仅供查看该策略。此策略会在测试、创建或更新 HTTP 和 MQTT 连接器配置时校验目标。如果由受委派的管理员管理规则引擎资源，或需要限制运行时出站连接，请配置主机级出站访问控制。详见[集群安全中的 SSRF 防护指南](../cluster/security.md#结合规则引擎策略与防火墙规则防御-ssrf)。
+- 在配置文件中设置 `rule_engine.ssrf`。Dashboard 和 REST API 仅供查看该策略。此策略会在测试、创建或更新 HTTP 和 MQTT 连接器配置时校验目标。如果由受委派的管理员管理规则引擎资源，或需要限制运行时出站连接，请配置主机级出站访问控制。详见[集群安全中的 SSRF 防护指南](../cluster/security.md#结合规则引擎策略与防火墙规则防御-ssrf)。
 - 如果开放管理 API，应使用 API Key 而不是 Dashboard 用户凭据进行调用，只授予所需的最小权限，并尽可能设置过期时间。详见[REST API](../api.md)和[系统](../dashboard/system.md#api-密钥)。
 - 仅向受信任的服务授予 `POST /api/v5/publish` 和 `POST /api/v5/publish/bulk` 的调用权限。这些 API 通过管理 API 的角色和权限范围控制访问，不检查 MQTT 客户端授权规则。获准调用这些 API 的服务可以向 Broker 中的任意主题发布消息；`publish` 权限范围不限制主题名称。如果应用需要主题级权限限制，应使用受授权规则约束的 MQTT 客户端。详见[REST API](../api.md)。
 - 如果您使用的是 EMQX 企业版，可为管理用户配置[单点登录（SSO）](../dashboard/sso.md)，并在身份提供方侧启用 MFA（如果可用）。

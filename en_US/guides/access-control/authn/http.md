@@ -100,7 +100,7 @@ When configuring dynamic hostname resolution, note the following:
 
 ## URL Path Validation
 
-Starting in version 6.3.4, EMQX validates the entire URL path after substituting placeholders when it builds an HTTP request. If the path contains a segment consisting of `.` or `..`, including percent-encoded forms, EMQX logs an error and does not send the request.
+EMQX validates the entire URL path after substituting placeholders when it builds an HTTP request. If the path contains a segment consisting of `.` or `..`, including percent-encoded forms, EMQX logs an error and does not send the request.
 
 EMQX treats `/`, `\`, and their percent-encoded forms (`%2F` and `%5C`, case-insensitive) as segment separators.
 

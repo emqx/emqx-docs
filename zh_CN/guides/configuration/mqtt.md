@@ -84,7 +84,7 @@ listeners.tcp.legacy {
 
 通过其他监听器连接的客户端仍使用严格校验。有关 Zone 的更多信息，请参见 [Zone 覆盖](./configuration.md#zone-覆盖)。
 
-### 客户端统计刷新间隔 <Badge type="tip" text="6.3.4+" />
+### 客户端统计刷新间隔
 
 `mqtt.stats_emit_interval` 控制活跃 MQTT 连接中部分统计指标的刷新间隔，默认值为 `15s`。此前，EMQX 使用 `mqtt.idle_timeout` 控制该间隔，默认值为 `15s`。从 EMQX 6.3.4 开始，`mqtt.idle_timeout` 仅控制 EMQX 在新连接上等待 `CONNECT` 报文的最长时间。
 
@@ -98,7 +98,7 @@ EMQX 按此间隔刷新 Dashboard 和 REST API 提供的会话指标，例如消
 mqtt.stats_emit_interval = 10s
 ```
 
-### MQTT 连接进程的最小堆大小 <Badge type="tip" text="6.3.4+" />
+### MQTT 连接进程的最小堆大小
 
 `mqtt.min_heap_size` 用于设置 TCP 和 TLS 监听器上每个新建 MQTT 连接进程的最小堆大小。您可以在全局或按[配置区域（Zone）](./configuration.md#zone-覆盖)设置此参数。默认值为 `233` 个机器字（word）。Erlang 运行时会将该值向上取整至支持的堆大小。更改仅对新连接生效。
 
@@ -108,7 +108,7 @@ mqtt.stats_emit_interval = 10s
 
 | 配置项 | 默认值 | 说明 |
 | --- | --- | --- |
-| `mqtt.minor_gc_every` <Badge type="tip" text="6.3.4+" /> | `4` | 当连接进程处理的内部消息数达到指定阈值，且没有待处理的消息时，执行一次 Minor GC。适用于 TCP、TLS 和 QUIC 连接。 |
+| `mqtt.minor_gc_every` | `4` | 当连接进程处理的内部消息数达到指定阈值，且没有待处理的消息时，执行一次 Minor GC。适用于 TCP、TLS 和 QUIC 连接。 |
 | `mqtt.minor_gc_after` <Badge type="tip" text="6.3.2+" /> | `infinity` | 当连接进程在指定时长内未收到新的内部消息时，执行一次 Minor GC。仅适用于使用 `socket` 后端的 TCP 连接。从 EMQX 6.3.4 开始，默认值由 `10ms` 改为 `infinity`。 |
 
 将任一配置项设为 `infinity`，可关闭对应的触发机制。

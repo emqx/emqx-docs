@@ -223,7 +223,7 @@ EMQXのメトリクスはカウンターとして実装されており、ノー�
 | messages.received             | 受信したメッセージの合計数。`messages.qos0.received`、`messages.qos1.received`、`messages.qos2.received` の合計に等しい |
 | messages.sent                 | クライアントに送信したメッセージ数。`messages.qos0.sent`、`messages.qos1.sent`、`messages.qos2.sent` の合計に等しい |
 
-EMQX 6.3.4以降、[遅延パブリッシュ](../../get-started/messaging/mqtt-delayed-publish.md)を使用するRepublishアクションは、EMQXがメッセージをキューに入れた時点で成功とカウントされ、配信前にカウントされます。
+[遅延パブリッシュ](../../get-started/messaging/mqtt-delayed-publish.md)を使用するRepublishアクションは、EMQXがメッセージをキューに入れた時点で成功とカウントされ、配信前にカウントされます。
 
 - **キューイング時**：キューに入れた時点でEMQXは `messages.received` と対応するQoS受信カウンターをインクリメントします。
 - **拒否時**：遅延キューが満杯、またはパブリッシュ処理中にメッセージがブロックされた場合、EMQXはアクションを失敗とカウントし、いずれのカウンターもインクリメントしません。

@@ -94,7 +94,7 @@ EMQX 必须能访问引导主机和 Kafka 元数据通告的每个 Broker 地址
 
 <a id="configure-the-kafka-producer-client-id"></a>
 
-## 配置 Kafka 生产者客户端 ID <Badge type="tip" text="6.3.4+" />
+## 配置 Kafka 生产者客户端 ID
 
 在 Kafka Producer 连接器中设置 `kafka_client_id`，指定 EMQX 向 Kafka 发送请求时使用的客户端 ID。在 HOCON 中，配置项为 `connectors.kafka_producer.<name>.kafka_client_id`，其中 `<name>` 为连接器名称。
 

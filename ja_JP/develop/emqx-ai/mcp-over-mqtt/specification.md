@@ -8,7 +8,7 @@ title: 仕様
 
 このリファレンスは、トピック権限の実装や、検出、初期化、RPC の通信の診断に使用できます。[2025-03-26 版として公開された MCP over MQTT トランスポートプロファイル](https://www.emqx.com/mqtt-for-ai/mcp-over-mqtt/specification/2025-03-26/basic/mqtt_transport.html)を説明し、関連する SDK の違いを示します。通信する双方は、[MCP 仕様](https://modelcontextprotocol.io/specification/2025-06-18)に従ってプロトコルのバージョンと機能をネゴシエートします。
 
-EMQX Enterprise 6.3.4 は MQTT メッセージをルーティングします。トランスポートの規約があっても、すべての SDK やブローカーがオプションのメタデータ、RBAC、アプリケーションの復旧を自動的に実装するとは限りません。実装例は [SDK ガイド](./overview.md#choose-an-implementation-path)を参照してください。
+EMQX Enterprise は MQTT メッセージをルーティングします。トランスポートの規約があっても、すべての SDK やブローカーがオプションのメタデータ、RBAC、アプリケーションの復旧を自動的に実装するとは限りません。実装例は [SDK ガイド](./overview.md#choose-an-implementation-path)を参照してください。
 
 <span id="terminology"></span><span id="用語"></span>
 

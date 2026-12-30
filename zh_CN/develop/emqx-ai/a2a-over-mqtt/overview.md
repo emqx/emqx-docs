@@ -8,7 +8,7 @@ title: A2A over MQTT
 
 如果多个 Agent 需要通过 MQTT Broker 相互发现并交换任务，可以使用 [Agent2Agent（A2A）协议](https://a2a-protocol.org/latest/)的 MQTT 传输规范。EMQX Enterprise内置 A2A Registry，用于管理描述 Agent 能力的 Agent Card。任务协议和任务执行由 Agent 负责。
 
-本文介绍 EMQX Enterprise 6.3.4 的 A2A Registry 和基于 A2A 1.0.0 的 A2A over MQTT 0.1 传输规范。选型时，请分别确认 Broker 版本和 Agent 支持的协议版本。
+本文介绍 EMQX Enterprise 的 A2A Registry 和基于 A2A 1.0.0 的 A2A over MQTT 0.1 传输规范。选型时，请分别确认 Broker 版本和 Agent 支持的协议版本。
 
 <span id="延伸阅读"></span>
 

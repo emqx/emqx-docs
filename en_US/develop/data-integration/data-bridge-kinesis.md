@@ -55,7 +55,7 @@ Starting in EMQX 6.3.3, the Connector can obtain and refresh temporary AWS crede
 
 To use static credentials, enter both the **AWS Access Key ID** and **AWS Secret Access Key**. For LocalStack, enter a non-empty value in each field. The two fields must both be filled in or both be blank.
 
-### Write to a Stream in Another AWS Account <Badge type="tip" text="6.3.4+" />
+### Write to a Stream in Another AWS Account
 
 To write to a Kinesis stream in another AWS account, specify the target stream's Amazon Resource Name (ARN), such as `arn:aws:kinesis:us-east-1:123456789012:stream/my_stream`. A stream name alone cannot identify a stream in another account.
 
@@ -108,7 +108,7 @@ For details on setting up both policies, see [AWS documentation on cross-account
 
 9. Enter the following information:
 
-   - **Amazon Kinesis Stream**: Enter the name of the stream you prepared, such as `my_stream`. Starting in EMQX 6.3.4, this field also accepts a stream ARN. For a stream in another AWS account, see [Write to a Stream in Another AWS Account](#write-to-a-stream-in-another-aws-account).
+   - **Amazon Kinesis Stream**: Enter the name of the stream you prepared, such as `my_stream`. This field also accepts a stream ARN. For a stream in another AWS account, see [Write to a Stream in Another AWS Account](#write-to-a-stream-in-another-aws-account).
    - **Partition Key**: Enter `${clientid}` to use the publishing client ID. Placeholders of the form `${variable_name}` are allowed (see next step for example on placeholders).
 
 10. In **Payload Template**, enter `${payload}` for this example.

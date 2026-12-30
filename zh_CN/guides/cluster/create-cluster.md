@@ -380,7 +380,7 @@ cluster {
 
 - `discovery_strategy` 是节点发现策略，设置为 `etcd`。
 - `cluster.etcd.server` 是服务器地址，多个节点可以用 `,` 分隔。
-- `cluster.etcd.prefix` 是 EMQX 用于节点发现的 etcd 键前缀。同一集群中的所有节点应使用相同的前缀。如果多个 EMQX 集群共用一套 etcd 服务，请为每个集群配置不同的前缀。从 EMQX 6.3.4 开始，使用 etcd v3 的集群只会发现注册在自身配置的前缀下的节点。
+- `cluster.etcd.prefix` 是 EMQX 用于节点发现的 etcd 键前缀。同一集群中的所有节点应使用相同的前缀。如果多个 EMQX 集群共用一套 etcd 服务，请为每个集群配置不同的前缀。使用 etcd v3 的集群只会发现注册在自身配置的前缀下的节点。
 
 配置完成后，逐一启动 EMQX 节点。使用 `etcdctl` 列出 `emqxcl/ekkacl/nodes/` 下的 etcd v3 键，其中 `emqxcl` 是本示例中 `cluster.etcd.prefix` 的值。
 

@@ -8,7 +8,7 @@ title: 协议规范
 
 您可以参考本页配置主题权限，排查服务发现、初始化和 RPC 通信问题。内容依据 [MCP over MQTT 传输规范（2025-03-26）](https://www.emqx.com/mqtt-for-ai/mcp-over-mqtt/specification/2025-03-26/basic/mqtt_transport.html)，并注明部分 SDK 的实现差异。通信双方仍需按照 [MCP 规范](https://modelcontextprotocol.io/specification/2025-06-18)协商协议版本和能力。
 
-EMQX Enterprise 6.3.4 负责转发 MQTT 消息。可选元数据、基于角色的访问控制（RBAC）和应用恢复机制需要 SDK、Broker 或应用提供相应支持。示例请参见 [SDK 指南](./overview.md#选择实现方式)。
+EMQX Enterprise 负责转发 MQTT 消息。可选元数据、基于角色的访问控制（RBAC）和应用恢复机制需要 SDK、Broker 或应用提供相应支持。示例请参见 [SDK 指南](./overview.md#选择实现方式)。
 
 <span id="术语"></span>
 

@@ -108,7 +108,7 @@ where:
 
 ## Delay Closing Rate-Limited Connections
 
-Starting with EMQX 6.3.4, MQTT TCP and SSL/TLS listeners can delay closing connections rejected by the connection rate limit. This can reduce the load from repeated connection attempts during a reconnect storm. By default, EMQX closes these connections immediately.
+MQTT TCP and SSL/TLS listeners can delay closing connections rejected by the connection rate limit. This can reduce the load from repeated connection attempts during a reconnect storm. By default, EMQX closes these connections immediately.
 
 To enable the delay, set a positive `tarpit.delay` in `base.hocon` and make sure the effective `tarpit.size` is greater than `0`. The following example sets a 5-second delay and a limit of 100 connections per second on the default TCP listener. For an SSL/TLS listener, use `listeners.ssl.<name>`.
 
@@ -299,7 +299,7 @@ For a listener with a mountpoint, write authorization rules against the unmounte
 
 ### Mountpoint Validation
 
-Starting in EMQX 6.3.4, EMQX validates the mountpoint when a client connects, after substituting any placeholders. If the resulting mountpoint is non-empty and is not a valid MQTT topic name, for example, because it contains `+` or `#`, EMQX refuses the connection and logs `connection_refused_due_to_invalid_mountpoint`. You can still omit the mountpoint or leave it empty.
+EMQX validates the mountpoint when a client connects, after substituting any placeholders. If the resulting mountpoint is non-empty and is not a valid MQTT topic name, for example, because it contains `+` or `#`, EMQX refuses the connection and logs `connection_refused_due_to_invalid_mountpoint`. You can still omit the mountpoint or leave it empty.
 
 The `/` level separator is still allowed. A `/` in a placeholder value adds a topic level to the prefix.
 

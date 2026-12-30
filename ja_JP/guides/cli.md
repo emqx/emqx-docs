@@ -1139,7 +1139,7 @@ Disabled tcp:default listener successfully.
 
 ### listeners monitor
 
-EMQX 6.3.4以降、ソースIPアドレスごとの接続試行を調査できます。  
+このコマンドで、ソースIPアドレスごとの接続試行を調査できます。
 ローカルノードの稼働中MQTT TCPまたはSSL/TLSリスナーで、受け入れ・拒否された接続数をソースIPと結果別にカウントします。
 
 ```bash

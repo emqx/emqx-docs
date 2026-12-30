@@ -12,7 +12,7 @@ Flow Designerは EMQX 5.10.0 以降で LLM 処理をサポートしています�
 
 ## API とプロバイダーを選択する
 
-| サービス | ガイド | EMQX 6.3.4 で使用する API |
+| サービス | ガイド | EMQX で使用する API |
 |---|---|---|
 | OpenAI | [センサー測定値の要約](openai-node-quick-start.md) | Flow Designerの OpenAI ノードが `openai_response` プロファイルを作成し、`/responses` を呼び出します。 |
 | Anthropic | [Claude による測定値の処理](anthropic-node-quick-start.md) | `anthropic` で `/messages` を呼び出します。 |

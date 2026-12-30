@@ -161,7 +161,7 @@ macOSでSnowflake ODBCドライバーをインストール・設定するには�
 | ステージ（集約モード）  | `emqx`                                           | ファイルを一時保管するSnowflakeステージ名。                   |
 | パイプ（集約モード）    | `emqx`                                           | ステージからテーブルにデータをロードするパイプ名。             |
 | パイプ（ストリーミング）| `emqxstreaming`                                  | `DATA_SOURCE(TYPE => 'STREAMING')` を使用して作成する、Snowpipe Streaming API でデータを取り込むためのストリーミングパイプ。 |
-| プライベートキー        | PEM全文または`file://<snowflake_rsa_key.private.pemのパス>` | API 認証のための JWT 署名に使用する RSA プライベートキー。EMQX 6.3.4 以降、ネームスペース内のストリーミングコネクターまたは集約 Sink には PEM 全文を使用します。 |
+| プライベートキー        | PEM全文または`file://<snowflake_rsa_key.private.pemのパス>` | API 認証のための JWT 署名に使用する RSA プライベートキー。ネームスペース内のストリーミングコネクターまたは集約 Sink には PEM 全文を使用します。 |
 
 
 <a id="generate-an-rsa-key-pair-for-the-pipe-api"></a>
@@ -369,7 +369,7 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
    - **Pipe User**：対象パイプを操作する権限を持つロールが割り当てられた Snowflake ユーザー名（例：`snowpipeuser`）。ロールには少なくとも `OPERATE` と `MONITOR` 権限が必要です。
 
-   - **Private Key Path**：EMQX が Snowflake API 認証の JWT 署名に使用する RSA プライベートキー。EMQX 6.3.4 以降、ネームスペース内でコネクターを設定する場合は PEM 形式のプライベートキー全文を貼り付けます。グローバル設定では`file://`参照（例：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`）も使用可能。
+   - **Private Key Path**：EMQX が Snowflake API 認証の JWT 署名に使用する RSA プライベートキー。ネームスペース内でコネクターを設定する場合は PEM 形式のプライベートキー全文を貼り付けます。グローバル設定では`file://`参照（例：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`）も使用可能。
 
    - **Private Key Password**：プライベートキー復号パスワード。OpenSSLの`-nocrypt`オプションで生成した場合は空欄で構いません。
 
@@ -449,7 +449,7 @@ Snowflake Sinkでストリーミングアップロードモードを使用する
 
    - **Private Key**：パイプユーザーがSnowflakeパイプに安全にアクセスするためのRSAプライベートキー。
 
-     - **プレーンテキスト**：PEM形式のプライベートキー全文を文字列として直接貼り付けます。EMQX 6.3.4以降は名前空間設定でこの形式を使用します。
+     - **プレーンテキスト**：PEM形式のプライベートキー全文を文字列として直接貼り付けます。名前空間設定でこの形式を使用します。
 
      - **ファイルパス**：グローバル設定のSinkの場合、`file://`プレフィックス付きでプライベートキーファイルのパスを指定します。例：`file:///etc/emqx/certs/snowflake_rsa_key.private.pem`。クラスター内全ノードで同一パスであり、EMQXアプリケーションユーザーが読み取り権限を持つ必要があります。詳細は[ファイルからシークレットを読み込む](../../guides/configuration/secret-from-file.md)を参照してください。
 

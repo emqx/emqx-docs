@@ -90,7 +90,7 @@ listeners.tcp.legacy {
 
 <a id="client-statistics-refresh-interval"></a>
 
-### クライアント統計更新間隔 <Badge type="tip" text="6.3.4+" />
+### クライアント統計更新間隔
 
 `mqtt.stats_emit_interval` は、EMQX がアクティブな MQTT 接続の一部の統計情報を更新する間隔を制御します。デフォルトは `15s` です。以前は `mqtt.idle_timeout`（デフォルト `15s`）がこの間隔に使われていましたが、EMQX 6.3.4 以降は `mqtt.idle_timeout` は新規接続の `CONNECT` パケット受信待ち時間制限にのみ使われます。
 
@@ -106,7 +106,7 @@ mqtt.stats_emit_interval = 10s
 
 <a id="minimum-heap-size-for-mqtt-connection-processes"></a>
 
-### MQTT 接続プロセスの最小ヒープサイズ <Badge type="tip" text="6.3.4+" />
+### MQTT 接続プロセスの最小ヒープサイズ
 
 `mqtt.min_heap_size` は、TCP および TLS リスナーで新たに作成される MQTT 接続プロセスごとの最小ヒープサイズを設定します。グローバルまたは[ゾーン](./configuration.md#zone-override)単位で設定できます。デフォルト値は `233` ワードです。Erlang ランタイムは、この値をサポートされるヒープサイズまで切り上げます。変更は新しい接続にのみ適用されます。
 
@@ -118,7 +118,7 @@ mqtt.stats_emit_interval = 10s
 
 | 設定項目 | デフォルト値 | 説明 |
 | --- | --- | --- |
-| `mqtt.minor_gc_every` <Badge type="tip" text="6.3.4+" /> | `4` | 接続プロセスが処理した内部メッセージの数が指定値に達し、処理待ちのメッセージがなくなると、マイナー GC を実行します。TCP、TLS、QUIC 接続に適用されます。 |
+| `mqtt.minor_gc_every` | `4` | 接続プロセスが処理した内部メッセージの数が指定値に達し、処理待ちのメッセージがなくなると、マイナー GC を実行します。TCP、TLS、QUIC 接続に適用されます。 |
 | `mqtt.minor_gc_after` <Badge type="tip" text="6.3.2+" /> | `infinity` | 接続プロセスが指定した時間内に内部メッセージを受信しなかった場合に、マイナー GC を実行します。`socket` バックエンドを使用する TCP 接続にのみ適用されます。EMQX 6.3.4 でデフォルト値が `10ms` から `infinity` に変更されました。 |
 
 各項目を `infinity` に設定すると、その条件によるマイナー GC を無効にできます。

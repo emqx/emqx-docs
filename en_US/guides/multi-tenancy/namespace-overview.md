@@ -57,7 +57,7 @@ A namespace becomes effective once it is created, regardless of whether it is cr
 
   - Admin users can be created with roles restricted to a specific namespace, e.g., `ns:team_a::administrator`.
   - Namespaced users can view and manage namespace-aware resources, such as rules, connectors, actions, and sources, only within their assigned namespace and according to their role and scopes.
-  - Namespace administrators can create, edit, and delete rules in their own namespace. Starting with EMQX 6.3.4, the only part of the `rule_engine` configuration they can modify is `rules`. All other rule engine settings apply cluster-wide.
+  - Namespace administrators can create, edit, and delete rules in their own namespace. The only part of the `rule_engine` configuration they can modify is `rules`. All other rule engine settings apply cluster-wide.
   - Cluster-wide metadata, such as MQTT subscription information, can be viewed across namespaces, subject to the user's role, scopes, and endpoint restrictions.
   - Cluster-level configurations not yet namespace-aware are visible but read-only for namespaced users, and only modifiable by global administrators.
   - Starting from EMQX 6.0.4, namespaced administrators can [manage API keys within their own namespace](../api.md#manage-api-keys-as-a-namespaced-administrator). Global keys and keys in other namespaces remain inaccessible.
@@ -71,7 +71,7 @@ Delegated namespace administrators can configure outbound targets for connectors
 
 EMQX's server-side request forgery (SSRF) policy applies across namespaces. When enabled, it checks connector targets during configuration testing, creation, and updates. Starting with EMQX 6.3.0, these checks apply only to HTTP and MQTT connectors and do not cover runtime connections.
 
-Starting with EMQX 6.3.4, global administrators can view the SSRF policy settings (`rule_engine.ssrf`) in the Dashboard or through the REST API, but cannot modify them through either interface. Namespace-scoped settings omit the policy. To enable it, set `rule_engine.ssrf.enable = true` in each node's `etc/emqx.conf` and run `emqx ctl conf reload` on that node.
+Global administrators can view the SSRF policy settings (`rule_engine.ssrf`) in the Dashboard or through the REST API, but cannot modify them through either interface. Namespace-scoped settings omit the policy. To enable it, set `rule_engine.ssrf.enable = true` in each node's `etc/emqx.conf` and run `emqx ctl conf reload` on that node.
 
 To enforce an outbound network boundary for all connector types, add egress controls on the EMQX hosts:
 
@@ -133,7 +133,7 @@ authorization.include_mountpoint = true
 
 This allows authorization backends to receive topics with the mountpoint prefix.
 
-When `mqtt.namespace_as_mountpoint` is enabled, EMQX generates the `{namespace}/` prefix at connection time if the listener has no `mountpoint` configured and EMQX can identify the client's namespace. Starting in EMQX 6.3.4, EMQX also validates the prefix. If the prefix is not a valid MQTT topic name, for example, because it contains `+` or `#`, EMQX refuses the connection. The `/` topic level separator is still allowed.
+When `mqtt.namespace_as_mountpoint` is enabled, EMQX generates the `{namespace}/` prefix at connection time if the listener has no `mountpoint` configured and EMQX can identify the client's namespace. EMQX also validates the prefix. If the prefix is not a valid MQTT topic name, for example, because it contains `+` or `#`, EMQX refuses the connection. The `/` topic level separator is still allowed.
 
 ::: warning Topic Isolation in Earlier 6.3 Releases
 

@@ -8,7 +8,7 @@ title: How A2A over MQTT Works
 
 A requester discovers a responder's Agent Card, subscribes to its own reply topic, and sends a task through EMQX. The Registry manages discovery metadata; the two agents own task execution, retries, and conversation state.
 
-Registry details below apply to EMQX Enterprise 6.3.4. Request/reply conventions refer to the [A2A over MQTT 0.1 profile](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html), based on A2A 1.0.0.
+Registry details below apply to EMQX Enterprise. Request/reply conventions refer to the [A2A over MQTT 0.1 profile](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html), based on A2A 1.0.0.
 
 <span id="architecture"></span>
 
@@ -55,7 +55,7 @@ Use a reverse domain name such as `com.example` for `org_id`, a team or deployme
 
 An agent's MQTT Client ID is `{org_id}/{unit_id}/{agent_id}`, for example `com.example/factory-a/iot-ops-agent-001`. Each segment must match `^[A-Za-z0-9_.-]+$`; slashes separate the three segments, and wildcards or whitespace are invalid within a segment.
 
-For MQTT card publication, EMQX 6.3.4 checks that the publishing Client ID matches the three identifiers in the discovery topic. Authentication must also prevent a different client from choosing that same identity. [Bind client IDs to authenticated identities](../../../guides/access-control/authn/authn.md#override-client-ids-from-authentication-results).
+For MQTT card publication, EMQX checks that the publishing Client ID matches the three identifiers in the discovery topic. Authentication must also prevent a different client from choosing that same identity. [Bind client IDs to authenticated identities](../../../guides/access-control/authn/authn.md#override-client-ids-from-authentication-results).
 
 <span id="topic-model"></span>
 
@@ -75,7 +75,7 @@ Subscribe to `$a2a/v1/discovery/com.example/+/+` for an organization or `$a2a/v1
 
 ## Agent Card Contract
 
-Use the [complete card in the registration guide](./manage-agents.md#prepare-an-agent-card). The schema bundled with EMQX 6.3.4 requires these top-level fields:
+Use the [complete card in the registration guide](./manage-agents.md#prepare-an-agent-card). The schema bundled with EMQX requires these top-level fields:
 
 | Field | Contract |
 | --- | --- |
@@ -85,13 +85,13 @@ Use the [complete card in the registration guide](./manage-agents.md#prepare-an-
 | `defaultInputModes`, `defaultOutputModes` | Arrays of media-type strings. |
 | `skills` | Array of skills; each skill requires `id`, `name`, `description`, and `tags`. |
 
-The schema checks document shape. It does not connect to an advertised URL or prove that a skill works. A legacy card containing only `name`, `description`, `version`, `url`, and `skills` is insufficient with 6.3.4 validation enabled. See the [A2A specification](https://a2a-protocol.org/latest/specification/) for optional security schemes and extensions. Keep extended fields aligned with the installed schema and the peers' protocol versions.
+The schema checks document shape. It does not connect to an advertised URL or prove that a skill works. A legacy card containing only `name`, `description`, `version`, `url`, and `skills` is insufficient with schema validation enabled. See the [A2A specification](https://a2a-protocol.org/latest/specification/) for optional security schemes and extensions. Keep extended fields aligned with the installed schema and the peers' protocol versions.
 
 <span id="agent-liveness"></span>
 
 ## Connection Liveness
 
-Cards survive agent disconnection because they are retained. In 6.3.4, EMQX checks the stored publishing Client ID when it delivers a matching discovery message and sets the following properties.
+Cards survive agent disconnection because they are retained. EMQX checks the stored publishing Client ID when it delivers a matching discovery message and sets the following properties.
 
 | MQTT 5 User Property | Value |
 | --- | --- |

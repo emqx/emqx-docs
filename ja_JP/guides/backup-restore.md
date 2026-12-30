@@ -52,7 +52,7 @@ EMQX 6.3.0 以降、エクスポートされたバックアップにはノード
 
 ### インポート
 
-EMQX 6.3.4 以降、[ルールエンジン SSRF ポリシー](./cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules)（`rule_engine.ssrf`）をリストアする場合は、コアノードで `emqx ctl data import <backup-file>` を使用してポリシーを含むグローバルバックアップをインポートしてください。ダッシュボードや REST API 経由でグローバルバックアップをインポートすると、現在のポリシーは維持されます。
+[ルールエンジン SSRF ポリシー](./cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules)（`rule_engine.ssrf`）をリストアする場合は、コアノードで `emqx ctl data import <backup-file>` を使用してポリシーを含むグローバルバックアップをインポートしてください。ダッシュボードや REST API 経由でグローバルバックアップをインポートすると、現在のポリシーは維持されます。
 
 データをインポートするには、EMQX ノードが稼働中である必要があり、インポート操作が成功するために以下の条件を満たす必要があります。
 

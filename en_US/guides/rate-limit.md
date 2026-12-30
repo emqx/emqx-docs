@@ -17,7 +17,7 @@ Limiters can operate at the listener level. EMQX uses the following types of lim
 | max_conn_rate                | Max Connection Rate (Listener)                         | The listener's regular rate for accepting new connections. | Rejects new connections when the connection quota is exhausted. |
 | max_conn_burst               | Max Connection Burst (Listener)                        | The number of additional connections the listener can accept in bursts above the regular rate. | Rejects new connections when the connection quota is exhausted. |
 
-MQTT TCP and SSL/TLS listeners close connections rejected by the connection rate limit immediately by default. Starting with EMQX 6.3.4, you can delay closing these connections whether the limit is set at the listener or zone level. See [Delay Closing Rate-Limited Connections](./configuration/listener.md#delay-closing-rate-limited-connections).
+MQTT TCP and SSL/TLS listeners close connections rejected by the connection rate limit immediately by default. You can delay closing these connections whether the limit is set at the listener or zone level. See [Delay Closing Rate-Limited Connections](./configuration/listener.md#delay-closing-rate-limited-connections).
 
 For delivery rate limiters, which also operate at the listener level but have different overload behavior, see [Delivery Rate Limiters](#delivery-rate-limiters).
 

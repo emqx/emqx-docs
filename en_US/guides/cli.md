@@ -1135,7 +1135,7 @@ Disabled tcp:default listener successfully.
 
 ### listeners monitor
 
-Starting with EMQX 6.3.4, use this command to investigate repeated connection attempts by source IP address. It counts accepted and refused connections by source IP and outcome for a running MQTT TCP or SSL/TLS listener on the local node.
+Use this command to investigate repeated connection attempts by source IP address. It counts accepted and refused connections by source IP and outcome for a running MQTT TCP or SSL/TLS listener on the local node.
 
 ```bash
 emqx ctl listeners monitor <Identifier> <Duration> --out <Path> [--top <N>]

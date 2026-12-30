@@ -95,7 +95,7 @@ EMQX で Kafka コネクターを作成する際、Kafka クラスターのセ�
 
 <a id="configure-the-kafka-producer-client-id"></a>
 
-## Kafka Producer のクライアント ID を設定する <Badge type="tip" text="6.3.4+" />
+## Kafka Producer のクライアント ID を設定する
 
 Kafka Producer コネクターに `kafka_client_id` を設定して、EMQX が Kafka にリクエストを送信する際に使用するクライアント ID を指定します。HOCON では `connectors.kafka_producer.<name>.kafka_client_id` を使用します。`<name>` はコネクター名です。
 

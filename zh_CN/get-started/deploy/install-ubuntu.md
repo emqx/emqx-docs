@@ -4,7 +4,7 @@
 
 支持的 Ubuntu 版本：
 
-- Ubuntu 26.04（EMQX 6.3.4 及以上）
+- Ubuntu 26.04
 - Ubuntu 24.04
 - Ubuntu 22.04
 

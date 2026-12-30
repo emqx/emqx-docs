@@ -52,7 +52,7 @@ description: "将 MQTT 消息写入 Amazon Kinesis 数据流，并在 AWS 或 Lo
 
 <a id="write-to-a-stream-in-another-aws-account"></a>
 
-### 写入其他 AWS 账号的数据流 <Badge type="tip" text="6.3.4+" />
+### 写入其他 AWS 账号的数据流
 
 要写入另一个 AWS 账号的 Kinesis 数据流，请填写目标数据流的 Amazon 资源名称（ARN），例如 `arn:aws:kinesis:us-east-1:123456789012:stream/my_stream`。仅填写数据流名称无法指定另一个账号中的数据流。
 
@@ -87,7 +87,7 @@ description: "将 MQTT 消息写入 Amazon Kinesis 数据流，并在 AWS 或 Lo
 3. 点击**添加动作**，将**动作类型**设为 **Amazon Kinesis**。可以选择已有 Sink，本例保留**创建动作**。
 4. 输入名称和描述。名称可包含大小写字母和数字。选择已创建的连接器 `my_kinesis`。
 5. 配置以下字段：
-   - **Amazon Kinesis 数据流**：填写已准备的数据流名称，例如 `my_stream`。从 EMQX 6.3.4 起，此字段也接受数据流 ARN。跨账号场景请参见[写入其他 AWS 账号的数据流](#write-to-a-stream-in-another-aws-account)。
+   - **Amazon Kinesis 数据流**：填写已准备的数据流名称，例如 `my_stream`。此字段也接受数据流 ARN。跨账号场景请参见[写入其他 AWS 账号的数据流](#write-to-a-stream-in-another-aws-account)。
    - **分区键**：填写 `${clientid}`，使用发布客户端 ID。支持 `${variable_name}` 形式的占位符。
    - **消息内容模板**：本例使用 `${payload}`。留空时，将客户端 ID、主题和正文等可见输入编码为 JSON。使用模板时，占位符由消息上下文中的值替换，例如消息主题为 `my/topic` 时，`${topic}` 将替换为该值。
 6. 按需配置[备选动作](delivery.md#备选动作)，在主 Sink 处理失败时触发。需要调整批量或缓冲时，请参见[高级设置](#高级设置)。

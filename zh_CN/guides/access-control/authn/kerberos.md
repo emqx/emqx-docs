@@ -15,7 +15,7 @@ MQTT 的增强认证仅在协议版本 5 及以上版本中支持。
 :::
 
 ::: warning CONNECT 用户名要求
-从 EMQX 6.3.4 开始，Cyrus SASL 返回的规范用户名必须与非空的 MQTT 会话用户名一致，重新认证时也适用。默认情况下，请在 `CONNECT` 报文中发送匹配的用户名。如果通过 `peer_cert_as_username` 从证书提取会话用户名，请使用证书中的用户名完成认证，此时 `CONNECT` 报文中的用户名可省略或使用不同值。
+Cyrus SASL 返回的规范用户名必须与非空的 MQTT 会话用户名一致，重新认证时也适用。默认情况下，请在 `CONNECT` 报文中发送匹配的用户名。如果通过 `peer_cert_as_username` 从证书提取会话用户名，请使用证书中的用户名完成认证，此时 `CONNECT` 报文中的用户名可省略或使用不同值。
 
 以下示例使用 Cyrus SASL 2.1.28 和 MIT Kerberos。请使用 Cyrus SASL 在您的环境中返回的确切用户名。
 

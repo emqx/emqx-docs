@@ -12,7 +12,7 @@ Flow Designer has supported LLM processing since EMQX 5.10.0. The available APIs
 
 ## Select an API and Provider
 
-| Your Service | Starting Point | API Used in EMQX 6.3.4 |
+| Your Service | Starting Point | API Used in EMQX |
 |---|---|---|
 | OpenAI | [Summarize sensor readings](openai-node-quick-start.md) | The Flow Designer OpenAI node creates an `openai_response` profile and calls `/responses` |
 | Anthropic | [Process readings with Claude](anthropic-node-quick-start.md) | `anthropic`, calling `/messages` |

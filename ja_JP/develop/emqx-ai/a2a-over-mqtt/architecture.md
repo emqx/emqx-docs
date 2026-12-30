@@ -8,7 +8,7 @@ title: A2A over MQTT の仕組み
 
 リクエスターはレスポンダーのエージェントカードを検出し、自分の応答トピックをサブスクライブしてから、EMQX を介してタスクを送信します。レジストリは検出用のメタデータを管理し、タスクの実行、再試行、会話の状態管理は両エージェントが担います。
 
-以下のレジストリの仕様は **EMQX Enterprise 6.3.4** に適用されます。リクエストと応答の規則は、A2A 1.0.0 に基づく [A2A over MQTT 0.1 プロファイル](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html)に準拠しています。
+以下のレジストリの仕様は **EMQX Enterprise** に適用されます。リクエストと応答の規則は、A2A 1.0.0 に基づく [A2A over MQTT 0.1 プロファイル](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html)に準拠しています。
 
 <span id="architecture"></span><span id="アーキテクチャ"></span>
 
@@ -57,7 +57,7 @@ graph LR
 
 エージェントの MQTT クライアント ID の形式は `{org_id}/{unit_id}/{agent_id}` です。例として `com.example/factory-a/iot-ops-agent-001` があります。3 つのセグメントはスラッシュで区切ります。各セグメントは `^[A-Za-z0-9_.-]+$` に一致する必要があり、ワイルドカードや空白文字は使用できません。
 
-MQTT でカードをパブリッシュすると、EMQX 6.3.4 はパブリッシャーのクライアント ID が検出トピックの 3 つの識別子と一致するか確認します。別のクライアントが同じ識別子を使用できないよう、[認証済みの ID にクライアント ID を紐付けてください](../../../guides/access-control/authn/authn.md#override-client-ids-from-authentication-results)。
+MQTT でカードをパブリッシュすると、EMQX はパブリッシャーのクライアント ID が検出トピックの 3 つの識別子と一致するか確認します。別のクライアントが同じ識別子を使用できないよう、[認証済みの ID にクライアント ID を紐付けてください](../../../guides/access-control/authn/authn.md#override-client-ids-from-authentication-results)。
 
 <span id="topic-model"></span><span id="トピックモデル"></span>
 
@@ -79,7 +79,7 @@ ACL で許可された範囲で、組織全体を対象とする場合は `$a2a/
 
 ## エージェントカードの仕様
 
-[登録ガイドにある完全なカードの例](./manage-agents.md#prepare-an-agent-card)を使用します。EMQX 6.3.4 に同梱のスキーマでは、次のトップレベルフィールドが必須です。
+[登録ガイドにある完全なカードの例](./manage-agents.md#prepare-an-agent-card)を使用します。EMQX に同梱のスキーマでは、次のトップレベルフィールドが必須です。
 
 | フィールド | 仕様 |
 | --- | --- |
@@ -89,7 +89,7 @@ ACL で許可された範囲で、組織全体を対象とする場合は `$a2a/
 | `defaultInputModes`, `defaultOutputModes` | メディアタイプを示す文字列の配列。 |
 | `skills` | スキルの配列。各スキルに `id`、`name`、`description`、`tags` が必要です。 |
 
-スキーマが検証するのはドキュメントの構造です。記載された URL への接続やスキルの動作確認は行いません。6.3.4 で検証が有効な場合、`name`、`description`、`version`、`url`、`skills` だけを含む旧形式のカードは要件を満たしません。オプションのセキュリティスキームや拡張については [A2A 仕様](https://a2a-protocol.org/latest/specification/)を参照してください。拡張フィールドは、インストール済みのスキーマと通信相手のプロトコルバージョンに合わせてください。
+スキーマが検証するのはドキュメントの構造です。記載された URL への接続やスキルの動作確認は行いません。スキーマ検証が有効な場合、`name`、`description`、`version`、`url`、`skills` だけを含む旧形式のカードは要件を満たしません。オプションのセキュリティスキームや拡張については [A2A 仕様](https://a2a-protocol.org/latest/specification/)を参照してください。拡張フィールドは、インストール済みのスキーマと通信相手のプロトコルバージョンに合わせてください。
 
 <span id="agent-liveness"></span><span id="エージェントのライブネス"></span>
 
@@ -97,7 +97,7 @@ ACL で許可された範囲で、組織全体を対象とする場合は `$a2a/
 
 ## 接続のライブネス
 
-カードはリテインドメッセージとして保存されるため、エージェントが切断しても残ります。6.3.4 では、EMQX は一致する検出メッセージの配信時に、保存されたパブリッシャーのクライアント ID を確認し、次のプロパティを設定します。
+カードはリテインドメッセージとして保存されるため、エージェントが切断しても残ります。EMQX は一致する検出メッセージの配信時に、保存されたパブリッシャーのクライアント ID を確認し、次のプロパティを設定します。
 
 | MQTT 5 ユーザープロパティ | 値 |
 | --- | --- |

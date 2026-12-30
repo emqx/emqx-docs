@@ -52,7 +52,7 @@ Starting from EMQX 6.3.0, the exported backup records the node's security profil
 
 ### Import
 
-Starting with EMQX 6.3.4, to restore the [rule engine SSRF policy](./cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules) (`rule_engine.ssrf`), use `emqx ctl data import <backup-file>` on a core node to import a global backup that contains the policy. When you import a global backup through the Dashboard or REST API, EMQX keeps the current policy.
+To restore the [rule engine SSRF policy](./cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules) (`rule_engine.ssrf`), use `emqx ctl data import <backup-file>` on a core node to import a global backup that contains the policy. When you import a global backup through the Dashboard or REST API, EMQX keeps the current policy.
 
 To import data, the EMQX node must be running, and some conditions need to be met for the import operation to be successful:
 

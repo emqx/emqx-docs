@@ -83,7 +83,7 @@ Set **Direct Dispatch** to `true` to deliver the republished message without tri
 
 Republishing leaves the original MQTT publication intact. A subscriber to `emqx/integration/temperature` still receives the original message. To reject an invalid original publication, use [Schema Validation](schema-validation.md).
 
-### Republish Chains and Loop Protection <Badge type="tip" text="6.3.4+" />
+### Republish Chains and Loop Protection
 
 A Republish chain forms when a rule republishes a message and, while that action is still running, another rule republishes the resulting message. EMQX skips a nested Republish action if the same rule already has a Republish action in progress in that chain. The maximum depth is five rule Republish actions, including the initial action. EMQX skips a Republish action that would exceed this depth. Once an action finishes, it no longer counts toward the depth limit. A Sink's fallback Republish action does not count toward this limit.
 

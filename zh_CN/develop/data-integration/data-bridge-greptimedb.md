@@ -102,7 +102,7 @@ SELECT * FROM mqtt_readings WHERE clientid = 'docs-greptimedb-001';
 本例的 `${timestamp}` 使用毫秒，**时间精度**须为 `millisecond`。自 EMQX 6.3.3 起，EMQX 写入前会检查有符号整数、无符号整数及时间戳的取值范围。
 
 - **字段值**。字符串字段值按行协议规则加引号，有符号整数使用 `i` 后缀，无符号整数使用 `u` 后缀。未加引号的字段值如果是单个整数，且没有 `i` 或 `u` 类型后缀，EMQX 会将其按 `float64` 写入。请确保发布的消息包含模板引用的字段。
-- **标签值**。自 EMQX 6.3.4 起，EMQX 默认将标签值写为字符串。如果标签值只包含一个占位符，且该占位符取到布尔值，则保留布尔类型。要写入整数标签，请在单个值占位符后紧跟字面量 `i`（有符号）或 `u`（无符号）。例如，当 `payload.n` 为 `65` 时，`tag=${payload.n}i` 写入整数 `65`。如果使用 `tag=${payload.n}${payload.suffix}`，当 `payload.n` 为 `65`、`payload.suffix` 为 `i` 时，EMQX 写入字符串 `65i`。
+- **标签值**。EMQX 默认将标签值写为字符串。如果标签值只包含一个占位符，且该占位符取到布尔值，则保留布尔类型。要写入整数标签，请在单个值占位符后紧跟字面量 `i`（有符号）或 `u`（无符号）。例如，当 `payload.n` 为 `65` 时，`tag=${payload.n}i` 写入整数 `65`。如果使用 `tag=${payload.n}${payload.suffix}`，当 `payload.n` 为 `65`、`payload.suffix` 为 `i` 时，EMQX 写入字符串 `65i`。
 
 #### 升级兼容性
 

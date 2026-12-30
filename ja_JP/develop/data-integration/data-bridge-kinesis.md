@@ -67,7 +67,7 @@ EMQX 6.3.3 以降、コネクターは ECS タスクロールまたは EC2 イ�
 
 <a id="write-to-a-stream-in-another-aws-account"></a>
 
-### 別の AWS アカウントのストリームに書き込む <Badge type="tip" text="6.3.4+" />
+### 別の AWS アカウントのストリームに書き込む
 
 別の AWS アカウントの Kinesis ストリームに書き込むには、`arn:aws:kinesis:us-east-1:123456789012:stream/my_stream` など、対象ストリームの Amazon Resource Name (ARN) を指定します。ストリーム名だけでは別のアカウントのストリームを識別できません。
 
@@ -124,7 +124,7 @@ EMQX 6.3.3 以降、コネクターは ECS タスクロールまたは EC2 イ�
 
 9. 以下の情報を入力します。
 
-   - **Amazon Kinesis Stream**: 用意したストリーム名 (例: `my_stream`) を入力します。EMQX 6.3.4 以降、このフィールドにはストリーム ARN も指定できます。別の AWS アカウントのストリームの場合は[別の AWS アカウントのストリームに書き込む](#write-to-a-stream-in-another-aws-account)を参照してください。
+   - **Amazon Kinesis Stream**: 用意したストリーム名 (例: `my_stream`) を入力します。このフィールドにはストリーム ARN も指定できます。別の AWS アカウントのストリームの場合は[別の AWS アカウントのストリームに書き込む](#write-to-a-stream-in-another-aws-account)を参照してください。
    - **Partition Key**: パブリッシュ元のクライアント ID を使用するには `${clientid}` を入力します。`${variable_name}` 形式のプレースホルダーを指定できます (プレースホルダーの例は次の手順を参照してください)。
 
 10. この例では **Payload Template** に `${payload}` を入力します。

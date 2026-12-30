@@ -4,7 +4,7 @@
 
 対応バージョン：
 
-- Ubuntu 26.04（EMQX 6.3.4以降）
+- Ubuntu 26.04
 - Ubuntu 24.04
 - Ubuntu 22.04
 

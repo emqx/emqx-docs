@@ -14,7 +14,7 @@ Since there is no mechanism negotiation, the client must explicitly specify `GSS
 :::
 
 ::: warning CONNECT Username Requirement
-Starting with EMQX 6.3.4, the authenticated canonical SASL username returned by Cyrus SASL must match the nonempty MQTT session username, including during re-authentication. By default, send the matching username in the `CONNECT` packet. If `peer_cert_as_username` supplies the session username, use the certificate-derived username for authentication. In that case, the `CONNECT` username is optional and may differ.
+The authenticated canonical SASL username returned by Cyrus SASL must match the nonempty MQTT session username, including during re-authentication. By default, send the matching username in the `CONNECT` packet. If `peer_cert_as_username` supplies the session username, use the certificate-derived username for authentication. In that case, the `CONNECT` username is optional and may differ.
 
 The following examples use Cyrus SASL 2.1.28 and MIT Kerberos. Use the exact username that Cyrus SASL returns in your environment.
 

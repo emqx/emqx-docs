@@ -38,7 +38,7 @@ EMQXはHTTPサービスに基づく認可をサポートしています。ユー
 `${peerhost}`および`${peerport}`のプレースホルダーは非推奨です。後方互換性のためにサポートは継続していますが、新しいテンプレートでは対応可能な場合`${peername}`を使用してください。
 :::
 
-EMQX 6.3.4以降、HTTP認可機能はHTTPパスワード認証と同じ[URLパス検証ルール](../authn/http.md#url-path-validation)を適用します。検証に失敗した場合、EMQXはHTTPリクエストを送信せず、`authorization.no_match`に関わらずパブリッシュまたはサブスクライブ操作を拒否します。
+HTTP認可機能はHTTPパスワード認証と同じ[URLパス検証ルール](../authn/http.md#url-path-validation)を適用します。検証に失敗した場合、EMQXはHTTPリクエストを送信せず、`authorization.no_match`に関わらずパブリッシュまたはサブスクライブ操作を拒否します。
 
 ### レスポンス
 

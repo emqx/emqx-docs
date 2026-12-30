@@ -10,7 +10,7 @@ EMQX 的许多配置项保存敏感信息：SSL 监听器密钥口令、桥接/�
 file://<文件路径>
 ```
 
-路径可以是绝对路径，也可以是相对于 EMQX 工作目录的相对路径。从 EMQX 6.3.4 开始，secret 类型字段中的 `file://` 引用必须满足以下要求：
+路径可以是绝对路径，也可以是相对于 EMQX 工作目录的相对路径。secret 类型字段中的 `file://` 引用必须满足以下要求：
 
 - 路径必须指向普通文件。如果路径包含符号链接，EMQX 会跟随链接并检查目标文件。
 - 文件必须包含有效的 UTF-8 文本。控制字符仅允许制表符、回车符和换行符。
@@ -51,7 +51,7 @@ bridges.mqtt.upstream.password = "file:///run/secrets/upstream-mqtt-password"
 
 这些字段的 Dashboard 提示会注明支持 `file://` 格式。
 
-### 命名空间配置 <Badge type="tip" text="6.3.4+" />
+### 命名空间配置
 
 EMQX 会拒绝命名空间配置中 secret 类型字段的 `file://` 引用，包括连接器、动作和 Source 中的此类字段。如果命名空间用户通过 REST API 创建、更新或测试配置时提交了此类引用，EMQX 会返回 `400 BAD_REQUEST` 并指出对应字段。
 

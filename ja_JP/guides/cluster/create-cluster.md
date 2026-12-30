@@ -381,7 +381,7 @@ cluster {
 
 - `discovery_strategy`はノードディスカバリー戦略で、`etcd`に設定
 - `cluster.etcd.server`はetcdサーバーのアドレス。複数ノードはカンマ区切りで指定可能
-- `cluster.etcd.prefix`はEMQXノード検出に使うetcdのキー接頭辞。クラスター内のすべてのノードで同じ接頭辞を使用。複数のEMQXクラスターが同じetcdを共有する場合はクラスターごとに異なる接頭辞を割り当てる。EMQX 6.3.4以降はetcd v3使用時、各クラスターは設定された接頭辞配下に登録されたノードのみ検出。
+- `cluster.etcd.prefix`はEMQXノード検出に使うetcdのキー接頭辞。クラスター内のすべてのノードで同じ接頭辞を使用。複数のEMQXクラスターが同じetcdを共有する場合はクラスターごとに異なる接頭辞を割り当てる。etcd v3使用時、各クラスターは設定された接頭辞配下に登録されたノードのみ検出。
 
 設定完了後、EMQXノードを順に起動します。`etcdctl`コマンドで`emqxcl/ekkacl/nodes/`配下のetcd v3キーを一覧できます。`emqxcl`は上記例の`cluster.etcd.prefix`値です。
 

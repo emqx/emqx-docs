@@ -8,7 +8,7 @@ title: A2A over MQTT
 
 Use the MQTT transport for the [Agent2Agent (A2A) protocol](https://a2a-protocol.org/latest/) when agents need to discover one another and exchange tasks through your MQTT broker. EMQX Enterprise provides an A2A Registry for Agent Cards; the agents implement the task protocol and execute the work.
 
-The registry behavior described here applies to EMQX Enterprise 6.3.4. The A2A over MQTT 0.1 transport profile references A2A 1.0.0. Check the broker version and the agent protocol version separately for compatibility.
+The registry behavior described here applies to EMQX Enterprise. The A2A over MQTT 0.1 transport profile references A2A 1.0.0. Check the broker version and the agent protocol version separately for compatibility.
 
 <span id="learn-more"></span>
 
@@ -38,7 +38,7 @@ Account for these boundaries before choosing it:
 
 ## What EMQX Manages
 
-In 6.3.4, the Registry is disabled by default. Enable it with schema validation and keep retained messages enabled. Operators can register, view, and delete cards through the Dashboard, node CLI, or MQTT. EMQX annotates delivered discovery messages with connection liveness.
+The Registry is disabled by default. Enable it with schema validation and keep retained messages enabled. Operators can register, view, and delete cards through the Dashboard, node CLI, or MQTT. EMQX annotates delivered discovery messages with connection liveness.
 
 MQTT [authentication](../../authentication/index.md) and [authorization](../../authorization/index.md) govern agent access to discovery, request, reply, and event topics. Bind each publishing identity to its permitted agent Client ID and topics; do not treat a self-described Agent Card as proof of identity.
 

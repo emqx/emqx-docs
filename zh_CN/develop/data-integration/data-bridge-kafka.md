@@ -64,7 +64,7 @@ docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafk
 
 2. 点击**测试连接**。通过后点击**创建**。在**创建成功**对话框中，点击**返回连接器列表**，确认连接器已连接。其他部署的认证配置见[认证方式](data-bridge-kafka-reference.md#authentication-method)。
 
-如果你使用 EMQX 6.3.4 或更高版本，且 Kafka 部署要求使用指定的客户端 ID，请参见[配置 Kafka 生产者客户端 ID](data-bridge-kafka-reference.md#configure-the-kafka-producer-client-id)。
+如果 Kafka 部署要求使用指定的客户端 ID，请参见[配置 Kafka 生产者客户端 ID](data-bridge-kafka-reference.md#configure-the-kafka-producer-client-id)。
 
 <a id="3-create-the-rule-and-sink"></a>
 <a id="create-the-rule-and-sink"></a>

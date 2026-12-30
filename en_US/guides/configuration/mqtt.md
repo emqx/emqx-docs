@@ -86,7 +86,7 @@ listeners.tcp.legacy {
 
 Clients connected through other listeners continue to use strict validation. For more information about zones, see [Zone Override](./configuration.md#zone-override).
 
-### Client Statistics Refresh Interval <Badge type="tip" text="6.3.4+" />
+### Client Statistics Refresh Interval
 
 `mqtt.stats_emit_interval` controls how often EMQX refreshes certain statistics for active MQTT connections. The default is `15s`. Previously, EMQX used `mqtt.idle_timeout` for this interval, with a default of `15s`. Starting with EMQX 6.3.4, `mqtt.idle_timeout` only limits how long EMQX waits for a `CONNECT` packet on a new connection.
 
@@ -100,7 +100,7 @@ If you previously set `mqtt.idle_timeout` to customize the refresh interval, set
 mqtt.stats_emit_interval = 10s
 ```
 
-### Minimum Heap Size for MQTT Connection Processes <Badge type="tip" text="6.3.4+" />
+### Minimum Heap Size for MQTT Connection Processes
 
 `mqtt.min_heap_size` sets the minimum heap size for each new MQTT connection process on TCP and TLS listeners. You can set it globally or per [zone](./configuration.md#zone-override). The default is `233` words. The Erlang runtime rounds the value up to a supported heap size. Changes apply only to new connections.
 
@@ -110,7 +110,7 @@ You can configure minor garbage collection (minor GC) globally or per [zone](./c
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `mqtt.minor_gc_every` <Badge type="tip" text="6.3.4+" /> | `4` | Triggers a minor GC after the connection process handles the specified number of internal messages and has no pending messages. Applies to TCP, TLS, and QUIC connections. |
+| `mqtt.minor_gc_every` | `4` | Triggers a minor GC after the connection process handles the specified number of internal messages and has no pending messages. Applies to TCP, TLS, and QUIC connections. |
 | `mqtt.minor_gc_after` <Badge type="tip" text="6.3.2+" /> | `infinity` | Triggers a minor GC if the connection process receives no internal messages for the specified duration. Applies only to TCP connections using the `socket` backend. In EMQX 6.3.4, the default changed from `10ms` to `infinity`. |
 
 Set either option to `infinity` to disable the corresponding trigger.

@@ -70,7 +70,7 @@ docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafk
 
 2. **Test Connectivity** を選択し、成功したことを確認してから **Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択します。続行する前にコネクターが接続済みであることを確認します。別の Kafka 環境については[認証方式](data-bridge-kafka-reference.md#authentication-method)を参照してください。
 
-EMQX 6.3.4 以降を使用し、Kafka 環境で特定のクライアント ID が必要な場合は、[Kafka Producer クライアント ID を設定する](data-bridge-kafka-reference.md#configure-the-kafka-producer-client-id)を参照してください。
+Kafka 環境で特定のクライアント ID が必要な場合は、[Kafka Producer クライアント ID を設定する](data-bridge-kafka-reference.md#configure-the-kafka-producer-client-id)を参照してください。
 
 <a id="3-create-the-rule-and-sink"></a>
 

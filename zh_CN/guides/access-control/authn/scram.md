@@ -9,7 +9,7 @@ SCRAM 认证仅支持使用 MQTT v5.0 的连接。
 :::
 
 ::: warning CONNECT 用户名要求
-从 EMQX 6.3.4 开始，SCRAM 交换中解码得到的用户名必须与非空的 MQTT 会话用户名一致，重新认证时也适用。默认情况下，请在 `CONNECT` 报文中发送匹配的用户名。如果通过 `peer_cert_as_username` 从证书提取会话用户名，请使用证书中的用户名完成认证，此时 `CONNECT` 报文中的用户名可省略或使用不同值。
+SCRAM 交换中解码得到的用户名必须与非空的 MQTT 会话用户名一致，重新认证时也适用。默认情况下，请在 `CONNECT` 报文中发送匹配的用户名。如果通过 `peer_cert_as_username` 从证书提取会话用户名，请使用证书中的用户名完成认证，此时 `CONNECT` 报文中的用户名可省略或使用不同值。
 
 如果 `CONNECT` 报文中的 `Username` 缺失、为空或与认证身份不一致，EMQX 会在初次连接时通过 `CONNACK` 报文返回 `Not authorized`（`0x87`），或在重新认证时通过 `DISCONNECT` 报文返回该原因码。排查时，可在 `authentication_failure` 日志中查看 `enhanced_auth_username_mismatch` 原因及对应的认证方法。
 :::

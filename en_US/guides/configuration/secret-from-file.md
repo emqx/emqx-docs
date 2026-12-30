@@ -10,7 +10,7 @@ For any field documented as a secret (or whose dashboard tooltip mentions the `f
 file://<path-to-file>
 ```
 
-The path can be absolute or relative to the EMQX working directory. Starting from EMQX 6.3.4, `file://` references in secret-typed fields must meet these requirements:
+The path can be absolute or relative to the EMQX working directory. `file://` references in secret-typed fields must meet these requirements:
 
 - The path must resolve to a regular file. EMQX follows symbolic links and checks the target file.
 - The file must contain valid UTF-8 text. The only allowed control characters are tabs, carriage returns, and line feeds.
@@ -51,7 +51,7 @@ In global configuration, secret-typed fields support `file://` references. Examp
 
 The Dashboard tooltips for these fields indicate that they support the `file://` format.
 
-### Namespace Configurations <Badge type="tip" text="6.3.4+" />
+### Namespace Configurations
 
 EMQX rejects `file://` references in secret-typed fields in namespace configurations, including connectors, actions, and sources. If a namespace user submits such a reference in a REST API request to create, update, or test a configuration, EMQX returns `400 BAD_REQUEST` and identifies the field.
 

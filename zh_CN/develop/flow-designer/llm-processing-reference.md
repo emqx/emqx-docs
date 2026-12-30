@@ -10,7 +10,7 @@
 | `openai` | `chat/completions` | `https://api.openai.com/v1` | 响应应只包含一个候选项，取 `choices[0].message.content`。 |
 | `anthropic` | `messages` | `https://api.anthropic.com/v1` | 取第一个内容块的文本，该块必须为文本类型。 |
 
-Flow 设计器的 **OpenAI** 节点使用 `openai_response`。**Gemini** 节点使用 `openai`，基础 URL 为 `https://generativelanguage.googleapis.com/v1beta/openai/`。EMQX 6.3.4 没有单独的 `gemini` 提供商类型。请勿在基础 URL 中手动追加 `chat/completions`、`responses` 或 `messages`。
+Flow 设计器的 **OpenAI** 节点使用 `openai_response`。**Gemini** 节点使用 `openai`，基础 URL 为 `https://generativelanguage.googleapis.com/v1beta/openai/`。EMQX 没有单独的 `gemini` 提供商类型。请勿在基础 URL 中手动追加 `chat/completions`、`responses` 或 `messages`。
 
 自定义端点必须接受所选类型的请求，并按 EMQX 预期的格式返回响应。仅修改地址无法转换 API 格式。参见 Google 的 [OpenAI 兼容接口](https://ai.google.dev/gemini-api/docs/openai)以及 OpenAI 的 [Responses](https://developers.openai.com/api/docs/guides/text) 和 [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)。
 

@@ -39,12 +39,12 @@ a2a_registry {
 }
 ```
 
-| Setting | 6.3.4 Default | Meaning |
+| Setting | Default | Meaning |
 | --- | --- | --- |
 | `enable` | `false` | Enables Registry hooks and management operations. |
 | `validate_schema` | `true` | Validates card payloads against the bundled Agent Card JSON schema. If disabled, payloads must still be JSON objects. |
 
-These are the Registry's configuration fields in 6.3.4. Configure transport, payload limits, and access control through their respective EMQX features; do not add unsupported Registry fields for registration rate limits or JWKS fetching.
+These are the Registry's configuration fields. Configure transport, payload limits, and access control through their respective EMQX features; do not add unsupported Registry fields for registration rate limits or JWKS fetching.
 
 ## Prepare an Agent Card
 
@@ -116,7 +116,7 @@ mqttx pub -h 127.0.0.1 -p 1883 -V 5 \
 The one-shot publisher can disconnect after publishing. Its retained card remains registered, but the Registry can then show it as **offline**. Use registry/card readback as the success signal.
 
 ::: warning Verify Storage and Delivery
-In 6.3.4, an invalid card, a mismatched publishing Client ID or a non-retained card can be blocked by the Registry even when the publisher receives a PUBACK with a non-error reason code. Confirm the expected card in the Registry and at the subscriber. When updating a card, compare its contents; a previous valid card can remain after a rejected update.
+An invalid card, a mismatched publishing Client ID or a non-retained card can be blocked by the Registry even when the publisher receives a PUBACK with a non-error reason code. Confirm the expected card in the Registry and at the subscriber. When updating a card, compare its contents; a previous valid card can remain after a rejected update.
 :::
 
 <span id="via-the-dashboard-1"></span>

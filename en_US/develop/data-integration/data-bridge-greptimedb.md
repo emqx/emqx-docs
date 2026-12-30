@@ -105,7 +105,7 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 Set **Time Precision** to `millisecond` for `${timestamp}`. Starting in EMQX 6.3.3, EMQX validates signed integer, unsigned integer, and timestamp ranges before writing.
 
 - **Field values.** Follow the Line Protocol quoting rules for string field values. Use `i` for signed integers and `u` for unsigned integers. EMQX writes an unquoted field value as `float64` if it consists of a single integer without an `i` or `u` type suffix. Make sure the published message includes the fields referenced by the template.
-- **Tag values.** Starting in EMQX 6.3.4, EMQX writes tag values as strings by default. A tag whose entire value is a single placeholder that resolves to a boolean keeps its boolean type. To write an integer tag, place a literal `i` (signed) or `u` (unsigned) immediately after a single value placeholder. For example, `tag=${payload.n}i` writes the integer `65` when `payload.n` is `65`. With `tag=${payload.n}${payload.suffix}`, EMQX writes the string `65i` when `payload.n` is `65` and `payload.suffix` is `i`.
+- **Tag values.** EMQX writes tag values as strings by default. A tag whose entire value is a single placeholder that resolves to a boolean keeps its boolean type. To write an integer tag, place a literal `i` (signed) or `u` (unsigned) immediately after a single value placeholder. For example, `tag=${payload.n}i` writes the integer `65` when `payload.n` is `65`. With `tag=${payload.n}${payload.suffix}`, EMQX writes the string `65i` when `payload.n` is `65` and `payload.suffix` is `i`.
 
 #### Upgrade Compatibility
 

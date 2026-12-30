@@ -95,7 +95,7 @@ openssl verify -CAfile rootCA.crt -purpose sslclient client.crt
 
 ### 私密文件权限
 
-从 EMQX 6.3.4 起，通过 REST API 上传或替换托管证书包中的 `key.pem` 或 `key-password` 时，EMQX 会先将文件权限设为 `0600`，再写入内容。只有文件所有者可以读写。如果无法设置权限，该文件上传失败。`chain.pem` 和 `ca.pem` 仍按默认方式设置权限。
+通过 REST API 上传或替换托管证书包中的 `key.pem` 或 `key-password` 时，EMQX 会先将文件权限设为 `0600`，再写入内容。只有文件所有者可以读写。如果无法设置权限，该文件上传失败。`chain.pem` 和 `ca.pem` 仍按默认方式设置权限。
 
 EMQX 不会自动修正旧版本写入的文件或节点入群时复制的文件。请在每个需要修正权限的节点上，在节点完成升级或证书包复制后运行以下命令。节点必须运行 EMQX 6.3.4 或更高版本。
 

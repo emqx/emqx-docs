@@ -13,7 +13,7 @@ While SCRAM is inherently a lightweight and simple authentication mechanism, thi
 :::
 
 ::: warning CONNECT Username Requirement
-Starting with EMQX 6.3.4, the authenticated username decoded from the SCRAM exchange must match the nonempty MQTT session username, including during re-authentication. By default, send the matching username in the `CONNECT` packet. If `peer_cert_as_username` supplies the session username, use the certificate-derived username for authentication. In that case, the `CONNECT` username is optional and may differ.
+The authenticated username decoded from the SCRAM exchange must match the nonempty MQTT session username, including during re-authentication. By default, send the matching username in the `CONNECT` packet. If `peer_cert_as_username` supplies the session username, use the certificate-derived username for authentication. In that case, the `CONNECT` username is optional and may differ.
 
 If the `Username` is missing, empty, or different from the authenticated identity, EMQX returns `Not authorized` (`0x87`) in a `CONNACK` packet during initial connection or in a `DISCONNECT` packet during re-authentication. To diagnose the failure, check the `authentication_failure` log for `enhanced_auth_username_mismatch` and the authentication method.
 :::
@@ -22,7 +22,7 @@ If the `Username` is missing, empty, or different from the authenticated identit
 
 EMQX sends an HTTP request to the external service. If the request template uses `${username}`, EMQX substitutes the decoded SCRAM username. The service returns the authentication data for that user.
 
-Starting with EMQX 6.3.4, HTTP SCRAM applies the same [URL path validation rules](./http.md#url-path-validation) as HTTP password authentication. If validation fails, EMQX does not send the HTTP request and proceeds to the next authenticator in the chain. If there is no next authenticator, authentication fails.
+HTTP SCRAM applies the same [URL path validation rules](./http.md#url-path-validation) as HTTP password authentication. If validation fails, EMQX does not send the HTTP request and proceeds to the next authenticator in the chain. If there is no next authenticator, authentication fails.
 
 ### Response Format Requirements
 

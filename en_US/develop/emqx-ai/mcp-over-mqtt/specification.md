@@ -8,7 +8,7 @@ title: Specification
 
 Use this reference to implement topic permissions or diagnose discovery, initialization, and RPC traffic. It describes the [MCP over MQTT transport profile published under 2025-03-26](https://www.emqx.com/mqtt-for-ai/mcp-over-mqtt/specification/2025-03-26/basic/mqtt_transport.html) and identifies relevant SDK differences. The peers still negotiate a protocol version and capabilities as described in the [MCP specification](https://modelcontextprotocol.io/specification/2025-06-18).
 
-EMQX Enterprise 6.3.4 routes the MQTT messages. A transport convention is not a promise that every SDK or broker automatically implements optional metadata, RBAC, or application recovery. See the [SDK guides](./overview.md#choose-an-implementation-path) for implementation examples.
+EMQX Enterprise routes the MQTT messages. A transport convention is not a promise that every SDK or broker automatically implements optional metadata, RBAC, or application recovery. See the [SDK guides](./overview.md#choose-an-implementation-path) for implementation examples.
 
 <span id="terminology"></span>
 

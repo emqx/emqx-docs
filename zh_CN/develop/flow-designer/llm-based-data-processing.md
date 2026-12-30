@@ -12,7 +12,7 @@ EMQX 从 5.10.0 开始支持在 Flow 设计器中调用 LLM。可用的 API 取�
 
 ## 选择 API 和模型服务提供商
 
-| 服务 | 示例 | EMQX 6.3.4 使用的 API |
+| 服务 | 示例 | EMQX 使用的 API |
 | --- | --- | --- |
 | OpenAI | [生成传感器读数摘要](openai-node-quick-start.md) | OpenAI 节点创建 `openai_response` 类型的补全配置，调用 `/responses`。 |
 | Anthropic | [使用 Claude 处理读数](anthropic-node-quick-start.md) | 使用 `anthropic` 类型，调用 `/messages`。 |
