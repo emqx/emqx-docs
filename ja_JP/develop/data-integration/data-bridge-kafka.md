@@ -1,30 +1,26 @@
 ---
-description: "EMQX の Producer コネクターと Sink を使用して MQTT メッセージを Apache Kafka に送信し、レコードを読み取って配信を確認します。"
+description: "EMQXのProducerコネクターとSinkを使ってMQTTメッセージをApache Kafkaに送信し、そのレコードを消費して配信を検証します。"
 ---
 
-# MQTT メッセージを Apache Kafka に送信する
+# MQTTメッセージをApache Kafkaに送信する
 
-`t/#` の MQTT メッセージを `testtopic-in` に書き込み、Kafka から対応するレコードを読み取ります。
+` t/#` から MQTTメッセージを書き込み、Kafkaから一致するレコードを読み取ります。
 
-**検証済みの環境:** Docker 上の EMQX Enterprise 6.3.1 と Apache Kafka 3.9.1。コネクター、Sink、ルールは Dashboard で作成し、異なる 2 件の MQTT ペイロードを Kafka から読み取ることを確認しました。Kafka のツールは Kafka コンテナ内で実行します。
+**テスト環境:** Docker上のEMQX Enterprise 6.3.1とApache Kafka 3.9.1。コネクター、Sink、およびルールはダッシュボードで作成し、Kafkaから2種類の異なるMQTTペイロードを読み取りました。KafkaツールはKafkaコンテナ内で実行しています。
 
-<a id="before-you-begin"></a>
+## はじめに
 
-## 前提条件
+- Dockerを起動し、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)をインストールしてください。
+- 共有Dockerネットワーク `emqx-integration-network` が既に存在し、EMQXコンテナ `emqx-integration` がその上で稼働している場合は、この共有テスト環境を再利用してください。そうでなければ、HTTPチュートリアルの[共有テスト環境セットアップ](data-bridge-webhook.md#before-you-begin)に従い、ここに戻ってきてください。HTTPレシーバーを起動したりHTTPインテグレーションを作成したりする必要はありません。このセットアップは別のローカルブローカーを作成し、既存のQuick Startブローカーの認証設定を保持します。
+- コネクターとルールを作成できるアカウントで[ダッシュボード](http://127.0.0.1:18083)を開いてください。分離されたテスト環境は匿名MQTT接続を許可します。別のブローカーを使用する場合は、そのMQTT認証情報を提供し、クライアントが `t/1` にパブリッシュできることを確認してください。
 
-- Docker を起動し、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation) をインストールします。
-- 共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用します。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。共有テスト環境では別の EMQX ブローカーを起動するため、既存のクイックスタート用コンテナのデータと認証設定は保持されます。
-- コネクターとルールを作成できるアカウントで [Dashboard](http://127.0.0.1:18083) を開きます。この独立したテスト環境では匿名の MQTT 接続を受け入れます。別のブローカーを使用する場合は、その MQTT 認証情報を指定し、クライアントが `t/1` にパブリッシュできることを確認してください。
-
-すでに Kafka クラスターが存在する場合は、以下のコンテナを作成せず、そのクラスターの接続設定と Kafka クライアントツールを使用します。EMQX はブートストラップホスト**および Kafka メタデータで返されるすべてのブローカーアドレス**にアクセスできる必要があります。クラスターの TLS 設定、認証、トピック権限を使用してください。EMQX コンテナ内の `127.0.0.1` は他のコンテナや手元のコンピューターを指しません。
+既にKafkaクラスターをお持ちの場合は、以下のコンテナ作成の代わりにその接続設定とKafkaクライアントツールを使用してください。EMQXはブートストラップホスト**およびKafkaメタデータで返されるすべてのブローカーアドレス**に到達可能でなければなりません。クラスターのTLS設定、認証、トピック権限を使用してください。EMQXコンテナ内の `127.0.0.1` は他のコンテナやご自身のPCを指しません。
 
 <a id="1-prepare-the-kafka-topic"></a>
 
-<a id="prepare-the-kafka-topic"></a>
+## Kafkaトピックの準備
 
-## Kafka トピックを準備する
-
-手元のコンピューターで以下を実行します。受信チュートリアルで `docs-di-kafka` をすでに作成している場合は再利用し、コンテナ作成コマンドはスキップします。
+ご自身のPC上で実行してください。受信チュートリアルで `docs-di-kafka` が既に存在する場合は再利用し、コンテナ作成コマンドはスキップしてください。
 
 ```bash
 docker run -d --name docs-di-kafka --hostname kafka --network emqx-integration-network --network-alias kafka \
@@ -43,48 +39,44 @@ docker run -d --name docs-di-kafka --hostname kafka --network emqx-integration-n
   apache/kafka:3.9.1
 ```
 
-この単一ノードの KRaft セットアップでは [Apache Kafka の公式イメージ](https://kafka.apache.org/39/getting-started/docker/)を使用します。Kafka は共有 Docker ネットワーク上で `kafka:9092` として利用できます。Kafka のポートは手元のコンピューターには公開されません。Kafka の認証や TLS は使用しないため、この一時的なローカルテスト環境でのみ使用してください。
+このシングルノードKRaft構成は[公式Apache Kafkaイメージ](https://kafka.apache.org/39/getting-started/docker/)を使用しています。Kafkaは共有Dockerネットワーク上で `kafka:9092` として利用可能で、KafkaのポートはPC側に公開されません。Kafka認証やTLSは使用せず、この使い捨てのローカルテスト環境専用です。
 
-Kafka が起動するまで待ち、送信用のトピックを作成します。
+Kafkaが起動するまで待ち、送信用トピックを作成します。
 
 ```bash
 docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic testtopic-in --partitions 1 --replication-factor 1
 docker exec docs-di-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --describe --topic testtopic-in
 ```
 
-トピックに 1 つのパーティションがあり、リーダーが選出されていることを確認します。起動中に最初のコマンドが Kafka にアクセスできない場合は、`docker logs docs-di-kafka` を確認し、起動完了を待って再試行します。`--if-not-exists` オプションを使用するとトピック作成を安全に再試行できます。
+トピックにパーティションが1つありリーダーがいることを確認してください。起動中に最初のコマンドがKafkaに到達できない場合は、 `docker logs docs-di-kafka` を確認し、起動完了まで待ってから再試行してください。`--if-not-exists` オプションによりトピック作成の再試行は安全です。
 
 <a id="2-connect-emqx-to-kafka"></a>
 
-<a id="connect-emqx-to-kafka"></a>
+## EMQXをKafkaに接続する
 
-## EMQX を Kafka に接続する
+1. **Integration -> Connectors -> Create** を開き、**Kafka Producer** を選択して **Next** をクリックします。コネクター一覧が空の場合は、直接 **Kafka Producer** カードを選択してください。**Connector Name** に `my-kafka` を設定し、以下を構成します。
 
-1. **Integration -> Connectors -> Create** を開き、**Kafka Producer** を選択して **Next** を選択します。コネクター一覧が空の場合は **Kafka Producer** カードを直接選択します。**Connector Name** を `my-kafka` に設定し、以下のように設定します。
-
-   | フィールド | このテスト環境で使用する値 |
+   | フィールド | このテスト環境の値 |
    | --- | --- |
-   | Bootstrap Hosts | `kafka:9092`。IPv6 アドレスの形式と **IP Family** の設定については[ネットワーク要件](data-bridge-kafka-reference.md#network-requirements)を参照してください。 |
+   | Bootstrap Hosts | `kafka:9092`。IPv6アドレスの書式や **IP Family** 設定は[ネットワーク要件](data-bridge-kafka-reference.md#network-requirements)を参照してください。 |
    | Authentication | `None` |
-   | Enable TLS | 無効 |
+   | Enable TLS | オフ |
 
-2. **Test Connectivity** を選択し、成功したことを確認してから **Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択します。続行する前にコネクターが接続済みであることを確認します。別の Kafka 環境については[認証方式](data-bridge-kafka-reference.md#authentication-method)を参照してください。
+2. **Test Connectivity** を選択して成功を確認し、**Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** を選択します。続行前にコネクターが接続済みであることを確認してください。別のKafka環境の場合は[認証方法](data-bridge-kafka-reference.md#authentication-method)を参照してください。
 
-Kafka 環境で特定のクライアント ID が必要な場合は、[Kafka Producer クライアント ID を設定する](data-bridge-kafka-reference.md#configure-the-kafka-producer-client-id)を参照してください。
+KafkaのクライアントIDが必要な場合は、[Kafka ProducerクライアントIDの設定](data-bridge-kafka-reference.md#configure-the-kafka-producer-client-id)を参照してください。
 
 <a id="3-create-the-rule-and-sink"></a>
 
-<a id="create-the-rule-and-sink"></a>
+## ルールとSinkの作成
 
-## ルールと Sink を作成する
-
-1. **Integration -> Rules -> Create** を開きます。**ID** を `mqtt-to-kafka` に設定し、次の SQL を使用します。
+1. **Integration -> Rules -> Create** を開きます。**ID** に `mqtt-to-kafka` を設定し、以下のSQLを使用します。
 
    ```sql
    SELECT * FROM "t/#"
    ```
 
-2. **Add Action** を選択します。**Type of Action** を **Kafka Producer** に設定し、**Action** は **Create Action** のままにします。**Name** を `kafka-send` に設定し、以下のように設定します。
+2. **Add Action** を選択します。**Type of Action** を **Kafka Producer** に設定し、**Action** は **Create Action** のままにします。**Name** に `kafka-send` を設定し、以下を構成します。
 
    | フィールド | 値 |
    | --- | --- |
@@ -95,72 +87,66 @@ Kafka 環境で特定のクライアント ID が必要な場合は、[Kafka Pro
    | Message Timestamp | `${timestamp}` |
    | Partition Strategy | `key_dispatch` |
 
-   MQTT ペイロードのみを送信するために、デフォルトの **Message Value** `${.}` を `${payload}` に置き換えます。アクションフォームで **Create** を選択します。**Action Outputs** に `kafka-send` が表示されていることを確認してから、ルールのメインページで **Save** を選択します。
+   デフォルトの **Message Value** `${.}` を `${payload}` に置き換え、MQTTペイロードのみを送信します。アクションフォームで **Create** を選択し、**Action Outputs** に `kafka-send` が表示されていることを確認してから、メインのルールページで **Save** を選択します。
 
-   テンプレートで使用するすべてのフィールドが SQL の結果に含まれる必要があります。`SELECT *` にはここで使用するフィールドが含まれています。ヘッダー、圧縮、動的トピック、確認応答、バッファーについては [Kafka リファレンス](data-bridge-kafka-reference.md)を参照してください。
+   テンプレートで使用するすべてのフィールドはSQL結果に含まれている必要があります。`SELECT *` はここで使われるフィールドを含みます。ヘッダー、圧縮、動的トピック、アック、バッファについては[Kafkaリファレンス](data-bridge-kafka-reference.md)を参照してください。
 
 <a id="4-verify-the-kafka-record"></a>
 
-<a id="verify-the-kafka-record"></a>
+## Kafkaレコードの検証
 
-## Kafka レコードを確認する
-
-1. 手元のコンピューターのターミナルでコンシューマーを起動し、そのまま実行しておきます。
+1. PCのターミナルでコンシューマーを起動し、そのまま実行し続けます。
 
    ```bash
    docker exec docs-di-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic testtopic-in --from-beginning
    ```
 
-   `--from-beginning` は保存済みレコードも表示するため、書き込み後にコンシューマーを起動した場合でもレコードを確認できます。新しいメッセージの識別にはテスト ID を使用してください。
+   `--from-beginning` は保存済みレコードも表示するため、コンシューマーが書き込み後に起動してもレコードが見えます。テストIDで新しいメッセージを特定してください。
 
-2. 手元のコンピューターの別のターミナルからパブリッシュします。
+2. 別のターミナルでパブリッシュします。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"kafka-001","temperature":25.6}'
    ```
 
-   Kafka コンシューマーに対応するペイロードが出力されることを確認します。
+   Kafkaコンシューマーが一致するペイロードを出力することを確認してください。
 
    ```json
    {"test_id":"kafka-001","temperature":25.6}
    ```
 
-3. 2 件目のメッセージをパブリッシュします。
+3. 2つ目のメッセージをパブリッシュします。
 
    ```bash
    mqttx pub -h 127.0.0.1 -p 1883 -q 1 -i emqx-integration-test -t 't/1' -m '{"test_id":"kafka-002","temperature":25.6}'
    ```
 
-   新しいレコードに `kafka-002` と `25.6` が含まれることを確認します。チュートリアルを繰り返す場合は新しいテスト ID を使用してください。ルールのマッチ数とアクションの成功数は失敗箇所の特定に役立ちます。対応するレコードを Kafka から読み取ることによって Kafka への配信を確認できますが、その後のアプリケーションでレコードが処理されたことまでは確認できません。
-
-<a id="troubleshoot"></a>
+   新しいレコードに `kafka-002` と `25.6` が含まれていることを確認してください。チュートリアルを繰り返す場合は新しいテストIDを使用してください。ルールのマッチ数とアクションの成功数は障害箇所の特定に役立ちます。Kafkaから読み取った一致レコードはKafkaへの配信を確認しますが、下流の別アプリケーションが処理したことまでは証明しません。
 
 ## トラブルシューティング
 
 | 症状 | 確認事項 |
 | --- | --- |
-| コネクターが接続できない | 両方のコンテナが `emqx-integration-network` 上にある必要があります。このテスト環境の Bootstrap Hosts は `kafka:9092` です。Kafka の起動ログを確認します。 |
-| 接続は成功するが、その後の書き込みが失敗する | ブローカーの `advertised.listeners` アドレス、TLS、認証情報、トピック権限。 |
-| ルールがマッチしない | パブリッシュトピックが `t/1`、ルールフィルターが `t/#` であり、ルールが有効になっていることを確認します。 |
-| 不明なトピックまたはテンプレート展開エラー | `testtopic-in` を事前に作成し、テンプレートの各フィールドをルールの結果に含めます。 |
-| コンシューマーが以前のレコードを出力する | `--from-beginning` には保存済みレコードも含まれます。一意のテスト ID を検索するか、新しいテスト ID でパブリッシュします。 |
-| 再接続後に重複が発生する | リクエストのタイムアウトと確認応答の遅延を確認し、後続の処理で重複したテスト ID を扱えるようにします。 |
-
-<a id="clean-up"></a>
+| コネクターが接続できない | 両方のコンテナが `emqx-integration-network` に所属しているか。Bootstrap Hosts はこのテスト環境では `kafka:9092`。Kafka起動ログを確認。 |
+| 接続は成功するが書き込みが失敗する | ブローカーの `advertised.listeners` アドレス、TLS、認証情報、トピック権限を確認。 |
+| ルールがマッチしない | パブリッシュトピックは `t/1`、ルールフィルターは `t/#`、ルールが有効か確認。 |
+| 不明なトピックやレンダリングエラー | `testtopic-in` を事前作成し、テンプレートで使うフィールドをルール結果に含める。 |
+| コンシューマーが古いレコードを表示する | `--from-beginning` は保存済みレコードを含む。ユニークなテストIDを探すか新しいメッセージをパブリッシュ。 |
+| 再接続後に重複が発生する | リクエストタイムアウトやアック遅延を確認。下流処理で重複テストIDを許容する。 |
 
 ## クリーンアップ
 
-Ctrl+C でコンシューマーを停止します。Dashboard で `mqtt-to-kafka`、次に `kafka-send` を削除し、使用されていない場合は `my-kafka` を削除します。
+Ctrl+Cでコンシューマーを停止します。ダッシュボードで `mqtt-to-kafka` を削除し、続いて `kafka-send` を削除し、未使用なら `my-kafka` も削除してください。
 
-[Kafka メッセージを MQTT で受信する](data-bridge-kafka-receive.md)に進む場合は、`docs-di-kafka`、`emqx-integration`、`emqx-integration-network` を起動したままにします。受信チュートリアルでは別の Kafka トピックとコネクターを使用します。
+[KafkaメッセージをMQTTで受信](data-bridge-kafka-receive.md)に進む場合は、`docs-di-kafka` と `emqx-integration` コンテナを稼働させたままにし、`emqx-integration-network` ネットワークも維持してください。受信チュートリアルは別のKafkaトピックとコネクターを使用します。
 
-Kafka の双方向の転送テストが終了したら、`kafka-to-mqtt`、`kafka-in`、使用されなくなった `my-kafka-consumer` コネクターを作成している場合は、それらを削除します。続いて Kafka コンテナを削除します。以下のコマンドはこのテスト環境の Kafka レコードを削除します。
+両方向のKafka連携が完了したら、`kafka-to-mqtt`、`kafka-in`、および未使用の `my-kafka-consumer` コネクターを削除してください。その後Kafkaコンテナを削除します。以下のコマンドはこのテスト環境のKafkaレコードを削除します。
 
 ```bash
 docker stop docs-di-kafka
 docker rm -v docs-di-kafka
 ```
 
-他のデータ統合チュートリアル用に共有ブローカーとネットワークは保持します。すべてのチュートリアルが完了した後、[共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。
+共有ブローカーとネットワークは他のインテグレーションチュートリアルのために保持してください。すべてのチュートリアルが完了したら、[共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。
 
-次のステップ：[Kafka メッセージを MQTT で受信する](data-bridge-kafka-receive.md)、[別のデータ統合を選択する](data-bridges.md)、または[配信動作](delivery.md)を参照してください。
+次へ: [KafkaメッセージをMQTTで受信](data-bridge-kafka-receive.md)、[別のインテグレーションを選択](data-bridges.md)、または[配信動作の確認](delivery.md)。

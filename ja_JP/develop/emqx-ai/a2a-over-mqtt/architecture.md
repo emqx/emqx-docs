@@ -1,176 +1,166 @@
 ---
-title: A2A over MQTT の仕組み
+title: MQTTによるA2Aの仕組み
 ---
 
-<span id="how-a2a-over-mqtt-works"></span><span id="a2a-over-mqtt-の仕組み"></span>
+<span id="how-a2a-over-mqtt-works"></span>
 
-# A2A over MQTT の通信の仕組み
+# MQTTによるA2A通信の理解
 
-リクエスターはレスポンダーのエージェントカードを検出し、自分の応答トピックをサブスクライブしてから、EMQX を介してタスクを送信します。レジストリは検出用のメタデータを管理し、タスクの実行、再試行、会話の状態管理は両エージェントが担います。
+リクエスターはレスポンダーのエージェントカードを検出し、自身の返信トピックをサブスクライブしてから、EMQXを通じてタスクを送信します。レジストリは検出メタデータを管理し、両エージェントはタスクの実行、リトライ、および会話状態を所有します。
 
-以下のレジストリの仕様は **EMQX Enterprise** に適用されます。リクエストと応答の規則は、A2A 1.0.0 に基づく [A2A over MQTT 0.1 プロファイル](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html)に準拠しています。
+以下のレジストリの詳細はEMQX Enterpriseに適用されます。リクエスト／リプライの規約は、A2A 1.0.0に基づく[A2A over MQTT 0.1プロファイル](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html)を参照しています。
 
-<span id="architecture"></span><span id="アーキテクチャ"></span>
+<span id="architecture"></span>
 
-## 構成要素と役割
+## 参加者と役割
 
-| 構成要素 | 役割 |
+| 参加者 | 役割 |
 | --- | --- |
-| レスポンダー | 自分のカードをパブリッシュし、リクエストトピックをサブスクライブします。リクエストを検証して実行し、結果を返します。 |
-| リクエスター | 適切なレスポンダーを検出し、リクエストのパブリッシュ前に応答トピックをサブスクライブします。応答を照合し、期限を管理します。1 つのエージェントが両方の役割を担うこともできます。 |
-| EMQX | MQTT 接続の認証、トピックへのアクセスの認可、メッセージのルーティング、カードの保持を行い、検出メッセージの配信時に接続状態を付加します。 |
+| レスポンダーエージェント | 自身のカードをパブリッシュし、リクエストトピックをサブスクライブします。リクエストの検証と実行を行い、結果を返します。 |
+| リクエスターエージェント | 適切なレスポンダーを検出し、リクエストをパブリッシュする前にサブスクライブします。リプライの相関付けと期限管理を行います。エージェントは両方の役割を兼任可能です。 |
+| EMQX | MQTT接続の認証、トピックアクセスの認可、メッセージのルーティング、カードの保持、検出配信に接続状態の注釈付けを行います。 |
 
 ```mermaid
 graph LR
-    subgraph "Client Agents (Requesters)"
-        CA1[Agent A]
-        CA2[Agent B]
+    subgraph "クライアントエージェント（リクエスター）"
+        CA1[エージェントA]
+        CA2[エージェントB]
     end
 
-    subgraph "EMQX Broker"
-        B[A2A Registry + Message Router]
+    subgraph "EMQXブローカー"
+        B[A2Aレジストリ + メッセージルーター]
     end
 
-    subgraph "Service Agents (Responders)"
-        SA1[Agent X]
-        SA2[Agent Y]
-        SA3[Agent Z]
+    subgraph "サービスエージェント（レスポンダー）"
+        SA1[エージェントX]
+        SA2[エージェントY]
+        SA3[エージェントZ]
     end
 
-    CA1 -- "discover / request" --> B
-    CA2 -- "discover / request" --> B
-    B -- "reply / event" --> CA1
-    B -- "reply / event" --> CA2
-    B -- "request" --> SA1
-    B -- "request" --> SA2
-    B -- "request" --> SA3
-    SA1 -- "register / reply" --> B
-    SA2 -- "register / reply" --> B
-    SA3 -- "register / reply" --> B
+    CA1 -- "検出 / リクエスト" --> B
+    CA2 -- "検出 / リクエスト" --> B
+    B -- "リプライ / イベント" --> CA1
+    B -- "リプライ / イベント" --> CA2
+    B -- "リクエスト" --> SA1
+    B -- "リクエスト" --> SA2
+    B -- "リクエスト" --> SA3
+    SA1 -- "登録 / リプライ" --> B
+    SA2 -- "登録 / リプライ" --> B
+    SA3 -- "登録 / リプライ" --> B
 ```
-
-<span id="agent-identity"></span><span id="エージェント識別"></span>
 
 ## エージェントの識別
 
-`org_id` には `com.example` などの逆ドメイン名、`unit_id` にはチーム名やデプロイ環境名、`agent_id` にはそのユニット内で一意の ID を使用します。
+`org_id`には逆ドメイン名（例：`com.example`）、`unit_id`にはチームやデプロイ環境、`agent_id`にはそのユニット内で一意の識別子を使用します。
 
-エージェントの MQTT クライアント ID の形式は `{org_id}/{unit_id}/{agent_id}` です。例として `com.example/factory-a/iot-ops-agent-001` があります。3 つのセグメントはスラッシュで区切ります。各セグメントは `^[A-Za-z0-9_.-]+$` に一致する必要があり、ワイルドカードや空白文字は使用できません。
+エージェントのMQTTクライアントIDは `{org_id}/{unit_id}/{agent_id}` 形式で、例として `com.example/factory-a/iot-ops-agent-001` があります。各セグメントは `^[A-Za-z0-9_.-]+$` に準拠し、スラッシュで3つのセグメントを区切ります。ワイルドカードや空白はセグメント内で無効です。
 
-MQTT でカードをパブリッシュすると、EMQX はパブリッシャーのクライアント ID が検出トピックの 3 つの識別子と一致するか確認します。別のクライアントが同じ識別子を使用できないよう、[認証済みの ID にクライアント ID を紐付けてください](../../../guides/access-control/authn/authn.md#override-client-ids-from-authentication-results)。
+MQTTカードのパブリッシュ時、EMQXはパブリッシュ元のクライアントIDが検出トピックの3つの識別子と一致することを確認します。認証も異なるクライアントが同じIDを使えないようにする必要があります。[認証結果からクライアントIDをバインドする方法](../../../guides/access-control/authn/authn.md#override-client-ids-from-authentication-results)を参照してください。
 
-<span id="topic-model"></span><span id="トピックモデル"></span>
+<span id="topic-model"></span>
 
 ## トピックと検出範囲
 
 | トピック | 用途 |
 | --- | --- |
-| `$a2a/v1/discovery/{org_id}/{unit_id}/{agent_id}` | リテインドメッセージとして保持されるエージェントカード。 |
-| `$a2a/v1/request/{org_id}/{unit_id}/{agent_id}` | タスクの直接リクエスト。 |
-| `$a2a/v1/reply/{org_id}/{unit_id}/{agent_id}/{suffix}` | 推奨する応答トピックの形式。実際の送信先はリクエストの **Response Topic** で決まります。 |
-| `$a2a/v1/event/{org_id}/{unit_id}/{agent_id}` | リクエストによらず発生するイベント。 |
-| `$a2a/v1/request/{org_id}/{unit_id}/pool/{pool_id}` | 共有サブスクリプションを使用したプールへのタスクの振り分け（オプション）。 |
+| `$a2a/v1/discovery/{org_id}/{unit_id}/{agent_id}` | 保持されたエージェントカード。 |
+| `$a2a/v1/request/{org_id}/{unit_id}/{agent_id}` | 直接のタスクリクエスト。 |
+| `$a2a/v1/reply/{org_id}/{unit_id}/{agent_id}/{suffix}` | 推奨されるリプライ規約。実際の宛先はリクエストのレスポンストピックで決まります。 |
+| `$a2a/v1/event/{org_id}/{unit_id}/{agent_id}` | 要求されていないイベント。 |
+| `$a2a/v1/request/{org_id}/{unit_id}/pool/{pool_id}` | 共有サブスクリプションによるプールディスパッチ（任意）。 |
 
-ACL で許可された範囲で、組織全体を対象とする場合は `$a2a/v1/discovery/com.example/+/+`、特定のユニットを対象とする場合は `$a2a/v1/discovery/com.example/factory-a/+` をサブスクライブします。新しいサブスクリプションに一致する保持済みのカードが配信されます。カードを再パブリッシュすると、そのエージェントの検出情報が置き換わります。
+組織単位では `$a2a/v1/discovery/com.example/+/+`、ユニット単位では `$a2a/v1/discovery/com.example/factory-a/+` をACLに従ってサブスクライブします。保持されたカードは新しいサブスクリプションがマッチした際に届き、再発行はそのエージェントの検出状態を置き換えます。
 
-<span id="agent-card"></span><span id="エージェントカード"></span>
+<span id="agent-card"></span>
 
-<span id="agent-card-contract"></span>
+## エージェントカードの契約
 
-## エージェントカードの仕様
+[登録ガイドの完全なカード](./manage-agents.md#prepare-an-agent-card)を使用してください。EMQXにバンドルされたスキーマは以下のトップレベルフィールドを要求します。
 
-[登録ガイドにある完全なカードの例](./manage-agents.md#prepare-an-agent-card)を使用します。EMQX に同梱のスキーマでは、次のトップレベルフィールドが必須です。
-
-| フィールド | 仕様 |
+| フィールド | 契約内容 |
 | --- | --- |
-| `name`, `description`, `version` | エージェントの名前、説明、実装のバージョンを示す文字列。 |
-| `supportedInterfaces` | インターフェースの配列。各要素に `url`、`protocolBinding`、`protocolVersion` が必要です。 |
-| `capabilities` | `streaming` など、サポートするオプション機能を記述するオブジェクト。 |
-| `defaultInputModes`, `defaultOutputModes` | メディアタイプを示す文字列の配列。 |
-| `skills` | スキルの配列。各スキルに `id`、`name`、`description`、`tags` が必要です。 |
+| `name`, `description`, `version` | エージェントとその実装バージョンを示す文字列。 |
+| `supportedInterfaces` | インターフェースの配列。各項目は `url`、`protocolBinding`、`protocolVersion` を含みます。 |
+| `capabilities` | `streaming`などのサポートされるオプション機能を記述するオブジェクト。 |
+| `defaultInputModes`, `defaultOutputModes` | メディアタイプ文字列の配列。 |
+| `skills` | スキルの配列。各スキルは `id`、`name`、`description`、`tags` を含みます。 |
 
-スキーマが検証するのはドキュメントの構造です。記載された URL への接続やスキルの動作確認は行いません。スキーマ検証が有効な場合、`name`、`description`、`version`、`url`、`skills` だけを含む旧形式のカードは要件を満たしません。オプションのセキュリティスキームや拡張については [A2A 仕様](https://a2a-protocol.org/latest/specification/)を参照してください。拡張フィールドは、インストール済みのスキーマと通信相手のプロトコルバージョンに合わせてください。
+スキーマはドキュメントの形状を検証しますが、広告されたURLへの接続やスキルの動作検証は行いません。`name`、`description`、`version`、`url`、`skills`のみを含むレガシーカードはスキーマ検証が有効な場合、不十分です。オプションのセキュリティスキームや拡張については[A2A仕様](https://a2a-protocol.org/latest/specification/)を参照してください。拡張フィールドはインストール済みスキーマやピアのプロトコルバージョンと整合させてください。
 
-<span id="agent-liveness"></span><span id="エージェントのライブネス"></span>
+<span id="agent-liveness"></span>
 
-<span id="connection-liveness"></span>
+## 接続の生存性
 
-## 接続のライブネス
+カードは保持されるため、エージェントの切断後も存続します。EMQXは配信時にパブリッシュ元のクライアントIDをチェックし、以下のプロパティを設定します。
 
-カードはリテインドメッセージとして保存されるため、エージェントが切断しても残ります。EMQX は一致する検出メッセージの配信時に、保存されたパブリッシャーのクライアント ID を確認し、次のプロパティを設定します。
-
-| MQTT 5 ユーザープロパティ | 値 |
+| MQTT 5ユーザープロパティ | 値 |
 | --- | --- |
-| `a2a-status` | 対応する MQTT 接続が確立されている場合は `online`、それ以外は `offline`。 |
-| `a2a-status-source` | `emqx`。EMQX は配信時に受信したステータスプロパティを置き換えます。 |
+| `a2a-status` | 関連するMQTT接続が接続中なら `online`、それ以外は `offline`。 |
+| `a2a-status-source` | `emqx`。EMQXは配信時に受信したステータスプロパティを置き換えます。 |
 
-接続状態はカードの配信時に判定されます。接続状態が変化しただけでは、既存のサブスクライバーに新しいメッセージが届く保証はありません。CLI からパブリッシュしたカードは、一致するクライアント ID の接続が確立されるまでオフラインです。オンラインでも、エージェントのアプリケーションが応答できるとは限りません。
+この注釈はカード配信時に計算されます。接続の変化だけでは既存サブスクライバーへの新規パブリッシュを保証しません。CLIでパブリッシュされたカードは、対応するクライアントIDの接続が存在するまで `offline` です。オンライン接続でもエージェントのアプリケーションが応答可能であることは保証されません。
 
-オフラインへの移行を自発的に通知するため、トランスポートプロファイルでは、検出トピックに完全なエージェントカードを含む Will を設定し、Retain を有効にして QoS 1、`a2a-status=offline`、`a2a-status-source=lwt` を指定することを推奨しています。正常終了時は、切断前にステータスをオフラインにしてカードを再パブリッシュできます。このバージョンでは EMQX が配信時に付加する情報が優先されます。Will のペイロードは CONNECT 時に固定されます。カードの変更後に古いペイロードが誤解を招く場合は、Will を更新して再接続してください。
+積極的なオフライン通知には、トランスポートプロファイルで検出トピックに保持されたWillを推奨します。内容は完全なエージェントカード、QoS 1、`a2a-status=offline` / `a2a-status-source=lwt`です。正常シャットダウン時はオフライン状態のカードを再発行してから切断できます。EMQXの配信時注釈がこのバージョンでは優先されます。WillペイロードはCONNECT時に固定されるため、カード変更時は古いペイロードが誤解を招く場合、更新したWillで再接続してください。
 
-<span id="request-reply-and-task-state"></span>
+## リクエスト、リプライ、およびタスク状態
 
-## リクエスト、応答、タスクの状態
+1. リクエスターはリクライアントトピックをサブスクライブしてからリクエストを送信します。
+2. MQTT 5のレスポンストピックと相関データを付けてレスポンダーのリクエストトピックにパブリッシュします。プロファイルはQoS 1を推奨します。
+3. レスポンダーはそのレスポンストピックにパブリッシュし、各リプライやストリームアイテムに相関データをエコーします。
+4. リクエスターは一致するレスポンスのみを受け入れ、タイムアウトやプロトコルエラーを処理します。PUBACKはタスク結果ではありません。
 
-1. リクエスターは、リクエストを送信する前に自分の応答トピックをサブスクライブします。
-2. MQTT 5 の **Response Topic** と **Correlation Data** を指定し、レスポンダーのリクエストトピックにパブリッシュします。プロファイルでは QoS 1 を推奨しています。
-3. レスポンダーは指定された応答トピックにパブリッシュし、応答またはストリームの各要素に受信した Correlation Data をそのまま含めます。
-4. リクエスターは一致する応答だけを受け入れ、タイムアウトやプロトコルエラーに対処します。PUBACK はタスクの結果を示すものではありません。
-
-| 識別子 | 有効期間と用途 |
+| 識別子 | 寿命と目的 |
 | --- | --- |
-| MQTT Correlation Data | 1 回のリクエストと応答のやり取りに使用します。再試行も含め、パブリッシュするたびに新しい値を生成します。 |
-| `Task.id` / `Message.task_id` | 論理タスク全体で使用します。基本の A2A ではレスポンダーがタスク ID を生成しますが、この MQTT プロファイルではリクエスターが最初のリクエストの前に UUIDv4 を生成する必要があります。以降のタスク操作でも同じ ID を使用します。 |
-| `Task.context_id` / `Message.context_id` | 会話内の関連タスクをグループ化します。トランスポート層の確認応答には使用しません。 |
+| MQTT相関データ | 1回のリクエスト／リプライ交換。リトライを含めパブリッシュごとに新規生成。 |
+| `Task.id` / `Message.task_id` | 論理的なタスク全体。MQTTプロファイルではリクエスターが最初のリクエスト前にUUIDv4を生成します（ベースA2Aはレスポンダー生成）。以降のタスク操作で再利用。 |
+| `Task.context_id` / `Message.context_id` | 会話内の関連タスクをグループ化。トランスポートのアックではありません。 |
 
-タスク作成の再試行による重複はレスポンダー側で排除してください。MQTT の QoS だけでは、デバイスの操作が厳密に 1 回だけ実行される保証はありません。復旧ポリシーに必要な状態を永続化してください。
+レスポンダー側でタスク作成のリトライを重複排除してください。MQTT QoSはデバイスアクションの一度きり実行を保証しません。リカバリポリシーに必要な状態を永続化してください。
 
-<span id="interaction-patterns"></span><span id="インタラクションパターン"></span>
+<span id="interaction-patterns"></span>
 
 ## 高度なインタラクションパターン
 
 | パターン | 設計要件 |
 | --- | --- |
-| 結果のストリーミング | タスクが終了状態に達するまでステータスと成果物の更新をタスクに紐付けます。アイドル時間と全体の制限時間を設定します。 |
-| 複数ターンの会話 | 関連タスク間でコンテキスト識別子を維持し、A2A の中断タスクのライフサイクルに従います。 |
-| 共有プールへの振り分け | プールに共有サブスクリプションを使用します。タスクに対して返された `a2a-responder-agent-id` を記録し、後続の操作をそのレスポンダーに送信します。 |
-| タスクの引き継ぎ | レスポンダーは `a2a-responder-agent-id` で別のエージェントを指定できます。タスク ID を維持し、最新のレスポンダーの識別子を使用します。 |
-| OAuth Bearer トークン | リクエスト単位の `a2a-authorization` は必ず TLS 経由で送信します。レスポンダーはトークンを検証し、応答には含めないでください。 |
-| エンドツーエンド暗号化 | エージェント間の相互運用のために `ubsp-v1` プロファイルを任意で選択できます。カードを登録してもエージェントの暗号化や鍵検証は実装されません。 |
+| ストリーミング結果 | タスクの最終状態までステータスと成果物の更新を相関付け、アイドルおよび全体の期限を定義。 |
+| マルチターン会話 | 関連タスク間でコンテキスト識別子を保持し、A2Aの中断タスクライフサイクルに従う。 |
+| 共有プールディスパッチ | プールに共有サブスクリプションを使用。タスクに返された `a2a-responder-agent-id` を記録し、後続操作をそのレスポンダーにルーティング。 |
+| タスク引き継ぎ | レスポンダーは別のエージェントを `a2a-responder-agent-id` で特定可能。タスクIDは同一のまま最新のレスポンダーIDを使用。 |
+| OAuthベアラートークン | リクエストスコープの `a2a-authorization` はTLS経由のみ送信。レスポンダーはトークンを検証し、エコーしてはならない。 |
+| エンドツーエンド暗号化 | 任意の `ubsp-v1` プロファイルはエージェント間の相互運用選択。カード登録は暗号化や鍵検証を実装しない。 |
 
-ペイロード、再試行、プール、セキュリティに関する規則の詳細は、[バージョン別トランスポートプロファイル](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html)に従ってください。
-
-<span id="mountpoints-and-namespaces"></span>
+完全なペイロード、リトライ、プール、セキュリティルールは[バージョン管理されたトランスポートプロファイル](https://www.emqx.com/mqtt-for-ai/a2a-over-mqtt/specification/0.1/basic/mqtt_transport.html)を参照してください。
 
 ## マウントポイントとネームスペース
 
-レジストリのパーサーが認識するのは、プレフィックスがないか、プレフィックスがちょうど 1 階層の検出トピックです。それ以外のマウントポイントでは、レジストリは通常の MQTT トラフィックとして扱います。ネームスペースのプレフィックスがある場合、CLI で `--namespace` を指定できます。管理者が登録する前に管理対象のネームスペースを作成してください。
+レジストリパーサーはプレフィックスなしの検出トピックか、正確に1レベルのプレフィックスを認識します。他のマウントポイントはレジストリ目的では通常のMQTTトラフィックになります。ネームスペースプレフィックスがある場合、CLI操作で `--namespace` を選択可能です。管理登録前に管理対象ネームスペースを作成してください。
 
-MQTT クライアント ID は引き続き `{org_id}/{unit_id}/{agent_id}` に一致する必要があります。ネームスペースの設定で ID の先頭にテナント名を付加すると、レジストリでの識別子の検証に失敗する場合があります。ネームスペースの自動書き換えと A2A プロファイルを併用する前に、実際のクライアント ID とマウント後のトピックを確認してください。[ネームスペース設定](../../../guides/multi-tenancy/namespace-global-settings.md)を確認し、実際のポリシーで登録、検出、分離を検証してください。
+MQTTクライアントIDは引き続き `{org_id}/{unit_id}/{agent_id}` に一致する必要があります。テナントを先頭に付けるネームスペースクライアントIDオーバーライドはレジストリの識別検証に失敗する可能性があります。自動ネームスペース書き換えとA2Aプロファイルを組み合わせる場合は、実際のクライアントIDとマウントされたトピックを必ず確認してください。[ネームスペース設定](../../../guides/multi-tenancy/namespace-global-settings.md)を見直し、登録、検出、分離が実際のポリシーと合致しているか検証してください。
 
-<span id="example-workflow-factory-alert-response"></span><span id="例-工場アラート対応のワークフロー"></span>
+<span id="example-workflow-factory-alert-response"></span>
 
-## 例：工場で発生したアラートの原因を診断する
+## 例：工場アラートの診断
 
-監視エージェントと修理エージェントがそれぞれカードを登録します。監視エージェントは `factory-a` で修理エージェントを検出し、一意の応答トピックをサブスクライブして、新しいタスク ID でモーター `line-7` の異常振動アラートを送信します。修理エージェントは、タスク識別子とトランスポートの相関データをそのまま含めて進捗状況を返し、最後にベアリングの摩耗という診断結果を返します。監視エージェントは、一致する終了応答を受け取って初めて完了を記録します。MQTT 接続や保持済みのカードだけでは完了を判断できません。
+モニターエージェントと修理エージェントがそれぞれカードを登録します。モニターは `factory-a` 内の修理エージェントを検出し、一意のリプライトピックをサブスクライブして、新しいタスクIDでモーター `line-7` の異常振動アラートを送信します。修理エージェントは進捗と最終診断（ベアリング摩耗）をタスク識別子とトランスポート相関をエコーしながらリプライします。モニターは一致する最終リプライを受けて初めて完了を記録します。MQTT接続や保持カードだけでは不十分です。
 
 ```mermaid
 sequenceDiagram
-    participant M as Monitor Agent
-    participant E as EMQX Broker
-    participant R as Repair Agent
+    participant M as モニターエージェント
+    participant E as EMQXブローカー
+    participant R as 修理エージェント
 
-    M->>E: Publish Agent Card (retained)
-    R->>E: Publish Agent Card (retained)
-    M->>E: Subscribe to $a2a/v1/discovery/com.example/factory-a/+
-    E-->>M: Deliver Repair Agent's card (a2a-status=online)
-    M->>E: Subscribe to reply topic
-    M->>E: Publish task request (Response Topic + Correlation Data + Task.id)
-    E->>R: Forward request
-    R-->>E: Stream: "Analyzing vibration signature..."
-    E-->>M: Forward update
-    R-->>E: Stream: "completed — Bearing wear detected"
-    E-->>M: Forward final update
+    M->>E: エージェントカードをパブリッシュ（保持）
+    R->>E: エージェントカードをパブリッシュ（保持）
+    M->>E: $a2a/v1/discovery/com.example/factory-a/+ をサブスクライブ
+    E-->>M: 修理エージェントのカードを配信（a2a-status=online）
+    M->>E: リプライトピックをサブスクライブ
+    M->>E: タスクリクエストをパブリッシュ（レスポンストピック + 相関データ + Task.id）
+    E->>R: リクエストを転送
+    R-->>E: ストリーム：「振動シグネチャを解析中…」
+    E-->>M: 更新を転送
+    R-->>E: ストリーム：「完了 — ベアリング摩耗を検出」
+    E-->>M: 最終更新を転送
 ```
 
-[A2A エージェントの登録と管理](./manage-agents.md)に進みます。
+続けて[Register and manage A2A agents](./manage-agents.md)をご覧ください。
