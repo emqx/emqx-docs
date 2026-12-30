@@ -8,7 +8,26 @@
 
 :::
 
-以下页面为您提供 EMQX 企业版的安装指导。
+## 在新的 Linux 主机上快速安装
+
+脚本安装 DEB 或 RPM 软件包，不会添加 EMQX 软件仓库。如需通过 APT 或 DNF 管理后续更新，请跳过脚本，按照 [Debian](./install-debian.md)、[Ubuntu](./install-ubuntu.md) 或 [RHEL 和 Amazon Linux](./install-rhel.md) 的说明配置签名软件仓库。如果主机已安装 EMQX，脚本会停止运行。请参见[升级指南](./rolling-upgrades.md)。
+
+请在支持的 Linux 主机上安装 Bash 和 `curl`，并确保您具有 root 或 `sudo` 权限。脚本会检测操作系统和 CPU 架构，并在安装前验证软件包的 SHA-256 校验和。
+
+1. 安装 EMQX 企业版 `@EE_VERSION@`。
+
+   ```bash
+   curl -fsSL https://packages.emqx.cn/repo/install.sh | EMQX_REGION=cn EMQX_VERSION=@EE_VERSION@ bash
+   ```
+
+2. 启动 EMQX，确认节点正在运行。
+
+   ```bash
+   sudo systemctl start emqx
+   sudo emqx ctl status
+   ```
+
+## 其他安装方式
 
 **[通过 Docker 运行](./install-docker.md)**
 
@@ -16,15 +35,15 @@
 
 **[在 Debian 上安装](./install-debian.md)**
 
-在 Debian 系统中下载 EMQX 企业版并通过 deb 或 tar.gz 安装。
+在 Debian 上通过 APT 安装，或下载 DEB 软件包或 `.tar.gz` 压缩包进行安装。
 
 **[在 Ubuntu 上安装](./install-ubuntu.md)**
 
-在 Ubuntu 系统中下载 EMQX 企业版并通过 deb 或 tar.gz 安装。
+在 Ubuntu 上通过 APT 安装，或下载 DEB 软件包或 `.tar.gz` 压缩包进行安装。
 
 **[在 CentOS/RHEL 上安装](./install-rhel.md)**
 
-在 Ubuntu 系统中下载 EMQX 企业版并通过 rpm 或 tar.gz 安装。
+在 RHEL 兼容系统或 Amazon Linux 2023 上通过 DNF 安装，或下载 RPM 软件包或 `.tar.gz` 压缩包进行安装。
 
 **[在 macOS 上安装](./install-macOS.md)**
 

@@ -9,31 +9,47 @@ Supported versions:
 - Ubuntu 22.04
 
 ::: tip
-Starting from EMQX 6.3.0, installing EMQX through Apt or from a DEB package provides the same `/opt/emqx/...` paths as the Docker image. For the path mappings, see [Files and Directories](./install.md#files-and-directories).
+Starting from EMQX 6.3.0, installing EMQX through APT or from a DEB package provides the same `/opt/emqx/...` paths as the Docker image. For the path mappings, see [Files and Directories](./install.md#files-and-directories).
 :::
 
-## Install with Apt Package Manager
+## Install with APT Package Manager
 
-The EMQX Apt repository does not provide Ubuntu 26.04 packages. For Ubuntu 26.04, download the package from the [EMQX Enterprise download site](https://www.emqx.com/en/downloads-and-install/enterprise?os=Ubuntu) and follow the [manual package installation](#manual-package-installation) steps.
+Use the signed v6 repository to install and update EMQX Enterprise with APT. Enable only one EMQX major version at a time. If EMQX is already installed, follow the [upgrade instructions](./rolling-upgrades.md).
 
-EMQX supports installing with Apt Package Manager to provide our users with a convenient and reliable way to manage EMQX installation and updates. Here is how to install EMQX with apt:
-
-1. Install the EMQX apt repository:
+1. Install the tools to download and import the signing key.
 
    ```bash
-   curl -s https://packagecloud.io/install/repositories/emqx/emqx-enterprise5/script.deb.sh | sudo bash
+   sudo apt-get update
+   sudo apt-get install -y ca-certificates curl gpg
    ```
 
-2. Install EMQX:
+2. Save the public key in a dedicated APT keyring.
 
    ```bash
-   sudo apt-get install emqx-enterprise
+   sudo install -d -m 0755 /etc/apt/keyrings
+   curl -fsSL https://packages.emqx.io/repo/gpg.key | sudo gpg --dearmor --yes -o /etc/apt/keyrings/emqx-enterprise-keyring.gpg
+   sudo chmod 0644 /etc/apt/keyrings/emqx-enterprise-keyring.gpg
    ```
 
-3. Start EMQX:
+3. Add the v6 repository. APT uses the distribution codename from `/etc/os-release`. The `signed-by` option specifies the key for this repository.
+
+   ```bash
+   . /etc/os-release
+   echo "deb [signed-by=/etc/apt/keyrings/emqx-enterprise-keyring.gpg] https://packages.emqx.io/repo/apt/emqx-enterprise-v6 $VERSION_CODENAME main" | sudo tee /etc/apt/sources.list.d/emqx-enterprise-v6.list
+   ```
+
+4. Refresh the package list and install EMQX Enterprise `@EE_VERSION@`.
+
+   ```bash
+   sudo apt-get update
+   sudo apt-get install emqx-enterprise=@EE_VERSION@
+   ```
+
+5. Start EMQX and check that the node is running.
 
    ```bash
    sudo systemctl start emqx
+   sudo emqx ctl status
    ```
 
 ## Manual package installation
