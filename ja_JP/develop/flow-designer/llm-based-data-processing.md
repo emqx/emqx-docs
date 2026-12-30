@@ -1,154 +1,75 @@
-# LLMベースのMQTTデータ処理
+<span id="llm-based-mqtt-data-processing"></span>
 
-EMQX 5.10.0以降、FlowデザイナーはOpenAI GPT、Anthropic Claude、Google Geminiなどの大規模言語モデル（LLM）との統合をサポートしています。この機能により、ログの要約、センサーデータの分類、MQTTメッセージの拡充、リアルタイムインサイトの生成など、自然言語プロンプトを用いたインテリジェントなメッセージフローを構築できます。
+# LLM処理ノードの選択
 
-## 機能概要
+LLMノードを使用して、選択したMQTTメッセージの内容を要約、分類、説明などのテキストに変換できます。まずは低ボリュームのテスト用トピックで試し、送信先で返されたテキストを確認してください。
 
-FlowデザイナーのLLMベース処理ノードは、外部のLLM APIに接続してメッセージ内容を処理するAI搭載コンポーネントです。これらのノードを使うことで、MQTTデータを`gpt-4o`や`claude-3-sonnet`などのモデルに送信し、応答を受け取り、フローの下流に渡すことが可能です。
+決定論的な計算、検証、ルーティングには[Rule SQL](../data-integration/rule-sql-syntax.md)を使用します。ツールの発見と呼び出しを行うエージェントには[MCP over MQTT](../emqx-ai/mcp-over-mqtt/overview.md)を使用してください。
 
-::: tip 注意
+FlowデザイナーはEMQX 5.10.0以降でLLM処理をサポートしています。利用可能なAPIはEMQXのバージョンとプロバイダーによって異なります。
 
-LLMの呼び出しとデータ処理には時間がかかります。モデルの応答速度によっては数秒から10秒以上かかる場合があります。そのため、LLM処理ノードは高いメッセージスループット（TPS）が求められるシナリオには適していません。
+<span id="supported-llm-providers"></span><span id="quick-start"></span>
 
-:::
+## APIとプロバイダーの選択
 
-### 主要な概念
+| ご利用のサービス | スタートポイント | EMQXで使用されるAPI |
+|---|---|---|
+| OpenAI | [センサー読み取り値の要約](openai-node-quick-start.md) | FlowデザイナーのOpenAIノードは`openai_response`プロファイルを作成し、`/responses`を呼び出します |
+| Anthropic | [Claudeで読み取り値を処理](anthropic-node-quick-start.md) | `anthropic`で`/messages`を呼び出します |
+| Google Gemini | [分析結果をパブリッシュ元クライアントへルーティング](gemini-node-quick-start.md) | `openai`でGeminiのOpenAI互換`/chat/completions`エンドポイントを呼び出します |
+| その他のOpenAI互換サービス | [プロバイダーとプロファイルのリファレンス](llm-processing-reference.md#provider-types-and-endpoints) | 実際にResponsesまたはChat Completionsをサポートしていることが必要で、互換ブランドラベルだけでは不十分です。 |
 
-- **LLMプロバイダー**：AIサービス（OpenAI、Anthropic、Gemini）の名前付き設定。
-- **Completion Profile**：LLMモデルパラメータ（モデルID、システムプロンプト、トークン制限など）の再利用可能なバンドル。
-- **AI Completionノード**：入力をLLMに送信し、その結果をユーザー定義のエイリアスとして保存するフローコンポーネント。
-- `ai_completion`：テキスト／バイナリデータをLLMに送信し応答を返すRule SQL関数。
+プロバイダーアカウントでアクセス可能かつ選択したAPIをサポートするモデルを選択してください。ダッシュボードは検出に失敗した場合、バンドルされたモデルリストにフォールバックしますが、そのリストに表示されているモデルが利用可能である保証や、キーで使用可能である保証はありません。
 
-### 動作概要
+<span id="feature-overview"></span><span id="key-concepts"></span><span id="how-it-works"></span>
 
-FlowデザイナーでMQTTメッセージを受信すると、AI Completionノードは内部的に組み込みのSQL関数`ai_completion/2,3`を呼び出して設定されたLLMにデータを送信します。
+## データパスの計画
 
 ```mermaid
 graph LR
   A[MQTTメッセージ] --> B[Flowデザイナーノード]
   B --> C["Rule SQL (ai_completion)"]
   C --> D[LLM API]
-  D --> E[LLM応答]
+  D --> E[LLMレスポンス]
   E --> F[下流ノード]
 ```
 
-1. メッセージは**Messages**ノード（例：トピックのサブスクライブ）を通じてフローに入ります。
-2. **Data Processing**ノード（任意）で`device_id`、`payload`、`timestamp`などのフィールドを抽出または変換できます。
-3. **AI Completionノード**（OpenAI、Anthropic、Gemini）は`ai_completion`関数を利用して以下を行います：
+名前付きプロバイダーはエンドポイントと認証情報を保持します。Completionプロファイルはそのプロバイダー、モデル、プロンプトを選択します。フローは`ai_completion` Rule SQL関数を呼び出し、返されたテキストを`summary`などのエイリアスに割り当てます。Republishノード、データベースアクション、または他の対応するシンクがそれを消費できます。
 
-    - 選択された**Completion Profile**（プロバイダー情報、モデル名、システムメッセージなど）を参照。
-    - 選択した入力（例：`payload`）をLLMに送信。
-    - LLM APIからの応答（例：要約や分類結果）を受信。
-4. 応答は**Output Result Alias**に保存され、以下のような下流ノードで利用可能になります：
+LLM呼び出しはルール評価中に実行されます。そのレイテンシやプロバイダーの制限が処理に影響するため、高スループットのストリームで全てのメッセージを送るのは避け、容量計画を行ってください。アプリケーションの許す範囲でモデル呼び出し前にデータをフィルターまたは集約してください。
 
-    - **Republish**（別トピックへのパブリッシュ）
-    - **Database**（PostgreSQL、MongoDBなどへの結果挿入）
-    - **Bridge**（リモートブローカーやクラウドサービスへの転送）
+<span id="configure-llm-based-processing-nodes"></span>
 
-### 対応LLMプロバイダー
+## 処理ノードの設定
 
-EMQX 5.10.0は以下のプロバイダーをサポートしています：
+[Flowデザイナー](./introduction.md)で**Processing**からノードをドラッグし、**Messages**または**Data Processing**に接続して、`event`、`id`、`clientid`、`username`、`payload`などの入力を選択します。[ノードフィールドの設定](llm-processing-reference.md#configure-the-node-fields)を行い、ノードを保存してください。
 
-- **OpenAI**：GPT-4.1、o4-miniなど
-- **Anthropic**：claude-3-5-haiku、claude-3-7-sonnet、claude-sonnet-4など
-- **Gemini**：gemini-2.0-flash、gemini-2.5-flash、gemini-2.5-proなど
+<span id="configure-an-openai-node"></span>
 
-::: tip 互換性について
+### OpenAI
 
-公式にリストされたプロバイダーに加え、EMQXはOpenAIプラットフォームとAPI互換のある任意のLLMサービスもサポートしています。
+Responsesモデルを使用し、出力エイリアスを`summary`に設定します。[OpenAIノードの設定](./openai-node-quick-start.md)をご参照ください。
 
-:::
+<span id="configure-an-anthropic-node"></span>
 
-## LLMベース処理ノードの設定
+### Anthropic
 
-FlowデザイナーでLLMを使用するには、OpenAIまたはAnthropicのいずれかの専用処理ノードを設定する必要があります。各ノードでは、MQTTメッセージデータのLLMへの送信方法、使用する入力フィールド、システムプロンプトによるモデルの動作指定、AI生成結果の保存先を定義できます。設定後、これらのノードは背後で`ai_completion`関数をシームレスに呼び出し、選択したLLMでデータを処理します。
+Max TokensとAnthropic APIバージョンはモデルIDとは別に設定します。[Anthropicノードの設定](./anthropic-node-quick-start.md)をご参照ください。
 
-### OpenAIノードの設定
+<span id="configure-a-gemini-node"></span>
 
-OpenAIノードを使用するには：
+### Gemini
 
-1. **Processing**パネルから**OpenAI**ノードをドラッグします。
-2. ソースまたは前処理ノードに接続します。
-3. 以下の項目を設定します：
+OpenAI互換のベースURLを使用し、クライアントごとの応答のために`clientid`を保持してください。[Geminiノードの設定](./gemini-node-quick-start.md)をご参照ください。
 
-   - **Input**：ソースフィールドを入力または選択します。選択肢は`event`、`id`、`clientid`、`username`、`payload`などです。
-   - **System Message**：AIモデルに期待される出力を生成させるためのプロンプトメッセージを入力します。例：「入力JSONデータの数値キーの値を合計し、結果のみを出力してください」。
-   - **Model**：LLMプロバイダーを選択します。例：`gpt-4o`、`gpt-3.5-turbo`。
-   - **API Key**：OpenAIのAPIキーを入力します。
-   - **Base URL**：任意のカスタムエンドポイントを入力します。空欄の場合はOpenAIのデフォルトエンドポイントを使用します。
+## トラフィック有効化前の受け入れ定義
 
-     ::: tip
+- プロバイダーが受信可能なフィールドのみを送信してください。プロンプト、入力、出力はデバッグログやトレースにも表示される可能性があります。
+- 出力は生成されたテキストとして扱い、機械的な操作、課金、機器保護に使用する前に検証してください。
+- モデルレスポンス外で識別子を保持し、出力と入力の相関が取れるようにしてください。
+- プロバイダー障害をテストしてください。一般的なHTTP/トランスポートエラーは空のcompletion文字列を返すため、通常の成功したSQL評価でも有用な結果がない場合があります。
+- プロバイダーのエラー、経過時間、送信先の受信状況を監視してください。空でない結果のフィルターや、欠落・拒否された結果に対するアプリケーションポリシーを利用してください。
 
-     このフィールドにプロバイダーのAPIベースURLとAPIキーを入力することで、OpenAI互換の他サービスに接続できます。
+デフォルト値、APIタイプ、SQLシグネチャ、障害時の挙動については[LLM処理リファレンス](llm-processing-reference.md)をご参照ください。
 
-     :::
-
-   - **Output Result Alias**：LLM出力を保持する変数名です。アクションや後続処理で結果を参照する際に使用します。例：`summary`。
-
-     ::: tip
-
-     エイリアスに英数字とアンダースコア以外の文字が含まれる場合、数字で始まる場合、またはSQLキーワードの場合は、ダブルクォーテーションで囲んでください。
-
-     :::
-
-4. **保存**をクリックして設定を適用します。
-
-### Anthropicノードの設定
-
-Anthropicノードを使用するには：
-
-1. **Processing**パネルから**Anthropic**ノードをドラッグします。
-2. メッセージ入力またはData Processingノードに接続します。
-3. 以下の項目を設定します：
-
-   - **Input**：ソースフィールドを入力または選択します。選択肢は`event`、`id`、`clientid`、`username`、`payload`などです。
-   - **System Message**：AIモデルに期待される出力を生成させるためのプロンプトメッセージを入力します。例：「入力JSONデータの数値キーの値を合計し、結果のみを出力してください」。
-   - **Model**：LLMプロバイダーを選択します。例：`claude-3-sonnet-20240620`。
-   - **Max Tokens**：応答の最大トークン数を制御します（デフォルト：`100`）。
-   - **Anthropic Version**：Anthropicのバージョンを選択します（デフォルト：`2023-06-01`）。
-   - **API Key**：AnthropicのAPIキーを入力します。
-   - **Base URL**：任意のカスタムエンドポイントを入力します。空欄の場合はAnthropicのデフォルトエンドポイントを使用します。
-   - **Output Result Alias**：LLM出力を保持する変数名です。アクションや後続処理で結果を参照する際に使用します。例：`summary`。
-
-     ::: tip
-
-     エイリアスに英数字とアンダースコア以外の文字が含まれる場合、数字で始まる場合、またはSQLキーワードの場合は、ダブルクォーテーションで囲んでください。
-
-     :::
-
-4. **保存**をクリックして設定を適用します。
-
-### Geminiノードの設定
-
-Geminiノードを使用するには：
-
-1. **Processing**パネルから**Gemini**ノードをドラッグします。
-2. ソースまたは前処理ノードに接続します。
-3. 以下の項目を設定します：
-
-   - **Input**：ソースフィールドを入力または選択します。選択肢は`event`、`id`、`clientid`、`username`、`payload`などです。
-   - **System Message**：AIモデルに期待される出力を生成させるためのプロンプトメッセージを入力します。例：「入力JSONデータの数値キーの値を合計し、結果のみを出力してください」。
-   - **Model**：LLMプロバイダーを選択します。例：`gemini-2.0-flash`、`gemini-2.5-pro`。
-   - **API Key**：GeminiのAPIキーを入力します。
-   - **Base URL**：任意のカスタムエンドポイントを入力します。空欄の場合はGeminiのデフォルトエンドポイントを使用します。
-   - **Output Result Alias**：LLM出力を保持する変数名です。アクションや後続処理で結果を参照する際に使用します。例：`summary`。
-
-     ::: tip
-
-     エイリアスに英数字とアンダースコア以外の文字が含まれる場合、数字で始まる場合、またはSQLキーワードの場合は、ダブルクォーテーションで囲んでください。
-
-     :::
-
-4. **保存**をクリックして設定を適用します。
-
-## クイックスタート
-
-以下の2つの例では、EMQXでLLMベース処理ノードを使ったフローの迅速な構築とテスト方法を示しています：
-
-- [OpenAIノードを使ったフロー作成](./openai-node-quick-start.md)：GPTモデルを使ってMQTTメッセージを要約または変換します。
-- [Anthropicノードを使ったフロー作成](./anthropic-node-quick-start.md)：Claudeモデルを使ってMQTTメッセージ内の数値を処理します。
-- [Geminiノードを使ったフロー作成](./gemini-node-quick-start.md)：Geminiモデルを使ってMQTTメッセージ内のプロンプトに基づくコンテキスト応答を生成し、MQTTクライアントIDを用いてクライアント別トピックにルーティングします。
-
-## さらに詳しく
-
-LLM対応のMQTTデータ処理機能については、ブログ記事をご覧ください：[Real-Time AI for IoT: Introducing LLM Integration in EMQX 5.10](https://www.emqx.com/en/blog/introducing-llm-integration-in-emqx-5-10)。
+<span id="more-information"></span>

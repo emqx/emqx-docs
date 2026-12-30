@@ -37,6 +37,8 @@
 
 識別子の規則やパラメータの説明については、[REST API](../../api.md) を参照してください。
 
+<a id="import-users"></a>
+
 ## ユーザーのインポート
 
 ユーザーのインポートは `password_based:built_in_database` 認証器のみサポートされています。

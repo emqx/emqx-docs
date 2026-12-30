@@ -1,101 +1,107 @@
-# スキーマレジストリの例 - JSON Schema
+---
+description: "整数を2つだけ含むJSON配列を再パブリッシュします。このルールはアクションへの入力をフィルタリングしますが、元のMQTTメッセージは拒否しません。ルーティング前に無効なパブリッシュを拒否するには、スキーマ検証を使用します。"
+---
 
-このページでは、スキーマレジストリに draft 2020-12 JSON Schema を登録し、ルール内で `schema_check` 関数を使って MQTT メッセージのペイロードを検証する方法を示します。この例では、スキーマに準拠したペイロードのみを再パブリッシュします。
+# JSON Schema を使用してルールをフィルタリングする
 
-## 対応している JSON Schema ドラフト
+整数を2つだけ含むJSON配列を再パブリッシュします。このルールはアクションへの入力をフィルタリングしますが、元のMQTTメッセージは拒否しません。ルーティング前に無効なパブリッシュを拒否するには、[スキーマ検証](schema-validation.md) を使用してください。
 
-EMQX 6.0.4 以降、スキーマレジストリは以下の JSON Schema ドラフトをサポートしています：
+<a id="before-you-begin"></a>
 
-- draft-03
-- draft-04
-- draft-06
-- draft 2019-09
-- draft 2020-12
+## 前提条件
 
-EMQX は `$schema` フィールドの値に基づいて JSON Schema のバージョンを選択します。`$schema` が省略された場合は draft-06 を使用します。
+この draft 2020-12 の例では、EMQX Enterprise 6.0.4以降、スキーマとルールを管理できるダッシュボードアカウント、および [MQTTX CLI](https://mqttx.app/cli) を使用します。コマンドではローカルテストブローカーの `127.0.0.1:1883` を使用します。環境に合わせてエンドポイントとセキュリティ設定を変更してください。
 
-draft 2019-09 と draft 2020-12 のサポートには以下の制限があります：
+<a id="1-register-the-schema"></a>
 
-- draft 2019-09 は `$recursiveRef` をサポートしません。
-- draft 2020-12 は `$dynamicRef` をサポートしません。
-- これら2つのドラフトではリモートスキーマへの参照はサポートされていません。
+<a id="register-the-schema"></a>
 
-サポートされていないキーワードをスキーマが使用している場合、検証はキーワードを無視するのではなくエラーを返します。
+## スキーマを登録する
 
-## JSON Schema の作成
+**Smart Data Hub -> Schema Registry -> Internal -> Create** を開きます。スキーマ名を `json_array` に設定し、**JSON Schema** を選択して、次の内容を入力します。
 
-整数がちょうど2つ含まれる配列を受け入れるスキーマを作成します：
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "prefixItems": [
+    {"type": "integer"},
+    {"$ref": "#/prefixItems/0"}
+  ],
+  "minItems": 2,
+  "maxItems": 2
+}
+```
 
-1. EMQX ダッシュボードの左側ナビゲーションメニューで **Smart Data Hub** -> **Schema Registry** をクリックします。
-2. **Internal** タブで **Create** をクリックします。
-3. 以下の項目を設定します：
+**Create** をクリックします。`prefixItems` は配列内の各位置を記述します。ローカル参照により2番目の値にも同じ整数チェックが適用されます。`minItems` と `maxItems` は値がちょうど2つであることを要求します。
 
-   - **Name**: `json_array` と入力します。
-   - **Type**: **JSON Schema** を選択します。
-   - **Schema**: 以下の draft 2020-12 スキーマを入力します：
+<a id="2-attach-the-schema-check-to-a-rule"></a>
 
-     ```json
-     {
-       "$schema": "https://json-schema.org/draft/2020-12/schema",
-       "type": "array",
-       "prefixItems": [
-         { "type": "integer" },
-         { "$ref": "#/prefixItems/0" }
-       ],
-       "minItems": 2,
-       "maxItems": 2
-     }
-     ```
+<a id="attach-the-schema-check-to-a-rule"></a>
 
-4. **Create** をクリックします。
+## ルールにスキーマチェックを追加する
 
-`prefixItems` 配列は各位置のスキーマを定義します。ローカルの `$ref` により、2番目の要素は1番目の要素と同じ整数スキーマを使用します。`minItems` と `maxItems` により、ペイロードはちょうど2つの要素を含む必要があります。
+**Integration -> Rules -> Create** を開きます。ルール名を `validate_json_array` に設定し、次の内容を入力します。
 
-## ルールの作成
+```sql
+SELECT *
+FROM "t/json"
+WHERE schema_check('json_array', payload)
+```
 
-ペイロードが `json_array` に準拠する場合のみメッセージを再パブリッシュするルールを作成します：
+**Republish** を追加し、トピックを `validated/json`、ペイロードを `${payload}`、QoS を `0`、Retain を `false` に設定し、Direct Dispatch を有効にします。ルールを保存します。スキーマチェックの結果が `false` の場合、その入力に対するアクションは実行されません。
 
-1. ダッシュボードの左側ナビゲーションメニューで **Integration** -> **Rules** をクリックします。
-2. **Rules** ページで **Create** をクリックします。
-3. **Name** フィールドに `validate_json_array` と入力します。
-4. **SQL Editor** に以下のステートメントを入力します：
+<a id="verify-matching-and-nonmatching-payloads"></a>
 
-   ```sql
-   SELECT *
-   FROM "t/json"
-   WHERE schema_check('json_array', payload)
-   ```
+## 一致するペイロードと一致しないペイロードを検証する
 
-   `schema_check` 関数はペイロードが `json_array` に準拠する場合に `true` を返します。そうでない場合は `false` を返し、ルールはアクションを実行しません。
+まず、ダッシュボードで SQL を検証します。
 
-5. **Add Action** をクリックし、**Republish** を選択します。
-6. **Topic** フィールドに `validated/json`、**Payload** フィールドに `${payload}` と入力します。
-7. **Create** をクリックします。
+1. `validate_json_array` を開き、**Try It Out** を有効にし、テスト対象として **SQL** を選択します。
+2. データソースとして **Message Publish** を選択します。**Topic** を `t/json`、**Payload** を `[1, 2]` に設定し、**Run Test** をクリックします。**Output Result** に入力ペイロードが含まれることを確認します。
+3. `[1, "two"]` で同じ操作を繰り返します。SQL テストでは `SQL Not Match` が表示されます。
 
-## ルールのテスト
+次に、MQTT クライアントを使用して配信を検証します。ターミナル A でサブスクライブし、確認を待ちます。
 
-MQTTX CLI を使ってルールを検証します：
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -i json-schema-sub -t validated/json
+```
 
-1. 再パブリッシュ先のトピックをサブスクライブします：
+ターミナル B で有効なデータをパブリッシュします。
 
-   ```bash
-   mqttx sub -t validated/json
-   ```
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -i json-schema-pub -t t/json -m '[1, 2]'
+```
 
-2. 別のターミナルで、スキーマに準拠したペイロードをパブリッシュします：
+ターミナル A では `validated/json` で `[1, 2]` を受信します。次に、2番目の整数チェックに失敗する値をパブリッシュします。
 
-   ```bash
-   mqttx pub -t t/json -m '[1, 2]'
-   ```
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -i json-schema-pub -t t/json -m '[1, "two"]'
+```
 
-   サブスクライバーは `validated/json` トピックから `[1, 2]` を受信します。
+ルールはこの入力に対して **Republish** をスキップするため、`validated/json` のサブスクライバーはメッセージを受信しません。`t/json` のサブスクライバーへの通常の MQTT 配信は引き続き行われる可能性があります。`t/json` に `[3, 4]` をパブリッシュし、`validated/json` で受信できることを確認して、サブスクライバーが引き続き動作していることを検証します。
 
-3. 2番目の要素が整数でないペイロードをパブリッシュします：
+<a id="supported-json-schema-drafts"></a>
 
-   ```bash
-   mqttx pub -t t/json -m '[1, "two"]'
-   ```
+## サポートされる JSON Schema のドラフト
 
-   ルールは再パブリッシュアクションを実行せず、サブスクライバーはメッセージを受信しません。
+EMQX 6.0.4以降、スキーマレジストリは draft-03、draft-04、draft-06、draft 2019-09、および draft 2020-12 をサポートします。`$schema` でドラフトを選択します。省略した場合のデフォルトは draft-06 です。
 
-ルール内で `schema_check` を使うとルールの実行をフィルタリングできますが、元の MQTT メッセージは拒否されません。非準拠メッセージを拒否または破棄するには、[スキーマ検証](./schema-validation.md) をご利用ください。
+| ドラフト | 制限事項 |
+| --- | --- |
+| 2019-09 | `$recursiveRef` とリモートスキーマ参照はサポートされていません。 |
+| 2020-12 | `$dynamicRef` とリモートスキーマ参照はサポートされていません。 |
+
+サポートされていないキーワードは、無視されるのではなく検証エラーになります。選択したドラフトでサポートされているサブセットを使用してください。
+
+<a id="if-a-valid-payload-is-filtered"></a>
+
+## 有効なペイロードが除外される場合
+
+`schema_check()` の最初の引数が登録済みのスキーマ名と一致すること、ルールの入力が `t/json` であること、ペイロードが整数を2つだけ含む JSON 配列であることを確認してください。配列を含む文字列や値が3つある配列は異なる入力です。**Try It Out** でパースエラーやサポートされていないキーワードのエラーを確認してください。
+
+<a id="clean-up"></a>
+
+## クリーンアップ
+
+サブスクライバーを停止します。**Integration → Rules** で `validate_json_array` を無効化して設定を保持するか、例の使用が終了した場合は削除します。`json_array` を削除する前に、保持したサンプルルールを含め、ルールやバリデーターから参照されていないことを確認してください。

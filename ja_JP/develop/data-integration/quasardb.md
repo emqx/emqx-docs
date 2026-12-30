@@ -1,246 +1,132 @@
-# QuasarDBへのMQTTデータ取り込み
+---
+description: "MQTT の温度と湿度の測定値を QuasarDB の時系列テーブルに挿入します。"
+---
 
-[QuasarDB](https://www.quasardb.net/)は、大量のタイムスタンプ付きデータの保存とクエリに特化した高性能なカラム指向時系列データベースです。EMQXはQuasarDBとの連携をサポートしており、MQTTメッセージやクライアントイベントをQuasarDBに保存できます。これにより、IoTテレメトリの管理や分析のためのデータパイプラインや分析プロセスの構築が容易になります。
+# MQTT データを QuasarDB に送信する
 
-本ページでは、EMQXとQuasarDB間のデータ統合の詳細な概要と、データ統合の作成および検証方法について実践的に解説します。
+MQTT の温度と湿度の測定値を QuasarDB の時系列テーブルに挿入します。
 
-## 動作概要
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-QuasarDBデータ統合は、EMQXに標準搭載された機能であり、EMQXのデバイス接続およびメッセージ送信機能とQuasarDBの高性能時系列ストレージを組み合わせています。組み込みの[ルールエンジン](./rules.md)コンポーネントとSinkを通じて、MQTTメッセージやクライアントイベントをQuasarDBに保存できます。この統合により、EMQXからQuasarDBへのデータ取り込みが簡素化され、複雑なコーディングを不要にします。
+<!-- Draft: The QuasarDB server was started. End-to-end acceptance requires a compatible ODBC runtime on the EMQX host. Run Publish and Verify and confirm the expected row in QuasarDB. Connector-to-destination delivery has not been verified. -->
 
-以下の図は、EMQXとQuasarDB間の典型的なデータ統合アーキテクチャを示しています。
+<a id="before-you-begin"></a>
 
-![quasardb_integration](./assets/quasardb_integration.png)
+## 前提条件
 
-QuasarDBへのMQTTデータ取り込みは以下のように動作します：
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
-1. **メッセージのパブリッシュと受信**：IoTデバイスはMQTTプロトコルを介してEMQXに正常に接続し、リアルタイムのMQTTデータをEMQXにパブリッシュします。EMQXがこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。
-2. **メッセージデータの処理**：メッセージが届くと、ルールエンジンを通過し、EMQXで定義されたルールにより処理されます。ルールは事前定義された条件に基づき、どのメッセージをQuasarDBにルーティングするかを判断します。ペイロード変換が指定されている場合は、データ形式の変換、特定情報のフィルタリング、追加コンテキストによるペイロードの拡充などの変換が適用されます。
-3. **QuasarDBへのデータ取り込み**：ルールによりQuasarDBへの書き込みがトリガーされます。SQLテンプレートを利用して、ルール処理結果からデータを抽出しSQLを構築、QuasarDBに送信して実行することで、メッセージの特定フィールドを対応するテーブルに書き込みます。
-4. **データの保存と活用**：データがQuasarDBに保存されることで、企業はその時系列クエリ機能を活用し、分析、監視、運用用途に利用できます。
+<a id="1-prepare-the-destination"></a>
 
-## 特長と利点
+<a id="prepare-the-destination"></a>
 
-QuasarDBとのデータ統合は以下の特長と利点を提供します：
+## 送信先の準備
 
-- **リアルタイムデータストリーミング**：EMQXはリアルタイムデータストリームの処理に最適化されており、ソースシステムからQuasarDBへの効率的かつ信頼性の高いデータ送信を実現します。即時の洞察やアクションが求められるユースケースに最適です。
-- **高性能な時系列ストレージ**：QuasarDBのカラム型エンジンは時系列ワークロードに最適化されており、大量のタイムスタンプ付きデータに対する高速な取り込みスループットと効率的な範囲クエリを提供します。
-- **柔軟なデータ変換**：EMQXは強力なSQLベースのルールエンジンを備え、QuasarDBに保存する前にデータの前処理が可能です。フィルタリング、ルーティング、集約、拡充など多様な変換機構をサポートします。
-- **バッチ処理対応**：QuasarDB Sinkはバッチ書き込みをサポートし、往復回数を削減して全体の取り込みスループットを向上させます。
+QuasarDB のデプロイメントを用意し、各ノードの EMQX 実行環境で ODBC ドライバーと C API ライブラリをインストールおよび登録します。ドライバーの CPU アーキテクチャと共有ライブラリの依存関係は実行環境に一致する必要があります。ARM64 データベースサーバーでも、ARM64 EMQX コンテナ内で x86 ODBC ドライバーを使用できるわけではありません。`odbc.ini` で登録済みドライバーを参照する `qdb` DSN を定義します。デプロイメントに必要なクラスターの IP アドレス、認証情報または公開鍵を指定します。ここで説明するコネクター URI には、ホスト名ではなく `qdb://127.0.0.1:2836` などの **IP アドレス**を使用します。
 
-## はじめる前に
+すべての EMQX ノードに QuasarDB C API ライブラリと、実行環境のアーキテクチャに適合する ODBC ドライバーをインストールします。ドライバーを EMQX が読み取れる永続ディレクトリに展開します。`odbcinst.ini` の `[qdb_odbc_driver]` に登録し、`Driver` と `Setup` を展開した `libqdb_odbc_driver.so` に設定します。`odbc.ini` に `[qdb]` などの DSN セクションを追加し、`Driver = qdb_odbc_driver` を指定します。コネクターの **ODBC Data Source Name** に `qdb` を入力します。インストールパッケージやプラットフォーム別の手順は [QuasarDB ODBC ドキュメント](https://doc.quasar.ai/master/user-guide/integration/odbc.html)を参照してください。
 
-このセクションでは、QuasarDBデータ統合を作成する前に必要な準備、ODBCドライバーの設定およびQuasarDBのインストール方法について説明します。
-
-### 前提条件
-
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-
-### ODBCドライバーのインストールと設定
-
-QuasarDBコネクターはODBCを使ってデータベースに接続します。EMQXが稼働するホストにQuasarDB ODBCドライバーをインストールし設定する必要があります。
-
-詳細なインストール手順は[QuasarDB ODBCドキュメント](https://doc.quasar.ai/master/user-guide/integration/odbc.html)を参照してください。以下はDebian系システムでドライバー3.14.1を使う典型的なセットアップ例です。
-
-1. QuasarDB C APIパッケージとODBCドライバーをダウンロードしインストールします：
-
-   ```bash
-   curl -fsSL -O https://download.quasar.ai/quasardb/3.14/3.14.1/api/c/qdb-api_3.14.1.deb
-   curl -fsSL -O https://download.quasar.ai/quasardb/3.14/3.14.1/api/odbc/qdb-3.14.1-linux-64bit-odbc-driver.tar.gz
-   apt-get install -yqq ./qdb-api_3.14.1.deb
-   tar -C /tmp/qdb_odbc_driver -xf qdb-3.14.1-linux-64bit-odbc-driver.tar.gz
-   ```
-
-2. `/etc/odbcinst.ini`にドライバーを登録します：
-
-   ```ini
-   [qdb_odbc_driver]
-   Description=Quasardb ODBC Driver
-   Driver=/tmp/qdb_odbc_driver/lib/libqdb_odbc_driver.so
-   Setup=/tmp/qdb_odbc_driver/lib/libqdb_odbc_driver.so
-   ```
-
-3. `/etc/odbc.ini`にデータソース名（DSN）エントリーを作成します：
-
-   ```ini
-   [qdb]
-   Driver = qdb_odbc_driver
-   Description = QuasarDB ODBC Data Source
-   #URI = qdb://172.100.239.30:2836
-   #UID = user_name
-   #PWD = user_key
-   #KEY = cluster_public_key
-   ```
-
-ここで設定したDSN名（例：`qdb`）は、コネクター作成時の**ODBC Data Source Name**フィールドに入力します。
-
-### QuasarDBのインストールと接続
-
-このセクションでは、Dockerを使ってQuasarDBインスタンスを起動する方法を説明します。
-
-1. QuasarDBのDockerイメージをプルし起動します：
-
-   ```bash
-   docker run -d --name qdb \
-     -p 2836:2836 \
-     bureau14/qdb:3.14.1
-   ```
-
-   ::: tip
-
-   QuasarDBはホスト名ではなく**IPアドレス**での接続が必要です。URIには`127.0.0.1`（または実際のホストIP）を使用してください。ホスト名ベースの接続はサポートされていません。
-
-   :::
-
-2. QuasarDBシェルで接続し、インスタンスが起動していることを確認します：
-
-   ```bash
-   docker run -it --rm bureau14/qdbsh --cluster qdb://127.0.0.1:2836
-   ```
-
-ユーザー認証やクラスタキー認証を有効にする場合は、[QuasarDBセキュリティドキュメント](https://doc.quasar.ai/)を参照してください。
-
-### テーブルの作成
-
-QuasarDBにデータを取り込むためのテーブルを作成します。以下は温度と湿度の読み取り値を保存するテーブルの例です：
+QuasarDB シェルでテスト用テーブルを作成します。
 
 ```sql
 CREATE TABLE temp_hum (temp DOUBLE, hum DOUBLE);
 ```
 
-::: tip
+<a id="2-create-the-connector"></a>
 
-QuasarDBのテーブルには常に暗黙の`$timestamp`インデックス列が含まれます。テーブル作成時に宣言する必要はありませんが、INSERT文で参照可能です。
-
-:::
+<a id="create-the-connector"></a>
 
 ## コネクターの作成
 
-このセクションでは、EMQXとQuasarDBを接続するコネクターの作成方法を示します。
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **QuasarDB** を選択し、コネクター名を `docs_quasardb` に設定します。
+3. 接続設定を入力します。
 
-1. EMQXダッシュボードで **Integration** -> **Connectors** をクリックします。
+   | フィールド | この手順での値 |
+   | --- | --- |
+   | Server URI | `qdb://<IP-address>:2836` に実際のアドレスを指定します |
+   | ODBC Data Source Name | `qdb` |
+   | Username / Password | 設定されている場合はユーザー名とシークレットキー |
+   | Cluster Public Key | 設定されている場合はクラスターの公開鍵 |
 
-2. 画面右上の **Create** をクリックします。
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-3. **Create Connector** ページで **QuasarDB** を選択し、 **Next** をクリックします。
+<a id="3-create-the-rule-and-sink"></a>
 
-4. コネクター名を入力します。大文字・小文字の英数字の組み合わせで、例として `my_quasardb` とします。
+<a id="create-the-rule-and-sink"></a>
 
-5. 接続情報を設定します：
+## ルールとSinkの作成
 
-   - **Server URI**：QuasarDBクラスタのURIをIPアドレス形式で入力します。例：`qdb://127.0.0.1:2836`
-   - **ODBC Data Source Name**：`/etc/odbc.ini`で定義したDSN名を入力します。例：`qdb`
-   - **Username**：ユーザー名（あれば）
-   - **Password**：ユーザーのシークレットキー（あれば）
-   - **Cluster Public Key**：クラスタ公開鍵（あれば）
-
-6. 詳細設定（任意）：[高度な設定](#advanced-configuration)を参照してください。
-
-7. **Create**をクリックする前に、**Test Connectivity**をクリックしてEMQXがQuasarDBに接続できるか確認できます。
-
-8. **Create**ボタンをクリックしてコネクターの設定を完了します。作成成功ダイアログが表示され、ルールを今すぐ作成するか尋ねられます。**Create Rule**をクリックすると、コネクターが事前選択された状態でルール作成画面に進みます。**Back To Connector List**をクリックすると戻って後でルールを作成できます。
-
-## QuasarDB Sinkを使ったルールの作成
-
-このセクションでは、ソースMQTTトピック`t/#`からのメッセージを処理し、QuasarDBの`temp_hum`テーブルに保存するルールをダッシュボードで作成する方法を示します。
-
-1. 前のステップで**Create Rule**をクリックした場合、**Add Action**パネルが自動で開き、**Type of Action**が`QuasarDB`に設定され、コネクターが事前選択されています。ステップ5へ進んでください。
-
-   そうでない場合は、EMQXダッシュボードで **Integration** -> **Rules** をクリックし、右上の **Create** をクリック、続いて **+ Add Action** をクリックします。
-
-2. 左側の**SQL Editor**にルールIDと以下のSQLを入力し、トピック`t/#`のメッセージをマッチさせます：
-
-   注意：独自のSQL構文を指定する場合は、Sinkが必要とするすべてのフィールドが`SELECT`部分に含まれていることを確認してください。
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_quasardb_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
-   SELECT
-     *
-   FROM
-     "t/#"
+   SELECT payload.temp AS temp, payload.hum AS hum
+   FROM "t/#"
    ```
 
-   ::: tip
-
-   初心者の方は、**SQL Examples**をクリックし、**Enable Test**を有効にしてSQLルールを学習・テストしてください。
-
-   :::
-
-3. 右側の**Add Action**パネルで、**Type of Action**ドロップダウンから`QuasarDB`を選択します。**Action**ドロップダウンはデフォルトの`Create Action`のままにします。
-
-4. **Connectors**ドロップダウンから、先ほど作成した`my_quasardb`コネクターを選択します。新しいコネクターを作成する場合は、ドロップダウン横のボタンをクリックしてください。設定パラメータは[コネクターの作成](#create-a-connector)を参照してください。
-
-5. Sinkの名前と任意で説明を入力します。
-
-6. QuasarDBへの書き込み方法を定義する**SQL Template**を設定します。
-
-   ::: tip 注意
-
-   SQL Templateは**INSERT**文のみ受け付けます。UPDATEやDELETEなどの文はサポートされていません。
-
-   :::
-
-   SQLテンプレートは`${clientid}`のようなプレースホルダー変数をサポートします。QuasarDBは暗黙のタイムスタンプインデックス列として`$timestamp`を使用し、`now()`で現在サーバー時刻を挿入できます。
-
-   ::: tip 注意
-
-   QuasarDB ODBCドライバーはプリペアドステートメントをサポートしていません。`STRING`または`BLOB`型に解決される値はSQLテンプレート内で手動でシングルクォート（`'`）で囲む必要があります。
-
-   :::
+3. **Add Action** をクリックし、**QuasarDB** を選択して新しいアクション (Sink) を作成します。名前を `docs_quasardb_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **SQL Template** に以下の INSERT 文を設定します。**Health Check Table** を `temp_hum` に設定します。EMQX 6.3.1 ではこのアクションパラメーターを使用してテーブルの状態を確認します。
 
    ```sql
-   insert into temp_hum($timestamp, temp, hum)
-   values (now(), ${.temp}, ${.hum})
+   INSERT INTO temp_hum($timestamp, temp, hum)
+   VALUES (now(), ${temp}, ${hum})
    ```
 
-7. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
-8. **詳細設定（任意）**：詳細は[Sinkの高度な設定](#sink-advanced-settings)を参照してください。
+<a id="4-publish-and-verify"></a>
 
-9. **Create**をクリックする前に、**Test Connectivity**をクリックしてSinkがQuasarDBに接続できるかテストできます。
+<a id="publish-and-verify"></a>
 
-10. **Create**ボタンをクリックしてSinkの設定を完了します。新しいSinkが**Action Outputs**に追加されます。
+## パブリッシュと検証
 
-11. **Create Rule**ページに戻り、設定内容を確認して**Save**ボタンをクリックし、ルールを生成します。
-
-これでルールの作成が完了しました。**Integration** -> **Rules**ページで新規作成したルールを確認できます。**Actions(Sink)**タブをクリックすると新しいQuasarDB Sinkが表示されます。
-
-また、**Integration** -> **Flow Designer**をクリックするとトポロジーを確認でき、トピック`t/#`のメッセージがルール`my_rule`で処理された後にQuasarDBに転送されていることを検証できます。
-
-## ルールのテスト
-
-MQTTXを使ってトピック`t/1`にメッセージを送信し、ルールをトリガーします。
+MQTTクライアントが稼働するマシンから次のコマンドを実行します。`MQTT_HOST` にアクセス可能なブローカーアドレスを設定し、必要に応じてリスナーの認証やTLSオプションを追加してください。
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "temp": "27.5", "hum": "41.8" }'
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-quasardb-001 -t t/1 -m '{"temp":27.51,"hum":41.81}'
 ```
 
-QuasarDB Sinkの稼働統計を確認してください。1件の新規マッチと1件の新規送信メッセージがあるはずです。QuasarDBの`temp_hum`テーブルにデータが書き込まれていることを検証してください。
+QuasarDB シェルで以下を実行します。
 
-## 高度な設定
+```sql
+SELECT * FROM temp_hum;
+```
 
-このセクションでは、QuasarDBコネクターおよびSinkの高度な設定オプションについて説明します。ダッシュボードで設定する際は、**Advanced Settings**を展開し、ニーズに応じて以下のパラメータを調整できます。
+`temp=27.51` と `hum=41.81` を含む新しい行を探します。その時刻が今回のテストに対応することを確認し、以降のテストでは異なる値を使用します。
 
-### コネクターの高度な設定
+テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
 
-| フィールド名 | 説明 | デフォルト値 |
-| --- | --- | --- |
-| Connection Pool Size | プール内で維持される同時接続数。大きすぎるとシステムリソースを消費し、小さすぎるとスループットが制限されます。 | `8` |
-| Connect Timeout | QuasarDBへの接続確立時の最大待機時間 | `5` 秒 |
-| Start Timeout | 自動起動リソースが正常になるまでの最大待機時間 | `5` 秒 |
-| Health Check Interval | QuasarDB接続の自動ヘルスチェック実行間隔 | `15` 秒 |
-| Health Check Timeout | 各ヘルスチェックの最大許容時間 | `60` 秒 |
+<a id="if-the-data-is-missing"></a>
 
-### Sinkの高度な設定
+## データが見つからない場合
 
-| フィールド名 | 説明 | デフォルト値 |
-| --- | --- | --- |
-| Buffer Pool Size | EMQXとQuasarDB間のデータフローを処理するバッファワーカープロセス数。高負荷時のスループット向上に増加推奨。 | `16` |
-| Request TTL | バッファ内でリクエストが有効な最大時間。期限切れのリクエストはキュー内・未アック問わず破棄されます。 | `45` 秒 |
-| Health Check Interval | QuasarDB接続の自動ヘルスチェック実行間隔 | `15` 秒 |
-| Health Check Interval Jitter | 複数ノードが同時にヘルスチェックを行わないようにランダム遅延を追加。複数のActionやSourceが同じコネクターを共有する場合に有効。 | `0` ミリ秒 |
-| Health Check Timeout | 各Sinkヘルスチェックの最大許容時間 | `60` 秒 |
-| Max Buffer Queue Size | 各バッファワーカーが保持可能な最大バイト数。ワークロードのバーストがデフォルト容量を超える場合に増加推奨。 | `256` MB |
-| Batch Size | 一度にQuasarDBに送信する最大レコード数。`1`に設定するとバッチ処理を無効化し、レコードを個別送信します。 | `100` |
-| Query Mode | `async`はQuasarDBの書き込み確認を待たずにパブリッシュを継続し、高スループットを実現。`sync`は確認を待ってから処理を進めます。非同期モードは順序ずれが発生する可能性があります。 | `Async` |
-| Inflight Window | 未アックのリクエストを同時に許容する最大数。**Query Mode**が`async`の場合、クライアント単位のメッセージ順序保証のため`1`に設定推奨。 | `100` |
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラーを確認し、SQLで選択したフィールドをテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限と照合します。 |
+| 送信先固有の確認事項 | ODBC DSN、ドライバーのパス、クラスターの IP アドレス、明示的な `temp` と `hum` の別名を確認します。 |
+
+<a id="clean-up"></a>
+
+## クリーンアップ
+
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
+
+<a id="options-and-behavior"></a>
+
+## オプションと動作
+
+**EMQX 6.3.1** の場合、アクションは `INSERT INTO ... VALUES (...)` の構造を検証し、SQL のコンテキストに従って値をエスケープします。数値のプレースホルダーは引用符で囲まれません。テキストは自動的に引用符で囲まれます。また、一重引用符で明示的に囲むとテキストとして扱えます。QuasarDB のクエリ API は NUL 値をサポートしません。SQL の準備処理の動作はデータベースコネクターごとに異なります。この Sink は INSERT テンプレートをサポートし、UPDATE と DELETE のテンプレートはサポートしません。**Health Check Table** は `SHOW TABLE temp_hum` を使用してテーブルの存在を確認します。ヘルスチェックの成功後、メッセージが挿入されたことを別途確認する必要があります。
+
+コネクターのデフォルトの接続プールサイズは `8`、接続タイムアウトは `5s`、起動タイムアウトは `5s` です。コネクターと Sink のヘルスチェック間隔はデフォルトで `15s`、ヘルスチェックタイムアウトは `60s` です。Sink のヘルスチェックジッターのデフォルトは `0ms` です。
+
+Sink のデフォルトはバッファワーカー `16`、ワーカーごとの最大バッファ容量 `256MB`、リクエスト TTL `45s` です。デフォルトで非同期リクエストを使用し、最大 `100` 件のリクエストを処理中にできます。デフォルトのバッチサイズは `100` レコード、バッチ時間は `100ms` です。レコードを個別に送信するには **Batch Size** を `1` に設定します。
+
+アックの境界、再試行、重複、バッファー、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。サンプル手順が成功したからといって配信が保証されるわけではありません。本番環境の設定は測定した要件に基づいて選択してください。

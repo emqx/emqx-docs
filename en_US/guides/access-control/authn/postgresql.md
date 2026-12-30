@@ -56,6 +56,20 @@ SQL:
 query = "SELECT password_hash, salt, is_superuser FROM mqtt_user WHERE username = ${username} LIMIT 1"
 ```
 
+::: tip Grant Read-Only Database Privileges
+
+EMQX only needs read access to the database when it authenticates a client. Configure `query` as a `SELECT` statement. EMQX executes the query as a prepared statement.
+
+Configure EMQX to use a dedicated database account with the `SELECT` privilege on the table that the query reads. Do not grant the account write or administrative privileges:
+
+```sql
+GRANT USAGE ON SCHEMA public TO emqx_auth;
+GRANT SELECT ON mqtt_user TO emqx_auth;
+```
+
+Use a separate administrative account to create the table and manage user records. If the database credentials in the EMQX configuration are compromised, an attacker cannot use the read-only account to change or delete authentication data.
+:::
+
 ## Configure with Dashboard
 
 You can use EMQX Dashboard to configure how to use PostgreSQL for password authentication. 
@@ -94,7 +108,7 @@ You can use EMQX Dashboard to configure how to use PostgreSQL for password authe
      - **Query Timeout** (optional): Specify the waiting period before EMQX assumes the query has timed out. Units supported include milliseconds, second, minute, and hour. Default: `5` seconds.
      - **Connect Timeout** (optional): Specify the waiting period before EMQX assumes the connection attempt has timed out. Units supported include milliseconds, second, minute, and hour. Default: `15` seconds.
      - **Disable Prepared Statements** (optional): Disable the use of prepared statements for database queries. Enable this option if your PostgreSQL proxy or middleware (for example, PGBouncer or Supabase in Transaction mode) does not support session-level features such as prepared statements. Default: disabled.
-   - **SQL**: Fill in the query statement according to the data schema. For more information, see [SQL data schema and query statement](#sql-table-structure-and-query-statement). 
+   - **SQL**: Fill in the query statement according to the data schema. For more information, see [SQL data schema and query statement](#data-schema-and-query-statement).
 
 After you finish the settings, click **Create**.
 

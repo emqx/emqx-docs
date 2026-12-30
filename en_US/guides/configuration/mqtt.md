@@ -18,10 +18,11 @@ This is because if the configuration is set in emqx.conf, any changes made throu
 
 **Example Code:**
 
-```bash
+```hocon
 mqtt {
   max_packet_size = 1MB
   max_connect_packet_size = 1MB
+  max_connect_user_properties = 100
   max_clientid_len = 65535
   max_topic_levels = 128
   max_qos_allowed = 2
@@ -37,6 +38,7 @@ Where,
 | ----------------------- | -------------------- | ------------------------------------------------------------ | ----------------- | ------------------- |
 | `max_packet_size`       | Max Packet Size      | MQTT packets are used to send messages between MQTT clients and EMQX.<br /><br /> This sets the maximum MQTT packet size allowed. | `1MB`             |                     |
 | `max_connect_packet_size` | Max CONNECT Packet Size | Sets the maximum size of a CONNECT packet. A CONNECT packet must stay within the limits set by both `max_connect_packet_size` and `max_packet_size`. EMQX closes the connection if either limit is exceeded. | `1MB` | |
+| `max_connect_user_properties` | Max CONNECT User Properties | Sets the maximum number of MQTT 5.0 User Property pairs in each of the CONNECT and Will property sections of a CONNECT packet. If either section exceeds the limit, EMQX rejects the CONNECT packet and closes the connection. The count limit applies only to CONNECT packets. CONNECT packet size is subject to both `max_connect_packet_size` and `max_packet_size`.<br /><br />Set this option to `infinity` to disable the count limit. Runtime changes may apply only to connections established after the change. | `100` | Non-negative integer, `infinity` |
 | `max_clientid_len`      | Max Client ID Length | This sets the maximum length of an MQTT client ID.<br /><br />It can help to prevent clients from using excessively long client IDs that could cause issues. | `65535`           | `23` - `65535`      |
 | `max_topic_levels`      | Max Topic Levels     | MQTT topics are used to organize and categorize messages. <br /><br />This sets the maximum number of levels allowed in an MQTT topic. | `128`             | `1` - `35`          |
 | `max_qos_allowed`       | Max QoS              | QoS levels determine the level of reliability and delivery assurance for messages.<br /><br /> This sets maximum quality of service (QoS) level that is allowed for MQTT messages. |                   |                     |
@@ -54,6 +56,14 @@ Starting from EMQX 6.3.0, strict MQTT packet validation is enabled by default. W
 - A zero Packet Identifier where the MQTT protocol requires a non-zero value.
 
 When a malformed packet is detected, EMQX closes the client connection and records a `frame_parse_error` log at the `info` level with the specific reason. For MQTT 5.0 clients, EMQX also sends a CONNACK or DISCONNECT packet with reason code `0x81` (Malformed Packet) when possible. MQTT 3.1 and MQTT 3.1.1 clients are disconnected without a reason code for malformed packets.
+
+::: warning Strict Mode Requires UTF-8-Encoded Passwords
+
+The MQTT specification defines the password field in a CONNECT packet as binary data, which may contain arbitrary bytes. When strict mode is enabled, EMQX validates this field as a UTF-8 string. If the password contains invalid UTF-8 or control characters, EMQX rejects the CONNECT packet and closes the network connection.
+
+If affected clients must send binary passwords, such as raw hash bytes or binary tokens, use the dedicated zone and listener configuration shown below to disable strict mode only for those clients. Disabling strict mode also disables the other checks that EMQX applies only in strict mode.
+
+:::
 
 If an existing client does not conform to these MQTT protocol requirements, you can temporarily disable the protocol compliance checks that are enforced only in strict mode:
 
@@ -75,6 +85,37 @@ listeners.tcp.legacy {
 ```
 
 Clients connected through other listeners continue to use strict validation. For more information about zones, see [Zone Override](./configuration.md#zone-override).
+
+### Client Statistics Refresh Interval
+
+`mqtt.stats_emit_interval` controls how often EMQX refreshes certain statistics for active MQTT connections. The default is `15s`. Previously, EMQX used `mqtt.idle_timeout` for this interval, with a default of `15s`. Starting with EMQX 6.3.4, `mqtt.idle_timeout` only limits how long EMQX waits for a `CONNECT` packet on a new connection.
+
+EMQX uses this interval to refresh session metrics that the Dashboard and REST API report, such as the message queue length (`mqueue_len`) and the number of inflight messages (`inflight_cnt`).
+
+For TCP/TLS connections, EMQX also uses this interval to update the byte counters (`recv_oct` and `send_oct`). For WebSocket connections, EMQX updates the byte counters as it sends or receives data. Packet and message counters still update as EMQX sends or receives packets.
+
+If you previously set `mqtt.idle_timeout` to customize the refresh interval, set `mqtt.stats_emit_interval` to the desired interval in `etc/base.hocon` on each applicable node. For example, the following setting shortens the interval to 10 seconds. A shorter interval increases how often EMQX queries socket statistics for active TCP/TLS connections.
+
+```hocon
+mqtt.stats_emit_interval = 10s
+```
+
+### Minimum Heap Size for MQTT Connection Processes
+
+`mqtt.min_heap_size` sets the minimum heap size for each new MQTT connection process on TCP and TLS listeners. You can set it globally or per [zone](./configuration.md#zone-override). The default is `233` words. The Erlang runtime rounds the value up to a supported heap size. Changes apply only to new connections.
+
+### Minor Garbage Collection for MQTT Connection Processes
+
+You can configure minor garbage collection (minor GC) globally or per [zone](./configuration.md#zone-override). Changes apply only to new connections. Neither setting affects WebSocket connections.
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `mqtt.minor_gc_every` | `4` | Triggers a minor GC after the connection process handles the specified number of internal messages and has no pending messages. Applies to TCP, TLS, and QUIC connections. |
+| `mqtt.minor_gc_after` <Badge type="tip" text="6.3.2+" /> | `infinity` | Triggers a minor GC if the connection process receives no internal messages for the specified duration. Applies only to TCP connections using the `socket` backend. In EMQX 6.3.4, the default changed from `10ms` to `infinity`. |
+
+Set either option to `infinity` to disable the corresponding trigger.
+
+A single MQTT packet can involve multiple internal messages. Lowering `mqtt.minor_gc_every` typically reduces memory usage at the cost of higher CPU usage.
 
 ## Subscription Settings
 

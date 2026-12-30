@@ -1,108 +1,162 @@
-# DatalayersへのMQTTデータ取り込み
+---
+description: "InfluxDB Line Protocol を使用して MQTT の測定データを Datalayers に書き込みます。"
+---
 
-Datalayersは、産業用IoT、IoV、エネルギーなどの分野向けに設計されたマルチモーダルかつハイパーコンバージドなデータベースです。高いデータスループットと安定したパフォーマンスを備えており、IoTアプリケーションに最適です。EMQXは現在、Sinkを介してメッセージやデータをDatalayersに格納することをサポートしており、データ分析や可視化を容易にします。
+# MQTT データを Datalayers に送信する
 
-本ページでは、EMQXとDatalayersのデータ統合について詳細に解説し、ルールおよびSinkの作成方法を実践的に案内します。
+InfluxDB Line Protocol を使用して MQTT の測定データを Datalayers に書き込みます。
 
-## 動作概要
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして転送先で確認します。
 
-Datalayersデータ統合はEMQXの標準機能であり、デバイスからのMQTTメッセージをDatalayersへシームレスに転送し、保存および分析を可能にします。ルールとSinkを設定することで、処理済みのMQTTデータを柔軟にDatalayersへルーティングできます。
+<a id="before-you-begin"></a>
 
-以下の図は、エネルギー貯蔵シナリオにおけるEMQXとDatalayersの典型的な連携アーキテクチャを示しています：
+## 前提条件
 
-![MQTT to Datalayers](./assets/mqtt-to-datalayers.jpg)
+- 既存の EMQX Enterprise 環境と、コネクター、ルール、アクション（Sink）を作成できる Dashboard アカウント。
+- **すべての EMQX ノード**から転送先へのネットワークアクセス。ポート、認証、TLS の要件も満たす必要があります。`127.0.0.1` は現在のプロセスまたはコンテナを指します。異なるコンテナにアクセスできるのは同じネットワーク名前空間を共有している場合のみです。
+- MQTTX CLI などの MQTT クライアントと、以下のトピックにパブリッシュする権限。CLI の例ではポート `1883` の暗号化されていないローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLS のオプションを調整してください。
+- テスト専用の転送先、または既存の転送先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
-このアーキテクチャでは、EMQXがデバイスの接続管理、メッセージ転送、ルールベースの処理を担当し、Datalayersがデータの保存、分析、可視化を担います。両者が連携することで、エネルギー消費のリアルタイムデータを効率的に収集・分析するスケーラブルなIoTプラットフォームを構築できます。
+<a id="1-prepare-the-destination"></a>
 
-EMQX 6.0.0以降、DatalayersはApache Arrowをベースにした高性能バイナリ通信プロトコルであるArrow Flight SQLをサポートしています。従来のInfluxDB Line Protocolと比較して、Arrow Flight SQLはより効率的なデータ転送と構造化データ書き込みの強力なサポートを提供します。
+<a id="prepare-the-destination"></a>
 
-::: warning 注意
+## 転送先を準備する
 
-Arrow FlightドライバーはRustで実装され、Erlang VMにNative Implemented Function（NIF）を通じて統合されています。この機能は現在実験的であり、テスト環境での利用を推奨します。
+テストインスタンスが必要な場合は、[Datalayers の Docker インストールガイド](https://docs.datalayers.cn/datalayers/latest/getting-started/docker.html)に従ってください。サービスの準備ができたらコンテナ内でシェルを開き、Datalayers CLI にログインします。必要に応じてコンテナ名を変更し、テストアカウントのパスワードを使用してください。
 
-:::
+```bash
+docker exec -it datalayers bash
+dlsql -u admin -p '<password>'
+```
 
-具体的なワークフローは以下の通りです：
+EMQX から HTTP エンドポイントにアクセスできる Datalayers 環境を使用します。Datalayers CLI を開き、データベース `mqtt` を作成します。
 
-1. **メッセージのパブリッシュと受信**：デバイスはMQTT経由でEMQXに接続し、電力、電流、電圧などのエネルギー関連メトリクスを定期的にパブリッシュします。EMQXはこれらのメッセージを受信し、ルールエンジンに渡します。
+```sql
+CREATE DATABASE mqtt;
+```
 
-2. **ルールエンジンによるメッセージ処理**：EMQXの組み込みルールエンジンはトピックパターンに基づいてメッセージをマッチングし、ペイロードの変換、フィールドのフィルタリング、コンテキスト情報の付加などの処理を行います。
+この方法では HTTP ポート（この例では `8361`）で **InfluxDB Line Protocol** を使用します。メジャーメント用のテーブルを事前に作成する必要はありません。
 
-3. **Datalayersへの書き込み**：ルールがトリガーされると、処理済みデータをDatalayersに書き込むSinkアクションが実行されます。SinkはフィールドをDatalayersのテーブルやカラムにマッピングするカスタマイズ可能なSQLテンプレートをサポートします。
+<a id="2-create-the-connector"></a>
 
-   EMQXは以下の2つの書き込み方式をサポートしています：
+<a id="create-the-connector"></a>
 
-   - InfluxDB Line Protocol
-   - Arrow Flight SQLドライバー
+## コネクターを作成する
 
-   Sinkの設定は選択した方式により異なります。
+1. EMQX Dashboard で **Integration -> Connectors -> Create** を開きます。
+2. **Datalayers** を選択し、コネクター名を `docs_datalayers` に設定します。
+3. 接続設定を行います。
 
-エネルギー貯蔵データがDatalayersに書き込まれた後は、対応ツールを利用してデータ分析が柔軟に行えます。例えば：
+   | フィールド | この手順で使用する値 |
+   | --- | --- |
+   | Driver Type | `InfluxDB Line Protocol` |
+   | Server Host | HTTP エンドポイント。例: `127.0.0.1:8361` |
+   | Database Name | `mqtt` |
+   | Username / Password | Datalayers の認証情報 |
+   | TLS | エンドポイントの要件に合わせて設定 |
 
-- Grafanaなどの可視化ツールに接続し、エネルギー貯蔵データのチャートを生成・表示する。
-- 業務システムと連携し、エネルギー貯蔵デバイスの状態監視やアラートを実施する。
+   **Arrow Flight SQL** は実験的な機能です。テスト環境で評価してください。このドライバーを選択した場合、**Enable Prepared Statements**（`enable_prepared`）はデフォルトで有効です。
 
-## 特長と利点
+4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って対処してから再試行します。
+5. テストが成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-Datalayersデータ統合は以下の特長と利点を提供します：
+<a id="3-create-the-rule-and-sink"></a>
 
-- **効率的なデータ処理**：EMQXは多数のIoTデバイス接続とメッセージスループットを処理可能であり、Datalayersはデータ書き込み、保存、クエリに優れているため、システムに過負荷をかけずにIoTシナリオのデータ処理要件を満たします。
-- **メッセージ変換**：メッセージはEMQXルール内で大規模な処理・変換が可能であり、Datalayersに書き込む前に柔軟に加工できます。
-- **スケーラビリティ**：EMQXとDatalayersは共にクラスター対応しており、ビジネスの成長に応じて水平スケールが可能です。
-- **豊富なクエリ機能**：Datalayersはタイムスタンプデータの効率的なクエリと分析のために最適化された関数、演算子、インデックス技術を提供し、IoT時系列データから価値ある洞察を抽出します。
-- **効率的なストレージ**：Datalayersは高圧縮エンコード方式を採用し、ストレージコストを大幅に削減します。また、データ保持期間のカスタマイズが可能で、不要なデータがストレージを占有するのを防ぎます。
+<a id="create-the-rule-and-sink"></a>
 
-## はじめる前に
+## ルールと Sink を作成する
 
-このセクションでは、EMQXでDatalayers Sinkを作成する前の準備として、Datalayersのインストール、データベース作成、テーブル構造定義について説明します。
+1. **Integration -> Rules -> Create** を開き、ルール ID に `docs_datalayers_send` を使用します。
+2. 次のルール SQL を入力します。
 
-### 前提条件
-
-- [ルール](./rules.md)の理解
-- [データ統合](./data-bridges.md)の理解
-- 書き込みに使用するドライバータイプに応じて、[InfluxDB Line Protocol](https://docs.influxdata.com/influxdb/v1.8/write_protocols/line_protocol_reference/)または[Arrow Flight SQL](https://arrow.apache.org/docs/format/FlightSql.html#arrow-flight-sql)の理解
-
-### Datalayersのインストールとセットアップ
-
-1. Dockerを使用してDatalayersをインストールし起動します。詳細手順は[Install Datalayers](https://docs.datalayers.cn/datalayers/latest/getting-started/docker.html)を参照してください。
-
-   ```bash
-   # Datalayersコンテナを起動
-   docker run -d --name datalayers -p 8360:8360 -p 8361:8361 datalayers/datalayers:latest
+   ```sql
+   SELECT
+     *
+   FROM
+     "t/#"
    ```
 
-   - ポート`8360`はArrow Flight SQLのデフォルトgRPCポートです。
-   - ポート`8361`はHTTPポートで、主にLine Protocol書き込みや管理APIに使用されます。
+3. **Add Action** をクリックし、**Datalayers** を選択して新しいアクション（Sink）を作成します。名前を `docs_datalayers_sink` に設定し、上で作成したコネクターを選択します。
+4. **InfluxDB Line Protocol** ドライバー用の Sink を選択します。**Line Protocol** を選択し、**Time Precision** を `millisecond` に設定します。以下のテンプレートを入力します。
 
-2. Datalayersサービス起動後、デフォルトのユーザー名・パスワード`admin`/`public`でDatalayers CLIにログインし、データベースを作成します。
+   ```text
+   devices,clientid=${clientid} temp=${payload.temp},hum=${payload.hum},precip=${payload.precip}i ${timestamp}
+   ```
 
-   - Datalayersコンテナにアクセス：
+   このテンプレートでは、`devices` がメジャーメント（転送先のテーブル）、`clientid` がタグキー、`temp`、`hum`、`precip` がフィールドキーであり、最後の `${timestamp}` はミリ秒単位のタイムスタンプです。キーと値には定数またはルール出力を参照するプレースホルダーを使用できます。`${payload.precip}` の後の `i` によって値が符号付き整数として保存されます。Datalayers は InfluxDB v1 の Line Protocol 構文をサポートしています。[InfluxDB v1 Line Protocol のリファレンス](https://docs.influxdata.com/influxdb/v1/write_protocols/line_protocol_reference/)を参照してください。
 
-     ```bash
-     docker exec -it datalayers bash
-     ```
+5. Sink を作成し、ルールを保存します。ルールの Action Outputs に Sink が表示される必要があります。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
-   - Datalayers CLIを起動：
+<a id="use-csv-to-batch-configure-fields"></a>
 
-     ```bash
-     dlsql -u admin -p public
-     ```
+### CSV を使用してフィールドを一括設定する
 
-   - データベースを作成（例：`mqtt`）：
+**InfluxDB Line Protocol** Sink の **Data Format** が **JSON** の場合は CSV インポートを使用できます。JSON エディターで Measurement、Fields、Timestamp、Tags を設定します。フィールドのキーと値には定数またはプレースホルダーを使用できます。フィールド値には `${payload.precip}i` など Line Protocol の型を示すサフィックスを含めることもできます。
 
-     ```sql
-     create database mqtt
-     ```
+次の JSON エディターの設定により、上記の Line Protocol テンプレートと同じデータが生成されます。**Time Precision** は **millisecond** のままにします。
 
-4. Arrow Flight SQLドライバーを使用する場合は、対象テーブルを事前に作成する必要があります。
+| セクション | 設定 |
+| --- | --- |
+| **Measurement** | `devices` |
+| **Fields** | `temp` = `${payload.temp}`、`hum` = `${payload.hum}`、`precip` = `${payload.precip}i`。`i` サフィックスによって降水量は整数として保存されます。 |
+| **Timestamp** | `${timestamp}` |
+| **Tags** | `clientid` = `${clientid}` |
 
-   ::: tip 注意
+1. **Fields** テーブルで **Batch Settings** をクリックし、CSV テンプレートをダウンロードします。
+2. **Field** と **Value** を入力します。**Remarks** には注記を入力できますが、インポート時にはスキップされます。CSV ファイルには最大 2048 行のデータを含めることができます。
+3. ファイルをアップロードし、**Import** をクリックします。必要に応じて **Fields** テーブルにインポートされたキーと値のペアを確認し、編集します。
 
-   InfluxDB Line Protocolを使用する場合は、テーブルの事前作成は不要です。Datalayersは受信したLine Protocolデータの`measurement`およびフィールド定義に基づき自動的にテーブルを作成します。
+<a id="4-publish-and-verify"></a>
 
-   :::
+<a id="publish-and-verify"></a>
 
-   例として、`t_mqtt_msg`というテーブルを以下のSQLで作成します：
+## パブリッシュと確認
+
+MQTT クライアントマシンから以下を実行します。`MQTT_HOST` はブローカーのアクセス可能なアドレスに設定し、必要に応じてリスナーの認証オプションや TLS オプションを追加します。
+
+```bash
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-datalayers-001 -t t/1 -m '{"temp":"23.5","hum":"62","precip":2}'
+```
+
+Datalayers CLI で以下を実行します。
+
+```sql
+USE mqtt;
+SELECT * FROM devices WHERE clientid = 'docs-datalayers-001';
+```
+
+テストクライアントのデータが `temp=23.5`、`hum=62`、`precip=2` であることを確認します。
+
+テストを繰り返す場合は別のサンプル識別子やテスト値を使用し、以前の書き込み結果を新しい結果と取り違えないようにします。EMQX のルールと Sink の統計は失敗箇所の特定に役立ちます。完了したことは転送先の結果によって確認してください。
+
+<a id="write-data-with-arrow-flight-sql"></a>
+
+## Arrow Flight SQL を使用してデータを書き込む
+
+Arrow Flight SQL ドライバーを使用して、事前に作成したテーブルにフィールドを書き込みます。この実験的な機能はテスト環境で評価してください。
+
+<a id="arrow-flight-tls-requirements"></a>
+
+### Arrow Flight の TLS 要件
+
+EMQX 6.3.3 以降、Arrow Flight で TLS を有効にする場合は以下の要件を満たす必要があります。
+
+- **TLS Verify** は有効のままにします。デフォルトは `verify_peer` です。Arrow Flight は `verify_none` を拒否します。
+- デフォルトの CA 設定 `cacertfile = "system_default"` は `node.trusted_certs` で選択された CA 信頼ストアを使用します。その信頼ストアに発行元の CA 証明書が存在しない場合は、PEM 形式の CA 証明書を **CA Cert** に指定します。
+- **Certificate Source** で **Enter Manually** を選択します。**TLS Cert** と **TLS Key** は空欄にします。Arrow Flight はクライアント証明書、クライアント鍵、管理対象の証明書バンドルに対応していません。
+- サーバー名表示（SNI）は有効のままにします。証明書はコネクターのホスト名または明示的に設定した SNI 名と一致する必要があります。
+
+これらの設定は Arrow Flight に適用されます。InfluxDB Line Protocol ドライバーの TLS の動作は従来どおりです。
+
+<a id="add-an-arrow-flight-sql-sink"></a>
+
+### Arrow Flight SQL Sink を追加する
+
+データベース `mqtt` を再利用し、Arrow Flight SQL 用のルールと Sink を別途作成します。
+
+1. Datalayers CLI で次の SQL を実行します。この例では保持期間を 14 日に設定します。
 
    ```sql
    CREATE TABLE IF NOT EXISTS `t_mqtt_msg` (
@@ -118,279 +172,67 @@ Datalayersデータ統合は以下の特長と利点を提供します：
    ENGINE = TimeSeries WITH (ttl = '14d');
    ```
 
-## Datalayersコネクターの作成
-
-このセクションでは、EMQXでDatalayersサーバーに接続するためのコネクター作成方法を説明します。
-
-以下の手順はEMQXとDatalayersがローカルで稼働していることを前提としています。別環境やリモート環境にデプロイしている場合は、接続設定を適宜更新してください。
-
-1. EMQXダッシュボードで、**Integration** -> **Connectors**をクリックします。
-
-2. ページ右上の**Create**をクリックします。
-
-3. **Create Connector**ページで**Datalayers**を選択し、**Next**をクリックします。
-
-5. **Configuration**ページでコネクターの詳細を入力します：
-
-   - **Connector Name**：英数字で始まり、英数字、ハイフン、アンダースコアのみ使用可能。例：`my_datalayers`
-   - **Description**（任意）：後で識別しやすいよう説明を追加可能
-
-   Datalayersサーバー接続設定：
-
-   - **Driver Type**：
-
-     - `InfluxDB Line Protocol`：InfluxDB互換のLine Protocolでデータを取り込み。テーブルは自動作成されます。
-
-     - `Arrow Flight`：SQLテンプレートを用いた高性能な構造化データ書き込みを可能にします。スキーマ制御が厳格で高い書き込みスループットが必要な場合に最適です。
-
-       ::: warning 注意
-
-       Arrow FlightドライバーはRustで実装され、Erlang VMにNIFで統合されています。現在実験的機能であり、テスト環境での評価を推奨します。
-
-       :::
-
-   - **Server Host**：
-
-     - デフォルト：`127.0.0.1:8361`
-     - `Arrow Flight`ドライバー使用時はgRPC通信のためポート`8360`を使用します。
-
-   - **Database Name**：Datalayers上の対象データベース名（例：`mqtt`）
-
-   - **Username / Password**：Datalayersアクセス用認証情報（例：`admin` / `public`）
-
-   - **Enable TLS**（任意）：暗号化接続を有効化。証明書パスや検証オプションの設定が可能です。詳細は[外部リソースアクセスのTLS有効化](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
-
-     ::: tip 注意
-
-     Arrow Flight SQLプロトコル使用時は、証明書検証のスキップ（`verify_none`）はライブラリの制約によりサポートされません。gRPCサーバー証明書のCommon Name（CN）がサーバーホストと一致していることを確認してください。
-
-     :::
-
-5. ドライバーに`Arrow Flight`を選択すると、**Enable Prepared Statements**オプションが表示されます。これはSinkがSQLテンプレートを使用してデータ挿入を行うかを制御し、デフォルトで有効です。
-
-6. **Create**をクリックする前に、**Test Connectivity**でDatalayersサーバーへの接続確認が可能です。
-
-7. ページ下部の**Create**をクリックしてコネクター作成を完了します。ポップアップで**Back to Connector List**または**Create Rule**を選択できます。ルールとSinkの作成手順は[Create a Datalayers Rule](#create-a-datalayers-rule)を参照してください。
-
-## Datalayersルールの作成
-
-このセクションでは、EMQXでソーストピック`t/#`からのMQTTメッセージを処理し、設定済みのSinkを使ってDatalayersに送信するルールの作成方法を示します。
-
-### SQLを定義したルールの作成
-
-1. EMQXダッシュボードの左メニューから**Data Integration** -> **Rules**に移動します。
-
-2. **Rules**ページ右上の**Create**ボタンをクリックします。
-
-3. ルール作成フォームでルールID（例：`my_rule`）を入力します。
-
-4. **SQL Editor**でルールロジックを定義します。トピック`t/#`にパブリッシュされたMQTTメッセージをDatalayersに保存するには、以下のSQLを使用できます：
-
-   ::: tip 注意
-
-   カスタムSQLルールを書く場合、Sinkテンプレートで参照するすべての変数（例：`${clientid}`, `${payload.temp}`）がルールの`SELECT`句に含まれていることを確認してください。
-
-   :::
-
-   ```
-   SELECT
-     *
-   FROM
-     "t/#"
-   ```
-
-   ::: tip
-
-   EMQXのSQLに不慣れな場合は、**SQL Examples**や**Enable Debug**をクリックしてサンプルクエリを試し、出力を確認できます。
-
-   :::
-
-5. ルールにDatalayers Sinkを追加し、処理結果をDatalayersに書き込みます。
-
-   - **InfluxDB Line Protocol**を使用する場合は、[Add an InfluxDB Line Protocol Sink](#add-an-influxdb-line-protocol-sink)を参照してください。
-   - **Arrow Flight SQLドライバー**を使用する場合は、[Add an Arrow Flight SQL Sink](#add-an-arrow-flight-sql-sink)を参照してください。
-
-6. **Create Rule**ページで設定内容を確認し、**Save**をクリックしてルールを作成します。
-
-作成したルールは**Rules**一覧に表示されます。対象ルールの**Actions (Sink)**タブをクリックすると、関連するDatalayers Sinkを確認できます。
-
-また、**Integrations** -> **Flow Designer**でトポロジーグラフを表示すると、トピック`t/#`のメッセージが`my_rule`ルールで処理され、Datalayersに書き込まれている様子が視覚的に確認できます。
-
-### InfluxDB Line Protocol Sinkの追加
-
-このセクションでは、InfluxDB Line Protocolを用いて処理済みデータをDatalayersに書き込むSinkをルールに追加する方法を説明します。
-
-1. ルールエディター右側の**Add Action**ボタンをクリックし、ルール条件にマッチした際にトリガーされるアクションを定義します。このアクションが処理済みメッセージをDatalayersに転送します。
-
-2. **Type of Action**ドロップダウンで`Datalayers`を選択し、**Action**はデフォルトの`Create Action`のままにします。既存のDatalayers Sinkを選択することも可能ですが、本例では新規作成を想定しています。
-
-3. Sinkの名前（例：`dl_sink_influx`）を入力します。名前は英数字の組み合わせで構いません。
-
-4. **Connector**ドロップダウンから、`InfluxDB Line Protocol`ドライバーで設定済みのコネクターを選択します。利用可能なコネクターがない場合は隣のボタンから新規作成してください。詳細は[Create a Datalayers Connector](#create-a-datalayers-connector)を参照。
-
-5. **Time Precision**はデフォルトでミリ秒に設定します。
-
-6. Datalayersへのデータ解析・書き込みに用いる**Data Format**と内容を定義します。`JSON`または`Line Protocol`を選択可能です：
-
-   -  **JSON**：
-
-      **Measurement**、**Fields**、**Timestamp**、**Tags**を指定します。キーと値は定数またはプレースホルダー（例：`${payload.temp}`）が利用可能です。書式ルールは[InfluxDB Line Protocol](https://docs.datalayers.cn/datalayers/latest/development-guide/writing-with-influxdb-line-protocol.html)を参照してください。
-
-      **Fields**はCSVファイルを使った一括設定もサポートしています。詳細は[Use CSV to Batch Configure Fields](#use-csv-to-batch-configure-fields)を参照してください。
-
-   - **Line Protocol**：
-
-      テーブル、フィールド、タイムスタンプ、タグを含む単一のLine Protocol文字列を定義できます。キーと値は定数またはプレースホルダーが利用可能です。構文は[InfluxDB Line Protocol](https://docs.datalayers.cn/datalayers/latest/development-guide/writing-with-influxdb-line-protocol.html)を参照してください。
-
-      ::: tip
-
-      Datalayersに書き込むデータはInfluxDB v1のLine Protocolと完全互換のため、[InfluxDB Line Protocol](https://docs.influxdata.com/influxdb/v1.8/write_protocols/line_protocol_reference/)も参考にできます。
-
-      例えば、符号付き整数値を入力する場合、プレースホルダーの後に`i`を付けます（例：`${payload.int}i`）。詳細は[InfluxDB 1.8で整数値を書き込む方法](https://docs.influxdata.com/influxdb/v1.8/write_protocols/line_protocol_reference/#write-the-field-value-1-as-an-integer-to-influxdb)を参照してください。
-
-      :::
-
-      Line Protocolの例：
-
-      ```sql
-      devices,clientid=${clientid} temp=${payload.temp},hum=${payload.hum},precip=${payload.precip}i ${timestamp}
-      ```
-
-7. **Fallback Actions**（任意）：メッセージ配信失敗時の信頼性向上のため、フォールバックアクションを1つ以上設定可能です。詳細は[Fallback Actions](./data-bridges.md#fallback-actions)を参照してください。
-
-8. **Advanced Settings**を展開し、必要に応じて詳細設定を行います。詳細は[Advanced Settings](#advanced-settings)を参照してください。
-
-9. **Create**をクリックする前に、**Test Connectivity**でSinkがDatalayersサーバーに接続できるかテスト可能です。
-
-10. **Create**をクリックしてSink作成を完了します。**Create Rule**ページに戻ると、**Action Outputs**タブに新規Sinkが表示されます。
-
-#### CSVを使ったフィールド一括設定
-
-::: tip
-
-この機能は**InfluxDB Line Protocol**のSinkで、データフォーマットが`JSON`の場合にのみ利用可能です。フィールド設定を一括インポートできます。
-
-:::
-
-Datalayersのデータエントリーは数百のフィールドを含むことが多く、データフォーマット設定が煩雑になることがあります。EMQXはこれを解決するため、フィールドの一括設定機能を提供しています。
-
-JSON形式でデータフォーマットを設定する際、CSVファイルからフィールドのキー・値ペアを一括インポート可能です。
-
-1. **Fields**テーブルの**Batch Settings**ボタンをクリックし、**Import Batch Settings**ポップアップを開きます。
-
-2. 指示に従いテンプレートファイルをダウンロードし、フィールドのキー・値ペアを記入します。テンプレートのデフォルト内容は以下の通りです：
-
-   | Field  | Value              | 備考（任意）                                               |
-   | ------ | ------------------ | ---------------------------------------------------------- |
-   | temp   | ${payload.temp}    |                                                            |
-   | hum    | ${payload.hum}     |                                                            |
-   | precip | ${payload.precip}i | フィールド値の後ろに`i`を付けるとDatalayersは整数型として保存 |
-
-   - **Field**：フィールドキー。定数または`${var}`形式のプレースホルダーをサポート。
-   - **Value**：フィールド値。定数またはプレースホルダーをサポートし、Line Protocolに従い型識別子を付加可能。
-   - **備考**：CSV内のコメント用で、EMQXへのインポート対象外。
-
-   バッチ設定CSVファイルは最大2048行までです。
-
-3. 記入済みテンプレートファイルを保存し、**Import Batch Settings**ポップアップにアップロードして**Import**をクリックし、一括設定を完了します。
-
-4. インポート後、**Fields**設定テーブルでキー・値ペアをさらに調整可能です。
-
-### Arrow Flight SQL Sinkの追加
-
-このセクションでは、**Arrow Flight SQL**ドライバーを使用し、SQL挿入文でDatalayersにデータを書き込むSinkをルールに追加する方法を説明します。
-
-::: warning 注意
-
-Arrow Flight SQLドライバーは現在実験的です。商用環境での利用は慎重に行ってください。
-
-:::
-
-1. ルールエディター右側の**Add Action**ボタンをクリックし、ルールマッチ時にトリガーされるアクションを定義します。このアクションが処理済みデータをDatalayersに転送します。
-
-2. **Type of Action**ドロップダウンで`Datalayers`を選択し、**Action**はデフォルトの`Create Action`のままにします。既存のDatalayers Sinkを選択することも可能ですが、本例では新規作成を想定しています。
-
-3. Sinkの名前（例：`dl_sink_arrow`）を入力します。英数字の組み合わせが推奨されます。
-
-4. **Connector**ドロップダウンから、`Arrow Flight`ドライバーで設定済みのコネクターを選択します。存在しない場合は隣のボタンから新規作成してください。詳細は[Create a Datalayers Connector](#create-a-datalayers-connector)を参照。
-
-5. データを対象テーブルに挿入する方法を定義する**SQL**テンプレートを設定します。
-
-   ::: tip
-
-   これは[プリプロセッシングSQL](./data-bridges.md#prepared-statement)テンプレートです。フィールド名を引用符で囲まず、SQL文の末尾にセミコロン`;`を含めないでください。すべての`${}`プレースホルダーはルールSQLで選択したフィールドと一致させる必要があります。
-
-   :::
-
-   ::: tip
-
-   コネクターで設定したデータベース以外にデータを挿入する場合は、SQLテンプレート内で対象データベース名を明示的に指定してください。なお、コネクターは対象データベースの存在を引き続きチェックします。
-
-   :::
-
-   例：
+2. **Arrow Flight** ドライバーと対応する gRPC エンドポイント（この例ではポート `8360`）、データベース `mqtt` を指定して別の Datalayers コネクターを作成します。**Enable Prepared Statements** は有効のままにします。TLS については [Arrow Flight の TLS 要件](#arrow-flight-tls-requirements)に従ってください。
+3. `SELECT * FROM "docs/datalayers/arrow"` を使用して別のルールを作成します。このトピックは Line Protocol のルールの `t/#` フィルターの対象外です。
+4. Datalayers アクションを追加し、Arrow Flight コネクターを選択します。以下のように SQL テンプレートを設定します。プレースホルダーに引用符を付けず、末尾のセミコロンも省略します。各プレースホルダーはルールで選択されたフィールドを参照する必要があります。
 
    ```sql
    insert into t_mqtt_msg(time, msgid, sender, topic, qos, payload, arrived) values (${timestamp}, ${id}, ${clientid}, ${topic}, ${qos}, ${payload}, ${timestamp})
    ```
 
-6. **Fallback Actions**（任意）：信頼性向上のため、Sinkがメッセージ処理に失敗した場合にトリガーされるフォールバックアクションを1つ以上設定可能です。詳細は[Fallback Actions](./data-bridges.md#fallback-actions)を参照してください。
-
-7. **Advanced Settings**を展開し、必要に応じて詳細設定を行います。詳細は[Advanced Settings](#advanced-settings)を参照してください。
-
-8. **Create**をクリックする前に、**Test Connection**ボタンでSinkがDatalayersサーバーに接続できるか検証可能です。
-
-9. **Create**をクリックしてSink作成を完了します。**Create Rule**ページに戻ると、**Action Outputs**タブに新規Sinkが表示されます。
-
-## ルールとSinkのテスト
-
-ルールとSinkの設定後、テスト用MQTTメッセージをパブリッシュしてDatalayersへのデータ書き込みが成功しているか確認できます。
-
-1. [MQTTX](https://mqttx.app/)を使い、トピック`t/1`にメッセージを送信します。これによりセッションイベント（クライアントのオンライン/オフラインなど）がトリガーされる場合もあります：
+5. ルールを保存します。新しいターミナルを使用している場合は、[パブリッシュと確認](#publish-and-verify)と同様に `MQTT_HOST` を設定し、リスナーに必要な認証オプションや TLS オプションを追加します。テストメッセージをパブリッシュします。
 
    ```bash
-   mqttx pub -i emqx_c -t t/1 -m '{ "temp": "23.5", "hum": "62", "precip": 2 }'
+   mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-datalayers-arrow-001 \
+     -t docs/datalayers/arrow -m 'docs-datalayers-arrow-001'
    ```
 
-   このメッセージはルールエンジンをトリガーし、設定済みのDatalayers Sinkに転送されます。ルールにクライアント接続・切断などのセッションイベントが含まれている場合も、この操作でトリガーされます。
+6. Datalayers CLI で行をクエリします。
 
-2. Sinkの実行統計を確認します。EMQXダッシュボードの**Rules**ページで対象ルールを探し、**Actions (Sink)**タブに切り替えます。対象Sinkの**Matched**および**Success**カウントが1増加していることを確認してください。
-
-3. CLIを使ってDatalayers内のデータを検証します。
-
-   Datalayersコンテナにアクセスし、CLIツールを起動します：
-
-   ```bash
-   docker exec -it datalayers bash
-   dlsql -u admin -p public
+   ```sql
+   USE mqtt;
+   SELECT sender, topic, payload FROM t_mqtt_msg
+   WHERE sender = 'docs-datalayers-arrow-001'
+     AND payload = 'docs-datalayers-arrow-001';
    ```
 
-   書き込み方式に応じてSQLクエリを実行します：
+   新しい行の `sender` と `payload` の両方に `docs-datalayers-arrow-001` が、`topic` に `docs/datalayers/arrow` が含まれていることを確認します。クエリが行を返さない場合は、少し待ってから再試行してください。テストを繰り返す場合は新しいクライアント ID とペイロードを使用し、クエリの両方のフィルターを更新してください。
 
-   - InfluxDB Line Protocol使用時は、Sink設定の`measurement`で指定したテーブル名（例：`devices`）がデフォルトです：
+別のデータベースに書き込むには、SQL テンプレートのテーブル名にデータベース名を指定します。コネクターは引き続き設定されたデータベースが存在することを確認します。
 
-     ```sql
-     use mqtt
-     select * from devices
-     ```
+<a id="if-the-data-is-missing"></a>
 
-   - Arrow Flight SQL使用時は、事前作成した対象テーブル（例：`t_mqtt_msg`）をクエリします：
+## データが見つからない場合
 
-     ```sql
-     use mqtt
-     select * from t_mqtt_msg
-     ```
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQX ノードからの到達性をテストし、エンドポイント、認証情報、TLS 証明書、必要なドライバーやクライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュが対象のブローカーに届いたこと、ルールが有効であること、トピックフィルターと名前空間がこのクライアントを対象としていることを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sink のエラーを確認します。SQL で選択したフィールドとテンプレート変数、転送先のオブジェクト名、フィールド型、アカウント権限を比較します。 |
+| 転送先固有の確認事項 | Line Protocol ドライバーと HTTP ポートの組み合わせを確認します。Arrow Flight SQL は異なるエンドポイントとテンプレートを使用します。 |
 
-## 詳細設定
+<a id="clean-up"></a>
 
-このセクションでは、DatalayersコネクターおよびSinkの詳細設定オプションについて説明します。ダッシュボードでコネクターやSinkを設定する際、**Advanced Settings**を展開して以下のパラメータをニーズに応じて調整できます。
+## クリーンアップ
 
-| フィールド名              | 説明                                                                                                                           | デフォルト |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| Buffer Pool Size          | バッファワーカープロセスの数を指定します。これらのプロセスはEMQXとDatalayersのエグレス型Sink間のデータフローを管理し、データを一時的に保存・処理してからターゲットサービスに送信します。エグレスシナリオでのパフォーマンス最適化やスムーズなデータ送信に重要です。イングレスのみを扱うブリッジでは適用されないため`0`に設定可能です。 | `4`        |
-| Request TTL               | リクエストTTL（Time to Live）は、リクエストがバッファに入ってから有効とみなされる最大時間（秒）を指定します。TTLを超えたリクエストや、送信済みだがDatalayersからの応答・アックがタイムリーに得られない場合、そのリクエストは期限切れと判断されます。 | `45`       |
-| Health Check Interval     | SinkがDatalayersとの接続状態を自動的にヘルスチェックする間隔（秒）を指定します。                                                        | `15`       |
-| Max Buffer Queue Size     | Datalayers Sinkの各バッファワーカープロセスがバッファリング可能な最大バイト数を指定します。バッファワーカーはデータを一時保存し、効率的にデータストリームを処理します。システム性能やデータ送信要件に応じて調整してください。 | `1`        |
-| Batch Size                | EMQXからDatalayersへ単一転送操作で送信するデータバッチの最大サイズを指定します。これによりデータ転送の効率とパフォーマンスを調整可能です。<br />`Batch Size`が`1`の場合、データレコードはバッチ化されず個別に送信されます。 | `100`      |
-| Query Mode                | `synchronous`または`asynchronous`のリクエストモードを選択し、メッセージ送信を最適化します。非同期モードではDatalayersへの書き込みがMQTTメッセージのパブリッシュ処理をブロックしませんが、クライアントがメッセージをDatalayers到達前に受信する可能性があります。 | `Asynch`   |
-| Inflight Window           | 「インフライトキューリクエスト」は開始済みで応答・アック待ちのリクエストを指します。この設定はSinkとDatalayers間の同時インフライトリクエスト最大数を制御します。<br/>`Request Mode`が`asynchronous`の場合、同一MQTTクライアントからのメッセージを厳密に順序処理したい場合はこの値を`1`に設定してください。 | `100`      |
+テストパブリッシャーを停止します。不要になったらテストルールを無効にします。Sink を削除する前に未処理のリクエストと配信結果を確認します。コネクターは他のアクションや Source が使用していない場合にのみ削除します。転送先のレコードやオブジェクトは、このテスト専用に作成され、不要になった場合にのみ削除してください。ルールを削除しても、書き込み済みのデータは転送先から削除されません。
+
+<a id="advanced-settings-and-delivery-behavior"></a>
+
+## 詳細設定と配信動作
+
+以下は EMQX 6.3 の Datalayers Sink の一般的な設定です。設定ファイルでは `resource_opts` に含まれます。
+
+| 設定 | 設定キー | 6.3 のデフォルト | 説明 |
+| --- | --- | --- | --- |
+| Buffer Pool Size | `worker_pool_size` | `16` | 書き込みリクエストを処理するバッファーワーカー数。 |
+| Request TTL | `request_ttl` | `45s` | バッファーへの登録からレスポンスの受信までの最大時間。 |
+| Health Check Interval | `health_check_interval` | `15s` | ヘルスチェックの間隔。 |
+| Max Buffer Queue Size | `max_buffer_bytes` | `256MB` | ワーカーごとにバッファリングできるデータの最大量。 |
+| Batch Size | `batch_size` | `100` | 1 回の書き込みで送信する最大レコード数。`1` に設定すると個別に送信します。 |
+| Query Mode | `query_mode` | `async` | 同期または非同期のリクエストを選択します。非同期モードではデータベースへの書き込みより先に MQTT 確認応答が行われる場合があります。 |
+| Inflight Window | `inflight_window` | `100` | 非同期モードでレスポンス待ちとなるリクエストの最大数。 |
+
+チューニングについては[バッチ処理](delivery.md#batching)、[バッファーと有効期限](delivery.md#buffers-and-expiry)、[同期リクエストと非同期リクエスト](delivery.md#synchronous-and-asynchronous-requests)を参照してください。
+
+確認応答の範囲、リトライ、重複、バッファー、フォールバックの動作については[配信と障害処理](delivery.md)を参照してください。本番環境の設定はサンプルの成功だけで配信が保証されると判断せず、測定した要件に基づいて選択してください。

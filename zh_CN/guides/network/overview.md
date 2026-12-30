@@ -14,7 +14,9 @@ EMQX 提供了全面的 SSL/TLS 功能支持，包括单向/双向身份验证�
 
 EMQX 支持对 MQTT 客户端连接进行 SSL/TLS 加密，实现客户端与消息代理之间的安全加密通信。您可以根据安全需求配置 TLS 监听器，以支持单向认证（仅验证服务器身份）或双向认证（mTLS，客户端与服务器相互认证）。
 
-本章节中的[开启 SSL/TLS 连接](./emqx-mqtt-tls.md)将逐步介绍如何为 MQTT 客户端配置 TLS 监听器，包括通过 Dashboard 和配置文件进行监听器配置。
+本章节中的[开启 SSL/TLS 连接](../../develop/tls/enable.md)将逐步介绍如何为 MQTT 客户端配置 TLS 监听器，包括通过 Dashboard 和配置文件进行监听器配置。
+
+如需配置 TLS 1.3 混合密钥交换和 ML-DSA 证书认证，请参阅 [为 MQTT 连接启用后量子密码算法](./post-quantum-cryptography.md)。
 
 ### 证书管理
 
@@ -26,14 +28,14 @@ EMQX 为 SSL/TLS 提供了统一的证书管理模型，涵盖证书的获取、
 
 为进一步提升 TLS 安全性，EMQX 支持证书校验与吊销检查机制：
 
-- **CRL 检查**：通过证书吊销列表（CRL）验证证书是否已被吊销。参见 [CRL 检查](./crl.md)。
-- **OCSP Stapling**：通过在线证书状态协议（OCSP）检查证书的吊销状态。参见 [OCSP Stapling](./ocsp.md)。
+- **CRL 检查**：通过证书吊销列表（CRL）验证证书是否已被吊销。参见 [CRL 检查](../../develop/tls/crl.md)。
+- **OCSP Stapling**：通过在线证书状态协议（OCSP）检查证书的吊销状态。参见 [OCSP Stapling](../../develop/tls/ocsp.md)。
 
 这些功能可在配置 TLS 监听器时启用，有助于防止使用已被泄露或吊销的证书。
 
 ### 客户端 TLS 示例
 
-[客户端 TLS](./mqtt-client-tls.md) 页面提供了 MQTT 客户端示例代码和示例项目，演示如何使用 SSL/TLS 安全地连接到 EMQX。这些示例包含了客户端证书配置以及 TLS 相关选项的实用指导。
+[客户端 TLS](../../develop/tls/client-examples.md) 页面提供了 MQTT 客户端示例代码和示例项目，演示如何使用 SSL/TLS 安全地连接到 EMQX。这些示例包含了客户端证书配置以及 TLS 相关选项的实用指导。
 
 ### 国密 SSL
 
@@ -42,6 +44,12 @@ EMQX 为 SSL/TLS 提供了统一的证书管理模型，涵盖证书的获取、
 ## 启用 TLS 加密访问外部资源
 
 EMQX 在访问外部资源（例如基于 HTTP 的认证服务、数据库或其他数据集成服务）时，同样支持使用 SSL/TLS 进行加密通信。在配置相应功能时，您可以直接在 EMQX Dashboard 中通过**启用 TLS** 选项来开启 TLS。
+
+### 配置默认受信任 CA 证书 <Badge text="6.3.3" />
+
+`node.trusted_certs` 配置项用于指定受支持的出站 TLS 客户端默认使用的 CA 证书包。默认值为 `system_default`。当受支持的客户端使用 `verify_peer` 且未显式配置 `cacertfile` 或 `cacerts` 时，EMQX 会使用该证书包校验外部服务器证书。
+
+有关支持的客户端、`system_default` 的解析方式和自定义 CA 证书包配置，参见[出站 TLS 的受信任 CA 证书](./tls-certificate.md#出站-tls-的受信任-ca-证书)。
 
 ### Dashboard 中的 TLS 配置项
 
@@ -54,7 +62,7 @@ EMQX 在访问外部资源（例如基于 HTTP 的认证服务、数据库或其
   - **手动输入**：直接填写或上传证书内容或证书文件。
   - **从托管证书中选择**：引用由 EMQX 集中管理的现有证书包（EMQX 6.1+）。这种方式支持证书复用，并简化证书轮换。有关创建和管理证书包的详细信息，请参阅[托管证书](./tls-certificate.md#托管证书)。
 - **TLS Cert / TLS Key**：当外部服务器需要校验客户端证书（双向 TLS）时必须配置。
-- **CA Cert**：当启用**验证服务器证书**时必需，用于校验服务器证书的合法性。
+- **CA Cert**：指定用于校验外部服务器证书的 CA 证书。对于支持 `node.trusted_certs` 的客户端，此项为可选配置。启用**验证服务器证书**且此项留空时，EMQX 使用 `node.trusted_certs` 选择的 CA 证书包。对于不支持此配置的客户端，请按照对应资源的要求配置 CA 证书。
 
 <img src="./assets/TLS-external-resource.png" alt="TLS-external-resource" style="zoom:50%;" />
 
@@ -78,12 +86,14 @@ authentication {
     # PEM 格式的密钥文件
     keyfile = "etc/certs/key.pem"
     # 设置成 'verify_peer' 来验证 HTTP 服务器端证书是否为 cacertfile 中某个根证书签发
-    verify = verify_none
+    verify = verify_peer
   }
 }
 ```
 
-对于外部资源，配置文件中同样可以引用托管证书，其证书管理模型与监听器使用的方式一致。有关配置选项的更多信息，请参阅[启用单向认证的 SSl/TLS 连接](./emqx-mqtt-tls.md#启用单向认证的-ssltls-连接)。
+如果将 `verify` 设置为 `verify_peer` 并省略 `cacertfile`，EMQX 将使用 `node.trusted_certs` 选择的 CA 证书包。如果外部服务器使用默认 CA 证书包中未包含的私有 CA，请配置 `cacertfile`。
+
+对于外部资源，配置文件中同样可以引用托管证书，其证书管理模型与监听器使用的方式一致。有关配置选项的更多信息，请参阅[启用单向认证的 SSl/TLS 连接](../../develop/tls/enable.md#启用单向-tls-认证)。
 
 ## 启用 TLS 加密节点通信
 

@@ -1,15 +1,22 @@
-# Rule SQL リファレンス
+---
+description: "EMQX ルール SQL の SELECT と FOREACH の構文、式、フィルタリング条件、使用例を確認できます。"
+---
 
-EMQX のルールでは、データの抽出、フィルタリング、拡張、変換のために SQL ベースの構文を使用します。この SQL ライクな構文には、`SELECT` と `FOREACH` の2種類のステートメントがあります。
+# ルール SQL 構文
 
-| ステートメント | 説明                                                         |
-| -------------- | ------------------------------------------------------------ |
-| `SELECT`       | SQL ステートメントの結果が単一のメッセージとなる場合に使用します。 |
-| `FOREACH`      | 1つの入力メッセージからゼロ個以上のメッセージを生成する場合に使用します。 |
+各ルールには SQL ステートメントを 1 つだけ記述します。`SELECT` を使用するとマッチしたメッセージごとに 1 つの結果を生成でき、`FOREACH` を使用すると選択した配列の要素ごとに 1 つの結果を生成できます。アクションは選択した結果を受け取ります。SQL だけでは元の MQTT パブリッシュは変更も拒否もされません。
 
-各ルールは正確に1つのステートメントを持つことができます。SQL ステートメントは豊富な組み込み関数を提供し、簡単な変換やタイムスタンプの作成などが可能です。
+[ルールの作成](rule-get-started.md)から始めてください。入力フィールドを選択するには[データソースとフィールド](rule-sql-events-and-fields.md)、データを変換するには[組み込み関数](rule-sql-builtin-functions.md)を参照してください。
 
-また、SQL ステートメントは式内に [jq プログラム](https://stedolan.github.io/jq/) を埋め込むことができ、必要に応じて複雑なデータ変換を行えます。式は `SELECT` および `FOREACH` ステートメント内に埋め込むことが可能です。`SELECT` と `FOREACH` ステートメントで参照可能なフィールドについては、[データソースとフィールド](./rule-sql-events-and-fields.md)をご参照ください。
+| 目的 | 参照先 |
+| --- | --- |
+| フィールドの選択または名前の変更 | [`SELECT`](#the-select-statement) |
+| MQTT トピックまたはブローカーイベントの選択 | [`FROM`](#the-from-clause) |
+| 入力メッセージのフィルタリング | [`WHERE`](#the-where-clause) |
+| 配列の分割と要素のフィルタリング | [`FOREACH`](#the-foreach-statement) |
+| 値の計算または条件分岐 | [式と演算](#expressions-and-operations) |
+
+<a id="the-select-statement"></a>
 
 ## `SELECT` ステートメント
 
@@ -23,9 +30,13 @@ SELECT <fields_expressions> FROM <topic> [WHERE <conditions>]
 
 `SELECT` 句で出力に含めるフィールド（メッセージのペイロードおよびメタデータの両方から）を指定し、`WHERE` 句で特定の条件に基づいてメッセージをフィルタリングできます。
 
+<a id="the-from-clause"></a>
+
 ### `FROM` 句
 
 `FROM` 句はクエリのデータソースを指定します。特定のトピックや条件にマッチするイベントからデータを選択できます。
+
+<a id="select-by-topics"></a>
 
 #### トピックによる選択
 
@@ -45,19 +56,23 @@ SELECT clientid, payload.clientid as myclientid FROM "t/#", "my/other/topic"
 
     - `as` 構文は `payload.clientid` フィールドを `myclientid` に名前変更しています。
 
+<a id="select-by-events"></a>
+
 #### イベントによる選択
 
 ルールをイベントに紐付けることも可能です。例えば、クライアント `c1` が EMQX に接続を開始した際の IP アドレスとポート番号を取得したい場合、以下のように記述します。
 
 ```sql
-SELECT peername as ip_port FROM "$events/client_connected" WHERE clientid = 'c1'
+SELECT peername as ip_port FROM "$events/client/connected" WHERE clientid = 'c1'
 ```
 
-::: tip
+::: tip 注意
 
 利用可能なすべてのイベントは EMQX ダッシュボードのルール編集時の **Events** タブで確認できます。
 
 :::
+
+<a id="the-where-clause"></a>
 
 ### `WHERE` 句
 
@@ -69,11 +84,13 @@ SELECT peername as ip_port FROM "$events/client_connected" WHERE clientid = 'c1'
 SELECT * FROM "t/#" WHERE username = 'eric'
 ```
 
-::: tip
+::: tip 注意
 
 `WHERE` 句で使用するフィールドは、メッセージのメタデータまたはペイロード内に存在するフィールドでなければならず、存在しない場合はエラーになります。
 
 :::
+
+<a id="work-with-expressions"></a>
 
 ### 式の利用
 
@@ -104,8 +121,10 @@ SELECT * FROM "t/#" WHERE payload.x.y = 1
 `WHERE` 句では `and` や `or` 演算子を使って複雑なブール式を作成できます。
 
 ```sql
-SELECT * FROM "t/#" WHERE payload.name = "sensor_1" and payload.temperature > 39
+SELECT * FROM "t/#" WHERE payload.name = 'sensor_1' and payload.temperature > 39
 ```
+
+<a id="the-foreach-statement"></a>
 
 ## `FOREACH` ステートメント
 
@@ -128,13 +147,13 @@ FROM <topic>
 | `DO`     | 任意      | `FOREACH` で選択した配列の各要素を変換します。<br /><br />`SELECT` ステートメントの `SELECT` 句に対応し、同じ式を受け入れます。 |
 | `INCASE` | 任意      | 指定した条件に合わない配列要素をフィルタリングします。<br /><br />`WHERE` 句と同じ式を受け入れます。 |
 
-::: tip
+::: tip 注意
 
 `FOREACH` 句を除き、`FOREACH` ステートメントの他の句はすべて `SELECT` ステートメントの対応する句に対応しています。つまり、`FOREACH` ステートメントは前述のように `SELECT` ステートメントの一般化と見なせます。以下の2つのステートメントは等価です（`jq('.', payload)` はペイロードを配列でラップしています）。
 
 ```sql
 FOREACH jq('.', payload) as it
-DO it.field_1, it.field_2 
+DO it.field_1, it.field_2
 FROM "t/#"
 ```
 
@@ -150,7 +169,7 @@ FROM "t/#"
 以下は、`FOREACH` ステートメントで2つの値を出力する例です。両方の値は `value` という1つのフィールドのみを含みます。`value` フィールドの値は、それぞれメッセージの `field_1` と `field_2` の値です。
 
 ```sql
-FOREACH jq('[.field_1, .field_2]', payload) 
+FOREACH jq('.field_1, .field_2', payload)
 DO item as value
 FROM "t/#"
 ```
@@ -161,7 +180,7 @@ FROM "t/#"
 
 ```sql
 FOREACH
-    payload.sensors as sensor  
+    payload.sensors as sensor
 DO
     timestamp,
     clientid,
@@ -183,7 +202,7 @@ FROM "t/#"
 - `INCASE` 句は追加のフィルタ条件を指定し、`idx` フィールドの値が1以上のセンサーのみを取得します。
 - `FROM` 句はトピックパターン `t/#` にマッチするメッセージを対象としています。
 
-ルールを作成したら、本番環境に投入する前に必ずテストすることを推奨します。ダッシュボードの UI にはサンプルメッセージでルールをテストできる機能があります。SQL ステートメントのテスト方法については、[ルールのテスト](./rule-get-started.md#test-the-rule)をご参照ください。上記のルールは以下の JSON 形式のペイロードでテストできます。
+ルールを作成したら、本番環境に投入する前に必ずテストすることを推奨します。ダッシュボードの UI にはサンプルメッセージでルールをテストできる機能があります。SQL ステートメントのテスト方法については、[アクションを追加する前に SQL をテストする](rule-get-started.md#test-the-sql-before-adding-an-action)をご参照ください。上記のルールは以下の JSON 形式のペイロードでテストできます。
 
 ```json
 {"sensors": [
@@ -197,16 +216,20 @@ FROM "t/#"
 入力メッセージに配列が含まれていない場合は、`jq` 関数を使ってペイロードを配列でラップできます。例えば以下のように記述します。
 
 ```sql
-FOREACH jq('.', payload) 
-DO item.field_1, item.field_2 
+FOREACH jq('.', payload)
+DO item.field_1, item.field_2
 FROM "t/#"
 ```
 
-EMQX は高度な変換のために `jq` 関数の使用をサポートしています。詳細やコード例は [組み込みの `jq` 関数](./rule-sql-jq.md) をご参照ください。
+EMQX は高度な変換のために `jq` 関数の使用をサポートしています。詳細やコード例は [組み込みの `jq` 関数](rule-sql-jq.md) をご参照ください。
+
+<a id="expressions-and-operations"></a>
 
 ## 式と演算
 
-EMQX のルール構文では、データ変換やメッセージのフィルタリングに式を使用できます。これらの式は `SELECT`、`FOREACH`、`DO`、`INCASE`、`WHERE` などの句で利用可能です。このセクションでは式の使用方法を説明します。以下は式を構成する演算子の一覧であり、[組み込み関数](./rule-sql-builtin-functions.md)も幅広く利用可能です。
+EMQX のルール構文では、データ変換やメッセージのフィルタリングに式を使用できます。これらの式は `SELECT`、`FOREACH`、`DO`、`INCASE`、`WHERE` などの句で利用可能です。このセクションでは式の使用方法を説明します。以下は式を構成する演算子の一覧であり、[組み込み関数](rule-sql-builtin-functions.md)も幅広く利用可能です。
+
+<a id="arithmetic-operations"></a>
 
 ### 算術演算
 
@@ -218,6 +241,8 @@ EMQX のルール構文では、データ変換やメッセージのフィルタ
 | `/`    | 除算                                   | 商                         |      |
 | `div`  | 整数除算                               | 整数の商                   |      |
 | `mod`  | 剰余                                   | 剰余                       |      |
+
+<a id="logical-operations"></a>
 
 ### 論理演算
 
@@ -233,6 +258,8 @@ EMQX のルール構文では、データ変換やメッセージのフィルタ
 | `=~`   | トピックがトピックフィルターにマッチするかをチェック。トピックマッチング専用 | true/false   |
 | `and`  | 論理積             | true/false   |
 | `or`   | 論理和             | true/false   |
+
+<a id="case-expressions"></a>
 
 ### CASE 式
 
@@ -259,7 +286,11 @@ FROM "t/#"
 {"x": 7}
 ```
 
+<a id="more-examples"></a>
+
 ## さらに例
+
+<a id="examples-of-select-statements"></a>
 
 ### `SELECT` ステートメントの例
 
@@ -287,7 +318,7 @@ FROM "t/#"
     SELECT qos, username, clientid FROM "t/#"
     ```
 
-- ペイロードに `username` フィールドがあり、その値が 'Steven' のメッセージから `username` フィールドを抽出（`FROM` 句でトピックフィルター '#' を使うのは、ルールが EMQX に送信されるすべてのメッセージに対してチェックされるため推奨されません）:
+- メタデータに `username` フィールドがあり、その値が 'Steven' のメッセージから `username` フィールドを抽出（`FROM` 句で[トピックフィルター](https://www.emqx.com/en/blog/advanced-features-of-mqtt-topics) '#' を使うのは、ルールが EMQX に送信されるすべてのメッセージに対してチェックされるため推奨されません）:
 
     ```sql
     SELECT username FROM "#" WHERE username='Steven'
@@ -296,7 +327,7 @@ FROM "t/#"
 - 入力メッセージのペイロードから `x` フィールドを抽出し、出力メッセージで `y` に名前変更。新しいエイリアス `y` は `WHERE` 句でも使用可能。この SQL はペイロードが `{"x": 1}` のメッセージにマッチし、`{"x": 2}` のメッセージにはマッチしません。
 
     ```sql
-    SELECT payload.x as x FROM "tests/test_topic_1" WHERE y = 1
+    SELECT payload.x as y FROM "tests/test_topic_1" WHERE y = 1
     ```
 
 - ペイロードが `{"x": {"y": 1}}`（例: `{"x": {"y": 1}, "other": "field"}`）のメッセージにマッチ:
@@ -308,19 +339,19 @@ FROM "t/#"
 - クライアントID が 'c1' の MQTT クライアントが接続した場合に、そのソース IP アドレスとポート番号を抽出:
 
     ```sql
-    SELECT peername as ip_port FROM "$events/client_connected" WHERE clientid = 'c1'
+    SELECT peername as ip_port FROM "$events/client/connected" WHERE clientid = 'c1'
     ```
 
-- トピックが 't/topic' にマッチし、QoS レベルが 1 のサブスクリプションすべてにマッチ。クライアントIDを出力メッセージに抽出:
+- トピックが 'my/topic' にマッチし、QoS レベルが 1 のサブスクリプションすべてにマッチ。クライアントIDを出力メッセージに抽出:
 
     ```sql
-    SELECT clientid FROM "$events/session_subscribed" WHERE topic = 'my/topic' and qos = 1
+    SELECT clientid FROM "$events/session/subscribed" WHERE topic = 'my/topic' and qos = 1
     ```
 
-- 上記の例と似ていますが、ここではトピックマッチ演算子 `=~` を使ってトピックフィルター 't/#' にマッチさせています:
+- 上記の例と似ていますが、ここではトピックマッチ演算子 `=~` を使って[トピックフィルター](https://www.emqx.com/en/blog/advanced-features-of-mqtt-topics) 't/#' にマッチさせています:
 
     ```sql
-    SELECT clientid FROM "$events/session_subscribed" WHERE topic =~ 't/#' and qos = 1
+    SELECT clientid FROM "$events/session/subscribed" WHERE topic =~ 't/#' and qos = 1
     ```
 
 - キー "foo" のユーザープロパティを抽出（ユーザープロパティは MQTT 5.0 プロトコルの新機能で、古い MQTT バージョンには該当しません）:
@@ -329,16 +360,18 @@ FROM "t/#"
     SELECT pub_props.'User-Property'.foo as foo FROM "t/#"
     ```
 
-::: tip
+::: tip 注意
 
 - `FROM` 句のトピックはダブルクォート（`""`）またはシングルクォート（`''`）で囲む必要があります。
 - `WHERE` 句の条件で文字列を使う場合はシングルクォート（`''`）で囲みます。
 - `FROM` 句に複数トピックがある場合はカンマ（`,`）で区切ります。例: `SELECT * FROM "t/1", "t/2"`.
 - ペイロードの内部フィールドにはドット記法でアクセスできます。例えば、ペイロードがネストした JSON 構造の場合、`payload.outer_field.inner_field` で `outer_field` の `inner_field` にアクセス可能です。
 - ペイロードにエイリアスを付けるのはパフォーマンスに影響するため避けてください。例: `SELECT payload as p` は推奨されません。
-- 一部のエスケープシーケンスは使用時にアンエスケープが必要です。詳細は [unescape 関数](./rule-sql-builtin-functions.md#unescapestring-string---string) を参照してください。
+- 一部のエスケープシーケンスは使用時にアンエスケープが必要です。詳細は [unescape 関数](rule-sql-builtin-functions.md#unescapestring-string---string) を参照してください。
 
 :::
+
+<a id="examples-of-foreach-statements"></a>
 
 ### `FOREACH` ステートメントの例
 
@@ -355,16 +388,18 @@ FROM "t/#"
 }
 ```
 
+<a id="example-1"></a>
+
 #### 例1
 
 この例では、`sensors` 配列の各オブジェクトをトピック `sensors/${idx}`（`${idx}` はオブジェクトのインデックス）に再パブリッシュし、内容は `${name}`（オブジェクトの名前）とします。つまり、上記の入力例に対してルールエンジンは以下の3つのメッセージを発行します。
 
-1. *トピック*: sensors/0  
-   *内容*: a  
-2. *トピック*: sensors/1  
-   *内容*: b  
-3. *トピック*: sensors/2  
-   *内容*: c  
+1. *トピック*: sensors/0\
+   *内容*: a\
+2. *トピック*: sensors/1\
+   *内容*: b\
+3. *トピック*: sensors/2\
+   *内容*: c\
 
 このルールのアクション設定は以下の通りです。
 
@@ -383,14 +418,16 @@ FROM "t/#"
 
 上記の SQL では、`FOREACH` 句が配列 `sensors` を指定しています。`FOREACH` ステートメントは結果の配列内の各オブジェクトに対して「メッセージ再パブリッシュ」アクションを実行するため、3回の再パブリッシュが行われます。
 
+<a id="example-2"></a>
+
 #### 例2
 
-この例では、`sensors` 配列のうち `id` フィールドの値が1以上のオブジェクトだけを、トピック `sensors/${idx}` に再パブリッシュし、内容は `clientid=${clientid},name=${name},date=${date}` とします。つまり、上記の入力例に対してルールは2つのメッセージを発行します（`id` が0の要素はフィルタされます）。
+この例では、`sensors` 配列のうち `idx` フィールドの値が1以上のオブジェクトだけを、トピック `sensors/${idx}` に再パブリッシュし、内容は `clientid=${clientid},name=${name},date=${date}` とします。つまり、上記の入力例に対してルールは2つのメッセージを発行します（`idx` が0の要素はフィルタされます）。
 
-1. *トピック*: sensors/1  
-   *内容*: clientid=c_steve,name=b,date=2023-04-24  
-2. *トピック*: sensors/2  
-   *内容*: clientid=c_steve,name=c,date=2023-04-24  
+1. *トピック*: sensors/1\
+   *内容*: clientid=c_steve,name=b,date=2020-04-24\
+2. *トピック*: sensors/2\
+   *内容*: clientid=c_steve,name=c,date=2020-04-24\
 
 このルールのアクション設定は以下の通りです。
 
@@ -406,6 +443,7 @@ FOREACH
     payload.sensors
 DO
     clientid,
+    payload.date as date,
     item.name as name,
     item.idx as idx
 INCASE
@@ -422,12 +460,15 @@ FOREACH
     payload.sensors as s
 DO
     clientid,
+    payload.date as date,
     s.name as name,
     s.idx as idx
 INCASE
     s.idx >= 1
 FROM "t/#"
 ```
+
+<a id="example-3"></a>
 
 #### 例3
 
@@ -440,6 +481,7 @@ FOREACH
     payload.sensors as s
 DO
     nth(2, tokens(clientid,'_')) as clientid,
+    payload.date as date,
     s.name as name,
     s.idx as idx
 INCASE
@@ -468,7 +510,7 @@ FROM "t/#"
 
 ```sql
 FOREACH
-    payload.data as d
+    payload.data as d,
     d.sensors as s
 ...
 ```

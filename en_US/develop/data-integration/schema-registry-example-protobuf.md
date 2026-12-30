@@ -1,203 +1,183 @@
-# Schema Registry Example - Protobuf
+---
+description: "Decode a Protobuf Person message and route it by name. Then encode JSON into the same Protobuf message type and verify the binary output in a subscriber."
+---
 
-This page demonstrates how the schema registry and rule engine support message encoding and decoding in the Protobuf format.
+# Convert Protobuf Messages to and from JSON
 
-## Decoding Scenario
+Decode a Protobuf `Person` message and route it by name. Then encode JSON into the same Protobuf message type and verify the binary output in a subscriber.
 
-A device publishes a binary message encoded using Protobuf, which needs to be matched by the rule engine and then republished to the topic associated with the `name` field. The format of the topic is `person/${name}`.
+## Before You Begin
 
-For example, you to republish a message with the `name` field equal to "Shawn" to the topic `person/Shawn`.
+Use a test EMQX Enterprise deployment, Dashboard access to Schema Registry and Rules, MQTTX CLI, and Python 3.12. The example uses `protobuf==4.25.3`, `grpcio-tools==1.62.2`, and `paho-mqtt==2.1.0` with callback API version 2.
 
-### Create Schema
+The clients use a local broker at `127.0.0.1:1883` without authentication. Adapt the connection, credentials, and TLS for your deployment. In an empty workstation directory, create a virtual environment:
 
-To enable the rule engine to decode or encode Protobuf messages correctly, you must first register a schema that defines the structure of the Protobuf message using the Schema Registry.
-
-1. Go to the Dashboard, select **Smart Data Hub** -> **Schema Registry** from the left navigation menu.
-
-2. Under the **Internal Schema** tab, click **Create**.
-
-3. Enter the **Name** of the schema, for example: `protobuf_person`. This name will be used in encoding and decoding functions.
-
-4. Select the schema **Type**: choose `Protobuf`.
-
-5. Select a **Creation Method**. There are two options:
-
-   ::: tip
-
-   The example demonstrated on this page uses the **Input** method.
-
-   :::
-
-   - **Input** (for simple schema):
-
-     - Select **Input** as the creation method.
-
-     - Paste the Protobuf definition directly into the **Schema** field, for example:
-
-       ```protobuf
-       message Person {
-         required string name = 1;
-         required int32 id = 2;
-         optional string email = 3;
-       }
-       ```
-
-   - **Upload Protobuf Bundle** (for complex or multi-file schemas):
-
-     - Select **Upload Protobuf Bundle** as the creation method.
-     - Click **Select file** to upload a `.tar.gz` bundle containing your `.proto` files.
-     - In **Root Proto File**, specify the entry point file name (e.g., `person.proto`).  This file **must** reside at the root of the bundle file.
-
-6. Click **Create** to register the schema.
-
-### Create Rule
-1. In the Dashboard, select **Integration** -> **Rules** from the navigation menu.
-
-2. On the **Rules** page, click **Create** at the top right corner.
-
-3. Use the schema you have just created to write the rule SQL statement:
-
-   ```sql
-   SELECT
-     schema_decode('protobuf_person', payload, 'Person') as person, payload
-   FROM
-     "t/#"
-   WHERE
-     person.name = 'Shawn'
-   ```
-
-   The key point here is `schema_decode('protobuf_person', payload, 'Person')`:
-
-   - The `schema_decode` function decodes the contents of the payload field according to the schema `protobuf_person`;
-   - `as person` stores the decoded value in the variable `person`;
-   - The last argument `Person` specifies that the message type in the payload is the `Person` type defined in the Protobuf schema.
-
-4. Click **Add Action**.  Select `Republish` from the drop-down list of the **Action** field.
-5. In the **Topic** field, type `person/${person.name}` as the destination topic.
-6. In the **Payload** field, type message content template: `${person}`.
-
-This action sends the decoded "person" message to the topic `person/${person.name}` in JSON format. `${person.name}` is a variable placeholder that will be replaced at runtime with the value of the `name` field from the decoded message.
-
-### Prepare Device-Side Code
-
-Once the rule is created, you can simulate the data for testing.
-
-The following code uses the Python language to fill a user message, encode it as binary data, then send it to the `t/1` topic. See [full code](https://gist.github.com/thalesmg/3c5fdbae2843d63c2380886e69d6123c) for details.
-
-```python
-def publish_msg(client):
-    p = person_pb2.Person()
-    p.id = 1
-    p.name = "Shawn"
-    p.email = "shawn@example.com"
-    message = p.SerializeToString()
-    topic = "t/1"
-    print("publish to topic: t/1, payload:", message)
-    client.publish(topic, payload=message, qos=0, retain=False)
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install protobuf==4.25.3 grpcio-tools==1.62.2 paho-mqtt==2.1.0
 ```
 
-### Check Rule Execution Results
-1) In the Dashboard, select **Diagnose** -> **WebSocket Client**.
-2) Fill in the connection information for the current EMQX instance.
-   - If you run EMQX locally, you can use the default value.
-   - If you have changed EMQX's default configuration. For example, the configuration change on authentication can require you to type in a username and password.
+<a id="1-register-and-compile-the-message-definition"></a>
 
-3. Click **Connect** to connect to the EMQX instance as an MQTT client.
-4. In the **Subscription** area, type `person/#` in the **Topic** field and click **Subscribe**.
+## Register and Compile the Message Definition
 
-5. Install the Python dependencies and execute the device-side code:
+Save this as `person.proto`:
 
-   ```shell
-   $ pip3 install protobuf paho-mqtt
-   $ protoc --python_out=. person.proto
-
-   $ python3 protobuf_mqtt.py
-   Connected with result code 0
-   publish to topic: t/1, payload: b'\n\x05Shawn\x10\x01\x1a\x11shawn@example.com'
-   ```
-
-6. Check that a message with the topic `person/Shawn` is received on the Websocket side:
-
-   ```json
-   {"name":"Shawn","id":1,"email":"shawn@example.com"}
-   ```
-
-## Encoding Scenario
-
-A device subscribes to a topic `protobuf_out` expecting a binary message encoded using Protobuf. The rule engine is used to encode such a message and publish it to the associated topic.
-
-### Create Schema
-
-Use the same schema as described in the [decoding scenario](#decoding-scenario).
-
-### Create Rule
-
-1. In the Dashboard, select **Integration** -> **Rules** from the navigation menu.
-
-2. On the **Rules** page, click **Create** at the top right corner.
-
-3. Use the schema you have just created to write the rule SQL statement:
-
-   ```sql
-   SELECT
-     schema_encode('protobuf_person', json_decode(payload), 'Person') as protobuf_person
-   FROM
-     "protobuf_in"
-   ```
-
-   The key point here is `schema_encode('protobuf_person', json_decode(payload), 'Person')`:
-
-   - The `schema_encode` function encodes the contents of the payload field according to the schema `protobuf_person`;
-   - `as protobuf_person` stores the encoded value in the variable `protobuf_person`;
-   - The last argument `Person` specifies that the message type in the payload is the `Person` type defined in the Protobuf schema.
-   - `json_decode(payload)` is needed because `payload` is generally a JSON-encoded binary, and `schema_encode` requires a Map as its input.
-
-4. Click **Add Action**.  Select `Republish` from the drop-down list of the **Action** field.
-5. In the **Topic** field, type `protobuf_out` as the destination topic.
-6. In the **Payload** field, type message content template: `${protobuf_person}`.
-
-This action sends the Protobuf encoded user message to the topic `protobuf_out`. `${protobuf_person}` is a variable placeholder that will be replaced at runtime with the value of the result of `schema_encode` (a binary value).
-
-### Prepare Device-Side Code
-
-Once the rules have been created, you can simulate the data for testing.
-
-The following code uses the Python language to fill a user message, encode it as binary data, then send it to the `protobuf_in` topic. See [full code](https://gist.github.com/thalesmg/c5f03f99f982401d16ef6583e30144fa) for details.
-
-```python
-def on_message(client, userdata, msg):
-    print("msg payload", msg.payload)
-    p = person_pb2.Person()
-    p.ParseFromString(msg.payload)
-    print(msg.topic+" "+str(p))
+```protobuf
+syntax = "proto2";
+message Person {
+  required string name = 1;
+  required int32 id = 2;
+  optional string email = 3;
+}
 ```
 
-### Check Rule Execution Results
+In Dashboard, open **Smart Data Hub -> Schema Registry -> Internal -> Create**. Set **Name** to `protobuf_person`, **Type** to **Protobuf**, and **Creation Method** to **Input**. Paste the same definition and create the schema.
 
-1) In the Dashboard, select **Diagnose** -> **WebSocket Client**.
-2) Fill in the connection information for the current EMQX instance.
-   - If you run EMQX locally, you can use the default value.
-   - If you have changed EMQX's default configuration. For example, the configuration change on authentication can require you to type in a username and password.
+For a multi-file schema, choose **Upload Protobuf Bundle**, upload the `.tar.gz`, and specify **Root Proto File**. The entry file must be at the root of the bundle. This example uses a single input file.
 
-3. Click **Connect** to connect to the EMQX instance as an MQTT client.
+Compile the device-side Python module in the example directory:
 
-4. In the **Publish** area, type `protobuf_in` in the **Topic** field and type the following message in the **Payload** field:
+```bash
+python -m grpc_tools.protoc -I. --python_out=. person.proto
+```
 
-   ```json
-   {"name":"Shawn","id":1,"email":"shawn@example.com"}
-   ```
+This creates `person_pb2.py`. The message type passed to the EMQX codec functions must match the definition's `Person` name.
 
-5.  Click **Publish**.
+<a id="2-prepare-the-client"></a>
 
-6. Install the Python dependencies and execute the device-side code:
+## Prepare the Client
 
-   ```shell
-   $ pip3 install protobuf paho-mqtt
-   
-   $ python3 protobuf_mqtt_sub.py
-   Connected with result code 0
-   msg payload b'\n\x05Shawn\x10\x01\x1a\x11shawn@example.com'
-   protobuf_out name: "Shawn"
-   id: 1
-   email: "shawn@example.com"
-   ```
+Save this complete program as `protobuf_client.py` beside `person_pb2.py`:
+
+```python
+import json
+import os
+import sys
+import person_pb2
+import paho.mqtt.client as mqtt
+import paho.mqtt.publish as publish
+
+HOST = os.environ.get("MQTT_HOST", "127.0.0.1")
+PORT = int(os.environ.get("MQTT_PORT", "1883"))
+CLIENT_ID = "protobuf-example"
+INPUT_TOPIC = "t/protobuf"
+OUTPUT_TOPIC = "protobuf_out"
+SAMPLE = {"name": "Shawn", "id": 1, "email": "shawn@example.com"}
+
+
+def encode(data):
+    return person_pb2.Person(**data).SerializeToString()
+
+
+def decode(data):
+    person = person_pb2.Person()
+    person.ParseFromString(data)
+    return {"name": person.name, "id": person.id, "email": person.email}
+
+def on_connect(client, userdata, flags, reason_code, properties):
+    if reason_code.is_failure:
+        raise RuntimeError(f"Connection failed: {reason_code}")
+    client.subscribe(OUTPUT_TOPIC, qos=0)
+
+
+def on_subscribe(client, userdata, mid, reason_codes, properties):
+    if any(code.is_failure for code in reason_codes):
+        raise RuntimeError(f"Subscription failed: {reason_codes}")
+    print(f"Subscribed to {OUTPUT_TOPIC}; publish the JSON input now", flush=True)
+
+
+def on_message(client, userdata, message):
+    decoded = decode(message.payload)
+    print(message.topic, json.dumps(decoded, sort_keys=True), flush=True)
+    client.disconnect()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or sys.argv[1] not in ("publish-binary", "receive-binary"):
+        raise SystemExit("Use publish-binary or receive-binary")
+    if sys.argv[1] == "publish-binary":
+        publish.single(INPUT_TOPIC, payload=encode(SAMPLE), qos=1,
+                       hostname=HOST, port=PORT, client_id=CLIENT_ID + "-pub")
+    else:
+        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
+                             client_id=CLIENT_ID + "-sub", protocol=mqtt.MQTTv311)
+        client.on_connect = on_connect
+        client.on_subscribe = on_subscribe
+        client.on_message = on_message
+        client.connect(HOST, PORT)
+        client.loop_forever()
+
+```
+
+<a id="decoding-scenario"></a>
+
+<a id="3-decode-protobuf-into-json"></a>
+
+## Decode Protobuf Into JSON
+
+In Dashboard, open **Integration → Rules → Create**. Set **Rule ID** to `decode_protobuf_person` and enter the following SQL.
+
+```sql
+SELECT
+  schema_decode('protobuf_person', payload, 'Person') AS person
+FROM "t/protobuf"
+WHERE person.name = 'Shawn'
+```
+
+Add **Republish** with topic `person/${person.name}`, payload `${person}`, QoS `0`, retain `false`, and Direct Dispatch enabled. Save the rule.
+
+In terminal A, subscribe and wait for confirmation:
+
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -i protobuf-json-sub -t person/Shawn
+```
+
+In terminal B, activate the environment and run:
+
+```bash
+python protobuf_client.py publish-binary
+```
+
+The subscriber should receive:
+
+```json
+{"name":"Shawn","id":1,"email":"shawn@example.com"}
+```
+
+<a id="encoding-scenario"></a>
+
+<a id="4-encode-json-into-protobuf"></a>
+
+## Encode JSON Into Protobuf
+
+Return to **Integration → Rules → Create**. Set **Rule ID** to `encode_protobuf_person` and enter the following SQL.
+
+```sql
+SELECT
+  schema_encode('protobuf_person', json_decode(payload), 'Person') AS protobuf_person
+FROM "protobuf_in"
+```
+
+Add **Republish** with topic `protobuf_out`, payload `${protobuf_person}`, QoS `0`, retain `false`, and Direct Dispatch enabled. Save the rule.
+
+Start the binary subscriber before sending the input:
+
+```bash
+python protobuf_client.py receive-binary
+```
+
+Wait for `Subscribed to protobuf_out; publish the JSON input now`. In another terminal, publish:
+
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -i protobuf-json-pub -t protobuf_in -m '{"name":"Shawn","id":1,"email":"shawn@example.com"}'
+```
+
+The Python client should print `protobuf_out` and the same `name`, `id`, and `email`, then exit. Its successful decode checks the receiving side of the conversion.
+
+## Diagnose and Clean Up
+
+If the rule fails, check the schema name, `Person` message type, and required fields. Send Protobuf bytes to `t/protobuf` and JSON to `protobuf_in`. If no result arrives, check enabled rules, subscription timing, topic authorization, and the `name = 'Shawn'` filter.
+
+Stop the MQTTX subscriber. In **Integration → Rules**, disable the two sample rules to keep their configuration for later use, or delete them if you are done with the example. Before deleting `protobuf_person`, confirm that no rules or other configurations still reference it, including any sample rules you kept. Keep `.proto` and generated client files together when maintaining an application.
