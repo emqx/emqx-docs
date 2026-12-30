@@ -14,7 +14,7 @@ prev:
 
 - **客户端工具与应用**介绍如何使用 [curl](./connect-emqx/curl.md)、[Node-RED](./connect-emqx/node-red.md)、[Apache Airflow](./connect-emqx/apache-airflow.md)、[Apache NiFi](./connect-emqx/apache-nifi.md) 和 [PI Connector for MQTT](./connect-emqx/aveva-pi-system.md) 连接 EMQX 或使用 EMQX 的 MQTT 数据。
 
-- **MQTT 消息基础**介绍 [MQTT 基础](./mqtt/basics.md)以及如何[使用通配符订阅多个 MQTT 主题](./mqtt/wildcard-subscriptions.md)。
+- [MQTT 消息](./mqtt/overview.md)帮助您选择消息功能、[配置连接和消息传递方式](./mqtt/basics.md)、[处理消息顺序问题](./mqtt/message-ordering.md)和[使用通配符订阅多个主题](./mqtt/wildcard-subscriptions.md)。
 
 - **规则与转换**介绍 [EMQX 规则如何工作](data-integration/rules.md)、[筛选并重新发布 MQTT 消息](data-integration/rule-get-started.md)、[使用 Flow 设计器创建数据流](flow-designer/introduction.md)（企业版功能），以及[验证和转换数据](data-integration/smart-data-hub.md)。还涵盖[规则管理](data-integration/manage-rules.md)、[数据集成的投递和失败处理](data-integration/delivery.md)以及[规则 SQL](data-integration/rule-sql-syntax.md)。
 

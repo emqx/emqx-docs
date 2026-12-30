@@ -1,18 +1,14 @@
 # Publish/Subscribe
 
-As a world-class MQTT broker, EMQX supports the [publish/subscribe messaging pattern](./mqtt-concepts.md#publish-subscribe-pattern), which is a key feature of the MQTT protocol. EMQX's publish/subscribe functionality offers a variety of features that make it well-suited for complex and high-performance messaging applications. These features include support for wildcard topics, topic-based message filtering, message persistence, and Quality of Service (QoS) settings. 
+In the [publish/subscribe model](./mqtt-concepts.md#publish-subscribe-pattern), clients exchange messages through EMQX. For example, a sensor publishes a temperature reading to `factory/line1/temperature`. EMQX forwards it to clients with matching subscriptions. A monitoring application can subscribe once and receive updates without polling the sensor. Clients can also exchange status updates and commands.
 
-The **publish** function allows devices that are connected to the EMQX broker to send messages to a particular topic. The message can contain any type of data, such as sensor readings, status updates, or commands. When a device publishes a message to a topic, EMQX receives the message and forwards it to all devices that have subscribed to that topic.
+<img src="./assets/pub-sub-pattern.png" alt="EMQX routes messages from publishers to subscribers" style="zoom:35%;" />
 
-The **subscribe** function in EMQX allows devices to receive messages from a particular topic. Devices can subscribe to one or more topics, and they will receive all messages that are published on those topics. This allows devices to monitor specific events or data streams in real-time, without having to constantly poll for updates.
-
-<img src="./assets/pub-sub-pattern.png" alt="pub-sub-pattern" style="zoom:35%;" />
+[Publish and subscribe with two clients](../publish-subscribe.md), then use the [MQTT Messaging](../../develop/mqtt/overview.md) guide to choose how to route and retain messages.
 
 ## Extended Publish/Subscribe Capabilities
 
-EMQX not only supports the native MQTT publish/subscribe model but also extends it with a number of powerful features to support more advanced and asynchronous messaging scenarios.
-
-In this chapter, you will learn the [MQTT Core Concepts](./mqtt-concepts.md). You will also learn how to try the publish/subscribe function in EMQX and test the following MQTT-specific features using MQTT client tools:
+Review the [MQTT core concepts](./mqtt-concepts.md), then try the following features:
 
 - [Shared Subscription](./mqtt-shared-subscription.md)
 - [Retained Message](./mqtt-retained-message.md)

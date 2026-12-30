@@ -62,7 +62,9 @@ class IntegrationTests(unittest.TestCase):
 
     def test_exact_scope_and_reviewed_code_examples(self):
         self.assertEqual(len(BATCH4), 77)
-        self.assertEqual(set(PAGES[24:]), set(BATCH4))
+        integration_pages = {name for name in PAGES
+                             if name.startswith(('develop/data-integration/', 'develop/flow-designer/'))}
+        self.assertEqual(integration_pages, set(BATCH4))
         self.assertTrue(all(name.startswith(('develop/data-integration/', 'develop/flow-designer/')) for name in BATCH4))
         for name, expected in BASELINE['pages'].items():
             with self.subTest(page=name):
@@ -347,7 +349,8 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                               'develop/tls/' + name for name in (
                                   'index', 'enable', 'client-examples', 'certificates', 'crl', 'ocsp', 'psk',
                               )],
-                          'MQTT 消息基础': ['develop/mqtt/basics', 'develop/mqtt/wildcard-subscriptions'],
+                          'MQTT 消息': ['develop/mqtt/core-concepts', 'develop/mqtt/basics',
+                                      'develop/mqtt/message-ordering', 'develop/mqtt/wildcard-subscriptions'],
                           '规则与转换': [restored_path('develop/integrations/' + name) for name in (
                               'index', 'rule-engine', 'rules/create', 'flow-designer/create',
                               'manage-connectors', 'manage-rules', 'delivery', 'data-quality/index',

@@ -2,13 +2,15 @@
 description: "了解 MQTT 主题过滤器的匹配规则，设计通配符订阅并排查匹配问题。"
 ---
 
-# 订阅多个 MQTT 主题
+# 通配符订阅
+
+<a id="订阅多个-mqtt-主题"></a>
 
 `+` 匹配一个主题层级，`#` 匹配指定主题及其下的所有主题。订阅时可在主题过滤器中使用通配符，发布时须指定具体的主题名。
 
 本页介绍如何选择过滤器和排查订阅问题。要使用 MQTTX CLI 验证匹配结果，请参见[单层通配符](../../get-started/topics-and-wildcards.md#验证单层匹配)和[多层通配符](../../get-started/topics-and-wildcards.md#验证多层匹配)练习。订阅者需要有权订阅所用的过滤器，发布者需要有权向测试涉及的每个主题发布消息。
 
-如需在 MQTTX Desktop 中练习，请参见[通配符订阅](../../get-started/messaging/mqtt-wildcard-subscription.md)。
+如需在 MQTTX Desktop 中练习，请参见[使用 MQTTX Desktop 尝试通配符订阅](../../get-started/messaging/mqtt-wildcard-subscription.md#使用-mqttx-desktop-尝试通配符订阅)。
 
 ## 选择主题过滤器
 
@@ -18,7 +20,7 @@ description: "了解 MQTT 主题过滤器的匹配规则，设计通配符订阅
 | `factory/#` | `factory`、`factory/temperature`、`factory/line1/device1/temperature` | `factory2/temperature` |
 | `+` | `factory` 等单层主题 | `factory/temperature`、以 `$` 开头的主题 |
 | `#` | 任意层级的普通主题 | `$SYS/brokers` 等以 `$` 开头的主题 |
-| `$SYS/#` | 明确以 `$SYS` 开头的主题，如 `$SYS/brokers` | 普通应用主题 |
+| `$SYS/#` | `$SYS` 及其子主题，如 `$SYS/brokers` | `$SYS123`、`factory/temperature` |
 
 `+` 必须独占一层，例如 `sensor+` 无效。`#` 必须独占最后一层，例如 `sensor/#/temperature` 和 `sensor/bedroom#` 均无效。空层级也参与匹配，例如 `factory//temperature` 的第二层为空。主题区分大小写，末尾的斜杠也是主题名的一部分。完整规则请参见 [MQTT 5.0 主题规范](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html#_Topic_Names_and)。
 

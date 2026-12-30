@@ -1,19 +1,14 @@
 # 发布/订阅
 
+在[发布订阅模式](./mqtt-concepts.md#发布订阅)下，客户端通过 EMQX 交换消息。例如，传感器向 `factory/line1/temperature` 发布温度读数，EMQX 将消息转发给订阅了匹配主题的客户端。监控应用只需订阅一次，即可持续接收更新，无需轮询传感器。客户端也可以通过这种方式交换状态信息和控制命令。
 
-作为世界级的 MQTT 消息服务器，EMQX 支持[发布/订阅消息模式](./mqtt-concepts.md#publish-subscribe-pattern)，这是 MQTT 协议的一个关键特性。EMQX 的发布/订阅功能提供了多种特性，使其非常适用于复杂和高性能的消息应用程序。这些特性包括支持通配符主题、基于主题的消息过滤、消息持久化和消息质量等级（QoS）设置。
+<img src="./assets/pub-sub-pattern.png" alt="EMQX 将发布者的消息转发给订阅者" style="zoom:35%;" />
 
-EMQX 中的**发布**功能允许连接到 EMQX 的设备向特定主题发送消息。消息可以包含任何类型的数据，例如传感器读数、状态更新或命令。当设备发布消息到一个主题时，EMQX 接收该消息并将其转发给所有订阅了该主题的设备。
-
-**订阅**功能允许设备从特定主题接收消息。设备可以订阅一个或多个主题，并接收在这些主题上发布的所有消息。这使得设备能够实时监控特定事件或数据流，而无需不断轮询更新。
-
-<img src="./assets/pub-sub-pattern.png" alt="pub-sub-pattern" style="zoom:35%;" />
+先[使用两个客户端发布和订阅消息](../publish-subscribe.md)，再参照 [MQTT 消息](../../develop/mqtt/overview.md)选择消息路由和数据保留方式。
 
 ## 扩展的发布/订阅能力
 
-EMQX 不仅支持原生的 MQTT 发布/订阅模型，还扩展了一系列强大的功能，以支持更高级的异步消息传递场景。
-
-在本章节中，你将学习 [MQTT 核心概念](./mqtt-concepts.md)，同时你还将学习如何在 EMQX 中尝试发布/订阅功能，并使用 MQTT 客户端工具测试以下 MQTT 原生特性：
+了解 [MQTT 核心概念](./mqtt-concepts.md)后，您可以尝试以下功能：
 
 - [共享订阅](./mqtt-shared-subscription.md)
 - [保留消息](./mqtt-retained-message.md)

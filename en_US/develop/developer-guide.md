@@ -14,7 +14,7 @@ The Developer Guides help you connect clients to EMQX, process MQTT messages, in
 
 - **Client Tools and Applications** covers connecting to EMQX and using its MQTT data with [curl](./connect-emqx/curl.md), [Node-RED](./connect-emqx/node-red.md), [Apache Airflow](./connect-emqx/apache-airflow.md), [Apache NiFi](./connect-emqx/apache-nifi.md), and [PI Connector for MQTT](./connect-emqx/aveva-pi-system.md).
 
-- **MQTT Messaging Basics** explains [MQTT fundamentals](./mqtt/basics.md) and how to [subscribe to multiple topics using wildcards](./mqtt/wildcard-subscriptions.md).
+- [MQTT Messaging](./mqtt/overview.md) helps you choose a messaging feature, [configure connections and delivery](./mqtt/basics.md), [handle message ordering](./mqtt/message-ordering.md), and [subscribe to multiple topics](./mqtt/wildcard-subscriptions.md).
 
 - **Rules and Transformations** covers [how rules work](data-integration/rules.md), [filtering and republishing messages](data-integration/rule-get-started.md), [creating data flows visually](flow-designer/introduction.md) with Flow Designer (an EMQX Enterprise feature), and [validating and transforming data](data-integration/smart-data-hub.md). It also covers [rule management](data-integration/manage-rules.md), [delivery and failure handling](data-integration/delivery.md), and [Rule SQL](data-integration/rule-sql-syntax.md).
 

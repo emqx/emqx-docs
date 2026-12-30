@@ -81,21 +81,31 @@ class DocumentationStructureTests(unittest.TestCase):
                 "enable", "client-examples", "certificates", "crl", "ocsp", "psk",
             )
         ])
-        messaging = groups["MQTT Messaging Basics"]["children"]
-        self.assertEqual([entry if isinstance(entry, str) else entry["path"] for entry in messaging], [
-            "develop/mqtt/basics",
-            "develop/mqtt/wildcard-subscriptions",
-        ])
-        self.assertEqual(messaging[1]["title_en"], "Wildcard Subscriptions")
-        for label in ("Client Connections", "MQTT Messaging Basics"):
-            self.assertNotIn("lang", groups[label])
-        for name, title, heading in (
-            ("basics", "MQTT Basics", "# MQTT Basics"),
-            ("wildcard-subscriptions", "Wildcard Subscriptions", "# Subscribe to Multiple Topics"),
-        ):
-            text = (REPO / "en_US/develop/mqtt" / (name + ".md")).read_text()
-            body = text.split("---", 2)[2].lstrip()
-            self.assertTrue(body.startswith(heading + "\n"))
+        self.assertNotIn("lang", groups["Client Connections"])
+
+    def test_mqtt_messaging_navigation(self):
+        for edition in ("ce", "ee"):
+            generated = json.loads(subprocess.check_output([sys.executable, "-B", "gen.py", edition], cwd=REPO))
+            for lang, title in (("en", "MQTT Messaging"), ("cn", "MQTT 消息"), ("ja", "MQTT メッセージングの基礎")):
+                with self.subTest(edition=edition, lang=lang):
+                    groups = [g for g in generated[lang]["/develop/"]
+                              if any(c.get("path") == "develop/mqtt/basics" for c in g.get("children", []))]
+                    self.assertEqual(len(groups), 1)
+                    group = groups[0]
+                    self.assertEqual(group["title"], title)
+                    self.assertTrue(group["collapsed"])
+                    if lang == "ja":
+                        self.assertNotIn("path", group)
+                        pages = ["basics", "wildcard-subscriptions"]
+                    else:
+                        self.assertEqual(group["path"], "develop/mqtt/overview")
+                        pages = ["core-concepts", "basics", "message-ordering", "wildcard-subscriptions"]
+                        labels = (["MQTT Core Concepts", "MQTT Connection and Delivery Basics",
+                                   "Message Ordering", "Wildcard Subscriptions"] if lang == "en" else
+                                  ["MQTT 核心概念", "MQTT 连接与消息传递基础", "消息顺序", "通配符订阅"])
+                        self.assertEqual([c["title"] for c in group["children"]], labels)
+                    self.assertEqual([c["path"] for c in group["children"]],
+                                     ["develop/mqtt/" + page for page in pages])
 
     def test_essentials_navigation_and_task_sequence(self):
         tree = yaml.safe_load((REPO / "dir.yaml").read_text())
