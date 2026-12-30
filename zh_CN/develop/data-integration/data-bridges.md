@@ -71,6 +71,7 @@ HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提�
 | MongoDB | NoSQL 与搜索 | [发送](data-bridge-mongodb.md) | — |
 | MQTT | 流处理与消息系统 | [发送](data-bridge-mqtt.md) | [接收](data-bridge-mqtt-receive.md) |
 | MySQL | 关系型数据库 | [发送](data-bridge-mysql.md) | — |
+| NATS | 流处理与消息系统 | [发送](data-bridge-nats.md) | — |
 | OpenTSDB | 时序数据库 | [发送](data-bridge-opents.md) | — |
 | Oracle Database | 关系型数据库 | [发送](data-bridge-oracle.md) | — |
 | PostgreSQL | 关系型数据库 | [发送](data-bridge-pgsql.md) | — |

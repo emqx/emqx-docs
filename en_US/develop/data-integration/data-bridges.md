@@ -74,6 +74,7 @@ Each task states its requirements and version-sensitive settings. Start with the
 | MongoDB | NoSQL and search | [Send](data-bridge-mongodb.md) | — |
 | MQTT | Streams and messaging | [Send](data-bridge-mqtt.md) | [Receive](data-bridge-mqtt-receive.md) |
 | MySQL | Relational databases | [Send](data-bridge-mysql.md) | — |
+| NATS | Streams and messaging | [Send](data-bridge-nats.md) | — |
 | OpenTSDB | Time-series databases | [Send](data-bridge-opents.md) | — |
 | Oracle Database | Relational databases | [Send](data-bridge-oracle.md) | — |
 | PostgreSQL | Relational databases | [Send](data-bridge-pgsql.md) | — |

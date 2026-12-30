@@ -757,6 +757,7 @@
     title_cn: MySQL
     title_ja: MySQL
     path: develop/data-integration/data-bridge-mysql
+  - develop/data-integration/data-bridge-nats
   - title_en: OpenTSDB
     title_cn: OpenTSDB
     title_ja: OpenTSDB

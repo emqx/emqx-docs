@@ -2,6 +2,8 @@
 
 从 EMQX 5.10.0 起，EMQX 引入了基于 [NATS Protocol](https://docs.nats.io/reference/reference-protocols/nats-protocol) 的 NATS 协议网关，用于接入 NATS 客户端并实现与 MQTT 的消息互通。本文档将介绍其功能特性，并指导您如何启用和配置 NATS 网关。
 
+如需将 MQTT 消息从 EMQX 转发到外部 NATS 服务器，请使用 [NATS Sink](../data-integration/data-bridge-nats.md)。
+
 ## 功能特性概览
 
 NATS 协议网关当前支持以下主要功能：
