@@ -30,9 +30,9 @@ Before EMQX 5.0, this feature is called **Proxy Subscription**.
 
 Now the auto subscription function is enabled. New subscribers will subscribe to the topic `a/1` automatically once they are connected to the broker.
 
-## Set Auto Subscribe Topics Through HTTP Authentication <Badge type="tip" text="7.0.0+" />
+## Set Auto Subscribe Topics Through HTTP Authentication
 
-An HTTP authentication service can return Auto Subscribe topic filters for a client in a response with `"result": "allow"`. EMQX merges these response entries with the globally configured Auto Subscribe rules. A response entry overrides a global rule with the same topic filter.
+Starting in EMQX 7.0.0, an HTTP authentication service can return Auto Subscribe topic filters for a client in a response with `"result": "allow"`. EMQX merges these response entries with the globally configured Auto Subscribe rules. A response entry overrides a global rule with the same topic filter.
 
 Auto Subscribe placeholders such as `${clientid}` are not expanded in HTTP response entries. The HTTP service must return the final topic filter for each client.
 

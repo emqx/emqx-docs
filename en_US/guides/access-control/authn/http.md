@@ -60,9 +60,9 @@ Due to the lack of expressiveness, it has been redesigned to make use of HTTP bo
 
 :::
 
-### Set Auto Subscribe Topics in the Response <Badge type="tip" text="7.0.0+" />
+### Set Auto Subscribe Topics in the Response
 
-A response with `"result": "allow"` can include an `auto_subscribe` array. EMQX subscribes the client to the valid topic filters in the array when the client connects.
+Starting in EMQX 7.0.0, a response with `"result": "allow"` can include an `auto_subscribe` array. EMQX subscribes the client to the valid topic filters in the array when the client connects.
 
 Each array entry supports the following fields:
 
