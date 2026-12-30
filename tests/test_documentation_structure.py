@@ -100,12 +100,15 @@ class DocumentationStructureTests(unittest.TestCase):
                     else:
                         self.assertEqual(group["path"], "develop/mqtt/overview")
                         pages = ["core-concepts", "basics", "message-ordering", "wildcard-subscriptions",
-                                 "shared-subscriptions", "exclusive-subscriptions", "retained-messages", "will-messages"]
+                                 "shared-subscriptions", "exclusive-subscriptions", "retained-messages", "will-messages",
+                                 "delayed-publish", "auto-subscribe", "topic-rewrite"]
                         labels = (["MQTT Core Concepts", "MQTT Connection and Delivery Basics",
                                    "Message Ordering", "Wildcard Subscriptions", "Shared Subscriptions",
-                                   "Exclusive Subscriptions", "Retained Messages", "Will Messages"] if lang == "en" else
+                                   "Exclusive Subscriptions", "Retained Messages", "Will Messages",
+                                   "Delayed Publish", "Auto Subscribe", "Topic Rewrite"] if lang == "en" else
                                   ["MQTT 核心概念", "MQTT 连接与消息传递基础", "消息顺序", "通配符订阅",
-                                   "共享订阅", "排他订阅", "保留消息", "遗嘱消息"])
+                                   "共享订阅", "排他订阅", "保留消息", "遗嘱消息",
+                                   "延迟发布", "自动订阅", "主题重写"])
                         self.assertEqual([c["title"] for c in group["children"]], labels)
                     self.assertEqual([c["path"] for c in group["children"]],
                                      ["develop/mqtt/" + page for page in pages])

@@ -39,6 +39,9 @@ PAGES = (
     'develop/mqtt/exclusive-subscriptions.md',
     'develop/mqtt/retained-messages.md',
     'develop/mqtt/will-messages.md',
+    'develop/mqtt/delayed-publish.md',
+    'develop/mqtt/auto-subscribe.md',
+    'develop/mqtt/topic-rewrite.md',
     'get-started/password-authentication.md',
     'get-started/topic-permissions.md',
     'develop/authentication/index.md',
@@ -135,6 +138,55 @@ PAGES = (
 
 
 class DocumentationLinkTests(unittest.TestCase):
+    def test_mqtt_extensions_keep_legacy_headings(self):
+        legacy = {
+            ("en_US", "delayed-publish"): {
+                "delayed-publish",
+                "configure-delayed-publish-via-dashboard",
+                "publish-delayed-messages-with-mqttx-desktop",
+                "publish-delayed-messages-with-mqttx-cli",
+                "clear-retained-messages-with-delayed-republish",
+            },
+            ("en_US", "auto-subscription"): {
+                "auto-subscribe",
+                "configure-auto-subscribe-via-dashboard",
+                "try-auto-subscription-using-mqttx-desktop",
+                "try-auto-subscription-using-mqttx-cli",
+                "placeholders",
+            },
+            ("en_US", "topic-rewrite"): {
+                "topic-rewrite",
+                "configure-topic-rewrite-rules",
+                "example",
+            },
+            ("zh_CN", "delayed-publish"): {
+                "延迟发布",
+                "通过-dashboard-配置延迟发布",
+                "使用-mqttx-desktop-延迟发布",
+                "使用-mqttx-cli-延迟发布",
+                "通过延迟重新发布清除保留消息",
+            },
+            ("zh_CN", "auto-subscription"): {
+                "自动订阅",
+                "通过-dashboard-配置自动订阅",
+                "使用-mqttx-desktop-尝试自动订阅",
+                "使用-mqttx-cli-尝试自动订阅",
+                "占位符",
+            },
+            ("zh_CN", "topic-rewrite"): {
+                "主题重写",
+                "配置主题重写规则",
+                "示例",
+            },
+        }
+        for (locale, old), expected in legacy.items():
+            root = REPO / locale
+            new = "auto-subscribe" if old == "auto-subscription" else old
+            for path in (f"get-started/messaging/mqtt-{old}.md", f"develop/mqtt/{new}.md"):
+                with self.subTest(locale=locale, page=path):
+                    text = expand_markdown(root / path, root, project_root=root).text
+                    self.assertFalse(expected - anchor_ids(text))
+
     def test_mqtt_feature_pages_preserve_legacy_title_anchors(self):
         for stem, en, zh in (
             ("shared-subscription", "mqtt-shared-subscription", "共享订阅"),

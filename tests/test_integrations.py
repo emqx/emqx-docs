@@ -352,7 +352,9 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                           'MQTT 消息': ['develop/mqtt/core-concepts', 'develop/mqtt/basics',
                                       'develop/mqtt/message-ordering', 'develop/mqtt/wildcard-subscriptions',
                                       'develop/mqtt/shared-subscriptions', 'develop/mqtt/exclusive-subscriptions',
-                                      'develop/mqtt/retained-messages', 'develop/mqtt/will-messages'],
+                                      'develop/mqtt/retained-messages', 'develop/mqtt/will-messages',
+                                      'develop/mqtt/delayed-publish', 'develop/mqtt/auto-subscribe',
+                                      'develop/mqtt/topic-rewrite'],
                           '规则与转换': [restored_path('develop/integrations/' + name) for name in (
                               'index', 'rule-engine', 'rules/create', 'flow-designer/create',
                               'manage-connectors', 'manage-rules', 'delivery', 'data-quality/index',

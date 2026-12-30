@@ -470,6 +470,9 @@
   - develop/mqtt/exclusive-subscriptions
   - develop/mqtt/retained-messages
   - develop/mqtt/will-messages
+  - develop/mqtt/delayed-publish
+  - develop/mqtt/auto-subscribe
+  - develop/mqtt/topic-rewrite
 - title_en: MQTT Messaging
   title_cn: MQTT 消息
   lang: cn

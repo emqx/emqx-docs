@@ -21,9 +21,9 @@ If you are new to MQTT, review the [core concepts](./core-concepts.md). To confi
 | Give new subscribers the latest state | [Retained messages](./retained-messages.md) | Each topic can hold one retained value. |
 | Report an unexpected disconnect | [Will messages](./will-messages.md) | EMQX publishes the Will when the configured conditions are met. |
 | Reserve a topic filter for one subscriber | [Exclusive subscriptions](./exclusive-subscriptions.md) | EMQX rejects a second exclusive subscription to the same filter. |
-| Publish at a later time | [Delayed publishing](../../get-started/messaging/mqtt-delayed-publish.md) | A special topic tells EMQX when to publish the message. |
-| Subscribe clients when they connect | [Auto Subscribe](../../get-started/messaging/mqtt-auto-subscription.md) | EMQX derives subscriptions from client information and configured rules. |
-| Adapt an existing topic hierarchy | [Topic rewrite](../../get-started/messaging/mqtt-topic-rewrite.md) | Rules change topics on publish or subscribe. |
+| Publish at a later time | [Delayed publishing](./delayed-publish.md) | A special topic tells EMQX when to publish the message. |
+| Subscribe clients when they connect | [Auto Subscribe](./auto-subscribe.md) | EMQX derives subscriptions from client information and configured rules. |
+| Adapt an existing topic hierarchy | [Topic rewrite](./topic-rewrite.md) | Rules change topics on publish or subscribe. |
 | Select messages by metadata | [Subscription filters](../subscription-filter/subscription-filter-concept.md) | EMQX evaluates MQTT 5.0 User Properties in addition to matching the topic. |
 
 Exclusive subscriptions, delayed publishing, Auto Subscribe, topic rewrite, and subscription filters are EMQX extensions. Check that the feature is enabled and configured before using it. Other brokers may handle these topics and rules differently.
