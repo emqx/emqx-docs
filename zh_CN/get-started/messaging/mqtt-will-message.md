@@ -4,10 +4,16 @@ EMQX 实现了 MQTT 的遗嘱消息功能。如果为客户端设置了遗嘱消
 
 您可以使用客户端工具在 EMQX 中尝试此消息服务。本节介绍了如何使用 [MQTTX Desktop ](https://mqttx.app/zh)和 [MQTTX CLI](https://mqttx.app/zh/cli) 来模拟客户端尝试遗嘱消息的发布和接收。
 
+## 遗嘱延迟间隔与遗嘱消息发布
+
+在 MQTT 5.0 中，如果客户端在遗嘱延迟间隔到期前重连并恢复原会话，EMQX 不会发布待发送的遗嘱消息。要恢复原会话，客户端必须使用相同的客户端 ID，将 Clean Start 设为 false，且重连时原会话仍须存在。
+
+如果原会话在遗嘱延迟间隔到期前终止，EMQX 会在会话终止时发布待发送的遗嘱消息。例如，如果遗嘱延迟间隔为 10 秒，会话过期间隔为 5 秒，且客户端未恢复会话，则原会话会在 5 秒后过期，EMQX 随即发布遗嘱消息。
+
 :::tip 前置准备
 
 - 了解 MQTT 的[遗嘱消息](./mqtt-concepts.md#遗嘱消息)。
-- 能使用 [MQTTX](./publish-and-subscribe.md) 进行基本的发布和订阅操作。
+- 能使用 [MQTTX](../../develop/clients/test-clients.md) 进行基本的发布和订阅操作。
 
 :::
 
@@ -20,7 +26,7 @@ EMQX 实现了 MQTT 的遗嘱消息功能。如果为客户端设置了遗嘱消
 
    ::: tip
 
-   [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop) 中介绍了更多详细的连接创建信息。
+   [MQTTX Desktop](../../develop/clients/test-clients.md#使用-mqttx-desktop-测试) 中介绍了更多详细的连接创建信息。
 
    :::
 

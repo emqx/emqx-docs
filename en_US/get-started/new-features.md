@@ -63,6 +63,10 @@ Learn more in the [Subscription Filters documentation](../develop/subscription-f
 
 ### MQTT Streams
 
+::: warning Important Notice
+MQTT Streams is currently a Beta feature. Its functionality and interfaces may undergo significant changes.
+:::
+
 MQTT Streams introduce a persistent, replayable streaming model to EMQX, extending MQTT’s real-time publish/subscribe paradigm with durable message storage and consumer-controlled replay.
 
 Unlike traditional MQTT delivery, which is transient and depends on subscriber availability, MQTT Streams continuously capture messages matching a topic filter into a named persistent stream. Each stream is identified by a unique name and managed independently of its topic filter.
@@ -109,18 +113,19 @@ Learn more in the [Message Queue documentation](../develop/message-queue/message
 
 ### Multi-Tenancy with Namespaced Roles
 
-EMQX 6.0.0 introduces namespaced roles to enhance [multi-tenancy](../guides/multi-tenancy/namespace-overview.md) and access control across large-scale IoT deployments. With this feature, users are assigned to specific namespaces, isolated environments where they can manage their own resources such as Rules, Connectors, and Actions, without accessing or impacting other tenants.
+EMQX 6.0.0 introduces namespaced roles to enhance [multi-tenancy](../guides/multi-tenancy/namespace-overview.md) and access control across large-scale IoT deployments. Users can manage namespace-aware resources, such as rules, connectors, and actions, within their assigned namespace.
 
-Namespaced roles support fine-grained permissions such as Administrator and Viewer, and can be managed through the Dashboard, API, or CLI, making it easier to delegate responsibilities while ensuring secure isolation between teams, departments, or customers.
+Users can be assigned the namespaced Administrator or Viewer role through the Dashboard, API, or CLI. This helps delegate resource management between trusted teams or business units.
 
 #### Feature Highlights
-- **Secure Isolation**: Users can only access and manage resources within their assigned namespace (e.g., `ns:team_a::administrator`).
-- **Granular Access Control**: Namespaced users have full access to namespace-specific resources, but cluster-level settings remain read-only unless granted global admin rights.
-- **Simplified Operations**: Roles can be created and assigned easily during user creation.
-- **Scalability for Enterprises**: Ideal for organizations offering multi-tenant MQTT services or managing internal business units with separate responsibilities.
+- **Resource Management**: Users can view and manage namespace-aware resources only within their assigned namespace (e.g., `ns:team_a::administrator`).
+- **Metadata Visibility**: Cluster-wide metadata, such as MQTT subscription information, can be viewed across namespaces, subject to the user's role, scopes, and endpoint restrictions.
+- **Granular Access Control**: Permitted operations depend on the user's role and scopes. Available cluster-level settings are read-only for namespaced users.
+- **Simplified Operations**: Assign a namespaced role when creating a user.
+- **Scalability for Enterprises**: Supports trusted internal teams or business units with separate resource management responsibilities.
 
 #### Additional Enhancements
-- **Improved Observability**: Dashboard views are filtered by namespace for better focus.
+- **Improved Observability**: Dashboard views for namespace-aware resources are filtered by namespace for better focus.
 - **Optimized Session Tracking**: Namespaced session counts now refresh on demand (under 1,000 sessions) or every 5 seconds otherwise, ensuring better performance and accuracy.
 
 For detailed instructions, see [Create a User with a Namespaced Role](../guides/dashboard/system.md#create-a-user-with-a-namespaced-role).
@@ -161,12 +166,12 @@ The following integrations have been added in the EMQX 6.x series:
 
 In addition to new integrations, EMQX 6.x enhances existing integrations with improved authentication, data management, performance, and usability:
 
-- **Cloud-Native Authentication (6.3.0)**: [GCP Pub/Sub](../develop/data-integration/data-bridge-gcp-pubsub.md#attached-service-account-prerequisites) Producer and Consumer connectors and the [BigQuery](../develop/data-integration/bigquery.md#attached-service-account-prerequisites) connector can obtain access tokens through an attached service account. When connecting to Amazon MSK, [Kafka](../develop/data-integration/data-bridge-kafka.md#authentication-method) Producer and Consumer connectors support AWS IAM Roles Anywhere for obtaining temporary AWS credentials through a credential helper.
-- **[Disk Log Connector](../develop/data-integration/disk-log.md#log-rotation) (6.3.0)**: Supports hourly or daily file rotation, with configurable retention periods and rotation time zones.
+- **Cloud-Native Authentication (6.3.0)**: [GCP Pub/Sub](../develop/data-integration/data-bridge-gcp-pubsub-reference.md#authentication) Producer and Consumer connectors and the [BigQuery](../develop/data-integration/bigquery.md#attached-service-account-prerequisites) connector can obtain access tokens through an attached service account. When connecting to Amazon MSK, [Kafka](../develop/data-integration/data-bridge-kafka-reference.md#authentication-method) Producer and Consumer connectors support AWS IAM Roles Anywhere for obtaining temporary AWS credentials through a credential helper.
+- **[Disk Log Connector](../develop/data-integration/disk-log.md#rotation-and-retention) (6.3.0)**: Supports hourly or daily file rotation, with configurable retention periods and rotation time zones.
 - **[Snowflake Snowpipe Streaming](../develop/data-integration/snowflake.md#create-a-snowflake-streaming-connector) (6.0.0)**: Supports low-latency data ingestion into Snowflake tables via Snowpipe Streaming (preview feature of Snowflake), available for AWS-hosted accounts.
 - **RocketMQ Action (6.0.0)**: Adds support for `key` and `tag` templates, plus a `key_dispatch` strategy for flexible message routing and metadata enrichment.
 - **[AWS S3](../develop/data-integration/s3.md#prepare-an-s3-bucket) and [AWS S3 Tables](../develop/data-integration/s3-tables.md#deployment-prerequisites-and-credential-sources) Connectors (6.0.0)**: `access_key_id` and `secret_access_key` are optional, with automatic retrieval from EC2 Instance Metadata Service v2 APIs in AWS-hosted environments.
-- **[RabbitMQ Sink](../develop/data-integration/data-bridge-rabbitmq.md#set-headers-and-properties-templates) (6.0.0)**: Allows customization of Headers and Properties Templates to enhance message routing and compatibility within RabbitMQ.
+- **[RabbitMQ Sink](../develop/data-integration/data-bridge-rabbitmq-reference.md#headers-and-properties) (6.0.0)**: Allows customization of Headers and Properties Templates to enhance message routing and compatibility within RabbitMQ.
 
 ### Other Enhancements
 

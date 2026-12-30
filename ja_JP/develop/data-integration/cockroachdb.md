@@ -1,134 +1,75 @@
-# CockroachDBへのMQTTデータ取り込み
+---
+description: "各 MQTT メッセージを emqx_data.t_mqtt_msg に書き込み、保存されたペイロードを確認します。"
+---
 
-[CockroachDB](https://www.cockroachlabs.com/product/overview/)は、分散型でPostgreSQL互換のデータベースであり、フルマネージドクラウドサービス（CockroachDB Cloud）またはセルフホスト型のデプロイメントとして利用可能です。高いレジリエンス、水平スケーラビリティ、および完全なSQL互換性を必要とするグローバルアプリケーション向けに設計されています。EMQXはCockroachDBとスムーズに統合し、IoTデバイスからのMQTTデータをリアルタイムでキャプチャして保存します。これにより、グローバル展開における高速かつ信頼性の高いデータ取り込み、Raftベースのレプリケーションによる一貫性のあるデータ管理、および運用や分析のための低レイテンシ読み取りを実現します。
+# MQTT データを CockroachDB に送信する
 
-本ページでは、EMQXとCockroachDB間のデータ統合について包括的に紹介し、データ統合の作成および検証に関する実践的な手順を提供します。
+各 MQTT メッセージを `emqx_data.t_mqtt_msg` に書き込み、保存されたペイロードを確認します。
 
-## 動作概要
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-EMQXにおけるCockroachDBデータ統合は、MQTTベースのIoTデータストリームをCockroachDBの分散型PostgreSQL互換データベースに直接取り込む組み込み機能です。EMQXの組み込み[ルールエンジン](./rules.md)を利用することで、複雑なカスタムコードを書くことなく、CockroachDBへ直接データを取り込み、グローバルに一貫したストレージとリアルタイムクエリを実現できます。
+<a id="before-you-begin"></a>
 
-CockroachDBの共有なし（shared-nothing）分散アーキテクチャは、Raftベースのコンセンサスを用いて複数のノードやリージョンにデータを自動的にレプリケートし、障害時でも強い一貫性を維持します。これにより、IoTデータは常に安全かつ同期され、利用可能な状態が保たれます。
+## 前提条件
 
-以下の図は、EMQXとCockroachDB間のデータ統合の典型的なアーキテクチャを示しています。
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
-![EMQX Integration CockroachDB](./assets/cockroachdb_architecture.png)
+<a id="1-prepare-the-destination"></a>
 
-CockroachDBへのMQTTデータ取り込みは以下のように動作します。
+<a id="prepare-the-destination"></a>
 
-1. **IoTデバイスがEMQXに接続**：IoTデバイスがMQTTプロトコルを通じて正常に接続されると、オンラインイベントがトリガーされます。イベントにはデバイスID、送信元IPアドレスなどの情報が含まれます。
-2. **メッセージのパブリッシュと受信**：デバイスは特定のトピックにテレメトリおよびステータスデータをパブリッシュします。EMQXはこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。
-3. **ルールエンジンによるメッセージ処理**：EMQXのルールエンジンは、トピックやメッセージ内容に基づいて定義されたルールにマッチさせ、イベントやメッセージを処理します。処理にはデータ変換（例：JSONからSQL用フォーマットへの変換）、フィルタリング、コンテキスト情報によるデータ強化などが含まれ、データベースへの挿入準備を行います。
-4. **CockroachDBへの書き込み**：マッチしたルールがトリガーされ、CockroachDBに対してSQLが実行されます。SQLテンプレートを用いて、処理済みデータのフィールドをCockroachDBのテーブルやカラムにマッピングします。CockroachDBの分散SQL実行およびベクトル化クエリエンジンにより、高スループットの書き込みと低レイテンシの分析クエリが可能です。マルチリージョン展開では、ジオパーティショニングによる最適化も可能です。
+## 送信先の準備
 
-イベントおよびメッセージデータがCockroachDBに書き込まれた後は、以下のような活用が可能です。
+クラスターがまだない場合は、[CockroachDB Cloud ドキュメント](https://www.cockroachlabs.com/docs/cockroachcloud)に従って作成するか、[インストールガイド](https://www.cockroachlabs.com/docs/stable/install-cockroachdb-linux.html)に従って自分で実行してください。Cloud クラスターの場合は接続文字列の SQL ホストとポートを使用します。セルフホスト型クラスターの場合は EMQX ノードからアクセス可能な SQL リスナーのアドレスを使用します。
 
-- CockroachDBをGrafanaなどのツールに接続し、ライブのIoTメトリクスを表示するダッシュボードやチャートを作成。
-- デバイス管理プラットフォームやAI/MLモデルと連携し、ヘルスチェック、異常検知、アラートトリガーを実現。
-- CockroachDBの分散クエリエンジンを用いて、ライブのIoTデータに対する集計、結合、時系列分析を実行しつつ、新しいテレメトリの処理を並行して継続。
+稼働中の CockroachDB デプロイメントを使用します。データベース `emqx_data` と、そのデータベースへのアクセス権を持つ SQL ユーザー `emqx_user` を作成します。データベース管理者として以下のテーブルを作成します。コネクターのアカウントにはテーブルへの書き込み権限が必要です。PostgreSQL 互換の SQL クライアントを `emqx_data` に接続します。
 
-## 特長とメリット
+```sql
+CREATE TABLE t_mqtt_msg (
+  id SERIAL primary key,
+  msgid character varying(64),
+  sender character varying(64),
+  topic character varying(255),
+  qos integer,
+  retain integer,
+  payload text,
+  arrived timestamp without time zone
+);
+```
 
-CockroachDBとのデータ統合により、以下の特長と利点が得られます。
+<a id="2-create-the-connector"></a>
 
-- **柔軟なイベント処理**：EMQXのルールエンジンを利用して、CockroachDBにデバイスのライフサイクルイベント（接続、切断、ステータス変更）を低レイテンシで保存・処理可能です。CockroachDBの分散実行と自動リバランシングにより、イベントデータは高可用性を保ち、リアルタイム分析で障害や異常、トレンド検出に活用できます。
-- **メッセージ変換**：メッセージはEMQXルールを通じて高度に処理・変換されてからCockroachDBに書き込まれるため、保存データは最初から分析に適した形となります。これによりクエリの複雑さが軽減され、下流処理が最適化されます。
-- **SQLテンプレートによる柔軟なデータ操作**：EMQXのSQLテンプレートマッピングを使い、構造化されたIoTデータをCockroachDBのテーブルやカラムに挿入・更新可能です。PostgreSQL互換のため、標準SQL、JSONBストレージ、インデックス作成が利用でき、ベクトル化実行エンジンによる高速分析やフォロワーリードによる低レイテンシなリージョンローカルアクセスが可能です。
-- **業務プロセスとの統合**：CockroachDBのPostgreSQL互換性により、ERP、CRM、GISなどの業務システムと統合可能です。EMQXと組み合わせることで、複雑なETLパイプラインを構築せずにイベント駆動型の自動化やクロスシステムオーケストレーションを実現できます。
-- **高度な地理空間機能**：PostGISなどのPostgreSQL拡張を通じて、CockroachDBは地理空間データの保存、インデックス作成、クエリをサポートします。これにより、ジオフェンシング、位置ベースのアラート、ルート追跡、リアルタイム資産監視がEMQXの信頼性の高いIoTデータ取り込みと連携して可能となります。
-- **組み込みのメトリクスと監視**：EMQXは各CockroachDBシンクのランタイムメトリクス（メッセージ数、成功/失敗率、スループット）を提供し、CockroachDBは組み込みの可観測性ツールを備え、PrometheusやGrafanaと連携して詳細なパフォーマンスおよびヘルス監視を実現します。
+<a id="create-the-connector"></a>
 
-## はじめる前に
+## コネクターの作成
 
-このセクションでは、CockroachDB統合の作成を開始する前に必要な準備について説明します。CockroachDBのデプロイメントやデータベースおよびテーブルの作成方法を含みます。
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **CockroachDB** を選択し、コネクター名を `docs_cockroachdb` に設定します。
+3. 接続設定を入力します。
 
-### 前提条件
+   | フィールド | この手順での値 |
+   | --- | --- |
+   | Server Host | CockroachDB の接続文字列に含まれる SQL ホストとポート |
+   | Database Name | `emqx_data` |
+   | Username / Password | `emqx_user` とそのパスワード |
+   | TLS | クラスターの接続設定に合わせます |
 
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
+   コネクター名は英数字で始まり、英数字、ハイフン、アンダースコアを使用できます。TLS を有効にする場合は、[アウトバウンド TLS の設定](connector.md#configure-outbound-tls)を参照してください。必要に応じて詳細設定で接続プールのサイズ、アイドルタイムアウト、リクエストタイムアウトを調整します。
 
-### CockroachDBでのデータベースおよびテーブル作成
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-EMQXでCockroachDBコネクターを作成する前に、CockroachDBクラスターが稼働していること、およびIoTデータを保存するためのデータベースとテーブルが準備されていることを確認してください。
+<a id="3-create-the-rule-and-sink"></a>
 
-1. CockroachDBクラスターを作成します。
+<a id="create-the-rule-and-sink"></a>
 
-   - CockroachDB Cloudの場合は、[CockroachDB Cloudドキュメント](https://www.cockroachlabs.com/docs/cockroachcloud)に従ってクラスターをプロビジョニングしてください。
-   - セルフホスト型の場合は、[インストールガイド](https://www.cockroachlabs.com/docs/stable/install-cockroachdb-linux.html)に従ってください。
+## ルールとSinkの作成
 
-2. EMQX用の専用SQLユーザーを作成します。詳細は[CockroachDBユーザー管理ガイド](https://www.cockroachlabs.com/docs/cockroachcloud/managing-access#manage-sql-users-on-a-cluster)を参照してください。ここでは例として`emqx_user`という名前のSQLユーザーを使用します。このユーザーには以下の権限が必要です。
-
-   - 対象データベースへの接続権限
-   - テーブル作成権限
-   - EMQXデータテーブルへの読み書き権限
-
-3. [データベースの作成](https://www.cockroachlabs.com/docs/cockroachcloud/managing-access#manage-sql-users-on-a-cluster)に従い、データベースを作成します。例としてデータベース名は`emqx_data`とします。
-
-4. `emqx_data`データベースに接続し、MQTTメッセージとクライアントイベントデータを格納する2つのテーブルを作成します。[テーブル作成](https://www.cockroachlabs.com/docs/v25.3/schema-design-table#create-a-table)の手順に従ってください。
-
-   - 以下のSQL文で、クライアントID、トピック、QoS、ペイロード、到着時間などのメタデータを含むMQTTメッセージを格納する`t_mqtt_msg`テーブルを作成します。
-
-     ```sql
-     CREATE TABLE t_mqtt_msg (
-       id SERIAL primary key,
-       msgid character varying(64),
-       sender character varying(64),
-       topic character varying(255),
-       qos integer,
-       retain integer,
-       payload text,
-       arrived timestamp without time zone
-     );
-     ```
-
-   - 以下のSQL文で、クライアントのオンライン/オフラインイベントをタイムスタンプ付きで格納する`emqx_client_events`テーブルを作成します。
-
-     ```sql
-     CREATE TABLE emqx_client_events (
-       id SERIAL primary key,
-       clientid VARCHAR(255),
-       event VARCHAR(255),
-       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-     );
-     ```
-
-## CockroachDBコネクターの作成
-
-CockroachDBシンクを追加する前に、EMQXでCockroachDBコネクターを作成する必要があります。コネクターは、EMQXがセルフホスト型またはCockroachDB Cloudのクラスターに接続する方法を定義します。
-
-1. EMQXダッシュボードで、**Integration** -> **Connector** に移動します。
-2. ページ右上の **Create** をクリックします。
-3. **Create Connector** ページで **CockroachDB** を選択し、**Next** をクリックします。
-4. コネクター名を入力します。名前は英数字で始まり、英数字、ハイフン、アンダースコアを含めることができます。例：`my_cockroachdb`
-5. 接続情報を入力します。
-
-   - **Server Host**：CockroachDBクラスターのホスト名またはIPアドレス
-     - **CockroachDB Cloud**：CockroachDB Cloudコンソールで提供される接続文字列のホスト値を使用（例：`free-tier.gcp-us-central1.cockroachlabs.cloud`）
-     - **セルフホスト型**：CockroachDBが稼働しているアドレスを使用（例：ローカルは`127.0.0.1`、またはサーバーのパブリック/プライベートIP）
-   - **Database Name**：EMQXがデータを保存する対象データベース名。例：`emqx_data`
-   - **Username**：認証および識別に使用するCockroachDBのSQLユーザー名。例：`emqx_user`
-   - **Password**：`emqx_user`のパスワード
-   - **Enable TLS**：暗号化接続を確立する場合はトグルスイッチをオンにします。TLS接続の詳細は[外部リソースアクセスのTLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
-6. 詳細設定（任意）：接続プールサイズ、アイドルタイムアウト、リクエストタイムアウトなどの追加接続プロパティを設定できます。詳細は[シンクの機能](./data-bridges.md#features-of-sink)を参照してください。
-7. **Test Connectivity** をクリックして、EMQXが指定した設定でCockroachDBクラスターに正常に接続できるかを確認します。
-8. **Create** をクリックしてコネクターを保存します。
-9. 作成後は以下のいずれかを選択できます。
-
-   - **Back to Connector List** をクリックして全コネクターを表示
-   - **Create Rule** をクリックして、このコネクターを使ったデータ転送ルールを即座に作成
-
-   詳細な例は以下を参照してください。
-
-   - [メッセージ保存用CockroachDBシンクのルール作成](#create-a-rule-with-cockroachdb-sink-for-message-storage)
-   - [イベント記録用CockroachDBシンクのルール作成](#create-a-rule-with-cockroachdb-sink-for-events-recording)
-
-## メッセージ保存用CockroachDBシンクのルール作成
-
-このセクションでは、ダッシュボードでソースMQTTトピック`t/#`からのメッセージを処理し、処理済みデータを設定済みのCockroachDBシンクを介して`t_mqtt_msg`テーブルに保存するルールの作成方法を示します。
-
-1. ダッシュボードの **Integration** -> **Rules** ページに移動します。
-2. ページ右上の **Create** をクリックします。
-3. ルールIDに`my_rule`を入力し、SQLエディターにルールを記述します。ここでは、トピック`t/#`のMQTTメッセージをCockroachDBに保存するため、ルールのSELECT句でSQLテンプレートで使用するすべての変数を含むフィールドを選択してください。ルールSQLは以下の通りです。
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_cockroachdb_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -137,19 +78,8 @@ CockroachDBシンクを追加する前に、EMQXでCockroachDBコネクターを
    "t/#"
    ```
 
-   ::: tip
-
-   初心者の方は、**SQL Examples**をクリックし、**Enable Test**を有効にしてSQLルールの学習とテストを行うことができます。
-
-   :::
-
-4. + **Add Action** ボタンをクリックして、ルールによりトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをCockroachDBに送信します。
-5. **Type of Action** ドロップダウンからCockroachDBを選択し、**Action** ドロップダウンはデフォルトの`Create Action`のままにするか、既存のCockroachDBアクションを選択します。この例では新規シンクを作成しルールに追加します。
-6. シンクの名前と説明を入力します。
-7. **Connector** ドロップダウンから先ほど作成した`my_cockroachdb`を選択します。新しいコネクターを作成する場合は、ドロップダウン横のボタンをクリックしてください。設定パラメーターは[CockroachDBコネクターの作成](#create-a-cockroachdb-connector)を参照してください。
-8. **SQLテンプレート**を設定します。以下のSQL文を使ってデータを挿入します。
-
-   ※これは[プリペアドステートメント](./data-bridges.md#prepared-statement)のため、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
+3. **Add Action** をクリックして **CockroachDB** を選択し、新しいアクション (Sink) を作成します。名前を `docs_cockroachdb_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **SQL Template** に以下の INSERT 文を設定します。プリペアドステートメントのプレースホルダーは引用符で囲まず、末尾のセミコロンは省略してください。
 
    ```sql
    INSERT INTO t_mqtt_msg(msgid, sender, topic, qos, payload, arrived) VALUES(
@@ -162,34 +92,79 @@ CockroachDBシンクを追加する前に、EMQXでCockroachDBコネクターを
    )
    ```
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
-10. **詳細設定（任意）**：詳細は[シンクの機能](./data-bridges.md#features-of-sink)を参照してください。
-11. **Create**をクリックする前に、**Test Connectivity**をクリックしてシンクがCockroachDBクラスターに接続できるかをテストできます。
-12. **Create**ボタンをクリックしてシンク設定を完了します。新しいシンクが**Action Outputs**に追加されます。
-13. **Create Rule**ページで設定内容を確認し、**Save**をクリックしてルールを生成します。
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
-ルール作成後、**Integration** -> **Rules** ページで新規ルールを確認でき、**Action (Sink)** タブで新規CockroachDBシンクも確認できます。
+<a id="4-publish-and-verify"></a>
 
-また、**Integration** -> **Flow Designer** でトポロジーを確認でき、トピック`t/#`のメッセージがルール`my_rule`で解析されてCockroachDBに書き込まれている様子を可視化できます。
+<a id="publish-and-verify"></a>
 
-## イベント記録用CockroachDBシンクのルール作成
+## パブリッシュと検証
 
-このセクションでは、クライアントのオンライン/オフライン状態を記録し、イベントデータを設定済みのCockroachDBシンクを介して`emqx_client_events`テーブルに保存するルールの作成方法を示します。
+MQTTクライアントが稼働するマシンから次のコマンドを実行します。`MQTT_HOST` にアクセス可能なブローカーアドレスを設定し、必要に応じてリスナーの認証やTLSオプションを追加してください。
 
-手順は[メッセージ保存用CockroachDBシンクのルール作成](#create-a-rule-with-cockroachdb-sink-for-message-storage)と同様ですが、SQLテンプレートとSQLルールが異なります。
+```bash
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-cockroachdb-001 -t t/1 -m '{"sample_id":"docs-cockroachdb-001","msg":"hello CockroachDB"}'
+```
 
-オンライン/オフライン状態記録用のSQLルール文は以下の通りです。
+データベースクライアントで次を実行します。
+
+```sql
+SELECT topic, payload, arrived FROM t_mqtt_msg WHERE topic = 't/1' ORDER BY arrived DESC;
+```
+
+ペイロードに `docs-cockroachdb-001` が含まれる行を探します。ペイロードを比較し、自動生成されたメッセージ ID やタイムスタンプは比較対象にしません。
+
+テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
+
+<a id="if-the-data-is-missing"></a>
+
+## データが見つからない場合
+
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラーを確認し、SQLで選択したフィールドをテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限と照合します。 |
+| 書き込みに成功したがクエリ結果が空である | データベース、テーブル、バケット、インデックス、クエリの時間範囲、読み取り権限、サンプルの識別子を確認します。インデックスを使用するシステムでは、該当するインデックスの更新を待ちます。 |
+
+<a id="clean-up"></a>
+
+## クリーンアップ
+
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
+
+<a id="options-and-behavior"></a>
+
+## オプションと動作
+
+アックの境界、再試行、重複、バッファー、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。サンプル手順が成功したからといって配信が保証されるわけではありません。本番環境の設定は測定した要件に基づいて選択してください。
+
+<a id="record-client-events"></a>
+
+### クライアントイベントの記録
+
+このオプションでは、別のルールと Sink を使用します。同じデータベースにイベント用テーブルを作成し、コネクターを再利用します。
+
+```sql
+CREATE TABLE emqx_client_events (
+  id SERIAL primary key,
+  clientid VARCHAR(255),
+  event VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+次のルール SQL を使用します。
 
 ```sql
 SELECT
   *
 FROM
-  "$events/client_connected", "$events/client_disconnected"
+  "$events/client/connected", "$events/client/disconnected"
 ```
 
-イベント記録用のSQLテンプレートは以下の通りです。
-
-※これは[プリペアドステートメント](./data-bridges.md#prepared-statement)のため、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
+次の Sink SQL テンプレートを使用します。
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
@@ -199,36 +174,10 @@ INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
 )
 ```
 
-## ルールのテスト
+イベントルールを保存した後、テスト用 MQTT クライアントを接続して切断します。イベント用テーブルをクエリし、クライアント ID と新しいイベントのタイムスタンプを照合します。
 
-MQTTXを使ってトピック`t/1`にメッセージを送信し、オンライン/オフラインイベントをトリガーします。
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello CockroachDB" }'
+```sql
+SELECT * FROM emqx_client_events WHERE clientid = 'docs-cockroachdb-001';
 ```
 
-2つのシンクの稼働状況を確認します。メッセージ保存用シンクでは新規の受信メッセージ1件と送信メッセージ1件があるはずです。イベント記録用シンクでは2件のイベントレコードが存在します。
-
-`t_mqtt_msg`データテーブルにデータが書き込まれているか確認します。
-
-```bash
-emqx_data=# select * from t_mqtt_msg;
- id |              msgid               | sender | topic | qos | retain |            payload
-        |       arrived
-----+----------------------------------+--------+-------+-----+--------+-------------------------------+---------------------
-  1 | 0005F298A0F0AEE2F443000012DC0002 | emqx_c | t/1   |   0 |        | { "msg": "hello CockroachDB" } | 2023-01-19 07:10:32
-(1 row)
-
-```
-
-`emqx_client_events`テーブルにデータが書き込まれているか確認します。
-
-```bash
-emqx_data=# select * from emqx_client_events;
- id | clientid |        event        |     created_at
-----+----------+---------------------+---------------------
-  3 | emqx_c   | client.connected    | 2023-01-19 07:10:32
-  4 | emqx_c   | client.disconnected | 2023-01-19 07:10:32
-(2 rows)
-
-```
+対応する `client.connected` イベントと `client.disconnected` イベントが確認できるはずです。以前のクライアント ID を再利用すると、過去のイベントも返されることがあります。現在のイベントトピック名にはスラッシュを使用します。互換性のため、従来のアンダースコアを使用した別名も引き続きサポートされています。

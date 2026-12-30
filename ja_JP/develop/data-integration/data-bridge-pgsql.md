@@ -1,246 +1,208 @@
-# PostgreSQLへのMQTTデータ取り込み
+---
+description: "EMQX のルールと Sink で MQTT メッセージを PostgreSQL に保存し、対象テーブルの行をクエリして配信を検証します。"
+---
 
-[PostgreSQL](https://www.postgresql.org/)は、世界で最も先進的なオープンソースのリレーショナルデータベースであり、シンプルなアプリケーションから複雑なデータ処理まで対応可能な強力なデータ処理能力を備えています。EMQXはPostgreSQLとの統合をサポートしており、IoTデバイスからのリアルタイムデータストリームを効率的に処理できます。この統合により、大規模なデータ保存、正確なクエリ、複雑なデータ関連分析を実現しつつ、データの整合性を確保します。EMQXの効率的なメッセージルーティングとPostgreSQLの柔軟なデータモデルを活用することで、デバイスの状態監視、イベント追跡、操作の監査が容易になり、企業に深いデータ洞察と強力なビジネスインテリジェンス支援を提供します。
+# MQTT メッセージを PostgreSQL に保存する
 
-本ページでは、EMQXとPostgreSQL間のデータ統合について包括的に紹介し、ルールとシンクの作成方法を実践的に解説します。
+JSON 形式のテレメトリデータを PostgreSQL テーブルに書き込むルールを作成します。メッセージをパブリッシュしてテーブルをクエリし、到達を確認します。
 
-::: tip
-本ページの内容はMatrixDBにも適用可能です。
-:::
+**テスト環境:** Docker Engine 29.8.2 を使用する macOS ARM64 ホスト上の EMQX Enterprise 6.3.1、PostgreSQL 17.9、MQTTX CLI 1.13.0。コネクター、Sink、ルールはダッシュボードで作成しました。PostgreSQL から 2 件のテストメッセージをクエリし、想定したフィールドとタイムスタンプを確認しました。
 
-## 動作概要
+<a id="before-you-begin"></a>
 
-PostgreSQLデータ統合は、EMQXに標準搭載された機能であり、MQTTベースのIoTデータとPostgreSQLの強力なデータ保存機能を橋渡しします。組み込みの[ルールエンジン](./rules.md)コンポーネントにより、EMQXからPostgreSQLへのデータ取り込みが簡素化され、複雑なコーディングを不要にします。
+## 前提条件
 
-以下の図は、EMQXとPostgreSQL間のデータ統合の典型的なアーキテクチャを示しています。
+Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセスが必要です。このチュートリアルでは一時的なローカルネットワークとサンプルの認証情報を使用します。既存の環境では、**EMQX から**アクセス可能なデータベースのアドレス、必要なテーブル権限を持つデータベースアカウントを使用し、必要に応じて TLS を設定してください。
 
-![EMQX Integration PostgreSQL](./assets/emqx-integration-postgesql.png)
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用し、[PostgreSQL を準備する](#1-prepare-postgresql)に進んでください。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。共有テスト環境では別の EMQX ブローカーを起動するため、既存のクイックスタート用コンテナのデータと認証設定は保持されます。
 
-PostgreSQLへのMQTTデータ取り込みの流れは以下の通りです：
+この統合テスト環境では[ダッシュボード](http://127.0.0.1:18083)を使用します。独立したノードは認証情報なしの MQTT クライアントを受け入れ、クイックスタートの認証・認可設定を継承しません。ローカル環境で使用し、別のマシンからアクセス可能にする前に[セキュリティガイド](../../guides/security-guide.md)を確認してください。
 
-- **IoTデバイスがEMQXに接続**：IoTデバイスがMQTTプロトコルを介して正常に接続されると、オンラインイベントがトリガーされます。イベントにはデバイスID、送信元IPアドレスなどの情報が含まれます。
-- **メッセージのパブリッシュと受信**：デバイスは特定のトピックにテレメトリやステータスデータをパブリッシュします。EMQXがこれらのメッセージを受信すると、ルールエンジン内でマッチング処理が開始されます。
-- **ルールエンジンによるメッセージ処理**：組み込みのルールエンジンは、特定のソースからのメッセージやイベントをトピックマッチングに基づいて処理します。ルールエンジンは対応するルールにマッチしたメッセージやイベントを処理し、データ形式の変換、特定情報のフィルタリング、コンテキスト情報の付加などを行います。
-- **PostgreSQLへの書き込み**：ルールがトリガーされると、メッセージがPostgreSQLへ書き込まれます。SQLテンプレートを活用して、ルール処理結果からデータを抽出しSQLを構築、PostgreSQLに送信して実行することで、メッセージの特定フィールドをデータベースの対応するテーブルやカラムに書き込んだり更新したりします。
+<a id="1-prepare-postgresql"></a>
 
-イベントやメッセージデータがPostgreSQLに書き込まれた後は、PostgreSQLに接続してデータを読み込み、以下のような柔軟なアプリケーション開発が可能です：
+<a id="prepare-postgresql"></a>
 
-- Grafanaなどの可視化ツールに接続し、データに基づくグラフを生成してデータ変化を表示。
-- デバイス管理システムに接続し、デバイス一覧や状態を確認、異常なデバイス動作を検知して潜在的な問題をタイムリーに解消。
+## PostgreSQL を準備する
 
-## 特長とメリット
-
-PostgreSQLは豊富な機能を持つ人気のオープンソースリレーショナルデータベースです。PostgreSQLとのデータ統合により、以下の特長と利点をビジネスにもたらします：
-
-- **柔軟なイベント処理**：EMQXのルールエンジンを通じて、PostgreSQLはデバイスのライフサイクルイベントを処理可能であり、IoTアプリケーション実装に必要な各種管理・監視タスクの開発を大幅に支援します。イベントデータを分析することで、デバイスの故障や異常動作、トレンド変化を迅速に検知し、適切な対策を講じられます。
-- **メッセージ変換**：メッセージはEMQXルールを介して大規模な処理や変換が可能であり、PostgreSQLへの書き込みや利用がより便利になります。
-- **柔軟なデータ操作**：PostgreSQLデータブリッジが提供するSQLテンプレートを利用して、特定フィールドのデータを対応するテーブルやカラムに簡単に書き込み・更新でき、柔軟なデータ保存と管理を実現します。
-- **ビジネスプロセスの統合**：PostgreSQLデータブリッジにより、デバイスデータをPostgreSQLの豊富なエコシステムアプリケーションと連携可能で、ERP、CRM、その他カスタムビジネスシステムとの統合を促進し、高度なビジネスプロセスや自動化を実現します。
-- **IoTとGIS技術の融合**：PostgreSQLはGISデータの保存・クエリ機能を提供し、地理空間インデックス、ジオフェンシングとアラート、リアルタイム位置追跡、地理情報処理などをサポートします。EMQXの信頼性の高いメッセージ伝送機能と組み合わせることで、車両などのモバイルデバイスからの地理位置情報を効率的に処理・分析し、リアルタイム監視、インテリジェントな意思決定、業務最適化を可能にします。
-- **ランタイムメトリクス**：各シンクのランタイムメトリクス（総メッセージ数、成功/失敗数、現在のレートなど）を閲覧可能です。
-
-柔軟なイベント処理、大規模なメッセージ変換、柔軟なデータ操作、リアルタイム監視・分析機能を通じて、効率的で信頼性が高くスケーラブルなIoTアプリケーションを構築し、ビジネスの意思決定や最適化に役立てられます。
-
-## はじめる前に
-
-このセクションでは、PostgreSQLデータベースシンクを作成する前に必要な準備、PostgreSQLサーバーのセットアップやデータテーブルの作成方法について説明します。
-
-### 前提条件
-
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-
-### PostgreSQLのインストール
-
-Dockerを使ってPostgreSQLをインストールし、Dockerイメージを起動します。
+コンピューターで次を実行します。PostgreSQL には `emqx-integration-network` 上の他のコンテナからアクセスできます。このコマンドではホストへのポート公開は行いません。
 
 ```bash
-# PostgreSQLのDockerイメージを起動し、パスワードをpublicに設定
-docker run --name PostgreSQL -p 5432:5432 -e POSTGRES_PASSWORD=public -d postgres
-
-# コンテナにアクセス
-docker exec -it PostgreSQL bash
-
-# コンテナ内でPostgreSQLサーバーに接続し、設定したパスワードを入力
-psql -U postgres -W
-
-# データベースを作成し、選択
-
-CREATE DATABASE emqx_data;
-
-\c emqx_data;
+docker run -d --name docs-di-postgres --network emqx-integration-network --network-alias postgres -e POSTGRES_USER=emqx -e POSTGRES_PASSWORD=emqx-local-demo -e POSTGRES_DB=emqx_data postgres:17.9
+docker exec docs-di-postgres pg_isready -U emqx -d emqx_data
 ```
 
-### データテーブルの作成
+**accepting connections** が表示されるまで待ち、データベースシェルを開きます。
 
-以下のSQL文を使い、PostgreSQLデータベースにクライアントID、トピック、ペイロード、メッセージの作成日時を保存するデータテーブル`t_mqtt_msg`を作成します。
+```bash
+docker exec -it docs-di-postgres psql -U emqx -d emqx_data
+```
+
+`psql` でテーブルを作成します。
 
 ```sql
-CREATE TABLE t_mqtt_msg (
-  id SERIAL primary key,
-  msgid character varying(64),
-  sender character varying(64),
-  topic character varying(255),
-  qos integer,
-  retain integer,
-  payload text,
-  arrived timestamp without time zone
+CREATE TABLE mqtt_messages (
+  id BIGSERIAL PRIMARY KEY,
+  event_id TEXT NOT NULL,
+  client_id TEXT,
+  topic TEXT,
+  temperature DOUBLE PRECISION,
+  received_at TIMESTAMPTZ NOT NULL
 );
 ```
 
-また、クライアントID、イベントタイプ、作成日時を保存するデータテーブル`emqx_client_events`を作成するSQL文は以下の通りです。
+`\q` を入力して `psql` を終了します。アプリケーションレベルの `event_id` を使用するとテストメッセージを簡単に見つけられます。この例では重複排除は実装していません。
 
-```sql
-CREATE TABLE emqx_client_events (
-  id SERIAL primary key,
-  clientid VARCHAR(255),
-  event VARCHAR(255),
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-```
+<a id="2-connect-emqx-to-postgresql"></a>
 
-## コネクターの作成
+<a id="connect-emqx-to-postgresql"></a>
 
-PostgreSQLシンクを追加する前に、PostgreSQLコネクターを作成する必要があります。ここではEMQXとPostgreSQLがローカルマシンで動作していることを前提としています。リモートで動作している場合は設定を適宜調整してください。
+## EMQX を PostgreSQL に接続する
 
-1. EMQXダッシュボードにアクセスし、**Integration** -> **Connector** をクリックします。
-2. ページ右上の **Create** をクリックします。
-3. **Create Connector** ページで **PostgreSQL** を選択し、**Next** をクリックします。
-4. コネクター名を入力します。名前は大文字・小文字の英数字の組み合わせにしてください。例：`my_psql`
-5. 接続情報を入力します：
+1. ダッシュボードで **Integration -> Connectors** を開きます。一覧が空の場合は **PostgreSQL** カードを選択します。既存のコネクターがある場合は **Create -> PostgreSQL -> Next** を選択します。次の値を入力します。
 
-   - **Server Host**：`127.0.0.1:5432` またはPostgreSQLサーバーがリモートの場合は実際のホスト名を入力。
-   - **Database Name**：`emqx_data`
-   - **Username**：`postgres`
-   - **Password**：`public`
-   - **Enable TLS**：暗号化接続を確立したい場合はトグルスイッチをオンにします。TLS接続の詳細は[外部リソースアクセスのTLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
-6. 詳細設定（任意）：詳細は[シンクの機能](./data-bridges.md#features-of-sink)を参照してください。
-7. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがPostgreSQLサーバーに接続できるか確認できます。
-8. ページ下部の **Create** ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログで **Back to Connector List** をクリックするか、**Create Rule** をクリックしてシンクを指定したルールの作成を続行できます。詳細は[メッセージ保存用PostgreSQLシンク付きルールの作成](#create-a-rule-with-postgresql-sink-for-message-storage)および[イベント記録用PostgreSQLシンク付きルールの作成](#create-a-rule-with-postgresql-for-events-recording)を参照してください。
+   | 設定 | 値 |
+   | --- | --- |
+   | Connector Name | `docs_postgres` |
+   | Server Host | `postgres:5432` |
+   | Database Name | `emqx_data` |
+   | Username | `emqx` |
+   | Password | `emqx-local-demo` |
+   | Enable TLS | この隔離されたローカルテスト環境では無効 |
 
-:::tip 注意
+2. **Test Connectivity** を選択して成功を確認し、**Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択します。続行する前に `docs_postgres` が接続されていることを確認してください。
 
-EMQX v5.7.1で**Disable Prepared Statements**オプションが追加されました。PGBouncerのトランザクションモードやSupabaseなど、プリペアドステートメントをサポートしないPostgreSQLサービスを利用している場合は、詳細設定でこのオプションを有効にしてください。
+EMQX コンテナ内の `127.0.0.1` は、そのコンテナ自身を指します。このテスト環境ではネットワークエイリアス `postgres` を使用してください。
 
-:::
+<a id="3-route-messages-to-the-table"></a>
 
-## メッセージ保存用PostgreSQLシンク付きルールの作成
+<a id="route-messages-to-the-table"></a>
 
-このセクションでは、ダッシュボードでソースMQTTトピック`t/#`からのメッセージを処理し、処理結果を設定済みのPostgreSQLシンクを介して`t_mqtt_msg`テーブルに保存するルールの作成方法を示します。
+## メッセージをテーブルにルーティングする
 
-1. ダッシュボードの **Integration** -> **Rules** ページに移動します。
-
-2. ページ右上の **Create** をクリックします。
-
-3. ルールIDに `my_rule` を入力し、SQLエディターにルールを入力します。ここでは、トピック`t/#`のMQTTメッセージをPostgreSQLに保存する例です。ルールのSELECT句で指定したフィールドがSQLテンプレートで使用する変数をすべて含んでいることを確認してください。ルールSQLは以下の通りです。
-
-   ```sql
-   SELECT
-   *
-   FROM
-   "t/#"
-   ```
-
-   ::: tip
-
-   初心者の方は、**SQL Examples**をクリックし、**Enable Test**を有効にしてSQLルールを学習・テストしてください。
-
-   :::
-
-4. + **Add Action** ボタンをクリックし、ルールでトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをPostgreSQLに送信します。
-
-5. **Type of Action** のドロップダウンからPostgreSQLを選択し、**Action** ドロップダウンはデフォルトの `Create Action` のままにするか、既存のPostgreSQLアクションを選択できます。この例では新規シンクを作成してルールに追加します。
-
-6. シンクの名前と説明をフォームに入力します。
-
-7. **Connector** ドロップダウンから先に作成した `my_psql` を選択します。新しいコネクターを作成する場合はドロップダウン横のボタンをクリックしてください。設定パラメーターの詳細は[コネクターの作成](#コネクターの作成)を参照してください。
-
-8. **SQL Template** を設定します。以下のSQL文を使ってデータを挿入します。
-
-   注意：これは[プリプロセス済みSQL](./data-bridges.md#prepared-statement)のため、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
-
-   ```sql
-   INSERT INTO t_mqtt_msg(msgid, sender, topic, qos, payload, arrived) VALUES(
-     ${id},
-     ${clientid},
-     ${topic},
-     ${qos},
-     ${payload},
-     TO_TIMESTAMP((${timestamp} :: bigint)/1000)
-   )
-   ```
-
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
-
-10. **詳細設定（任意）**：詳細は[シンクの機能](./data-bridges.md#features-of-sink)を参照してください。
-
-11. **Create** をクリックする前に、**Test Connectivity** をクリックしてシンクがPostgreSQLサーバーに接続できるかテストできます。
-
-12. **Create** ボタンをクリックしてシンク設定を完了します。新しいシンクが **Action Outputs** に追加されます。
-
-13. **Create Rule** ページに戻り、設定内容を確認して **Create** をクリックしルールを生成します。
-
-これでルールが正常に作成されました。**Integration** -> **Rules** ページで新規ルールと、**Action (Sink)** タブに新規PostgreSQLシンクが表示されます。
-
-また、**Integration** -> **Flow Designer** をクリックするとトポロジーを確認でき、トピック`t/#`のメッセージがルール`my_rule`で解析されPostgreSQLに書き込まれている様子を可視化できます。
-
-## イベント記録用PostgreSQLシンク付きルールの作成
-
-このセクションでは、クライアントのオンライン/オフライン状態を記録し、イベントデータを設定済みのPostgreSQLシンクを介して`emqx_client_events`テーブルに保存するルールの作成方法を示します。
-
-手順は[メッセージ保存用PostgreSQLシンク付きルールの作成](#メッセージ保存用postgresqlシンク付きルールの作成)とほぼ同様ですが、SQLテンプレートとSQLルールが異なります。
-
-オンライン/オフライン状態記録用のルールSQL文は以下の通りです。
+**Integration -> Rules -> Create** を開きます。**ID** に `docs_postgres_rule` を設定し、SQL を以下に置き換えます。
 
 ```sql
 SELECT
-  *
-FROM
-  "$events/client_connected", "$events/client_disconnected"
+  payload.event_id AS event_id,
+  payload.temperature AS temperature,
+  clientid,
+  topic,
+  timestamp
+FROM "docs/postgresql"
 ```
 
-イベント記録用のSQLテンプレートは以下の通りです。
-
-注意：これは[プリプロセス済みSQL](./data-bridges.md#prepared-statement)のため、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
+**Add Action** を選択します。**Type of Action** に **PostgreSQL** を設定し、**Action** は **Create Action** のままにします。**Name** に `docs_postgres_sink` を設定し、**Connectors** で `docs_postgres` を選択します。**SQL Template** を以下のように設定します。
 
 ```sql
-INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
-  ${clientid},
-  ${event},
-  TO_TIMESTAMP((${timestamp} :: bigint)/1000)
-)
+INSERT INTO mqtt_messages(event_id, client_id, topic, temperature, received_at)
+VALUES (${event_id}, ${clientid}, ${topic}, ${temperature}, TO_TIMESTAMP((${timestamp}::double precision)/1000))
 ```
 
-## ルールのテスト
+これらのプレースホルダーはプリペアドステートメントのパラメーターとしてバインドされます。引用符で囲んだり、末尾にセミコロンを追加したりしないでください。すべてのプレースホルダーをルールで選択する必要があります。
 
-MQTTXを使い、トピック`t/1`にメッセージを送信してオンライン/オフラインイベントをトリガーします。
+アクションフォームで **Create** を選択します。**Action Outputs** に `docs_postgres_sink` が表示されることを確認し、メインのルールページで **Save** を選択します。
+
+<a id="4-publish-and-verify"></a>
+
+<a id="publish-and-verify"></a>
+
+## パブリッシュして検証する
+
+1. コンピューターで次を実行します。
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/postgresql -m '{"event_id":"pg-001","temperature":21.5}'
+   ```
+
+2. 対象テーブルをクエリします。
+
+   ```bash
+   docker exec docs-di-postgres psql -U emqx -d emqx_data -c "SELECT event_id, client_id, topic, temperature FROM mqtt_messages WHERE event_id = 'pg-001';"
+   ```
+
+   結果に `pg-001`、`docs-integration-pub`、`docs/postgresql`、`21.5` が含まれることを確認します。このテスト環境では書き込みは非同期で行われます。行がすぐに表示されない場合は、数秒待ってからクエリを繰り返してください。バッチ処理を設定している場合は、その遅延も考慮してください。
+
+3. 2 件目のイベントをパブリッシュし、両方の ID をクエリして、新しい受信結果を最初の行と区別します。
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/postgresql -m '{"event_id":"pg-002","temperature":21.5}'
+   docker exec docs-di-postgres psql -U emqx -d emqx_data -c "SELECT event_id, client_id, topic, temperature FROM mqtt_messages WHERE event_id IN ('pg-001', 'pg-002') ORDER BY id;"
+   ```
+
+   両方のイベント ID が、想定したクライアント ID、トピック、温度とともに表示されることを確認します。コネクターのステータスとルールのメトリクスは配信の診断に役立ちます。データベースの行によってこのタスクの結果を確認します。
+
+<a id="if-the-row-is-missing"></a>
+
+## 行が見つからない場合
+
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | データベースの起動状態、`postgres:5432`、共有 Docker ネットワーク、データベース名、認証情報、TLS 設定。 |
+| ルールのマッチ件数が増加しない | 正確なトピック `docs/postgresql`、ルールの有効状態、パブリッシュを受信する EMQX インスタンス。 |
+| ルールがマッチするが Sink が失敗する | テーブル名と列名、アカウント権限、選択したエイリアス、プリペアドステートメントのサポート、および Sink のエラー詳細。 |
+| 行が重複する | 再試行とアプリケーションによる再送を確認します。重複排除が必要な場合は、固定のビジネスイベント ID と適切な一意性制約または upsert の方針を使用してください。 |
+
+<a id="record-connection-events"></a>
+
+## 接続イベントを記録する
+
+イベントフィールドとメッセージフィールドを分離するため、別のルールと Sink を使用します。`emqx_data` で次を作成します。
+
+```sql
+CREATE TABLE emqx_client_events (
+  id BIGSERIAL PRIMARY KEY,
+  client_id TEXT,
+  event TEXT,
+  occurred_at TIMESTAMPTZ
+);
+```
+
+ルール SQL は以下のとおりです。
+
+```sql
+SELECT clientid, event, timestamp
+FROM "$events/client/connected", "$events/client/disconnected"
+```
+
+同じコネクターを再利用して、次の Sink SQL テンプレートを使用します。
+
+```sql
+INSERT INTO emqx_client_events(client_id, event, occurred_at)
+VALUES (${clientid}, ${event}, TO_TIMESTAMP((${timestamp}::double precision)/1000))
+```
+
+識別可能なクライアント ID を持つクライアントを接続および切断し、`emqx_client_events` でその ID をクエリします。以前のイベントトピックのエイリアスも引き続きサポートされていますが、新しいルールでは上記の現在の名前を使用してください。[イベントフィールドのリファレンス](rule-sql-events-and-fields.md)を参照してください。
+
+<a id="production-settings"></a>
+
+## 本番環境の設定
+
+- SQL の実行に必要な権限のみを持つデータベースアカウントを使用します。[外部リソース用の TLS](../../guides/network/overview.md#tls-for-external-resource-access)を設定してください。
+- **Disable Prepared Statements** は EMQX 5.7.1 以降で利用できます。データベースサービスまたはコネクションプーラーでこのモードが必要な場合にのみ有効にし、サービスやプーラーのバージョンでの対応状況を確認してください。PgBouncer のトランザクションプーリングを使用するすべての環境が同じ機能に対応しているとは限りません。
+- 元のドキュメントでは PostgreSQL 統合で MatrixDB も対象としています。環境に合わせて SQL とサービスの互換性を確認してください。
+- 必要な障害時の動作に合わせて、[バッファリング、有効期限、再試行、フォールバックアクション](delivery.md)を設定します。MQTT の確認応答だけではデータベースの行がコミットされたことを確認できません。
+
+<a id="clean-up"></a>
+
+## クリーンアップ
+
+ダッシュボードでこのチュートリアルのルール、Sink、コネクター `docs_postgres` の順に削除します。他で使用されているコネクターを削除すると関連する統合に影響するため、最初に関連リソースを確認してください。
+
+次のコマンドはテスト用データベースとそのデータを削除します。上記で作成したコンテナに対してのみ実行してください。
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello PostgreSQL" }'
+docker stop docs-di-postgres
+docker rm -v docs-di-postgres
 ```
 
-2つのシンクの稼働状況を確認します。メッセージ保存用シンクは新規の受信・送信メッセージが1件ずつあるはずです。イベント記録用シンクは2件のイベントレコードがあります。
+[Kafka](data-bridge-kafka.md) や別の統合を続ける場合は、`emqx-integration` と `emqx-integration-network` を維持します。すべての統合チュートリアルが完了したら、[HTTP チュートリアル末尾の共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従い、テストブローカーとネットワークを削除して、保持していたクイックスタートコンテナを再起動します。HTTP 統合を作成していない場合は、HTTP 固有のクリーンアップコマンドをスキップします。
 
-`t_mqtt_msg`データテーブルにデータが書き込まれているか確認します。
+<a id="next-steps"></a>
 
-```bash
-emqx_data=# select * from t_mqtt_msg;
- id |              msgid               | sender | topic | qos | retain |            payload
-        |       arrived
-----+----------------------------------+--------+-------+-----+--------+-------------------------------+---------------------
-  1 | 0005F298A0F0AEE2F443000012DC0002 | emqx_c | t/1   |   0 |        | { "msg": "hello PostgreSQL" } | 2023-01-19 07:10:32
-(1 row)
+## 次のステップ
 
-```
-
-`emqx_client_events`テーブルにデータが書き込まれているか確認します。
-
-```bash
-emqx_data=# select * from emqx_client_events;
- id | clientid |        event        |     created_at
-----+----------+---------------------+---------------------
-  3 | emqx_c   | client.connected    | 2023-01-19 07:10:32
-  4 | emqx_c   | client.disconnected | 2023-01-19 07:10:32
-(2 rows)
-
-```
+- 統合テスト環境を再利用して、[Kafka にメッセージを送信する](data-bridge-kafka.md)、続いて[Kafka メッセージを MQTT で受信する](data-bridge-kafka-receive.md)。
+- このページから始めて次にエンドポイントを試したい場合は、[HTTP にメッセージを送信する](data-bridge-webhook.md)。
+- [ルール出力を変換またはフィルタリングする](rule-get-started.md)。
+- [配信の失敗とメトリクスを確認する](delivery.md#metrics-and-health)。
+- [別の統合先を選択する](data-bridges.md)。

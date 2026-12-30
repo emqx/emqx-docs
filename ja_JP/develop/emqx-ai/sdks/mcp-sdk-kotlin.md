@@ -1,203 +1,88 @@
-# Kotlin SDK
+---
+title: Kotlin SDK
+---
 
-このガイドでは、Kotlin SDK を使用して MCP over MQTT 対応のシンプルな MCP サーバーを作成する方法を示します。  
-リポジトリ：https://github.com/terry-xiaoyu/kotlin-sdk
+<span id="kotlin-sdk"></span>
 
-## 環境セットアップ
+# Kotlin で MCP サーバーを実行する
 
-### Kotlin ツールチェーンのインストール
+Kotlin のサンプルの計算ツールと照明制御ツールを MQTT 上で実行し、Python クライアントから呼び出します。照明ツールは応答をシミュレートするだけで、実際の照明は制御しません。
 
-以下のツールがインストールされていることを確認してください。
+この例では [Kotlin MCP サーバーデモ](https://github.com/terry-xiaoyu/kotlin-mcp-server-demo/tree/48306588b5978b38272f5e3861afd85cfa694d63)のコミット `4830658` を使用します。MQTT 対応フォーク `com.github.terry-xiaoyu.kotlin-sdk:kotlin-sdk-jvm:0.8.1.3` に依存しています。MQTT を使用するには、この [Kotlin SDK フォーク](https://github.com/terry-xiaoyu/kotlin-sdk)を使用してください。
 
-- JDK 21+
-- Kotlin 2.2+
-- Gradle 9.2+
+<span id="environment-setup"></span><span id="環境セットアップ"></span>
 
-[SDKMAN](https://sdkman.io/) を使用するのが、これらのツールをインストールおよび管理する推奨方法です。
+<span id="install-the-kotlin-toolchain"></span><span id="kotlin-ツールチェーンのインストール"></span>
 
-```bash
-curl -s "https://get.sdkman.io" | bash
-source "$HOME/.sdkman/bin/sdkman-init.sh"
+<span id="install-and-run-emqx"></span><span id="emqx-のインストールと起動"></span>
 
-sdk install java 21.0.9-tem
-sdk install kotlin 2.2.21
-sdk install gradle 9.2.1
-```
+## 環境の準備
 
-### EMQX のインストールと起動
+プロジェクトに付属する Gradle ラッパーを使用します。Gradle 9.2.0、Kotlin プラグイン 2.2.21、JDK 17 のコンパイルツールチェーンを使用します。[SDKMAN!](https://sdkman.io/) などで JDK 17 をインストールするか、互換性のある JDK でラッパーを実行し、リゾルバーにコンパイルツールチェーンをダウンロードさせます。Gradle や Kotlin を別途インストールする必要はありません。JitPack を含む設定済みのリポジトリへのアクセスを許可してください。
 
-[Getting Started](../../../get-started/getting-started.md) ガイドに従って、EMQX ブローカーをインストールし起動してください。
+[クイックスタート](../../../get-started/quick-start.md)に従い、`localhost:1883` に MQTT 5 リスナーを設けて EMQX をローカルで実行します。指定したリビジョンの例では、このアドレスと `tls = null` が `runMcpServerUsingMqttBroker()` 内にハードコードされています。コマンドライン引数で変更できるのは MQTT クライアント ID とサーバー名で、ブローカーアドレスは変更できません。別のアドレス、認証情報、TLS を使用する場合は、実行前に `MQTTClient` の生成処理を `src/main/kotlin/io/modelcontextprotocol/sample/server/server.kt` で環境に合わせて変更してください。
 
-## MCP サーバーのサンプルをダウンロードして実行
+<span id="download-and-run-the-mcp-server-example"></span><span id="mcp-サーバーのサンプルをダウンロードして実行"></span>
 
-サンプルプロジェクトをクローンします。
+## サーバーのダウンロードと実行
+
+Kotlin ホストで次のコマンドを実行します。
 
 ```bash
 git clone https://github.com/terry-xiaoyu/kotlin-mcp-server-demo.git
 cd kotlin-mcp-server-demo
+git checkout 48306588b5978b38272f5e3861afd85cfa694d63
+./gradlew run --args="--mqtt docs-kotlin-server demo/kotlin-mcp-server"
 ```
 
-このサンプルでは、2つの MCP ツールを登録しています。
+このコマンドは次の引数を使用します。
 
-- **Calculator tool**: 基本的な算術演算（加算、減算、乗算、除算）を提供します。
-- **Light control tool**: ライトのオン/オフ状態と明るさを制御します。
+| 引数 | 意味 |
+|---|---|
+| `--mqtt` | MQTT サーバートランスポートを選択 |
+| `docs-kotlin-server` | MQTT クライアント ID。一意にする必要があります。 |
+| `demo/kotlin-mcp-server` | クライアントが検出に使用する MCP の名前 |
 
-ツール登録のコードは以下で確認できます。  
-https://github.com/terry-xiaoyu/kotlin-mcp-server-demo/blob/e83d5166c5eefb3a45758623e3ee69f92cecb911/src/main/kotlin/io/modelcontextprotocol/sample/server/server.kt#L93
+プロジェクトには stdio と SSE の例も含まれます。これらのトランスポートには別のエントリーポイントがあり、MQTT 設定の確認には使用できません。
+
+## ツールの仕様の確認
+
+ツールは指定したリビジョンの [`server.kt`](https://github.com/terry-xiaoyu/kotlin-mcp-server-demo/blob/48306588b5978b38272f5e3861afd85cfa694d63/src/main/kotlin/io/modelcontextprotocol/sample/server/server.kt) で登録されています。
+
+| ツール | 引数 | 動作 |
+|---|---|---|
+| `calculator` | 数値 `num1` と `num2`、および 1 文字の文字列 `op`（`+`、`-`、`*`、`/` のいずれか） | 結果をテキストで返します。ハンドラーは `op` の先頭文字のみを読み取ります。オペランドが無効な場合、`op` が未指定または空の場合、先頭文字がサポートされていない場合、ゼロ除算の場合はエラーを報告します。 |
+| `set_light_brightness` | `value`。説明では 0～100 の数値または `last_value` を指定します。 | このデモは `Light brightness set to: ...%` を返します。範囲全体の検証、以前の値の復元、実際の照明の制御は行いません。 |
+
+実際のアクチュエーターを接続する前に、ハンドラーに入力検証、状態処理、呼び出し元の認可を実装してください。スキーマに記述するだけではこれらの確認は行われません。
+
+<span id="test-with-an-mcp-client"></span><span id="mcp-クライアントでのテスト"></span>
+
+## Python からのツール呼び出し
+
+[Python 環境と再利用可能な `probe.py`](./mcp-sdk-python.md#call-a-tool-on-another-sdk-server) を準備します。Kotlin サーバーは実行したままにします。別のターミナルで Python 環境を有効にし、クライアントが同じブローカーを使用するように設定します。
+
+Python プロジェクトのディレクトリで次のコマンドを実行します。
 
 ```bash
-// 計算機ツールを追加
-server.addTool(
-    name = "calculator",
-    description = "このツールは基本的な数学演算（加算、減算、乗算、除算）を実行できます。",
-    inputSchema = ToolSchema(
-        properties = buildJsonObject {
-            putJsonObject("num1") {
-                put("type", JsonPrimitive("number"))
-                put("description", JsonPrimitive("最初の数値"))
-            }
-            putJsonObject("num2") {
-                put("type", JsonPrimitive("number"))
-                put("description", JsonPrimitive("2番目の数値"))
-            }
-            putJsonObject("op") {
-                put("type", JsonPrimitive("string"))
-                put("description", JsonPrimitive("実行する演算子：+, -, *, /"))
-            }
-        },
-        required = listOf("num1", "num2", "op"),
-    ),
-) { request : CallToolRequest ->
-    val num1 = request.params.arguments?.get("num1")?.jsonPrimitive?.content?.toDoubleOrNull()
-        ?: throw IllegalArgumentException("無効または欠落している引数: num1")
-    val num2 = request.params.arguments?.get("num2")?.jsonPrimitive?.content?.toDoubleOrNull()
-        ?: throw IllegalArgumentException("無効または欠落している引数: num2")
-    val op = request.params.arguments?.get("op")?.jsonPrimitive?.content?.firstOrNull()
-        ?: throw IllegalArgumentException("無効または欠落している引数: op")
-    val x = num1.toDouble()
-    val y = num2.toDouble()
-    val result = when(op) {
-        '+' -> x + y
-        '-' -> x - y
-        '*' -> x * y
-        '/' -> if (y == 0.0) throw ArithmeticException("ゼロによる除算") else x / y
-        else -> throw IllegalArgumentException("サポートされていない演算子: $op")
-    }
-    CallToolResult(
-        content = listOf(TextContent("結果は: $result")),
-    )
-}
-
-// ライト制御ツールを追加
-server.addTool(
-    name = "set_light_brightness",
-    description = "パネル上のライトを制御します。明るさを変更できます。ライトを消すには明るさを0に設定します。明るさを 'last_value' に設定すると、前回の明るさを復元します。これはライトが消灯中に再度点灯させたい場合に便利です。",
-    inputSchema = ToolSchema(
-        properties = buildJsonObject {
-            putJsonObject("value") {
-                put("type", JsonArray(listOf(JsonPrimitive("number"), JsonPrimitive("string"))))
-                put("description", JsonPrimitive("0から100の明るさの値、または前回の明るさを復元する 'last_value'"))
-            }
-        },
-        required = listOf("value")
-    ),
-) { request ->
-    val value = request.params.arguments?.get("value")?.jsonPrimitive?.content
-    // リクエストを処理し、ライトの明るさを制御
-    CallToolResult(
-        content = listOf(TextContent("ライトの明るさを ${value}% に設定しました")),
-    )
-}
+MCP_SERVER_NAME=demo/kotlin-mcp-server MCP_TOOL=calculator MCP_ARGUMENTS='{"num1":1,"num2":2,"op":"+"}' python probe.py
 ```
 
-以下のコマンドで MCP サーバーのサンプルを起動します。
+MCP のテキストコンテンツが `The result is: 3.0` であり、結果がエラーでないことを確認します。次に、照明のデモを試します。
 
 ```bash
-./gradlew run --args="--mqtt kt001 demo/kotlin-mcp-server"
+MCP_SERVER_NAME=demo/kotlin-mcp-server MCP_TOOL=set_light_brightness MCP_ARGUMENTS='{"value":50}' python probe.py
 ```
 
-パラメーターの説明：
+`Light brightness set to: 50%` が返されることを確認します。これで確認できるのは RPC の応答です。実際の照明の明るさは確認できません。クライアントは呼び出し前に実際の初期化結果とツールを確認します。
 
-- **MQTT クライアントID**: `kt001`
-- **MCP サーバー名**: `demo/kotlin-mcp-server`
+## トラブルシューティングと停止
 
-## MCP クライアントでのテスト
+| 症状 | 確認事項 |
+|---|---|
+| Gradle が SDK を解決できない | 固定した依存関係の識別情報、JitPack への到達性、ローカルリポジトリによる設定の上書き |
+| Java またはツールチェーンのエラー | ラッパーのバージョン、インストール済みの起動用 JDK、設定済みの JDK 17 ツールチェーン |
+| サーバーは起動するが Python から検出できない | ハードコードされたブローカーアドレス、実際のリスナーポート、サーバー名、MQTT の検出と RPC の権限 |
+| ツールの応答が異なる | 実際に登録されたハンドラーと入力型を調べます。接続の受け入れだけで成功と判断せず、エラーを確認します。 |
 
-現時点で Kotlin SDK は MCP クライアントの実装を提供していません。テストには Python SDK を使用してシンプルな MCP クライアントを作成できます。
-
-Python 環境のセットアップ：
-
-```bash
-uv init light_controller
-cd light_controller
-uv add git+https://github.com/emqx/mcp-python-sdk --branch main
-uv add "mcp[cli]"
-source .venv/bin/activate
-```
-
-`light_controller.py` というファイルを作成し、以下の内容を記述してください。
-
-```bash
-# light_controller.py
-import logging
-import anyio
-import mcp.client.mqtt as mcp_mqtt
-from mcp.shared.mqtt import configure_logging
-
-configure_logging(level="INFO")
-logger = logging.getLogger(__name__)
-
-async def on_mcp_server_discovered(client, server_name):
-    logger.info(f"{server_name} を発見しました。接続中...")
-    await client.initialize_mcp_server(server_name)
-
-async def on_mcp_connect(client, server_name, connect_result):
-    success, init_result = connect_result
-    if success == 'error':
-        logger.error(f"{server_name} への接続に失敗しました: {init_result}")
-        return
-    logger.info(f"{server_name} に接続しました。success={success}, init_result={init_result}")
-    capabilities = init_result.capabilities
-    if capabilities.tools:
-        toolsResult = await client.list_tools(server_name)
-        tools = toolsResult.tools
-        logger.info(f"{server_name} のツール一覧: {tools}")
-        for tool in tools:
-            logger.info(f" - {tool.name}: {tool.description}")
-            if tool.name == "set_light_brightness":
-                result = await client.call_tool(
-                    server_name,
-                    name=tool.name,
-                    arguments={"value": 50}
-                )
-                logger.info(
-                    f"ツールを呼び出しました: set_light_brightness(value=50), 結果: {result}"
-                )
-
-async def main():
-    async with mcp_mqtt.MqttTransportClient(
-        "test_client",
-        server_name_filter="demo/kotlin-mcp-server",
-        auto_connect_to_mcp_server=True,
-        on_mcp_server_discovered=on_mcp_server_discovered,
-        on_mcp_connect=on_mcp_connect,
-        mqtt_options=mcp_mqtt.MqttOptions(
-            host="localhost",
-        )
-    ) as client:
-        await client.start()
-        while True:
-            # MQTT クライアントがバックグラウンドで動作中に他の処理をシミュレート
-            await anyio.sleep(20)
-
-if __name__ == "__main__":
-    anyio.run(main)
-```
-
-この Python クライアントは `demo/kotlin-mcp-server` という名前の MCP サーバーを自動検出し、`set_light_brightness` ツールを呼び出してライトの明るさを50に設定します。
-
-```bash
-INFO 2025-12-19 13:07:44,445 - ツールを呼び出しました: set_light_brightness(value=50), 結果: meta=None
-                             content=[TextContent(type='text', text='ライトの明るさを 50% に設定しました',
-                             annotations=None)] isError=False
-```
+テスト後に Ctrl+C で Gradle プロセスを停止します。デプロイ用に MQTT 接続を変更するときは、コミットするソースに認証情報を含めないでください。

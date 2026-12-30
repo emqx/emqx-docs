@@ -53,7 +53,7 @@ Issuer 应当与您的组织 CA 匹配，而不是 AWS 的中间 CA。
 
 有关 SSL/TLS 配置项和证书管理的详细信息，请参见：
 
-- [开启 SSL/TLS 连接](../../guides/network/emqx-mqtt-tls.md)
+- [开启 SSL/TLS 连接](../../develop/tls/enable.md)
 - [获取 SSL/TLS 证书](../../guides/network/tls-certificate.md)
 
 **操作**：打开 EMQX 配置文件（如 `emqx.conf`），配置 SSL/TLS 监听器，或在 Dashboard 中通过**管理**-> **监听器**配置：

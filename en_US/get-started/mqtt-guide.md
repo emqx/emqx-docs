@@ -6,7 +6,7 @@ Welcome to EMQX's comprehensive MQTT Guide. Whether you're a beginner just getti
 
 The MQTT Basics section introduces the core concepts of MQTT, including how the protocol works, how devices connect, and how messages are exchanged. You’ll learn about topics and wildcards, session management, QoS levels, and the foundational publish/subscribe pattern. This section is ideal for developers new to MQTT or those who want a solid grounding before exploring more advanced features.
 
-Go to [MQTT Basics](./mqtt-basics.md).
+Go to [MQTT Basics](../develop/mqtt/basics.md).
 
 ## MQTT Advanced
 

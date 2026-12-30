@@ -245,7 +245,7 @@ Depending on the actual scale of the test, you may also need to adjust Linux ker
 
 ## Create Tests in XMeter Cloud
 
-After registering and logging in to [XMeter Cloud](https://www.emqx.com/en/products/xmeter), go to the home page, and you will see the **Standard** and the **Professional** available for selection. The specific differences between these two plans can be found in the [Product Plans](https://docs.emqx.com/en/xmeter-cloud/latest/price/plan.html) section of the XMeter Cloud documentation.
+After registering and logging in to [XMeter Cloud](https://www.emqx.com/en/products/xmeter), go to the home page, and you will see the **Standard** and the **Professional** available for selection.
 
 Taking the **Professional** as an example. After switching to the **Professional**, you will see two testing options: **MQTT Standard Scenario Test** and **Custom Scenario Test**.
 

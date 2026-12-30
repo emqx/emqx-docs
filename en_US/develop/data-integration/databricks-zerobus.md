@@ -1,3 +1,8 @@
+---
+title: Databricks Zerobus
+description: "Use the EMQX Databricks Zerobus connector and Sink to write MQTT data directly to a Delta table and verify the results with SQL."
+---
+
 # Ingest MQTT Data with Databricks Zerobus
 
 The Databricks Zerobus Sink writes the fields selected by an EMQX rule directly to a Databricks Delta table. This tutorial uses REST and JSON to write a temperature reading and verify it with SQL. To store files in S3 and query them through an external location, use the [Amazon S3 integration for Databricks](./databricks.md).
@@ -136,10 +141,10 @@ Disable and delete the test rule, then delete the test Sink and connector. Remov
 
 ## Delivery and Failure Behavior
 
-An MQTT acknowledgment confirms that EMQX received the message. Check the [Sink status and statistics](./data-bridges.md#sink-status-and-statistics) for delivery failures and query the table to verify the row.
+An MQTT acknowledgment confirms that EMQX received the message. Check the [Sink metrics and health](delivery.md#metrics-and-health) for delivery failures and query the table to verify the row.
 
 - **Transient connection failures**. EMQX can retry failed requests. If a request times out or an acknowledgment is lost, Zerobus may already have accepted the records. A retry can produce duplicate rows. If duplicates matter, use a unique ID such as `reading_id` to deduplicate records downstream.
 - **Invalid data**. EMQX does not retry unrecoverable errors such as a rejected JSON record with an invalid field type. Correct the data format or field types in the rule output before republishing the affected records.
 - **Protobuf encoding failures**. If any record in a batch fails to encode, EMQX treats the entire batch as an unrecoverable failure and does not automatically retry it. Correct the mapping and republish all affected records.
 
-For buffering and [fallback actions](./data-bridges.md#fallback-actions), see [Features of Sink](./data-bridges.md#features-of-sink).
+For details, see [Buffers and Expiry](delivery.md#buffers-and-expiry) and [Fallback Actions](delivery.md#fallback-actions).

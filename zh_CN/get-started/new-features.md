@@ -59,6 +59,10 @@ EMQX 6.2 为 MQTT 5.0 客户端引入了订阅过滤器。订阅者在主题过�
 
 ### MQTT 消息流
 
+::: warning 重要提示
+MQTT 消息流目前为 Beta 功能，其功能和接口可能发生重大变化。
+:::
+
 MQTT 消息流为 EMQX 引入了一种可持久化、可回放的消息流模型，在保持 MQTT 发布/订阅语义不变的前提下，扩展了对历史消息存储与回放的能力。
 
 与传统 MQTT 仅面向实时投递、依赖订阅者在线状态不同，消息流会持续捕获与主题过滤器匹配的消息，并将其写入一个命名的持久化消息流中。每个消息流通过唯一的名称进行标识和管理，而不是通过主题过滤器进行标识。
@@ -115,20 +119,21 @@ $queue/<name>/<topic_filter>
 
 EMQX 6.0.0 引入了**命名空间角色**，以增强[多租户](../guides/multi-tenancy/namespace-overview.md)和访问控制能力，特别适用于大规模物联网部署。
 
-通过该功能，用户可被分配至特定命名空间，每个命名空间都是一个隔离的环境，用户仅能管理自己命名空间内的资源，如规则、连接器和动作，而不会访问或影响其他租户。
+通过该功能，用户可被分配至特定命名空间，管理自己命名空间内的规则、连接器和动作等支持命名空间的资源。
 
-命名空间角色支持细粒度权限控制（如管理员、查看者），并可通过 Dashboard、API 或 CLI 进行管理，使管理员能够轻松分配职责，同时确保团队、部门或客户之间的安全隔离。
+可通过 Dashboard、API 或 CLI 为用户分配命名空间管理员或查看者角色，便于在受信任的内部团队或业务单元之间委派资源管理职责。
 
 #### 功能亮点
 
-- **安全隔离**：用户仅能访问其所属命名空间内的资源，例如 `ns:team_a::administrator`。
-- **精细化访问控制**：命名空间用户可完全管理其命名空间资源，但集群级设置仅可查看，除非被授予全局管理员权限。
-- **简化运维**：在创建用户时即可轻松创建并分配命名空间角色。
-- **企业级可扩展性**：非常适合为多个租户提供 MQTT 服务的组织，或管理多个业务单元的企业环境。
+- **资源管理**：用户只能查看和管理所属命名空间内支持命名空间的资源，例如 `ns:team_a::administrator`。
+- **元数据可见性**：MQTT 订阅信息等集群级元数据可跨命名空间查看，但仍受用户角色、权限范围和端点访问限制约束。
+- **精细化访问控制**：允许执行的操作取决于用户角色和权限范围。命名空间用户可访问的集群级设置为只读。
+- **简化运维**：创建用户时即可分配命名空间角色。
+- **企业级可扩展性**：适用于由受信任的内部团队或业务单元分别管理资源的企业环境。
 
 #### 其他增强
 
-- **改进可观测性**：Dashboard 视图现在会根据命名空间自动过滤，更加聚焦。
+- **改进可观测性**：Dashboard 中支持命名空间的资源视图会按命名空间过滤。
 - **优化会话统计**：当连接数少于 1,000 时，会话计数实时刷新；否则每 5 秒刷新一次，以提高性能与准确性。
 
 详细操作请参阅[创建具有命名空间角色的用户](../guides/dashboard/system.md#创建具有命名空间角色的用户)。
@@ -169,12 +174,12 @@ EMQX 6.x 系列新增了以下数据集成：
 
 除了新增集成外，EMQX 6.x 还增强了现有集成的身份认证、数据管理、性能和可用性：
 
-- **云原生身份认证（6.3.0）**：[GCP Pub/Sub](../develop/data-integration/data-bridge-gcp-pubsub.md#附加服务账号前提条件) Producer 和 Consumer 连接器以及 [BigQuery](../develop/data-integration/bigquery.md#附加服务账号前提条件) 连接器可通过附加服务账号获取访问令牌。连接 Amazon MSK 时，[Kafka](../develop/data-integration/data-bridge-kafka.md#认证方式) Producer 和 Consumer 连接器支持 AWS IAM Roles Anywhere，可通过凭据助手获取临时 AWS 凭据。
-- **[Disk Log 连接器](../develop/data-integration/disk-log.md#日志轮转机制)（6.3.0）**：支持按小时或按天轮换文件，并可配置文件保留时间和轮换时区。
+- **云原生身份认证（6.3.0）**：[GCP Pub/Sub](../develop/data-integration/data-bridge-gcp-pubsub-reference.md#认证) Producer 和 Consumer 连接器以及 [BigQuery](../develop/data-integration/bigquery.md#附加服务账号前提条件) 连接器可通过附加服务账号获取访问令牌。连接 Amazon MSK 时，[Kafka](../develop/data-integration/data-bridge-kafka-reference.md#认证方式) Producer 和 Consumer 连接器支持 AWS IAM Roles Anywhere，可通过凭据助手获取临时 AWS 凭据。
+- **[Disk Log 连接器](../develop/data-integration/disk-log.md#日志轮转与保留)（6.3.0）**：支持按小时或按天轮换文件，并可配置文件保留时间和轮换时区。
 - **[Snowflake Snowpipe Streaming](../develop/data-integration/snowflake.md#创建-snowflake-streaming-连接器)（6.0.0）**：支持通过 Snowpipe Streaming（Snowflake 的预览版功能）将数据低延迟写入 Snowflake 表，适用于 AWS 托管账户。
 - **RocketMQ 动作（6.0.0）**：新增 `key` 与 `tag` 模板字段，并提供 `key_dispatch` 消息分发策略，实现更灵活的消息路由与元数据管理。
-- **[AWS S3](../develop/data-integration/s3.md#准备-s3-存储桶) 和 [AWS S3 Tables](../develop/data-integration/s3-tables.md#部署前提与凭证获取方式) 连接器（6.0.0）**：`access_key_id` 与 `secret_access_key` 参数为可选项，EMQX 可自动通过 AWS EC2 Instance Metadata Service v2 获取凭证。
-- **[RabbitMQ Sink](../develop/data-integration/data-bridge-rabbitmq.md#设置-headers-和属性模板)（6.0.0）**：支持自定义消息 Headers 与 Properties 模板，提升消息在 RabbitMQ 中的消息路由能力和兼容性。
+- **[AWS S3](../develop/data-integration/s3.md#准备-s3-存储桶) 和 [AWS S3 Tables](../develop/data-integration/s3-tables.md#选择-aws-凭证) 连接器（6.0.0）**：`access_key_id` 与 `secret_access_key` 参数为可选项，EMQX 可自动通过 AWS EC2 Instance Metadata Service v2 获取凭证。
+- **[RabbitMQ Sink](../develop/data-integration/data-bridge-rabbitmq-reference.md#headers-和属性模板)（6.0.0）**：支持自定义消息 Headers 与 Properties 模板，提升消息在 RabbitMQ 中的消息路由能力和兼容性。
 
 ### 其他增强功能
 

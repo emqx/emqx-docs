@@ -4,6 +4,8 @@ Auto Subscribeは、EMQXがサポートする拡張されたMQTT機能です。*
 
 EMQX 5.0以前では、この機能は**Proxy Subscription**と呼ばれていました。
 
+<a id="configure-auto-subscribe-via-dashboard"></a>
+
 ## DashboardでAuto Subscribeを設定する
 
 1. EMQXダッシュボードを開きます。左側のナビゲーションメニューで、**Management** -> **Auto Subscribe** をクリックします。
@@ -36,7 +38,7 @@ EMQX 5.0以前では、この機能は**Proxy Subscription**と呼ばれてい�
 
 :::tip 前提条件
 
-[MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop)を使った基本的なパブリッシュおよびサブスクライブ操作の理解。
+[MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop)を使った基本的なパブリッシュおよびサブスクライブ操作の理解。
 
 :::
 
@@ -48,7 +50,7 @@ EMQX 5.0以前では、この機能は**Proxy Subscription**と呼ばれてい�
 
    ::: tip
 
-   MQTT接続の作成に関するより詳細な手順は[MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop)をご覧ください。
+   MQTT接続の作成に関するより詳細な手順は[MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop)をご覧ください。
 
    :::
 
@@ -76,7 +78,7 @@ EMQX 5.0以前では、この機能は**Proxy Subscription**と呼ばれてい�
 
 :::tip 前提条件
 
-[MQTTX CLI](./publish-and-subscribe.md#mqttx-cli)を使った基本的なパブリッシュおよびサブスクライブ操作の理解。
+[MQTTX CLI](../../develop/clients/test-clients.md#test-with-mqttx-cli)を使った基本的なパブリッシュおよびサブスクライブ操作の理解。
 
 :::
 
@@ -89,6 +91,8 @@ EMQX 5.0以前では、この機能は**Proxy Subscription**と呼ばれてい�
 2. EMQXダッシュボードに移動し、左側のナビゲーションメニューから**Monitoring** -> **Subscriptions**をクリックします。クライアント `emqx_c` がトピック `a/1` をサブスクライブしていることが表示されます。
 
    <img src="./assets/auto-sub-emqx_c.png" alt="emqx_cのAuto Subscribe表示" style="zoom:60%;" />
+
+<a id="placeholders"></a>
 
 ## プレースホルダー
 

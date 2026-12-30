@@ -1,260 +1,238 @@
-# 仕様
+---
+title: 仕様
+---
 
-この仕様は、MQTT固有の要件（MQTTトピックやクライアントIDの形式など）を定義しています。また、サービスディスカバリー、初期化、機能リストの変更、リソース更新、シャットダウン手順など、MQTTトランスポートのライフサイクルについても概説しています。
+<span id="specification"></span>
 
-本仕様は、[MCP仕様](https://modelcontextprotocol.io/specification/2025-06-18)と併せて読む必要があります。
+# MCP over MQTT トランスポートリファレンス
 
-## 用語
+このリファレンスは、トピック権限の実装やディスカバリー、初期化、RPCトラフィックの診断に使用します。これは[2025-03-26に公開されたMCP over MQTTトランスポートプロファイル](https://www.emqx.com/mqtt-for-ai/mcp-over-mqtt/specification/2025-03-26/basic/mqtt_transport.html)を説明し、関連するSDKの違いを示します。ピアは依然として[MCP仕様](https://modelcontextprotocol.io/specification/2025-06-18)に記載された通り、プロトコルバージョンと機能をネゴシエートします。
 
-- **server-name**: server-nameはMCPサーバーの識別子であり、トピックに含まれます。
+EMQX EnterpriseはMQTTメッセージをルーティングします。トランスポートの規約は、すべてのSDKやブローカーがオプションのメタデータ、RBAC、またはアプリケーションのリカバリーを自動的に実装することを保証するものではありません。実装例については[SDKガイド](./overview.md#choose-an-implementation-path)を参照してください。
 
-  同じ`server-name`を持つ複数の接続は、同一のMCPサーバーの複数インスタンスとみなされ、全く同じサービスを提供します。MCPクライアントが初期化メッセージを送信する際には、クライアント側で決定された戦略に従ってその中の一つを選択すべきです。
+<span id="terminology"></span>
 
-  異なる`server-name`を持つ複数のMCPサーバーは、類似の機能を提供する場合があります。この場合、クライアントは初期化メッセージを送信する際に、必要に応じていずれかを選択して接続を確立します。選択基準はクライアントの権限、LLMからの推奨、ユーザーの選択などに基づくことができます。
+<span id="mqtt-client-id"></span>
 
-  MQTTブローカーに接続後、ブローカーはMQTT CONNECTメッセージのユーザープロパティに`MCP-SERVER-NAME`を含めてMCPサーバーに`server-name`を提案する場合があります。その場合、MCPサーバーは**必ず**この`server-name`をサーバー名として使用しなければなりません。ブローカーが`server-name`を提案しない場合、MCPサーバーは提供する機能に基づいたデフォルトの`server-name`を**推奨**します。
+<span id="mcp-server"></span>
 
-  `server-name`は`/`で区切られた階層的なトピック形式でなければならず、クライアントはMQTTトピックのワイルドカードを使って特定のタイプのMCPサーバーをサブスクライブできます。例：`server-type/sub-type/name`。
+<span id="mcp-client"></span>
 
-  `server-name`に`+`や`#`の文字を含めてはなりません。
+## 名前と識別子
 
-  `server-name`はすべてのMCPサーバー間で一意である必要があります。
+| 名前 | 定義 |
+| --- | --- |
+| `server-name` | `devices/light` のような階層的なサービス名。`/`はレベルの区切り、`+`や`#`は名前文字として無効です。同じサービス名を共有するインスタンスは同等とみなされ、異なるサービスは異なる名前を使うべきです。 |
+| `server-name-filter` | サービス名にマッチするMQTTフィルター。許可された場所に`+`または`#`を使用可能。例：`devices/#`。 |
+| `server-id` | サーバーインスタンスの一意なMQTTクライアントID。`/`、`+`、`#`は含められません。 |
+| `mcp-client-id` | クライアント接続の一意なMQTTクライアントID。`/`、`+`、`#`は含められません。 |
 
-- **server-name-filter**: `server-name`にマッチするMQTTトピックフィルターであり、`/`、`+`、`#`の文字を含むことがあります。詳細は**server-name**の説明を参照してください。
+公開されたプロファイルは初期化ごとに新しいクライアントIDを使うことを推奨しています。コミット`9088cc3a33b080e0afc7159a1728f921e0d68523`のPython MQTTフォークは、代わりに接続レベルのクライアントIDとサーバー名でキー付けされたセッションを維持しています。ピン留めされたSDKのライフサイクルをサポート対象のピアに合わせて使用し、プロファイルの文言が接続済みクライアントのIDをその場で変更できる意味だと仮定しないでください。同じクライアント／サーバートピックの組み合わせで同時セッションを避けてください。
 
-  MQTTブローカーに接続後、ブローカーはMQTT CONNACKメッセージのユーザープロパティに`MCP-SERVER-NAME-FILTERS`を含めてMCPクライアントに`server-name-filter`を提案する場合があります。その場合、MCPクライアントは**必ず**この`server-name-filter`を使ってサーバーのプレゼンストピックをサブスクライブしなければなりません。`MCP-SERVER-NAME-FILTERS`の値は文字列のJSON配列であり、各文字列はMQTTトピックフィルターです。ブローカーが`server-name-filter`を提案しない場合、MCPクライアントは提供する機能に基づいたデフォルトの`server-name-filter`を**推奨**します。
+<span id="mqtt-protocol-version"></span>
 
-- **server-id**: MCPサーバーインスタンスのMQTTクライアントID。`/`、`+`、`#`以外の任意の文字列で、グローバルに一意でなければなりません。トピックにも含まれます。
+<span id="session-expiry-interval"></span>
 
-- **mcp-client-id**: クライアントのMQTTクライアントID。`/`、`+`、`#`以外の任意の文字列で、グローバルに一意でなければなりません。トピックにも含まれます。初期化要求を行うたびに異なるクライアントIDを使用しなければなりません。
+## MQTT接続要件
 
-## メッセージトピック
+- MQTT 5.0を使用してください。
+- セッション有効期限（Session Expiry Interval）を`0`に設定してください。セッションが失われた場合はアプリケーション層で再接続および再初期化を行います。
+- 同時接続ごとに一意のクライアントIDを付与してください。
+- 接続前にWillを設定してください。サーバーは空のペイロードで保持されたプレゼンスをクリアし、クライアントは`notifications/disconnected`をクライアントプレゼンスに送信します。
+- 双方向RPCトピックのサブスクライブ時はNo Localを使用してください。
 
-MCP over MQTTはMQTTトピックを通じてメッセージを送受信します。本プロトコルには以下のメッセージトピックがあります。
+プロファイルのゼロ有効期限要件はすべてのSDKのデフォルトではありません。例えばコミット`67a3a0500a0f8d79ee8aaaf183ee06697a9c40ca`のESP32 SDKはSession Expiry Intervalを10秒に設定しています。SDKの接続設定を意図したプロファイルに合わせて見直し、選択したピアとの切断／再接続時のクリーンアップをテストしてください。[ESP32統合ガイド](../sdks/mcp-sdk-esp32-c.md)も参照してください。
 
-| トピック名                         | トピック名（英語）                                                    | 説明                                                                                     |
-|-----------------------------------|---------------------------------------------------------------------|------------------------------------------------------------------------------------------|
-| サーバーの制御トピック            | `$mcp-server/{server-id}/{server-name}`                             | 初期化メッセージやその他制御メッセージの送受信用。                                      |
-| サーバーの機能変更トピック        | `$mcp-server/capability/{server-id}/{server-name}`                  | サーバーの機能リスト変更やリソース更新通知の送受信用。                                  |
-| サーバーのプレゼンストピック      | `$mcp-server/presence/{server-id}/{server-name}`                    | サーバーのオンライン／オフライン状態メッセージの送受信用。                              |
-| クライアントのプレゼンストピック  | `$mcp-client/presence/{mcp-client-id}`                              | クライアントのオンライン／オフライン状態メッセージの送受信用。                          |
-| クライアントの機能変更トピック    | `$mcp-client/capability/{mcp-client-id}`                            | クライアントの機能リスト変更通知の送受信用。                                            |
-| RPCトピック                      | `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`                | RPCリクエスト／レスポンスおよび通知メッセージの送受信用。                              |
+ブローカーがサービス名やディスカバリーフィルターを提案しない場合は、サーバーとクライアントがそれぞれの役割に基づいてデフォルトを選択してください。
 
-## MQTTプロトコルバージョン
-
-MCPサーバーとクライアントは**必ず**MQTTプロトコルバージョン5.0を使用しなければなりません。
+<span id="user-property"></span>
 
 ## ユーザープロパティ
 
-`CONNECT`メッセージには以下のユーザープロパティを**必ず**設定します：
-- `MCP-COMPONENT-TYPE`: `mcp-client`または`mcp-server`
-- `MCP-META`: MCPコンポーネントのバージョン、実装詳細、場所などのメタデータを含むJSONオブジェクト。ブローカーはこれを使ってMCPサーバーにサーバー名を、MCPクライアントにサーバー名フィルターを提案できます。
+| パケット | プロパティ | プロファイルの意味 |
+| --- | --- | --- |
+| CONNECT | `MCP-COMPONENT-TYPE` | 必須の役割文字列：`mcp-client` または `mcp-server`。 |
+| CONNECT | `MCP-META` | バージョン、実装、場所などプロファイルで要求されるJSONメタデータ。SDKによって対応が異なり、ピン留めされたPythonフォークはこのプロパティを設定しません。 |
+| CONNACK | `MCP-SERVER-NAME` | オプションのブローカー提案サーバー名。対応するサーバーが使用します。これはCONNACKプロパティであり、ブローカー発のCONNECTではありません。 |
+| CONNACK | `MCP-SERVER-NAME-FILTERS` | 対応クライアント向けのオプションJSON配列のディスカバリーフィルター。 |
+| CONNACK | `MCP-RBAC` | `server_name` と `role_name` を含むオブジェクトのオプション配列。メタデータは別途実装された認可が必要です。 |
+| PUBLISH | `MCP-COMPONENT-TYPE` | 必須。送信者の役割。 |
+| PUBLISH | `MCP-MQTT-CLIENT-ID` | 必須。送信者のMQTTクライアントID。 |
 
-ブローカーが送信する`CONNACK`メッセージには以下のユーザープロパティを**任意で**設定できます：
-- `MCP-SERVER-NAME`: MCPサーバー向けのブローカー提案サーバー名。MCPサーバーの場合のみ存在。
-- `MCP-RBAC`: MCPクライアントがMCPサーバーに対して持つロールを判定するための、サーバー名と対応するロール名のJSON配列。各要素は`server_name`と`role_name`の2フィールドを持つJSONオブジェクト。MCPクライアントの場合のみ存在。
-- `MCP-SERVER-NAME-FILTERS`: ブローカー提案のサーバー名フィルター。文字列のJSON配列で、各文字列はMQTTトピックフィルター。MCPクライアントがサーバーのプレゼンスをサブスクライブするために使用。MCPクライアントの場合のみ存在。
+呼び出し元が提供するプロパティを認証として信用しないでください。EMQXがオプションのCONNACKプロパティを発行したり、設定された実装なしにツールのRBACを強制したりするとは限りません。
 
-`PUBLISH`メッセージには以下のユーザープロパティを**必ず**設定します：
-- `MCP-COMPONENT-TYPE`: `mcp-client`または`mcp-server`
-- `MCP-MQTT-CLIENT-ID`: 送信者のMQTTクライアントID
+<span id="message-topics"></span>
 
-## セッション有効期限
+<span id="mqtt-topics-and-topic-filters"></span>
 
-セッション有効期限は**必ず**0に設定し、クライアント切断時にセッションがクリーンアップされるようにします。
+## トピック契約
 
-## MQTTクライアントID
+表中の`C`は`mcp-client-id`、`S`は`server-id`、`N`は`server-name`を表します。これらの略称は文字通りのトピックレベルではなく実際の値を指します。
 
-### MCPサーバー
+| トピック | 用途 |
+| --- | --- |
+| `$mcp-server/{S}/{N}` | サーバー制御、初期の`initialize`リクエストを含む。 |
+| `$mcp-server/presence/{S}/{N}` | 保持されたサーバーオンラインメタデータ、または空の保持削除。 |
+| `$mcp-server/capability/{S}/{N}` | サーバーの機能リスト変更およびリソース更新。 |
+| `$mcp-client/presence/{C}` | クライアント切断通知。 |
+| `$mcp-client/capability/{C}` | クライアントの機能リスト変更。 |
+| `$mcp-rpc/{C}/{S}/{N}` | 初期化開始後の双方向JSON-RPCリクエスト、レスポンス、通知。 |
 
-MCPサーバーのクライアントIDは`/`、`+`、`#`を含まない任意の文字列で、`server-id`と呼びます。
+<span id="mcp-server-subscriptions"></span>
 
-### MCPクライアント
+<span id="mcp-server-publications"></span>
 
-MCPクライアントのクライアントIDは`/`、`+`、`#`を含まない任意の文字列で、`mcp-client-id`と呼びます。初期化要求ごとに異なるクライアントIDを使用しなければなりません。
+### サーバーのサブスクライブとパブリッシュ
 
-## MQTTトピックとトピックフィルター
+| 方向 | トピックとオプション |
+| --- | --- |
+| サブスクライブ | 自身の制御トピック、初期化済みクライアントの機能およびプレゼンストピック、各クライアント／サーバーRPCトピック（No Local付き）。 |
+| パブリッシュ | 自身のサーバー機能トピック、自身の保持されたプレゼンストピック、クライアント／サーバーRPCトピック。 |
 
-### MCPサーバーのサブスクリプション
+サーバーのWillは空ペイロードで保持されたプレゼンストピックを使用します。保持されていない空メッセージは現在のサブスクライバーに通知できますが、将来のサブスクライバーのための保持されたプレゼンスメッセージはクリアしません。
 
-| トピックフィルター                                              | 説明                                                                                         |
-|-----------------------------------------------------------------|----------------------------------------------------------------------------------------------|
-| `$mcp-server/{server-id}/{server-name}`                         | MCPサーバーの制御トピック。制御メッセージ受信用。                                           |
-| `$mcp-client/capability/{mcp-client-id}`                        | MCPクライアントの機能変更トピック。クライアントの機能リスト変更通知受信用。                 |
-| `$mcp-client/presence/{mcp-client-id}`                          | MCPクライアントのプレゼンストピック。クライアントの切断通知受信用。                         |
-| `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`            | RPCトピック。MCPクライアントからのRPCリクエスト、レスポンス、通知受信用。                   |
+<span id="mcp-client-subscriptions"></span>
 
-::: info
-- サーバーはRPCトピック（`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`）のサブスクリプションに対して**No Local**オプションを設定し、自身のメッセージを受信しないようにしなければなりません。
-:::
+<span id="mcp-client-publications"></span>
 
-### MCPサーバーのパブリッシュ
+### クライアントのサブスクライブとパブリッシュ
 
-| トピック名                                                     | メッセージ内容                                                                                   |
-|----------------------------------------------------------------|------------------------------------------------------------------------------------------------|
-| `$mcp-server/capability/{server-id}/{server-name}`             | 機能リスト変更またはリソース更新通知。                                                           |
-| `$mcp-server/presence/{server-id}/{server-name}`               | MCPサーバーのプレゼンスメッセージ。<br>詳細は[サービスディスカバリー](#service-discovery)参照。 |
-| `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`           | RPCリクエスト、レスポンス、通知。                                                               |
+| 方向 | トピックとオプション |
+| --- | --- |
+| ディスカバリー用サブスクライブ | `$mcp-server/presence/+/{server-name-filter}`。 |
+| インスタンス用サブスクライブ | `$mcp-server/capability/{S}/{server-name-filter}` と `$mcp-rpc/{C}/{S}/{server-name-filter}`。RPCはNo Localを使用。可能な限り選択した名前に絞る。 |
+| パブリッシュ | 選択したサーバー制御トピック、自身のクライアント機能およびプレゼンストピック、選択したクライアント／サーバーRPCトピック。 |
 
-::: info
-- サーバーはサーバープレゼンスメッセージをパブリッシュする際、トピック`$mcp-server/presence/{server-id}/{server-name}`に対して**RETAIN**フラグを`True`に設定しなければなりません。
-- MQTTブローカーに接続する際、サーバーは予期せぬ切断時にリテインメッセージをクリアするため、`$mcp-server/presence/{server-id}/{server-name}`をウィルトピックとして空ペイロードで設定しなければなりません。
-:::
+クライアントのWillペイロードは[シャットダウン](#shutdown-and-session-cleanup)に示す切断通知です。
 
-### MCPクライアントのサブスクリプション
+<span id="service-discovery"></span>
 
-| トピックフィルター                                            | 説明                                                                                           |
-|---------------------------------------------------------------|------------------------------------------------------------------------------------------------|
-| `$mcp-server/capability/{server-id}/{server-name-filter}`     | MCPサーバーの機能変更トピック。機能リスト変更やリソース更新通知受信用。                        |
-| `$mcp-server/presence/+/{server-name-filter}`                 | MCPサーバーのプレゼンストピック。サーバーのプレゼンスメッセージ受信用。                      |
-| `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name-filter}`   | MCPサーバーから送信されるRPCリクエスト、レスポンス、通知受信用。                             |
+<span id="service-registration"></span>
 
-::: tip 注意
+## サービスの登録とディスカバリー
 
-クライアントはRPCトピック（`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name-filter}`）のサブスクリプションに対して**必ず**No Localオプションを設定し、自身のメッセージを受信しないようにしなければなりません。
-:::
-
-### MCPクライアントのパブリッシュ
-
-| トピック名                                                   | メッセージ内容                                                       |
-|--------------------------------------------------------------|----------------------------------------------------------------------|
-| `$mcp-server/{server-id}/{server-name}`                      | 初期化要求などの制御メッセージ送信用。                              |
-| `$mcp-client/capability/{mcp-client-id}`                     | クライアントの機能リスト変更通知送信用。                            |
-| `$mcp-client/presence/{mcp-client-id}`                       | MCPクライアントの切断通知送信用。                                  |
-| `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`         | 特定サーバーへのRPCリクエスト／レスポンス送信用。                  |
-
-::: tip 注意
-
-MQTTブローカーに接続する際、クライアントは予期せぬ切断時にサーバーへ通知するため、`$mcp-client/presence/{mcp-client-id}`をウィルトピックとして「disconnected」通知のペイロードで設定しなければなりません。
-:::
-
-## サービスディスカバリー
-
-### サービス登録
-
-MCPサーバーは起動後、MQTTブローカーにサービス登録を行います。サービスディスカバリーおよび登録用のプレゼンストピックは`$mcp-server/presence/{server-id}/{server-name}`です。
-
-MCPサーバーは起動時に、サービスプレゼンストピックに対して「server/online」通知を**必ず**RETAINフラグを`True`に設定してパブリッシュしなければなりません。
-
-「server/online」通知はメッセージサイズが大きくなりすぎないよう、サーバーの限定的な情報のみを提供することが**推奨**されます。クライアントは初期化後に詳細情報を要求できます。
-
-- MCPサーバーの機能の簡単な説明。クライアントが必要に応じてどのMCPサーバーを初期化すべきか判断するためのもの。
-- ロールや権限などのメタデータ。クライアントがMCPサーバーのアクセス制御ポリシーを理解するためのもの。メタデータの`rbac`フィールドにはロール情報が含まれ、各ロールは名前、説明、許可されたメソッド、許可されたツール、許可されたリソースを持ち、MQTTブローカーがMCPサーバーのロールベースアクセス制御（RBAC）を実装する際に利用される可能性があります。
+準備ができたら、サーバーは保持された`notifications/server/online`メッセージをプレゼンストピックにパブリッシュします。ディスカバリーメタデータは小さく保ち、初期化後に対応するMCPリストメソッドで完全なツール、リソース、プロンプトを取得してください。
 
 ```json
 {
   "jsonrpc": "2.0",
   "method": "notifications/server/online",
   "params": {
-      "server_name": "example/server",
-      "description": "This is a brief description about the functionalities provided by this MCP server to allow clients to choose as needed. If tools are provided, it explains what tools are available but does not include tool parameters to reduce message size.",
-      "meta": {
-        "rbac": {
-          "roles": [
-            {
-              "name": "admin",
-              "description": "Administrator role with full access",
-              "allowed_methods": [
-                "notifications/initialized",
-                "ping", "tools/list", "tools/call", "resources/list", "resources/read",
-                "resources/subscribe", "resources/unsubscribe"
-              ],
-              "allowed_tools": "all",
-              "allowed_resources": "all"
-            },
-            {
-              "name": "user",
-              "description": "User role with limited access",
-              "allowed_methods": [
-                "notifications/initialized",
-                "ping", "tools/list", "tools/call", "resources/list", "resources/read"
-              ],
-              "allowed_tools": [
-                "get_vehicle_status", "get_vehicle_location"
-              ],
-              "allowed_resources": [
-                "file:///vehicle/telemetry.data"
-              ]
-            }
-          ]
-        }
-      }
+    "server_name": "devices/light",
+    "description": "Read and change a light's state.",
+    "meta": {}
   }
 }
 ```
 
-ツールのパラメータ詳細などのより詳細な情報は、クライアントが必要に応じて`**/list`リクエストをサーバーに送信して取得することが**推奨**されます。
+オプションの`meta.rbac.roles`エントリは、役割の`name`、`description`、`allowed_methods`、`allowed_tools`、`allowed_resources`を記述できます。これらの存在自体は操作の許可や拒否を意味しません。
 
-クライアントはいつでも`$mcp-server/presence/+/{server-name-filter}`トピックをサブスクライブできます。ここで`{server-name-filter}`はサーバー名のフィルターです。
+例えば、車両サービスは`meta`に以下のような役割を広告できます。
 
-例えば、サーバー名が`{server-type}/{sub-type}/{name}`で、クライアントが権限により`{server-type}/{sub-type}`タイプのMCPサーバーのみアクセス可能と判断した場合、`$mcp-server/presence/+/{server-type}/{sub-type}/#`をサブスクライブすることで、その`{sub-type}`タイプのすべてのMCPサーバーのサービスプレゼンスを一括で受信できます。
+```json
+{
+  "rbac": {
+    "roles": [
+      {
+        "name": "admin",
+        "description": "Administrator role with full access",
+        "allowed_methods": [
+          "notifications/initialized",
+          "ping",
+          "tools/list",
+          "tools/call",
+          "resources/list",
+          "resources/read",
+          "resources/subscribe",
+          "resources/unsubscribe"
+        ],
+        "allowed_tools": "all",
+        "allowed_resources": "all"
+      },
+      {
+        "name": "user",
+        "description": "User role with limited access",
+        "allowed_methods": [
+          "notifications/initialized",
+          "ping",
+          "tools/list",
+          "tools/call",
+          "resources/list",
+          "resources/read"
+        ],
+        "allowed_tools": [
+          "get_vehicle_status",
+          "get_vehicle_location"
+        ],
+        "allowed_resources": [
+          "file:///vehicle/telemetry.data"
+        ]
+      }
+    ]
+  }
+}
+```
 
-クライアントは`$mcp-server/presence/+/#`をサブスクライブしてすべてのタイプのMCPサーバーを取得可能ですが、管理者がMQTTブローカーのACL（アクセス制御リスト）で`$mcp-rpc/{mcp-client-id}/{server-id}/{server-type}/{sub-type}/#`のようなRPCトピックのみ送受信を許可している場合があるため、過度に広範囲なトピックのサブスクライブは有効ではありません。`{server-name-filter}`を適切に設計することで、クライアントは不要な情報の干渉を減らせます。
+例えば、`$mcp-server/presence/+/devices/light`をサブスクライブしてライトをディスカバリーし、RPC権限を`$mcp-rpc/{C}/{S}/devices/light`に制限します。
 
-### サービス登録解除
+<span id="service-unregistration"></span>
 
-MQTTブローカーに接続する際、サーバーは予期せぬ切断時に登録情報をクリアするため、`$mcp-server/presence/{server-id}/{server-name}`をウィルトピックとして空ペイロードで設定しなければなりません。
+上記Python SDKのリビジョンはトピックからサービス名を導出し、ペイロードから`server_name`を省略します。ディスカバリークライアントはサービス名ごとにオンラインインスタンスを記録し、空のプレゼンスペイロードでそのインスタンスを削除します。同じサービスの他のインスタンスは利用可能なままです。登録解除には、切断前に同じプレゼンストピックに空の保持ペイロードをパブリッシュしてください。サーバーのWillは予期しない切断をカバーします。
 
-MQTTブローカーから積極的に切断する前に、サーバーは`$mcp-server/presence/{server-id}/{server-name}`トピックに空ペイロードのメッセージを送信し、登録情報をクリアしなければなりません。
-
-`$mcp-server/presence/{server-id}/{server-name}`トピック上では：
-
-- クライアントが`server/online`通知を受信した場合、その`{server-id}`を当該`{server-name}`のインスタンスの一つとして記録します。
-- クライアントが空ペイロードメッセージを受信した場合、キャッシュされた`{server-id}`をクリアします。ただし、当該`{server-name}`のいずれかのインスタンスがオンラインであれば、クライアントはMCPサーバーがオンラインとみなします。
-
-サービス登録および登録解除のメッセージフローは以下の通りです：
+<div style="max-width: 1251px; aspect-ratio: 1251 / 817; margin-inline: auto;">
 
 ```mermaid
 sequenceDiagram
-    participant MCP_Server as MCP Server
-    participant MQTT_Broker as MQTT Broker
-    participant MCP_Client as MCP Client
+    participant MCP_Server as MCP サーバー
+    participant MQTT_Broker as MQTT ブローカー
+    participant MCP_Client as MCP クライアント
 
-    MCP_Server ->> MQTT_Broker: Register Service<br/>Topic: $mcp-server/presence/{server-id}/{server-name}<br/>Retain: True
-    Note right of MQTT_Broker: Store Retained Messages
+    MCP_Server ->> MQTT_Broker: サービス登録<br/>トピック: $mcp-server/presence/{server-id}/{server-name}<br/>保持: True
+    Note right of MQTT_Broker: 保持メッセージを保存
 
-    MCP_Client ->> MQTT_Broker: Subscribe Services<br/>Topic Filter: $mcp-server/presence/+/ {server-name-filter}
+    MCP_Client ->> MQTT_Broker: サービスサブスクライブ<br/>トピックフィルター: $mcp-server/presence/+/{server-name-filter}
 
-    MQTT_Broker ->> MCP_Client: Description of Service<br/>Topic: $mcp-server/presence/{server-id}/{server-name}<br/>Payload: "notifications/server/online"
-    Note left of MCP_Client: Record the server-id for a server-name.
+    MQTT_Broker ->> MCP_Client: サービス説明<br/>トピック: $mcp-server/presence/{server-id}/{server-name}<br/>ペイロード: "notifications/server/online"
+    Note left of MCP_Client: server-nameごとにserver-idを記録
 
-    MCP_Server ->> MQTT_Broker: Unregister Service<br/>Topic: $mcp-server/presence/{server-id}/{server-name}<br/>Retain: True<br/>Payload: Empty
-    Note right of MQTT_Broker: Clean Retained Messages
+    MCP_Server ->> MQTT_Broker: サービス登録解除<br/>トピック: $mcp-server/presence/{server-id}/{server-name}<br/>保持: True<br/>ペイロード: 空
+    Note right of MQTT_Broker: 保持メッセージを削除
 
-    MQTT_Broker ->> MCP_Client: Description of Service<br/>Topic: $mcp-server/presence/{server-id}/{server-name}<br/>Payload: Empty
-    Note left of MCP_Client: Remove the server-id
+    MQTT_Broker ->> MCP_Client: サービス説明<br/>トピック: $mcp-server/presence/{server-id}/{server-name}<br/>ペイロード: 空
+    Note left of MCP_Client: server-idを削除
 ```
 
-## 初期化
+</div>
 
-本節は初期化フェーズのMQTTトランスポート固有部分のみを記述しています。詳細は[ライフサイクル](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle#initialization)を参照してください。
+<span id="initialization"></span>
 
-初期化フェーズはクライアントとサーバー間の最初のやり取りでなければなりません。
+## セッションの初期化
 
-クライアントは初期化要求を送信する前に、RPCトピック（`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`）を**No Local**サブスクリプションオプション付きでサブスクライブしなければなりません。
+1. クライアントはインスタンスを選択し、そのRPCおよびサーバー機能トピックをサブスクライブします。RPCにはNo Localを設定し、サブスクライブ成功の確認を待ちます。
+2. クライアントはサーバー制御トピックに`initialize`をJSON-RPCリクエストID、サポートするプロトコルバージョン、クライアント機能、クライアント実装情報と共に送信します。
+3. サーバーは応答前にそのクライアントのRPC、機能、プレゼンストピックをサブスクライブします。
+4. サーバーは同じリクエストIDでRPCトピックに応答し、プロトコルバージョン、機能、サーバー情報を返します。要求されたバージョンをサポートしていればそれを返し、そうでなければサポートする別のバージョンを返します。
+5. クライアントが返されたバージョンをサポートしない場合は切断します。そうでなければサーバー機能を確認し、RPCトピックに`notifications/initialized`を送信します。ネゴシエートされた機能のみを使用してください。
 
-サーバーは初期化応答を送信する前に、RPCトピック（`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`）を**No Local**サブスクリプションオプション付きでサブスクライブしなければなりません。
+<div style="max-width: 767px; aspect-ratio: 767 / 657; margin-inline: auto;">
 
 ```mermaid
 sequenceDiagram
-  participant MCP_Client as MCP Client
-  participant MCP_Server as MCP Server
+  participant MCP_Client as MCP クライアント
+  participant MCP_Server as MCP サーバー
 
-  Note right of MCP_Client: Subscribe the<br/>server's RPC topic
-  MCP_Client ->> MCP_Server: Initialize Request<br/>Topic: $mcp-server/{server-id}/{server-name}
-  Note left of MCP_Server: Subscribe the<br/>client's RPC topic
-  MCP_Server ->> MCP_Client: Initialize Response<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
-  MCP_Client ->> MCP_Server: Initialized<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
-  MCP_Client ->> MCP_Server: RPC Req/Resp/Notification<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
-  MCP_Server ->> MCP_Client: RPC Req/Resp/Notification<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
+  Note right of MCP_Client: サーバーのRPCトピックをサブスクライブ
+  MCP_Client ->> MCP_Server: 初期化リクエスト<br/>トピック: $mcp-server/{server-id}/{server-name}
+  Note left of MCP_Server: クライアントのRPCトピックをサブスクライブ
+  MCP_Server ->> MCP_Client: 初期化レスポンス<br/>トピック: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
+  MCP_Client ->> MCP_Server: 初期化完了通知<br/>トピック: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
+  MCP_Client ->> MCP_Server: RPCリクエスト/レスポンス/通知<br/>トピック: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
+  MCP_Server ->> MCP_Client: RPCリクエスト/レスポンス/通知<br/>トピック: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
 ```
 
-クライアントは以下を含む`initialize`リクエストをトピック`$mcp-server/{server-id}/{server-name}`に送信してこのフェーズを開始しなければなりません：
+</div>
 
-- サポートするプロトコルバージョン
-- クライアントの機能
-- クライアントの実装情報
+例えば、MCP `2025-06-18`をサポートするピアはこの初期リクエストを交換できます。両方のピアがサポートするプロトコルバージョンを使用してください。
 
 ```json
 {
@@ -262,29 +240,21 @@ sequenceDiagram
   "id": 1,
   "method": "initialize",
   "params": {
-    "protocolVersion": "2024-11-05",
-    "capabilities": {
-      "roots": {
-        "listChanged": true
-      },
-      "sampling": {}
-    },
-    "clientInfo": {
-      "name": "ExampleClient",
-      "version": "1.0.0"
-    }
+    "protocolVersion": "2025-06-18",
+    "capabilities": {},
+    "clientInfo": {"name": "factory-client", "version": "1.0.0"}
   }
 }
 ```
 
-サーバーは自身の機能情報をトピック`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`に応答として送信しなければなりません：
+サーバーの応答例：
 
 ```json
 {
   "jsonrpc": "2.0",
   "id": 1,
   "result": {
-    "protocolVersion": "2024-11-05",
+    "protocolVersion": "2025-06-18",
     "capabilities": {
       "logging": {},
       "prompts": {
@@ -306,180 +276,130 @@ sequenceDiagram
 }
 ```
 
-初期化成功後、クライアントは通常の操作を開始可能であることを示すため、トピック`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`に`initialized`通知を送信しなければなりません：
+完了通知にはリクエストIDはありません。
 
 ```json
-{
-  "jsonrpc": "2.0",
-  "method": "notifications/initialized"
-}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
 ```
 
-## 機能リスト変更
+MQTTのパブリッシュ成功は初期化応答ではありません。JSON-RPCの結果とプロトコルネゴシエーションを確認してからツールを呼び出してください。バージョンネゴシエーションと初期化時メッセージの許可については[MCPライフサイクルルール](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle)に従ってください。
 
-初期化要求を開始する前に、MCPクライアントはMCPサーバーの機能リスト変更トピック`$mcp-server/capability/{server-id}/{server-name-filter}`をサブスクライブしなければなりません。ここで`{server-name-filter}`はサーバー名のフィルターです。
+<span id="capability-list-changed"></span>
 
-MCPサーバーは初期化応答を送信する前に、MCPクライアントの機能リスト変更トピック`$mcp-client/capability/{mcp-client-id}`をサブスクライブしなければなりません。
+## 機能およびリソースの更新
 
-機能リストに変更があった場合：
+サーバーの変更は`$mcp-server/capability/{S}/{N}`を使用し、クライアントの変更は`$mcp-client/capability/{C}`を使用します。`notifications/tools/list_changed`、`notifications/prompts/list_changed`、`notifications/resources/list_changed`、`notifications/roots/list_changed`を受信したら、対応するキャッシュリストをRPCで更新してください。
 
-- サーバーは通知を`$mcp-server/capability/{server-id}/{server-name}`に送信します。
-- クライアントは通知を`$mcp-client/capability/{mcp-client-id}`に送信します。
-
-機能リスト変更通知のペイロードは変更された特定の機能に依存します。例えばツールの場合は`notifications/tools/list_changed`です。機能リスト変更通知を受信した後、クライアントまたはサーバーは更新された機能リストを取得する必要があります。詳細は各機能のドキュメントを参照してください。
+<div style="max-width: 767px; aspect-ratio: 767 / 667; margin-inline: auto;">
 
 ```mermaid
+
 sequenceDiagram
-    participant MCP_Client as MCP Client
-    participant MCP_Server as MCP Server
+    participant MCP_Client as MCP クライアント
+    participant MCP_Server as MCP サーバー
 
-    Note right of MCP_Client: Client subscribes the server's<br/>capability change topic
-    MCP_Client ->> MCP_Server: Initialize
+    Note right of MCP_Client: クライアントはサーバーの<br/>機能変更トピックをサブスクライブ
+    MCP_Client ->> MCP_Server: 初期化
 
-    Note left of MCP_Server: Server subscribes the client's<br/>capability change topic
-    MCP_Server ->> MCP_Client: Initialize Response
-    MCP_Client ->> MCP_Server: Initialized
+    Note left of MCP_Server: サーバーはクライアントの<br/>機能変更トピックをサブスクライブ
+    MCP_Server ->> MCP_Client: 初期化レスポンス
+    MCP_Client ->> MCP_Server: 初期化完了
 
-    MCP_Server -->> MCP_Client: Capability List Changed<br/>Topic: $mcp-server/capability/{server-id}/{server-name}
+    MCP_Server -->> MCP_Client: 機能リスト変更通知<br/>トピック: $mcp-server/capability/{server-id}/{server-name}
 
-    MCP_Client ->> MCP_Server: List Capability<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
+    MCP_Client ->> MCP_Server: 機能リスト要求<br/>トピック: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
 
-    MCP_Server -->> MCP_Client: List Capability Response<br/>$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
+    MCP_Server -->> MCP_Client: 機能リスト応答<br/>トピック: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
 ```
 
-## リソース更新
+</div>
 
-MCPプロトコルでは、クライアントが特定のリソースの変更をサブスクライブ可能です。
+<span id="resource-update"></span>
 
-サーバーがリソースのサブスクライブ機能を提供する場合、クライアントは`initialized`通知を送信する前にリソース変更をサブスクライブできます。
+リソースのサブスクライブは、まずサポートをネゴシエートし、その後必要なURIについてMCPの`resources/subscribe`を使用します。MQTTの機能トピックのサブスクライブは通知を受け取るためだけで、MCPのリソースサブスクライブ要求に代わるものではありません。`notifications/resources/updated`通知はURIを含み、クライアントは`resources/read`で現在の値を取得します。不要になったら`resources/unsubscribe`でサブスクライブを停止してください。
 
-リソース変更のサブスクライブ用トピックは`$mcp-server/capability/{server-id}/{server-name}`です。
-
-リソースが変更された場合、サーバーは`$mcp-server/capability/{server-id}/{server-name}`に通知を**推奨**して送信します。
+<div style="max-width: 767px; aspect-ratio: 767 / 869; margin-inline: auto;">
 
 ```mermaid
+
 sequenceDiagram
-    participant MCP_Client as MCP Client
-    participant MCP_Server as MCP Server
+    participant MCP_Client as MCP クライアント
+    participant MCP_Server as MCP サーバー
 
-    MCP_Client ->> MCP_Server: Initialize
-    MCP_Server ->> MCP_Client: Initialize Response
-    Note right of MCP_Client: Client subscribes the server's<br/>resource update topic
-    MCP_Client ->> MCP_Server: Initialized
+    MCP_Client ->> MCP_Server: 初期化
+    MCP_Server ->> MCP_Client: 初期化レスポンス
+    Note right of MCP_Client: クライアントはサーバーの<br/>リソース更新トピックをサブスクライブ
+    MCP_Client ->> MCP_Server: 初期化完了
 
-    MCP_Client ->> MCP_Server: List Resources<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
+    MCP_Client ->> MCP_Server: リソースリスト要求<br/>トピック: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
 
-    MCP_Server -->> MCP_Client: List Resources Response<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}<br/>URIs: [{resource-uri}, {resource-uri}, ...]
+    MCP_Server -->> MCP_Client: リソースリスト応答<br/>トピック: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}<br/>URI: [{resource-uri}, {resource-uri}, ...]
 
-    MCP_Server -->> MCP_Client: Resource Updated<br/>Topic: $mcp-server/capability/{server-id}/{server-name}<br/>URI: {resource-uri}
+    MCP_Client ->> MCP_Server: resources/subscribe ({resource-uri})
+    MCP_Server -->> MCP_Client: リソース更新通知<br/>トピック: $mcp-server/capability/{server-id}/{server-name}<br/>URI: {resource-uri}
 
-    MCP_Client ->> MCP_Server: Read Resource<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}<br/>URI: {resource-uri}
+    MCP_Client ->> MCP_Server: リソース読み取り要求<br/>トピック: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}<br/>URI: {resource-uri}
 
-    MCP_Server -->> MCP_Client: Read Resource Response<br/>Topic: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}<br/>URI: {resource-uri}
+    MCP_Server -->> MCP_Client: リソース読み取り応答<br/>トピック: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}<br/>URI: {resource-uri}
 ```
 
-## シャットダウン
+</div>
 
-### サーバー切断
+<span id="shutdown"></span>
 
-サーバーは予期せぬ切断時にクライアントへ通知するため、ウィルメッセージを設定しなければなりません。ウィルトピックは`$mcp-server/presence/{server-id}/{server-name}`で、ペイロードは空です。
+<span id="server-disconnect"></span>
 
-MCPサーバーがMQTTブローカーから積極的に切断する前に、`$mcp-server/presence/{server-id}/{server-name}`トピックに空ペイロードのメッセージを送信し、登録情報をクリアしなければなりません。
+<span id="client-disconnect"></span>
 
-MCPサーバーはMCPクライアントとの「デイニシャライズ」を行いたいがMQTTブローカーとの接続は維持したい場合、RPCトピック`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`に「disconnected」通知を送信し、以下のトピックのサブスクリプションを解除しなければなりません：
-
-- `$mcp-client/capability/{mcp-client-id}`
-- `$mcp-client/presence/{mcp-client-id}`
-- `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`
-
-MCPサーバーの「disconnected」通知のメッセージ形式は以下の通りです：
+## シャットダウンとセッションクリーンアップ
 
 ```json
-{
-  "jsonrpc": "2.0",
-  "method": "notifications/disconnected"
-}
+{"jsonrpc":"2.0","method":"notifications/disconnected"}
 ```
 
-MCPクライアントがサーバーのプレゼンストピックで空ペイロードメッセージ、またはRPCトピックで「disconnected」通知を受信した場合、サーバーをオフラインとみなし、当該`{server-name}`のキャッシュされた`{server-id}`をクリアし、以下のトピックのサブスクリプションを解除しなければなりません：
+| イベント | 必須クリーンアップ |
+| --- | --- |
+| サーバー接続が閉じる | 正常切断前に保持されたプレゼンスをクリアし、障害時は空の保持されたWillを設定。クライアントはそのインスタンスとセッションを破棄。 |
+| サーバーが単一のMCP関係を終了 | RPCトピックに切断通知を送信し、そのクライアントの機能、プレゼンス、RPCトピックのサブスクライブを解除。 |
+| クライアント接続が閉じる | 正常切断前にクライアントプレゼンスに切断通知をパブリッシュし、障害時は同じ通知をWillに設定。サーバーはそのクライアントのサブスクライブ／セッションを削除。 |
+| クライアントが単一のMCP関係を終了 | その関係のRPCトピックに切断通知を送信し、サーバーの機能およびRPCトピックのサブスクライブを解除。 |
 
-- `$mcp-server/capability/{server-id}/{server-name-filter}`
-- `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name-filter}`
+サーバーが消えた後、クライアントはキャッシュからインスタンスを削除し、その関係の機能およびRPCトピックのサブスクライブを解除します。アプリケーションが継続する必要がある場合は別の許可されたインスタンスで再初期化してください。タイムアウト後に副作用のあるツール呼び出しを無条件にリプレイしないでください。
 
-### クライアント切断
+<span id="health-checks"></span>
 
-サーバーは初期化応答を送信する前に、クライアントのプレゼンストピック`$mcp-client/presence/{mcp-client-id}`をサブスクライブしなければなりません。
+<span id="timeouts"></span>
 
-クライアントは予期せぬ切断時にサーバーへ通知するため、ウィルメッセージを設定しなければなりません。ウィルトピックは`$mcp-client/presence/{mcp-client-id}`で、ペイロードは「disconnected」通知です。
+## ヘルスチェックとタイムアウト
 
-クライアントがMQTTブローカーから積極的に切断する前に、`$mcp-client/presence/{mcp-client-id}`トピックに「disconnected」通知を送信しなければなりません。
+MQTTのキープアライブは接続をチェックします。MCPの`ping`はアプリケーションの応答をチェックします。リソースを無期限に保持しないよう、すべてのリクエストにタイムアウトを設定してください。
 
-クライアントがMCPサーバーとの「デイニシャライズ」を行いたいがMQTTブローカーとの接続は維持したい場合、RPCトピック`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`に「disconnected」通知を送信し、以下のトピックのサブスクリプションを解除しなければなりません：
+サーバーがクライアントの`ping`にタイムアウト前に応答しない場合、トランスポートプロファイルはクライアントに`notifications/disconnected`を`$mcp-client/presence/{C}`に送信し、その後MQTTから切断することを要求します。これにより、その接続を共有するすべてのMCPセッションが終了します。再接続後、必要なセッションを再初期化してください。
 
-- `$mcp-server/capability/{server-id}/{server-name-filter}`
-- `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name-filter}`
+以下の表はトランスポートプロファイルが推奨するタイムアウトです。実際のタイムアウトはSDKやアプリケーション設定に依存します。
 
-MCPサーバーはクライアントから「disconnected」通知を受信した後、以下のトピックのサブスクリプションを解除しなければなりません：
+| タイムアウト | 対象リクエスト |
+| --- | --- |
+| 10秒 | `ping` |
+| 30秒 | `initialize`、`roots/list`、`resources/list`、`resources/read`、`resources/templates/list`、`resources/subscribe`、`tools/list`、`prompts/list`、`prompts/get`、`logging/setLevel` |
+| 60秒 | `tools/call`、`sampling/createMessage`、`completion/complete` |
 
-- `$mcp-client/capability/{mcp-client-id}`
-- `$mcp-client/presence/{mcp-client-id}`
-- `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`
+進捗通知は通知であり応答タイムアウトがないため、基になるリクエストの全体的なタスク期限を保持してください。[MCP pingの挙動](https://modelcontextprotocol.io/specification/2025-06-18/basic/utilities/ping)とSDKのタイムアウト設定を用いて、応答しない関係をいつ終了するか判断してください。
 
-MCPクライアントの「disconnected」通知のメッセージ形式は以下の通りです：
+<span id="error-handling"></span>
 
-```json
-{
-  "jsonrpc": "2.0",
-  "method": "notifications/disconnected"
-}
-```
+## プロトコルエラーの診断
 
-## ヘルスチェック
+| 症状 | チェック項目 |
+| --- | --- |
+| サービスが発見されない | プレゼンストピック、保持フラグ、サービス名フィルター、MQTT権限、サーバーの準備状態。 |
+| 初期化タイムアウト | 送信前にサブスクライブが承認されているか、制御／RPCトピックが一致しているか、必須の送信者プロパティがあるか、JSON-RPC IDが保持されているか。 |
+| 自身のパブリッシュがリクエストとして戻る | RPCサブスクライブにNo Localが設定されているか。 |
+| サポートされていないプロトコルまたは機能 | クライアントが返されたバージョンをサポートしているか、ピアが必要な機能をネゴシエートしたか。 |
+| シャットダウン後に古いサービスが残る | 空のプレゼンスパブリッシュ／Willが保持され、正確な登録トピックを使用しているか。 |
+| デバイス操作後のツールタイムアウト | アプリケーション状態や冪等性レコードを確認し、再試行前にチェック。トランスポートの配信は正確に一度の実行を保証しません。 |
 
-クライアントまたはサーバーは任意のタイミングでサーバーに`ping`リクエストを送信して相手の状態をチェックすることが**任意で**可能です。
-
-- クライアントが合理的な時間内にサーバーから`ping`レスポンスを受信しない場合、クライアントはトピック`$mcp-client/presence/{mcp-client-id}`に「disconnected」通知を送信し、自身を切断しなければなりません。
-- サーバーが合理的な時間内にクライアントから`ping`レスポンスを受信しない場合、サーバーはクライアントに対して他のRPCリクエストを送信しなければなりません。
-
-詳細は[Ping](https://modelcontextprotocol.io/specification/2025-06-18/basic/utilities/ping)を参照してください。
-
-## タイムアウト
-
-すべてのRPCリクエストはMQTTメッセージで非同期に送信されるため、タイムアウトの考慮が必要です。タイムアウト時間はRPCリクエストの種類により異なりますが、設定可能であるべきです。
-
-本プロトコルで推奨される各RPCリクエストのデフォルトタイムアウト値は以下の通りです：
-
-- "initialize": 30秒
-- "ping": 10秒
-- "roots/list": 30秒
-- "resources/list": 30秒
-- "tools/list": 30秒
-- "prompts/list": 30秒
-- "prompts/get": 30秒
-- "sampling/createMessage": 60秒
-- "resources/read": 30秒
-- "resources/templates/list": 30秒
-- "resources/subscribe": 30秒
-- "tools/call": 60秒
-- "completion/complete": 60秒
-- "logging/setLevel": 30秒
-
-<!-- {< callout type="info" >}
-進捗リクエストは通知として送信され、応答を必要としないため、タイムアウトは不要です。
-{< /callout >} -->
-
-## エラーハンドリング
-
-実装は以下のエラーケースに対応できるように**推奨**されます：
-
-- プロトコルバージョンの不一致
-- 必須機能のネゴシエーション失敗
-- 初期化要求のタイムアウト
-- シャットダウンのタイムアウト
-
-すべてのリクエストに適切なタイムアウトを実装し、接続のハングやリソース枯渇を防止することが**推奨**されます。
-
-初期化エラーの例：
+例えば、クライアントがサポートされていないプロトコルバージョンでこのエラーを受け取ることがあります。
 
 ```json
 {
@@ -495,3 +415,5 @@ MCPクライアントの「disconnected」通知のメッセージ形式は以�
   }
 }
 ```
+
+調査時にはMQTTクライアントおよびサーバーID、サービス名、RPCトピック、ネゴシエートされたプロトコルバージョン、リクエストID、タイムスタンプを記録してください。認証情報や機密ツール引数はマスクしてください。

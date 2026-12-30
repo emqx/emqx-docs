@@ -5,7 +5,7 @@ The Developer Guide is designed to provide developers with the information to ge
 This chapter explores the core concepts of MQTT, MQTT-specific features, and some extended features in EMQX. We will also explain how to configure these features in the EMQX Dashboard and test them using client tools. The following features are covered in the guide:
 
 - [MQTT Core Concepts](../../get-started/messaging/mqtt-concepts.md)
-- [Test with MQTT Clients](../../get-started/messaging/publish-and-subscribe.md)
+- [Test with MQTT Clients](../clients/test-clients.md)
 - [Shared Subscription](../../get-started/messaging/mqtt-shared-subscription.md)
 - [Retained Message](../../get-started/messaging/mqtt-retained-message.md)
 - [Will Message](../../get-started/messaging/mqtt-will-message.md)

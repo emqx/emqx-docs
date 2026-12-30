@@ -307,7 +307,7 @@ EMQX 则使用**认证链**（有序的后端模块）和**授权源**（ACL 访
 | **LDAP 领域 / Active Directory**               | [**LDAP**](../../guides/access-control/authn/ldap.md)                  | 配置基于密码的认证机制，后端为 LDAP。将 HiveMQ 的 DN 模式映射为 EMQX 的筛选模板。 |
 | **OAuth / JWT**                                | [**JWT**](../../guides/access-control/authn/jwt.md)                    | 配置 JWT 认证机制，指定公钥或 JWKS 端点。                    |
 | **HTTP / Webhooks**                            | [**HTTP Server**](../../guides/access-control/authn/http.md)           | 配置基于密码的 HTTP 后端认证，将凭证验证委托给外部认证服务。 |
-| **X.509 证书**                                 | [**X.509**](../../guides/access-control/authn/x509.md) / [**mTLS**](../../guides/network/emqx-mqtt-tls.md#enable-ssl-tls-with-two-way-authentication) | 使用 TLS 监听器和双向认证（mTLS），重用现有 CA 与客户端证书。 |
+| **X.509 证书**                                 | [**X.509**](../../guides/access-control/authn/x509.md) / [**mTLS**](../../develop/tls/enable.md#启用双向-tls-认证) | 使用 TLS 监听器和双向认证（mTLS），重用现有 CA 与客户端证书。 |
 
 #### 迁移文件领域用户（File Realm Users）
 
@@ -317,7 +317,7 @@ EMQX 则使用**认证链**（有序的后端模块）和**授权源**（ACL 访
 1. **导出用户数据：**
     从 HiveMQ 的文件领域 (`credentials.xml`) 中提取用户信息。该文件通常包含哈希密码与盐值。需要编写脚本解析 XML，生成 EMQX 可导入的 JSON 或 CSV 文件。
 2. **导入到 EMQX：**
-    使用 EMQX 的 REST API 创建用户。EMQX 支持导入包含哈希密码（如 bcrypt、pbkdf2 等）的用户数据。详情参见[导入认证数据](../../guides/access-control/authn/user_management.md#导入认证数据)。
+    使用 EMQX 的 REST API 创建用户。EMQX 支持导入包含哈希密码（如 bcrypt、pbkdf2 等）的用户数据。详情参见[导入认证数据](../../guides/access-control/authn/user_management.md#导入用户)。
 
 ```bash
 # 示例：导入一个带明文密码的用户

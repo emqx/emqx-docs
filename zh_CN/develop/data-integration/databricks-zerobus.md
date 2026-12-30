@@ -1,3 +1,8 @@
+---
+title: Databricks Zerobus
+description: "使用 EMQX 的 Databricks Zerobus 连接器和 Sink 将 MQTT 数据直接写入 Delta 表，并通过 SQL 验证写入结果。"
+---
+
 # 通过 Databricks Zerobus 写入 MQTT 数据
 
 Databricks Zerobus Sink 将 EMQX 规则选出的字段直接写入 Databricks Delta 表。本教程使用 REST 和 JSON 写入一条温度记录，并通过 SQL 验证写入结果。如果需要将文件存储在 S3 中并通过外部位置查询，请参阅[通过 Amazon S3 将 MQTT 数据导入 Databricks](./databricks.md)。
@@ -136,10 +141,10 @@ REST 仅支持 JSON。如需通过 gRPC 发送 JSON 或 Protobuf 记录，请在
 
 ## 投递与失败处理
 
-MQTT 确认报文表示 EMQX 已收到消息。请查看 [Sink 的状态与指标](./data-bridges.md#sink-的状态与指标)排查投递失败，并查询目标表确认记录已写入。
+MQTT 确认报文表示 EMQX 已收到消息。请查看 [Sink 的指标和健康状态](delivery.md#指标和健康状态)排查投递失败，并查询目标表确认记录已写入。
 
 - **临时连接故障**。EMQX 可能会重试失败的请求。如果请求超时或确认丢失，Zerobus 可能已接收记录，重试可能导致重复写入。如果业务需要去重，请在下游使用 `reading_id` 等唯一标识去重。
 - **数据无效**。对于不可恢复的错误，例如 Zerobus 因字段类型错误而拒绝写入 JSON 记录，EMQX 不会重试。请修正规则输出的数据格式或字段类型，再重新发布受影响的记录。
 - **Protobuf 编码失败**。批量发送时，如果任意一条记录编码失败，EMQX 会将整个批次的编码失败视为不可恢复的错误，不会自动重试该批次。请修正字段映射后重新发布该批次的所有记录。
 
-有关缓冲和[备选动作](./data-bridges.md#备选动作)的说明，请参阅 [Sink 的特性](./data-bridges.md#sink-的特性)。
+有关详细信息，请参阅[缓冲和过期](delivery.md#缓冲和过期)和[备选动作](delivery.md#备选动作)。

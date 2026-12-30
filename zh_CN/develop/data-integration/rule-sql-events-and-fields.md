@@ -1,9 +1,18 @@
-# SQL 数据源和字段
+---
+description: "查询规则的数据来源、MQTT 消息字段、事件主题、原因码和旧版桥接字段。"
+---
 
-规则的 SQL 语句可以处理的数据源有：MQTT 消息、客户端事件，或是连接外部数据系统的 Source。
+# 规则数据来源和字段
 
-SQL 语句使用 `FROM` 来指定数据源，在 `SELECT` 和 `WHERE` 子句中可以引用相应的字段。
-数据源类型不同，可以使用的字段也不同。
+在规则的 `FROM` 子句中选择数据来源，再按来源选取字段或设置筛选条件。消息发布、连接事件和 Source 消息各有对应的字段。
+
+| 数据来源 | `FROM` 取值 | 字段参考 |
+| --- | --- | --- |
+| MQTT 客户端发布的消息 | MQTT 主题过滤器，例如 `"sensors/#"` | [MQTT 消息](#mqtt-消息) |
+| Broker 事件 | 事件主题，例如 `"$events/client/connected"` | [客户端事件](#客户端事件) |
+| 集成 Source 收到的消息 | Source 对应的规则主题 | [Source 消息和旧版桥接主题](#data-bridges) |
+
+操作示例见[创建规则](rule-get-started.md)。事件时间戳的单位以对应字段表为准。多数 MQTT 事件使用毫秒，系统告警示例使用微秒。
 
 ## MQTT 消息
 
@@ -19,7 +28,8 @@ SQL 语句使用 `FROM` 来指定数据源，在 `SELECT` 和 `WHERE` 子句中�
 | peerhost            | 客户端的 IPAddress                          |
 | topic               | MQTT 主题                                   |
 | qos                 | MQTT 消息的 QoS                             |
-| flags               | MQTT 消息的 Flags                           |
+| flags               | MQTT 消息标志位                             |
+| headers             | 与消息处理有关的内部数据                    |
 | pub\_props          | PUBLISH Properties (仅适用于 MQTT 5.0)      |
 | timestamp           | 事件触发时间 (单位：毫秒)                   |
 | publish_received_at | PUBLISH 消息到达 Broker 的时间 (单位：毫秒) |
@@ -91,20 +101,22 @@ FROM
 
 | 事件名称                                                     | 事件主题名                          | 释义                     |
 | ------------------------------------------------------------ | ----------------------------------- | ------------------------ |
-| [消息投递事件](#消息投递事件-events-message-delivered)       | $events/message/delivered           | 消息投递                 |
-| [消息确认事件](#消息确认事件-events-message-acked)           | $events/message/acked               | 消息确认                 |
-| [消息在转发的过程中被丢弃事件](#消息在转发的过程中被丢弃事件-events-message-dropped) | $events/message/dropped             | 消息在转发的过程中被丢弃 |
-| [消息在投递的过程中被丢弃事件](#消息在投递的过程中被丢弃事件-events-delivery-dropped) | $events/message/delivery_dropped            | 消息在投递的过程中被丢弃 |
-| [客户端连接成功事件](#客户端连接成功事件-events-client-connected) | $events/client/connected            | 连接完成                 |
-| [客户端连接断开事件](#客户端连接断开事件-events-client-disconnected) | $events/client/disconnected         | 连接断开                 |
-| [连接确认事件](#连接确认事件-events-client-connack)          | $events/client/connack              | 连接确认                 |
-| [鉴权完成事件](#鉴权完成事件-events-client-check-authz-complete) | $events/auth/check_authz_complete | 鉴权完成                 |
-| [认证完成事件](#认证完成事件-events-client-check-authn-complete) | $events/auth/check_authn_complete | 认证完成                 |
-| [客户端订阅成功事件](#客户端订阅成功事件-events-session-subscribed) | $events/session/subscribed          | 订阅                     |
-| [客户端取消订阅成功事件](#客户端取消订阅成功事件-events-session-unsubscribed) | $events/session/unsubscribed        | 取消订阅                 |
-| [系统告警激活事件](#告警激活事件-events-sys-alarm-activated) | $events/sys/alarm_activated         | 系统告警激活             |
-| [系统告警解除事件](#告警解除事件-events-sys-alarm-deactivated) | $events/sys/alarm_deactivated       | 系统告警解除             |
-| [客户端 Keepalive（PING）事件](#客户端-keepaliveping-事件-events-client-ping) | $events/client/ping | 收到 `PINGREQ` 报文 |
+| [消息投递事件](#event-message-delivered)       | $events/message/delivered           | 消息投递                 |
+| [消息确认事件](#event-message-acked)           | $events/message/acked               | 消息确认                 |
+| [消息在转发的过程中被丢弃事件](#event-message-dropped) | $events/message/dropped             | 消息在转发的过程中被丢弃 |
+| [消息在投递的过程中被丢弃事件](#event-message-delivery-dropped) | $events/message/delivery_dropped            | 消息在投递的过程中被丢弃 |
+| [客户端连接成功事件](#event-client-connected) | $events/client/connected            | 连接完成                 |
+| [客户端连接断开事件](#event-client-disconnected) | $events/client/disconnected         | 连接断开                 |
+| [连接确认事件](#event-client-connack)          | $events/client/connack              | 连接确认                 |
+| [鉴权完成事件](#event-auth-check-authz-complete) | $events/auth/check_authz_complete | 鉴权完成                 |
+| [认证完成事件](#event-auth-check-authn-complete) | $events/auth/check_authn_complete | 认证完成                 |
+| [客户端订阅成功事件](#event-session-subscribed) | $events/session/subscribed          | 订阅                     |
+| [客户端取消订阅成功事件](#event-session-unsubscribed) | $events/session/unsubscribed        | 取消订阅                 |
+| [系统告警激活事件](#event-sys-alarm-activated) | $events/sys/alarm_activated         | 系统告警激活             |
+| [系统告警解除事件](#event-sys-alarm-deactivated) | $events/sys/alarm_deactivated       | 系统告警解除             |
+| [客户端 Keepalive（PING）事件](#event-client-ping) | $events/client/ping | 收到 `PINGREQ` 报文 |
+| [Schema Validation 失败](schema-validation.md#处理顺序和失败行为) | `$events/schema_validation/failed` | 消息未通过 Schema Validation |
+| [消息转换失败](message-transformation.md#失败处理) | `$events/message_transformation/failed` | 消息转换失败 |
 
 ::: tip
 
@@ -129,6 +141,8 @@ FROM
 | `$events/schema_validation_failed`      | `$events/schema_validation/failed`      |
 
 :::
+
+<a id="event-message-delivered"></a>
 
 ### 消息投递事件 ("$events/message/delivered")
 
@@ -177,6 +191,8 @@ FROM
   "from_clientid": "c_emqx_1"
 }
 ```
+
+<a id="event-message-acked"></a>
 
 ### 消息确认事件 ("$events/message/acked")
 
@@ -227,6 +243,8 @@ FROM
 }
 ```
 
+<a id="event-message-dropped"></a>
+
 ### 消息在转发的过程中被丢弃事件 ("$events/message/dropped")
 
 当一条消息无任何订阅者时触发规则。
@@ -234,7 +252,7 @@ FROM
 | 字段                  | 解释                                                                                                                                                              |
 | :-------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | id                    | MQTT 消息 ID                                                                                                                                                      |
-| reason                | 消息丢弃原因，可能的原因：<br/>no\_subscribers：没有订阅者<br/>receive\_maximum\_exceeded: awaiting\_rel 队列已满<br/>packet\_identifier\_inuse: 消息 ID 已被使用 |
+| reason                | 消息丢弃原因，可能的原因：<br/>no\_subscribers：没有订阅者<br/>receive\_maximum\_exceeded: awaiting\_rel 队列已满<br/>packet\_identifier\_inuse: 收到一条 QoS 2 消息，其报文标识符尚未释放 |
 | clientid              | 消息来源 Client ID                                                                                                                                                |
 | username              | 消息来源用户名                                                                                                                                                    |
 | payload               | MQTT 消息体                                                                                                                                                       |
@@ -272,6 +290,8 @@ FROM
   "node": "emqx@127.0.0.1"
 }
 ```
+
+<a id="event-message-delivery-dropped"></a>
 
 ### 消息在投递的过程中被丢弃事件 ("$events/message/delivery_dropped")
 
@@ -319,6 +339,8 @@ FROM "$events/message/delivery_dropped"
 }
 ```
 
+<a id="event-client-connected"></a>
+
 ### 客户端连接成功事件 ("$events/client/connected")
 
 当客户端连接成功时触发规则。
@@ -365,6 +387,8 @@ FROM
 }
 ```
 
+<a id="event-client-disconnected"></a>
+
 ### 客户端连接断开事件 ("$events/client/disconnected")
 
 当客户端连接断开时触发规则。
@@ -409,6 +433,8 @@ FROM
   "clientid": "c_emqx"
 }
 ```
+
+<a id="event-client-connack"></a>
 
 ### 连接确认事件 ("$events/client/connack")
 
@@ -492,6 +518,8 @@ FROM
 }
 ```
 
+<a id="event-auth-check-authz-complete"></a>
+
 ### 鉴权完成事件 ("$events/auth/check_authz_complete")
 
 当客户端鉴权结束时触发规则。
@@ -538,6 +566,8 @@ FROM
 }
 ```
 
+<a id="event-auth-check-authn-complete"></a>
+
 ### 认证完成事件 ("$events/auth/check_authn_complete")
 
 当客户端认证结束时触发规则。
@@ -576,6 +606,8 @@ FROM
   "is_anonymous": false
 }
 ```
+
+<a id="event-session-subscribed"></a>
 
 ### 客户端订阅成功事件 ("$events/session/subscribed")
 
@@ -616,6 +648,8 @@ FROM
 }
 ```
 
+<a id="event-session-unsubscribed"></a>
+
 ### 客户端取消订阅成功事件 ("$events/session/unsubscribed")
 
 当客户端取消订阅成功时触发规则。
@@ -654,6 +688,8 @@ FROM
   "clientid": "c_emqx"
 }
 ```
+
+<a id="event-sys-alarm-activated"></a>
 
 ### 系统告警激活事件 ("$events/sys/alarm_activated")
 
@@ -698,6 +734,8 @@ FROM
 | `message`      | 告警的描述性信息（例如：`"99% process usage"`）              |
 | `activated_at` | Unix 时间戳（微秒），表示告警被激活的时间                    |
 | `node`         | 触发事件的 EMQX 节点                                         |
+
+<a id="event-sys-alarm-deactivated"></a>
 
 ### 系统告警解除事件 ("$events/sys/alarm_deactivated")
 
@@ -745,6 +783,8 @@ FROM
 | `activated_at`   | Unix 时间戳（微秒），表示告警被激活的时间                    |
 | `deactivated_at` | Unix 时间戳（微秒），表示告警被解除的时间                    |
 | `node`           | 触发事件的 EMQX 节点                                         |
+
+<a id="event-client-ping"></a>
 
 ### 客户端 Keepalive（PING）事件（"$events/client/ping"）
 
@@ -796,12 +836,13 @@ FROM
 | `conn_props`      | CONNECT 属性（仅 MQTT 5.0 客户端） |
 | `expiry_interval` | MQTT 会话过期时间                  |
 
-## Source
+<a id="data-bridges"></a>
 
-规则使用 `$bridges/` 开头的主题来表示 Source 的消息或事件。格式为：`$bridges/<type>:<name>`。
+## Source 消息和旧版桥接主题
 
-其中 `<type>:<name>` 部分是 Source 的 ID，`<type>` 是 Source 的类型，`<name>` 是 Source 的名字。
-比如 `$bridges/mqtt:my_mqtt_bridge`。
+Source 从外部系统接收数据。在规则的 `FROM` 子句中使用 `"$sources/<type>:<name>"`，其中 `<type>` 为 Source 类型，`<name>` 为 Source 名称。例如，[接收 MQTT 消息](data-bridge-mqtt-receive.md)教程使用 `"$sources/mqtt:mqtt-in"`。
+
+现有桥接规则仍可使用 `$bridges/<type>:<name>`，例如 `"$bridges/mqtt:my_mqtt_bridge"`。
 
 ### MQTT 订阅者事件 ("$bridges/mqtt:*")
 
@@ -854,6 +895,6 @@ FROM
       }
     ]
   },
-  "message_received_at": 1645002753259,
+  "message_received_at": 1645002753259
 }
 ```
