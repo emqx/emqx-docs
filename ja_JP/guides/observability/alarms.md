@@ -35,6 +35,8 @@ EMQX は、CPU 使用率、システムおよびプロセスメモリ使用率�
 | resource                    | Critical | リソースが切断されている                                    | リソース ~s(~s) がダウンしている             | -                                                            |
 | conn_congestion             | Critical | 接続プロセスが混雑している                                  | 接続が混雑している                            | -                                                            |
 
+<a id="get-alarms"></a>
+
 ## アラームの取得
 
 EMQX では、アラームを取得し詳細情報を確認するための複数の方法を提供しています。1つは EMQX ダッシュボードを使用する方法で、アクティブなアラームと履歴アラームの両方をユーザーフレンドリーなインターフェースで閲覧できます。これにより、トリガーされたアラームの概要を一元的に把握できます。
@@ -81,6 +83,8 @@ EMQX ダッシュボードでのアラーム管理の詳細は [Alarms](../dashb
 API を通じてアラームの照会や管理が可能です。UI の左ナビゲーションメニューで **Alarms** をクリックすると、この API リクエストが実行されます。EMQX API の利用方法は [REST API](../api.md) を参照してください。
 
 <img src="./assets/view-alarms-api.png" alt="APIでのアラーム表示" style="zoom:45%;" />
+
+<a id="integrate-webhook-to-send-alarm-events"></a>
 
 ### Webhook 統合によるアラームイベント送信
 

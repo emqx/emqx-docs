@@ -1,216 +1,126 @@
-# OpenTSDBへのMQTTデータ取り込み
+---
+description: "MQTT のメトリックを OpenTSDB に書き込み、そのデータポイントをクエリします。"
+---
 
-[OpenTSDB](http://opentsdb.net/)はスケーラブルで分散型の時系列データベースです。EMQXはOpenTSDBとの連携をサポートしており、MQTTメッセージをOpenTSDBに保存して後続の分析や取得に利用できます。
+# MQTT データを OpenTSDB に送信する
 
-本ページでは、EMQXとOpenTSDB間のデータ統合について包括的に解説し、データ統合の作成および検証手順を実践的に説明します。
+MQTT のメトリックを OpenTSDB に書き込み、そのデータポイントをクエリします。
 
-## 動作概要
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-OpenTSDBデータ統合はEMQXの標準機能であり、EMQXのリアルタイムデータキャプチャと転送機能をOpenTSDBのデータ保存・分析機能と組み合わせています。組み込みの[ルールエンジン](./rules.md)コンポーネントにより、EMQXからOpenTSDBへのデータ取り込みを簡素化し、複雑なコーディングを不要にします。
+EMQX Enterprise 6.3.1 が対象です。以下の書き込みとクエリは OpenTSDB 2.4.0 で検証済みです。ローカルのバックエンドはエミュレーション環境の x86 コンテナで動作させました。この検証はサンプルのデータ経路を対象としています。本番プラットフォームや容量の推奨を示すものではありません。
 
-以下の図はEMQXとOpenTSDB間の典型的なデータ統合アーキテクチャを示しています：
+<a id="before-you-begin"></a>
 
-![EMQX Integration OpenTSDB](./assets/emqx-integration-opentsdb.png)
+## 前提条件
 
-EMQXはルールエンジンとSinkを通じてデバイスデータをOpenTSDBに挿入します。OpenTSDBは豊富なクエリ機能を提供し、レポートやチャート、その他のデータ分析結果の生成をサポートします。産業用エネルギー管理シナリオを例にすると、ワークフローは以下の通りです：
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
-1. **メッセージのパブリッシュと受信**：産業用デバイスはMQTTプロトコルを通じてEMQXに正常に接続し、定期的にエネルギー消費データをパブリッシュします。このデータには生産ライン識別子やエネルギー消費値が含まれます。EMQXがこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。  
-2. **ルールエンジンによるメッセージ処理**：組み込みのルールエンジンはトピックマッチングに基づき特定のソースからのメッセージを処理します。メッセージが到着するとルールエンジンを通過し、対応するルールと照合されてメッセージデータを処理します。これにはデータ形式の変換、特定情報のフィルタリング、コンテキスト情報によるメッセージの付加などが含まれます。
-3. **OpenTSDBへのデータ取り込み**：ルールエンジンで定義されたルールがトリガーとなり、メッセージをOpenTSDBに書き込む操作を実行します。
+<a id="1-prepare-the-destination"></a>
 
-データがOpenTSDBに書き込まれた後は、以下のように柔軟に利用できます：
+<a id="prepare-the-destination"></a>
 
-- Grafanaなどの可視化ツールに接続し、エネルギー蓄積データを表示するチャートを生成する。
-- 業務システムに接続してエネルギー蓄積デバイスの状態監視やアラートを行う。
+## 送信先の準備
 
-## 特長と利点
+EMQX からアクセス可能な OpenTSDB の HTTP エンドポイントを使用します。`cpu` メトリックとタグポリシーで書き込みが許可されていることを確認します。この例ではペイロードからタイムスタンプを省略する方法に依存せず、ミリ秒単位の EMQX パブリッシュタイムスタンプを明示的にマッピングします。
 
-OpenTSDBデータ統合は以下の特長と利点を提供します：
-
-- **効率的なデータ処理**：EMQXは大量のIoTデバイス接続とメッセージスループットを処理可能であり、OpenTSDBはデータ書き込み・保存・クエリに優れているため、IoTシナリオのデータ処理要件をシステムに過負荷をかけずに満たします。
-- **メッセージ変換**：EMQXのルールを通じてメッセージは広範囲に処理・変換されてからOpenTSDBに書き込まれます。
-- **大規模データ保存**：EMQXとOpenTSDBを統合することで、大量のデバイスデータを直接OpenTSDBに保存可能です。OpenTSDBは大規模時系列データの保存とクエリに特化したデータベースであり、IoTデバイスが生成する膨大な時系列データを効率的に処理できます。
-- **豊富なクエリ機能**：OpenTSDBの最適化されたストレージ構造とインデックスにより、数十億のデータポイントの高速な書き込みとクエリが可能であり、IoTデバイスデータのリアルタイム監視・分析・可視化に非常に有用です。
-- **スケーラビリティ**：EMQXとOpenTSDBはどちらもクラスター拡張に対応しており、ビジネスの成長に応じて柔軟に水平拡張が可能です。
-
-## はじめる前に
-
-本節では、OpenTSDBデータ統合の作成に先立ち必要な準備事項を説明します。OpenTSDBサーバーのセットアップ方法も含みます。
-
-### 前提条件
-
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-
-### OpenTSDBのインストール
-
-Dockerを用いてOpenTSDBをインストールし、Dockerイメージを起動します（現在はx86プラットフォームのみ対応）。
+メトリックの自動作成が無効で `cpu` が存在しない場合は、OpenTSDB の管理者に依頼して事前に作成してください。UID API が有効なテストインスタンスでは、OpenTSDB にアクセス可能なマシンから以下のリクエストを送信します。必要な認証および TLS のオプションを追加してください。
 
 ```bash
-docker pull petergrace/opentsdb-docker
-
-docker run -d --name opentsdb -p 4242:4242 petergrace/opentsdb-docker
+OPENTSDB_URL=http://127.0.0.1:4242
+curl --fail-with-body -X POST "$OPENTSDB_URL/api/uid/assign" \
+  -H 'Content-Type: application/json' \
+  -d '{"metric":["cpu"],"tagk":["host"]}'
 ```
+
+割り当てに成功するとメトリックとタグの UID が返されます。すでに割り当て済みの名前の場合、`Name already exists` エントリーを含む HTTP 400 が返されることがあります。この具体的なレスポンスを確認してください。HTTP 400 のすべてを成功として扱わないでください。タグポリシーはテストの `host` の値も許可する必要があります。[OpenTSDB UID API](https://opentsdb.net/docs/build/html/api_http/uid/assign.html) を参照してください。
+
+<a id="2-create-the-connector"></a>
+
+<a id="create-the-connector"></a>
 
 ## コネクターの作成
 
-本節では、SinkをOpenTSDBサーバーに接続するためのコネクター作成方法を示します。
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **OpenTSDB** を選択し、コネクター名を `docs_opentsdb` に設定します。
+3. 接続設定を入力します。
 
-以下の手順はEMQXとOpenTSDBを同一マシン上で実行していることを前提としています。リモート環境で実行している場合は設定を適宜調整してください。
+   | フィールド | この手順での値 |
+   | --- | --- |
+   | Server | OpenTSDB の HTTP エンドポイント。ローカルの例は `http://127.0.0.1:4242` |
 
-1. EMQXダッシュボードに入り、**Integration** -> **Connectors**をクリックします。
-2. ページ右上の**Create**をクリックします。
-3. **Create Connector**ページで**OpenTSDB**を選択し、**Next**をクリックします。
-4. **Configuration**ステップで以下を設定します：
-   - コネクター名を入力します。英数字の大文字・小文字を組み合わせた名前にしてください（例：`my_opentsdb`）。
-   - **Server Host**に`http://127.0.0.1:4242`を入力します。OpenTSDBサーバーがリモートの場合は実際のURLを指定してください。
-   - その他のオプションはデフォルトのままにします。
-5. 高度な設定（任意）：詳細は[Sinkの特長](./data-bridges.md#features-of-sink)を参照してください。
-6. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがOpenTSDBサーバーに接続できるかテストできます。
-7. ページ下部の**Create**ボタンをクリックしてコネクター作成を完了します。ポップアップダイアログで**Back to Connector List**をクリックするか、**Create Rule**をクリックしてルールとSinkの作成を続行できます。詳細は[OpenTSDB Sinkを用いたルール作成](#create-a-rule-with-opentsdb-sink)を参照してください。
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストが成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックします。パブリッシュする前に、コネクターのステータスが **Connected** になるまで待ちます。
 
-## OpenTSDB Sinkを用いたルール作成
+OpenTSDB への HTTPS 接続では、EMQX 6.3.3 以降 **Enable TLS** によりアウトバウンド TLS を設定できます。サーバー証明書の検証はデフォルトで有効です。エンドポイントがプライベート CA を使用している場合は発行元の CA を指定してください。[外部リソースへのアクセス用 TLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
 
-本節では、ダッシュボード上でMQTTトピック`t/#`からのメッセージを処理し、処理済みデータを設定済みSink経由でOpenTSDBに保存するルールの作成方法を示します。
+<a id="3-create-the-rule-and-sink"></a>
 
-1. EMQXダッシュボードにアクセスし、**Integration** -> **Rules**をクリックします。
+<a id="create-the-rule-and-sink"></a>
 
-2. ページ右上の**Create**をクリックします。
+## ルールとSinkの作成
 
-3. ルールIDに`my_rule`を入力し、**SQL Editor**に以下のステートメントを設定します。これはトピック`t/#`配下のMQTTメッセージをOpenTSDBに保存することを意味します。
-
-   注意：独自のSQL構文を指定する場合は、Sinkが必要とする全てのフィールドを`SELECT`部分に含めていることを確認してください。
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_opentsdb_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
-   	SELECT
-     		payload.metric as metric, payload.tags as tags, payload.value as value
-   	FROM
-     		"t/#"
+   SELECT timestamp, payload.metric AS metric, payload.tags AS tags, payload.value AS value
+   FROM "t/#"
    ```
 
-   注意：初心者の方は**SQL Examples**と**Enable Test**をクリックしてSQLルールの学習とテストを行うことができます。
+3. **Add Action** をクリックし、**OpenTSDB** を選択して新しいアクション (Sink) を作成します。名前を `docs_opentsdb_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **Write Data** に 1 件のエントリーを追加します。**Timestamp** を `${timestamp}`、**Metric** を `${metric}`、**Tags** を `${tags}`、**Value** を `${value}` に設定します。Tags には選択されたマップを使用し、JSON を含むリテラル文字列にしないでください。
 
-4. **+ Add Action**ボタンをクリックし、ルールによってトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをOpenTSDBに送信します。
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
-5. **Type of Action**ドロップダウンリストから`OpenTSDB`を選択します。**Action**ドロップダウンはデフォルトの`Create Action`のままにします。既に作成済みのSinkがあれば選択可能ですが、本例では新規Sinkを作成します。
+<a id="4-publish-and-verify"></a>
 
-6. Sinkの名前を入力します。名前は英数字の大文字・小文字を組み合わせてください。
+<a id="publish-and-verify"></a>
 
-7. **Connector**ドロップダウンから先ほど作成した`my_opentsdb`を選択します。新規コネクターを作成する場合はドロップダウン横のボタンをクリックしてください。設定パラメーターは[コネクターの作成](#create-a-connector)を参照してください。
+## パブリッシュと検証
 
-8. **Write Data**フィールドでOpenTSDBに書き込むデータの形式を指定し、MQTTメッセージをOpenTSDBが要求する形式に正しく変換します。例えば、クライアントが以下のデータを報告するとします：
+1. MQTT クライアントマシンから以下を実行します。`MQTT_HOST` をブローカーのアクセス可能なアドレスに設定し、必要に応じてリスナーの認証および TLS オプションを追加します。
 
-   - トピック：`t/opents`
-   - ペイロード：
+   ```bash
+   MQTT_HOST=127.0.0.1
+   mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-opentsdb-001 -t t/opents -m '{"metric":"cpu","tags":{"host":"docs-opentsdb-001"},"value":12}'
+   ```
+
+2. デプロイメントに必要な認証設定と TLS 設定を使用し、以下の JSON ボディで OpenTSDB の `/api/query` エンドポイントをクエリします。
 
    ```json
-   {
-     "metric": "cpu",
-     "tags": {
-       "host": "serverA"
-     },
-     "value": 12
-   }
+   {"start":"1h-ago","queries":[{"aggregator":"last","metric":"cpu","tags":{"host":"docs-opentsdb-001"}}]}
    ```
 
-   提供されたペイロードのデータ形式に基づき、以下の形式情報を設定します：
+   レスポンスに `metric=cpu`、`host=docs-opentsdb-001`、値が `12` の直近のデータポイントが含まれていることを確認します。
 
-   - **Timestamp**：OpenTSDBはデータポイントの時刻を記録するためにタイムスタンプを必要とします。MQTTメッセージにタイムスタンプが含まれていない場合は、EMQXのSink設定で現在時刻をタイムスタンプとして使用するか、クライアントの報告データ形式を修正してタイムスタンプフィールドを含める必要があります。
-   - **Metric**：この例では`"metric": "cpu"`がメトリック名`cpu`を示します。
-   - **Tags**：タグはメトリックに関する追加情報を表します。ここでは`"tags": {"host": "serverA"}`がこのメトリックデータがホスト`serverA`からのものであることを示しています。
-   - **Value**：実際のメトリック値です。この例では`"value": 12`でメトリック値が12であることを示します。
+   テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリSinkがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+<a id="if-the-data-is-missing"></a>
 
-10. **高度な設定（任意）**：必要に応じて**sync**または**async**クエリモードを選択します。詳細は[Sinkの特長](./data-bridges.md#features-of-sink)の該当設定情報を参照してください。
+## データが見つからない場合
 
-11. **Create**をクリックする前に、**Test Connectivity**をクリックしてSinkがOpenTSDBサーバーに接続できるかテスト可能です。
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラーを確認し、SQLで選択したフィールドをテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限と照合します。 |
+| 送信先固有の確認事項 | 数値とタイムスタンプの単位を確認し、クエリで `cpu` メトリックと一致する host タグを使用します。 |
+| クエリが `No such name for 'metrics': 'cpu'` を報告する | ポリシー上必要であればメトリックを作成し、Sink がデータポイントを配信したことを確認してクエリを繰り返します。 |
 
-12. **Create**ボタンをクリックしてSink設定を完了します。新しいSinkが**Action Outputs**に追加されます。
+<a id="clean-up"></a>
 
-13. **Create Rule**ページに戻り、設定内容を確認して**Create**ボタンをクリックしルールを生成します。
+## クリーンアップ
 
-これでOpenTSDB Sinkを通じたデータ転送ルールが正常に作成されました。**Integration** -> **Rules**ページで新規作成したルールを確認できます。**Actions(Sink)**タブをクリックすると新しいOpenTSDB Sinkが表示されます。
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
 
-また、**Integration** -> **Flow Designer**をクリックするとトポロジーが表示され、トピック`t/#`配下のメッセージがルール`my_rule`によって解析されOpenTSDBに送信・保存されていることが確認できます。
+<a id="options-and-behavior"></a>
 
-## ルールのテスト
+## オプションと動作
 
-MQTTXを使ってトピック`t/opents`にメッセージをパブリッシュします。
+タイムスタンプの単位は OpenTSDB エンドポイントで受け入れられる必要があります。EMQX の `timestamp` はミリ秒単位です。ルール出力と **Write Data** 設定でメトリック名、タグマップ、数値が一致するようにしてください。明示的にインストールされた OpenTSDB サービスを使用します。このタスクでは従来のサードパーティー Docker イメージは不要です。
 
-```bash
-mqttx pub -i emqx_c -t t/opents -m '{"metric":"cpu","tags":{"host":"serverA"},"value":12}'
-```
-
-Sinkの稼働状況を確認すると、新規の受信メッセージと送信メッセージがそれぞれ1件ずつあるはずです。
-
-OpenTSDBにデータが書き込まれているかを以下のコマンドで確認します：
-
-```bash
-curl -X POST -H "Accept: Application/json" -H "Content-Type: application/json" http://localhost:4242/api/query -d '{
-    "start": "1h-ago",
-    "queries": [
-        {
-            "aggregator": "last",
-            "metric": "cpu",
-            "tags": {
-                "host": "*"
-            }
-        }
-    ],
-    "showTSUIDs": "true",
-    "showQuery": "true",
-    "delete": "false"
-}'
-```
-
-クエリ結果の整形済み出力例は以下の通りです：
-```json
-[
-  {
-    "metric": "cpu",
-    "tags": {
-      "host": "serverA"
-    },
-    "aggregateTags": [],
-    "query": {
-      "aggregator": "last",
-      "metric": "cpu",
-      "tsuids": null,
-      "downsample": null,
-      "rate": false,
-      "filters": [
-        {
-          "tagk": "host",
-          "filter": "*",
-          "group_by": true,
-          "type": "wildcard"
-        }
-      ],
-      "percentiles": null,
-      "index": 0,
-      "rateOptions": null,
-      "filterTagKs": [
-        "AAAB"
-      ],
-      "explicitTags": false,
-      "useFuzzyFilter": true,
-      "preAggregate": false,
-      "rollupUsage": null,
-      "rollupTable": "raw",
-      "showHistogramBuckets": false,
-      "useMultiGets": true,
-      "tags": {
-        "host": "wildcard(*)"
-      },
-      "histogramQuery": false
-    },
-    "tsuids": [
-      "000001000001000001"
-    ],
-    "dps": {
-      "1683532519": 12
-    }
-  }
-]
-```
+アックの境界、再試行、重複、バッファー、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。サンプル手順が成功したからといって配信が保証されるわけではありません。本番環境の設定は測定した要件に基づいて選択してください。

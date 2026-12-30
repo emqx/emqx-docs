@@ -1,8 +1,18 @@
-# Data Sources and Fields
+---
+description: "Look up EMQX rule inputs, MQTT message fields, broker event topics, reason codes, and legacy bridge input fields."
+---
 
-Rules in EMQX can process data from various data sources, including **MQTT Messages**, **MQTT Events**, or **Data Bridges**.
+# Rule Data Sources and Fields
 
-As discussed in the [Rule Engine Syntax](./rule-sql-syntax.md) section, you can use the `FROM` clause to specify the data source and the corresponding fields can be referenced in the `SELECT` and `where` clauses. This section will introduce the fields for [MQTT Messages](#mqtt-message), [MQTT Events](#mqtt-events), and [Data Bridges](#data-bridges).
+Choose the input in a rule's `FROM` clause, then select or filter the fields documented below. Fields depend on the source; a connection event does not have the same contract as an MQTT publication.
+
+| Input | `FROM` value | Field reference |
+| --- | --- | --- |
+| A message published by an MQTT client | An MQTT topic filter, such as `"sensors/#"` | [MQTT messages](#mqtt-message) |
+| A broker event | An event topic, such as `"$events/client/connected"` | [MQTT events](#mqtt-events) |
+| A message received through an integration Source | The Source's rule topic | [Source messages and legacy bridge topics](#data-bridges) |
+
+For a working rule, see [Create a rule](rule-get-started.md). All field and reason-code tables below are retained for lookup. Timestamps state their units: MQTT event timestamps are usually milliseconds; the alarm examples use microseconds.
 
 ## MQTT Message
 
@@ -11,6 +21,7 @@ You can use EMQX rules to handle message publishing, in this case, you need to s
 For example, in the following statement, you will select fields `payload.msg` (then rename as msg with the `AS` clause), `clientid`, `username`, `payload`, `topic`, and `qos` for any message published to topics following the pattern `t/#`.
 
 Example:
+
 ```sql
 SELECT
   payload.msg as msg,
@@ -38,8 +49,7 @@ Output:
 
 Starting from EMQX 6.0.3, when namespaces are enabled and `rule_engine.limit_selects_in_namespace` is set to `true`, a rule that belongs to a namespace is triggered only by messages published by clients in that same namespace. This setting is enabled by default.
 
-Refer to the table below for fields that can be selected from the received MQTT messages: <!--need tech review @WIVWIV-->
-
+Refer to the table below for fields that can be selected from the received MQTT messages:
 
 | Field                 | Explanation                                         |
 | :-------------------- | :-------------------------------------------------- |
@@ -50,12 +60,12 @@ Refer to the table below for fields that can be selected from the received MQTT 
 | `peerhost`            | Client IP Address                                   |
 | `topic`               | MQTT topic                                          |
 | `qos`                 | QoS level                                           |
-| `flags`               | Flags <!--do we need more explanation?-->           |
+| `flags`               | Flags            |
 | `headers`             | Internal data related to the message processing     |
 | `pub_props`           | PUBLISH Properties (MQTT 5.0 clients only)          |
 | `timestamp`           | Timestamp (unit: ms)                                |
 | `publish_received_at` | Time when PUBLISH message reaches EMQX (unit: ms)   |
-| `node`                | Node where the event is triggered<!--tech review--> |
+| `node`                | Node where the event is triggered |
 | `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
 
 ## MQTT Events
@@ -64,7 +74,7 @@ You can use EMQX rules to extract data from event topics to get event notificati
 
 Starting from EMQX 6.0.3, when namespaces are enabled and `rule_engine.limit_selects_in_namespace` is set to `true`, a rule that belongs to a namespace is triggered only by client-related events from clients in that same namespace. System alarm events are not associated with any client namespace. When this setting is enabled, `"$events/sys/alarm_activated"` and `"$events/sys/alarm_deactivated"` do not trigger rules.
 
-::: tip
+::: tip Note
 
 By default, clients are unable to subscribe directly to MQTT event messages. This section describes using rules to subscribe to these messages. You can also obtain the data from MQTT event messages by subscribing to [system topics](../../guides/observability/mqtt-system-topics.md).
 
@@ -79,19 +89,21 @@ See the table below for the supported event topic list.
 | [$events/message/delivered](#message-delivery-event-events-message-delivered) | Message delivery                |
 | [$events/message/acked](#message-acknowledged-event-events-message-acked) | Message acknowledged            |
 | [$events/message/dropped](#message-dropped-when-routing-event-events-message-dropped) | Message dropped when routing    |
-| [$events/message/delivery_dropped](#message-dropped-when-delivering-event-events-delivery-dropped) | Message dropped when delivering |
+| [$events/message/delivery_dropped](#message-dropped-when-delivering-event-eventsmessagedelivery_dropped) | Message dropped when delivering |
 | [$events/client/connected](#connection-complete-event-events-client-connected) | Connection complete             |
 | [$events/client/disconnected](#disconnect-event-events-client-disconnected) | Disconnect                      |
 | [$events/client/connack](#connection-acknowledge-event-events-client-connack) | Connection acknowledged         |
-| [$events/auth/check_authz_complete](#authorization-check-complete-event-events-client-check-authz-complete) | Authorization check complete    |
-| [$events/auth/check_authn_complete](#authentication-check-complete-event-events-client-check-authn-complete) | Authentication check complete    |
+| [$events/auth/check_authz_complete](#authorization-check-complete-event-eventsauthcheck_authz_complete) | Authorization check complete    |
+| [$events/auth/check_authn_complete](#authentication-check-complete-event-eventsauthcheck_authn_complete) | Authentication check complete    |
 | [$events/session/subscribed](#subscriber-event-events-session-subscribed) | Subscribe                       |
 | [$events/session/unsubscribed](#unsubscribe-event-events-session-unsubscribed) | Unsubscribe                     |
 | [$events/sys/alarm_activated](#system-alarm-activated-event-events-sys-alarm-activated) | Alarm activated |
 | [$events/sys/alarm_deactivated](#system-alarm-deactivated-event-events-sys-alarm-deactivated) | Alarm deactivated |
 | [$events/client/ping](#client-keepalive-ping-event-events-client-ping) | Receive `PINGREQ` packets |
+| [$events/schema_validation/failed](schema-validation.md#processing-and-failure-behavior) | Schema validation failed |
+| [$events/message_transformation/failed](message-transformation.md#failure-handling) | Message transformation failed |
 
-::: tip
+::: tip Note
 
 Starting from EMQX 5.10.0, namespaces have been introduced for event topics, reorganizing them into a logical, hierarchical structure. This enhancement improves the clarity, filtering, and management of event topics.
 
@@ -115,6 +127,7 @@ For backward compatibility, the old event topics are still supported. However, i
 
 :::
 
+<a id="message-delivery-event-eventsmessagedelivered"></a>
 
 ### Message Delivery Event ("$events/message/delivered")
 
@@ -123,6 +136,7 @@ This event topic can be used to trigger a rule when a message is delivered to a 
 For example, to extract data from the `"$events/message/delivered"` event topic that includes the following data fields, ID and username of the publisher, message topic, message QoS, EMQX node with the event triggered, and the time when the event was triggered, you can use the statement below:
 
 Example:
+
 ```sql
 SELECT
   from_clientid,
@@ -134,7 +148,9 @@ SELECT
 FROM
   "$events/message/delivered"
 ```
+
 Output:
+
 ```json
 {
   "topic": "t/a",
@@ -145,6 +161,7 @@ Output:
   "from_clientid": "c_emqx_1"
 }
 ```
+
 Below are detailed explanations of each field.
 
 | Code                  | Explanation                                             |
@@ -164,19 +181,22 @@ Below are detailed explanations of each field.
 | `publish_received_at` | Time when PUBLISH message reaches EMQX <br />(unit: ms) |
 | `node`                | EMQX node where the event triggered                     |
 
+<a id="message-acknowledged-event-eventsmessageacked"></a>
+
 ### Message Acknowledged Event ("$events/message/acked")
 
 This event topic can be used to trigger a rule when the message delivery is acknowledged.
 
-::: tip
+::: tip Note
 
 Only available for QOS 1 and QOS 2 messages.
 
 :::
 
-For example, to extract data from the `"$events/message/acked"` event topic that includes the following data fields, ID and username of the publisher, message topic, message QoS, EMQX node where the event triggered, and the time when the event was triggered, you can use the statement below: <!--need to confirm the node part-->
+For example, to extract data from the `"$events/message/acked"` event topic that includes the following data fields, ID and username of the publisher, message topic, message QoS, EMQX node where the event triggered, and the time when the event was triggered, you can use the statement below:
 
 Example:
+
 ```sql
 SELECT
   from_clientid,
@@ -190,6 +210,7 @@ FROM
 ```
 
 Output:
+
 ```json
 {
   "topic": "t/a",
@@ -221,6 +242,8 @@ Below are detailed explanations of each field.
 | `publish_received_at` | Time when PUBLISH message reaches EMQX (unit: ms) |
 | `node`                | EMQX node where the event triggered               |
 
+<a id="message-dropped-when-routing-event-eventsmessagedropped"></a>
+
 ### Message Dropped When Routing Event ("$events/message/dropped")
 
 This event topic can be used to trigger a rule when a message is dropped during routing.
@@ -228,6 +251,7 @@ This event topic can be used to trigger a rule when a message is dropped during 
 For example, to extract data from the `"$events/message/dropped"` event topic that includes the following data fields: drop reason, message topic, message QoS, EMQX node where the event triggered, and the time when the event was triggered, you can use the statement below:
 
 Example:
+
 ```sql
 SELECT
   reason,
@@ -238,7 +262,9 @@ SELECT
 FROM
   "$events/message/dropped"
 ```
+
 Output:
+
 ```json
 {
   "topic": "t/a",
@@ -252,7 +278,7 @@ Output:
 | Field                 | Explanation                                                  |
 | :-------------------- | :----------------------------------------------------------- |
 | `id`                  | MQTT message ID                                              |
-| `reason`              | Dropping reasons: <br/><br/>`no_subscribers`: No clients subscribe to the topic<br/><br/>`receive_maximum_exceeded`: `awaiting_rel` queue is full<br/><br/>`packet_identifier_inuse`: Receive a QoS 2 message with unreleased packet ID <!--originally was send--> |
+| `reason`              | Dropping reasons: <br/><br/>`no_subscribers`: No clients subscribe to the topic<br/><br/>`receive_maximum_exceeded`: `awaiting_rel` queue is full<br/><br/>`packet_identifier_inuse`: Receive a QoS 2 message with unreleased packet ID  |
 | `clientid`            | Client ID of the publisher                                   |
 | `username`            | Username of the publisher                                    |
 | `payload`             | MQTT payload                                                 |
@@ -265,6 +291,8 @@ Output:
 | `publish_received_at` | Time when PUBLISH message reaches EMQX (unit: ms)            |
 | `node`                | Node where the event is triggered                            |
 
+<a id="message-dropped-when-delivering-event-eventsmessagedelivery_dropped"></a>
+
 ### Message Dropped When Delivering Event ("$events/message/delivery_dropped")
 
 This event topic can trigger a rule when a message is dropped during delivery.
@@ -272,6 +300,7 @@ This event topic can trigger a rule when a message is dropped during delivery.
 For example, to extract data from the `"$events/message/delivery_dropped"` event topic that includes the following data fields: publisher ID and username, drop reason, message topic and QoS, you can use the statement below:
 
 Example:
+
 ```sql
 SELECT
   from_clientid,
@@ -281,7 +310,9 @@ SELECT
   qos
 FROM "$events/message/delivery_dropped"
 ```
+
 Output:
+
 ```json
 {
   "topic": "t/a",
@@ -291,6 +322,7 @@ Output:
   "from_clientid": "c_emqx_1"
 }
 ```
+
 Below are detailed explanations of each field.
 
 | Explanation           |                                                              |
@@ -311,6 +343,8 @@ Below are detailed explanations of each field.
 | `publish_received_at` | Time when PUBLISH message reaches EMQX (unit: ms)            |
 | `node`                | EMQX node where the event is triggered                       |
 
+<a id="connection-complete-event-eventsclientconnected"></a>
+
 ### Connection Complete Event ("$events/client/connected")
 
 This event topic can be used to trigger a rule when a client is connected successfully.
@@ -318,6 +352,7 @@ This event topic can be used to trigger a rule when a client is connected succes
 For example, to extract data from the `"$events/client/connected"` event topic that includes the following data fields: client ID and username, keepalive interval, and whether the connected MQTT client is acting as a bridge, you can use the statement below:
 
 Example:
+
 ```sql
 SELECT
   clientid,
@@ -327,7 +362,9 @@ SELECT
 FROM
   "$events/client/connected"
 ```
+
 Output:
+
 ```json
 {
   "username": "u_emqx",
@@ -344,7 +381,7 @@ Refer to the table below for fields that can be selected from the received MQTT 
 | `clientid`        | Client ID                                                    |
 | `username`        | Client username                                              |
 | `mountpoint`      | Mountpoint for bridging messages                             |
-| `peername`        | IP address and port of terminal <!--whether all should include port--> |
+| `peername`        | IP address and port of terminal  |
 | `sockname`        | IP Address and Port listened by EMQX                         |
 | `proto_name`      | Protocol name                                                |
 | `proto_ver`       | Protocol version                                             |
@@ -358,14 +395,16 @@ Refer to the table below for fields that can be selected from the received MQTT 
 | `node`            | EMQX node where the event is triggered                       |
 | `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
 
+<a id="disconnect-event-eventsclientdisconnected"></a>
+
 ### Disconnect Event ("$events/client/disconnected")
 
 This event topic can be used to trigger a rule when a client is disconnected.
 
-
 For example, you can use the statement below to extract data from the `"$events/client/disconnected"` event topic that includes the following data fields: client ID, username, disconnect reason, disconnect time, and EMQX node where the event is triggered.
 
 Example:
+
 ```sql
 SELECT
   clientid,
@@ -377,7 +416,9 @@ SELECT
 FROM
   "$events/client/disconnected"
 ```
+
 Output:
+
 ```json
 {
   "username": "u_emqx",
@@ -402,6 +443,8 @@ Output:
 | `timestamp`       | Event trigger time (unit: ms)                                |
 | `node`            | EMQX node where the event is triggered                       |
 | `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
+
+<a id="connection-acknowledge-event-eventsclientconnack"></a>
 
 ### Connection Acknowledge Event ("$events/client/connack")
 
@@ -435,7 +478,7 @@ Refer to the table below for fields that can be extracted:
 
 | Field             | Explanation                                |
 | ----------------- | :----------------------------------------- |
-| `reason_code`     | Reason code*                               |
+| `reason_code`     | Reason code                               |
 | `clientid`        | Client ID of the publisher                 |
 | `username`        | Username of the publisher                  |
 | `peername`        | IP and port                                |
@@ -449,26 +492,26 @@ Refer to the table below for fields that can be extracted:
 | `timestamp`       | Event trigger time (unit: ms)              |
 | `node`            | EMQX node where the alarm is triggered.    |
 
-[^*]: The MQTT v5.0 protocol renames the return code to a reason code, adding a reason code to indicate more types of errors ([Reason code and ACK - MQTT 5.0 new features](https://www.emqx.com/en/blog/mqtt5-new-features-reason-code-and-ack)).
+**Reason codes.** The MQTT v5.0 protocol renames the return code to a reason code, adding a reason code to indicate more types of errors ([Reason code and ACK - MQTT 5.0 new features](https://www.emqx.com/en/blog/mqtt5-new-features-reason-code-and-ack)).
 
 Here is the reason code for MQTT v3.1.1 and MQTT v5.0.
 
-:::: tabs type:card
+<a id="mqtt-v311"></a>
 
-::: tab MQTT v3.1.1
+#### MQTT V3.1.1
 
 | Reason Code                      | Description                                                  |
 | -------------------------------- | ------------------------------------------------------------ |
 | `connection_accepted`            | Connection accepted                                          |
-| `unacceptable_protocol_version`  | EMQX does not support the MQTT protocol requested by the client. <!--MQTT protocol?--> |
-| `client_identifier_not_valid`    | The client ID is not allowed by EMQX. <!--tech review-->     |
+| `unacceptable_protocol_version`  | EMQX does not support the MQTT protocol requested by the client.  |
+| `client_identifier_not_valid`    | The client ID is not allowed by EMQX.      |
 | `server_unavaliable`             | Network connection has been established, but MQTT service is unavailable. |
 | `malformed_username_or_password` | Username or password is in the wrong data format.            |
 | `unauthorized_client`            | Client connection is not authorized.                         |
 
-:::
+<a id="mqtt-v50"></a>
 
-::: tab MQTT v5.0
+#### MQTT V5.0
 
 | Reason Code                     | Description                                                  |
 | ------------------------------- | ------------------------------------------------------------ |
@@ -490,13 +533,11 @@ Here is the reason code for MQTT v3.1.1 and MQTT v5.0.
 | `quota_exceeded`                | Quota exceeded                                               |
 | `retain_not_supported`          | Retain message feature unsupported                           |
 | `qos_not_supported`             | Unsupported QoS level                                        |
-| `use_another_server`            | Use different broker  <!--need to confirm server or broker--> |
-| `server_moved`                  | Broker relocated <!--need to confirm server or broker-->     |
+| `use_another_server`            | Use different broker   |
+| `server_moved`                  | Broker relocated      |
 | `connection_rate_exceeded`      | Connection rate limit reached                                |
 
-:::
-
-::::
+<a id="authorization-check-complete-event-eventsauthcheck_authz_complete"></a>
 
 ### Authorization Check Complete Event ("$events/auth/check_authz_complete")
 
@@ -541,10 +582,12 @@ Refer to the table below for fields that can be extracted.
 | `topic`     | MQTT topic                                                   |
 | `action`    | Publish or subscribe action                                  |
 | `result`    | Access control check result                                  |
-| `authz_source `  | The authorization source |
+| `authz_source`  | The authorization source |
 | `timestamp` | Timestamp (unit: ms)                                         |
 | `node`      | EMQX node where the event is triggered.                      |
 | `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
+
+<a id="authentication-check-complete-event-eventsauthcheck_authn_complete"></a>
 
 ### Authentication Check Complete Event ("$events/auth/check_authn_complete")
 
@@ -587,6 +630,8 @@ Refer to the table below for fields that can be extracted.
 | `is_anonymous`    | Whether this client is a anonymous user                |
 | `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
 
+<a id="subscriber-event-eventssessionsubscribed"></a>
+
 ### Subscriber Event ("$events/session/subscribed")
 
 This event topic can be used to trigger a rule when the client subscribes successfully.
@@ -628,12 +673,14 @@ Refer to the table below for fields that can be extracted.
 | `node`      | EMQX node where the event is triggered      |
 | `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
 
+<a id="unsubscribe-event-eventssessionunsubscribed"></a>
+
 ### Unsubscribe Event ("$events/session/unsubscribed")
 
 The rule is triggered when the terminal subscription is cancelled successfully.
 
-
 Example:
+
 ```sql
 SELECT
   clientid,
@@ -643,7 +690,9 @@ SELECT
 FROM
   "$events/session/unsubscribed"
 ```
+
 Output:
+
 ```json
 {
   "username": "u_emqx",
@@ -652,6 +701,7 @@ Output:
   "clientid": "c_emqx"
 }
 ```
+
 Refer to the table below for fields that can be extracted.
 
 | Field         | Explanation                                    |
@@ -666,12 +716,15 @@ Refer to the table below for fields that can be extracted.
 | `node`        | EMQX node where the event is triggered         |
 | `client_attrs`        | [Client attributes](../client-attributes/client-attributes.md) |
 
+<a id="system-alarm-activated-event-eventssysalarm_activated"></a>
+
+<a id="system-alarm-activated-event-events-sys-alarm-activated"></a>
+
 ### System Alarm Activated Event ("$events/sys/alarm_activated")
 
 This event topic can be used to trigger a rule when an EMQX system alarm is activated.
 
 For example, to extract data from the `"$events/sys/alarm_activated"` event topic, including the alarm name, details, descriptive message, and activation time, you can use the statement below:
-
 
 Example:
 
@@ -711,12 +764,15 @@ Refer to the table below for fields that can be extracted.
 | `activated_at` | Unix timestamp (µs) when the alarm was activated             |
 | `node`         | The EMQX node where the event was triggered                  |
 
+<a id="system-alarm-deactivated-event-eventssysalarm_deactivated"></a>
+
+<a id="system-alarm-deactivated-event-events-sys-alarm-deactivated"></a>
+
 ### System Alarm Deactivated Event ("$events/sys/alarm_deactivated")
 
 The rule is triggered when the EMQX system alarms are deactivated.
 
 For example, to extract data from the `"$events/sys/alarm_deactivated"` event topic that includes the alarm name, details, description message, activation timestamp, and deactivation timestamp, you can use the following SQL statement:
-
 
 Example:
 
@@ -758,6 +814,8 @@ Refer to the table below for fields that can be extracted.
 | `activated_at`   | Unix timestamp (µs) when the alarm was activated             |
 | `deactivated_at` | Unix timestamp (µs) when the alarm was deactivated           |
 | `node`           | The EMQX node where the event was triggered                  |
+
+<a id="client-keepalive-ping-event-eventsclientping"></a>
 
 ### Client Keepalive (PING) Event ("$events/client/ping")
 
@@ -809,7 +867,13 @@ Refer to the table below for fields that can be extracted from the Client PING e
 | `conn_props`      | CONNECT Properties (MQTT 5.0 clients only) |
 | `expiry_interval` | MQTT session expiration time               |
 
-## Data Bridges
+<a id="data-bridges"></a>
+
+## Source Messages and Legacy Bridge Topics
+
+A Source receives data from an external system. Use `"$sources/<type>:<name>"` in the rule's `FROM` clause. For example, the [MQTT receive guide](data-bridge-mqtt-receive.md) uses `"$sources/mqtt:mqtt-in"` for an MQTT Source named `mqtt-in`.
+
+Existing bridge rules can continue to use the `$bridges/` form below.
 
 Rules use topics prefixed by `$bridges/` to present messages or events triggered by a data bridge. The format is:
 
@@ -817,11 +881,11 @@ Rules use topics prefixed by `$bridges/` to present messages or events triggered
 
 Where
 
--  `<type>:<name>` is the bridge Id,
--  `<type>` is the bridge type,
--  `<name>` is the bridge name.
+- `<type>:<name>` is the bridge Id,
+- `<type>` is the bridge type,
+- `<name>` is the bridge name.
 
-For example, the MQTT Bridge events can be referred to in the format of  `"$bridges/mqtt:*`. To set a rule for all messages sent by the MQTT data bridge named `my_mqtt_bridge`, you can use the statement below:
+For example, the MQTT Bridge events can be referred to in the format of  `"$bridges/mqtt:*"`. To set a rule for all messages sent by the MQTT data bridge named `my_mqtt_bridge`, you can use the statement below:
 
 **Example:**
 
@@ -858,7 +922,7 @@ FROM
       }
     ]
   },
-  "message_received_at": 1645002753259,
+  "message_received_at": 1645002753259
 }
 ```
 

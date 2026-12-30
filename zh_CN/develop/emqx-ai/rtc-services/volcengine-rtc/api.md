@@ -1,560 +1,301 @@
-# API 参考文档
+---
+title: API 参考文档
+---
 
-本文档介绍火山引擎实时对话式 AI 的核心 API，包括 StartVoiceChat、UpdateVoiceChat、StopVoiceChat 及相关配置参数。
+<span id="api-参考文档"></span>
 
-## API 概览
+# 火山引擎语音 API 参考
 
-| API | 说明 |
-|-----|------|
-| [StartVoiceChat](#startvoicechat) | 启动 AI 语音会话，在指定房间中创建 AI 智能体 |
-| [StopVoiceChat](#stopvoicechat) | 停止语音会话，释放 AI 智能体资源 |
-| [UpdateVoiceChat](#updatevoicechat) | 更新进行中的语音会话（打断、自定义播报等） |
+通过以下服务端接口管理陪伴助手的语音任务。这些接口由火山引擎提供，不属于 EMQX 管理 API。
 
-所有 API 均需要使用 AccessKey 进行 V4 签名，参考 [认证代理服务](./installation-and-testing.md#认证代理服务)。
+本文使用与示例提交 `58f15579ad0b7018383717d4c805e54de798f7ce` 一致的 `2024-12-01` 版 API。新项目可参考 `2025-06-01` 版 API。更改版本、应用或资源标识前，请先阅读[迁移指南](https://docs.volcengine.com/docs/real_time_communication/Migrationguide)。
+
+<span id="api-概览"></span><span id="响应"></span><span id="响应-2"></span>
+
+## 发送请求并检查响应
+
+向 `https://rtc.volcengineapi.com` 发送签名的 JSON POST 请求，通过查询参数指定 `Action` 和 `Version`。示例通过 `@volcengine/openapi` 使用 V4 签名，服务名为 `rtc`，区域为 `cn-north-1`。请在服务端使用签名凭证对实际发送的请求体签名。详见[签名规范](https://www.volcengine.com/docs/6369/67269)。
+
+| 操作 | 必填任务标识 | 用途 |
+| --- | --- | --- |
+| `StartVoiceChat` | `AppId`、`RoomId`、`TaskId` | 提交语音任务和配置 |
+| `UpdateVoiceChat` | 与启动时相同 | 打断对话、传入文本或工具结果、更新支持修改的配置 |
+| `StopVoiceChat` | 与启动时相同 | 结束任务并释放智能体资源 |
+
+同时检查 HTTP 状态和 `ResponseMetadata.Error`，保留 `ResponseMetadata.RequestId` 以便排查。不同操作返回的字段可能不同，即使请求成功也可能省略部分结果字段，请勿以 `Result` 是否等于 `{}` 判断请求是否成功。
+
+启动请求被接受后，还需检查任务事件，并通过一次完整对话验证入会、语音识别和播放。如果未收到 HTTP 响应，请先核实原任务状态，再决定是否重新启动或报告成功。
+
+<span id="请求参数"></span>
 
 ## StartVoiceChat
 
-启动 AI 语音会话，在指定房间中创建 AI 智能体。
+请求地址为 `POST https://rtc.volcengineapi.com?Action=StartVoiceChat&Version=2024-12-01`。
 
-**请求地址**：`POST https://rtc.volcengineapi.com?Action=StartVoiceChat&Version=2024-12-01`
+| 必填字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `AppId` | string | RTC 应用 ID，须与 Token 中的一致。 |
+| `RoomId` | string | 客户端加入的房间 ID。 |
+| `TaskId` | string | 应用分配的任务 ID，在同一应用和房间内唯一。更新或停止任务时需使用该值。 |
+| `AgentConfig` | object | 智能体和目标用户配置。 |
+| `Config` | object | 语音服务和模型配置。 |
 
-### 请求参数
+<span id="agentconfig"></span>
 
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `AppId` | string | 是 | RTC 应用 ID |
-| `RoomId` | string | 是 | 房间 ID |
-| `TaskId` | string | 是 | 任务 ID，用于标识会话 |
-| `AgentConfig` | object | 是 | 智能体配置，详见 [AgentConfig](#agentconfig) |
-| `Config` | object | 是 | 会话配置，包含 ASR、TTS、LLM 等参数，详见 [Config](#config) |
+### 智能体配置
 
-### AgentConfig
+| AgentConfig 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `TargetUserId` | string[] | 客户端的 RTC 用户 ID。此版本只支持一个目标用户，且必须与智能体 ID 不同。 |
+| `UserId` | string | 智能体 ID。若回调要求在同一应用内唯一，请为不同房间分配不同的 ID。 |
+| `WelcomeMessage` | string | 可选的开场白。 |
+| `EnableConversationStateCallback` | boolean | 是否启用对话状态回调。 |
+| `AnsMode` | integer | 服务端降噪。0 表示关闭，1、2、3 分别表示弱、中、强。 |
+| `VoicePrint` | object | 声纹模式 `Mode` 和服务支持的声纹 ID 列表 `IdList`。与降噪一起使用前请确认兼容性。 |
+| `IdleTimeout` | integer | `TargetUserId` 指定的用户离开房间后，任务自动停止前的等待时间（秒），默认为 180。等待期间仍会计费，请在会话结束时及时调用 `StopVoiceChat`。 |
 
-智能体配置：
+示例只使用一个共享场景。生产环境的代理应为各会话分配房间、用户和任务标识，并验证访问权限。
 
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `TargetUserId` | string[] | 是 | 目标用户 ID 列表，即客户端用户 ID |
-| `UserId` | string | 是 | 智能体用户 ID（AI Bot 的身份标识） |
-| `WelcomeMessage` | string | 否 | 欢迎语，会话开始时自动播报 |
-| `EnableConversationStateCallback` | boolean | 否 | 启用会话状态回调，用于接收 listening/thinking/speaking 状态 |
-| `AnsMode` | number | 否 | AI 降噪模式（0: 关闭, 1: 低, 2: 中, 3: 高，推荐 3） |
-| `VoicePrint` | object | 否 | 声纹识别配置：`Mode`（0: 关闭, 1: 开启）、`IdList`（声纹 ID 列表） |
+<span id="config"></span>
 
-### Config
+### 会话配置
 
-会话配置：
+`Config.ASRConfig`、`Config.TTSConfig` 和 `Config.LLMConfig` 分别指定语音识别、语音合成和模型配置。`Config.InterruptMode` 控制语音打断，与 UpdateVoiceChat 的播报优先级含义不同。
 
-| 参数 | 类型 | 说明 |
-|------|------|------|
-| `ASRConfig` | object | 语音识别配置，详见 [ASRConfig](#asrconfig) |
-| `TTSConfig` | object | 语音合成配置，详见 [TTSConfig](#ttsconfig) |
-| `LLMConfig` | object | 大模型配置，详见 [LLMConfig](#llmconfig) |
-| `InterruptMode` | number | 打断模式（0: 语义打断, 1: 手动打断） |
+| `Config.InterruptMode` | 行为 |
+| --- | --- |
+| `0` | 允许语音自动打断。可通过 ASR 配置细化触发条件。 |
+| `1` | 禁用语音自动打断，忽略智能体说话期间收到的语音。 |
 
-### 响应
+如需由应用主动打断，请参见 [UpdateVoiceChat](#updatevoicechat)。完整字段和任务回调参见 [StartVoiceChat](https://docs.volcengine.com/docs/real_time_communication/StartAIconversationStartVoiceChat)。
 
-```json
-{
-  "ResponseMetadata": {
-    "RequestId": "20250104123456789abcdef01234567",
-    "Action": "StartVoiceChat",
-    "Version": "2024-12-01",
-    "Service": "rtc",
-    "Region": "cn-north-1"
-  },
-  "Result": {}
-}
-```
-
-成功时 `Result` 为空对象，失败时 `ResponseMetadata.Error` 包含错误信息。
-
-::: tip 注意
-`StartVoiceChat` 用于在已有房间中启动 AI 智能体。
-:::
-
-官方文档：[StartVoiceChat](https://www.volcengine.com/docs/6348/1404673)
+<span id="请求参数-1"></span><span id="响应-1"></span>
 
 ## StopVoiceChat
 
-停止语音会话，释放 AI 智能体资源。
+请求地址为 `POST https://rtc.volcengineapi.com?Action=StopVoiceChat&Version=2024-12-01`。
 
-**请求地址**：`POST https://rtc.volcengineapi.com?Action=StopVoiceChat&Version=2024-12-01`
-
-### 请求参数
-
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `AppId` | string | 是 | RTC 应用 ID，与 StartVoiceChat 一致 |
-| `RoomId` | string | 是 | 房间 ID，与 StartVoiceChat 一致 |
-| `TaskId` | string | 是 | 任务 ID，与 StartVoiceChat 一致 |
-
-### 响应
+请求体包含以下三个标识。
 
 ```json
 {
-  "ResponseMetadata": {
-    "RequestId": "20250104123456789abcdef01234567",
-    "Action": "StopVoiceChat",
-    "Version": "2024-12-01"
-  },
-  "Result": {}
+  "AppId": "your-rtc-app-id",
+  "RoomId": "your-active-room-id",
+  "TaskId": "your-active-task-id"
 }
 ```
 
-成功时 `Result` 为空对象，失败时 `ResponseMetadata.Error` 包含错误信息。
+由服务端使用启动时的标识发送请求。检查响应后停止采集音频并离开房间。即使请求失败也应释放本地媒体资源，保留任务标识以便重试。仅关闭浏览器可能使任务持续运行到空闲超时。
 
-官方文档：[StopVoiceChat](https://www.volcengine.com/docs/6348/1404672)
+详见 [StopVoiceChat](https://www.volcengine.com/docs/6348/1404672) 和[客户端清理步骤](installation-and-testing.md#stop-and-release-resources)。
+
+<span id="请求参数-2"></span><span id="command-命令类型"></span>
 
 ## UpdateVoiceChat
 
-更新进行中的语音会话，支持打断、Function calling、自定义播报等操作。
+请求地址为 `POST https://rtc.volcengineapi.com?Action=UpdateVoiceChat&Version=2024-12-01`。
 
-**请求地址**：`POST https://rtc.volcengineapi.com?Action=UpdateVoiceChat&Version=2024-12-01`
+每次请求必须包含 `AppId`、`RoomId`、`TaskId` 和区分大小写的 `Command`。其他字段取决于命令。
 
-### 请求参数
+| Command | 字段和行为 |
+| --- | --- |
+| `interrupt` | 打断当前输出，命令必须使用小写。 |
+| `function` | `Message` 为转义后的 JSON 字符串，包含 `ToolCallID` 和 `Content`。ID 须与收到的函数调用一致。 |
+| `ExternalTextToSpeech` | 播报指定文本，须提供 `Message` 和 `InterruptMode`。 |
+| `ExternalPromptsForLLM` | 通过必填的 `Message` 为下一轮对话补充上下文，不立即回复。 |
+| `ExternalTextToLLM` | 通过 `Message` 传入文本或通过 `ImageConfig` 传入图片，按输入类型设置优先级和图片参数。 |
+| `FinishSpeechRecognition` | 强制结束当前轮次的语音识别并触发下一轮对话。 |
+| `UpdateParameters` | `Parameters` 只支持可动态修改的字段，请确认各字段的生效时间。 |
+| `SetTTSContext` | 通过 `Message` 传递按服务要求编码的合成上下文，需使用兼容的 TTS 配置。 |
+| `AudioCtrl` | 将 `AudioConfig.Action` 设为 `pause` 或 `play`，按服务限制暂停或播放当前轮次的音频。 |
+| `UpdateVoicePrintSV` | 更新声纹降噪配置。仅当 `StartVoiceChat` 中的 `VoicePrint.Mode` 为 `1` 时生效。 |
+| `UpdateFarfieldConfig` | 更新远场人声抑制配置。仅适用于豆包语音的语音识别大模型或声音复刻大模型。 |
 
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `AppId` | string | 是 | RTC 应用 ID |
-| `RoomId` | string | 是 | 房间 ID |
-| `TaskId` | string | 是 | 任务 ID |
-| `Command` | string | 是 | 操作命令 |
-| `Message` | string | 否 | 播报内容（最长 200 字符） |
-| `InterruptMode` | number | 否 | 播报优先级 |
+示例代理只转发 `StartVoiceChat`、`StopVoiceChat` 和 `GetAccessInfo`。如需更新任务，请增加独立的授权接口，限制可签名的操作。
 
-### Command 命令类型
+<span id="interruptmode-优先级"></span>
 
-| Command | 说明 |
-|---------|------|
-| `Interrupt` | 打断当前智能体输出 |
-| `ExternalTextToSpeech` | 自定义文本转语音播报 |
-| `FunctionCallResult` | 返回 Function calling 结果 |
+### 播报优先级
 
-### InterruptMode 优先级
+`ExternalTextToSpeech` 和适用的 `ExternalTextToLLM` 请求需要指定 `InterruptMode`。
 
-用于 `ExternalTextToSpeech` 命令时指定播报优先级：
+| 值 | 行为 |
+| --- | --- |
+| `1` | 结束当前交互并立即执行。 |
+| `2` | 等待当前交互结束后执行。 |
+| `3` | 如果正在交互，丢弃该请求。 |
 
-| 值 | 说明 |
-|----|------|
-| 1 | 高优先级：终止当前交互，立即播放 |
-| 2 | 中优先级：等待当前交互结束后播放 |
-| 3 | 低优先级：如果正在交互则丢弃 |
+为减少合成延迟，建议每次播报不超过 200 个字符。这是建议值，并非硬性上限。重试与去重策略参见[设备事件语音播报](scenarios/device-triggered-voice.md)。
 
-### 使用示例
+<span id="使用示例"></span>
 
-**打断智能体**：
+### 请求示例
+
+手动打断当前对话。
 
 ```json
 {
-  "AppId": "your-app-id",
-  "RoomId": "room-uuid",
-  "TaskId": "task-id",
-  "Command": "Interrupt"
+  "AppId": "your-rtc-app-id",
+  "RoomId": "your-active-room-id",
+  "TaskId": "your-active-task-id",
+  "Command": "interrupt"
 }
 ```
 
-**自定义播报**：
+等待当前交互结束后播报。
 
 ```json
 {
-  "AppId": "your-app-id",
-  "RoomId": "room-uuid",
-  "TaskId": "task-id",
+  "AppId": "your-rtc-app-id",
+  "RoomId": "your-active-room-id",
+  "TaskId": "your-active-task-id",
   "Command": "ExternalTextToSpeech",
-  "Message": "您有一条新消息",
-  "InterruptMode": 1
+  "Message": "Device demo-light has completed its self-test.",
+  "InterruptMode": 2
 }
 ```
 
-### 响应
+返回函数调用结果。
 
 ```json
 {
-  "ResponseMetadata": {
-    "RequestId": "20250104123456789abcdef01234567",
-    "Action": "UpdateVoiceChat",
-    "Version": "2024-12-01"
-  },
-  "Result": {}
+  "AppId": "your-rtc-app-id",
+  "RoomId": "your-active-room-id",
+  "TaskId": "your-active-task-id",
+  "Command": "function",
+  "Message": "{\"ToolCallID\":\"replace-with-received-call-id\",\"Content\":\"The light state is on.\"}"
 }
 ```
 
-成功时 `Result` 为空对象，失败时 `ResponseMetadata.Error` 包含错误信息。
+火山引擎的函数结果接口与陪伴助手内部的 MCP 工具调用相互独立。图片、配置、音频和播报元数据等字段参见 [UpdateVoiceChat](https://docs.volcengine.com/docs/real_time_communication/UpdateVoiceChat)。
 
-官方文档：[UpdateVoiceChat](https://www.volcengine.com/docs/6348/1404671)
+<span id="配置参数详解"></span><span id="configure-asr-tts-and-the-model"></span>
 
-## 配置参数详解
+## 配置 ASR、TTS 和模型
 
-以下配置用于 `StartVoiceChat` 的 `Config` 参数。
+请保留字段名的大小写。示例中的 `runtimeConfig` 是应用配置，场景加载器会将其转换为 API 请求字段，不能直接作为请求体发送。
 
-### ASRConfig
+<span id="asrconfig"></span>
 
-语音识别配置：
+### ASR 配置
 
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `Provider` | string | 是 | 服务提供商，固定 `volcano` |
-| `ProviderParams` | object | 是 | 提供商参数 |
-| `VADConfig` | object | 否 | 语音活动检测配置 |
-| `VolumeGain` | number | 否 | 音量增益（0.0-1.0），默认 `0.5` |
-| `TurnDetectionMode` | number | 否 | 轮次检测模式 |
-| `InterruptConfig` | object | 否 | 打断配置 |
+| 配置项 | 用途和限制 |
+| --- | --- |
+| `Provider`、`ProviderParams` | 指定语音服务提供商及所需的资源凭证。 |
+| `ProviderParams.AppId` | 语音应用 ID，与 RTC 应用 ID 不同。 |
+| `Mode`、`Cluster` | 示例使用 `smallmodel` 和 `volcengine_streaming_common`，需为账号开通对应服务。 |
+| `AccessToken`、`ApiResourceId`、`StreamMode` | 部分大模型语音识别服务需要的参数，请向服务提供商确认取值。 |
+| `context`、`boosting_table_id`、`correct_table_id` | 模型支持的热词和纠错配置。 |
+| `VADConfig` | 通过 `SilenceTime` 等参数判断用户是否说完。可用字段随模型和版本而异。 |
+| `VolumeGain` | 输入增益，根据实际采集音量调整。 |
+| `TurnDetectionMode` | 自动检测或由应用控制对话轮次。 |
+| `InterruptConfig` | 通过 `InterruptSpeechDuration` 和 `InterruptKeywords` 配置打断条件，具体行为取决于打断模式。 |
 
-**ProviderParams**：
+示例将静音阈值设为 600 毫秒，增益设为 0.5，打断阈值设为 400 毫秒。这些是示例配置。切换语音识别资源时，请重新确认参数。仅在服务支持时使用 `SpeechTime`、`PrefixTime`、`SuffixTime`、`Sensitivity` 和 `AIVAD`。详见 [ASR 配置说明](https://docs.volcengine.com/docs/real_time_communication/StartAIconversationStartVoiceChat)。
 
-| 参数 | 类型 | 说明 |
-|------|------|------|
-| `AppId` | string | ASR 应用 ID |
-| `Mode` | string | 识别模式：`smallmodel`（小模型）、`bigmodel`（大模型） |
-| `Cluster` | string | 服务集群，默认 `volcengine_streaming_common` |
-| `context` | string | 热词上下文（JSON 格式） |
-| `boosting_table_id` | string | 热词表 ID |
-| `correct_table_id` | string | 纠错表 ID |
+<span id="ttsconfig"></span>
 
-**VADConfig**（语音活动检测）：
+### TTS 配置
 
-| 参数 | 类型 | 说明 |
-|------|------|------|
-| `SilenceTime` | number | 静音判定时长（毫秒），默认 `600` |
-| `SpeechTime` | number | 语音判定时长（毫秒） |
-| `PrefixTime` | number | 前缀时长（毫秒） |
-| `SuffixTime` | number | 后缀时长（毫秒） |
-| `Sensitivity` | number | 灵敏度 |
-| `AIVAD` | boolean | 是否启用 AI VAD |
+示例将音色等配置转换为 `TTSConfig.ProviderParams` 下的字段。
 
-**InterruptConfig**（打断配置）：
+| 配置项 | 请求字段 |
+| --- | --- |
+| 应用、Token 和集群 | `app.appid`、`app.token` 和适用的 `app.cluster` |
+| 音色 | `audio.voice_type`，需与 `ResourceId` 匹配 |
+| 标准模式的语速、音调和音量 | `audio.speed_ratio`、`audio.pitch_ratio`、`audio.volume_ratio` |
+| `bigtts` 模式 | `audio.speech_ratio`、`audio.pitch_rate`、`audio.volume_ratio` |
+| `bidirection` 模式 | `audio.speech_rate` 及场景加载器按配置生成的字段 |
+| 情感 | `audio.emotion`、`audio.emotion_strength`，需音色和模型支持 |
+| 资源和其他行为 | `ResourceId`、特定模式的附加参数，以及上一级的 `TTSConfig.IgnoreBracketText` |
 
-| 参数 | 类型 | 说明 |
-|------|------|------|
-| `InterruptSpeechDuration` | number | 打断语音时长（毫秒），默认 `400` |
-| `InterruptKeywords` | string[] | 语义打断关键词列表 |
+`ttsConfig.Mode` 只改变字段映射。示例使用旧版标准音色 `BV033_streaming`。切换 TTS 服务时，请根据 [TTS 配置说明](https://docs.volcengine.com/docs/real_time_communication/ConfigureTextToSpeechTTS)和[音色列表](https://www.volcengine.com/docs/6561)一起选择服务、音色、资源和参数范围。
 
-**示例配置**：
+<span id="llmconfig"></span>
 
-```json
-{
-  "Provider": "volcano",
-  "ProviderParams": {
-    "AppId": "your-asr-app-id",
-    "Mode": "smallmodel",
-    "Cluster": "volcengine_streaming_common"
-  },
-  "VADConfig": {
-    "SilenceTime": 600
-  },
-  "VolumeGain": 0.5,
-  "TurnDetectionMode": 0,
-  "InterruptConfig": {
-    "InterruptSpeechDuration": 400,
-    "InterruptKeywords": ["停", "暂停", "等一下", "stop", "wait"]
-  }
-}
-```
+### LLM 配置
 
-### TTSConfig
+| 字段 | 用途 |
+| --- | --- |
+| `Mode` | `CustomLLM` 调用自建回调服务，`ArkV3` 调用方舟推理接入点。 |
+| `Url`、`APIKey` | CustomLLM 回调的 HTTPS 地址和认证密钥。 |
+| `EndPointId` | 此版本 API 使用的方舟推理接入点 ID。 |
+| `ModelName` | 转发给支持该字段的自定义服务的模型名称。 |
+| `SystemMessages` | 系统提示词字符串列表。 |
+| `UserPrompts` | 由 `Role` 和 `Content` 组成的初始历史消息。 |
+| `Temperature`、`TopP`、`MaxTokens` | 生成参数，取值范围由模型和服务决定。 |
+| `HistoryLength` | 保留的历史轮数，受模型上下文长度限制。 |
+| `EnableRoundId` | 请求返回对话轮次 ID。 |
+| `VisionConfig` | 启用视觉输入并配置截图。 |
+| `Custom` | 编码为 JSON 字符串后传给自定义后端的应用数据。 |
 
-语音合成配置：
-
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `Provider` | string | 是 | 服务提供商，固定 `volcano` |
-| `ProviderParams` | object | 是 | 提供商参数 |
-| `IgnoreBracketText` | number[] | 否 | 忽略的括号类型 |
-
-**ProviderParams**：
-
-| 参数 | 类型 | 说明 |
-|------|------|------|
-| `app` | object | 应用配置 |
-| `audio` | object | 音频配置 |
-| `ResourceId` | string | TTS 资源 ID |
-| `Additions` | object | 附加配置 |
-
-**app 配置**：
-
-| 参数 | 类型 | 说明 |
-|------|------|------|
-| `appid` | string | TTS 应用 ID |
-| `token` | string | TTS 应用 Token |
-| `cluster` | string | 服务集群，默认 `volcano_tts` |
-
-**audio 配置**：
-
-不同 TTS 模式下的参数略有不同：
-
-| 参数 | 类型 | 说明 | 适用模式 |
-|------|------|------|----------|
-| `voice_type` | string | 音色类型 | 所有模式 |
-| `volume_ratio` | number | 音量比例（0.5-2.0） | 所有模式 |
-| `speed_ratio` | number | 语速比例（0.5-2.0） | standard |
-| `pitch_ratio` | number | 音调比例（0.5-2.0） | standard |
-| `speech_ratio` | number | 语速比例（0.5-2.0） | bigtts |
-| `pitch_rate` | number | 音调变化率 | bigtts |
-| `speech_rate` | number | 语速变化率 | bidirection |
-| `emotion` | string | 情感类型：`happy`、`sad`、`angry`、`neutral` | 支持情感的音色 |
-| `emotion_strength` | number | 情感强度（0.0-1.0） | 配合 emotion 使用 |
-
-::: tip TTS 模式说明
-- `standard`：标准模式，使用 `speed_ratio`、`pitch_ratio`
-- `bigtts`：大模型 TTS，使用 `speech_ratio`、`pitch_rate`
-- `bidirection`：双向流式，使用 `speech_rate`，支持 `Additions` 配置
-:::
-
-**常用音色**：
-
-| 音色 ID | 说明 |
-|---------|------|
-| `BV033_streaming` | 女声，温柔 |
-| `BV001_streaming` | 男声，磁性 |
-| `BV700_streaming` | 女声，甜美 |
-| `BV406_streaming` | 男声，沉稳 |
-
-更多音色参考：[火山引擎 TTS 音色列表](https://www.volcengine.com/docs/6561)
-
-**示例配置**：
-
-```json
-{
-  "Provider": "volcano",
-  "ProviderParams": {
-    "app": {
-      "appid": "your-tts-app-id",
-      "token": "your-tts-token",
-      "cluster": "volcano_tts"
-    },
-    "audio": {
-      "voice_type": "BV033_streaming",
-      "speed_ratio": 1.2,
-      "pitch_ratio": 1.1,
-      "volume_ratio": 1.0,
-      "emotion": "happy",
-      "emotion_strength": 0.8
-    },
-    "ResourceId": "your-resource-id"
-  }
-}
-```
-
-### LLMConfig
-
-大模型配置：
-
-| 参数 | 类型 | 必填 | 说明 |
-|------|------|------|------|
-| `Mode` | string | 是 | 模式：`ArkV3`（方舟）或 `CustomLLM`（自定义） |
-| `Url` | string | CustomLLM 必填 | CustomLLM 回调地址 |
-| `APIKey` | string | 否 | API 认证密钥 |
-| `EndPointId` | string | ArkV3 必填 | 方舟模型端点 ID |
-| `ModelName` | string | 否 | 模型名称 |
-| `SystemMessages` | string[] | 否 | 系统提示词列表 |
-| `UserPrompts` | object[] | 否 | 预设对话历史 |
-| `Temperature` | number | 否 | 采样温度（0.0-1.0），默认 `0.5` |
-| `TopP` | number | 否 | 核采样概率（0.0-1.0），默认 `0.9` |
-| `MaxTokens` | number | 否 | 最大生成 token 数，默认 `256` |
-| `HistoryLength` | number | 否 | 保留的历史轮数，默认 `15` |
-| `EnableRoundId` | boolean | 否 | 启用轮次 ID |
-| `VisionConfig` | object | 否 | 视觉理解配置：`Enable`（是否启用）、`SnapshotConfig`（截图配置） |
-| `Custom` | string | 否 | 自定义参数（JSON 字符串），透传给 CustomLLM |
-
-**UserPrompts**（预设对话历史）：
-
-```json
-[
-  { "Role": "assistant", "Content": "你好！有什么可以帮助你的？" },
-  { "Role": "user", "Content": "你好" }
-]
-```
-
-**CustomLLM 模式示例**：
+CustomLLM 最小配置示例如下。
 
 ```json
 {
   "Mode": "CustomLLM",
-  "Url": "https://your-server.com/chat-stream",
-  "APIKey": "your-api-key",
+  "Url": "https://voice-demo.example.com/chat-stream",
+  "APIKey": "replace-with-callback-secret",
   "ModelName": "qwen-flash",
-  "Temperature": 0.5,
-  "TopP": 0.9,
-  "MaxTokens": 256,
-  "HistoryLength": 15,
-  "EnableRoundId": true,
-  "VisionConfig": {
-    "Enable": false
-  },
-  "UserPrompts": [
-    { "Role": "assistant", "Content": "嗨～我是助手，很高兴见到你！" }
-  ]
+  "Custom": "{\"device_id\":\"web-ui-hardware-controller/demo\"}"
 }
 ```
 
-**ArkV3 模式示例**：
+切换到方舟时，设置 `Mode: "ArkV3"` 和 `EndPointId`。示例配置文件中的字段为 `llmConfig.EndpointId`，加载器将其转换为 `EndPointId`。示例将 `Temperature`、`TopP`、`MaxTokens` 和 `HistoryLength` 分别设为 0.5、0.9、256 和 15，这些值并非通用默认值。
+
+<span id="customllm-回调"></span><span id="回调流程"></span><span id="请求格式"></span><span id="响应格式"></span>
+
+## 实现 CustomLLM 回调
+
+火山引擎向 `LLMConfig.Url` 发送包含对话输入的 POST 请求。应用应通过公网 HTTPS 提供该接口，验证 Bearer 密钥后以流式方式返回结果。仅在 Docker 网络中可用的地址无法接收云端回调。
+
+请求体示例如下。
 
 ```json
 {
-  "Mode": "ArkV3",
-  "EndPointId": "your-endpoint-id",
-  "Temperature": 0.7,
-  "MaxTokens": 512
-}
-```
-
-## CustomLLM 回调
-
-使用 CustomLLM 模式时，火山引擎会将用户语音识别结果回调到自定义服务。
-
-### 回调流程
-
-```
-用户语音 → 火山引擎 ASR → CustomLLM 服务 → 火山引擎 TTS → 用户
-```
-
-### 请求格式
-
-火山引擎发送到 CustomLLM 服务的请求：
-
-```http
-POST /chat-stream HTTP/1.1
-Authorization: Bearer YOUR_API_KEY
-Content-Type: application/json
-
-{
-  "messages": [
-    {"role": "system", "content": "你是一个智能助手"},
-    {"role": "user", "content": "你好"}
-  ],
+  "messages": [{"role": "user", "content": "What is the light state?"}],
   "stream": true,
-  "temperature": 0.7,
-  "max_tokens": 256,
-  "device_id": "custom-device-id"
+  "model": "qwen-flash",
+  "custom": {"device_id": "web-ui-hardware-controller/demo"}
 }
 ```
 
-**请求字段**：
+设备 ID 不一定在请求体顶层。示例支持顶层的 `device_id`，也能解析对象或 JSON 字符串形式的 `custom`。应用需验证当前会话是否有权操作该设备。
 
-| 字段 | 说明 |
-|------|------|
-| `messages` | 对话历史，OpenAI 格式 |
-| `stream` | 固定 `true`，流式响应 |
-| `temperature` | 采样温度 |
-| `max_tokens` | 最大生成长度 |
-| `device_id` | 自定义参数，从 `LLMConfig.Custom` 透传 |
+响应设置 `Content-Type: text/event-stream`。每个 `data:` 事件携带一个 JSON 响应片段，事件之间用空行隔开，最后发送 `[DONE]`。
 
-### 响应格式
+```text
+data: {"id":"demo-1","object":"chat.completion.chunk","model":"qwen-flash","created":1704355200,"choices":[{"index":0,"delta":{"content":"The light is on."},"finish_reason":null}]}
 
-响应需遵循 OpenAI SSE 格式：
-
-```
-data: {"id":"resp-1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}],"model":"qwen-flash","created":1704355200}
-
-data: {"id":"resp-1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"你好"},"finish_reason":null}],"model":"qwen-flash","created":1704355200}
-
-data: {"id":"resp-1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"！"},"finish_reason":"stop"}],"model":"qwen-flash","created":1704355200}
+data: {"id":"demo-1","object":"chat.completion.chunk","model":"qwen-flash","created":1704355200,"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
 
 data: [DONE]
 ```
 
-**响应要点**：
+这是应用与火山引擎之间的流式响应，与 MQTT 消息确认无关。请关闭入口代理的响应缓冲，并保留错误和超时记录。详见 [CustomLLM 接入要求](https://www.volcengine.com/docs/6348/1399966)。
 
-- 必须返回 SSE 流式响应
-- Content-Type: `text/event-stream`
-- 每行以 `data: ` 开头
-- 最后一行为 `data: [DONE]`
-
-官方文档：[CustomLLM 接入](https://www.volcengine.com/docs/6348/1399966)
+<span id="token-结构"></span><span id="token-权限"></span><span id="有效期"></span><span id="生成示例"></span>
 
 ## RTC Token
 
-客户端加入 RTC 房间需要 Token。Token 由服务端使用 AppKey 生成。
+示例通过辅助类生成 Token，其中包含版本号 `001`、24 个字符的 AppId，以及经 Base64 编码的二进制数据。数据包含房间、用户、签发时间、过期时间、权限和 HMAC-SHA256 签名。请使用辅助类或官方库生成 Token。
 
-### Token 结构
+`PrivPublishStream` 授予发布权限，`PrivSubscribeStream` 授予订阅权限。示例中权限和 Token 均在签发 24 小时后过期。请及时更新 Token，确保房间和用户与入会信息一致。详见[服务端 Token 示例](installation-and-testing.md#generate-room-tokens-and-sign-calls)。
 
-```
-Token = Version + AppId + Base64(Message + Signature)
-```
+<span id="错误码"></span><span id="响应格式-1"></span><span id="公共错误码"></span><span id="业务错误码"></span><span id="相关资源"></span>
 
-- **Version**：固定值 `001`
-- **AppId**：24 位应用标识符
-- **Message**：二进制编码的负载（RoomId、UserId、过期时间、权限等）
-- **Signature**：使用 AppKey 进行 HMAC-SHA256 签名
+## 排查服务端错误
 
-### Token 权限
+| 错误类型 | 常见错误 | 检查项 |
+| --- | --- | --- |
+| 请求缺失或无效 | `MissingParameter`、`InvalidParameter`、`MissingRequestInfo` | 必填字段、大小写和资源要求 |
+| 签名或身份错误 | `InvalidTimestamp`、`InvalidAuthorization`、`InvalidCredential`、`InvalidAccessKey`、`SignatureDoesNotMatch`、`InvalidSecretToken` | 系统时间、AK/SK 或 STS 凭证和签名输入 |
+| 权限不足 | `AccessDenied` | API 角色和跨服务授权 |
+| 端点或版本错误 | `ServiceNotFound`、`InvalidActionOrVersion` | 主机、操作和 API 版本 |
+| 请求限流 | `FlowLimitExceeded` | 账号速率和并发限制、重试次数 |
+| 服务暂时不可用 | `InternalError`、`InternalServiceError`、`ServiceUnavailableTemp`、`InternalServiceTimeout` | 请求 ID 和服务状态，重试前先确认任务执行结果 |
+| 房间、任务或 Token 不匹配 | 房间或任务不存在、任务已启动、Token 无效 | 当前 AppId、RoomId、TaskId 及 Token 对应的身份和有效期 |
 
-| 权限 | 说明 |
-|------|------|
-| `PrivPublishStream` | 发布音视频流 |
-| `PrivSubscribeStream` | 订阅音视频流 |
+请保留实际错误码和消息，不同服务的业务错误名称及 HTTP 状态映射可能不同。请勿记录签名密钥、RTC Token 或回调密钥。详见[公共错误码](https://www.volcengine.com/docs/6369/68677)和[客户端排查步骤](installation-and-testing.md#troubleshoot-by-checkpoint)。
 
-### 有效期
-
-默认 24 小时（86400 秒）。过期后需重新生成。
-
-### 生成示例
-
-```typescript
-import { AccessToken } from './rtctoken'
-
-const token = new AccessToken(appId, appKey, roomId, userId)
-const expireAt = Math.floor(Date.now() / 1000) + 24 * 3600
-token.addPrivilege('PrivPublishStream', expireAt)
-token.addPrivilege('PrivSubscribeStream', expireAt)
-token.expireTime(expireAt)
-const tokenString = token.serialize()
-```
-
-Token 生成库参考 [安装与测试 - 生成 RTC Token](./installation-and-testing.md#生成-rtc-token)。
-
-## 错误码
-
-### 响应格式
-
-```json
-{
-  "ResponseMetadata": {
-    "RequestId": "xxx",
-    "Action": "StartVoiceChat",
-    "Error": {
-      "Code": "InvalidParameter",
-      "Message": "参数 AppId 不能为空"
-    }
-  }
-}
-```
-
-### 公共错误码
-
-| 错误码 | HTTP 状态码 | 说明 |
-|--------|------------|------|
-| `MissingParameter` | 400 | 缺少必要参数（如 Action、Version） |
-| `InvalidParameter` | 400 | 参数格式错误或无效 |
-| `MissingRequestInfo` | 400 | 缺少请求信息（如 X-Date 头） |
-| `InvalidTimestamp` | 400 | 请求过期或时间戳无效，检查 UTC 时间格式 |
-| `InvalidAuthorization` | 400 | Authorization 头格式错误 |
-| `InvalidCredential` | 400 | Credential 格式错误 |
-| `InvalidAccessKey` | 401 | AccessKey 无效或格式错误 |
-| `SignatureDoesNotMatch` | 401 | 签名验证失败，检查 SecretKey |
-| `InvalidSecretToken` | 401 | STS 临时凭证过期或无效 |
-| `AccessDenied` | 403 | IAM 权限不足 |
-| `ServiceNotFound` | 404 | 服务不存在 |
-| `InvalidActionOrVersion` | 404 | API Action 或 Version 不存在 |
-| `FlowLimitExceeded` | 429 | 请求频率超限，降低 QPS |
-| `InternalError` | 500 | 内部错误 |
-| `InternalServiceError` | 502 | 服务网关错误 |
-| `ServiceUnavailableTemp` | 503 | 服务暂时不可用 |
-| `InternalServiceTimeout` | 504 | 服务超时 |
-
-### 业务错误码
-
-| 错误码 | 说明 |
-|--------|------|
-| `RoomNotExist` | 房间不存在 |
-| `TaskNotExist` | 任务不存在 |
-| `InvalidToken` | RTC Token 无效或过期 |
-
-官方文档：[公共错误码](https://www.volcengine.com/docs/6369/68677)
-
-## 相关资源
-
-- [安装与测试](./installation-and-testing.md)
-- [火山引擎实时对话式 API 文档](https://www.volcengine.com/docs/6348/1315560) - 官方完整文档
-- [火山引擎实时音视频文档](https://www.volcengine.com/docs/6348)
+[火山引擎实时对话式 AI 接口文档](https://www.volcengine.com/docs/6348/1315560)

@@ -28,7 +28,7 @@ mqtt.exclusive_subscription.enable = true
 
 ::: tip 前提条件
 
-- [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop)を使った基本的なパブリッシュおよびサブスクライブ操作ができること
+- [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop)を使った基本的なパブリッシュおよびサブスクライブ操作ができること
 - 排他サブスクライブが有効化されていること
 
 :::
@@ -41,7 +41,7 @@ mqtt.exclusive_subscription.enable = true
 
    ::: tip
 
-   MQTT接続の作成方法については、[MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop)で詳しく説明しています。
+   MQTT接続の作成方法については、[MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop)で詳しく説明しています。
 
    :::
 
@@ -63,7 +63,7 @@ mqtt.exclusive_subscription.enable = true
 
 ::: tip 前提条件
 
-- [MQTTX CLI](./publish-and-subscribe.md#mqttx-cli)を使った基本的なパブリッシュおよびサブスクライブ操作ができること
+- [MQTTX CLI](../../develop/clients/test-clients.md#test-with-mqttx-cli)を使った基本的なパブリッシュおよびサブスクライブ操作ができること
 - 排他サブスクライブが有効化されていること
 
 :::

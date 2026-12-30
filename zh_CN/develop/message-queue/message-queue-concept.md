@@ -13,7 +13,7 @@ EMQX 中的消息队列是一个命名的、持久化的服务器端缓冲区，
 消息队列使用 EMQX 内嵌持久存储。启用消息队列前，请确保 EMQX 数据目录使用本地文件系统。[内嵌持久存储后端](../design/durable-storage.md#内嵌后端)不支持 NFS、SMB/CIFS 等网络文件系统。
 
 ::: warning 与监听器挂载点不兼容
-对于通过带有[挂载点](../../guides/configuration/listener.md#挂载点mountpoint)的监听器连接的客户端，消息队列不生效。EMQX 会先应用挂载点，再匹配 `$queue/` 前缀，因此该订阅会被当作对挂载后字面主题的普通订阅处理。此过程不会向客户端报告任何错误。
+对于通过带有[挂载点](../../guides/configuration/listener.md#挂载点-mountpoint)的监听器连接的客户端，消息队列不生效。EMQX 会先应用挂载点，再匹配 `$queue/` 前缀，因此该订阅会被当作对挂载后字面主题的普通订阅处理。此过程不会向客户端报告任何错误。
 :::
 
 <img src="./assets/message_queue_routing_overview.png" alt="message_queque_routing_overview" style="zoom:50%;" />
@@ -101,7 +101,7 @@ EMQX 消息队列扩展了 MQTT 协议，允许消息在无订阅者在线的情
   
 - **队列删除**
 
-  删除队列及其所有已存储消息。
+  删除队列及其所有已存储消息和相关状态。从 EMQX 6.3.3 开始，删除请求会将队列标记为待删除，并在后台删除其数据。一旦标记为待删除，该队列将不再接收或派发消息。
 
 - **队列属性**
   

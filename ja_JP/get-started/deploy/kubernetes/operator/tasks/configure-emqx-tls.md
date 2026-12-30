@@ -6,11 +6,11 @@
 
 ## TLS証明書に基づくSecretの作成
 
-Secretは、パスワード、トークン、キーなどの少量の機密情報を格納するオブジェクトです。本デモではTLS証明書情報を保存するためにSecretを使用するため、EMQXクラスターを作成する前にSecretを作成する必要があります。
+Secretは、パスワード、トークン、キーなどの少量の機密情報を格納するオブジェクトです。本デモではTLS証明書情報をSecretに保存するため、EMQXクラスターを作成する前にSecretを作成する必要があります。
 
 詳細は[Secret](https://kubernetes.io/docs/concepts/configuration/secret/#working-with-secrets)のドキュメントをご参照ください。
 
-以下をYAMLファイルとして保存し、`kubectl apply`コマンドでデプロイします。
+以下の内容をYAMLファイルとして保存し、`kubectl apply` コマンドでデプロイします。
 
 ```yaml
 apiVersion: v1
@@ -42,20 +42,20 @@ stringData:
 
 ## EMQXクラスターの設定
 
-EMQXのCRD `apps.emqx.io/v2` では、EMQXクラスターに追加のボリュームおよびマウントポイントを設定するために以下のフィールドを提供しています：
-* `.spec.coreTemplate.extraVolumes`
-* `.spec.coreTemplate.extraVolumeMounts`
-* `.spec.replicantTemplate.extraVolumes`
-* `.spec.replicantTemplate.extraVolumeMounts`
+EMQX CRD `apps.emqx.io/v3beta1` は、EMQXクラスターに追加のボリュームおよびマウントポイントを設定するために以下のフィールドを提供しています：
+* `.spec.coreTemplate.spec.extraVolumes`
+* `.spec.coreTemplate.spec.extraVolumeMounts`
+* `.spec.replicantTemplate.spec.extraVolumes`
+* `.spec.replicantTemplate.spec.extraVolumeMounts`
 
-本デモでは、これらのフィールドを使用してTLS証明書をEMQXクラスターに提供します。
+本デモではこれらのフィールドを使用してTLS証明書をEMQXクラスターに提供します。
 
-ボリュームには多くの種類があります。ボリュームの詳細は[Volumes](https://kubernetes.io/docs/concepts/storage/volumes/#secret)のドキュメントをご参照ください。ここでは `secret` ボリュームタイプを使用します。
+ボリュームには多くの種類があります。ボリュームの詳細は[Volumes](https://kubernetes.io/docs/concepts/storage/volumes/#secret)のドキュメントをご参照ください。ここでは `secret` ボリュームタイプを使用しています。
 
-1. 以下をYAMLファイルとして保存し、`kubectl apply`でデプロイします。
+1. 以下の内容をYAMLファイルとして保存し、`kubectl apply` でデプロイします。
 
    ```yaml
-   apiVersion: apps.emqx.io/v2
+   apiVersion: apps.emqx.io/v3beta1
    kind: EMQX
    metadata:
      name: emqx
@@ -63,20 +63,19 @@ EMQXのCRD `apps.emqx.io/v2` では、EMQXクラスターに追加のボリュ�
      image: emqx/emqx:@EE_VERSION@
      config:
        # `emqx-tls` ボリュームからマウントされたTLSリスナー証明書を設定：
-       data: |
-         listeners.ssl.default {
-           bind = "0.0.0.0:8883"
-           ssl_options {
-             cacertfile = "/mounted/cert/ca.crt"
-             certfile = "/mounted/cert/tls.crt"
-             keyfile = "/mounted/cert/tls.key"
-             gc_after_handshake = true
-             handshake_timeout = 5s
-           }
-         }
-         license {
-           key = "..."
-         }
+       roots:
+         listeners:
+           ssl:
+             default:
+               bind: "0.0.0.0:8883"
+               ssl_options:
+                 cacertfile: "/mounted/cert/ca.crt"
+                 certfile: "/mounted/cert/tls.crt"
+                 keyfile: "/mounted/cert/tls.key"
+                 gc_after_handshake: true
+                 handshake_timeout: "5s"
+         license:
+           key: "..."
      coreTemplate:
        spec:
          extraVolumes:
@@ -89,13 +88,13 @@ EMQXのCRD `apps.emqx.io/v2` では、EMQXクラスターに追加のボリュ�
      replicantTemplate:
        spec:
          extraVolumes:
-           # `secret` ボリュームタイプで `emqx-tls` を作成：
+           # `emqx-tls` という名前の `secret` ボリュームタイプを作成：
            - name: emqx-tls
              secret:
                secretName: emqx-tls
          extraVolumeMounts:
            - name: emqx-tls
-             # TLS証明書をEMQXノードにマウントするディレクトリ：
+             # TLS証明書がEMQXノードにマウントされるディレクトリ：
              mountPath: /mounted/cert
      dashboardServiceTemplate:
        spec:
@@ -107,7 +106,7 @@ EMQXのCRD `apps.emqx.io/v2` では、EMQXクラスターに追加のボリュ�
 
 2. EMQXクラスターが準備完了になるまで待ちます。
 
-   `kubectl get`コマンドでEMQXクラスターの状態を確認し、`STATUS`が`Ready`になっていることを確認してください。完了までに時間がかかる場合があります。
+   `kubectl get` コマンドでEMQXクラスターのステータスを確認し、`STATUS` が `Ready` になっていることを確認してください。完了までに時間がかかる場合があります。
 
    ```bash
    $ kubectl get emqx
@@ -117,7 +116,7 @@ EMQXのCRD `apps.emqx.io/v2` では、EMQXクラスターに追加のボリュ�
 
 ## MQTTXを使ったTLS接続の検証
 
-[MQTTX CLI](https://mqttx.app/cli)は、開発者がMQTTサービスやアプリケーションを迅速に開始できるよう設計されたオープンソースのMQTT 5.0コマンドラインクライアントツールです。
+[MQTTX CLI](https://mqttx.app/cli) は、開発者がMQTTサービスやアプリケーションを迅速に開始できるよう設計されたオープンソースのMQTT 5.0コマンドラインクライアントツールです。
 
 1. EMQXリスナーサービスの外部IPを取得します。
 
@@ -125,7 +124,7 @@ EMQXのCRD `apps.emqx.io/v2` では、EMQXクラスターに追加のボリュ�
    external_ip=$(kubectl get svc emqx-listeners -o json | jq '.status.loadBalancer.ingress[0].ip')
    ```
 
-2. MQTTX CLIでメッセージをサブスクライブします。
+2. MQTTX CLIを使ってメッセージをサブスクライブします。
 
    TLSリスナーポート8883に接続し、証明書検証をスキップするために `--insecure` フラグを使用します。
 
@@ -157,4 +156,4 @@ EMQXのCRD `apps.emqx.io/v2` では、EMQXクラスターに追加のボリュ�
    [10:00:58] › ✔ Message published
    ```
 
-   これにより、パブリッシャーおよびサブスクライバーの両クライアントがTLS接続を介して正常にブローカーと通信していることが確認できます。
+   これにより、パブリッシャーとサブスクライバーの両クライアントがTLS接続を介して正常にブローカーと通信できていることが確認できます。

@@ -34,6 +34,10 @@
 
 该插件为 Rule SQL 提供命名 mapping table，使规则可以用表查找替代较长的 `CASE WHEN` 表达式。
 
+[规则 SQL 自定义函数（UDF）](./plugin-catalog/6.3/emqx-rule-udf.md)
+
+该插件让规则 SQL 可以调用在外部函数服务器上运行的自定义函数。
+
 ## 消息持久化
 
 [离线消息](./plugin-catalog/6.3/emqx-offline-messages.md)
@@ -41,6 +45,10 @@
 该插件将 MQTT 消息持久化到 MySQL 或 Redis，使订阅者重新上线后可以获取在离线期间到达的消息，覆盖标准 MQTT 会话持久化能力之外的场景。
 
 ## 消息传输
+
+[设备消息广播（Bcast）](./plugin-catalog/6.3/emqx-bcast.md)
+
+该插件向一个产品下所有在线且已订阅投递主题的设备广播消息，或向指定设备列表发送 QoS 0/1 消息，并支持离线重放和 Payload 复用。
 
 [同步请求](./plugin-catalog/6.3/emqx-sync-request.md)
 

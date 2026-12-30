@@ -69,7 +69,7 @@
 | **MQTT over QUIC**      | ✅               | ❌                   | ✅               | EMQX 是现在全球唯一支持 QUIC 协议的 MQTT 消息服务器。 |
 | **LB（代理协议）**      | ✅               | ❌                   | ✅               | Proxy protocol v1, v2                                 |
 | **LB (Custom)**         | ✅               | ❌                   | ✅               | GmSSL<br>平滑连接迁移                                 |
-| **IPv6 支持**           | ✅               | ❌                   | ✅               |                                                       |
+| **IPv6 支持**           | ✅               | ❌                   | ❌               |                                                       |
 | **多协议网关**          | ✅               | ❌                   | ✅               |                                                       |
 | **MQTT-SN**             | ✅               | ❌                   | ✅               |                                                       |
 | **STOMP**               | ✅               | ❌                   | ❌               |                                                       |
@@ -99,7 +99,7 @@
 | **JWT**               | ✅               | ❌                       | ✅               | [JWT 认证](../guides/access-control/authn/jwt.md) |
 | **MQTT 5.0 增强认证** | ✅               | N/A                     | N/A             | [MQTT 5.0 增强认证](../guides/access-control/authn/scram.md) |
 | **LDAP**              | ✅               | ❌                       | ✅ 已规划        |                                                              |
-| **PSK 验证**          | ✅               | ❌                       | ✅               | [启用 PSK 认证](../guides/network/psk-authentication.md#enable-psk-authentication) |
+| **PSK 验证**          | ✅               | ❌                       | ✅               | [启用 PSK 认证](../develop/tls/psk.md) |
 | **X.509 证书**        | ✅               | ✅（由 EMQX Cloud 管理） | ✅               |                                                              |
 | **细粒度访问控制**    | ✅               | ✅                       | ✅               |                                                              |
 | **认证数据源**        | ✅               | ❌                       | ✅               |                                                              |

@@ -1,125 +1,72 @@
-# Apache Doris に MQTT データを取り込む
+---
+description: "MQTT メッセージを mqtt.emqx_messages テーブルに書き込みます。"
+---
 
-[Apache Doris](https://doris.apache.org/) は、高い同時接続性、高性能、使いやすさで知られる最新のMassively Parallel Processing（MPP）分析データベースシステムです。リアルタイム分析やデータウェアハウジングのシナリオに特に適しています。EMQX 5.10.0 では、MQTT データを Apache Doris と統合でき、効率的な保存、リアルタイム分析、強力なデータ可視化が可能になります。
+# MQTT データを Apache Doris に送信する
 
-本ガイドでは、EMQX と Apache Doris 間のデータ統合の設定および検証方法について実践的な手順を提供します。
+MQTT メッセージを `mqtt.emqx_messages` テーブルに書き込みます。
 
-::: tip 注意
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして、対象システムで確認します。
 
-EMQX における Apache Doris データ統合は、Apache Doris バージョン 2.1.7 以降をサポートしています。
+<a id="before-you-begin"></a>
 
-:::
+## 前提条件
 
-## 動作の仕組み
+- 稼働中の EMQX Enterprise と、コネクター、ルール、およびアクション（Sink）を作成できるダッシュボードアカウント。
+- **すべての EMQX ノード**から対象システムにネットワークアクセスできること。ポート、認証、TLS の要件を満たしてください。`127.0.0.1` は現在のプロセスまたはコンテナを指します。異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有している場合のみです。
+- MQTTX CLI などの MQTT クライアントと、以下で使用するトピックへのパブリッシュ権限。CLI の例ではポート `1883` のローカルの平文リスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLS のオプションを変更してください。
+- 専用のテスト用システム、または既存のシステムにテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成してから、コネクターにはアプリケーションアカウントを使用してください。
 
-Apache Doris データ統合は EMQX の標準機能であり、シンプルな設定で複雑なビジネス開発を可能にします。典型的な IoT アプリケーションでは、EMQX が IoT プラットフォームとしてデバイス接続とメッセージ伝送を担当し、Apache Doris がデータストレージプラットフォームとしてデバイスの状態やメタデータ、メッセージデータの保存および分析を担当します。
+<a id="1-prepare-the-destination"></a>
 
-<img src="./assets/doris-integration.png" alt="doris-integration" style="zoom:67%;" />
+<a id="prepare-the-destination"></a>
 
-EMQX はルールエンジンと Sink を通じてデバイスのイベントやデータを Apache Doris に転送します。アプリケーションは Apache Doris 内のデータを読み取り、デバイスの状態を把握したり、デバイスのオンライン・オフライン記録を取得したり、デバイスデータを分析したりできます。具体的なワークフローは以下の通りです：
+## 対象システムを準備する
 
-- **IoT デバイスが EMQX に接続**：IoT デバイスが MQTT プロトコルを通じて正常に接続されると、オンラインイベントがトリガーされます。イベントにはデバイスID、送信元IPアドレスなどの情報が含まれます。
-- **メッセージのパブリッシュと受信**：デバイスは特定のトピックにテレメトリや状態データをパブリッシュします。EMQX はこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。
-- **ルールエンジンによるメッセージ処理**：組み込みのルールエンジンにより、特定のソースからのメッセージやイベントをトピックマッチングに基づいて処理できます。ルールエンジンは対応するルールにマッチし、データ形式の変換、特定情報のフィルタリング、コンテキスト情報の付加などの処理を行います。
-- **Apache Doris への書き込み**：ルールによりメッセージの Apache Doris への書き込みがトリガーされます。SQL テンプレートを利用してルール処理結果からデータを抽出し、SQL を構築して Apache Doris に送信、特定のメッセージフィールドを対応するテーブルやカラムに書き込んだり更新したりします。
+ローカルのテスト環境を構築する場合は、[Apache Doris Docker Compose クイックスタート](https://doris.apache.org/docs/dev/getting-started/quick-start/#quick-deployment-with-docker)に従ってください。[MySQL クライアント](https://doris.apache.org/docs/dev/getting-started/quick-start/#run-your-first-query)で Frontend に接続し、以下の SQL を実行します。
 
-イベントおよびメッセージデータが Apache Doris に書き込まれた後、Apache Doris に接続してデータを読み取り、以下のような柔軟なアプリケーション開発が可能です：
-
-- Grafana などの可視化ツールに接続し、データに基づくチャートを生成して変化を表示。
-- デバイス管理システムに接続し、デバイス一覧や状態を確認、異常動作を検知して潜在的な問題を早期に解決。
-
-## 特長と利点
-
-Apache Doris とのデータ統合により、以下のような特長とメリットが得られます：
-
-- **柔軟なイベント処理**：EMQX ルールエンジンを通じて、Apache Doris はデバイスのライフサイクルイベントを処理でき、IoT アプリケーション実装に必要な各種管理・監視タスクの開発を大幅に容易にします。イベントデータを分析することで、デバイスの故障や異常動作、傾向変化を迅速に検知し、適切な対応が可能です。
-- **メッセージ変換**：メッセージは EMQX ルールで広範囲に処理・変換されてから Apache Doris に書き込まれるため、保存や利用がより便利になります。
-- **リアルタイムデータ取り込み**：Apache Doris は HTTP や JDBC インターフェースによるリアルタイムデータ取り込みをサポートします。EMQX と統合することで、MQTT データを低レイテンシで直接 Doris テーブルに書き込め、即時クエリや分析が必要なシナリオに最適です。
-- **ストリーミング同期**：Apache Doris は Flink、Kafka、トランザクションデータベースなどからのリアルタイムストリーム取り込みもサポートし、EMQX の MQTT データと他のストリーミングデータを統合した包括的なリアルタイム分析パイプライン構築に適しています。
-- **標準 SQL とエコシステム互換性**：Doris は MySQL 構文に完全対応し、標準 SQL をサポートするため、ユーザーは新しい言語を学ぶことなく強力な分析クエリを実行できます。BI ツールやクライアントアプリケーションとの統合も容易で、ダッシュボード、レポート、自動化ワークフローに活用可能です。
-- **ランタイムメトリクス**：各 Sink の総メッセージ数、成功/失敗数、現在のレートなどのランタイムメトリクスの閲覧をサポートします。
-
-柔軟なイベント処理、広範なメッセージ変換、柔軟なデータ操作、リアルタイム監視・分析機能を通じて、効率的で信頼性が高くスケーラブルな IoT アプリケーションを構築し、ビジネスの意思決定や最適化に役立てられます。
-
-## はじめる前に
-
-このセクションでは、EMQX ダッシュボードで Apache Doris データ統合を作成する前に必要な準備、Apache Doris サーバーのインストールやデータテーブルの作成について説明します。
-
-### 前提条件
-
-- EMQX データ統合の [ルール](./rules.md) に関する知識
-- [データ統合](./data-bridges.md) に関する知識
-
-### Apache Doris サーバーのインストール
-
-[公式ガイド](https://doris.apache.org/docs/dev/gettingStarted/quick-start#use-docker-for-quick-deployment) に従い、Docker Compose を使ってローカル環境に Doris を起動してください。
-
-### データテーブルの作成
-
-MySQL クライアントを使って Doris Frontend に接続し、コマンドを発行できます。詳細は [公式ドキュメント](https://doris.apache.org/docs/dev/gettingStarted/quick-start#run-queries) を参照してください。
-
-例：
-
-```sh
-mysql -uroot -P9030 -h127.0.0.1
-```
-
-Apache Doris に以下のデータベースと2つのテーブルを作成します：
-
-- `emqx_messages` テーブル：クライアントID、トピック、ペイロード、作成日時を格納。
-- `emqx_client_events` テーブル：クライアントID、イベント種別、作成日時を格納。
+アクセス可能な MySQL 互換エンドポイントを持つ Apache Doris 環境を使用します。テスト用のデータベースとテーブルを作成できる認証情報で、MySQL クライアントを Frontend に接続します。本番環境では、コネクターに必要なテーブル権限を付与した別のアカウントを使用してください。
 
 ```sql
-create database mqtt;
-use mqtt;
-
-create table if not exists
-  emqx_messages(
-    clientid varchar,
-    topic string,
-    payload string,
-    created_at datetime
-  )
-  properties (replication_num = 1);
-
-create table if not exists
-  emqx_client_events(
-    clientid varchar,
-    event varchar,
-    created_at datetime)
-  properties (replication_num = 1);
+CREATE DATABASE mqtt;
+USE mqtt;
+CREATE TABLE emqx_messages (
+  clientid VARCHAR(255),
+  topic STRING,
+  payload STRING,
+  created_at DATETIME
+) PROPERTIES ("replication_num" = "1");
 ```
 
-## コネクターの作成
+上記のレプリケーション設定は、レプリカが 1 つのテスト用テーブルを対象としています。本番クラスターに適したレプリケーションポリシーを選択してください。
 
-このセクションでは、Sink を Apache Doris サーバーに接続するためのコネクター作成方法を示します。
+<a id="2-create-the-connector"></a>
 
-以下の手順は、EMQX と Apache Doris をローカルマシンで実行していることを前提としています。リモート環境の場合は設定を適宜調整してください。
+<a id="create-the-connector"></a>
 
-1. EMQX ダッシュボードに入り、**Integration** -> **Connectors** をクリックします。
-2. ページ右上の **Create** をクリックします。
-3. **Create Connector** ページで **Doris** を選択し、**Next** をクリックします。
-4. **Configuration** ステップで以下を設定します：
-   - **Connector name**：コネクター名を入力します。英数字の組み合わせで、例：`my_doris`。
-   - **Server Host**：`127.0.0.1:9030` または Apache Doris サーバーの実際のホスト名を入力。
-   - **Database Name**：`mqtt` を入力。
-   - **Username**：`root` を入力。
-   - **Password**：`public` を入力。
-5. 詳細設定（任意）：[高度な設定](#advanced-configurations) を参照してください。
-6. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターが Apache Doris サーバーに接続できるか確認できます。
-7. ページ下部の **Create** ボタンをクリックしてコネクター作成を完了します。ポップアップで **Back to Connector List** または **Create Rule** を選択可能です。ルールを作成して Sink による Apache Doris へのデータ転送やクライアントイベントの記録を指定する場合は、[メッセージ保存用 Apache Doris Sink のルール作成](#create-a-rule-with-apache-doris-sink-for-message-storage) および [イベント記録用 Apache Doris Sink のルール作成](#create-a-rule-with-apache-doris-sink-for-events-recording) を参照してください。
+## コネクターを作成する
 
-## メッセージ保存用 Apache Doris Sink のルール作成
+1. EMQX ダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **Doris** を選択し、コネクター名を `docs_apache_doris` に設定します。
+3. 接続設定を行います。
 
-このセクションでは、ソース MQTT トピック `t/#` からのメッセージを処理し、処理済みデータを設定済み Sink 経由で Apache Doris の `emqx_messages` テーブルに保存するルールをダッシュボードで作成する方法を示します。
+   | フィールド | このタスクで使用する値 |
+   | --- | --- |
+   | Server Host | Doris Frontend の MySQL エンドポイント（例：`127.0.0.1:9030`） |
+   | Database Name | `mqtt` |
+   | Username / Password | このテーブル用に用意した Doris アカウント |
 
-EMQX と Apache Doris をローカルマシンで実行していることを前提としています。リモートの場合は設定を調整してください。
+4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テストの失敗をトラブルシューティングする](connector.md#troubleshoot-a-failed-connection-test)の手順に従って再試行します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-1. EMQX ダッシュボードで **Integration** -> **Rules** をクリックします。
-2. ページ右上の **Create** をクリックします。
-3. ルールIDに `my_rule` を入力し、**SQL Editor** に以下のステートメントを設定します。これはトピック `t/#` 配下の MQTT メッセージを Apache Doris に保存することを意味します。
+<a id="3-create-the-rule-and-sink"></a>
 
-   注意：独自の SQL 構文を指定する場合は、Sink が必要とするすべてのフィールドを `SELECT` 部分に含めてください。
+<a id="create-the-rule-and-sink"></a>
+
+## ルールと Sink を作成する
+
+1. **Integration -> Rules -> Create** に移動し、ルール ID に `docs_apache_doris_send` を指定します。
+2. 次のルール SQL を入力します。
 
    ```sql
    SELECT
@@ -128,27 +75,8 @@ EMQX と Apache Doris をローカルマシンで実行していることを前�
      "t/#"
    ```
 
-   ::: tip
-
-   初心者の方は **SQL Examples** と **Enable Test** をクリックして SQL ルールを学習・テストできます。
-
-   :::
-
-4. + **Add Action** ボタンをクリックし、ルール発動時のアクションを定義します。このアクションにより、EMQX はルール処理済みデータを Apache Doris に送信します。
-5. **Type of Action** ドロップダウンから `Apache Doris` を選択します。**Action** はデフォルトの `Create Action` のままにします。既存の Sink があれば選択可能ですが、この例では新規 Sink を作成します。
-6. Sink の名前を入力します。英数字の組み合わせで指定してください。
-7. **Connector** ドロップダウンから先ほど作成した `my_mysql` を選択します。新規コネクターはドロップダウン横のボタンから作成可能です。設定パラメータは [コネクターの作成](#create-a-connector) を参照してください。
-8. 利用する機能に応じて **SQL Template** を設定します：
-
-   バッチモードが無効の場合、Apache Doris はプリペアドステートメントを使用します。プレースホルダーは引用符で囲まず、ステートメントの末尾にセミコロンを付けないでください。
-
-   ::: warning 重要
-
-   EMQX 6.3.1 以降、バッチモードが有効な場合、EMQX は Sink 作成時に SQL テンプレートを解析し、Doris 互換の構文でテキストおよびバイナリのプレースホルダー値をエスケープし、サポートされないテンプレートは拒否します。テンプレートは単一の Apache Doris `INSERT INTO ... VALUES` ステートメントで、1 行のみ設定可能でなければなりません。プレースホルダーは完全な値として、または通常・生文字列リテラル内でサポートされます。SQL コメント、動的識別子、複数行設定、`INSERT SELECT`、行エイリアス、`ON DUPLICATE KEY UPDATE` はサポートされません。
-
-   この検証により、以前のバージョンで受け入れられていたテンプレートが拒否される場合があります。アップグレード前に互換性のないテンプレートを修正してください。
-
-   :::
+3. **Add Action** をクリックし、**Apache Doris** を選択して新しいアクション（Sink）を作成します。名前を `docs_apache_doris_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **SQL Template** に以下の INSERT 文を設定します。最初のテストでは **Batch Size** を `1` に設定します。**Undefined Vars as Null** は、欠落している値の保存方法に影響するため、意図した動作に合わせて設定してください。
 
    ```sql
    INSERT INTO emqx_messages(clientid, topic, payload, created_at) VALUES(
@@ -159,35 +87,75 @@ EMQX と Apache Doris をローカルマシンで実行していることを前�
    )
    ```
 
-   SQL テンプレート内でプレースホルダー変数が未定義の場合、**SQL template** 上部の **Undefined Vars as Null** スイッチでルールエンジンの動作を指定できます：
+5. Sink を作成してルールを保存します。ルールの Action Outputs に Sink が表示されている必要があります。基本的な書き込みが成功するまで、オプションのフォールバック設定やチューニング設定は変更しないでください。
 
-   - **無効**（デフォルト）：ルールエンジンは文字列 `undefined` をデータベースに挿入します。
-   - **有効**：変数が未定義の場合、ルールエンジンは `NULL` を挿入します。
+<a id="sql-template-compatibility"></a>
 
-     ::: tip
+### SQL テンプレートの互換性
 
-     可能な限りこのオプションは常に有効にすべきです。無効化は後方互換性確保のためのみ推奨されます。
+EMQX 6.3.1 以降、バッチモードが有効な場合、EMQX は Sink の作成時に SQL テンプレートを解析し、テキストおよびバイナリのプレースホルダー値を Doris 互換の構文でエスケープし、未対応のテンプレートを拒否します。テンプレートは、1 行分の値を指定した単一の Apache Doris の `INSERT INTO ... VALUES` 文である必要があります。プレースホルダーは値全体として、また通常の文字列リテラルや raw 文字列リテラル内で使用できます。SQL コメント、動的識別子、複数行の値の指定、`INSERT SELECT`、行エイリアス、および `ON DUPLICATE KEY UPDATE` はサポートされません。
 
-     :::
+この検証により、以前のバージョンで許可されていたテンプレートが拒否されることがあります。互換性のないテンプレートはアップグレード前に修正してください。
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリ Sink がメッセージ処理に失敗した場合にトリガーされます。詳細は [フォールバックアクション](./data-bridges.md#fallback-actions) を参照してください。
-10. **詳細設定（任意）**：[高度な設定](#advanced-configurations) を参照してください。
-11. **Create** ボタンをクリックして Sink 設定を完了します。新しい Sink が **Action Outputs** に追加されます。
-12. **Create Rule** ページに戻り、設定内容を確認して **Create** ボタンをクリックしルールを生成します。
+<a id="4-publish-and-verify"></a>
 
-これでルールが正常に作成されました。**Integration** -> **Rules** ページで新規ルールを確認できます。**Actions(Sink)** タブをクリックすると新しい Apache Doris Sink が表示されます。
+<a id="publish-and-verify"></a>
 
-また、**Integration** -> **Flow Designer** をクリックするとトポロジーが表示され、トピック `t/#` 配下のメッセージが Apache Doris に送信・保存されていることが確認できます。
+## パブリッシュして検証する
 
-## イベント記録用 Apache Doris Sink のルール作成
+MQTT クライアントのマシンから次を実行します。`MQTT_HOST` にアクセス可能なブローカーのアドレスを設定し、必要に応じてリスナーの認証や TLS のオプションを追加してください。
 
-このセクションでは、クライアントのオンライン／オフライン状態を記録し、イベントデータを設定済み Sink 経由で Apache Doris の `emqx_client_events` テーブルに保存するルール作成方法を示します。
+```bash
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-apache-doris-001 -t t/1 -m '{"sample_id":"docs-apache-doris-001","msg":"hello Apache Doris"}'
+```
 
-ルール作成手順は [メッセージ保存用 Apache Doris Sink のルール作成](#メッセージ保存用-apache-doris-sink-のルール作成) とほぼ同様ですが、SQL ルール構文と SQL テンプレートが異なります。
+Doris に接続した MySQL クライアントで次を実行します。
 
-バッチモードが有効な場合は前述の SQL テンプレート制限が適用されます。
+```sql
+SELECT clientid, topic, payload FROM mqtt.emqx_messages WHERE clientid = 'docs-apache-doris-001';
+```
 
-オンライン／オフライン状態記録用の SQL Editor には以下のステートメントを入力します：
+テストを繰り返すときは異なるサンプルマーカーやテスト値を使用し、以前の結果を新しい書き込みと誤認しないようにしてください。EMQX のルールと Sink の統計は障害箇所の特定に役立ちますが、完了は対象システムでの結果によって確認します。
+
+<a id="if-the-data-is-missing"></a>
+
+## データが見つからない場合
+
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQX ノードからの到達性をテストした後、エンドポイント、認証情報、TLS 証明書、必要なドライバーやクライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを対象としていることを確認します。 |
+| ルールがマッチするが書き込みが失敗する | Sink のエラーを確認し、SQL で選択したフィールドとテンプレート変数、対象オブジェクト名、フィールド型、アカウント権限を照合します。 |
+| 対象システム固有の確認 | Doris コネクターとデータベース `mqtt` を選択し、使用中の EMQX バージョンが INSERT テンプレートをサポートすることを確認します。 |
+
+<a id="clean-up"></a>
+
+## クリーンアップ
+
+テストパブリッシャーを停止します。テストルールが不要になったら無効化します。Sink を削除する前に保留中のリクエストと配信結果を確認し、他のアクションや Source が使用していない場合に限りコネクターを削除します。対象システムのレコードやオブジェクトは、このテスト用に作成され、不要になった場合に限り削除してください。ルールを削除しても対象システムに書き込み済みのデータは削除されません。
+
+<a id="options-and-behavior"></a>
+
+## 設定オプションと動作
+
+確認応答の境界、リトライ、重複、バッファ、およびフォールバック動作については、[配信と障害処理](delivery.md) を参照してください。サンプルの成功を配信保証と見なさず、計測した要件に基づいて本番設定を選択してください。
+
+<a id="record-client-events"></a>
+
+### クライアントイベントを記録する
+
+このオプションの手順では別のルールと Sink を使用します。同じデータベースにイベントテーブルを作成して、コネクターを再利用します。
+
+```sql
+CREATE TABLE emqx_client_events (
+  clientid VARCHAR(255),
+  event VARCHAR(255),
+  created_at DATETIME
+) PROPERTIES ("replication_num" = "1");
+```
+
+次のルール SQL を使用します。
 
 ```sql
 SELECT
@@ -196,7 +164,7 @@ FROM
   "$events/client/connected", "$events/client/disconnected"
 ```
 
-クライアントイベントデータをテーブルに挿入する SQL テンプレートは以下の通りです：
+次の Sink SQL テンプレートを使用します。
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
@@ -206,53 +174,18 @@ INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
 )
 ```
 
-## ルールのテスト
+イベントルールを保存した後、テスト用 MQTT クライアントを接続し、切断します。イベントテーブルをクエリし、該当するクライアント ID と新しいイベントのタイムスタンプを照合します。
 
-MQTTX を使ってトピック `t/1` にメッセージを送信し、オンライン／オフラインイベントをトリガーします。
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello Apache Doris" }'
+```sql
+SELECT * FROM emqx_client_events WHERE clientid = 'docs-apache-doris-001';
 ```
 
-2つの Sink の稼働状況を確認してください。新規の着信メッセージと送信メッセージが1件ずつ、イベントレコードが2件あるはずです。
+対応する `client.connected` および `client.disconnected` イベントを確認できます。以前使用したクライアント ID を再利用すると、過去のイベントも返される場合があります。現在のイベントトピック名ではスラッシュを使用しています。互換性のため、以前のアンダースコア付きのエイリアスも引き続きサポートされています。
 
-`emqx_messages` テーブルにデータが書き込まれているか確認します。
+<a id="tune-the-connector-and-sink"></a>
 
-```bash
-mysql> select * from emqx_messages;
-+----------+-------+--------------------------+---------------------+
-| clientid | topic | payload                  | created_at          |
-+----------+-------+--------------------------+---------------------+
-| emqx_c   | t/1   | { "msg": "hello Apache Doris" } | 2022-12-09 08:44:07 |
-+----------+-------+--------------------------+---------------------+
-1 row in set (0.01 sec)
-```
+### コネクターと Sink のチューニング
 
-`emqx_client_events` テーブルにデータが書き込まれているか確認します。
+コネクターの **Advanced Settings** で接続プールサイズ、起動タイムアウト、ヘルスチェック間隔を調整します。接続プールサイズは EMQX ノードごとに適用されます。[接続プールのサイズ設定](connector.md#size-a-connection-pool)を参照してください。
 
-```bash
-mysql> select * from emqx_client_events;
-+----------+---------------------+---------------------+
-| clientid | event               | created_at          |
-+----------+---------------------+---------------------+
-| emqx_c   | client.connected    | 2022-12-09 08:44:07 |
-| emqx_c   | client.disconnected | 2022-12-09 08:44:07 |
-+----------+---------------------+---------------------+
-2 rows in set (0.00 sec)
-```
-
-## 高度な設定
-
-このセクションでは、Apache Doris コネクターおよび Sink の高度な設定オプションについて詳述します。ダッシュボードでコネクターや Sink を設定する際に、**Advanced Settings** に移動して以下のパラメータをニーズに合わせて調整してください。
-
-| **項目**                   | **説明**                                                                                         | **推奨値**           |
-| -------------------------- | ------------------------------------------------------------------------------------------------ | -------------------- |
-| **Connection Pool Size**   | Apache Doris サービスと接続する際に、コネクションプール内で維持可能な同時接続数を指定します。この設定は EMQX と Apache Doris 間のアクティブな接続数を制御し、アプリケーションのスケーラビリティやパフォーマンス管理に役立ちます。<br/>**注意**：適切な接続プールサイズはシステムリソース、ネットワークレイテンシ、アプリケーションのワークロードに依存します。大きすぎるとリソース枯渇を招き、小さすぎるとスループットが制限されます。 | `8`                  |
-| **Start Timeout**          | コネクターが自動起動したリソースが正常な状態になるまで待機する最大時間（秒）を指定します。この設定は、Apache Doris のデータベースインスタンスなどの接続先リソースが完全に稼働し、データトランザクションを処理可能になるまで操作を進めないようにするためのものです。 | `5` 秒               |
-| **Buffer Pool Size**       | EMQX と Apache Doris 間の出力（egress）タイプの Sink でデータフローを管理するために割り当てられるバッファワーカーの数を指定します。これらのワーカーはデータ送信前に一時的にデータを保持・処理します。パフォーマンス最適化やスムーズなデータ転送に重要です。入力（ingress）専用の Sink では「0」に設定可能です。 | `16`                 |
-| **Request TTL**            | バッファに入ったリクエストの有効期限（秒）を指定します。リクエストはバッファに入った時点からカウントされ、TTL を超えた場合や Apache Doris からの応答・アックがタイムリーに得られない場合、リクエストは期限切れと見なされます。 | `45` 秒              |
-| **Health Check Interval**  | コネクターが Apache Doris への接続状態を自動的にヘルスチェックする間隔（秒）を指定します。 | `15` 秒              |
-| **Max Buffer Queue Size**  | コネクターの各バッファワーカーがバッファリング可能な最大バイト数を指定します。バッファワーカーは Apache Doris へのデータ送信前に一時的にデータを保持し、データフローを効率的に処理します。システムのパフォーマンスやデータ転送要件に応じて調整してください。 | `256` MB             |
-| **Max Batch Size**         | EMQX から Apache Doris へ単一の転送操作で送信されるデータバッチの最大サイズを指定します。サイズを調整することでデータ転送の効率とパフォーマンスを最適化できます。<br />「1」に設定すると、データレコードはバッチ化されず個別に送信されます。 | `1`                  |
-| **Query Mode**             | メッセージ送信の最適化のため、`asynchronous`（非同期）または `synchronous`（同期）クエリモードを選択できます。非同期モードでは Apache Doris への書き込みが MQTT メッセージのパブリッシュ処理をブロックしませんが、クライアントがメッセージを Apache Doris に到達する前に受信する可能性があります。 | `Async`              |
-| **Inflight Window**        | 「インフライトクエリ」とは、開始されたがまだ応答やアックを受け取っていないクエリを指します。この設定は、コネクターが Apache Doris と通信する際に同時に存在可能なインフライトクエリの最大数を制御します。<br/>**Query Mode** が `async` の場合、同一 MQTT クライアントからのメッセージを厳密に順序処理したい場合は、この値を 1 に設定してください。 | `100`                |
+Sink ではバッファプールサイズ、ワーカーごとのキュー容量、リクエスト TTL、バッチサイズ、クエリモード、インフライトウィンドウを調整します。バッチサイズが `1` の場合、レコードは個別に送信されます。バッチ処理を有効にする前に、このページの SQL テンプレートの互換性を確認してください。非同期モードでは、パブリッシュ後に対象テーブルを確認して配信を検証します。
