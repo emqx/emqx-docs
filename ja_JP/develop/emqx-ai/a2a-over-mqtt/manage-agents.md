@@ -2,37 +2,35 @@
 title: エージェントの管理
 ---
 
-<span id="manage-agents"></span><span id="エージェントの管理"></span>
+<span id="manage-agents"></span>
 
-# A2A エージェントの登録と管理
+# A2Aエージェントの登録と管理
 
-エージェントカードを登録し、別の MQTT クライアントから検出して、EMQX がエージェントの接続状態を報告することを確認します。このガイドでは **EMQX Enterprise 6.3.4** で検出と管理をテストします。エージェントによるタスクの実行は対象外です。
-
-<span id="prerequisites"></span>
+エージェントカードを登録し、別のMQTTクライアントから検出し、EMQXがエージェントの接続状態を報告することを確認します。本ガイドではEMQX Enterprise 6.3.4を使用し、検出と管理をテストします。エージェントのタスク実行は対象外です。
 
 <span id="before-you-begin"></span>
 
 ## 前提条件
 
-A2A レジストリは EMQX 6.2.0 以降で使用できます。
+A2AレジストリはEMQX 6.2.0以降で利用可能です。
 
-- 管理者権限のあるプライベートな EMQX 環境と MQTT 5 クライアントを使用します。例では自身のブローカーが `127.0.0.1:1883` で動作していることを前提とします。リモート環境の場合はアドレスを置き換え、その環境の TLS と認証の設定を使用してください。
-- [リテインドメッセージ](../../../get-started/messaging/mqtt-retained-message.md)を有効にしておきます。レジストリは保持されたエージェントカードを保存し、一覧表示します。
-- エージェントには自身の検出トピックへのアクセス権限を、監視用クライアントにはサブスクライブ権限を付与します。エージェントの MQTT クライアント ID を認証済みの ID に紐付けます。
-- [マウントポイントとネームスペースによる上書き](./architecture.md#mountpoints-and-namespaces)を確認します。マウント後のトピックをレジストリが認識しない場合、パブリッシュが成功しても登録を確認したことにはなりません。
-- 同じクライアント ID のクライアントを 2 つ起動しないでください。新しい接続が既存の接続を引き継ぐ場合があります。
+- 管理者権限を持つプライベートなEMQXデプロイメントとMQTT 5クライアントを使用してください。例では`127.0.0.1:1883`の自分のブローカーを想定しています。リモートデプロイメントの場合はアドレスを置き換え、TLSおよび認証設定を適用してください。
+- [保持メッセージ](../../../get-started/messaging/mqtt-retained-message.md)を有効にしておいてください。レジストリは保持されたエージェントカードを保存・一覧表示します。
+- エージェントに検出トピックへのアクセス権を付与し、オブザーバーにサブスクライブ権限を付与してください。エージェントのMQTTクライアントIDを認証済みIDにバインドしてください。
+- [マウントポイントとネームスペースのオーバーライド](./architecture.md#mountpoints-and-namespaces)を確認してください。未認識のマウントされたトピックへのパブリッシュが成功しても登録が証明されるわけではありません。
+- 同じクライアントIDで2つのクライアントを実行しないでください。新しい接続が既存の接続を乗っ取る可能性があります。
 
-<span id="enable-the-a2a-registry"></span><span id="a2aレジストリの有効化"></span>
+<span id="enable-the-a2a-registry"></span>
 
-<span id="via-the-dashboard"></span><span id="ダッシュボードから"></span>
+<span id="via-the-dashboard"></span>
 
-## レジストリを有効にする
+## レジストリの有効化
 
-EMQX ダッシュボードで **A2A Registry** → **Settings** に移動します。**Enable A2A Registry** をオンにし、**Validate Schema** を有効にしたまま変更を保存します。
+EMQXダッシュボードで、**A2A Registry** -> **Settings** に移動します。**Enable A2A Registry** をオンにし、**Validate Schema** は有効のままにして変更を保存してください。
 
-<span id="via-configuration-file"></span><span id="設定ファイルから"></span>
+<span id="via-configuration-file"></span>
 
-設定ファイルなどで管理する環境では、適切な[設定元](../../../guides/configuration/configuration.md)に以下を追加します。設定の優先順位と再起動の要件に従ってください。
+設定管理されたデプロイメントの場合は、適切な[設定ソース](../../../guides/configuration/configuration.md)に以下を追加し、優先順位と再起動要件に従ってください。
 
 ```hocon
 a2a_registry {
@@ -41,18 +39,16 @@ a2a_registry {
 }
 ```
 
-| 設定 | デフォルト値 | 説明 |
+| 設定項目 | デフォルト | 意味 |
 | --- | --- | --- |
 | `enable` | `false` | レジストリのフックと管理操作を有効にします。 |
-| `validate_schema` | `true` | 同梱のエージェントカード用 JSON スキーマでカードのペイロードを検証します。無効にした場合でも、ペイロードは JSON オブジェクトである必要があります。 |
+| `validate_schema` | `true` | バンドルされたエージェントカードJSONスキーマに対してペイロードを検証します。無効にしてもペイロードはJSONオブジェクトである必要があります。 |
 
-レジストリの設定項目は以上です。トランスポート、ペイロードの制限、アクセス制御は、それぞれに対応する EMQX の機能で設定します。登録レートの制限や JWKS の取得など、サポートされていない項目をレジストリの設定に追加しないでください。
+これらはレジストリの設定フィールドです。トランスポート、ペイロード制限、アクセス制御はそれぞれのEMQX機能で設定してください。登録レート制限やJWKS取得のためにサポートされていないレジストリフィールドを追加しないでください。
 
-<span id="prepare-an-agent-card"></span>
+## エージェントカードの準備
 
-## エージェントカードを準備する
-
-パブリッシュに使用するクライアントが動作するコンピューターに、以下の内容を `agent-card.json` として保存します。例ではローカルのテスト用エンドポイントを指定しています。インターフェースのアドレスは、使用する環境のエージェントの実際のトランスポートエンドポイントに置き換えてください。
+パブリッシュクライアントが動作するコンピューターに以下を`agent-card.json`として保存してください。例ではローカルのテストエンドポイントを広告しています。実際のデプロイメントのエージェントトランスポートエンドポイントにインターフェースアドレスを置き換えてください。
 
 ```json
 {
@@ -80,35 +76,35 @@ a2a_registry {
 }
 ```
 
-カードはエージェントを記述するものであり、エージェント自体を実装するものではありません。機能やセキュリティメタデータを追加する際は、[エージェントカードの仕様](./architecture.md#agent-card-contract)を参照してください。
+このカードはエージェントを記述するものであり、実装を作成するものではありません。機能やセキュリティメタデータを追加する際は[エージェントカードリファレンス](./architecture.md#agent-card-contract)を参照してください。
 
-以下の 3 つの方法から 1 つを選んでカードを登録します。スクリーンショットは操作箇所を示しています。ID と JSON 全文はこのガイドの例を使用してください。
+このカードの登録には以下の3つの方法のいずれかを選択してください。スクリーンショットは操作画面を示しています。IDと完全なJSONは本ガイドのものを使用してください。
 
-<span id="register-an-agent"></span><span id="エージェントの登録"></span>
+<span id="register-an-agent"></span>
 
-<span id="via-mqttx"></span><span id="mqttxから"></span>
+<span id="via-mqttx"></span>
 
-## MQTT で登録する
+## MQTTで登録する
 
-オンライン状態の確認中もエージェントの接続を維持するため、[MQTTX Desktop](https://mqttx.app/downloads) を使用します。
+[MQTTX Desktop](https://mqttx.app/downloads)を使用し、エージェント接続を開いたままオンライン状態を確認します。
 
-1. MQTT 5 を使用し、`a2a-observer-001` などの他と重複しないクライアント ID で監視用の接続を作成します。
-2. 監視用クライアントで `$a2a/v1/discovery/com.example/factory-a/+` を QoS 1 でサブスクライブします。
-3. MQTT 5 を使用し、クライアント ID `com.example/factory-a/iot-ops-agent-001` でエージェントの接続を作成します。
+1. MQTT 5でオブザーバー接続を作成し、`a2a-observer-001`などの異なるクライアントIDを使用します。
+2. オブザーバーをQoS 1で`$a2a/v1/discovery/com.example/factory-a/+`にサブスクライブします。
+3. クライアントID `com.example/factory-a/iot-ops-agent-001` でMQTT 5のエージェント接続を作成します。
 
-   <img src="./assets/register_agent_mqttx_connection.png" alt="MQTTX の接続設定" width="1370" height="904" style="max-width: 100%; height: auto;" />
+   <img src="./assets/register_agent_mqttx_connection.png" alt="MQTTX接続設定" width="1370" height="904" style="max-width: 100%; height: auto;" />
 
-4. **QoS** に `1` を指定し、**Retain** を有効にして、`agent-card.json` の内容全体をペイロードとして `$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001` にパブリッシュします。
+4. 完全な`agent-card.json`ペイロードをQoS 1、Retain有効で`$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001`にパブリッシュします。
 
-   <img src="./assets/register_agent_mqttx_send.png" alt="MQTTX のパブリッシュ設定" width="1462" height="1284" style="max-width: 100%; height: auto;" />
+   <img src="./assets/register_agent_mqttx_send.png" alt="MQTTXパブリッシュ設定" width="1462" height="1284" style="max-width: 100%; height: auto;" />
 
-5. 監視用クライアントが同じカードを受信し、**A2A Registry** にエージェントが表示されることを確認します。接続中に配信される検出メッセージには `a2a-status=online` と `a2a-status-source=emqx` が含まれます。
+5. オブザーバーが同じカードを受信し、**A2A Registry**にエージェントが一覧表示されることを確認します。接続が開いている間、配信された検出メッセージには`a2a-status=online`と`a2a-status-source=emqx`が含まれます。
 
-識別子の各セグメントに使用できるのは英数字、ピリオド、アンダースコア、ハイフンのみです。EMQX はパブリッシャーのクライアント ID が検出トピックの組織 ID、ユニット ID、エージェント ID と一致するか確認します。
+各IDセグメントは英数字、ピリオド、アンダースコア、ハイフンのみを使用してください。EMQXはパブリッシュするクライアントIDが検出トピックの組織、ユニット、エージェントIDと一致することを検証します。
 
-### MQTTX CLI で一度だけ登録する
+### MQTTX CLIによるワンショット登録
 
-ブローカーに接続できるコンピューターで [MQTTX CLI](https://mqttx.app/cli) を実行します。同じクライアント ID を使用している場合は、先に MQTTX Desktop でエージェントの接続を切断します。
+ブローカーに接続可能なコンピューターで[MQTTX CLI](https://mqttx.app/cli)を実行します。同じクライアントIDを使うDesktopのエージェント接続は先に停止してください。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -V 5 \
@@ -117,53 +113,53 @@ mqttx pub -h 127.0.0.1 -p 1883 -V 5 \
   -m "$(cat agent-card.json)" -q 1 -r
 ```
 
-一度だけパブリッシュするクライアントは、送信後に切断できます。保持されたカードは登録されたままですが、レジストリには **offline** と表示される場合があります。レジストリからカードを読み出して登録の成否を確認してください。
+ワンショットパブリッシャーはパブリッシュ後に切断できます。保持されたカードは登録されたままですが、レジストリはその後**offline**として表示することがあります。成功の指標としてレジストリのカード読み戻しを利用してください。
 
-::: warning 保存と配信を確認してください
-パブリッシャーがエラーを示さない理由コードの PUBACK を受信しても、カードが無効な場合、パブリッシャーのクライアント ID が一致しない場合、または Retain が無効な場合にレジストリが登録を拒否することがあります。レジストリとサブスクライバーの両方で目的のカードを確認してください。更新が拒否されても以前の有効なカードが残る場合があるため、更新時は内容を比較してください。
+::: warning ストレージと配信の検証
+無効なカード、パブリッシュクライアントIDの不一致、保持されていないカードは、パブリッシャーがエラーのないPUBACKを受け取ってもレジストリでブロックされることがあります。レジストリとサブスクライバーで期待されるカードを確認してください。カード更新時は内容を比較し、拒否された更新後に以前の有効なカードが残ることがあります。
 :::
 
-<span id="via-the-dashboard-1"></span><span id="ダッシュボードから-1"></span>
+<span id="via-the-dashboard-1"></span>
 
 ## ダッシュボードから登録する
 
-1. ダッシュボードで現在のネームスペースを確認します。未選択の場合、EMQX はグローバルネームスペースにエージェントを登録します。**A2A Registry** に移動し、**Register Agent** をクリックします。
-2. **Organization ID** に `com.example`、**Unit ID** に `factory-a`、**Agent ID** に `iot-ops-agent-001` を設定します。
-3. **Agent Card JSON** にカードの全文を貼り付けます。**Help** をクリックすると必須項目と例を確認できます。
-4. **Register Agent** をクリックします。
+1. ダッシュボードで現在のネームスペースを確認します。ネームスペースが選択されていない場合、EMQXはグローバルネームスペースにエージェントを登録します。**A2A Registry**に移動し、**Register Agent**をクリックします。
+2. **Organization ID**に`com.example`、**Unit ID**に`factory-a`、**Agent ID**に`iot-ops-agent-001`を設定します。
+3. 完全なカードを**Agent Card JSON**に貼り付けます。**Help**をクリックすると必須フィールドと例を確認できます。
+4. **Register Agent**をクリックします。
 
-管理者による登録ではカードが保存されるだけで、エージェントは起動しません。対応する MQTT 接続が確立されるまではオフラインと表示されるのが正常です。
+管理者による登録はカードを保存しますが、エージェントは起動しません。対応するMQTT接続が存在するまではオフライン状態が想定されます。
 
-<span id="via-the-cli"></span><span id="cliから"></span>
+<span id="via-the-cli"></span>
 
-## ノードの CLI から登録する
+## ノードCLIで登録する
 
-EMQX ノードに `agent-card.json` を配置し、EMQX サービスの実行ユーザーが読み取れるようにします。EMQX のインストール環境で次のコマンドを実行します。
+`agent-card.json`をEMQXノード上に配置し、EMQXサービスユーザーが読み取れるようにします。EMQXインストール環境で以下を実行します。
 
 ```bash
 emqx ctl a2a_registry register \
   com.example factory-a iot-ops-agent-001 /path/to/agent-card.json
 ```
 
-3 つの識別子をコマンド引数として渡します。ファイルには上記のエージェントカードを保存します。Docker の場合はファイルをコンテナにコピーし、コンテナ内のファイルパスを指定してコンテナ内でコマンドを実行します。
+3つの識別子をコマンド引数として渡します。ファイルには上記のエージェントカードが含まれています。Docker環境ではファイルをコンテナ内にコピーし、コンテナ内のファイルパスを使ってコマンドを実行してください。
 
-<span id="view-registered-agents"></span><span id="登録済みエージェントの表示"></span>
+<span id="view-registered-agents"></span>
 
 ## エージェントの表示と検出
 
-<span id="via-the-dashboard-2"></span><span id="ダッシュボードから-2"></span>
+<span id="via-the-dashboard-2"></span>
 
 ### ダッシュボードでカードを表示する
 
-**A2A Registry** で **Organization ID**、**Unit ID**、**Agent ID** を使ってエージェントを絞り込みます。いずれのフィルターも完全一致が必要です。一覧にはエージェントの名前、バージョン、ネームスペース、説明、接続状態も表示されます。
+**A2A Registry**で**Organization ID**、**Unit ID**、**Agent ID**でエージェントをフィルターできます。3つすべてのフィルターは完全一致が必要です。リストにはエージェントの名前、バージョン、ネームスペース、説明、接続状態も表示されます。
 
-エージェントの行で **Edit** をクリックすると、**Agent Card JSON** の内容を表示またはコピーできます。変更せずに一覧に戻るには **Cancel** をクリックします。変更する場合はカードを編集し、**Save** をクリックします。
+エージェントの行の**Edit**をクリックすると**Agent Card JSON**の内容を表示またはコピーできます。変更せずに戻る場合は**Cancel**をクリックし、カードを編集した場合は**Save**をクリックします。
 
-<img src="./assets/view_agent_via_dashboard.png" alt="登録済みのエージェント一覧" width="1585" height="419" style="max-width: 100%; height: auto;" />
+<img src="./assets/view_agent_via_dashboard.png" alt="登録済みエージェント" width="1585" height="419" style="max-width: 100%; height: auto;" />
 
-<span id="via-the-cli-1"></span><span id="cliから-1"></span>
+<span id="via-the-cli-1"></span>
 
-### EMQX ノードでカードを照会する
+### EMQXノードでカードを照会する
 
 ```bash
 emqx ctl a2a_registry list
@@ -172,9 +168,9 @@ emqx ctl a2a_registry get com.example factory-a iot-ops-agent-001
 emqx ctl a2a_registry stats
 ```
 
-`get` コマンドはカードのレコードを返します。一致するカードがない場合は `null` を返します。`stats` コマンドは、オフラインのエージェントも含め、指定したネームスペースに登録されたカードを集計します。
+`get`コマンドはカードレコードを返し、一致するカードがなければ`null`を返します。`stats`コマンドは指定ネームスペース内の登録カード数をカウントし、オフラインエージェントのカードも含みます。
 
-デフォルトでは、これらのコマンドはグローバルネームスペースを照会します。`tenantA` などの管理対象ネームスペースを照会するには `--namespace` を指定します。
+これらのコマンドはデフォルトでグローバルネームスペースを照会します。`tenantA`などの管理ネームスペースを照会するには`--namespace`を指定してください。
 
 ```bash
 emqx ctl a2a_registry list --namespace tenantA --org-id com.example
@@ -182,19 +178,19 @@ emqx ctl a2a_registry get --namespace tenantA com.example factory-a iot-ops-agen
 emqx ctl a2a_registry stats --namespace tenantA
 ```
 
-<span id="discover-agents-via-mqtt"></span><span id="mqtt経由でのエージェント検出"></span>
+<span id="discover-agents-via-mqtt"></span>
 
-### MQTT でエージェントを検出する
+### MQTTでエージェントを検出する
 
-必要な範囲を満たす最も限定的なフィルターを選択します。
+必要な範囲で最も狭いフィルターを選択してください。
 
 | 範囲 | トピックフィルター |
 | --- | --- |
 | 組織 | `$a2a/v1/discovery/com.example/+/+` |
 | ユニット | `$a2a/v1/discovery/com.example/factory-a/+` |
-| 単一のエージェント | `$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001` |
+| 単一エージェント | `$a2a/v1/discovery/com.example/factory-a/iot-ops-agent-001` |
 
-クライアント側のコンピューターでサブスクライバーを起動します。
+クライアントコンピューターでサブスクライバーを実行します。
 
 ```bash
 mqttx sub -h 127.0.0.1 -p 1883 -V 5 \
@@ -202,27 +198,25 @@ mqttx sub -h 127.0.0.1 -p 1883 -V 5 \
   -t '$a2a/v1/discovery/com.example/factory-a/+' -v
 ```
 
-サブスクライブすると、保持済みのカードが届きます。`-v` はペイロードとともにトピックを表示します。ライブネスを確認するには、MQTT 5 のプロパティを表示できるクライアントでプロパティを確認してください。カードをヘルスチェックに使用する前に、[接続のライブネスに関する制約](./architecture.md#connection-liveness)を確認してください。
+既存の保持カードはサブスクライブ後に届きます。`-v`はトピックとペイロードを表示します。MQTT 5プロパティを表示できるクライアントでレイテンシを確認し、カードをヘルスチェックとして扱う前に[レイテンシ境界](./architecture.md#connection-liveness)を参照してください。
 
-<span id="via-the-dashboard-3"></span><span id="ダッシュボードから-3"></span>
+<span id="via-the-dashboard-3"></span>
 
-<span id="via-mqtt"></span><span id="mqttから"></span>
+<span id="via-mqtt"></span>
 
-<span id="via-the-cli-2"></span><span id="cliから-2"></span>
+<span id="via-the-cli-2"></span>
 
-<span id="remove-an-agent"></span><span id="エージェントの削除"></span>
+## エージェントの削除
 
-## エージェントを削除する
-
-カードを削除すると検出情報が消去されます。エージェントの切断や再登録の防止は行われません。削除した状態を維持するには、先にエージェントの登録ループを停止してください。
+カードを削除すると検出状態が削除されます。エージェントの切断や再登録の防止は行いません。削除を持続させる場合は登録ループを停止してください。
 
 | インターフェース | 操作 |
 | --- | --- |
-| ダッシュボード | エージェントの行で **Delete** をクリックします。確認ダイアログでネームスペース、組織 ID、ユニット ID、エージェント ID、カードの内容を確認し、**Delete** をクリックします。 |
-| MQTT | 対象のエージェントと同じクライアント ID で、Retain を有効にし、QoS 1 で空のペイロードをその検出トピックにパブリッシュします。 |
-| ノードの CLI | `emqx ctl a2a_registry delete com.example factory-a iot-ops-agent-001` を実行します。特定のネームスペースのカードの場合は、識別子の前に `--namespace tenantA` を追加します。 |
+| ダッシュボード | エージェントの行の**Delete**をクリックします。確認ダイアログでネームスペース、組織ID、ユニットID、エージェントID、カード内容を確認し、**Delete**をクリックします。 |
+| MQTT | 対応するエージェントのクライアントIDから、空ペイロードを保持有効かつQoS 1で検出トピックにパブリッシュします。 |
+| ノードCLI | `emqx ctl a2a_registry delete com.example factory-a iot-ops-agent-001`を実行します。ネームスペース固有のカードの場合は識別子の前に`--namespace tenantA`を追加してください。 |
 
-MQTT で削除を一度だけ実行するには、先に同じ ID の既存クライアントを切断します。
+ワンショットMQTT削除の場合は、同じIDの既存クライアントを先に切断してください。
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -V 5 \
@@ -231,17 +225,17 @@ mqttx pub -h 127.0.0.1 -p 1883 -V 5 \
   -m '' -q 1 -r
 ```
 
-CLI の `get` が `null` を返し、検出トピックを新たにサブスクライブしても対象エージェントの保持済みカードが届かないことを確認します。終了後はテスト用クライアントを閉じ、ローカルのカードファイルを削除します。
+CLIの`get`が`null`を返し、新規の検出サブスクリプションで保持カードが届かないことを確認してください。テストクライアントを閉じ、ローカルのカードファイルを削除して終了します。
 
-## カードが見つからない場合や古い場合のトラブルシューティング
+## カードが見つからない・古い場合の診断
 
 | 症状 | 確認事項 |
 | --- | --- |
-| レジストリでリテインドメッセージが無効と報告される | サポートされている設定方法でリテインドメッセージを有効にし、再試行します。 |
-| パブリッシャーが PUBACK を受信しても新しいカードが表示されない | レジストリの有効化、カードのスキーマ、Retain フラグ、パブリッシャーのクライアント ID の完全一致、トピックとマウントポイントを確認します。ログでレジストリの検証に関する警告を確認します。 |
-| 更新後も古いカードが残る | ペイロード全体を比較し、更新が拒否されたか確認します。 |
-| 登録済みのカードがオフラインになる | 保存されたクライアント ID で接続中か確認します。CLI やダッシュボードで登録しただけでは接続されません。 |
-| 既存のサブスクライバーに状態の変化が通知されない | 接続状態は配信時に付加されます。変化を能動的に検出するには、カードの再パブリッシュ、Will、またはリクエストと応答によるヘルスチェックを使用します。 |
-| 削除したカードが再び表示される | カードを再パブリッシュするエージェントプロセスを停止するか、設定を変更します。 |
+| レジストリが保持メッセージが無効と報告する。 | 対応する設定で保持メッセージを有効にし、再試行してください。 |
+| パブリッシャーはPUBACKを受け取るが新しいカードがない。 | レジストリの有効化、カードスキーマ、Retainフラグ、正確なパブリッシュクライアントIDとトピック／マウントポイントを確認してください。レジストリの検証警告ログも調査してください。 |
+| 更新後も古いカードが残る。 | ペイロード全体を比較し、更新が拒否されたか確認してください。 |
+| 登録済みカードがオフライン。 | 保存されたクライアントIDでアクティブな接続があるか確認してください。CLI／ダッシュボードの登録だけでは接続は開始されません。 |
+| 既存のサブスクライバーが状態変化を受け取らない。 | 接続状態は配信時に注釈されます。カードの再パブリッシュ／ウィル動作やリクエスト／リプライのヘルスチェックで積極的検出を行ってください。 |
+| 削除したカードが再出現する。 | カードを再パブリッシュするエージェントプロセスを停止または再設定してください。 |
 
-[A2A のリクエスト、応答、タスクの状態](./architecture.md#request-reply-and-task-state)に進みます。
+続けて[A2Aのリクエスト／リプライとタスク状態](./architecture.md#request-reply-and-task-state)をご覧ください。

@@ -11,18 +11,18 @@ EMQX公式プラグインは通常、EMQXモノレポ内で開発されます。
 - EMQXの[フック](./hooks.md)の知識
 - `make`を含む動作するビルド環境（例：`build_essential`）
 - [rebar3](https://www.rebar3.org/)
-- 対象とするEMQXリリースと同じメジャーバージョンのErlang/OTP。詳細はDockerの`org.opencontainers.image.otp.version`属性や、使用バージョンの`.tool-versions`ファイル（例：[`.tool-versions`](https://github.com/emqx/emqx/blob/e5.9.0-beta.4/.tool-versions)）を参照してください。Erlang/OTPのバージョン管理には[ASDF](https://asdf-vm.com/)の利用を推奨します。あるいは、[こちらのコマンド](https://github.com/emqx/emqx-builder/blob/main/show-latest-images.sh)でemqx-builderイメージを取得できます。
+- 対象とするEMQXリリースと同じメジャーバージョンのErlang/OTP。詳細はDockerの`org.opencontainers.image.otp.version`属性や使用バージョンの`.tool-versions`ファイル（例：https://github.com/emqx/emqx/blob/e5.9.0-beta.4/.tool-versions）を参照してください。Erlang/OTPのバージョン管理には[ASDF](https://asdf-vm.com/)の利用を推奨します。あるいは、[こちらのコマンド](https://github.com/emqx/emqx-builder/blob/main/show-latest-images.sh)でemqx-builderイメージを取得可能です。
 
 ## スタンドアロンプラグイン開発
 
 スタンドアロンプラグイン開発には以下の2つのスタイルがあります。
 
 - **rebar3テンプレート**： [emqx-plugin-template](https://github.com/emqx/emqx-plugin-template)を使ってプラグインプロジェクトを生成します。このスタイルは`rebar3`のみを使用します。
-- **Gitサブモジュールスタイル**： EMQX 6.0以降で、プラグインを独立したリポジトリに保持し、EMQXをGitサブモジュールとして追加してモノレポのツールでビルドします。
+- **Gitサブモジュールスタイル**： EMQX 6.0以降で、プラグインを独立したリポジトリに保持しつつ、EMQXをGitサブモジュールとして追加し、モノレポのツール群でビルドします。
 
 ### Gitサブモジュールスタイル
 
-プラグインを別リポジトリに保持しつつ、EMQXモノレポのツールでビルドしたい場合にこのスタイルを使用します。例えば、ソースコードが非公開の場合などです。
+プラグインのソースコードを別リポジトリに保持し、かつEMQXモノレポのツールでビルドしたい場合にこのスタイルを使います（例：ソースコードがプライベートな場合など）。
 
 1. EMQXをサブモジュールとして追加します。
 
@@ -45,13 +45,13 @@ EMQX公式プラグインは通常、EMQXモノレポ内で開発されます。
    make plugin-{plugin_name}
    ```
 
-`.tar.gz`アーティファクトは`emqx/_build/plugins/`以下に生成されます。
+`.tar.gz`の成果物は`emqx/_build/plugins/`以下に生成されます。
 
 `rebar3`テンプレートスタイルの場合は、以下の手順に進んでください。
 
 ### プラグインテンプレートのインストール
 
-EMQXはカスタムプラグイン作成を簡単にするために[emqx-plugin-template](https://github.com/emqx/emqx-plugin-template)を提供しています。新しいプラグインを作成するには、`rebar3`テンプレートとして`emqx-plugin-template`をインストールしてください。
+EMQXはカスタムプラグイン作成を簡単にするために[emqx-plugin-template](https://github.com/emqx/emqx-plugin-template)を提供しています。新しいプラグインを作成するには、`rebar3`のテンプレートとして`emqx-plugin-template`をインストールしてください。
 
 Linux環境では以下のコマンドで`emqx-plugin-template`をダウンロードします。
 
@@ -64,7 +64,7 @@ $ popd
 
 ::: tip
 
-`REBAR_CACHE_DIR`環境変数が設定されている場合、テンプレートディレクトリは`$REBAR_CACHE_DIR/.config/rebar3/templates`になります。[関連Issueはこちら](https://github.com/erlang/rebar3/issues/2762)。
+`REBAR_CACHE_DIR`環境変数が設定されている場合、テンプレートディレクトリは`$REBAR_CACHE_DIR/.config/rebar3/templates`となります。関連issueは[こちら](https://github.com/erlang/rebar3/issues/2762)です。
 
 :::
 
@@ -78,17 +78,17 @@ $ rebar3 new help
 
 ### プラグインスケルトンの生成
 
-インストールしたテンプレートを使って新しいプラグインプロジェクトを生成します。
+インストール済みテンプレートを使って新しいプラグインプロジェクトを生成します。
 
 ```shell
 $ rebar3 new emqx-plugin my_emqx_plugin
 ```
 
-これにより、`my_emqx_plugin`ディレクトリに動作するプラグインのスケルトンが作成されます。
+`my_emqx_plugin`ディレクトリにプラグインの動作するスケルトンが作成されます。
 
 ### ディレクトリ構成
 
-`rebar3 new emqx-plugin`コマンドは、`emqx`を依存に含む標準的なErlangアプリケーションを以下の構成で作成します。
+`rebar3 new emqx-plugin`コマンドは、`emqx`を依存として含む標準的なErlangアプリケーションを以下の構成で作成します。
 
 ```shell
 my_emqx_plugin
@@ -115,17 +115,17 @@ my_emqx_plugin
 
 - `src`：プラグインのOTPアプリケーションのコードを含みます。
 - `priv`：プラグインの設定ファイルやスキーマ（例ファイル付き）を格納します。
-- `rebar.config`：アプリケーションのビルドとリリースパッケージ化に使う`rebar3`設定ファイルです。
-- `Makefile`：プラグインビルドのエントリポイントです。
-- `scripts`：`Makefile`用の補助スクリプトです。**注意：** テンプレートは`emqx`に依存しており、カスタム版`rebar3`が必要なため、付属の`./scripts/ensure-rebar3.sh`でインストールしてください。
-- `README.md`：ドキュメント用プレースホルダー。
-- `LICENSE`：プラグインのサンプルライセンスファイル。
+- `rebar.config`：アプリケーションのビルドおよびリリースパッケージ化に使用する`rebar3`設定ファイルです。
+- `Makefile`：プラグインのビルドのエントリポイントです。
+- `scripts`：`Makefile`の補助スクリプト。**注意：** テンプレートは`emqx`に依存しているため、カスタム版`rebar3`が必要で、付属の`./scripts/ensure-rebar3.sh`でインストール可能です。
+- `README.md`：ドキュメントのプレースホルダーです。
+- `LICENSE`：プラグインのサンプルライセンスファイルです。
 
-#### 設定ファイル `rebar.config` の理解
+#### 設定ファイル`rebar.config`の理解
 
-`rebar.config`はプラグインのビルドとリリースパッケージ化に使用します。内容を確認し、必要に応じてプラグインの要件に合わせて調整してください。
+`rebar.config`はプラグインのビルドとリリースパッケージ化に使用されます。内容を確認し、プラグインの要件に応じて調整してください。
 
-重要なセクションは以下です。
+主に重要なセクションは以下です。
 
 - 依存関係（`deps`）セクション
 - リリースセクション（`relx`）
@@ -142,7 +142,7 @@ my_emqx_plugin
     ]}.
 ```
 
-テンプレートは`map_sets`を1つの依存関係として追加していますが、不要なら削除可能です。依存関係の詳細は[`rebar3`依存関係ドキュメント](https://www.rebar3.org/docs/configuration/dependencies/)を参照してください。
+テンプレートはプラグインに`map_sets`という依存を1つ追加しています。不要なら削除可能です。依存関係の詳細は[`rebar3`の依存関係ドキュメント](https://www.rebar3.org/docs/configuration/dependencies/)を参照してください。
 
 `relx`セクションでは、リリース名とバージョン、リリースに含めるアプリケーションのリストを指定します。
 
@@ -157,7 +157,7 @@ my_emqx_plugin
 
 通常、`deps`セクションのランタイム依存アプリケーションをリリースに追加します。
 
-リリース名とバージョンは、プラグインがEMQXにインストールされた際の識別子として重要です。APIやCLIで`my_emqx_plugin-1.0.0`のように扱われます。
+リリース名とバージョンは、プラグインがEMQXにインストールされた際の識別に使われます。APIやCLIでプラグインを識別する単一のID（例：`my_emqx_plugin-1.0.0`）を形成します。
 
 プラグイン説明セクションでは、プラグインの追加情報を指定します。
 
@@ -187,38 +187,39 @@ my_emqx_plugin
 
 標準的なErlangアプリケーションの記述ファイルで、リリース時に`my_emqx_plugin.app`にコンパイルされます。
 
-- アプリケーションのバージョンはリリースバージョンと一致させる必要はなく、別のバージョニング方式も可能です。
-- `applications`セクションに特に注意してください。プラグインはOTPアプリケーションとしてビルドされるため、プラグインの起動・停止・再起動はこのOTPアプリケーションの操作と同じです。依存する他のアプリケーションがあれば必ずここに記載してください。
+- アプリケーションのバージョンはリリースバージョンと一致する必要はなく、別のバージョニング方式でも構いません。
+- `applications`セクションに特に注意してください。プラグインはOTPアプリケーションとしてビルドされるため、プラグインの起動・停止・再起動はプラグインのOTPアプリケーションのそれと同じです。依存する他のアプリケーションがあれば、必ず`applications`セクションに記載してください。
 
 ##### `my_emqx_plugin_app.erl`
 
-プラグインのアプリケーションの開始・停止を実装する[`application`ビヘイビア](https://www.erlang.org/doc/man/application.html)のメインモジュールです（`start/2`と`stop/1`関数）。
+[`application`ビヘイビア](https://www.erlang.org/doc/man/application.html)（`start/2`と`stop/1`関数）を実装し、プラグインのアプリケーションとスーパービジョンツリーの起動・停止を担当するメインモジュールです。
 
-`start/2`関数でよく行う処理は以下です。
+`start/2`関数でよく行われる処理は以下です。
 
-- EMQXのフックポイントにフックを登録
+- EMQXのフックポイントへのフック登録
 - CLIコマンドの登録
-- 監督ツリーの起動
+- スーパービジョンツリーの起動
 
-オプションで、`_app.erl`モジュールは`on_config_changed/2`と`on_health_check/1`コールバック関数を実装できます。
+必要に応じて、`_app.erl`モジュールは`on_config_changed/2`や`on_health_check/1`コールバック関数を実装できます。
 
-- `on_config_changed/2`はDashboard、API、CLI経由でプラグイン設定が変更された際に呼ばれます。
-- `on_health_check/1`はプラグインの状態が要求された際に呼ばれ、プラグインの状態を報告できます。
+- `on_config_changed/2`は、Dashboard、API、CLI経由でプラグインの設定が変更された際に呼ばれます。
+- `on_health_check/1`は、プラグインの状態が要求された際に呼ばれます。プラグインはこの関数から自身の状態を報告可能です。
 
 #### その他のファイル
 
-`my_emqx_plugin_cli.erl`モジュールはプラグインのCLIコマンドを実装します。登録すると`emqx ctl`コマンド経由で呼び出されます。
+`my_emqx_plugin_cli.erl`モジュールはプラグインのCLIコマンドを実装します。登録されるとCLIコマンドは`emqx ctl`コマンド経由で呼ばれます。
 
-`my_emqx_plugin_sup.erl`はプラグインの典型的なスーパーバイザーを実装します。
+`my_emqx_plugin_sup.erl`はプラグインの典型的なスーパーバイザを実装します。
 
-`my_emqx_plugin.erl`はプラグインのメインモジュールで、プラグインのロジックを実装します。スケルトンでは簡単なログ出力を行うデモ用フックを実装しています。その他のモジュールもプラグインに追加可能です。
+`my_emqx_plugin.erl`はプラグインのメインモジュールで、プラグインのロジックを実装します。スケルトンでは簡単なログ出力を伴うデモ用フックをいくつか実装しています。その他のモジュールもプラグインに追加可能です。
 
 ::: tip 注意
 
-アプリケーションモジュールとファイル名は任意ですが、以下の要件を満たす必要があります。
+アプリケーションモジュールやファイル名は任意ですが、以下の条件を満たす必要があります。
 
-- アプリケーション名はプラグイン名と同じであること
-- アプリケーションモジュール（`_app`）は`{plugin_name}_app`という名前であること
+- アプリケーション名はプラグイン名と同一であること
+- アプリケーションモジュール（`_app`）は`{plugin_name}_app`と命名すること
+
 :::
 
 #### `priv`ディレクトリの概要
@@ -231,13 +232,13 @@ my_emqx_plugin
 
 ##### `config_schema.avsc`
 
-プラグイン設定のスキーマを[Avro形式](https://avro.apache.org/docs/1.11.1/specification/)で定義したファイルです。存在する場合、EMQXは設定更新時にこのスキーマに基づいて検証します。`config.hocon`がスキーマに準拠しない場合、リリースビルドは失敗します。
+プラグイン設定のスキーマを[Avro形式](https://avro.apache.org/docs/1.11.1/specification/)で定義したファイルです。存在する場合、EMQXは設定更新時にこのスキーマに基づいて検証します。`config.hocon`がスキーマに準拠しない場合はリリースビルドが失敗します。
 
-また、このファイルにはUIヒントを含めることができ、EMQXダッシュボードでの対話的な設定が可能になります。参考は`config_schema.avsc.enterprise.example`をご覧ください。
+また、このファイルにはUIヒントを含めることができ、EMQXダッシュボードでの対話的な設定が可能になります。参考に`config_schema.avsc.enterprise.example`を参照してください。
 
 ##### `config_i18n.json`
 
-プラグイン設定UIの翻訳をJSON形式で記述したファイルです。例：
+プラグイン設定UIの翻訳をJSON形式で格納したファイルです。例：
 
 ```
 {
@@ -249,31 +250,31 @@ my_emqx_plugin
 }
 ```
 
-翻訳は`config_schema.avsc`のUIヒントで参照されます。詳細は`config_i18n.json.example`と`config_schema.avsc.enterprise.example`を参照してください。
+翻訳は`config_schema.avsc`のUIヒントで参照されます。詳細は`config_i18n.json.example`および`config_schema.avsc.enterprise.example`を参照してください。
 
 ### プラグインの実装
 
-スケルトンが用意できたら、プラグインのロジック実装を開始します。一般的に必要なロジックは以下です。
+スケルトンが準備できたら、プラグインのロジック実装を開始します。通常、以下のロジックが必要です。
 
-- フックとCLIコマンドの実装
+- フックやCLIコマンドの実装
 - 設定更新の処理
 - ヘルスチェックの処理
 
 ### フックとCLIコマンドの実装
 
-EMQXは様々なイベントに対するフックポイントを定義しています。任意のアプリケーション（プラグインも含む）はこれらのフックポイントにコールバックを登録してイベントに反応したり、デフォルト動作を変更できます。
+EMQXは様々なイベントに対するフックポイントを定義しています。任意のアプリケーション（プラグインも含む）はこれらのフックポイントにコールバックを登録し、イベントに反応したりデフォルト動作を変更したりできます。
 
-スケルトンファイルにはよく使われるフックポイントが含まれています。フックポイントの一覧、引数、期待される戻り値は[EMQXコード](https://github.com/emqx/emqx/blob/master/apps/emqx/src/emqx_hookpoints.erl)にも記載されています。
+よく使われるフックポイントはスケルトンファイルに用意されています。フックポイントの一覧、引数、期待される戻り値は[EMQXコード](https://github.com/emqx/emqx/blob/master/apps/emqx/src/emqx_hookpoints.erl)にあります。
 
-フックポイントにコールバックを登録するには`emqx_hooks:add/3`関数を使います。以下のパラメータを指定してください。
+フックポイントにコールバックを登録するには`emqx_hooks:add/3`を使います。以下のパラメータを指定してください。
 
 - フックポイント名
 - コールバックモジュールと関数、必要に応じてEMQXが渡す追加引数
-- コールバックの優先度（通常は`?HP_HIGHEST`で最優先）
+- コールバックの優先度（通常は`?HP_HIGHEST`で最優先に呼ばれます）
 
-コールバック登録解除は`emqx_hooks:del/2`関数を使い、フックポイント名とコールバックモジュール/関数を指定します。
+コールバックを解除するには`emqx_hooks:del/2`を使い、フックポイント名とコールバックモジュール/関数を指定します。
 
-例えば、`client.authenticate`と`client.authorize`フックポイントの登録/解除は以下のように行います。
+例として、`client.authenticate`と`client.authorize`フックポイントの登録・解除は以下のように行います。
 
 ```
 -module(my_emqx_plugin).
@@ -287,7 +288,7 @@ unhook() ->
   emqx_hooks:del('client.authorize', {?MODULE, on_client_authorize}).
 ```
 
-通常、フックはプラグインの起動・停止に合わせて有効化・無効化するため、プラグインのアプリケーションの`start/2`と`stop/1`関数内で`hook/unhook`を呼びます。
+通常、フックはプラグインの起動・停止とともに有効化・無効化されるため、プラグインのアプリケーションの`start/2`と`stop/1`関数内で`hook/unhook`を呼びます。
 
 ```
 start(_StartType, _StartArgs) ->
@@ -323,13 +324,13 @@ stop(_State) ->
 コールバック関数の実装例：
 
 ```erlang
-%% クライアントIDがA-Z、a-z、0-9、アンダースコアのいずれかの文字のみで構成されている接続のみ許可
+%% クライアントIDがA-Z、a-z、0-9、アンダースコアのいずれかにマッチする場合のみ接続を許可
 on_client_authenticate(_ClientInfo = #{clientid := ClientId}, Result) ->
   case re:run(ClientId, "^[A-Za-z0-9_]+$", [{capture, none}]) of
     match -> {ok, Result};
     nomatch -> {stop, {error, banned}}
   end.
-%% クライアントは/room/{clientid}形式のトピックのみサブスクライブ可能だが、任意のトピックにパブリッシュ可能
+%% クライアントは/room/{clientid}形式のトピックのみサブスクライブ可能、ただし任意のトピックへパブリッシュ可能
 on_client_authorize(_ClientInfo = #{clientid := ClientId}, subscribe, Topic, Result) ->
   case emqx_topic:match(Topic, <<"/room/", ClientId/binary>>) of
     true -> {ok, Result};
@@ -338,32 +339,34 @@ on_client_authorize(_ClientInfo = #{clientid := ClientId}, subscribe, Topic, Res
 on_client_authorize(_ClientInfo, _Pub, _Topic, Result) -> {ok, Result}.
 ```
 
-スケルトンアプリでは、フックは`my_emqx_plugin:load/1`で登録し、`my_emqx_plugin:unload/0`で解除しています。
+スケルトンアプリでは、フックは`my_emqx_plugin:load/1`で登録、`my_emqx_plugin:unload/0`で解除されます。
 
 ### 設定更新の処理
 
-ユーザーがプラグイン設定を更新すると、プラグインアプリケーションの`on_config_changed/2`コールバックが呼ばれます。
+ユーザーがプラグインの設定を更新すると、プラグインアプリケーションの`on_config_changed/2`コールバックが呼ばれます。
 
-このコールバックでは通常以下を行います。
+このコールバックでは通常、
 
 - 新しい設定の検証
-- プラグインが稼働中なら変更に対応
+- プラグインが稼働中であれば変更に対応する処理
 
-設定検証時はアプリケーションがまだ起動していない可能性があるため、状態を持たないチェックを行い、ノード間で不整合が起きる恐れのある環境依存チェックは避けてください。
+を行います。
 
-プラグインが稼働中の場合、設定変更を適用できます。一般的なパターンは以下です。
+設定検証時はアプリケーションがまだ起動していない可能性があるため、ステートレスな検証を行い、ノード間で不整合を起こす可能性のある環境依存のチェックは避けてください。
 
-- アプリケーション起動時に`gen_server`を起動し設定を管理
-- そのサーバー（例：`my_emqx_plugin_config_server`）が現在の設定を読み込み状態を初期化
+プラグインが稼働中なら設定変更を適用します。一般的なパターンは以下の通りです。
+
+- アプリケーション起動時に設定を扱う`gen_server`（例：`my_emqx_plugin_config_server`）を起動
+- このサーバーが現在の設定を読み込み状態を初期化
 - `on_config_changed/2`が設定を検証し、新設定を`my_emqx_plugin_config_server`に送信
-- サーバーが稼働中なら状態を新設定で更新、そうでなければ何もしない
+- サーバーが稼働中なら状態を新設定で更新、稼働していなければ何もしない
 
 ### ヘルスチェックの処理
 
 `on_health_check/1`コールバックはEMQXがプラグインの状態を要求した際に呼ばれます。プラグインは以下のように状態を報告できます。
 
 - 正常なら`ok`を返す
-- 問題がある場合はバイナリの理由を含む`{error, Reason}`を返す
+- 問題があればバイナリの理由を含む`{error, Reason}`を返す
 
 外部リソースに依存するプラグインではこのコールバックが重要です。
 
@@ -371,7 +374,7 @@ on_client_authorize(_ClientInfo, _Pub, _Topic, Result) -> {ok, Result}.
 
 ::: tip
 
-この関数は稼働中のプラグインに対して呼ばれますが、起動や停止中の並行処理の影響で呼ばれることもあります。
+この関数は稼働中のプラグインに対して呼ばれますが、起動や停止時の並行処理により呼ばれることもあります。
 
 :::
 
@@ -400,7 +403,7 @@ $ make rel
     └── release.json
 ```
 
-tarballにはコンパイル済みアプリケーション（`rebar.config`の`relx`セクションで指定）、`README.md`、プラグインのメタデータを含む`release.json`が含まれます。
+tarballにはコンパイル済みアプリケーション（`rebar.config`の`relx`セクションで指定したもの）、`README.md`ファイル、プラグインのメタデータを含む`release.json`が含まれます。
 
 ```json
 {
@@ -432,17 +435,17 @@ tarballにはコンパイル済みアプリケーション（`rebar.config`の`r
 }
 ```
 
-### 混在プラグインバージョン対応の設計
+### 混在プラグインバージョンの設計
 
-EMQX 6.3.3以降、`node.pinned_plugins`を使ってノードのデプロイ前にプラグインを事前配置・設定できます。各ノードはピン留めプラグインを独立管理するため、同じプラグインの異なるバージョンをノードごとに実行してもバージョン不一致警告は発生しません。
+EMQX 6.2.4以降、`node.pinned_plugins`を使ってノードのデプロイ前にプラグインを事前デプロイ・設定できます。各ノードはピン留めプラグインを独立して管理するため、同じプラグインの異なるバージョンをノードごとに実行してもバージョン不一致の警告は発生しません。
 
-混在バージョンをサポートする場合、以下の点で互換性を保つ必要があります。
+混在バージョンをサポートする場合、以下の領域で互換性を保つ必要があります。
 
-- 共有データベーステーブルや保存データ形式
-- 異なるノード上のプラグインインスタンス間のRPC呼び出しやメッセージ
+- 共有データベーステーブルと保存データ形式
+- 異なるノードのプラグインインスタンス間でのRPC呼び出しやメッセージ
 - 異なるプラグインバージョンで使われる設定形式
 
-デプロイとライフサイクルの挙動は[ノードピン留めプラグインの事前デプロイ](./plugin-management.md#pre-deploy-a-node-pinned-plugin)を参照してください。
+デプロイおよびライフサイクルの挙動は[ノードピン留めプラグインの事前デプロイ](./plugin-management.md#pre-deploy-a-node-pinned-plugin)を参照してください。
 
 ## プラグイン拡張APIとUI
 
@@ -456,17 +459,17 @@ EMQX 6.3.3以降、`node.pinned_plugins`を使ってノードのデプロイ前�
 /api/v5/plugin_api/{plugin_name}/...
 ```
 
-プラグインAPIゲートウェイのスコープチェックは制限付きの`plugin_api`スコープか管理者相当の`system`スコープを許容します。呼び出し元のロールとネームスペース権限も要求操作を許可している必要があります。
+プラグインAPIゲートウェイのスコープチェックは、制限付きの`plugin_api`スコープか管理者相当の`system`スコープを許容します。呼び出し元のロールとネームスペースの権限も要求操作を許可している必要があります。
 
-プラグインが公開するエンドポイントにアクセスするが、プラグインのインストール・起動・停止・設定は不要な場合は`plugin_api`を使います。プラグイン管理操作は引き続き`system`スコープに残ります。後方互換性のためゲートウェイは`system`も受け付け続けます。
+プラグインAPIを使うのは、プラグインが公開するエンドポイントにアクセスしたいが、プラグインのインストール、起動、停止、設定は不要な場合です。プラグイン管理操作は`system`スコープに残ります。後方互換のためゲートウェイは`system`も引き続き受け入れます。
 
-::: warning 重要
+::: warning 重要なお知らせ
 
-`plugin_api`スコープはこのゲートウェイ経由で公開されるすべてのエンドポイントへのアクセス権を付与します。個々のプラグインエンドポイントの権限制御は行わないため、プラグインが公開する各エンドポイントのセキュリティ影響を十分に検討してください。
+`plugin_api`スコープはこのゲートウェイ経由で公開されるすべてのエンドポイントへのアクセス権を付与します。個々のプラグインエンドポイントの権限制限は行わないため、プラグインが公開する各エンドポイントのセキュリティ影響を十分に検討してください。
 
 :::
 
-これらのリクエストを処理するには、プラグインアプリモジュールで`on_handle_api_call/4`を実装し、HTTPメソッドとパスでディスパッチします。参考実装は`plugins/emqx_username_quota/src/emqx_username_quota_app.erl`と`emqx_username_quota_api.erl`を参照してください。
+これらのリクエストを処理するには、プラグインアプリモジュールで`on_handle_api_call/4`を実装し、HTTPメソッドやパスでディスパッチします。参考実装は`plugins/emqx_username_quota/src/emqx_username_quota_app.erl`や`emqx_username_quota_api.erl`にあります。
 
 #### コールバック契約
 
@@ -477,24 +480,24 @@ on_handle_api_call(Method, PathRemainder, Request, Context) -> Result
 | パラメータ       | 説明                                                                 |
 | --------------- | ------------------------------------------------------------------- |
 | `Method`        | `get \| post \| put \| patch \| delete`                             |
-| `PathRemainder` | `{plugin_name}`以降のパスセグメントのリスト（バイナリ、パーセントデコード済み） |
+| `PathRemainder` | `{plugin_name}`以降のパスのバイナリセグメントのリスト（パーセントデコード済み） |
 | `Request`       | `query_string`、`headers`、`body`（非GET/DELETEはJSON）を含むマップ |
 | `Context`       | 認証メタデータとネームスペース情報を含むマップ                     |
 
-受け入れ可能な戻り値：
+許容される戻り値：
 
 - `{ok, StatusCode, Headers, Body}`
 - `{error, StatusCode, Headers, Body}`
 - `{error, not_found}`
 
-### ダッシュボードでのプラグインネイティブUI
+### ダッシュボードのプラグインネイティブUI
 
-`emqx_plugin`メタデータに`index`フィールドがある場合、EMQXダッシュボードはプラグインのネイティブUIをiframeで表示します。ダッシュボードはプラグインAPIのベースパスを先頭に付加します。
+`emqx_plugin`メタデータに`index`フィールドが含まれる場合、EMQXダッシュボードはプラグインのネイティブUIをiframeで表示します。ダッシュボードはプラグインAPIのベースパスを先頭に付加します。
 
 ```
 /api/v5/plugin_api/{plugin_name}{index}
 ```
 
-例えば、`index: "/ui"`なら`/api/v5/plugin_api/{plugin_name}/ui`に解決されます。
+例：`index: "/ui"`は`/api/v5/plugin_api/{plugin_name}/ui`に解決されます。
 
-ネイティブUIを無効にするには、`index`フィールドを省略するか空文字に設定してください。
+ネイティブUIを無効にするには、`index`フィールドを省略するか空文字列に設定してください。

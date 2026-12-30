@@ -1,75 +1,75 @@
-<span id="llm-based-mqtt-data-processing"></span><span id="llmベースのmqttデータ処理"></span>
+<span id="llm-based-mqtt-data-processing"></span>
 
-# LLM 処理ノードを選択する
+# LLM処理ノードの選択
 
-LLM ノードを使用すると、MQTT メッセージから選択した内容を要約、分類結果、説明などのテキストに変換できます。まずはメッセージ量の少ないテスト用トピックを使用し、送信先で返されたテキストを確認してください。
+LLMノードを使用して、選択したMQTTメッセージの内容を要約、分類、説明などのテキストに変換できます。まずは低ボリュームのテスト用トピックで試し、送信先で返されたテキストを確認してください。
 
-計算、検証、ルーティングで同じ入力に対して常に同じ結果が必要な場合は、[Rule SQL](../data-integration/rule-sql-syntax.md) を使用します。エージェントがツールを検出して呼び出す場合は、[MCP over MQTT](../emqx-ai/mcp-over-mqtt/overview.md) を使用します。
+決定論的な計算、検証、ルーティングには[Rule SQL](../data-integration/rule-sql-syntax.md)を使用します。ツールの発見と呼び出しを行うエージェントには[MCP over MQTT](../emqx-ai/mcp-over-mqtt/overview.md)を使用してください。
 
-Flow Designerは EMQX 5.10.0 以降で LLM 処理をサポートしています。使用できる API は EMQX のバージョンとプロバイダーによって異なります。
+FlowデザイナーはEMQX 5.10.0以降でLLM処理をサポートしています。利用可能なAPIはEMQXのバージョンとプロバイダーによって異なります。
 
-<span id="supported-llm-providers"></span><span id="対応llmプロバイダー"></span><span id="quick-start"></span><span id="クイックスタート"></span>
+<span id="supported-llm-providers"></span><span id="quick-start"></span>
 
-## API とプロバイダーを選択する
+## APIとプロバイダーの選択
 
-| サービス | ガイド | EMQX で使用する API |
+| ご利用のサービス | スタートポイント | EMQXで使用されるAPI |
 |---|---|---|
-| OpenAI | [センサー測定値の要約](openai-node-quick-start.md) | Flow Designerの OpenAI ノードが `openai_response` プロファイルを作成し、`/responses` を呼び出します。 |
-| Anthropic | [Claude による測定値の処理](anthropic-node-quick-start.md) | `anthropic` で `/messages` を呼び出します。 |
-| Google Gemini | [分析結果をパブリッシャーに送信する](gemini-node-quick-start.md) | `openai` で Gemini の OpenAI 互換エンドポイント `/chat/completions` を呼び出します。 |
-| その他の OpenAI 互換サービス | [プロバイダーとプロファイルのリファレンス](llm-processing-reference.md#provider-types-and-endpoints) | 互換性の表記だけで判断せず、実際に対応している Responses または Chat Completions に合わせます。 |
+| OpenAI | [センサー読み取り値の要約](openai-node-quick-start.md) | FlowデザイナーのOpenAIノードは`openai_response`プロファイルを作成し、`/responses`を呼び出します |
+| Anthropic | [Claudeで読み取り値を処理](anthropic-node-quick-start.md) | `anthropic`で`/messages`を呼び出します |
+| Google Gemini | [分析結果をパブリッシュ元クライアントへルーティング](gemini-node-quick-start.md) | `openai`でGeminiのOpenAI互換`/chat/completions`エンドポイントを呼び出します |
+| その他のOpenAI互換サービス | [プロバイダーとプロファイルのリファレンス](llm-processing-reference.md#provider-types-and-endpoints) | 実際にResponsesまたはChat Completionsをサポートしていることが必要で、互換ブランドラベルだけでは不十分です。 |
 
-プロバイダーのアカウントで利用でき、選択した API に対応しているモデルを選択します。モデルの検出に失敗すると、ダッシュボードは同梱のモデル一覧を表示することがあります。一覧に表示されても、現在も提供されているモデルかどうかや、使用するキーでアクセスできるかどうかは保証されません。
+プロバイダーアカウントでアクセス可能かつ選択したAPIをサポートするモデルを選択してください。ダッシュボードは検出に失敗した場合、バンドルされたモデルリストにフォールバックしますが、そのリストに表示されているモデルが利用可能である保証や、キーで使用可能である保証はありません。
 
-<span id="feature-overview"></span><span id="機能概要"></span><span id="key-concepts"></span><span id="主要な概念"></span><span id="how-it-works"></span><span id="動作概要"></span>
+<span id="feature-overview"></span><span id="key-concepts"></span><span id="how-it-works"></span>
 
-## データの流れを設計する
+## データパスの計画
 
 ```mermaid
 graph LR
-  A[MQTT Message] --> B[Flow Designer Node]
+  A[MQTTメッセージ] --> B[Flowデザイナーノード]
   B --> C["Rule SQL (ai_completion)"]
   C --> D[LLM API]
-  D --> E[LLM Response]
-  E --> F[Downstream Node]
+  D --> E[LLMレスポンス]
+  E --> F[下流ノード]
 ```
 
-名前を付けた**プロバイダー**にエンドポイントと認証情報を保存します。**Completion Profile** でそのプロバイダー、モデル、プロンプトを選択します。フローは Rule SQL 関数 `ai_completion` を呼び出し、返されたテキストに `summary` などのエイリアスを割り当てます。このテキストは Republish ノード、データベースアクション、その他のサポート対象の Sink で使用できます。
+名前付きプロバイダーはエンドポイントと認証情報を保持します。Completionプロファイルはそのプロバイダー、モデル、プロンプトを選択します。フローは`ai_completion` Rule SQL関数を呼び出し、返されたテキストを`summary`などのエイリアスに割り当てます。Republishノード、データベースアクション、または他の対応するシンクがそれを消費できます。
 
-LLM の呼び出しはルールの評価中に行われます。呼び出しの遅延やプロバイダーの制限が処理に影響するため、スループットの高いストリームの全メッセージを送信する前に、実測に基づいて処理能力を見積もってください。アプリケーションの要件が許す場合は、モデルを呼び出す前にデータをフィルタリングまたは集約します。
+LLM呼び出しはルール評価中に実行されます。そのレイテンシやプロバイダーの制限が処理に影響するため、高スループットのストリームで全てのメッセージを送るのは避け、容量計画を行ってください。アプリケーションの許す範囲でモデル呼び出し前にデータをフィルターまたは集約してください。
 
-<span id="configure-llm-based-processing-nodes"></span><span id="llmベース処理ノードの設定"></span>
+<span id="configure-llm-based-processing-nodes"></span>
 
-## 処理ノードを設定する
+## 処理ノードの設定
 
-[Flow Designer](./introduction.md)で **Processing** からノードをドラッグし、**Messages** または **Data Processing** に接続します。`event`、`id`、`clientid`、`username`、`payload` などから入力を選択し、[ノードのフィールド](llm-processing-reference.md#configure-the-node-fields)を設定してノードを保存します。
+[Flowデザイナー](./introduction.md)で**Processing**からノードをドラッグし、**Messages**または**Data Processing**に接続して、`event`、`id`、`clientid`、`username`、`payload`などの入力を選択します。[ノードフィールドの設定](llm-processing-reference.md#configure-the-node-fields)を行い、ノードを保存してください。
 
-<span id="configure-an-openai-node"></span><span id="openaiノードの設定"></span>
+<span id="configure-an-openai-node"></span>
 
 ### OpenAI
 
-Responses 対応モデルを使用し、出力のエイリアスを `summary` に設定します。[OpenAI ノードの設定](./openai-node-quick-start.md)を参照してください。
+Responsesモデルを使用し、出力エイリアスを`summary`に設定します。[OpenAIノードの設定](./openai-node-quick-start.md)をご参照ください。
 
-<span id="configure-an-anthropic-node"></span><span id="anthropicノードの設定"></span>
+<span id="configure-an-anthropic-node"></span>
 
 ### Anthropic
 
-Max Tokens と Anthropic API のバージョンは、モデル ID とは別に設定します。[Anthropic ノードの設定](./anthropic-node-quick-start.md)を参照してください。
+Max TokensとAnthropic APIバージョンはモデルIDとは別に設定します。[Anthropicノードの設定](./anthropic-node-quick-start.md)をご参照ください。
 
-<span id="configure-a-gemini-node"></span><span id="geminiノードの設定"></span>
+<span id="configure-a-gemini-node"></span>
 
 ### Gemini
 
-OpenAI 互換のベース URL を使用し、クライアントごとに応答を返すために `clientid` を保持します。[Gemini ノードの設定](./gemini-node-quick-start.md)を参照してください。
+OpenAI互換のベースURLを使用し、クライアントごとの応答のために`clientid`を保持してください。[Geminiノードの設定](./gemini-node-quick-start.md)をご参照ください。
 
-## トラフィックを流す前に受け入れ基準を決める
+## トラフィック有効化前の受け入れ定義
 
-- プロバイダーへの送信が許可されたフィールドのみを送信します。プロンプト、入力、出力はデバッグログやトレースにも記録される場合があります。
-- 出力は生成されたテキストとして扱います。機械の操作、課金、設備の保護に使用する前に検証してください。
-- 出力と入力を照合できるよう、モデルの応答とは別に識別子を保持します。
-- プロバイダーの障害を想定してテストします。一般的な HTTP エラーやトランスポートエラーでは空文字列が返されるため、SQL の評価が成功しても有用な結果が得られない場合があります。
-- プロバイダーのエラー、経過時間、送信先での受信状況を監視します。空の結果を除外するフィルターを使用し、結果が得られない場合や拒否された場合の処理方針をアプリケーション側で定めます。
+- プロバイダーが受信可能なフィールドのみを送信してください。プロンプト、入力、出力はデバッグログやトレースにも表示される可能性があります。
+- 出力は生成されたテキストとして扱い、機械的な操作、課金、機器保護に使用する前に検証してください。
+- モデルレスポンス外で識別子を保持し、出力と入力の相関が取れるようにしてください。
+- プロバイダー障害をテストしてください。一般的なHTTP/トランスポートエラーは空のcompletion文字列を返すため、通常の成功したSQL評価でも有用な結果がない場合があります。
+- プロバイダーのエラー、経過時間、送信先の受信状況を監視してください。空でない結果のフィルターや、欠落・拒否された結果に対するアプリケーションポリシーを利用してください。
 
-デフォルト値、API の種類、SQL のシグネチャ、障害時の動作は [LLM 処理リファレンス](llm-processing-reference.md)を参照してください。
+デフォルト値、APIタイプ、SQLシグネチャ、障害時の挙動については[LLM処理リファレンス](llm-processing-reference.md)をご参照ください。
 
-<span id="more-information"></span><span id="さらに詳しく"></span>
+<span id="more-information"></span>
