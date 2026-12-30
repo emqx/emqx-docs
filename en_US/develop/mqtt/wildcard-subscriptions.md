@@ -8,7 +8,7 @@ description: "Understand MQTT topic filter rules, design wildcard subscriptions,
 
 Use `+` to match one topic level or `#` to match a topic and its descendants. Publish to concrete topic names; wildcards belong in subscription filters.
 
-Use this guide to check matching rules, design topic filters, and troubleshoot subscriptions. For step-by-step CLI exercises with expected results, see [single-level matching](../../get-started/topics-and-wildcards.md#verify-single-level-matching) and [multi-level matching](../../get-started/topics-and-wildcards.md#verify-multi-level-matching) in [Use Topics and Wildcards](../../get-started/topics-and-wildcards.md). Your client needs subscribe permission for the filter, and the publisher needs permission for each topic.
+Use this guide to check matching rules, design topic filters, and troubleshoot subscriptions. Your client needs subscribe permission for the filter, and the publisher needs permission for each topic.
 
 To try wildcard subscriptions in MQTTX Desktop, see [Try Wildcard Subscription with MQTTX Client](../../get-started/messaging/mqtt-wildcard-subscription.md#try-wildcard-subscription-with-mqttx-client).
 
@@ -23,6 +23,13 @@ To try wildcard subscriptions in MQTTX Desktop, see [Try Wildcard Subscription w
 | `$SYS/#` | `$SYS` and its descendants, such as `$SYS/brokers` | `$SYS123`, `factory/temperature` |
 
 `+` must occupy a whole level; `sensor+` is invalid. `#` must be the last, whole level; `sensor/#/temperature` and `sensor/bedroom#` are invalid. Empty levels are significant: `factory//temperature` contains an empty second level. Topic matching is case-sensitive, and a trailing slash changes the topic name. See the [MQTT 5.0 topic rules](https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html#_Topic_Names_and).
+
+## Verify Wildcard Matching
+
+Follow the MQTTX CLI examples in [Use Topics and Wildcards](../../get-started/topics-and-wildcards.md) to test both filters with the same three messages.
+
+- [Verify Single-Level Matching](../../get-started/topics-and-wildcards.md#verify-single-level-matching) with `factory/+/temperature`.
+- [Verify Multi-Level Matching](../../get-started/topics-and-wildcards.md#verify-multi-level-matching) with `factory/#`.
 
 ## Design and Troubleshoot Filters
 

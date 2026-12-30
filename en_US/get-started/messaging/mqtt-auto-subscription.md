@@ -51,6 +51,8 @@ In **Monitoring** → **Subscriptions**, filter by Client ID `auto-device1`. Ver
 
 ## Verify Delivery with MQTTX Desktop
 
+Use the same Client ID as in the CLI example to verify that the device receives commands without explicitly subscribing.
+
 1. Stop `mqttx conn` with Ctrl+C. It does not display incoming payloads. If a new connection uses the same Client ID, EMQX disconnects the existing client.
 2. Connect to the same broker in MQTTX Desktop with Client ID `auto-device1`. Do not add a subscription. Verify the automatic subscription in the Dashboard.
 3. From a terminal, publish a command to the device.

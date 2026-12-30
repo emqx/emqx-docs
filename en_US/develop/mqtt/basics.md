@@ -10,6 +10,8 @@ MQTT lets devices exchange messages through a broker without maintaining direct 
 
 ## How MQTT Messages Flow
 
+The following example shows how EMQX delivers a temperature reading from a publisher to a subscriber.
+
 1. A subscriber connects to EMQX and subscribes to `factory/line1/temperature`.
 2. A publisher connects and publishes `23.5` to that topic.
 3. EMQX checks permissions and routes the publication to the matching subscriber.

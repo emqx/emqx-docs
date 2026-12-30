@@ -8,7 +8,7 @@ A client can register a Will in its CONNECT packet. If the connection ends unexp
 
 ## Test an Unexpected Disconnect with MQTTX CLI
 
-Run the [MQTTX](../../develop/clients/test-clients.md) commands against a local EMQX broker at `127.0.0.1:1883`. For another deployment, adjust the address, credentials, and TLS settings. Check that the clients have permission to publish or subscribe to the test topics.
+Run the [MQTTX](../../develop/clients/test-clients.md) commands against a local EMQX broker at `127.0.0.1:1883`. For another deployment, adjust the address, credentials, and TLS settings. The device needs permission to publish to its Will topic (`factory/device1/status`), and the observer needs permission to subscribe to that topic.
 
 On macOS or Linux, start an observer in the first terminal. Wait for subscription confirmation.
 
@@ -56,6 +56,8 @@ After the client connects, run `kill -KILL "$will_test_pid"` again with the upda
 <a id="publish-will-message-with-mqttx-desktop"></a>
 
 ## Configure a Will in MQTTX Desktop
+
+In this example, `Demo` simulates a device that goes offline unexpectedly, and `Subscriber` listens for its Will message.
 
 1. Connect `Subscriber` and use **New Subscription** to subscribe to `offline`. Wait for confirmation.
 

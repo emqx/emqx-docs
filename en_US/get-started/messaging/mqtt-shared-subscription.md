@@ -18,7 +18,9 @@ For example, clients `s1`, `s2`, and `s3` subscribe to `$share/g1/t1`, and `s4` 
 
 ## Verify Delivery with MQTTX CLI
 
-Run the [MQTTX](../../develop/clients/test-clients.md) commands against a local EMQX broker at `127.0.0.1:1883`. For another deployment, adjust the address, credentials, and TLS settings. Check that the clients have permission to publish or subscribe to the test topics.
+Run the [MQTTX](../../develop/clients/test-clients.md) commands against a local EMQX broker at `127.0.0.1:1883`. For another deployment, adjust the address, credentials, and TLS settings.
+
+For a shared subscription, EMQX checks subscribe permission on the topic filter without the `$share/<group>/` prefix. In this example, subscribers in both groups need permission to subscribe to `factory/jobs`, and the publisher needs permission to publish to `factory/jobs`.
 
 Enable shared subscriptions and use distinct Client IDs. Run each command in a separate terminal and wait for all four subscriptions to succeed.
 
@@ -45,11 +47,13 @@ mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/jobs -q 1 -m job-001
 mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/jobs -q 1 -m job-002
 ```
 
-For each job, check that one worker in group `a` and one in group `b` receive it. Each publish command opens a new connection, so the same worker may receive both jobs. To test rotation, keep one publisher connected. Stop the subscribers with Ctrl+C when finished. These test sessions expire on disconnect.
+For each job, check that one subscriber in group `a` and one in group `b` receive it. Each publish command opens a new connection, so the same subscriber may receive both jobs. To test rotation, keep one publisher connected. Stop the subscribers with Ctrl+C when finished. These test sessions expire on disconnect.
 
 <a id="try-shared-subscription-with-mqttx-desktop"></a>
 
 ## Verify Delivery with MQTTX Desktop
+
+Divide four subscribers into two groups to verify that only one subscriber in each group receives each message.
 
 1. Connect a publisher named `Demo` and four subscribers named `Subscriber1` through `Subscriber4` to the same broker. Give each connection a unique Client ID.
 
@@ -80,7 +84,7 @@ Set `mqtt.shared_subscription_strategy` according to how you want to distribute 
 | `round_robin` (default) | Each publishing process rotates through members independently. Different publishers can select the same member in succession. |
 | `round_robin_per_group` | Publishers on the same node share a counter for each group and filter. Each node maintains its own counter. |
 | `random` | Selects a member at random. Small samples can be uneven. |
-| `sticky` | The publishing process reuses the selected member while available, which helps keep processing state on one worker. |
+| `sticky` | The publishing process reuses the selected member while available, which helps keep processing state on one subscriber. |
 | `local` | Prefers a member on the publishing node to reduce cross-node traffic. If none is available, selects randomly from the cluster. |
 | `hash_clientid` | Uses the publisher's Client ID to route messages from the same client to one member. |
 | `hash_topic` | Uses the publication topic to route messages on the same topic to one member. |
@@ -107,18 +111,20 @@ These settings take effect immediately and allow EMQX to adjust its message disp
 
 <a id="shared-subscription-and-session"></a>
 
-## Handle Disconnected Workers
+<a id="handle-disconnected-workers"></a>
 
-For replaceable workers, set Session Expiry Interval to `0` in MQTT 5.0 or Clean Session to `true` in MQTT 3.1.1. To allow brief interruptions, use a short nonzero session expiry interval. A disconnected client with an unexpired in-memory session can still receive assignments. Its [session queue](../../develop/design/inflight-window-and-message-queue.md) can fill up during a prolonged outage.
+## Handle Disconnected Subscribers
 
-When an in-memory session expires, EMQX can redistribute queued QoS 1 and 2 shared messages and inflight QoS 1 messages to other members. This excludes QoS 0 and inflight QoS 2 messages. Session takeover and administrative kicks skip this redistribution. When the last session expires, the group has no backlog for future workers.
+For replaceable subscribers, set Session Expiry Interval to `0` in MQTT 5.0 or Clean Session to `true` in MQTT 3.1.1. To allow brief interruptions, use a short nonzero session expiry interval. A disconnected client with an unexpired in-memory session can still receive assignments. Its [session queue](../../develop/design/inflight-window-and-message-queue.md) can fill up during a prolonged outage.
 
-Design idempotent consumers because a dispatch acknowledgment does not confirm application processing. For persistent workloads, compare [Message Queue](../../develop/message-queue/message-queue-concept.md) and [durable sessions](../../guides/durability/durability_introduction.md).
+When an in-memory session expires, EMQX can redistribute queued QoS 1 and 2 shared messages and inflight QoS 1 messages to other members. This excludes QoS 0 and inflight QoS 2 messages. Session takeover and administrative kicks skip this redistribution. These rules apply to in-memory sessions. The group has no independent queue, so once the last session expires, no backlog remains for future subscribers.
+
+A dispatch acknowledgment does not guarantee that the application has finished processing the message. Design subscribers to process messages idempotently. This means that processing the same message multiple times has the same effect as processing it once. For persistent workloads, compare [Message Queue](../../develop/message-queue/message-queue-concept.md) and [MQTT Durable Sessions](../../guides/durability/durability_introduction.md).
 
 <a id="deprecated-queue-prefix"></a>
 
 ## Check Compatibility and Troubleshoot Delivery
 
 - Use `$share/` for new subscriptions. The legacy `$queue/` syntax is deprecated. When Message Queue is enabled, it reserves `$queue/`. Otherwise, `$queue/t/1` is equivalent to `$share/$queue/t/1`.
-- Shared subscriptions do not replay retained messages. Use an ordinary subscription for initial state. In MQTT 5.0, leave **No Local** disabled for shared subscriptions.
+- Shared subscriptions do not replay retained messages. Use an ordinary subscription for initial state. MQTT 5.0 prohibits enabling **No Local** for shared subscriptions.
 - If multiple members receive the same publication, check for ordinary or overlapping subscriptions. If no member receives it, check SUBACK, the group and filter, permissions, shared subscription settings, and offline sessions.

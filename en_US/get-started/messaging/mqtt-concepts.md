@@ -6,12 +6,14 @@ MQTT is a lightweight messaging protocol for devices and applications. Use these
 
 A device publishes a reading to a topic such as `factory/line1/temperature`. The broker matches the topic against subscriptions and forwards the message to eligible subscribers. Publishers and subscribers agree on topic names and payload formats without needing each other's addresses. You can add or remove subscribers independently and deliver messages to one or many clients.
 
+A successful subscription does not guarantee that every matching message reaches the subscriber. Delivery also depends on authorization, message expiry, queue capacity, QoS, and session lifetime.
+
 <a id="mqtt-server"></a>
 <a id="mqtt-client"></a>
 
 ## Broker and Client
 
-The **broker** is the MQTT server. EMQX accepts connections, checks credentials and topic permissions, and routes messages. An **MQTT client** is a device or application that connects to the broker. A single client can both publish readings and subscribe to commands. Its Client ID identifies the session.
+The **broker** is the MQTT server. EMQX accepts connections, checks credentials and topic permissions, and routes messages. An **MQTT client** is a device or application that connects to the broker. A single client can both publish readings and subscribe to commands. Its Client ID identifies the session. Unless you intend to take over an existing session, use a unique Client ID for each active connection.
 
 ## Topic and Wildcards
 
@@ -43,7 +45,7 @@ A client can specify a [Will message](../../develop/mqtt/will-messages.md) when 
 
 ## Shared Subscription
 
-With ordinary subscriptions, several clients can each receive a copy of a message. With a [shared subscription](../../develop/mqtt/shared-subscriptions.md), EMQX selects one member of each matching group to receive the message. This lets workers share a workload and allows other members to receive new messages when one worker disconnects.
+With ordinary subscriptions, several clients can each receive a copy of a message. With a [shared subscription](../../develop/mqtt/shared-subscriptions.md), EMQX selects one member of each matching group to receive the message. This lets subscribers share a workload and allows other members to receive new messages when one subscriber disconnects.
 
 Use `$share/<group>/<filter>` to specify the group name and topic filter. For example, if two clients subscribe to `$share/workers/factory/+/temperature`, only one of them receives each matching message. A subscriber in another group, such as `$share/alerts/factory/+/temperature`, can receive a separate copy.
 

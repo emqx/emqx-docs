@@ -4,9 +4,13 @@
 
 Use the EMQX `$exclusive/<filter>` extension to let one client hold an exclusive subscription to an exact filter. For example, while client A holds `$exclusive/t/1`, EMQX rejects client B's request for the same exclusive subscription.
 
-::: warning Topic Access
+::: warning Exclusive Subscriptions Do Not Replace Access Control
 
-Other clients can still use an ordinary subscription to `t/1` or an overlapping filter such as `t/+` if permitted. Use [authorization](../../develop/authorization/index.md) to restrict access to messages.
+An exclusive subscription prevents other clients from creating an exclusive subscription to the same topic filter. It does not block subscriptions to other filters that overlap with it.
+
+For example, if client A subscribes to `$exclusive/t/1`, client B can still subscribe to `t/1` without the `$exclusive/` prefix or use an overlapping filter such as `t/+`, provided it has the required permissions.
+
+Use [authorization](../../develop/authorization/index.md) to control which clients can receive messages.
 
 :::
 

@@ -2,6 +2,8 @@
 
 Use topic rewrite when you cannot change the topics that devices publish or subscribe to. EMQX selects a rule by topic filter, extracts values with a regular expression, and builds the destination topic.
 
+Changes to topic rewrite rules affect only subsequent publish, subscribe, and unsubscribe operations that match the rules. Before applying the changes in production, back up the current `rewrite` array in your [configuration](../../guides/configuration/configuration.md) and verify the topic mappings in a test environment.
+
 ## Configure Topic Rewrite Rules
 
 This example maps `legacy/device1/temperature` to `factory/device1/temperature` for publications only. Consumers subscribe directly to the new topic.
@@ -17,7 +19,7 @@ rewrite = [
 ]
 ```
 
-Back up the current `rewrite` array before applying the [configuration](../../guides/configuration/configuration.md). Updating the array replaces the entire list. Preserve required rules, keep startup files consistent across nodes, and check for runtime overrides.
+Updating the array replaces the entire list. Preserve required rules, keep startup files consistent across nodes, and check for runtime overrides.
 
 ::: warning Topic Permissions
 EMQX checks publish and subscribe permissions on the original topic before rewriting. The rewrite does not trigger a second authorization check on the destination. Verify that each mapping keeps messages within the intended access boundaries.
@@ -49,6 +51,8 @@ Verify that the subscriber receives `rewritten-reading-001` on `factory/device1/
 | `source_topic` | MQTT topic filter that selects the rule. |
 | `re` | Regular expression applied after the filter matches. Escape backslashes in double-quoted HOCON strings. |
 | `dest_topic` | Destination template. `$1`, `$2`, and subsequent variables insert the corresponding capture groups. EMQX substitutes `${clientid}` and `${username}` only when the values are defined and nonempty. |
+
+If the destination template uses `${username}`, make sure clients provide a nonempty username. EMQX does not automatically select a safe fallback topic when the username is missing.
 
 EMQX checks applicable rules **from last to first**. It stops at the first matching topic filter. If the regular expression fails, EMQX keeps the original topic without trying another rule. If it succeeds, EMQX rewrites the topic once.
 

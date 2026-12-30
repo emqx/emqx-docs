@@ -6,7 +6,7 @@
 
 ## 使用 MQTTX CLI 测试异常断开
 
-以下 [MQTTX](../../develop/clients/test-clients.md) 命令连接本机的 EMQX（`127.0.0.1:1883`）。如使用其他部署环境，请调整地址、认证凭据和 TLS 设置。请确认客户端具备相应的测试主题发布或订阅权限。
+以下 [MQTTX](../../develop/clients/test-clients.md) 命令连接本机的 EMQX（`127.0.0.1:1883`）。如使用其他部署环境，请调整地址、认证凭据和 TLS 设置。请确认设备有权向遗嘱主题 `factory/device1/status` 发布消息，观察客户端有权订阅该主题。
 
 在 macOS 或 Linux 系统的第一个终端中启动观察客户端，等待订阅成功。
 
@@ -54,6 +54,8 @@ will_test_pid=$!
 <a id="使用-mqttx-desktop-发布遗嘱消息"></a>
 
 ## 在 MQTTX Desktop 中配置遗嘱消息
+
+本示例使用 `Demo` 模拟意外离线的设备，使用 `Subscriber` 接收该设备的遗嘱消息。
 
 1. 连接 `Subscriber`，点击**添加订阅**，订阅 `offline`，等待订阅成功。
 

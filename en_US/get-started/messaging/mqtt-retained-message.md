@@ -2,7 +2,7 @@
 
 <a id="mqtt-retained-message"></a>
 
-Publish with the RETAIN flag set to store the latest value for a topic. A new matching subscription can receive that value immediately, even if the publisher has disconnected. EMQX keeps at most one retained message per topic.
+Publish with the RETAIN flag set to store the latest value for a topic. A new matching subscription can receive that value immediately, even if the publisher has disconnected. EMQX keeps at most one retained message per topic. A new retained value replaces the previous one, so subscribers cannot replay a history of values.
 
 <a id="publish-retained-message-with-mqttx-cli"></a>
 
@@ -10,7 +10,7 @@ Publish with the RETAIN flag set to store the latest value for a topic. A new ma
 
 Run the [MQTTX](../../develop/clients/test-clients.md) commands against a local EMQX broker at `127.0.0.1:1883`. For another deployment, adjust the address, credentials, and TLS settings. Check that the clients have permission to publish or subscribe to the test topics.
 
-Use a test topic with no other publishers. Check that retained messages are enabled. Publish twice **before** subscribing to distinguish replay from live delivery.
+Use a test topic with no other publishers. Check that EMQX allows retained publications (`mqtt.retain_available = true`) and that the retainer is enabled (`retainer.enable = true`). Publish twice **before** subscribing to distinguish replay from live delivery.
 
 ```bash
 mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/device1/state -q 1 --retain -m state-001

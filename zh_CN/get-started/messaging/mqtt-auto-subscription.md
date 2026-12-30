@@ -51,6 +51,8 @@ mqttx conn -h 127.0.0.1 -p 1883 -V 5.0 -i auto-device1
 
 ## 使用 MQTTX Desktop 验证消息投递
 
+沿用 CLI 示例中的客户端 ID，验证设备能否在不主动订阅的情况下收到命令。
+
 1. 按 Ctrl+C 停止 `mqttx conn`。该命令不显示收到的消息载荷。如果新连接使用相同的客户端 ID，EMQX 会断开原有连接。
 2. 在 MQTTX Desktop 中使用客户端 ID `auto-device1` 连接到同一服务端，无需手动添加订阅。在 Dashboard 中确认自动订阅已生效。
 3. 在终端中向设备发布命令。

@@ -16,15 +16,15 @@ If you are new to MQTT, review the [core concepts](./core-concepts.md). To confi
 
 | Goal | Feature | What to Expect |
 | --- | --- | --- |
-| Receive data from multiple devices | [Wildcard subscriptions](./wildcard-subscriptions.md) | Match one topic level with `+` or zero or more levels with `#`. |
-| Distribute work across consumers | [Shared subscriptions](./shared-subscriptions.md) | EMQX selects one subscriber per matching group. |
-| Give new subscribers the latest state | [Retained messages](./retained-messages.md) | Each topic can hold one retained value. |
-| Report an unexpected disconnect | [Will messages](./will-messages.md) | EMQX publishes the Will when the configured conditions are met. |
-| Reserve a topic filter for one subscriber | [Exclusive subscriptions](./exclusive-subscriptions.md) | EMQX rejects a second exclusive subscription to the same filter. |
-| Publish at a later time | [Delayed publishing](./delayed-publish.md) | A special topic tells EMQX when to publish the message. |
+| Receive data from multiple devices | [Wildcard Subscriptions](./wildcard-subscriptions.md) | Match one topic level with `+` or zero or more levels with `#`. |
+| Distribute work across consumers | [Shared Subscriptions](./shared-subscriptions.md) | EMQX selects one subscriber per matching group. |
+| Give new subscribers the latest state | [Retained Messages](./retained-messages.md) | Each topic can hold one retained value. |
+| Report an unexpected disconnect | [Will Messages](./will-messages.md) | EMQX publishes the Will when the configured conditions are met. |
+| Reserve a topic filter for one subscriber | [Exclusive Subscriptions](./exclusive-subscriptions.md) | EMQX rejects a second exclusive subscription to the same filter. |
+| Publish at a later time | [Delayed Publish](./delayed-publish.md) | A special topic tells EMQX when to publish the message. |
 | Subscribe clients when they connect | [Auto Subscribe](./auto-subscribe.md) | EMQX derives subscriptions from client information and configured rules. |
-| Adapt an existing topic hierarchy | [Topic rewrite](./topic-rewrite.md) | Rules change topics on publish or subscribe. |
-| Select messages by metadata | [Subscription filters](../subscription-filter/subscription-filter-concept.md) | EMQX evaluates MQTT 5.0 User Properties in addition to matching the topic. |
+| Adapt an existing topic hierarchy | [Topic Rewrite](./topic-rewrite.md) | Rules change topics on publish or subscribe. |
+| Select messages by metadata | [Subscription Filters](../subscription-filter/subscription-filter-concept.md) | EMQX evaluates MQTT 5.0 User Properties in addition to matching the topic. |
 
 Exclusive subscriptions, delayed publishing, Auto Subscribe, topic rewrite, and subscription filters are EMQX extensions. Check that the feature is enabled and configured before using it. Other brokers may handle these topics and rules differently.
 
@@ -32,10 +32,10 @@ Exclusive subscriptions, delayed publishing, Auto Subscribe, topic rewrite, and 
 
 | Requirement | Use | How EMQX Keeps the Data |
 | --- | --- | --- |
-| Resume subscriptions and eligible pending messages after a node restart | [Durable sessions](../../guides/durability/durability_introduction.md) | EMQX stores session state for a Client ID with a nonzero session expiry interval. |
+| Resume subscriptions and eligible pending messages after a node restart | [MQTT Durable Sessions](../../guides/durability/durability_introduction.md) | EMQX stores session state for a Client ID with a nonzero session expiry interval. |
 | Queue work before a consumer subscribes | [Message Queue](../message-queue/message-queue-concept.md) | A named queue has its own filter, lifetime, and capacity. |
 | Let multiple consumers replay history independently | [MQTT Streams](../mqtt-stream/mqtt-stream-concept.md) | Each consumer chooses a starting position in a named stream. |
-| Deliver only the latest known state to a new subscriber | [Retained messages](./retained-messages.md) | EMQX stores the value by topic, independently of the subscriber's session. |
+| Deliver only the latest known state to a new subscriber | [Retained Messages](./retained-messages.md) | EMQX stores the value by topic, independently of the subscriber's session. |
 
 An in-memory session can survive a network disconnect. To recover session state after a node restart, enable and configure durable sessions. Setting the RETAIN flag, using QoS 1, or specifying a nonzero session expiry interval alone does not enable durable storage.
 

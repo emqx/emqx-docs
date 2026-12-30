@@ -15,7 +15,7 @@ If a device publishes two readings in sequence, can your application safely appl
 | One client publishes to one topic at one QoS over an established connection | Use the order in which the broker receives the messages. A missing message can still leave a gap. |
 | Several clients publish to the same topic | Messages can interleave. Track each producer separately. |
 | One client uses multiple topics or QoS levels | Do not assume a common order across topics or QoS levels, even with a wildcard subscription. |
-| Workers use a [shared subscription](./shared-subscriptions.md) | Different workers can finish processing messages in a different order. |
+| Multiple subscribers use a [shared subscription](./shared-subscriptions.md) | The order in which subscribers finish processing messages may differ from the publication order. |
 | A rule sends messages to an external system | Check batching, worker concurrency, retries, partitioning, and the destination's ordering guarantees. |
 | Consumers use [Message Queue](../message-queue/message-queue-concept.md) or [MQTT Streams](../mqtt-stream/mqtt-stream-concept.md) | Check how the feature uses keys and distributes messages to consumers. |
 
@@ -38,6 +38,8 @@ Include a stable device identifier, a sequence number, and a unique event ID in 
 For each device, store the last applied sequence number together with the state update. Ignore event IDs that you have already processed. If the sequence jumps from 40 to 42, decide whether to wait for 41, request a replay, or accept 42 as the latest reading. If a device resets its counter on restart, include a unique boot identifier in the sequence key and event ID.
 
 ## Verify End-to-End Ordering
+
+To find where messages fall out of order, compare their sequence numbers at publication, receipt, and completion of processing.
 
 1. Subscribe to a test topic such as `factory/line1/temperature` and wait for a successful SUBACK.
 2. Use one publisher and one QoS level to send numbered messages. Log each event ID at publication, receipt, and completion of processing.
