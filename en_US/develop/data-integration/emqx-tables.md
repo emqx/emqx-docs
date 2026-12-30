@@ -108,9 +108,9 @@ The **Write Syntax** placeholders must match the fields selected by the rule. Th
 
 **Time Precision** defaults to milliseconds (`ms`), which matches the EMQX `timestamp` used here. A numeric field without an integer type suffix is written as a floating-point value, even if the input is a whole number. Append `i` for signed integers and `u` for unsigned integers.
 
-### Write JSON Data to JSON2 Columns <Badge type="tip" text="7.0.0+" />
+### Write JSON Data to JSON2 Columns
 
-An EMQX Tables Sink can write JSON documents to `JSON2` columns. This feature requires GreptimeDB 1.2.1 or later.
+Starting in EMQX 7.0.0, EMQX Tables Sinks can write JSON documents to `JSON2` columns. This feature requires GreptimeDB 1.2.1 or later.
 
 - **If the table already has a `JSON2` column**, include the column as a field in **Write Syntax**. You do not need to declare its type in **Field Types**.
 - **If the table does not exist**, set the field type to `json2` in **Field Types** so that EMQX Tables creates a `JSON2` column. Without this declaration, EMQX Tables creates a `STRING` column for a binary field containing JSON data.
