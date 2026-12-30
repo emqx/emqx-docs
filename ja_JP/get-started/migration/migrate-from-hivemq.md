@@ -305,7 +305,7 @@ HiveMQ は Enterprise Security Extension（ESE）を通じて、**レルム**（
 | **LDAP レルム** / AD | [**LDAP**](../../guides/access-control/authn/ldap.md) | LDAP バックエンドでパスワード認証を設定。HiveMQ の DN パターンを EMQX のフィルターテンプレートにマッピングします。 |
 | **OAuth / JWT** | [**JWT**](../../guides/access-control/authn/jwt.md) | JWT 認証メカニズムを設定。公開鍵または JWKS エンドポイントを設定します。 |
 | **HTTP / Webhooks** | [**HTTP サーバー**](../../guides/access-control/authn/http.md) | HTTP バックエンドでパスワード認証を設定し、外部認証サービスに委譲します。 |
-| **X.509 証明書** | [**X.509**](../../guides/access-control/authn/x509.md) / [**mTLS**](../../guides/network/emqx-mqtt-tls.md#enable-ssl-tls-with-two-way-authentication) | `TLS` リスナーと相互（双方向）認証を使用し、既存の CA とクライアント証明書を再利用します。 |
+| **X.509 証明書** | [**X.509**](../../guides/access-control/authn/x509.md) / [**mTLS**](../../develop/tls/enable.md#require-mutual-tls) | `TLS` リスナーと相互（双方向）認証を使用し、既存の CA とクライアント証明書を再利用します。 |
 
 #### ファイルレルムユーザーの移行
 
@@ -314,7 +314,7 @@ HiveMQ は Enterprise Security Extension（ESE）を通じて、**レルム**（
 **宛先：** EMQX 組み込みデータベース
 
 1. **エクスポート：** HiveMQ ファイルレルム（`credentials.xml`）からユーザーを抽出します。このファイルには通常、ハッシュ化されたパスワードとソルトが含まれています。XML を解析して、EMQX 用の JSON または CSV インポートファイルを生成する必要があります。
-2. **インポート：** EMQX REST API を使用してユーザーを作成します。EMQX は bcrypt や pbkdf2 などのパスワードハッシュを含むユーザーの一括インポートをサポートしています。ファイル形式の詳細は [ユーザーのインポート](../../guides/access-control/authn/user_management.md#importing-users) を参照してください。
+2. **インポート：** EMQX REST API を使用してユーザーを作成します。EMQX は bcrypt や pbkdf2 などのパスワードハッシュを含むユーザーの一括インポートをサポートしています。ファイル形式の詳細は [ユーザーのインポート](../../guides/access-control/authn/user_management.md#ユーザーのインポート) を参照してください。
 
 ```bash
 # 例：平文パスワードでユーザーをインポート

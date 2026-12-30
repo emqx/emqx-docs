@@ -20,6 +20,8 @@ EMQX のクライアント属性は、開発者が異なるアプリケーショ
 
 EMQX の他の機能では、関連設定項目内で `${client_attrs.NAME}` プレースホルダーを使用し、属性値を動的に抽出して設定やデータの一部として利用できます。
 
+<a id="set-client-attributes"></a>
+
 ## クライアント属性の設定
 
 クライアントが EMQX に正常に接続すると、EMQX は接続および認証イベントをトリガーし、事前定義された設定に基づいてクライアント属性を設定します。現在、以下の2つの方法がサポートされています。
@@ -76,6 +78,8 @@ mqtt {
 - `zone`: MQTTリスナーから継承されたゾーン名
 
 クライアント属性の詳細な設定については、[EMQX Enterprise 設定マニュアル](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)をご参照ください。
+
+<a id="initialize-client-attributes-from-certificate-subject-alternative-names"></a>
 
 #### 証明書のSubject Alternative Namesからクライアント属性を初期化
 

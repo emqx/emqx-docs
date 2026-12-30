@@ -16,10 +16,11 @@
 
 **示例代码：**
 
-```bash
+```hocon
 mqtt {
   max_packet_size = 1MB
   max_connect_packet_size = 1MB
+  max_connect_user_properties = 100
   max_clientid_len = 65535
   max_topic_levels = 128
   max_qos_allowed = 2
@@ -35,6 +36,7 @@ mqtt {
 | ------------------ | ------------------ | ------------------------------------------------------------ | ---------- | --------------- |
 | `max_packet_size`  | 最大报文大小       | MQTT 报文用于在 MQTT 客户端和 EMQX 之间发送消息。<br /><br />此设置允许的最大 MQTT 报文大小。 | `1MB`      |                 |
 | `max_connect_packet_size` | 最大 CONNECT 报文大小 | 设置 CONNECT 报文的最大大小。CONNECT 报文不得超过 `max_connect_packet_size` 或 `max_packet_size` 设置的上限。超过任一上限时，EMQX 都会关闭连接。 | `1MB` | |
+| `max_connect_user_properties` | CONNECT 用户属性数量上限 | 限制 MQTT 5.0 CONNECT 报文中的用户属性键值对数量。CONNECT 属性和遗嘱属性分别计数，任一组超过上限时，EMQX 会拒绝该 CONNECT 报文并关闭连接。此数量限制仅适用于 CONNECT 报文。CONNECT 报文大小同时受 `max_connect_packet_size` 和 `max_packet_size` 限制。<br /><br />设为 `infinity` 可取消数量限制。运行时修改此配置后，新值可能仅对之后建立的连接生效。 | `100` | 非负整数、`infinity` |
 | `max_clientid_len` | 最大客户端 ID 长度 | 此设置 MQTT 客户端 ID 的最大长度。<br /><br />它可以帮助防止客户端使用过长的客户端 ID 导致问题。 | `65535`    | `23` - `65535`  |
 | `max_topic_levels` | 最大主题层级       | MQTT 主题用于组织和分类消息。<br /><br />此设置允许 MQTT 主题中的最大级别数量。 | `128`      | `1` - `65535`   |
 | `max_qos_allowed`  | 最大 QoS           | QoS 等级决定了消息的可靠性和传递保证等级。<br /><br />此设置允许 MQTT 消息的最大服务质量（QoS）等级。 |            |                 |
@@ -52,6 +54,14 @@ mqtt {
 - MQTT 协议要求 Packet Identifier 非零，但报文中的值为零。
 
 检测到格式错误的报文后，EMQX 会关闭客户端连接，并记录一条 `info` 级别的 `frame_parse_error` 日志，其中包含具体原因。对于 MQTT 5.0 客户端，EMQX 还会在可能的情况下发送原因码为 `0x81`（Malformed Packet）的 CONNACK 或 DISCONNECT 报文。对于 MQTT 3.1 和 MQTT 3.1.1 客户端，EMQX 会直接断开连接，不返回格式错误原因码。
+
+::: warning 严格模式要求密码使用 UTF-8 编码
+
+MQTT 协议规范将 CONNECT 报文中的 Password 字段定义为二进制数据，可包含任意字节。启用严格模式后，EMQX 会按 UTF-8 字符串规则校验该字段。如果密码包含无效的 UTF-8 编码或控制字符，EMQX 会拒绝 CONNECT 报文并关闭网络连接。
+
+如果受影响的客户端必须发送二进制密码，例如哈希值的原始字节或二进制令牌，请按下文示例配置专用 Zone 和监听器，仅为这些客户端关闭严格模式。关闭严格模式也会停用 EMQX 仅在严格模式下执行的其他校验。
+
+:::
 
 如果现有客户端不符合这些 MQTT 协议要求，可以通过以下配置暂时关闭仅在严格模式下执行的协议合规性校验：
 
@@ -73,6 +83,37 @@ listeners.tcp.legacy {
 ```
 
 通过其他监听器连接的客户端仍使用严格校验。有关 Zone 的更多信息，请参见 [Zone 覆盖](./configuration.md#zone-覆盖)。
+
+### 客户端统计刷新间隔
+
+`mqtt.stats_emit_interval` 控制活跃 MQTT 连接中部分统计指标的刷新间隔，默认值为 `15s`。此前，EMQX 使用 `mqtt.idle_timeout` 控制该间隔，默认值为 `15s`。从 EMQX 6.3.4 开始，`mqtt.idle_timeout` 仅控制 EMQX 在新连接上等待 `CONNECT` 报文的最长时间。
+
+EMQX 按此间隔刷新 Dashboard 和 REST API 提供的会话指标，例如消息队列长度（`mqueue_len`）和飞行窗口中的消息数（`inflight_cnt`）。
+
+对于 TCP/TLS 连接，EMQX 也按此间隔刷新收发字节数（`recv_oct` 和 `send_oct`）。对于 WebSocket 连接，EMQX 在收发数据时更新字节计数。报文和消息计数仍随 EMQX 收发报文而更新。
+
+如果您之前通过 `mqtt.idle_timeout` 自定义了刷新间隔，请在相应节点的 `etc/base.hocon` 中将 `mqtt.stats_emit_interval` 设置为所需的间隔。例如，以下配置将刷新间隔缩短至 10 秒。缩短间隔后，EMQX 会更频繁地查询活跃 TCP/TLS 连接的套接字统计信息。
+
+```hocon
+mqtt.stats_emit_interval = 10s
+```
+
+### MQTT 连接进程的最小堆大小
+
+`mqtt.min_heap_size` 用于设置 TCP 和 TLS 监听器上每个新建 MQTT 连接进程的最小堆大小。您可以在全局或按[配置区域（Zone）](./configuration.md#zone-覆盖)设置此参数。默认值为 `233` 个机器字（word）。Erlang 运行时会将该值向上取整至支持的堆大小。更改仅对新连接生效。
+
+### MQTT 连接进程的 Minor GC
+
+您可以全局或按[配置区域（Zone）](./configuration.md#zone-覆盖)设置 Minor GC（年轻代垃圾回收）的触发条件。配置更改仅对新连接生效，不影响 WebSocket 连接。
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `mqtt.minor_gc_every` | `4` | 当连接进程处理的内部消息数达到指定阈值，且没有待处理的消息时，执行一次 Minor GC。适用于 TCP、TLS 和 QUIC 连接。 |
+| `mqtt.minor_gc_after` <Badge type="tip" text="6.3.2+" /> | `infinity` | 当连接进程在指定时长内未收到新的内部消息时，执行一次 Minor GC。仅适用于使用 `socket` 后端的 TCP 连接。从 EMQX 6.3.4 开始，默认值由 `10ms` 改为 `infinity`。 |
+
+将任一配置项设为 `infinity`，可关闭对应的触发机制。
+
+处理一个 MQTT 报文可能涉及多条内部消息。调低 `mqtt.minor_gc_every` 的值通常可以减少内存占用，但会增加 CPU 使用率。
 
 ## 订阅设置
 
@@ -150,7 +191,7 @@ $$
 EMQX 支持通过 `$SETOPTS/` 系统主题对每个客户端动态调整 keepalive。客户端可向对应主题发布消息来更新自身的 keepalive 容忍时长，有权限的后端服务也可批量更新多个客户端——均无需断开连接或重新协商 MQTT 连接。调整仅作用于内存中的活跃会话，不会持久化。
 
 ::: warning 与监听器挂载点不兼容
-对于通过配置了[挂载点](./listener.md#挂载点mountpoint)的监听器连接的客户端，动态 Keep Alive 调整不生效。EMQX 会先应用挂载点，再匹配 `$SETOPTS/` 前缀，因此该更新会作为普通消息路由到挂载后的字面主题，且不会向客户端报告任何错误。
+对于通过配置了[挂载点](./listener.md#挂载点-mountpoint)的监听器连接的客户端，动态 Keep Alive 调整不生效。EMQX 会先应用挂载点，再匹配 `$SETOPTS/` 前缀，因此该更新会作为普通消息路由到挂载后的字面主题，且不会向客户端报告任何错误。
 :::
 
 #### 单客户端更新：`$SETOPTS/mqtt/keepalive`

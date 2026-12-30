@@ -8,6 +8,8 @@ MQTTのトピック名は、メッセージルーティングに使用されるU
 
 :::
 
+トピックフィルターの設計やマッチングのトラブルシューティングについては、[複数のトピックをサブスクライブする](../../develop/mqtt/wildcard-subscriptions.md)を参照してください。
+
 ## シングルレベルワイルドカード
 
 `+`（U+002B）は、1つのトピックレベルにのみマッチするワイルドカード文字です。シングルレベルワイルドカードは、トピックフィルターの任意のレベル（最初や最後のレベルを含む）で使用可能です。使用される場合、そのレベル全体を占める必要があります。トピックフィルター内で複数のレベルに使用可能で、マルチレベルワイルドカードと組み合わせて使うこともできます。以下はシングルレベルワイルドカードの使用例です：
@@ -63,8 +65,8 @@ sensor/1/temperature
 
 :::tip 前提条件
 
-- MQTTの[ワイルドカード](./mqtt-concepts.md#topic-and-wildcards)に関する知識
-- [MQTTX](./publish-and-subscribe.md)を使った基本的なパブリッシュおよびサブスクライブ操作
+- MQTTの[ワイルドカード](../../develop/mqtt/basics.md#topics-and-subscription-filters)に関する知識
+- [MQTTX](../../develop/clients/test-clients.md)を使った基本的なパブリッシュおよびサブスクライブ操作
 
 :::
 
@@ -76,7 +78,7 @@ sensor/1/temperature
 
    ::: tip
 
-   MQTT接続の作成に関する詳細な手順は、[MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop)で紹介しています。
+   MQTT接続の作成に関する詳細な手順は、[MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop)で紹介しています。
 
    :::
 

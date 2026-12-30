@@ -1,138 +1,102 @@
-# Schema Registry
+---
+description: "Schema Registry manages schema definitions used to encode, decode, and validate MQTT payloads in rules, Schema Validation, and Message Transformation."
+---
 
-EMQX Schema Registry lets you define and manage schemas for encoding, decoding, and validating MQTT message payloads. Rules can call Schema Registry functions to decode binary payloads such as Avro or Protobuf into data that the rule engine can process, encode processed data for downstream systems, or validate JSON data against a JSON Schema.
+# Schema Registry Reference
 
-Use Schema Registry when devices and downstream applications exchange data in different formats. It centralizes schema definitions and custom codec configurations so that rules can process messages in a consistent format without implementing conversion logic separately in each rule or application.
+Schema Registry manages schema definitions used to encode, decode, and validate MQTT payloads. Rules, Schema Validation, and Message Transformation refer to local schemas by name. EMQX can also retrieve Avro schemas from an external Confluent Schema Registry.
 
-The diagram below shows an example of a Schema Registry application. Multiple devices report data in different formats, which are decoded by Schema Registry into a uniform internal format and then forwarded to the backend application.
+## Choose a Schema Type
 
-<img src="./assets/schema-registry.png" alt="schema-registry" style="zoom:67%;" />
-
-## Supported Schema Types
-
-EMQX Schema Registry supports the following internal schema types:
-
-| Schema Type | Description | Example |
+| Type | Purpose | Task |
 | --- | --- | --- |
-| [Avro](https://avro.apache.org) | Encodes data from [Map format](#rule-engine-internal-data-format-map) into Avro binary data and decodes Avro binary data into Map format. | [Schema Registry Example - Avro](./schema-registry-example-avro.md) |
-| [Protobuf](https://developers.google.com/protocol-buffers/) | Encodes data from Map format into Protobuf binary data and decodes Protobuf binary data into Map format. | [Schema Registry Example - Protobuf](./schema-registry-example-protobuf.md) |
-| [JSON Schema](https://json-schema.org/) | Validates whether input JSON data or JSON data produced by the rule engine conforms to a JSON Schema. | [Schema Registry Example - JSON Schema](./schema-registry-example-json.md) |
-| External HTTP Server | Delegates payload encoding and decoding to a configured HTTP service that implements custom codec logic. | [Schema Registry Example - External HTTP Server](./schema-registry-example-external-http.md) |
+| Avro | Converts between an Avro binary record and a decoded map. | [Convert Avro records](schema-registry-example-avro.md) |
+| Protobuf | Converts between binary data and a decoded map for a named message type. | [Convert Protobuf messages](schema-registry-example-protobuf.md) |
+| JSON Schema | Validates JSON data; it is not an encoding format. | [Filter a rule with JSON Schema](schema-registry-example-json.md) |
+| External HTTP | Calls a custom service for encoding or decoding. | [Use an HTTP codec](schema-registry-example-external-http.md) |
 
-External HTTP Server and an external Schema Registry are different integrations. External HTTP Server is an internal schema type that delegates encoding and decoding to a custom HTTP service. An external Schema Registry is configured separately and retrieves Avro schemas from a configured Confluent Schema Registry during rule processing. For details, see [External Schema Registry](#external-schema-registry).
+Use the schema name when calling a codec or check from a rule, selecting a validator schema, or configuring a message transformation.
 
-### JSON Schema Support
+Create these definitions under **Smart Data Hub -> Schema Registry -> Internal**. Protobuf can be entered as one schema or uploaded as a bundle; the [Protobuf task](schema-registry-example-protobuf.md) explains the entry-file requirement.
 
-Starting from EMQX 6.0.4, Schema Registry supports JSON Schema draft-03, draft-04, draft-06, draft 2019-09, and draft 2020-12. EMQX selects the JSON Schema version based on the value of the `$schema` field. If `$schema` is omitted, EMQX uses draft-06.
+**External HTTP** is different from an **external Confluent Schema Registry**. The HTTP codec runs your conversion logic. The external registry supplies Avro schemas to EMQX during rule processing.
 
-For a complete example and the limitations of each draft, see [Schema Registry Example - JSON Schema](./schema-registry-example-json.md).
+## Local Codec Functions
 
-## Architecture Design
+Local Avro and Protobuf codecs use registered schemas to encode maps and decode binary payloads.
 
-EMQX can use schema for encoding, decoding, and validating whether the published messages comply with the schema specifications. It maintains schema text for built-in encoding formats, including Avro and Protobuf.
+![Schema Registry uses separate Avro and Protobuf codecs and schemas](./assets/schema-registry-codecs.svg)
 
-The Schema API provides for add, query, and delete operations via schema name, so the schema name needs to be specified when encoding and decoding.
+| Function | Input -> output |
+| --- | --- |
+| `schema_encode(SchemaName, Map)` | Map -> Avro binary |
+| `schema_decode(SchemaName, Bytes)` | Avro binary -> map |
+| `schema_encode(SchemaName, Map, MsgType)` | Map -> Protobuf binary of `MsgType` |
+| `schema_decode(SchemaName, Bytes, MsgType)` | Protobuf binary of `MsgType` -> map |
+| `schema_check(SchemaName, MapOrBytes)` | Returns `true` or `false` for a check against the registered schema |
+| `schema_check(SchemaName, MapOrBytes, MsgType)` | Returns `true` or `false` for a check against a Protobuf message type |
 
-![architecture](./assets/schema_registry/schema_registry1.svg)
+An external HTTP schema uses the two-argument encode/decode functions and the [HTTP request/response contract](schema-registry-example-external-http.md#external-http-api-specification).
 
-A common use case is to use the rule engine to call the encoding and decoding interfaces provided by the Schema Registry and then use the encoded or decoded data as input for subsequent actions.
-
-Example of an encoding call:
-
-```erlang
-schema_encode(SchemaName, Map) -> Bytes
-```
-
-Example of a decoding call:
-
-```erlang
-schema_decode(SchemaName, Bytes) -> Map
-```
-
-When encoding data from MQTT messages which are JSON-encoded, you also need to decode it to the Map internal format using the `json_decode` function before encoding with the schema function.  For example:
-
-```erlang
-schema_encode(SchemaName, json_decode(JSONData)) -> Bytes
-```
-
-When checking if JSON data can be validated against the JSON schema before encoding or after decoding, use the following schema validation example:
-
-```erlang
-schema_check(SchemaName, Map | Bytes) -> Boolean
-```
-
-## Schema Registry + Rule Engine
-
-The message processing layer of EMQX can be divided into three parts: Messaging, Rule Engine, and Data Conversion.
-
-EMQX's PUB/SUB system routes messages to specified topics. The rule engine has the flexibility to configure business rules for the data, match messages to the rules and then specify the corresponding action. Data format conversion occurs before the rule matching process, converting the data into a Map format that can participate in rule matching, and then matching it.
-
-<img src="./assets/SchemaAndRuleEngine.png" alt="SchemaAndRuleEngine" style="zoom:67%;" />
-
-
-### Rule Engine Internal Data Format (Map)
-
-The data format used in the internal rule engine is Erlang Map, so if the original data is in binary or other formats, it must be converted to Map using codec functions (such as `schema_decode` and `json_decode` as mentioned above).  It is very similar to a JSON object.
-
-A Map is a data structure of the form Key-Value, in the form `#{key => value}`. For example, `user = #{id => 1, name => "Steve"} ` defines a `user` Map with `id` of `1` and `name` of `"Steve"`.
-
-The SQL statement provides the `.` operator to extract and add Map fields in a nested way. The following is an example of this Map operation using a SQL statement:
+For JSON input to an encoder, decode it first:
 
 ```sql
-SELECT user.id AS my_id
+SELECT schema_encode('avro_user', json_decode(payload)) AS encoded
+FROM "avro_in"
 ```
 
-The filter result of the SQL statement is `#{my_id => 1}`.
+Changing a schema can affect every rule or pipeline that refers to its name. Check those consumers and their device-side schema compatibility before replacing or removing a shared definition.
 
-### JSON Codec
+<a id="rule-engine-internal-data-format-map"></a>
 
-The SQL statements of the rule engine provide support for encoding and decoding JSON formatted strings. The SQL functions for converting JSON strings to Map format are `json_decode()` and `json_encode()`:
+## Maps and JSON in Rule SQL
+
+The rule engine represents decoded JSON objects as maps. Use dot notation to read their fields.
+
+Decode JSON to an alias before reusing it:
 
 ```sql
-SELECT json_decode(payload) AS p FROM "t/#" WHERE p.x = p.y
+SELECT json_decode(payload) AS p
+FROM "t/#"
+WHERE p.x = p.y
 ```
 
-The SQL statement above will match an MQTT message with the content of the payload as a JSON string: `{"x": 1, "y": 1}`, and the topic as `t/a`.
+For payload `{"x":1,"y":1}`, the selected result has `p` containing both fields. The alias makes the decoded value available in later expressions. `json_encode` converts a map or array back to JSON bytes.
 
-`json_decode(payload) as p` decodes the JSON string into the following Map data structure so that the fields in the Map can be used in the `WHERE` clause using p.x and p.y.
+To decode a publication, a rule calls a codec explicitly, or a [Message Transformation](message-transformation.md) selects one as its source format. Use `schema_check` in a rule's `WHERE` clause to run actions only for inputs that pass the check. [Schema Validation](schema-validation.md) applies checks to the original publication and can reject it before routing.
 
-```erlang
-#{
-  p => #{
-    x => 1,
-    y => 1
-  }
-}
-```
+## JSON Schema Support
 
-**Note:** The `AS` clause is required to assign the decoded data to a key so that subsequent operations can be performed on it later.
+EMQX 6.0.4 added draft 2019-09 and 2020-12 alongside draft-03, draft-04, and draft-06. `$schema` selects the version; omitting it uses draft-06. The [JSON Schema task](schema-registry-example-json.md#supported-json-schema-drafts) lists unsupported recursive/dynamic and remote references.
 
+## Manage Local Schemas with the REST API
+
+Use `GET /api/v5/schema_registry` to list local schemas and `POST /api/v5/schema_registry` to create one. Include the unique schema name in the creation request body. Use `GET`, `PUT`, or `DELETE` on `/api/v5/schema_registry/{name}` to retrieve, update, or delete a schema by name.
+
+For request schemas and authentication, see [Access API Specification Endpoints](../../guides/api.md#access-api-specification-endpoints).
 
 ## External Schema Registry
 
-Starting with version 5.8.1, EMQX supports configuring an external Confluent Schema Registry (CSR). This feature allows users to dynamically retrieve schemas from external registries during rule processing, enabling efficient message encoding and decoding.
+Since EMQX 5.8.1, EMQX can retrieve Avro schemas from an external Confluent Schema Registry. Configure it separately from internal schemas.
 
 ### Create External Schema Registry in Dashboard
 
-You can configure an external schema registry directly through the EMQX Dashboard, making it easy to manage your schema integration.
+Open **Smart Data Hub -> Schema Registry -> External -> Create** and supply:
 
-Go to **Smart Data Hub** -> **Schema Registry** on EMQX Dashboard. Select the **External** tab on the Schema page.
+| Field | Value |
+| --- | --- |
+| Name | A name such as `my_external_registry`, used in rule functions. |
+| Type | `Confluent`. |
+| URL | Your registry endpoint. |
+| Authentication | If using **Basic auth**, the registry username and password. |
 
-Click the **Create** button at the upper right corner. Configure the following fields:
-
-- **Name**: Enter an external schema registry name that will be used in the encoding and decoding functions.
-- **Type**: Select the type of external schema registry. Currently, only `Confluent` is supported.
-- **URL**: Enter the endpoint of your Confluent Schema Registry.
-- **Authentication**: If you select `Basic auth`, enter the authentication credentials (username and password) for accessing the external registry.
-
-Click **Create** after you complete the settings.
+Create it after confirming the endpoint is reachable from EMQX nodes.
 
 ### Configure External Schema Registry via Configuration File
 
-You can configure an external Confluent Schema Registry via the EMQX configuration file. Here’s an example of how to set it up:
+Add this fragment to `etc/base.hocon` before starting EMQX. It shows the configuration shape. Replace the example endpoint and credentials with your deployment's values and use its secret-management process:
 
-
-```hcl
+```hocon
 schema_registry {
   external {
     my_external_registry {
@@ -147,93 +111,67 @@ schema_registry {
 }
 ```
 
-In this example:
-
-- `my_external_registry` is the name assigned to the external schema registry.
-- `type = confluent` specifies the type of external registry.
-- `url` is the endpoint of your Confluent Schema Registry.
-- `auth` contains the authentication credentials (username and password) for accessing the external registry.
-
 ### Use External Schema Registry in Rule Engine
 
-Once an external registry is configured, you can use several functions in the EMQX rule engine to encode and decode payloads using the schemas stored in the external registry.
+| Function | Behavior |
+| --- | --- |
+| `avro_encode(Registry, Map, SchemaID)` | Fetches the Avro schema by integer ID and encodes the map. Retrieved schemas are cached. |
+| `avro_decode(Registry, Bytes, SchemaID)` | Fetches the Avro schema by integer ID and decodes the binary payload. Retrieved schemas are cached. |
+| `schema_encode_and_tag(LocalSchema, Registry, Map, Subject)` | Registers the local Avro schema with the external registry, encodes the data, and tags it with the returned schema ID. |
+| `schema_decode_tagged(Registry, Bytes)` | Decodes a payload that carries an external-registry schema ID. |
 
-The following functions utilize a configured external CSR:
+The registry name identifies a configured external registry. A schema ID is the integer assigned by Confluent Schema Registry; it is not the local EMQX schema name.
+
+Choose the encoding and decoding functions according to the payload format.
+
+- **Raw Avro data.** `avro_encode(Registry, Map, SchemaID)` produces Avro bytes without a schema ID prefix. Decode these bytes with `avro_decode(Registry, Bytes, SchemaID)`, supplying the same schema ID.
+- **Avro data with a Confluent schema ID prefix.** `schema_encode_and_tag` includes the schema ID in the encoded message. Use `schema_decode_tagged` to read that ID and retrieve the schema for decoding.
+
+#### `avro_encode`
+
+Replace `123` with an existing schema ID from your registry:
 
 ```sql
-avro_encode('my_external_registry', payload, my_schema_id)
-avro_decode('my_external_registry', payload, my_schema_id)
-schema_encode_and_tag('my_local_avro_schema', 'my_external_registry', payload, 'my_subject')
-schema_decode_tagged('my_external_registry', payload)
+SELECT
+  avro_encode('my_external_registry', json_decode(payload), 123) AS encoded
+FROM "t"
 ```
 
-#### Function Usage Examples
-
-In all function usage examples below, the following example values and variable names are used:
-
-- `my_external_registry` is the name you assigned to the external registry in EMQX.
-- `my_schema_id` is the schema ID registered in the CSR (always an integer in CSR).
-- `my_local_avro_schema` is the name of a locally configured Avro schema in EMQX.
-- `my_subject` is the subject name defined in the CSR.
-
-##### `avro_encode`
-
-`avro_encode` encodes a payload using the schema ID from the external registry. The schema is retrieved dynamically at runtime and cached for subsequent runs. In Confluent Schema Registry, schema IDs are integers.
-
-::: tip Note
-
-When encoding, the payload must be in the internal data format of the rule engine, which is a decoded map. This is why `json_decode` is used in the example.
-
-:::
-
-Example:
+#### `avro_decode`
 
 ```sql
-select
-  -- 123 is the schema ID that is registered in CSR
-  avro_encode('my_external_registry', json_decode(payload), 123) as encoded
-from 't'
+SELECT
+  avro_decode('my_external_registry', payload, 123) AS decoded
+FROM "t"
 ```
 
-##### `avro_decode`
+#### `schema_encode_and_tag`
 
-This function decodes an Avro payload based on the specified schema ID from the external registry. The schema is dynamically fetched during runtime and cached for subsequent operations.
-
-Example:
+This example requires a local Avro schema named `my_local_avro_schema` and permission to register it under `my_subject`:
 
 ```sql
-select
-  -- 123 is the schema ID that is registered in CSR
-  avro_decode('my_external_registry', payload, 123) as decoded
-from 't'
-```
-
-##### `schema_encode_and_tag`
-
-This function uses a locally registered Avro schema, an external CSR schema name, and a subject to encode a payload (already in internal map format), and to tag the resulting payload with a schema ID.  The schema ID comes from registering the local schema to CSR.
-
-Example:
-
-```sql
-select
+SELECT
   schema_encode_and_tag(
     'my_local_avro_schema',
     'my_external_registry',
     json_decode(payload),
     'my_subject'
-  ) as encoded
-from 't'
+  ) AS encoded
+FROM "t"
 ```
 
-##### `schema_decode_tagged`
-
-This function uses a CSR name to decode a payload, assuming it is tagged with the schema ID retrieved from CSR.
+#### `schema_decode_tagged`
 
 ```sql
-select
-  schema_decode_tagged(
-    'my_external_registry',
-    payload
-  ) as decoded
-from 't'
+SELECT schema_decode_tagged('my_external_registry', payload) AS decoded
+FROM "t"
 ```
+
+## Verify the Conversion
+
+Check the result at the receiving application.
+
+- **Encoding.** Decode the received bytes with a compatible client-side schema and compare the fields with the input.
+- **Decoding.** Compare the received JSON fields with the original binary record.
+
+For complete setup and verification steps, see the [Avro](schema-registry-example-avro.md), [Protobuf](schema-registry-example-protobuf.md), and [custom HTTP codec](schema-registry-example-external-http.md) examples. If conversion fails, check the schema name, Protobuf message type, external registry credentials, and schema ID as applicable.

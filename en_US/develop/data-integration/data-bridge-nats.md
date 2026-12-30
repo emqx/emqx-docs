@@ -99,7 +99,7 @@ nats --server nats://127.0.0.1:14222 stream add EMQX_TEST --subjects emqx.events
 ## Troubleshoot Missing Messages
 
 - **The rule did not match.** Check the rule metrics and confirm that the MQTT topic matches `sensor/+/data`.
-- **The rule matched but the action failed.** Check the [Sink status and statistics](./data-bridges.md#sink-status-and-statistics), connector address, TLS settings, and publish permissions. Check that the rule output contains all fields referenced by the subject, payload, header, and message ID templates. Verify that the rendered subject is valid. For JetStream, check that a stream covers the subject and returns a PubAck.
+- **The rule matched but the action failed.** Check the [Sink status and statistics](delivery.md#metrics-and-health), connector address, TLS settings, and publish permissions. Check that the rule output contains all fields referenced by the subject, payload, header, and message ID templates. Verify that the rendered subject is valid. For JetStream, check that a stream covers the subject and returns a PubAck.
 - **The action succeeded but the Core NATS subscriber received nothing.** Check that the subscriber connected to the same server and subscribed to the correct subject before publication. Publish again with a new test ID.
 
 ## Clean Up
@@ -118,4 +118,4 @@ EMQX can retry transient failures, such as connection interruptions, publish tim
 
 To enable JetStream deduplication, set `msg_id_template` to a unique event ID that stays the same across retries. For example, if the rule returns an `event_id` field, use `${.event_id}`. EMQX sends the result as `Nats-Msg-Id`. The stream stores only one copy of messages with the same ID within its [deduplication window](https://docs.nats.io/reference/jetstream/api/headers/). If the template is empty, EMQX omits this header. Core NATS ignores this setting.
 
-To handle messages that the Sink fails to deliver, configure [fallback actions](./data-bridges.md#fallback-actions).
+To handle messages that the Sink fails to deliver, configure [fallback actions](delivery.md#fallback-actions).

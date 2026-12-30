@@ -47,6 +47,8 @@ EMQX のいくつかの機能は、このフック機能を使って実装され
 
 拡張プラグインの開発で Hooks を使う場合は、これら3点を十分理解し、**システムのスループットに影響を与えるため、フック内でブロッキング関数を使わないようにしてください。**
 
+<a id="callback-functions-chain"></a>
+
 ## コールバック関数チェーン
 
 1つの **HookPoint** に対して複数のプラグインがイベントに関心を持ち、対応する処理を行う場合があるため、各 **HookPoint** には複数のコールバック関数が存在することがあります。
@@ -100,6 +102,8 @@ EMQX のいくつかの機能は、このフック機能を使って実装され
 以下の [HookPoint](#hookpoint) と [コールバック関数](#callback) の2節では、すべてのフック操作は [emqx](https://github.com/emqx/emqx) が提供する Erlang コードレベルの API に依存しており、これがフックロジック全体の実装基盤となっています。
 
 - 他言語でのフック利用は、[Extension Hook](./exhook.md) を参照してください。
+
+<a id="hookpoint"></a>
 
 ## HookPoint 一覧
 
@@ -155,6 +159,8 @@ emqx:hook(Name, {Module, Function, Args}, Priority).
 %% {Module, Function}: コールバック関数のモジュールと関数
 emqx:unhook(Name, {Module, Function}).
 ```
+
+<a id="callback"></a>
 
 ## コールバック関数
 

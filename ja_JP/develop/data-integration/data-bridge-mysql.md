@@ -1,164 +1,103 @@
-# MySQLへのMQTTデータ取り込み
+---
+description: "EMQX のルールと Sink で MQTT ペイロードを MySQL に書き込み、送信先のレコードとタイムスタンプを確認します。"
+---
 
-[MySQL](https://www.mysql.com/)は、高い信頼性と安定性を持つ広く利用されているリレーショナルデータベースであり、迅速にインストール、設定、利用が可能です。MySQLデータ統合により、MQTTメッセージを効率的にMySQLデータベースに保存できるほか、イベントトリガーを通じてMySQL内のデータをリアルタイムに更新または削除することもサポートしています。MySQLデータ統合を活用することで、メッセージの保存、デバイスのオンライン／オフライン状態の更新、デバイスの動作記録などの機能を簡単に実装し、柔軟なIoTデータストレージおよびデバイス管理機能を実現できます。
+# MQTT データを MySQL に送信する
 
-本ページでは、EMQXとMySQL間のデータ統合について、実践的な作成および検証手順を紹介します。
+MQTT ペイロードを MySQL テーブルに書き込むルールを作成します。2 つのメッセージをパブリッシュし、イベント ID をクエリして両方の到着を確認します。
 
-## 動作概要
+**テスト済み環境:** macOS ARM64 の Docker ホスト上の EMQX Enterprise 6.3.1、MySQL 8.4.5、MQTTX CLI 1.13.0。ダッシュボードでコネクター、Sink、ルールを作成し、Batch Size を `1` に設定しました。両方のメッセージを MySQL からクエリして、想定されたペイロード、クライアント ID、トピック、タイムスタンプを確認しました。
 
-MySQLデータ統合はEMQXに標準搭載された機能であり、簡単な設定で複雑なビジネス開発を可能にします。典型的なIoTアプリケーションにおいて、EMQXはIoTプラットフォームとしてデバイス接続およびメッセージの中継を担当し、MySQLはデータストレージプラットフォームとしてデバイスの状態やメタデータ、メッセージデータの保存およびデータ分析を担います。
+<a id="before-you-begin"></a>
 
-<img src="./assets/emqx-integraion-mysql.jpg" alt="EMQX MySQL データ統合" style="zoom:67%;" />
+## 前提条件
 
-EMQXはルールエンジンとSinkを通じてデバイスイベントやデータをMySQLに転送します。アプリケーションはMySQL内のデータを読み取り、デバイスの状態を把握したり、デバイスのオンライン・オフライン記録を取得したり、デバイスデータを分析したりできます。具体的なワークフローは以下の通りです：
+Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセス権が必要です。このチュートリアルでは、公開されたサンプル認証情報を使用する一時的なローカル環境で EMQX Enterprise 6.3.1 と MySQL 8.4.5 を使用します。既存のデプロイメントの場合は、**すべての EMQX ノードから**アクセス可能なアドレス、必要なテーブル権限を持つアカウント、必要に応じて TLS を使用してください。
 
-- **IoTデバイスがEMQXに接続**：IoTデバイスがMQTTプロトコルを通じて正常に接続されると、オンラインイベントがトリガーされます。イベントにはデバイスID、送信元IPアドレスなどの属性情報が含まれます。
-- **メッセージのパブリッシュと受信**：デバイスは特定のトピックにテレメトリや状態データをパブリッシュします。EMQXはこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。
-- **ルールエンジンによるメッセージ処理**：組み込みのルールエンジンにより、特定のソースからのメッセージやイベントをトピックマッチングに基づいて処理します。ルールエンジンは対応するルールにマッチし、データ形式の変換、特定情報のフィルタリング、メッセージへのコンテキスト情報の付加などを行います。
-- **MySQLへの書き込み**：ルールによりメッセージのMySQL書き込みがトリガーされます。SQLテンプレートを利用して、ルール処理結果からデータを抽出しSQLを構築、MySQLで実行することで、メッセージの特定フィールドをデータベースの対応するテーブルやカラムに書き込んだり更新したりします。
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用し、[送信先の準備](#1-prepare-the-destination)に進んでください。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。共有テスト環境では別の EMQX ブローカーを起動するため、既存のクイックスタート用コンテナのデータと認証設定は保持されます。
 
-イベントおよびメッセージデータがMySQLに書き込まれた後は、MySQLに接続してデータを読み取り、以下のような柔軟なアプリケーション開発が可能です：
+この演習には[ダッシュボード](http://127.0.0.1:18083)を使用します。この独立した EMQX ノードは認証情報なしで MQTT クライアントを受け入れ、クイックスタートの認証や認可設定は引き継ぎません。ローカルでのみ使用してください。デプロイメントを他のマシンに公開する前に[セキュリティガイド](../../guides/security-guide.md)を確認してください。
 
-- Grafanaなどの可視化ツールに接続し、データに基づくグラフを生成してデータ変化を表示する。
-- デバイス管理システムに接続し、デバイス一覧や状態を閲覧、異常なデバイス動作を検知し、潜在的な問題をタイムリーに解消する。
+<a id="1-prepare-the-destination"></a>
 
-## 特長と利点
+<a id="prepare-the-destination"></a>
 
-MySQLとのデータ統合は、以下のような特長とメリットをビジネスにもたらします：
+## 送信先の準備
 
-- **柔軟なイベント処理**：EMQXルールエンジンを通じて、MySQLはデバイスのライフサイクルイベントを処理でき、IoTアプリケーション実装に必要な各種管理・監視タスクの開発を大幅に容易にします。イベントデータを分析することで、デバイスの故障や異常動作、トレンド変化を迅速に検知し、適切な対策を講じることが可能です。
-- **メッセージ変換**：メッセージはEMQXルールを介して多様な処理や変換を受けてからMySQLに書き込まれるため、保存や利用がより便利になります。
-- **柔軟なデータ操作**：MySQL Sinkが提供するSQLテンプレートを使うことで、特定フィールドのデータをMySQLデータベースの対応テーブル・カラムに簡単に書き込みや更新ができ、柔軟なデータ保存・管理が実現します。
-- **ビジネスプロセスの統合**：データ統合により、デバイスデータをMySQLの豊富なエコシステムアプリケーションと連携可能にし、ERPやCRM、その他カスタムビジネスシステムとの統合を促進し、高度なビジネスプロセスや自動化を実現します。
-- **ランタイムメトリクス**：各Sinkのランタイムメトリクス（総メッセージ数、成功／失敗数、現在のレートなど）を閲覧可能です。
-
-柔軟なイベント処理、多様なメッセージ変換、柔軟なデータ操作、リアルタイムの監視・分析機能を通じて、効率的で信頼性が高くスケーラブルなIoTアプリケーションを構築し、ビジネスの意思決定や最適化に役立てられます。
-
-## はじめる前に
-
-このセクションでは、EMQXダッシュボードでMySQLデータ統合を作成する前に必要な準備、MySQLサーバーのインストールやデータテーブルの作成について説明します。
-
-### 前提条件
-
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-
-### MySQLサーバーのインストール
-
-Dockerを使ってMySQLサーバーをインストールし、Dockerイメージを起動します。
+作業用マシンで実行します。MySQL は `emqx-integration-network` 内からアクセスでき、ポートはホストに公開されません。イメージの初回起動時にデータベース `emqx_data` とアプリケーションアカウント `emqx` が作成されます。
 
 ```bash
-# MySQL Dockerイメージを起動し、パスワードをpublicに設定
-docker run --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=public -d mysql
-
-# コンテナにアクセス
-docker exec -it mysql bash
-
-# コンテナ内でMySQLサーバーに接続し、設定したパスワードを入力
-mysql -u root -p
-
-# データベースを作成し、選択
-CREATE DATABASE emqx_data CHARACTER SET utf8mb4;
-use emqx_data;
+docker run -d --name docs-di-mysql --network emqx-integration-network --network-alias mysql -e MYSQL_ROOT_PASSWORD=emqx-root-local-demo -e MYSQL_DATABASE=emqx_data -e MYSQL_USER=emqx -e MYSQL_PASSWORD=emqx-local-demo mysql:8.4.5 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 ```
 
-### データテーブルの作成
+アプリケーションアカウントを使用して準備完了を確認します。
 
-1. 以下のSQL文を使い、MySQLデータベース内に`emqx_messages`テーブルを作成します。このテーブルは、メッセージのクライアントID、トピック、ペイロード、作成日時を保存します。
+```bash
+docker exec docs-di-mysql mysql --protocol=TCP -h 127.0.0.1 -u emqx -pemqx-local-demo -D emqx_data -e "SELECT 1;"
+```
 
-   ```sql
-   CREATE TABLE emqx_messages (
-     id INT AUTO_INCREMENT PRIMARY KEY,
-     clientid VARCHAR(255),
-     topic VARCHAR(255),
-     payload TEXT,
-     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-   );
-   ```
+初期化には 1 分ほどかかる場合があります。接続に失敗した場合は、待機して確認を繰り返します。`1` が返されたら続行してください。コマンドラインでのパスワードに関する警告はこの公開ローカルデモ用認証情報では想定されています。実際のデプロイメントでは通常のシークレット管理方法を使用してください。
 
-**注意**：バイナリペイロードが必要な場合は、カラムを"BLOB"型で宣言してください。
+データベースシェルを開きます。
 
-2. 以下のSQL文を使い、クライアントID、イベントタイプ、作成日時を保存する`emqx_client_events`テーブルを作成します。
+```bash
+docker exec -it docs-di-mysql mysql -u emqx -p emqx_data
+```
 
-   ```sql
-   CREATE TABLE emqx_client_events (
-     id INT AUTO_INCREMENT PRIMARY KEY,
-     clientid VARCHAR(255),
-     event VARCHAR(255),
-     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-   );
-   ```
+入力を求められたら `emqx-local-demo` を入力し、テーブルを作成します。
+
+```sql
+CREATE TABLE emqx_messages (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  clientid VARCHAR(255),
+  topic VARCHAR(255),
+  payload TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+`exit` を入力してシェルを終了します。このテーブルはテキストペイロードを保存します。以下の例では JSON を使用します。バイナリペイロードの場合は `BLOB` などの適切な列型を選択し、実際のペイロード形式に対してテンプレートを検証してください。
+
+ローカルのアカウントは `emqx_data` 内でテーブルを作成できます。本番環境では管理者がデータベースオブジェクトを作成し、コネクターのアカウントに実行する文で必要な権限のみを付与してください。
+
+<a id="2-create-the-connector"></a>
+
+<a id="create-the-connector"></a>
 
 ## コネクターの作成
 
-このセクションでは、SinkをMySQLサーバーに接続するためのコネクターの作成方法を説明します。
+1. ダッシュボードで **Integration -> Connectors** を開きます。リストが空の場合は **MySQL** カードを選択します。すでにコネクターがある場合は **Create -> MySQL -> Next** を選択します。以下を入力します。
 
-以下の手順は、EMQXとMySQLをローカルマシンで実行していることを前提としています。MySQLやEMQXがリモートで稼働している場合は、設定を適宜調整してください。
+   | 設定 | 値 |
+   | --- | --- |
+   | Connector Name | `docs_mysql` |
+   | Server Host | `mysql:3306` |
+   | Database Name | `emqx_data` |
+   | Username | `emqx` |
+   | Password | `emqx-local-demo` |
+   | Enable TLS | この隔離されたローカル環境では無効 |
 
-1. EMQXダッシュボードに入り、**Integration** -> **Connectors**をクリックします。
-2. ページ右上の**Create**をクリックします。
-3. **Create Connector**ページで**MySQL**を選択し、**Next**をクリックします。
-4. **Configuration**ステップで以下の情報を設定します：
-   - **Connector name**：コネクター名を入力します。英数字の大文字・小文字の組み合わせで、例：`my_mysql`。
-   - **Server Host**：`127.0.0.1:3306`、またはMySQLサーバーがリモートの場合は実際のホスト名を入力。
-   - **Database Name**：`emqx_data`を入力。
-   - **Username**：`root`を入力。
-   - **Password**：`public`を入力。
-5. 高度な設定（任意）：[高度な設定](#advanced-configurations)を参照してください。
-6. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがMySQLサーバーに接続可能かテストできます。
-7. ページ下部の**Create**ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログでは、**Back to Connector List**をクリックしてコネクター一覧に戻るか、**Create Rule**をクリックしてMySQLへの転送やクライアントイベント記録を指定するルールを作成できます。詳細は[メッセージ保存用MySQL Sink付きルール作成](#create-a-rule-with-mysql-sink-for-message-storage)および[イベント記録用MySQL Sink付きルール作成](#create-a-rule-with-mysql-sink-for-events-recording)を参照してください。
+2. **Test Connectivity** を選択して成功を確認し、**Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択します。`docs_mysql` が接続済みであることを確認してから続行します。
 
-## メッセージ保存用MySQL Sink付きルールの作成
+EMQX コンテナ内の `127.0.0.1` はそのコンテナ自身を指します。この演習では MySQL への接続にネットワークエイリアス `mysql` を使用します。
 
-このセクションでは、ダッシュボードでルールを作成し、ソースMQTTトピック`t/#`からのメッセージを処理し、設定したSinkを通じてMySQLの`emqx_messages`テーブルに保存する方法を示します。
+<a id="3-create-the-rule-and-sink"></a>
 
-このデモは、EMQXとMySQLをローカルマシンで実行していることを前提としています。リモート環境の場合は設定を調整してください。
+<a id="create-the-rule-and-sink"></a>
 
-1. EMQXダッシュボードで、**Integration** -> **Rules**をクリックします。
+## ルールとSinkの作成
 
-2. ページ右上の**Create**をクリックします。
-
-3. ルールIDに`my_rule`を入力し、**SQL Editor**に以下の文を設定します。これはトピック`t/#`配下のMQTTメッセージをMySQLに保存することを意味します。
-
-   注意：独自のSQL構文を指定する場合は、Sinkが必要とするすべてのフィールドを`SELECT`句に含めてください。
+1. **Integration -> Rules -> Create** を開き、**ID** を `docs_mysql_send` に設定し、SQL を以下に置き換えます。
 
    ```sql
-   SELECT
-     *
-   FROM
-     "t/#"
+   SELECT clientid, topic, payload, timestamp
+   FROM "docs/mysql"
    ```
 
-   ::: tip
-
-   初心者の方は、**SQL Examples**をクリックし、**Enable Test**を有効にしてSQLルールを学習・テストできます。
-
-   :::
-
-4. + **Add Action**ボタンをクリックして、ルールによりトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをMySQLに送信します。
-
-5. **Type of Action**ドロップダウンから`MySQL`を選択します。**Action**はデフォルトの`Create Action`のままにします。既に作成済みのSinkがあれば選択可能ですが、このデモでは新規Sinkを作成します。
-
-6. Sink名を入力します。英数字の大文字・小文字の組み合わせで指定してください。
-
-7. **Connector**ドロップダウンから先ほど作成した`my_mysql`を選択します。新規コネクターを作成する場合はドロップダウン横のボタンをクリックしてください。設定パラメータは[コネクター作成](#create-a-connector)を参照してください。
-
-8. 利用する機能に応じて**SQL Template**を設定します：
-
-   バッチモードが無効の場合、MySQLはプリペアドステートメントを使用します。プレースホルダーを引用符で囲んだり、文末にセミコロンを付けたりしないでください。
-
-   ::: warning 重要なお知らせ
-
-   EMQX 6.3.1以降、バッチモードが有効な場合、EMQXはSink作成時に制限付きSQLパーサーを使用し、安全にテンプレートをレンダリングし、サポートされない構文を拒否します。
-
-   テンプレートは単一のMySQL `INSERT INTO ... VALUES`文で、1行のデータを構成する必要があります。定数、文字列リテラル内のプレースホルダー、算術式、関数、条件式、`ON DUPLICATE KEY UPDATE`をサポートします。`ON DUPLICATE KEY UPDATE`内の代入式にプレースホルダーは使えません。SQLコメント、追加文、識別子内のプレースホルダーはサポートされません。
-
-   EMQXは作成するすべての接続でMySQLの`ANSI_QUOTES`および`NO_BACKSLASH_ESCAPES` SQLモードを無効にします。アップグレード前に、サポートされない構文を使っているテンプレートやこれらSQLモードに依存するテンプレートを見直してください。
-
-   :::
+2. **Add Action** を選択します。**Type of Action** を **MySQL** に設定し、**Action** は **Create Action** のままにします。**Name** を `docs_mysql_sink` に設定し、**Connectors** で `docs_mysql` を選択します。**SQL Template** を以下に置き換えます。
 
    ```sql
-   INSERT INTO emqx_messages(clientid, topic, payload, created_at) VALUES(
+   INSERT INTO emqx_messages(clientid, topic, payload, created_at) VALUES (
      ${clientid},
      ${topic},
      ${payload},
@@ -166,47 +105,102 @@ use emqx_data;
    )
    ```
 
-   SQLテンプレート内でプレースホルダー変数が未定義の場合、**SQL template**上部の**Undefined Vars as Null**スイッチを切り替えてルールエンジンの動作を定義できます：
+   **Advanced Settings** で、初回テスト用に **Batch Size** を `1` に設定します。他の設定は変更しません。このモードはプリペアドステートメントを使用します。プレースホルダーは引用符で囲まず、末尾のセミコロンを省略してください。
 
-   - **無効**（デフォルト）：ルールエンジンは文字列`undefined`をデータベースに挿入します。
-   - **有効**：変数が未定義の場合、ルールエンジンは`NULL`を挿入します。
+3. アクションフォームで **Create** を選択し、**Action Outputs** に `docs_mysql_sink` が表示されることを確認して、ルールのメインページで **Save** を選択します。Sink の作成後、ルールも保存する必要があります。
 
-     ::: tip
+<a id="4-publish-and-verify"></a>
 
-     可能な限りこのオプションは有効にしてください。無効にするのは後方互換性確保のためのみです。
+<a id="publish-and-verify"></a>
 
-     :::
+## パブリッシュと検証
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリSinkがメッセージ処理に失敗した際にトリガーされます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+1. 作業用マシンで以下を実行します。
 
-10. **高度な設定（任意）**：[高度な設定](#advanced-configurations)を参照してください。
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mysql-pub -t docs/mysql -m '{"event_id":"mysql-001","temperature":21.5}'
+   docker exec docs-di-mysql mysql -u emqx -pemqx-local-demo -D emqx_data -e "SELECT clientid, topic, payload, created_at FROM emqx_messages WHERE JSON_UNQUOTE(JSON_EXTRACT(payload, '$.event_id')) = 'mysql-001';"
+   ```
 
-11. **Create**ボタンをクリックしてSink設定を完了します。新しいSinkが**Action Outputs**に追加されます。
+   行にはクライアント ID `docs-mysql-pub`、トピック `docs/mysql`、イベント ID `mysql-001`、温度 `21.5`、直近の `created_at` タイムスタンプが含まれている必要があります。デフォルトのクエリモードでは書き込みは非同期です。行がすぐに表示されない場合は、数秒待ってクエリを繰り返してください。
 
-12. **Create Rule**ページに戻り、設定内容を確認して**Create**ボタンをクリックしルールを生成します。
+2. 別のイベントをパブリッシュし、両方の ID をクエリします。
 
-これでルールが正常に作成されました。**Integration** -> **Rules**ページで新規ルールを確認できます。**Actions(Sink)**タブをクリックすると新しいMySQL Sinkが表示されます。
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-mysql-pub -t docs/mysql -m '{"event_id":"mysql-002","temperature":22.5}'
+   docker exec docs-di-mysql mysql -u emqx -pemqx-local-demo -D emqx_data -e "SELECT clientid, topic, payload, created_at FROM emqx_messages WHERE JSON_UNQUOTE(JSON_EXTRACT(payload, '$.event_id')) IN ('mysql-001', 'mysql-002') ORDER BY id;"
+   ```
 
-また、**Integration** -> **Flow Designer**をクリックするとトポロジーが表示され、トピック`t/#`配下のメッセージがMySQLに送信・保存されていることが確認できます。
+   両方のイベント ID とそれぞれの温度が表示されることを確認します。以前の行を新しい書き込みと誤認しないよう、テストを繰り返すたびに新しいイベント ID を使用します。この例では重複排除を実装していません。
 
-## イベント記録用MySQL Sink付きルールの作成
+   書き込みが失敗した場合は、ダッシュボードで `docs_mysql_send` とその Sink の統計を確認します。コネクターの接続状態やマッチ数の増加は中間的な確認です。データベース内の一致する行で結果を確認します。
 
-このセクションでは、クライアントのオンライン／オフライン状態を記録し、イベントデータをMySQLの`emqx_client_events`テーブルに保存するルールの作成方法を示します。
+<a id="if-the-data-is-missing"></a>
 
-ルール作成手順は[メッセージ保存用MySQL Sink付きルール作成](#メッセージ保存用mysql-sink付きルールの作成)とほぼ同様ですが、SQLルール構文とSQLテンプレートが異なります。
+## データが見つからない場合
 
-バッチモードが有効な場合、前述のSQLテンプレート制限がこのテンプレートにも適用されます。
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | MySQL の準備状態、`mysql:3306`、共有 Docker ネットワーク、データベース名、認証情報、TLS 設定。 |
+| ルールがマッチしない | 正確なトピック `docs/mysql`、ルールの有効化、パブリッシュを受信する EMQX インスタンス。 |
+| ルールはマッチするが書き込みが失敗する | テーブル名と列名、アカウントの権限、SQL テンプレートが使用する選択フィールド、Sink のエラー詳細。 |
+| 書き込みに成功したがクエリ結果が空である | 同じ MySQL インスタンスで `emqx_data.emqx_messages` をクエリします。現在のイベント ID を照合し、非同期配信や設定されたバッチ処理の遅延を考慮して待機します。 |
+| 重複行 | 再試行とアプリケーションの再送信を確認します。重複排除が必要な場合は、安定したビジネス上のイベント ID と、一意性やアップサートのための適切な方針を使用してください。 |
 
-オンライン／オフライン状態記録用ルールを作成するには、**SQL Editor**に以下の文を入力します：
+<a id="clean-up"></a>
 
-```sql
-SELECT
-  *
-FROM
-  "$events/client_connected", "$events/client_disconnected"
+## クリーンアップ
+
+ダッシュボードでこのチュートリアルのルール、Sink `docs_mysql_sink`、コネクター `docs_mysql` の順に削除します。以下のオプションのクライアントイベント用ルールを作成した場合は、そのルールと Sink を先に削除してください。他のデータ統合で使用しているコネクターを削除する前に、関連付けられたリソースを確認します。
+
+以下のコマンドはこのテスト用データベースとそのデータを削除します。上記で作成したコンテナに対してのみ実行してください。
+
+```bash
+docker stop docs-di-mysql
+docker rm -v docs-di-mysql
 ```
 
-クライアントイベントデータをテーブルに挿入するには、以下のSQLテンプレートを使用します：
+[Redis](data-bridge-redis.md) や別のデータ統合を続ける場合は `emqx-integration` と `emqx-integration-network` を保持します。すべてのデータ統合チュートリアルが完了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースの手順はスキップします。
+
+<a id="options-and-behavior"></a>
+
+## オプションと動作
+
+確認応答の範囲、再試行、重複、バッファ、フォールバックの動作については、[配信と障害処理](delivery.md)を参照してください。サンプルの書き込みが成功しても障害や再起動時の配信が保証されるわけではありません。
+
+<a id="sql-template-compatibility"></a>
+
+### SQL テンプレートの互換性
+
+EMQX 6.3.1 以降、バッチモードは Sink の作成時に制限付きのパーサーで SQL テンプレートを検証します。1 行分の値を設定した単一の MySQL `INSERT INTO ... VALUES` 文を使用してください。定数、文字列リテラル内のプレースホルダー、算術式、関数、条件式、`ON DUPLICATE KEY UPDATE` がサポートされます。`ON DUPLICATE KEY UPDATE` 句の代入式にはプレースホルダーを含められません。SQL コメント、追加の文、識別子でのプレースホルダーはサポートされません。
+
+EMQX は MySQL 接続で `ANSI_QUOTES` と `NO_BACKSLASH_ESCAPES` SQL モードを無効にします。これらを再度有効にする複合モードも対象です。アップグレード前に、これらのモードに依存するテンプレートやサポートされていない構文を使用するテンプレートを修正してください。
+
+ルールでテンプレートのフィールドが欠落する可能性がある場合は **Undefined Vars as Null** を有効にし、欠落した値に SQL の `NULL` を書き込むようにします。デフォルトの無効設定では、文字列 `undefined` が書き込まれることがあります。有効にする前に送信先の列が `NULL` を許容することを確認してください。
+
+<a id="record-client-events"></a>
+
+### クライアントイベントの記録
+
+このオプションでは別のルールと Sink を使用します。`emqx_data` にイベント用テーブルを作成して、コネクターを再利用します。
+
+```sql
+CREATE TABLE emqx_client_events (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  clientid VARCHAR(255),
+  event VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+次のルール SQL を使用します。
+
+```sql
+SELECT clientid, event, timestamp
+FROM "$events/client/connected", "$events/client/disconnected"
+```
+
+次の Sink SQL テンプレートを使用します。
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
@@ -216,59 +210,10 @@ INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
 )
 ```
 
-## ルールのテスト
+イベントルールを保存した後、テスト用 MQTT クライアントを接続して切断します。イベント用テーブルをクエリし、クライアント ID と新しいイベントのタイムスタンプを照合します。
 
-MQTTXを使ってトピック`t/1`にメッセージを送信し、オンライン／オフラインイベントをトリガーします。
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello MySQL" }'
+```sql
+SELECT * FROM emqx_client_events WHERE clientid = 'docs-mysql-pub';
 ```
 
-2つのSinkの稼働状況を確認すると、新規の着信メッセージと送信メッセージがそれぞれ1件ずつ、イベントレコードが2件あるはずです。
-
-`emqx_messages`テーブルにデータが書き込まれているか確認します。
-
-```bash
-mysql> select * from emqx_messages;
-+----+----------+-------+--------------------------+---------------------+
-| id | clientid | topic | payload                  | created_at          |
-+----+----------+-------+--------------------------+---------------------+
-|  1 | emqx_c   | t/1   | { "msg": "hello MySQL" } | 2022-12-09 08:44:07 |
-+----+----------+-------+--------------------------+---------------------+
-1 row in set (0.01 sec)
-```
-
-`emqx_client_events`テーブルにデータが書き込まれているか確認します。
-
-```bash
-mysql> select * from emqx_client_events;
-+----+----------+---------------------+---------------------+
-| id | clientid | event               | created_at          |
-+----+----------+---------------------+---------------------+
-|  1 | emqx_c   | client.connected    | 2022-12-09 08:44:07 |
-|  2 | emqx_c   | client.disconnected | 2022-12-09 08:44:07 |
-+----+----------+---------------------+---------------------+
-2 rows in set (0.00 sec)
-```
-
-## 高度な設定
-
-このセクションでは、MySQLコネクターおよびSinkの高度な設定オプションについて詳述します。ダッシュボードでコネクターやSinkを設定する際、**Advanced Settings**に進み、以下のパラメータをニーズに合わせて調整してください。
-
-| **項目**                   | **説明**                                                                                         | **推奨値**            |
-| ------------------------- | ------------------------------------------------------------------------------------------------ | --------------------- |
-| **Connection Pool Size**  | MySQLサービスとの接続プール内で同時に維持可能な接続数を指定します。このオプションはEMQXとMySQL間のアクティブ接続数を制限または増加させることで、アプリケーションのスケーラビリティやパフォーマンス管理に役立ちます。<br/>**注意**：適切な接続プールサイズはシステムリソース、ネットワークレイテンシ、アプリケーションのワークロードなど複数要因に依存します。大きすぎるとリソース枯渇、小さすぎるとスループット制限となる可能性があります。 | `8`                   |
-| **Start Timeout**         | コネクターが自動起動したリソースが正常状態になるまで待機する最大時間（秒）を指定します。この設定により、MySQLなどの接続先リソースが完全に稼働し、データ処理準備が整うまでコネクターが処理を進めないようにします。 | `5` 秒                |
-| **Buffer Pool Size**      | EMQXとMySQL間の出口方向（egress）Sinkでデータフロー管理に割り当てるバッファワーカー数を指定します。これらのワーカーはデータ送信前に一時的にデータを保持・処理します。入口方向（ingress）のみを扱うSinkではこの値を"0"に設定可能です。 | `16`                  |
-| **Request TTL**           | バッファに入ったリクエストが有効とみなされる最大期間（秒）を指定します。リクエストがこの期間を超えてバッファに残るか、MySQLからの応答やアックを受け取れなかった場合、リクエストは期限切れとみなされます。 | `45` 秒               |
-| **Health Check Interval** | コネクターがMySQLとの接続状態を自動的にヘルスチェックする間隔（秒）を指定します。 | `15` 秒               |
-| **Max Buffer Queue Size** | コネクター内の各バッファワーカーがバッファリング可能な最大バイト数を指定します。バッファワーカーはMySQL送信前にデータを一時保持し、データフローを効率的に処理します。システム性能やデータ転送要件に応じて調整してください。 | `256` MB              |
-| **Max Batch Size**        | EMQXからMySQLへ単一転送操作で送信されるデータバッチの最大サイズを指定します。サイズ調整によりデータ転送の効率やパフォーマンスを最適化可能です。<br />"1"に設定すると、データレコードはバッチ化されず個別に送信されます。 | `1`                   |
-| **Query Mode**            | メッセージ送信要件に応じて`asynchronous`または`synchronous`クエリモードを選択できます。非同期モードではMySQLへの書き込みがMQTTメッセージのパブリッシュ処理をブロックしませんが、クライアントがMySQL到着前にメッセージを受信する可能性があります。 | `Async`               |
-| **Inflight Window**       | "in-flight query"とは開始されたがまだ応答やアックを受け取っていないクエリを指します。コネクターがMySQLと通信する際に同時に存在可能なin-flightクエリの最大数を制御します。<br/>**Query Mode**が`async`の場合、このパラメータは特に重要です。同一MQTTクライアントからのメッセージを厳密に順序処理したい場合は、この値を1に設定してください。 | `100`                 |
-
-## さらに詳しく
-
-以下のリンクから詳細を確認できます：
-
-[MQTTパフォーマンスベンチマークテスト：EMQX-MySQL統合](https://www.emqx.com/en/blog/mqtt-performance-benchmark-testing-emqx-mysql-integration)
+対応する `client.connected` イベントと `client.disconnected` イベントが確認できるはずです。以前のクライアント ID を再利用すると過去のイベントも返されることがあります。現在のイベントトピック名にはスラッシュを使用します。互換性のため、従来のアンダースコアを使用した別名も引き続きサポートされています。[イベントフィールドリファレンス](rule-sql-events-and-fields.md)を参照してください。

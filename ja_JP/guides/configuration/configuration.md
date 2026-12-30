@@ -46,6 +46,8 @@ EMQX 6.3.0以降、RPMおよびDEBインストールでは`/opt/emqx/data`が`/v
 - RPMまたはDEBパッケージでEMQXをインストールした場合、`etc/emqx/examples`ディレクトリに設定例があります。
 - DockerコンテナでEMQXを実行している場合、`opt/emqx/etc/examples`ディレクトリに設定例があります。
 
+<a id="base-configuration-file"></a>
+
 ## ベース設定ファイル
 
 EMQX 5.8.4以降、`etc`ディレクトリに`base.hocon`というベース設定ファイルが存在します。このファイルはデフォルト設定を含み、ランタイム中により上位の設定ファイルで上書き可能です。
@@ -58,6 +60,8 @@ EMQX 5.8.4以降、`etc`ディレクトリに`base.hocon`というベース設�
 `base.hocon`ファイルはクラスター間で同期されず、そのノードにのみ適用されます。
 :::
 
+<a id="configuration-rewrite-file"></a>
+
 ## 設定書き換えファイル
 
 `data/configs`ディレクトリの`cluster.hocon`ファイルはクラスター全体の設定項目を含みます。ダッシュボード、REST API、CLIからの設定変更はこのファイルに永続化されます。
@@ -67,6 +71,8 @@ EMQX 5.8.4以降、`etc`ディレクトリに`base.hocon`というベース設�
 このファイルの設定は`base.hocon`の設定の上に適用されます。設定の上書き階層の詳細は[Config Override Rules](#config-override-rules)をご覧ください。
 
 EMQX 5.1以降、クラスター設定の変更時に`cluster.hocon`ファイルのバックアップが作成されます。バックアップはノードのローカル時間でタイムスタンプが付けられ、最大10個まで保持されます。
+
+<a id="immutable-configuration-file"></a>
 
 ## 不変設定ファイル
 
@@ -119,6 +125,8 @@ node.cluster_call.retry_interval = "1m"
 HOCONでは文字列の両端に引用符を付けることを推奨します。特殊文字を含まない文字列は引用符なしでも構いません（例：`foo`、`foo_bar`）。一方、フラット形式は`=`の右側のすべてを値として扱います。
 
 HOCON構文の詳細は[HOCON Documentation](https://github.com/lightbend/config/blob/main/HOCON.md)をご参照ください。
+
+<a id="environment-variables"></a>
 
 ## 環境変数
 
@@ -206,6 +214,8 @@ EMQXは未定義のルートパス（例：`EMQX_UNKNOWN_ROOT__FOOBAR`）を無�
 EMQX 6.3.0以降、`EMQX_FEATURES`は[feature gates](../../get-started/deploy/feature-gates.md)用の特別な起動環境変数です。HOCON設定パスにはマッピングされず、`cluster.hocon`にも保存されず、EMQX起動時のみ解決されます。
 :::
 
+<a id="boot-time-environment-variables"></a>
+
 ### 起動時環境変数
 
 多くの`EMQX_`プレフィックス付き環境変数は`emqx.conf`の設定を上書きしますが、以下の変数は設定ファイルの対応がなく、設定ファイル解析前にEMQX自体の動作を制御します。
@@ -220,6 +230,8 @@ EMQX 6.3.0以降、`emqx`コマンドは`etc/emqx.env`から環境変数を読�
 - ファイルには起動時変数がコメント行で記載されており、例：`#KEY="${KEY:-default}"`。コメント解除して式を変えなければ、非空値を保持するか未設定時にデフォルトを使います。値を上書きする場合は式を`KEY=value`に置き換えます。
 - 起動時環境変数を変更したらEMQXノードを再起動してください。
 - 通常の`EMQX_`プレフィックス付き上書き（例：`EMQX_NODE__COOKIE`）もこのファイルで設定可能です。
+
+<a id="config-override-rules"></a>
 
 ## 設定上書きルール
 
@@ -324,6 +336,8 @@ authentication = [{ enable = true }]
 
 :::
 
+<a id="zone-override"></a>
+
 ### ゾーンの上書き
 
 EMQXのゾーンは設定をグループ化する概念です。リスナーに`zone`フィールドでゾーン名を設定すると、そのゾーンに紐づいたリスナーに接続したMQTTクライアントはゾーンの設定を継承し、グローバル設定を上書きすることがあります。
@@ -427,6 +441,8 @@ export EMQX_CLUSTER__STATIC__SEEDS='["emqx@node1.example.net", "emqx@node2.examp
 ```
 
 環境変数はすべての設定ファイルを上書きするため、運用者が後からダッシュボード、API、CLIで調整する設定には使わないでください。
+
+<a id="schema"></a>
 
 ## スキーマ
 
@@ -550,6 +566,8 @@ myarray.2 = 75
 
 :::
 
+<a id="variform-expressions"></a>
+
 ### Variform式
 
 Variformは文字列操作やランタイム評価のための軽量かつ表現力豊かな言語です。完全なプログラミング言語ではなく、EMQXの設定内に埋め込んで動的に文字列操作を行うための専門ツールです。
@@ -619,6 +637,8 @@ expression = """nth(1, tokens(clientid, unescape('\n')))"""
 ```
 :::
 
+<a id="pre-defined-functions"></a>
+
 #### 事前定義関数
 
 EMQXはルールエンジンの文字列関数に似た豊富な文字列、配列、乱数、ハッシュ関数を備えています。これらは抽出データの操作やフォーマットに使えます。
@@ -639,9 +659,9 @@ EMQXはルールエンジンの文字列関数に似た豊富な文字列、配�
   - [base64_decode(Data)](../../develop/data-integration/rule-sql-builtin-functions.md#base64-decode-data-string-bytes-string)
   - [base64_decode(Data, 'no_padding')](../../develop/data-integration/rule-sql-builtin-functions.md#base64-decode-data-string-bytes-string)  (6.0.2以降)
   - [base64_decode(Data, 'no_padding', 'urlsafe')](../../develop/data-integration/rule-sql-builtin-functions.md#base64-decode-data-string-bytes-string)  (6.0.2以降)
-  - [base64_encode(Data)](../../develop/data-integration/rule-sql-builtin-functions.md#base64-encode-data-string-bytes-string)
-  - [base64_encode(Data, 'no_padding')](../../develop/data-integration/rule-sql-builtin-functions.md#base64-encode-data-string-bytes-string) (6.0.2以降)
-  - [base64_encode(Data, 'no_padding', 'urlsafe')](../../develop/data-integration/rule-sql-builtin-functions.md#base64-encode-data-string-bytes-string) (6.0.2以降)
+  - [base64_encode(Data)](../../develop/data-integration/rule-sql-builtin-functions.md#base64_encodedata-binary-string---string)
+  - [base64_encode(Data, 'no_padding')](../../develop/data-integration/rule-sql-builtin-functions.md#base64_encodedata-binary-string-option1-string---string) (6.0.2以降)
+  - [base64_encode(Data, 'no_padding', 'urlsafe')](../../develop/data-integration/rule-sql-builtin-functions.md#base64_encodedata-binary-string-option1-string---string) (6.0.2以降)
   - `int2hexstr(Integer)`：整数を16進文字列にエンコード。例：15は`F`（大文字）。
 - **ハッシュ関数**：
   - `hash(Algorithm, Data)`：`Algorithm`は`md4`、`md5`、`sha`（`sha1`）、`sha224`、`sha256`、`sha384`、`sha512`、`sha3_224`、`sha3_256`、`sha3_384`、`sha3_512`、`shake128`、`shake256`、`blake2b`、`blake2s`のいずれか。

@@ -1,13 +1,13 @@
 # MQTT Retained Message
 
-EMQX implements the retained message feature of MQTT. You can flag one message published under a certain topic as `Retained` and save it as a persistent message on the EMQX. When any new subscribers subscribe to a topic that matches the topic of the retained message, they immediately receive that message, even if it was published before they subscribed to the topic.
+EMQX implements the retained message feature of MQTT. You can flag one message published under a certain topic as `Retained` and save it as a persistent message on the EMQX. When a client subscribes with a topic filter that matches a retained message's topic, it can receive that message even if the message was published before it subscribed.
 
 You can use client tools to connect to EMQX and try this messaging service. This section introduces how to use the [MQTTX Desktop](https://mqttx.app/) and [MQTTX CLI](https://mqttx.app/cli) to simulate clients and see how a retained message is published and received.
 
 :::tip Prerequisites
 
 - Knowledge about MQTT [Retained Message](./mqtt-concepts.md)
-- Basic publishing and subscribing operations using [MQTTX](./publish-and-subscribe.md)
+- Basic publishing and subscribing operations using [MQTTX](../../develop/clients/test-clients.md)
 
 :::
 
@@ -21,7 +21,7 @@ You can use client tools to connect to EMQX and try this messaging service. This
 
    ::: tip
 
-   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop).
+   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop).
 
    :::
 
@@ -85,7 +85,7 @@ Now you have tried using the MQTTX Client to send a retained message. You can al
 
 ## View Retained Message in Dashboard
 
-When you publish a retained message, EMQX will save this message in the system. you can view this message on the Retained Messages list page. When you subscribe to the topic of this retained message, EMQX will publish this message to the topic, and you can receive this message immediately by subscribing to the topic.
+When you publish a retained message, EMQX stores it, and you can view it on the Retained Messages list page. A client that subscribes with a matching topic filter can receive the retained message.
 
 The default expiration time of the retained message is never expired unless you manually delete this message.
 
@@ -93,7 +93,7 @@ The default expiration time of the retained message is never expired unless you 
 
 In the **Monitoring** -> **Retained Messages** page, you can view all the retained messages in the system, including the topic, QoS, publish time, and client ID. The search box allows for filtering through search, and it supports topic wildcards.
 
-The page also provides options to view the payload of a retained message and delete it using the **Show Payload** and **Delete** buttons respectively. You can refresh the list using the **Refresh** button and access the retained message settings page using the **Settings** button.
+The page also provides options to view the payload of a retained message and delete it using the **Show Payload** and **Delete** buttons respectively. You can refresh the list using the **Refresh** button. Click **Settings** to open [Retainer Settings](../../guides/dashboard/retained.md#retainer-settings).
 
 You can see the following 3 types of retained messages from [system topics](./mqtt-concepts.md) by default:
 

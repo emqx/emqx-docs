@@ -1,214 +1,195 @@
-# スキーマレジストリの例 - Protobuf
+---
+description: "ProtobufのPersonメッセージをデコードし、名前に応じてルーティングします。次にJSONを同じProtobufメッセージ型にエンコードし、サブスクライバーでバイナリ出力を検証します。"
+---
 
-このページでは、スキーマレジストリとルールエンジンがProtobuf形式のメッセージのエンコードおよびデコードをどのようにサポートするかを示します。
+# ProtobufメッセージとJSONの相互変換
 
-## デコードシナリオ
+Protobufの `Person` メッセージをデコードし、名前に応じてルーティングします。次にJSONを同じProtobufメッセージ型にエンコードし、サブスクライバーでバイナリ出力を検証します。
 
-デバイスがProtobufでエンコードされたバイナリメッセージをパブリッシュし、そのメッセージをルールエンジンでマッチングし、`name`フィールドに関連付けられたトピックに再パブリッシュする必要があります。トピックの形式は `person/${name}` です。
+<a id="before-you-begin"></a>
 
-例えば、`name`フィールドが「Shawn」のメッセージをトピック `person/Shawn` に再パブリッシュします。
+## はじめる前に
 
-### スキーマの作成
+テスト用EMQX Enterprise環境、Dashboardのスキーマレジストリとルールへのアクセス権限、MQTTX CLI、Python 3.12を用意します。この例では `protobuf==4.25.3`、`grpcio-tools==1.62.2`、およびコールバックAPIバージョン2を使用する `paho-mqtt==2.1.0` を利用します。
 
-ルールエンジンがProtobufメッセージを正しくデコードまたはエンコードできるように、まずスキーマレジストリを使ってProtobufメッセージの構造を定義するスキーマを登録する必要があります。
+クライアントは `127.0.0.1:1883` のローカルブローカーに認証なしで接続します。環境に合わせて接続設定、認証情報、およびTLSを変更してください。作業用マシンの空のディレクトリで、仮想環境を作成します。
 
-1. ダッシュボードの左ナビゲーションメニューから **Smart Data Hub** -> **Schema Registry** を選択します。
-
-2. **Internal Schema** タブで **Create** をクリックします。
-
-3. スキーマの **Name** を入力します。例：`protobuf_person`。この名前はエンコード・デコード関数で使用されます。
-
-4. スキーマの **Type** を選択します：`Protobuf` を選択。
-
-5. **Creation Method** を選択します。選択肢は2つあります：
-
-   ::: tip
-
-   このページの例では **Input** メソッドを使用しています。
-
-   :::
-
-   - **Input**（単純なスキーマの場合）：
-
-     - 作成方法として **Input** を選択します。
-
-     - Protobuf定義を直接 **Schema** フィールドに貼り付けます。例：
-
-       ```protobuf
-       message Person {
-         required string name = 1;
-         required int32 id = 2;
-         optional string email = 3;
-       }
-       ```
-
-   - **Upload Protobuf Bundle**（複雑または複数ファイルのスキーマの場合）：
-
-     - 作成方法として **Upload Protobuf Bundle** を選択します。
-
-     - `.proto` ファイルを含む `.tar.gz` バンドルをアップロードするために **Select file** をクリックします。
-
-     - **Root Proto File** にエントリポイントとなるファイル名（例：`person.proto`）を指定します。このファイルはバンドルのルートに存在する必要があります。
-
-6. **Create** をクリックしてスキーマを登録します。
-
-### ルールの作成
-
-1. ダッシュボードのナビゲーションメニューから **Integration** -> **Rules** を選択します。
-
-2. **Rules** ページの右上にある **Create** をクリックします。
-
-3. 先ほど作成したスキーマを使って、以下のようにルールのSQL文を書きます：
-
-   ```sql
-   SELECT
-     schema_decode('protobuf_person', payload, 'Person') as person, payload
-   FROM
-     "t/#"
-   WHERE
-     person.name = 'Shawn'
-   ```
-
-   ここでのポイントは `schema_decode('protobuf_person', payload, 'Person')` です：
-
-   - `schema_decode` 関数は、`protobuf_person` スキーマに従ってペイロードの内容をデコードします。
-   - `as person` はデコードした値を変数 `person` に格納します。
-   - 最後の引数 `Person` は、ペイロード内のメッセージタイプがProtobufスキーマで定義された `Person` 型であることを指定します。
-
-4. **Add Action** をクリックし、**Action** フィールドのドロップダウンから `Republish` を選択します。
-
-5. **Topic** フィールドに宛先トピックとして `person/${person.name}` と入力します。
-
-6. **Payload** フィールドにメッセージコンテンツテンプレートとして `${person}` と入力します。
-
-このアクションにより、デコードされた "person" メッセージがJSON形式でトピック `person/${person.name}` に送信されます。`${person.name}` は変数プレースホルダーで、実行時にデコードされたメッセージの `name` フィールドの値に置き換えられます。
-
-### デバイス側コードの準備
-
-ルールが作成されたら、テスト用にデータをシミュレートできます。
-
-以下のコードはPython言語を使用し、ユーザーメッセージを作成してバイナリデータとしてエンコードし、`t/1` トピックに送信します。詳細は[フルコード](https://gist.github.com/thalesmg/3c5fdbae2843d63c2380886e69d6123c)を参照してください。
-
-```python
-def publish_msg(client):
-    p = person_pb2.Person()
-    p.id = 1
-    p.name = "Shawn"
-    p.email = "shawn@example.com"
-    message = p.SerializeToString()
-    topic = "t/1"
-    print("publish to topic: t/1, payload:", message)
-    client.publish(topic, payload=message, qos=0, retain=False)
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install protobuf==4.25.3 grpcio-tools==1.62.2 paho-mqtt==2.1.0
 ```
 
-### ルール実行結果の確認
+<a id="1-register-and-compile-the-message-definition"></a>
 
-1) ダッシュボードの **Diagnose** -> **WebSocket Client** を選択します。
+<a id="register-and-compile-the-message-definition"></a>
 
-2) 現在のEMQXインスタンスの接続情報を入力します。
-   - ローカルでEMQXを実行している場合はデフォルト値を使用できます。
-   - 認証設定などEMQXのデフォルト設定を変更している場合は、ユーザー名とパスワードの入力が必要になることがあります。
+## メッセージ定義の登録とコンパイル
 
-3. **Connect** をクリックしてEMQXインスタンスにMQTTクライアントとして接続します。
+次の内容を `person.proto` として保存します。
 
-4. **Subscription** エリアの **Topic** フィールドに `person/#` と入力し、**Subscribe** をクリックします。
-
-5. Pythonの依存パッケージをインストールし、デバイス側コードを実行します：
-
-   ```shell
-   $ pip3 install protobuf paho-mqtt
-   $ protoc --python_out=. person.proto
-
-   $ python3 protobuf_mqtt.py
-   Connected with result code 0
-   publish to topic: t/1, payload: b'\n\x05Shawn\x10\x01\x1a\x11shawn@example.com'
-   ```
-
-6. WebSocket側でトピック `person/Shawn` のメッセージが受信されていることを確認します：
-
-   ```json
-   {"name":"Shawn","id":1,"email":"shawn@example.com"}
-   ```
-
-## エンコードシナリオ
-
-デバイスが `protobuf_out` トピックをサブスクライブし、Protobufでエンコードされたバイナリメッセージを受信することを期待しています。ルールエンジンはそのようなメッセージをエンコードし、関連トピックにパブリッシュするために使用されます。
-
-### スキーマの作成
-
-[デコードシナリオ](#デコードシナリオ)で説明したのと同じスキーマを使用します。
-
-### ルールの作成
-
-1. ダッシュボードのナビゲーションメニューから **Integration** -> **Rules** を選択します。
-
-2. **Rules** ページの右上にある **Create** をクリックします。
-
-3. 先ほど作成したスキーマを使って、以下のようにルールのSQL文を書きます：
-
-   ```sql
-   SELECT
-     schema_encode('protobuf_person', json_decode(payload), 'Person') as protobuf_person
-   FROM
-     "protobuf_in"
-   ```
-
-   ここでのポイントは `schema_encode('protobuf_person', json_decode(payload), 'Person')` です：
-
-   - `schema_encode` 関数は、`protobuf_person` スキーマに従ってペイロードの内容をエンコードします。
-   - `as protobuf_person` はエンコードした値を変数 `protobuf_person` に格納します。
-   - 最後の引数 `Person` は、ペイロード内のメッセージタイプがProtobufスキーマで定義された `Person` 型であることを指定します。
-   - `json_decode(payload)` は、`payload` が一般的にJSONエンコードされたバイナリであるため、`schema_encode` の入力としてMap型が必要なため使用します。
-
-4. **Add Action** をクリックし、**Action** フィールドのドロップダウンから `Republish` を選択します。
-
-5. **Topic** フィールドに宛先トピックとして `protobuf_out` と入力します。
-
-6. **Payload** フィールドにメッセージコンテンツテンプレートとして `${protobuf_person}` と入力します。
-
-このアクションにより、Protobufでエンコードされたユーザーメッセージがトピック `protobuf_out` に送信されます。`${protobuf_person}` は変数プレースホルダーで、実行時に `schema_encode` の結果（バイナリ値）に置き換えられます。
-
-### デバイス側コードの準備
-
-ルールが作成されたら、テスト用にデータをシミュレートできます。
-
-以下のコードはPython言語を使用し、ユーザーメッセージを作成してバイナリデータとしてエンコードし、`protobuf_in` トピックに送信します。詳細は[フルコード](https://gist.github.com/thalesmg/c5f03f99f982401d16ef6583e30144fa)を参照してください。
-
-```python
-def on_message(client, userdata, msg):
-    print("msg payload", msg.payload)
-    p = person_pb2.Person()
-    p.ParseFromString(msg.payload)
-    print(msg.topic+" "+str(p))
+```protobuf
+syntax = "proto2";
+message Person {
+  required string name = 1;
+  required int32 id = 2;
+  optional string email = 3;
+}
 ```
 
-### ルール実行結果の確認
+Dashboardで **Smart Data Hub -> Schema Registry -> Internal -> Create** を開きます。**Name** を `protobuf_person`、**Type** を **Protobuf**、**Creation Method** を **Input** に設定します。同じ定義を貼り付けて、スキーマを作成します。
 
-1) ダッシュボードの **Diagnose** -> **WebSocket Client** を選択します。
+複数のファイルで構成されるスキーマでは **Upload Protobuf Bundle** を選択し、`.tar.gz` をアップロードして **Root Proto File** を指定します。エントリーファイルはバンドルのルートに配置する必要があります。この例では単一の入力ファイルを使用します。
 
-2) 現在のEMQXインスタンスの接続情報を入力します。
-   - ローカルでEMQXを実行している場合はデフォルト値を使用できます。
-   - 認証設定などEMQXのデフォルト設定を変更している場合は、ユーザー名とパスワードの入力が必要になることがあります。
+サンプルのディレクトリで、デバイス側のPythonモジュールをコンパイルします。
 
-3. **Connect** をクリックしてEMQXインスタンスにMQTTクライアントとして接続します。
+```bash
+python -m grpc_tools.protoc -I. --python_out=. person.proto
+```
 
-4. **Publish** エリアの **Topic** フィールドに `protobuf_in` と入力し、**Payload** フィールドに以下のメッセージを入力します：
+これによって `person_pb2.py` が生成されます。EMQXのコーデック関数に渡すメッセージ型は、定義で指定された名前 `Person` と一致する必要があります。
 
-   ```json
-   {"name":"Shawn","id":1,"email":"shawn@example.com"}
-   ```
+<a id="2-prepare-the-client"></a>
 
-5. **Publish** をクリックします。
+<a id="prepare-the-client"></a>
 
-6. Pythonの依存パッケージをインストールし、デバイス側コードを実行します：
+## クライアントの準備
 
-   ```shell
-   $ pip3 install protobuf paho-mqtt
-   
-   $ python3 protobuf_mqtt_sub.py
-   Connected with result code 0
-   msg payload b'\n\x05Shawn\x10\x01\x1a\x11shawn@example.com'
-   protobuf_out name: "Shawn"
-   id: 1
-   email: "shawn@example.com"
-   ```
+次のプログラム全体を `protobuf_client.py` として、`person_pb2.py` と同じディレクトリに保存します。
+
+```python
+import json
+import os
+import sys
+import person_pb2
+import paho.mqtt.client as mqtt
+import paho.mqtt.publish as publish
+
+HOST = os.environ.get("MQTT_HOST", "127.0.0.1")
+PORT = int(os.environ.get("MQTT_PORT", "1883"))
+CLIENT_ID = "protobuf-example"
+INPUT_TOPIC = "t/protobuf"
+OUTPUT_TOPIC = "protobuf_out"
+SAMPLE = {"name": "Shawn", "id": 1, "email": "shawn@example.com"}
+
+
+def encode(data):
+    return person_pb2.Person(**data).SerializeToString()
+
+
+def decode(data):
+    person = person_pb2.Person()
+    person.ParseFromString(data)
+    return {"name": person.name, "id": person.id, "email": person.email}
+
+def on_connect(client, userdata, flags, reason_code, properties):
+    if reason_code.is_failure:
+        raise RuntimeError(f"Connection failed: {reason_code}")
+    client.subscribe(OUTPUT_TOPIC, qos=0)
+
+
+def on_subscribe(client, userdata, mid, reason_codes, properties):
+    if any(code.is_failure for code in reason_codes):
+        raise RuntimeError(f"Subscription failed: {reason_codes}")
+    print(f"Subscribed to {OUTPUT_TOPIC}; publish the JSON input now", flush=True)
+
+
+def on_message(client, userdata, message):
+    decoded = decode(message.payload)
+    print(message.topic, json.dumps(decoded, sort_keys=True), flush=True)
+    client.disconnect()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or sys.argv[1] not in ("publish-binary", "receive-binary"):
+        raise SystemExit("Use publish-binary or receive-binary")
+    if sys.argv[1] == "publish-binary":
+        publish.single(INPUT_TOPIC, payload=encode(SAMPLE), qos=1,
+                       hostname=HOST, port=PORT, client_id=CLIENT_ID + "-pub")
+    else:
+        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,
+                             client_id=CLIENT_ID + "-sub", protocol=mqtt.MQTTv311)
+        client.on_connect = on_connect
+        client.on_subscribe = on_subscribe
+        client.on_message = on_message
+        client.connect(HOST, PORT)
+        client.loop_forever()
+
+```
+
+<a id="decoding-scenario"></a>
+
+<a id="3-decode-protobuf-into-json"></a>
+
+<a id="decode-protobuf-into-json"></a>
+
+## ProtobufからJSONへのデコード
+
+Dashboardで **Integration → Rules → Create** を開きます。**Rule ID** を `decode_protobuf_person` に設定し、次のSQLを入力します。
+
+```sql
+SELECT
+  schema_decode('protobuf_person', payload, 'Person') AS person
+FROM "t/protobuf"
+WHERE person.name = 'Shawn'
+```
+
+**Republish** を追加し、トピックを `person/${person.name}`、ペイロードを `${person}`、QoSを `0`、retainを `false` に設定します。Direct Dispatchを有効にし、ルールを保存します。
+
+ターミナルAでサブスクライブし、登録完了を待ちます。
+
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -i protobuf-json-sub -t person/Shawn
+```
+
+ターミナルBで仮想環境を有効化して、次のコマンドを実行します。
+
+```bash
+python protobuf_client.py publish-binary
+```
+
+サブスクライバーで次のデータが受信されることを確認します。
+
+```json
+{"name":"Shawn","id":1,"email":"shawn@example.com"}
+```
+
+<a id="encoding-scenario"></a>
+
+<a id="4-encode-json-into-protobuf"></a>
+
+<a id="encode-json-into-protobuf"></a>
+
+## JSONからProtobufへのエンコード
+
+**Integration → Rules → Create** に戻ります。**Rule ID** を `encode_protobuf_person` に設定し、次のSQLを入力します。
+
+```sql
+SELECT
+  schema_encode('protobuf_person', json_decode(payload), 'Person') AS protobuf_person
+FROM "protobuf_in"
+```
+
+**Republish** を追加し、トピックを `protobuf_out`、ペイロードを `${protobuf_person}`、QoSを `0`、retainを `false` に設定します。Direct Dispatchを有効にし、ルールを保存します。
+
+入力を送信する前に、バイナリデータを受信するサブスクライバーを起動します。
+
+```bash
+python protobuf_client.py receive-binary
+```
+
+`Subscribed to protobuf_out; publish the JSON input now` が表示されるのを待ちます。別のターミナルで次のデータをパブリッシュします。
+
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -i protobuf-json-pub -t protobuf_in -m '{"name":"Shawn","id":1,"email":"shawn@example.com"}'
+```
+
+Pythonクライアントは `protobuf_out` と、元のデータと同じ `name`、`id`、`email` を出力して終了するはずです。デコードが成功することで、変換されたデータを受信側で正しく処理できることが確認できます。
+
+<a id="diagnose-and-clean-up"></a>
+
+## トラブルシューティングとクリーンアップ
+
+ルールの実行に失敗する場合は、スキーマ名、`Person` メッセージ型、および必須フィールドを確認します。Protobufのバイトデータは `t/protobuf` に、JSONは `protobuf_in` に送信してください。結果を受信できない場合は、ルールが有効になっているかどうか、サブスクライブのタイミング、トピックの認可、および `name = 'Shawn'` のフィルターを確認します。
+
+MQTTXサブスクライバーを停止します。**Integration → Rules** で、後で設定を再利用するために2つのサンプルルールを無効にするか、サンプルの使用が終了している場合は削除します。`protobuf_person` を削除する前に、保持したサンプルルールも含め、ルールやその他の設定から参照されていないことを確認してください。アプリケーションのメンテナンス時は `.proto` と生成されたクライアントファイルを一緒に管理します。

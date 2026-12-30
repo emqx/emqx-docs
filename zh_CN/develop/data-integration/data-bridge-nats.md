@@ -99,7 +99,7 @@ nats --server nats://127.0.0.1:14222 stream add EMQX_TEST --subjects emqx.events
 ## 排查未收到的消息
 
 - **规则未命中**：查看规则指标，确认 MQTT 主题匹配 `sensor/+/data`。
-- **规则已命中，但动作执行失败**：查看 [Sink 的状态与指标](./data-bridges.md#sink-的状态与指标)，检查连接器地址、TLS 设置和发布权限。检查规则输出是否包含 Subject、消息体、消息头和消息 ID 模板引用的所有字段。确认渲染后的 Subject 有效。使用 JetStream 时，还需确认有匹配该 Subject 的 Stream 且能返回 PubAck。
+- **规则已命中，但动作执行失败**：查看 [Sink 的状态与指标](delivery.md#指标和健康状态)，检查连接器地址、TLS 设置和发布权限。检查规则输出是否包含 Subject、消息体、消息头和消息 ID 模板引用的所有字段。确认渲染后的 Subject 有效。使用 JetStream 时，还需确认有匹配该 Subject 的 Stream 且能返回 PubAck。
 - **动作执行成功，但 Core NATS 订阅端未收到消息**：确认订阅端连接到同一台服务器，并在消息发布前订阅了正确的 Subject。更换测试 ID 后重新发布。
 
 ## 清理测试资源
@@ -118,4 +118,4 @@ MQTT 确认表示 EMQX 已收到消息。请分别检查 Sink 和接收端，确
 
 如需启用 JetStream 去重，请将 `msg_id_template` 设为每个事件唯一且重试时保持不变的标识。例如，规则返回 `event_id` 字段时，可填写 `${.event_id}`。EMQX 将渲染结果写入 `Nats-Msg-Id` 消息头。在[去重窗口](https://docs.nats.io/reference/jetstream/api/headers/)内，Stream 对相同 ID 的消息只存储一次。模板留空时，EMQX 不发送该消息头。Core NATS 忽略此设置。
 
-如需处理 Sink 投递失败的消息，可配置[备选动作](./data-bridges.md#备选动作)。
+如需处理 Sink 投递失败的消息，可配置[备选动作](delivery.md#备选动作)。

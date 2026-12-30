@@ -200,7 +200,7 @@ OCPPゲートウェイはWebsocketおよびTLS上のWebsocketタイプのリス�
 
 **SSL設定**（wssリスナーのみ）
 
-TLS検証の有効化はトグルスイッチで設定可能です。ただし、その前に関連する **TLS Cert**、**TLS Key**、および **CA Cert** をファイルの内容を入力するか、**Select File** ボタンでアップロードして設定する必要があります。詳細は[SSL/TLS接続の有効化](../../guides/network/emqx-mqtt-tls.md)を参照してください。
+TLS検証の有効化はトグルスイッチで設定可能です。ただし、その前に関連する **TLS Cert**、**TLS Key**、および **CA Cert** をファイルの内容を入力するか、**Select File** ボタンでアップロードして設定する必要があります。詳細は[SSL/TLS接続の有効化](../tls/enable.md)を参照してください。
 
 その後、以下の設定を行えます。
 

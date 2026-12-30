@@ -79,7 +79,7 @@ EMQX ダッシュボードで以下の手順で設定できます。
 :::tip 前提条件
 
 - MQTT の [共有サブスクライブ](./mqtt-concepts.md#shared-subscription) の知識
-- [MQTTX](./publish-and-subscribe.md) を使った基本的なパブリッシュおよびサブスクライブ操作
+- [MQTTX](../../develop/clients/test-clients.md) を使った基本的なパブリッシュおよびサブスクライブ操作
 
 :::
 
@@ -95,7 +95,7 @@ EMQX ダッシュボードで以下の手順で設定できます。
 
    ::: tip
 
-   MQTT 接続の詳細な作成方法は [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop) をご参照ください。
+   MQTT 接続の詳細な作成方法は [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop) をご参照ください。
 
    :::
 

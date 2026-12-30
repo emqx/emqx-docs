@@ -1,74 +1,146 @@
-# SQL 语法与示例
+---
+description: "查询 EMQX 规则 SQL 的 SELECT、FOREACH 子句、表达式和示例。"
+---
 
-## SQL 语法
+# 规则 SQL 语法
 
-### FROM、SELECT 和 WHERE 子句
+每条规则包含一条 SQL 语句。`SELECT` 为每条匹配消息生成一个结果，`FOREACH` 为每个符合条件的数组元素生成一个结果。规则将结果交给动作处理，原始 MQTT 消息仍按其原有流程处理。
 
-规则的 SQL 语句基本格式为:
+操作示例见[创建规则](rule-get-started.md)。选择输入字段时参见[规则数据来源和字段](rule-sql-events-and-fields.md)，转换数据时参见[内置 SQL 函数](rule-sql-builtin-functions.md)。
+
+| 需求 | 参考 |
+| --- | --- |
+| 选取字段或设置别名 | [SELECT 语句](#select-语句) |
+| 选择 MQTT 主题或客户端事件 | [FROM 子句](#from-子句) |
+| 根据条件筛选消息 | [WHERE 子句](#where-子句) |
+| 遍历和筛选数组元素 | [FOREACH 语句](#foreach-语句) |
+| 计算值或根据条件返回结果 | [表达式和运算](#表达式和运算) |
+
+## SELECT 语句
+
+`SELECT` 从消息体和元数据中选取字段。可以为字段设置别名，使用表达式转换字段，并通过 `WHERE` 筛选消息。基本格式如下。
 
 ```sql
-SELECT <字段名> FROM <主题> [WHERE <条件>]
+SELECT <fields_expressions> FROM <topic> [WHERE <conditions>]
 ```
 
-- `FROM` 子句用于选择消息或事件来源，如果是消息发布则填写消息的主题，如果是事件则填写对应的事件主题
-- `SELECT` 子句用于对数据进行变换，并选择出感兴趣的字段
-- `WHERE` 子句用于对 SELECT 选择出来的某个字段施加条件过滤
+### FROM 子句
 
-SELECT 语句用于决定最终的输出结果里的字段。比如:
-
-选取 username 为 'abc' 的终端发来的消息，输出结果为所有可用字段:
+`FROM` 指定消息或事件来源。对于 MQTT 消息，填写主题过滤器。多个来源用逗号分隔。例如，从匹配 `t/#` 或 `my/other/topic` 的主题选择客户端 ID，以及消息体中的 `clientid`。后者通过 `as` 设置别名 `myclientid`。
 
 ```sql
-SELECT * FROM "#" WHERE username = 'abc'
+SELECT clientid, payload.clientid as myclientid FROM "t/#", "my/other/topic"
 ```
 
-选取 clientid 为 'abc' 的终端发来的消息，输出结果将只有 cid 一个字段。注意， cid 变量是在 SELECT 语句中定义的，故可在 WHERE 语句中使用:
+也可以选择事件主题。例如，查询客户端 `c1` 连接成功时的来源 IP 地址和端口。
 
 ```sql
-SELECT clientid as cid FROM "#" WHERE cid = 'abc'
+SELECT peername as ip_port FROM "$events/client/connected" WHERE clientid = 'c1'
 ```
 
-选取 username 为 'abc' 的终端发来的消息，输出结果将只有 cid 一个字段。注意，虽然 SELECT 语句中只选取了 cid 一个字段，所有消息发布事件中的可用字段 (比如 clientid、username 等) 仍然可以在 WHERE 语句中使用:
+可以在 Dashboard 编辑规则时查看可用事件。字段和主题见[规则数据来源和字段](rule-sql-events-and-fields.md)。
+
+### WHERE 子句
+
+`WHERE` 根据条件筛选输入，可引用元数据、消息体和 `SELECT` 中已定义的别名。引用不存在的字段或变量会导致 SQL 执行失败。
 
 ```sql
-SELECT clientid as cid FROM "#" WHERE username = 'abc'
+SELECT * FROM "t/#" WHERE username = 'eric'
 ```
 
-但下面这个 SQL 语句将无法工作，因为变量 xyz 既不是消息发布事件中的可用字段，又没有在 SELECT 语句中定义:
+### 使用表达式
+
+在 `SELECT` 中用表达式转换数据，在 `WHERE` 中用表达式过滤消息。下例将 `clientid` 转为大写并追加后缀，将结果命名为 `cid`。
 
 ```sql
--- 错误示例
-SELECT clientid as cid FROM "#" WHERE xyz = 'abc'
+SELECT (upper(clientid) + '_UPPERCASE_LETTERS') as cid FROM "t/#"
 ```
 
-### FOREACH、DO 和 INCASE 子句
-
-如果对于一个数组数据，想针对数组中的每个元素分别执行一些操作并执行 Actions，需要使用 `FOREACH-DO-INCASE` 语法。其基本格式为:
+可以用括号控制运算顺序，也可以用点号访问 JSON 消息体中的嵌套字段。
 
 ```sql
-FOREACH <字段名> [DO <条件>] [INCASE <条件>] FROM <主题> [WHERE <条件>]
+SELECT (payload.integer_field + 2) * 2 as num FROM "t/#"
 ```
 
-- `FOREACH` 子句用于选择需要做 foreach 操作的字段，注意选择出的字段必须为数组类型
-- `DO` 子句用于对 FOREACH 选择出来的数组中的每个元素进行变换，并选择出感兴趣的字段
-- `INCASE` 子句用于对 DO 选择出来的某个字段施加条件过滤
+```sql
+SELECT payload.a.b.c.deep as my_field FROM "t/#"
+```
+
+在 `WHERE` 中使用 `and` 或 `or` 组合条件。字符串常量使用单引号。
 
 ```sql
+SELECT * FROM "t/#" WHERE payload.name = 'sensor_1' and payload.temperature > 39
+```
 
+## FOREACH 语句
+
+`FOREACH` 遍历数组，对符合条件的每个元素生成一个结果。规则可将结果分别发布到 MQTT 主题或转发给集成动作。
+
+```sql
+FOREACH <expression_that_evaluates_to_array> [as <name>]
+[DO <fields_expressions>]
+[INCASE <condition>]
+FROM <topic>
+[WHERE <condition>]
+```
+
+| 子句 | 是否必选 | 用途 |
+| --- | --- | --- |
+| `FOREACH` | 是 | 选出要遍历的数组。 |
+| `DO` | 否 | 类似于 `SELECT`，选取或转换当前元素的字段。 |
+| `INCASE` | 否 | 类似于 `WHERE`，逐个筛选数组元素。 |
+| `FROM` | 是 | 选择消息或事件来源。 |
+| `WHERE` | 否 | 对整条输入消息应用筛选条件。 |
+
+可用 `as` 为当前元素指定名称。省略时，默认名称为 `item`。先看一个示例，它从同一条消息取出 `field_1` 和 `field_2`，生成两个各含一个 `value` 字段的结果。
+
+```sql
+FOREACH jq('.field_1, .field_2', payload)
+DO item as value
+FROM "t/#"
+```
+
+下例遍历 `payload.sensors`，只保留 `idx` 大于或等于 1 的元素。输出包括输入元数据中的时间戳和客户端 ID，以及转换成大写的传感器名称和索引。
+
+```sql
 FOREACH
-    payload.sensors as e ## 选择出的字段必须为数组类型
-DO                       ## DO 相当于针对当前循环中对象的 SELECT 子句，决定最终的输出结果里的字段
+    payload.sensors as sensor
+DO
+    timestamp,
     clientid,
-    e.name as name,
-    e.idx as idx
-INCASE                  ## INCASE 相当于针对当前循环中对象的 WHERE 语句
-    e.idx >= 1          ## 对DO选择出来的某个字段施加条件过滤
-FROM "t/#"              ## 子句将规则挂载到某个主题上
+    upper(sensor.name) as name,
+    sensor.idx as idx
+INCASE
+    sensor.idx >= 1
+FROM "t/#"
 ```
 
-其中 DO 和 INCASE 子句都是可选的。
+在 Dashboard 中[测试 SQL](rule-get-started.md#添加动作前测试-sql)，并使用以下消息体。应得到 `idx` 为 1 和 2 的两个结果，名称分别为 `T1` 和 `T2`。
 
-### 运算符号
+```json
+{"sensors": [
+    {"idx":0, "name":"t0"},
+    {"idx":1, "name":"t1"},
+    {"idx":2, "name":"t2"}
+  ]
+}
+```
+
+如果要把单个 JSON 对象作为一个元素处理，可以用 `jq('.', payload)` 将 jq 的单个结果放入数组。
+
+```sql
+FOREACH jq('.', payload)
+DO item.field_1, item.field_2
+FROM "t/#"
+```
+
+更复杂的转换见 [jq 函数](rule-sql-jq.md)。
+
+## 表达式和运算
+
+`SELECT`、`FOREACH`、`DO`、`INCASE` 和 `WHERE` 均可使用表达式。表达式也可以调用[内置 SQL 函数](rule-sql-builtin-functions.md)。
+
+### 算术运算
 
 | 函数名 |   函数作用            |   返回值   |
 | ------ | ------------------- | ---------- |
@@ -78,10 +150,8 @@ FROM "t/#"              ## 子句将规则挂载到某个主题上
 | `/`    | 除法                | 商值       |
 | `div`  | 整数除法             | 整数商值   |
 | `mod`  | 取模                 | 模         |
-| `=`    | 比较两者是否完全相等。可用于比较变量和主题 | true/false |
-| `=~`   | 比较主题(topic)是否能够匹配到主题过滤器(topic filter)。只能用于主题匹配 | true/false |
 
-### 比较符号
+### 比较和逻辑运算
 
 | 函数名 |   函数作用            |   返回值   |
 | ------ | ------------------- | ---------- |
@@ -91,10 +161,14 @@ FROM "t/#"              ## 子句将规则挂载到某个主题上
 | `>=` | 大于等于 | true/false |
 | `<>` | 不等于| true/false |
 | `!=` | 不等于 | true/false |
+| `=` | 比较两个值是否完全相等 | true/false |
+| `=~` | 判断主题是否匹配主题过滤器，仅用于主题匹配 | true/false |
+| `and` | 逻辑与 | true/false |
+| `or` | 逻辑或 | true/false |
 
-## SQL 语句示例
+## 更多 SQL 示例
 
-### 基本语法举例
+### SELECT 示例
 
 - 从 topic 为 "t/a" 的消息中提取所有字段:
 
@@ -120,7 +194,7 @@ SELECT * FROM "t/#"
 SELECT qos, username, clientid FROM "t/#"
 ```
 
-- 从任意 topic 的消息中提取 username 字段，并且筛选条件为 username = 'Steven':
+- 从任意主题的消息中提取 `username` 字段，并筛选 `username = 'Steven'`。请尽量避免在实际部署中使用 `#`，因为规则必须检查每条发往 EMQX 的消息。
 
 ```sql
 SELECT username FROM "#" WHERE username='Steven'
@@ -141,19 +215,19 @@ SELECT payload FROM "#" WHERE payload.x.y = 1
 - 在 clientid = 'c1' 连接成功时，提取其来源 IP 地址和端口号:
 
 ```sql
-SELECT peername as ip_port FROM "$events/client_connected" WHERE clientid = 'c1'
+SELECT peername as ip_port FROM "$events/client/connected" WHERE clientid = 'c1'
 ```
 
-- 筛选所有订阅 't/#' 主题且订阅级别为 QoS 1 的 clientid:
+- 筛选订阅主题为 `my/topic` 且订阅 QoS 为 1 的客户端 ID:
 
 ```sql
-SELECT clientid FROM "$events/session_subscribed" WHERE topic = 't/#' and qos = 1
+SELECT clientid FROM "$events/session/subscribed" WHERE topic = 'my/topic' and qos = 1
 ```
 
 - 筛选所有订阅主题能匹配到 't/#' 且订阅级别为 QoS 1 的 clientid。注意与上例不同的是，这里用的是主题匹配操作符 **'=~'**，所以会匹配订阅 't' 或 't/+/a' 的订阅事件:
 
 ```sql
-SELECT clientid FROM "$events/session_subscribed" WHERE topic =~ 't/#' and qos = 1
+SELECT clientid FROM "$events/session/subscribed" WHERE topic =~ 't/#' and qos = 1
 ```
 
 - 对于一个 MQTT 5.0 PUBLISH 消息，筛选出 Key 为 "foo" 的 User Property:
@@ -167,12 +241,12 @@ SELECT pub_props.'User-Property'.foo as foo FROM "t/#"
 - FROM 子句后面的主题需要用双引号 `""`，或者单引号 `''` 引起来。
 - WHERE 子句后面接筛选条件，如果使用到字符串需要用单引号 `''` 引起来。
 - FROM 子句里如有多个主题，需要用逗号 `","` 分隔。例如 `SELECT * FROM "t/1", "t/2"` 。
-- 可以使用使用 `"."` 符号对 payload 进行嵌套选择。
+- 可以使用 `"."` 符号对 payload 进行嵌套选择。
 - 尽量不要给 payload 创建别名，否则会影响运行性能。即尽量不要这么写：`SELECT payload as p`。
 - 一些转义字符使用时需要进行反转义，参考 [unescape 函数](./rule-sql-builtin-functions.md#unescapestring-string---string)。
 :::
 
-### 遍历语法(FOREACH-DO-INCASE) 举例
+### FOREACH 示例
 
 假设有 ClientID 为 `c_steve`、主题为 `t/1` 的消息，消息体为 JSON 格式，其中 sensors 字段为包含多个 Object 的数组:
 
@@ -260,7 +334,8 @@ FOREACH
 DO
     clientid,
     item.name as name,
-    item.idx as idx
+    item.idx as idx,
+    payload.date as date
 INCASE
     item.idx >= 1
 FROM "t/#"
@@ -275,12 +350,14 @@ FROM "t/#"
   {
     "name": "b",
     "idx": 1,
-    "clientid": "c_emqx"
+    "clientid": "c_steve",
+    "date": "2020-04-24"
   },
   {
     "name": "c",
     "idx": 2,
-    "clientid": "c_emqx"
+    "clientid": "c_steve",
+    "date": "2020-04-24"
   }
 ]
 ```
@@ -295,7 +372,8 @@ FOREACH
 DO
     clientid,
     s.name as name,
-    s.idx as idx
+    s.idx as idx,
+    payload.date as date
 INCASE
     s.idx >= 1
 FROM "t/#"
@@ -311,7 +389,8 @@ FOREACH
 DO
     nth(2, tokens(clientid,'_')) as clientid,
     s.name as name,
-    s.idx as idx
+    s.idx as idx,
+    payload.date as date
 INCASE
     s.idx >= 1
 FROM "t/#"
@@ -336,12 +415,22 @@ FROM "t/#"
 
 ```sql
 FOREACH
-    payload.data as data
-    data.sensors as s
+    payload.data as d,
+    d.sensors as s
 ...
 ```
 
-### CASE-WHEN 语法示例
+上述写法等效于直接引用嵌套字段。
+
+```sql
+FOREACH
+    payload.data.sensors as s
+...
+```
+
+### CASE 表达式示例
+
+`CASE` 根据条件选择返回值，类似于其他语言中的 if-then-else。
 
 **示例 1：将消息中 x 字段的值范围限定在 0~7 之间。**
 
@@ -366,7 +455,7 @@ FROM "t/#"
 {"x": 7}
 ```
 
-### 数组操作语法举例
+### 数组操作示例
 
 **示例 1：创建一个数组，赋值给变量 a:**
 
