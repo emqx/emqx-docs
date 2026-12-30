@@ -1,112 +1,90 @@
 # 保留消息
 
-EMQX 实现了 MQTT 的保留消息功能。您可以将某个特定主题下发布的消息标记为“保留消息”，并将其保存为 EMQX 上的持久消息。客户端订阅时，如果主题过滤器与保留消息的主题匹配，就可以收到该消息，即使该消息在订阅之前就已发布。
+发布消息时设置 RETAIN 标志，可以为主题保存最新值。即使发布者已断开连接，新订阅匹配该主题时也能立即获取这个值。EMQX 为每个主题最多保存一条保留消息。
 
-您可以使用客户端工具连接 EMQX 并尝试这个消息服务。本节介绍如何使用 [MQTTX Desktop](https://mqttx.app/zh) 和 [MQTTX CLI](https://mqttx.app/zh/cli) 模拟客户端，并查看如何发布和接收保留消息。
+<a id="使用-mqttx-cli-发布保留消息"></a>
 
-:::tip 前置准备
+## 使用 MQTTX CLI 保存和替换保留消息
 
-- 了解 MQTT 的[保留消息](./mqtt-concepts.md#保留消息)。
-- 能使用 [MQTTX](../../develop/clients/test-clients.md) 进行基本的发布和订阅操作。
+以下 [MQTTX](../../develop/clients/test-clients.md) 命令连接本机的 EMQX（`127.0.0.1:1883`）。如使用其他部署环境，请调整地址、认证凭据和 TLS 设置。请确认客户端具备相应的测试主题发布或订阅权限。
 
-:::
+选择没有其他发布者的测试主题，确认已启用保留消息。先发布两条消息，再订阅，以区分保留消息回放和实时投递。
 
-## 使用 MQTTX Desktop 发布保留消息
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/device1/state -q 1 --retain -m state-001
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/device1/state -q 1 --retain -m state-002
+```
 
-1. 启动 EMQX 和 MQTTX Desktop。点击**新建连接**创建一个名为 `Demo` 的客户端连接作为发布者。
+启动新的订阅者。
 
-   - 在**名称**栏中输入 `Demo`。
-   - 在本演示中，**服务器地址**使用本地主机 `127.0.0.1` 作为示例。
-   - 其它设置保持默认，点击**连接**。
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i retained-reader -t 'factory/+/state' -q 1 -v
+```
 
-   ::: tip
+对于主题 `factory/device1/state`，应只收到带 RETAIN 标志的 `state-002`。后续未设置 RETAIN 标志的消息可以投递给在线订阅者，但不会替换或删除已保存的值。
 
-   [MQTTX Desktop](../../develop/clients/test-clients.md#使用-mqttx-desktop-测试) 中介绍了更多详细的连接创建信息。
+## 清除已保存的值
 
-   :::
+在另一个终端中发布一条有效载荷为零字节且设置了 RETAIN 标志的消息。使用空字符串，不要输入空格。
 
-   <img src="./assets/retain-message-new-connection.png" alt="retain-message-new-connection-general" style="zoom:35%;" />
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/device1/state -q 1 --retain -m ''
+```
 
-2. 连接成功后，在文本框中输入主题 `sensor/t1`，并按照屏幕截图中的方式编写消息 payload。点击发送按钮。主题为 `sensor/t1`的消息将出现在消息对话框中。
+在线订阅者可能收到这条空消息。按 Ctrl+C 停止订阅者，重新运行订阅命令，确认 EMQX 不再回放 `state-002`。删除保留消息无法撤回已投递的副本。
 
-   <img src="./assets/retain-message-send.png" alt="retain-message-send" style="zoom:35%;" />
+<a id="使用-mqttx-desktop-发布保留消息"></a>
 
-3. 发布两条主题为 `sensor/t2` 的保留消息。
+## 使用 MQTTX Desktop 对比实时消息和保留消息
 
-   - 输入 `1` 作为第一条消息内容。选中 **Retain**。点击发送按钮。
-   - 输入 `2` 作为第二条消息内容。点击发送按钮。
+1. 连接名为 `Demo` 的发布者。选择尚无保留消息的测试主题。
 
-   <img src="./assets/retain-message-send-2.png" alt="retain-message-send-2" style="zoom:35%;" />
+   ![发布者连接设置](./assets/retain-message-new-connection.png)
 
-4. 点击**连接**窗格中的 **+** -> **新建连接**创建另一个新连接作为消息接收客户端。将名称设置为 `Subscriber`，其他连接基础信息与客户端`Demo` 相同。
+2. 不勾选 **Retain**，向 `sensor/t1` 发送一条消息。
 
-5. 点击 **+ 添加订阅**，设置订阅 **Topic** 为 `sensor/+` ，点击**确定**。 
+   ![未设置 RETAIN 标志的消息](./assets/retain-message-send.png)
 
-   :::tip
+3. 勾选 **Retain**，依次向 `sensor/t2` 发送 `1` 和 `2`。发送两条消息时均需勾选 **Retain**。
 
-   当主题设置为 `sensor/+`时，客户端同时订阅了主题 `sensor/t1` 和 `sensor/t2`。有关主题和通配符的更多信息，请参阅[理解 MQTT 主题和通配符](https://www.emqx.com/zh/blog/advanced-features-of-mqtt-topics)。
+   ![向同一主题发布两条保留消息](./assets/retain-message-send-2.png)
 
-   :::
+4. 使用不同的客户端 ID 连接 `Subscriber`。点击**添加订阅**，在 **Topic** 中输入 `sensor/+`，点击**确定**。过滤器匹配两个主题，但只有 `sensor/t2` 有保留值。确认订阅者收到 `2`。
 
-   您将看到客户端 `Subscriber` 只收到了最后一条保留消息，而没有收到主题 `sensor/t1` 的第一条消息和主题 `sensor/t2` 的第一条保留消息，因为 EMQX 仅存储每个主题的最新保留消息。
+   ![订阅者收到最新的保留值](./assets/retain-message-receive.png)
 
-   
+## 控制回放和过期时间
 
-   <img src="./assets/retain-message-receive.png" alt="retain-message-receive" style="zoom:35%;" />
+| MQTT 5.0 选项 | 作用 |
+| --- | --- |
+| Retain Handling = `0`（默认） | 订阅时发送匹配的保留消息。 |
+| Retain Handling = `1` | 仅在订阅原先不存在时发送匹配的保留消息。 |
+| Retain Handling = `2` | 订阅时不发送保留消息。 |
+| Retain As Published | 实时投递时，设为 `1` 保留发布时的 RETAIN 标志，设为 `0`（默认值）则清除此标志。该选项不影响消息存储。 |
+| Message Expiry Interval | 限制消息生存时间，单位为秒。在 MQTTX CLI 中使用 `--message-expiry-interval`。 |
 
-现在您已经尝试了使用 MQTTX 客户端发布保留消息。您还可以通过 EMQX Dashboard 查看保存在 EMQX 中的最后一条保留消息，详见[在 Dashboard 中查看保留消息](#在-dashboard-中查看保留消息)。
+EMQX 默认不限制保留时间（`0s`），并使用内存存储（`ram`）。发布者仍可为消息设置过期时间。如需在整个集群重启后保留消息，请配置并验证磁盘存储。有关存储方式、过期时间、容量和速率限制，请参见[设置保留消息](../../guides/dashboard/retained.md#设置保留消息)。
 
-## 使用 MQTTX CLI 发布保留消息
+保留值属于主题，离线队列属于[会话](../../develop/mqtt/basics.md#会话保留与恢复)。新会话可通过普通订阅获得保留值。[共享订阅](../../develop/mqtt/shared-subscriptions.md)不会回放保留消息。
 
-1. 使用一个客户端发起连接请求。
+<a id="在-dashboard-中查看保留消息"></a>
 
-2. 使用以下命令发布一条保留消息。将主题设置为`t/1`，payload 设置为`A retained message from MQTTX CLI`，并设置 `retain = true`：
+## 在 Dashboard 中检查保留消息
 
-   ```bash
-   mqttx pub -t 't/1' -m 'A retained message from MQTTX CLI' --retain true -h 'localhost' -p 1883
-   ```
+<a id="保留消息列表"></a>
 
-3. 使用另一个新的客户端连接请求连接到同一个 broker。使用新客户端订阅主题 `t/1`，它将接收到保留消息。
+### 查找消息
 
-   如果您连续创建新的客户端并让它们订阅主题 `t/1`，则所有新创建的客户端都将接收到保留消息。
+进入**监控** → **保留消息**。按主题或通配符过滤器搜索，查看主题、QoS、发布时间和发布者的客户端 ID。点击**查看 Payload** 检查消息内容，点击**刷新**更新列表，或点击**设置**配置保留消息。
 
-   ```bash
-   $ mqttx sub -t 't/1' -h 'localhost' -p 1883 -v
-   topic:  t/1
-   payload:  A retained message from MQTTX CLI
-   retain: true
-   ```
+![Dashboard 中的保留消息列表](./assets/retained-messages-dashboard.png)
 
-4. 发布一个空消息以清除保留消息：
+默认情况下，列表还可能包含 `$SYS/brokers/+/sysdescr`（节点描述）、`$SYS/brokers/+/version`（节点版本）和 `$SYS/brokers`（集群节点列表）。其中 `+` 匹配节点名称。
 
-   ```bash
-   mqttx pub -t 't/1' -m '' --retain true -h 'localhost' -p 1883
-   ```
+<a id="删除保留消息"></a>
 
-5. 创建一个新的客户端连接并订阅主题`t/1`。不会收到保留消息，表示保留消息已被清除。
+### 删除测试消息
 
-## 在 Dashboard 中查看保留消息
+在测试主题 `sensor/t2` 所在行点击**删除**。**清除全部**会删除整个集群中的保留消息。
 
-发布保留消息后，EMQX 会保存该消息，您可以在保留消息列表页面中查看。客户端使用匹配的主题过滤器订阅后，可以收到该保留消息。
-
-保留消息的默认过期时间是永不过期，除非用户手动删除该消息。
-
-### 保留消息列表
-
-在**监控** -> **保留消息**页面中，用户可以查看系统中的所有保留消息，包括主题、QoS、发布时间和客户端 ID，通过搜索框可以进行搜索过滤，搜索框支持主题通配符。
-
-页面还提供了**查看 Payload** 和**删除**这两个操作选项用来查看保留消息 Payload 以及删除保留消息。用户可以使用**刷新**按钮刷新列表。点击**设置**可打开[保留消息设置](../../guides/dashboard/retained.md#设置保留消息)。
-
-默认可以看到来自[系统主题](./mqtt-concepts.md#sys-主题)的三条保留消息：
-
-- $SYS/brokers/+/sysdescr：当前 EMQX 节点的系统描述
-- $SYS/brokers/+/version：当前 EMQX 节点的版本号
-- $SYS/brokers：当前 EMQX 的节点数量和名称
-
-<img src="./assets/retained-messages-dashboard.png" alt="retained-messages-dashboard" style="zoom:67%;" />
-
-### 删除保留消息
-
-要删除 EMQX 中的保留消息，用户可以在客户端向保留消息的主题发布一个空消息，或在 EMQX Dashboard 中，点击指定保留消息的**删除**按钮进行删除。用户也可以通过**清除全部**按钮删除集群上所有保留消息。
-
-此外，用户还可以在保留消息配置页面上设置保留消息的过期时间，使其在过期时自动删除。
+如果实时投递正常但无法回放，请检查 RETAIN 标志、Retain Handling、保留消息功能是否启用、过期时间和存储限制。仅凭发布确认无法判断消息是否已保存。

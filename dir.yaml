@@ -466,6 +466,10 @@
   - develop/mqtt/basics
   - develop/mqtt/message-ordering
   - develop/mqtt/wildcard-subscriptions
+  - develop/mqtt/shared-subscriptions
+  - develop/mqtt/exclusive-subscriptions
+  - develop/mqtt/retained-messages
+  - develop/mqtt/will-messages
 - title_en: MQTT Messaging
   title_cn: MQTT 消息
   lang: cn

@@ -1,70 +1,101 @@
 # 共享订阅
 
-EMQX 实现了 MQTT 的共享订阅功能。共享订阅是一种订阅模式，用于在多个订阅者之间实现负载均衡。客户端可以分为多个订阅组，消息仍然会被转发到所有订阅组，但每个订阅组内只有一个客户端接收消息。您可以为原始主题添加 `$share/<group-name>/` 前缀以启用共享订阅。共享订阅前缀格式示例如下：
+使用共享订阅让多个客户端分担工作。每次发布消息时，EMQX 从每个匹配的共享订阅中选择一个成员接收消息。不同组可以分别收到同一条消息。
 
-| 前缀格式     | 示例           | 前缀        | 真实主题名 |
-| ------------ | -------------- | ----------- | ---------- |
-| 带群组格式   | $share/abc/t/1 | $share/abc/ |t/1|
+<a id="带群组的共享订阅"></a>
 
-您可以使用客户端工具连接 EMQX 并尝试这个消息服务。 本节介绍了共享订阅的机制并演示了如何使用 [MQTTX Desktop](https://mqttx.app/zh) 和 [MQTTX CLI](https://mqttx.app/zh/cli) 来模拟客户端尝试通过共享订阅来接收消息。
+## 选择组名和主题过滤器
 
-## 带群组的共享订阅
+订阅 `$share/<group>/<filter>`。组名不能为空，也不能包含 `/`、`+` 或 `#`。主题过滤器可以包含[通配符](../../develop/mqtt/wildcard-subscriptions.md)。只有组名和主题过滤器都相同的客户端才会分担同一份工作。发布消息时使用不带共享订阅前缀的原始主题。
 
-您可以通过在原始主题前添加 `$share/<group-name>` 前缀为分组的订阅者启用共享订阅。组名可以是任意字符串。EMQX 同时将消息转发给不同的组，属于同一组的订阅者可以使用负载均衡接收消息。
+例如，`s1`、`s2` 和 `s3` 订阅 `$share/g1/t1`，`s4` 和 `s5` 订阅 `$share/g2/t1`。发布者向 `t1` 发送 `msg1` 时，`g1` 和 `g2` 各有一个客户端收到消息。
 
-例如，如果订阅者 `s1`、`s2` 和 `s3` 是组 `g1` 的成员，订阅者 `s4` 和 `s5` 是组 `g2` 的成员，而所有订阅者都订阅了原始主题 `t1`。共享订阅的主题必须是 `$share/g1/t1` 和 `$share/g2/t1`。当 EMQX 发布消息 `msg1` 到原始主题 `t1` 时：
+![两个组订阅同一主题 t1](./assets/shared_subscription_group.png)
 
-- EMQX 将 `msg1` 发送给 `g1` 和 `g2` 两个组。
-- `s1`、`s2`、`s3` 中的一个订阅者将接收 `msg1`。
-- `s4` 和 `s5` 中的一个订阅者将接收 `msg1`。
+<a id="使用-mqttx-cli-尝试共享订阅"></a>
 
-<img src="./assets/shared_subscription_group.png" alt="shared_subscription_group" style="zoom:50%;" />
+## 使用 MQTTX CLI 验证消息投递
 
-## 已废弃的 `$queue/` 前缀
+以下 [MQTTX](../../develop/clients/test-clients.md) 命令连接本机的 EMQX（`127.0.0.1:1883`）。如使用其他部署环境，请调整地址、认证凭据和 TLS 设置。请确认客户端具备相应的测试主题发布或订阅权限。
 
-EMQX 也支持使用 `$queue/` 前缀声明不带群组的共享订阅。该用法已废弃：当[消息队列](../../develop/message-queue/message-queue-concept.md)启用时，EMQX 会将 `$queue/` 前缀保留给队列订阅使用，相同的主题过滤器不再创建共享订阅。请改用 `$share/<group-name>/`：订阅 `$queue/t/1` 等价于订阅 `$share/$queue/t/1`。
+启用共享订阅，并为每个客户端指定不同的客户端 ID。分别在四个终端中运行以下命令，等待所有订阅成功。
 
-## 共享订阅与会话
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i worker-a1 -t '$share/a/factory/jobs' -q 1 -v
+```
 
-当客户端具有持久会话并订阅了共享订阅时，会话将在客户端断开连接时继续接收发布到共享订阅主题的消息。如果客户端长时间断开连接且消息发布速率很高，会话状态中的内部消息队列可能会溢出。为了避免这个问题，建议为共享订阅使用 clean_session=true 的会话。即：会话在客户端断开连接后立即过期。
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i worker-a2 -t '$share/a/factory/jobs' -q 1 -v
+```
 
-当客户端使用 MQTT v5 时，建议设置短会话过期时间（如果不是 0）。这样客户端可以暂时断开连接并重新连接以接收在断开连接期间发布的消息。当会话过期时，发送队列中的 QoS1 和 QoS2 消息，或者飞行窗口中的 QoS1 消息将被重新分发到同一组中的其他会话。当最后一个会话过期时，所有待处理的消息将被丢弃。
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i worker-b1 -t '$share/b/factory/jobs' -q 1 -v
+```
 
-更多关于持久会话功能的信息，参阅 [MQTT 持久会话与 Clean Session 详解](https://www.emqx.com/zh/blog/mqtt-session)。
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i worker-b2 -t '$share/b/factory/jobs' -q 1 -v
+```
 
-## 配置共享订阅策略
+在第五个终端中发布两条任务消息。
 
-EMQX 允许对共享订阅组内消息的分发方式进行精细控制。共享订阅策略用于定义 EMQX 在多个订阅者之间选择消息接收者所采用的算法。通过调整该策略，您可以根据不同的工作负载、客户端部署模式以及集群拓扑来优化消息流转效果。
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/jobs -q 1 -m job-001
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/jobs -q 1 -m job-002
+```
 
-### 共享订阅调度策略
+确认每条任务消息在 `a` 组和 `b` 组中各有一个接收者。每条发布命令都会新建连接，因此同一个成员可能收到两条消息。如需验证轮询，请保持发布者连接。测试后按 Ctrl+C 停止订阅者。示例中的会话会在断开连接时过期。
 
-共享订阅调度策略定义了 EMQX 在共享订阅组中如何选择具体的订阅者来接收消息。
+<a id="使用-mqttx-desktop-尝试共享订阅"></a>
 
-您可以通过配置项 `mqtt.shared_subscription_strategy` 来设置该策略。
+## 使用 MQTTX Desktop 验证消息投递
 
-| 策略                        | 说明                                                         |
-| --------------------------- | ------------------------------------------------------------ |
-| **`random`**                | 在每次消息分发时，从共享订阅组内随机选择一个订阅者，实现整体上较为均匀但不可预测的消息分发。 |
-| **`round_robin`**（默认）   | 在共享订阅组内按顺序轮询将消息分发给订阅者。EMQX 为每个发布客户端独立维护轮询进度，因此来自不同发布者的消息可能连续被投递到同一个订阅者。 |
-| **`round_robin_per_group`** | 与 `round_robin` 类似，但轮询进度在每个节点上独立维护。这意味着来自集群中不同节点的消息可能仍会被投递到同一个订阅者。该策略适用于多节点集群场景，每个节点可独立处理部分发布者负载。 |
-| **`sticky`**                | 在订阅者保持连接的情况下，消息会持续分发到同一个订阅者，直到该订阅者断开连接或会话结束。此策略通过将消息流保持在单一订阅者上，避免重复处理或跨订阅者共享状态。<br />首次选择的订阅者由配置项 `mqtt.shared_subscription_initial_sticky_pick` 决定。 |
-| **`local`**                 | 优先将消息分发给当前节点上的本地订阅者。如果没有本地订阅者，EMQX 将随机选择集群中其他节点的订阅者，从而降低跨节点流量与延迟。 |
-| **`hash_clientid`**         | 基于发布客户端的 Client ID 计算哈希值，将同一发布者的所有消息始终路由到同一个订阅者，实现确定性、稳定的消息路由。该策略适用于按客户端维度进行有状态处理的场景。 |
-| **`hash_topic`**            | 基于发布主题名称计算哈希值，将相同主题的所有消息路由到同一个订阅者。该策略适用于基于主题分片（sharding）或需要稳定消息处理的场景。 |
+1. 将发布者 `Demo` 和四个订阅者 `Subscriber1` 至 `Subscriber4` 连接到同一服务端，为每个连接设置不同的客户端 ID。
 
-> EMQX 会为每个发布客户端独立维护分发状态（例如轮询进度或 Sticky 订阅者分配情况）。当发布客户端断开并重新连接后，该状态会被重置并重新初始化，消息分发将重新开始。
+   ![本地发布者连接](./assets/retain-message-new-connection.png)
 
-### 初始 Sticky 选择策略
+2. 依次选择各订阅者，点击**添加订阅**，在 **Topic** 中输入过滤器并点击**确定**。前两个订阅者使用 `$share/a/t/1`，后两个使用 `$share/b/t/1`。
 
-当共享订阅策略设置为 `sticky` 时，EMQX 需要确定应将首次消息流关联到哪个订阅者。EMQX 会根据配置项 `mqtt.shared_subscription_initial_sticky_pick` 来确定首次接收消息的订阅者。
+   ![在 MQTTX 中添加共享订阅](./assets/shared-subscription.png)
 
-该设置可控制 EMQX 是优先选择本地订阅者、基于哈希算法进行确定性选择，还是随机选择订阅者。
+3. 使用 `Demo` 向 `t/1` 发布两次消息。下图展示了一种可能的分配结果，实际接收消息的客户端可能不同。
 
-### 通过 Dashboard 配置策略
+   ![两个组接收第一条消息](./assets/shared-subscription-1.png)
 
-您可以通过 EMQX Dashboard 配置这些策略：
+   ![两个组接收第二条消息](./assets/shared-subscription-2.png)
 
-1. 导航至 **管理** -> **MQTT 配置** -> **通用**。
+<a id="配置共享订阅策略"></a>
+
+## 选择调度策略
+
+<a id="共享订阅调度策略"></a>
+
+### 比较调度策略
+
+要控制同一组内使用相同过滤器的订阅者如何分担消息，请设置 `mqtt.shared_subscription_strategy`。
+
+| 策略 | EMQX 选择订阅者的方式 |
+| --- | --- |
+| `round_robin`（默认） | 每个发布进程独立轮询组内成员。不同发布者可能连续选中同一成员。 |
+| `round_robin_per_group` | 同一节点上的发布者按组名和过滤器共用轮询计数器。各节点独立计数。 |
+| `random` | 随机选择成员。消息量较小时分配可能不均。 |
+| `sticky` | 只要已选成员仍可用，发布进程就继续向该成员投递，便于在同一消费者上维护处理状态。 |
+| `local` | 优先选择发布节点上的成员，以减少跨节点流量。如果本地没有可用成员，则从集群中随机选择。 |
+| `hash_clientid` | 根据发布者的客户端 ID 计算哈希值，将同一客户端的消息分配给同一成员。 |
+| `hash_topic` | 根据发布主题计算哈希值，将同一主题的消息分配给同一成员。 |
+
+<a id="初始-sticky-选择策略"></a>
+
+### 选择初始 Sticky 订阅者
+
+使用 `sticky` 时，可将 `mqtt.shared_subscription_initial_sticky_pick` 设为 `random`（默认）、`local`、`hash_clientid` 或 `hash_topic`。当前成员不可用时，EMQX 会重新选择。
+
+发布者重连会重置其发布进程维护的轮询进度和 Sticky 选择。成员变化可能改变哈希分配结果。以上策略均无法保证[全局消息顺序](../../develop/mqtt/message-ordering.md)或应用恰好处理一次消息。
+
+<a id="通过-dashboard-配置策略"></a>
+
+### 在 Dashboard 中配置策略
+
+1. 导航至 **管理** → **MQTT 配置** → **通用**。
 2. 确保**允许共享订阅**已启用。
 3. 从下拉列表中选择所需的**共享订阅策略**。默认为 `round_robin`。
 4. 如果选择了 `sticky`，需配置合适的**共享订阅初始 Sticky 选择策略**。默认为 `random`。
@@ -72,92 +103,20 @@ EMQX 允许对共享订阅组内消息的分发方式进行精细控制。共享
 
 这些设置会立即生效，使 EMQX 能够调整消息调度逻辑，而无需客户端进行任何额外配置。
 
-## 使用 MQTTX Desktop 尝试共享订阅
+<a id="共享订阅与会话"></a>
 
-:::tip 前置准备
+## 处理消费者断开连接的情况
 
-- 了解 MQTT 的[共享订阅](./mqtt-concepts.md#共享订阅)。
-- 能使用 [MQTTX](../../develop/clients/test-clients.md) 进行基本的发布和订阅操作。
+如果其他消费者可以接替工作，请在 MQTT 5.0 中将会话过期间隔设为 `0`，或在 MQTT 3.1.1 中将 Clean Session 设为 `true`。如需允许短暂中断，可设置较短的非零会话过期间隔。客户端断开后，尚未过期的内存会话仍可能被分配到消息。长时间离线可能导致[会话队列](../../develop/design/inflight-window-and-message-queue.md)溢出。
 
-:::
+内存会话过期时，EMQX 可将队列中的 QoS 1 和 QoS 2 共享消息以及飞行窗口中的 QoS 1 共享消息重新分配给其他成员。此机制不适用于 QoS 0 消息或飞行窗口中的 QoS 2 消息。会话接管和管理员踢出客户端不会触发此类重新分配。最后一个会话过期后，组内不会为后续消费者保留积压消息。
 
-以下步骤演示了如何为原始主题加上 `share` 前缀让不同组的订阅者共享相同主题的订阅，以及这些订阅者将如何接收来自共享订阅的消息。
+调度确认无法证明应用已完成处理，因此消费者应支持幂等处理。如需持久存储任务，请比较[消息队列](../../develop/message-queue/message-queue-concept.md)和[持久会话](../../guides/durability/durability_introduction.md)。
 
-在本演示中，您可以创建一个名为 `Demo` 的客户端连接作为发布者，向主题 `t/1` 发布消息。然后，您可以创建 4 个客户端连接作为订阅者，例如 `Subscriber1`、`Subscriber2 `、 `Subscriber3` 和 `Subscriber4`。订阅者可以分为 `a` 和 `b` 两个组，并且两个组都订阅主题 `t/1`。
+<a id="已废弃的-queue-前缀"></a>
 
-1. 启动 EMQX 和 MQTTX Desktop。点击**新建连接**创建一个名为 `Demo` 的客户端连接作为发布者。
+## 检查兼容性并排查投递问题
 
-   - 在**名称**栏中输入`Demo`。
-   - 在本演示中，**服务器地址**使用本地主机 `127.0.0.1` 作为示例。
-   - 其它设置保持默认，点击**连接**。
-
-   ::: tip
-
-   [MQTTX Desktop](../../develop/clients/test-clients.md#使用-mqttx-desktop-测试) 中介绍了更多详细的连接创建信息。
-
-   :::
-
-   <img src="./assets/retain-message-new-connection.png" alt="retain-message-new-connection-general" style="zoom:35%;" />
-
-2. 点击**连接**窗格中的 **+** -> **新建连接**创建 4 个新连接作为订阅者。将名称分别设置为 `Subscriber1`，`Subscriber2`，`Subscriber3` 和 `Subscriber4`。
-
-3. 在**连接**窗格中依次选择订阅者客户端，点击**添加订阅**为各个订阅者创建共享订阅。根据下面的规则在主题栏中输入正确的主题。
-
-   为了给多个订阅者分组，您需要在订阅的主题`t/1`前加上组名 `{group}` 。为了使他们同时订阅同一个主题，您还需要在组名前加上前缀 `$share`。
-
-   在**添加订阅**弹出窗口中：
-
-   - 将 `Subscribe1` 和 `Subscriber2` 订阅的**主题**设为 `$share/a/t/1`。
-   - 将 `Subscriber3` 和 `Subscriber4`的**主题**设为 `$share/b/t/1`。
-
-   在以上主题示例中，
-
-   - 前缀 `$share` 表明这是一个共享订阅。
-   - `{group}` 为 `a` 和 `b`，也可以是其他自定义的名称。
-   - `t/1` 是原始主题。
-
-   其他选项保留为默认设置。点击**确定**。
-
-   <img src="./assets/shared-subscription.png" alt="shared-subscription" style="zoom:35%;" />
-
-4. 在**连接**窗格中选择客户端 `Demo`发布消息。
-
-   - 发布一条主题为 `t/1` 的消息。`a` 组的客户端 `Subscriber1` 和 `b` 组的 `Subscriber4` 都会收到消息。
-
-     <img src="./assets/shared-subscription-1.png" alt="shared-subscription-1" style="zoom:35%;" />
-
-   - 再次发送一条相同的消息。`a` 组的客户端 `Subscriber2` 和 `b` 组的客户端 `Subscriber3` 都会收到消息。
-
-     <img src="./assets/shared-subscription-2.png" alt="shared-subscription-2" style="zoom:35%;" />
-
-::: tip
-
-当共享订阅的消息被发布， EMQX 会同时将消息转发到不同的组，但是同一个组内一次只有一个订阅者会收到消息。
-
-:::
-
-## 使用 MQTTX CLI 尝试共享订阅
-
-1. 将四个订阅者分为两个组，并订阅主题 `t/1`：
-
-   ```bash
-   # 客户端 A 和 B 订阅主题 `$share/my_group1/t/1`
-   mqttx sub -t '$share/my_group1/t/1' -h 'localhost' -p 1883
-   
-   ## 客户端 C 和 D 订阅主题 `$share/my_group2/t/1`
-   mqttx sub -t '$share/my_group2/t/1' -h 'localhost' -p 1883
-   ```
-
-2. 使用一个新的客户端，向原始主题 `t/1` 发布 4 条 payload 为 `1`、`2`、`3` 和 `4` 的消息：
-
-   ```bash
-   mqttx pub -t 't/1' -m '1' -h 'localhost' -p 1883
-   mqttx pub -t 't/1' -m '2' -h 'localhost' -p 1883
-   mqttx pub -t 't/1' -m '3' -h 'localhost' -p 1883
-   mqttx pub -t 't/1' -m '4' -h 'localhost' -p 1883
-   ```
-
-3. 检查每个订阅组中的客户端接收到的消息：
-
-   - 订阅组 1(A 和 B) 和 订阅组 2 (C 和 D) 同时接收到消息。
-   - 同一组中的订阅者每次只有一个接收到消息。
+- 新建共享订阅时使用 `$share/`。旧语法 `$queue/` 已废弃。启用消息队列后，`$queue/` 由该功能专用。未启用时，`$queue/t/1` 等同于 `$share/$queue/t/1`。
+- 共享订阅不会回放保留消息。如需获取初始状态，请使用普通订阅。MQTT 5.0 禁止为共享订阅启用 **No Local**。
+- 如果多个成员收到同一条消息，请检查普通订阅或重叠的过滤器。如果无人收到消息，请检查 SUBACK、组名、过滤器、权限、共享订阅设置和离线会话。

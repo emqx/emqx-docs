@@ -17,10 +17,10 @@ description: "根据消息路由、投递、离线接收和数据保留需求选
 | 需求 | 功能 | 工作方式 |
 | --- | --- | --- |
 | 接收多台设备的数据 | [通配符订阅](./wildcard-subscriptions.md) | 使用 `+` 匹配一个主题层级，使用 `#` 匹配零个或多个层级。 |
-| 在多个消费者之间分配任务 | [共享订阅](../../get-started/messaging/mqtt-shared-subscription.md) | EMQX 从每个匹配的共享订阅组中选择一个订阅者接收消息。 |
-| 让新订阅者获取最新状态 | [保留消息](../../get-started/messaging/mqtt-retained-message.md) | 每个主题最多保存一条保留消息。 |
-| 通知其他客户端某个设备意外断开连接 | [遗嘱消息](../../get-started/messaging/mqtt-will-message.md) | 满足发送条件时，EMQX 发布客户端预先设置的遗嘱消息。 |
-| 让一个订阅者独占某个主题过滤器 | [排他订阅](../../get-started/messaging/mqtt-exclusive-subscription.md) | EMQX 拒绝对同一主题过滤器发起的第二个排他订阅。 |
+| 在多个消费者之间分配任务 | [共享订阅](./shared-subscriptions.md) | EMQX 从每个匹配的共享订阅组中选择一个订阅者接收消息。 |
+| 让新订阅者获取最新状态 | [保留消息](./retained-messages.md) | 每个主题最多保存一条保留消息。 |
+| 通知其他客户端某个设备意外断开连接 | [遗嘱消息](./will-messages.md) | 满足发送条件时，EMQX 发布客户端预先设置的遗嘱消息。 |
+| 让一个订阅者独占某个主题过滤器 | [排他订阅](./exclusive-subscriptions.md) | EMQX 拒绝对同一主题过滤器发起的第二个排他订阅。 |
 | 在指定时间发布消息 | [延迟发布](../../get-started/messaging/mqtt-delayed-publish.md) | 客户端通过特殊主题指定 EMQX 发布消息的时间。 |
 | 在客户端连接时自动为其订阅主题 | [自动订阅](../../get-started/messaging/mqtt-auto-subscription.md) | EMQX 根据客户端信息和配置的规则确定订阅主题。 |
 | 适配已有的主题层级 | [主题重写](../../get-started/messaging/mqtt-topic-rewrite.md) | EMQX 在发布或订阅时按规则改写主题。 |
@@ -35,7 +35,7 @@ description: "根据消息路由、投递、离线接收和数据保留需求选
 | 节点重启后恢复订阅和符合条件的待投递消息 | [持久会话](../../guides/durability/durability_introduction.md) | EMQX 按客户端 ID 保存会话状态，会话过期间隔必须大于零。 |
 | 在消费者订阅前就开始积累待处理的消息 | [消息队列](../message-queue/message-queue-concept.md) | 每个命名队列都有独立的主题过滤器、生命周期和容量限制。 |
 | 让多个消费者分别回放历史消息 | [MQTT Streams](../mqtt-stream/mqtt-stream-concept.md) | 每个消费者可独立选择在指定流中的起始位置。 |
-| 只向新订阅者提供最新状态 | [保留消息](../../get-started/messaging/mqtt-retained-message.md) | EMQX 按主题保存最新值，与订阅者的会话无关。 |
+| 只向新订阅者提供最新状态 | [保留消息](./retained-messages.md) | EMQX 按主题保存最新值，与订阅者的会话无关。 |
 
 网络断开后，内存中的会话仍可保留。如果需要在节点重启后恢复会话状态，请启用并配置持久会话。仅设置 RETAIN 标志、使用 QoS 1 或将会话过期间隔设为非零值，都不会自动启用持久存储。
 

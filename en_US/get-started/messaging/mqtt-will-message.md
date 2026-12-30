@@ -1,85 +1,93 @@
-# MQTT Will Message
+# Will Messages
 
-EMQX implements the will message feature of MQTT. If a will message is set for a client, EMQX sends the message to relevant subscribers when the client is accidentally disconnected, so that the subscribers can be informed and update the client status.
+<a id="mqtt-will-message"></a>
 
-You can use client tools to try this messaging service in EMQX. This section introduces how to use the [MQTTX Desktop](https://mqttx.app/) and [MQTTX CLI](https://mqttx.app/cli) to simulate clients and see how a will message is published and received.
+A client can register a Will in its CONNECT packet. If the connection ends unexpectedly, EMQX publishes the Will to notify matching subscribers. An offline event indicates that the broker lost the connection. The device itself might still be running.
 
-## Will Delay Interval and Will Message Publication
+<a id="publish-will-message-with-mqttx-cli"></a>
 
-In MQTT 5.0, a pending Will Message is not published if the client reconnects and resumes the same session before the Will Delay Interval expires. To resume that session, use the same Client ID and set Clean Start to false. The session must still exist when the client reconnects.
+## Test an Unexpected Disconnect with MQTTX CLI
 
-If the session ends before the Will Delay Interval expires, the server publishes the pending Will Message when the session ends. For example, with a 10-second Will Delay Interval and a 5-second Session Expiry Interval, the Will is published when the session expires after 5 seconds if the client has not resumed it.
+Run the [MQTTX](../../develop/clients/test-clients.md) commands against a local EMQX broker at `127.0.0.1:1883`. For another deployment, adjust the address, credentials, and TLS settings. Check that the clients have permission to publish or subscribe to the test topics.
 
-:::tip Prerequisites
+On macOS or Linux, start an observer in the first terminal. Wait for subscription confirmation.
 
-- Knowledge about MQTT [Will Message](./mqtt-concepts.md#will-message)
-- Basic publishing and subscribing operations using [MQTTX](../../develop/clients/test-clients.md)
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i will-observer -t factory/device1/status -q 1 -v
+```
 
-:::
+In a second terminal, start a dedicated test client in the background. Save its process ID in the same shell.
 
-## Publish Will Message with MQTTX Desktop
+```bash
+mqttx conn -h 127.0.0.1 -p 1883 -V 5.0 -i will-device \
+  --reconnect-period 0 --will-topic factory/device1/status \
+  --will-message offline-001 --will-qos 1 &
+will_test_pid=$!
+```
 
-1. Start EMQX and MQTTX Desktop. Click the **New Connection** to create a client connection as a publisher.
+Wait for MQTTX to report a successful connection. In the same terminal, terminate only this test process without sending DISCONNECT.
 
-   - Enter `Demo` in the **Name** field.
-   - Enter the localhost `127.0.0.1` in **Host** to use as an example in this demonstration.
-   - Leave other settings as default and click **Connect**.
+```bash
+kill -KILL "$will_test_pid"
+```
 
-   ::: tip
+The observer should receive `offline-001` on `factory/device1/status`. With no Will Delay, EMQX can publish as soon as it detects the disconnect. A network outage can take longer to detect than a closed socket. Check [Keep Alive](../../guides/configuration/mqtt.md#keep-alive-settings) when measuring detection time.
 
-   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop).
+A normal DISCONNECT suppresses the Will. Closing a window may disconnect gracefully. MQTT 5.0 also lets a client explicitly request Will publication with DISCONNECT reason code `0x04` (Disconnect with Will Message).
 
+<a id="will-delay-interval-and-will-message-publication"></a>
+
+## Allow Time to Reconnect
+
+In MQTT 5.0, EMQX publishes a pending Will when the Will Delay Interval expires or the session ends, whichever comes first. If the Session Expiry Interval is zero, the session ends on disconnect. A 10-second Will Delay with a 5-second session lifetime allows at most 5 seconds to resume the session.
+
+Keep the observer running. In the second terminal, set the session lifetime to 30 seconds and the Will Delay to 5 seconds.
+
+```bash
+mqttx conn -h 127.0.0.1 -p 1883 -V 5.0 -i will-device \
+  --reconnect-period 0 --session-expiry-interval 30 \
+  --will-delay-interval 5 --will-topic factory/device1/status \
+  --will-message offline-delayed-001 --will-qos 1 &
+will_test_pid=$!
+```
+
+After the client connects, run `kill -KILL "$will_test_pid"` again with the updated process ID. Without a reconnect, expect `offline-delayed-001` about 5 seconds after EMQX detects the disconnect. To cancel the pending Will, reconnect before the delay expires with the same Client ID and **Clean Start** set to `false`. Verify that the client resumed the existing session. Starting a new session ends the old one.
+
+<a id="publish-will-message-with-mqttx-desktop"></a>
+
+## Configure a Will in MQTTX Desktop
+
+1. Connect `Subscriber` and use **New Subscription** to subscribe to `offline`. Wait for confirmation.
+
+   ![Observer subscribed to offline](./assets/Subscribe-will-message.png)
+
+2. Create a separate connection named `Demo`. Select MQTT 5.0. Under **Advanced**, disable **Auto Reconnect** and set **Session Expiry Interval** to 30 seconds.
+
+   ![Device connection settings](./assets/Configure-new-connection-general.png)
+
+3. Under **Last Will and Testament**, configure the following fields and click **Connect**.
+
+   | Field | Value |
+   | --- | --- |
+   | **Last-Will Topic** | `offline` |
+   | **Last-Will Payload** | `I'm offline` |
+   | **Last-Will QoS** | `0` |
+   | **Last-Will Retain** | Disabled |
+   | **Will Delay Interval** | 5 seconds |
+
+   ![Will settings for the device](./assets/Configure-new-connection-will.png)
+
+   ::: tip MQTTX Desktop 1.13.1
+   If the connection fails with `Connection refused: Protocol Error` (`0x82`), MQTTX may have sent an empty Response Topic in the Will properties. Set **Response Topic** under **Last Will and Testament** to a valid topic name, such as `test/response`, and reconnect. MQTT 5.0 allows you to omit this property.
    :::
 
-   <img src="./assets/Configure-new-connection-general.png" alt="Configure-new-connection-general" style="zoom:35%;" />
+4. Interrupt only the device's network connection. Keep the observer connected. Verify that it receives `I'm offline` after the broker detects the failure and the delay expires. Use the CLI test above if both connections share the same network interface.
 
-   Scroll down the page and in **Last Will and Testament** section, fill in the will message configuration.
+   ![Observer receives the Will](./assets/Receive-will-message.png)
 
-   - **Last-Will Topic**: Enter `offline`.
-   - **Last-Will QoS**: Set as the default value `0`.
-   - **Last-Will Retain**: Set disabled as default. If enabled, the will message will also be a retained message.
-   - **Last-Will Payload**: Enter `I'm offline`.
-   - **Will Delay Intervals (s)**: Set `5` seconds.
+## Report Device Status
 
-   Leave the rest settings as default. Click the **Connect** button.
-
-   <img src="./assets/Configure-new-connection-will.png" alt="Configure-new-connection-will" style="zoom:35%;" />
-
-2. In the **Connections** pane, click **+** -> **New Connection** to create a new client connection. Set the connection **Name** as `Subscriber` and **Host** as `127.0.0.1`. Leave other settings as default and click **Connect**.
-
-3. Click **New Subscription** in the **Subscriber** pane. Enter `offline` in the **Topic** textbox. Leave the other settings as default. Click the **Confirm** button.
-
-   <img src="./assets/Subscribe-will-message.png" alt="Subscribe-will-message" style="zoom:35%;" />
-
-4. Select the client connection named `Demo` in the **Connections** pane. Right-click and select **New Window**. In the new window, click the **Connect** button.
-
-   <img src="./assets/Open-new-window.png" alt="Open-new-window" style="zoom:35%;" />
-
-5. Close the new window and wait for 5 seconds. The client `Subscriber` receives a will message `I'm offline`.
-
-   <img src="./assets/Receive-will-message.png" alt="Receive-will-message" style="zoom:35%;" />
-
-
-
-## Publish Will Message with MQTTX CLI
-
-1. Initiate a connection request with one client. Set the topic to `t/1` and payload to `A will message from MQTTX CLI`:
-
-   ```bash
-   $ mqttx conn -h 'localhost' -p 1883 --will-topic 't/1' --will-message 'A will message from MQTTX CLI'
-   Connected
-   ```
-
-2. Subscribe to topic `t/1` with another client for receiving the will messages:
-
-   ```bash
-   mqttx sub -t 't/1' -h 'localhost' -p 1883 -v
-   ```
-
-3. Disconnect the client specified in step 1, then the client specified in step 2 will receive the will message:
-
-   ```bash
-   topic:  t/1
-   payload:  A will message from MQTTX CLI
-   ```
-
+- Include a device ID and event ID so consumers can identify duplicate events. A QoS acknowledgment does not confirm application processing.
+- To provide the latest status to new subscribers, set a [retained](../../develop/mqtt/retained-messages.md) Will of `offline` and publish retained `online` to the same topic after connecting. Before a planned shutdown, publish retained `offline` and disconnect normally.
+- EMQX checks publish permissions and ban records when publishing the Will. Permission changes, message expiry, routing, and subscriber availability can affect delivery.
+- Stop the test clients. If you retained a test status, clear it with a zero-byte retained publication.

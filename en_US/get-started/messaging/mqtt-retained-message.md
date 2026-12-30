@@ -1,108 +1,92 @@
-# MQTT Retained Message
+# Retained Messages
 
-EMQX implements the retained message feature of MQTT. You can flag one message published under a certain topic as `Retained` and save it as a persistent message on the EMQX. When a client subscribes with a topic filter that matches a retained message's topic, it can receive that message even if the message was published before it subscribed.
+<a id="mqtt-retained-message"></a>
 
-You can use client tools to connect to EMQX and try this messaging service. This section introduces how to use the [MQTTX Desktop](https://mqttx.app/) and [MQTTX CLI](https://mqttx.app/cli) to simulate clients and see how a retained message is published and received.
+Publish with the RETAIN flag set to store the latest value for a topic. A new matching subscription can receive that value immediately, even if the publisher has disconnected. EMQX keeps at most one retained message per topic.
 
-:::tip Prerequisites
+<a id="publish-retained-message-with-mqttx-cli"></a>
 
-- Knowledge about MQTT [Retained Message](./mqtt-concepts.md)
-- Basic publishing and subscribing operations using [MQTTX](../../develop/clients/test-clients.md)
+## Store and Replace a Value with MQTTX CLI
 
-:::
+Run the [MQTTX](../../develop/clients/test-clients.md) commands against a local EMQX broker at `127.0.0.1:1883`. For another deployment, adjust the address, credentials, and TLS settings. Check that the clients have permission to publish or subscribe to the test topics.
 
-## Publish Retained Message with MQTTX Desktop
+Use a test topic with no other publishers. Check that retained messages are enabled. Publish twice **before** subscribing to distinguish replay from live delivery.
 
-1. Start EMQX and MQTTX Desktop. Click the **New Connection** to create a client connection as a publisher.
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/device1/state -q 1 --retain -m state-001
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/device1/state -q 1 --retain -m state-002
+```
 
-   - Enter `Demo` in the **Name** field.
-   - Enter the localhost `127.0.0.1` in **Host** to use as an example in this demonstration.
-   - Leave other settings as default and click **Connect**.
+Start a new subscriber.
 
-   ::: tip
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i retained-reader -t 'factory/+/state' -q 1 -v
+```
 
-   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop).
+For `factory/device1/state`, expect only `state-002` with RETAIN set. A later publication without RETAIN can reach connected subscribers but does not replace or delete the stored value.
 
-   :::
+## Remove the Stored Value
 
-   <img src="./assets/Configure-new-connection-general.png" alt="Configure-new-connection-general" style="zoom:35%;" />
+In another terminal, publish a zero-byte payload with RETAIN set. Use an empty string, without spaces.
 
-3. After the successful connection, type the topic heading `sensor/t1` in the text box and compose the message payload as shown in the screenshot. Click the send button. A message to the topic `sensor/t1` appears in the message dialogue.
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/device1/state -q 1 --retain -m ''
+```
 
-   <img src="./assets/Publish-message-1.png" alt="Publish-message-1" style="zoom:35%;" />
+The connected subscriber may receive the empty publication. Stop it with Ctrl+C and rerun the subscription command. Verify that EMQX no longer replays `state-002`. Deleting a retained message cannot recall copies already delivered.
 
-4. Publish two retained messages with the topic `sensor/t2`.
+<a id="publish-retained-message-with-mqttx-desktop"></a>
 
-   - Enter `1` as the first message. Select **Retain**. Click the send button.
-   - Enter `2` as the second message. Click the send button.
+## Compare Live and Retained Messages in MQTTX Desktop
 
-   <img src="./assets/Publish-message-2.png" alt="Publish-message-2" style="zoom:35%;" />
+1. Connect a publisher named `Demo`. Use test topics with no existing retained messages.
 
-5. Click the **+** -> **New Connection** in the **Connections** pane to create a subscription `Subscriber` as a client that receives messages. 
+   ![Publisher connection settings](./assets/Configure-new-connection-general.png)
 
-5. Click **+ New Subscription** to subscribe to the topic `sensor/+`. Click the **Confirm** button. 
+2. Leave **Retain** unchecked and send a message to `sensor/t1`.
 
-   :::tip
+   ![Publication without RETAIN](./assets/Publish-message-1.png)
 
-   With the topic set to `sensor/+`, both `sensor/t1` and `sensor/t2` are subscribed. For more information on topics and wildcards, see [Understanding MQTT Topics & Wildcards by Case](https://www.emqx.com/en/blog/advanced-features-of-mqtt-topics).
+3. Select **Retain** and send `1` and then `2` to `sensor/t2`. Keep **Retain** selected for both messages.
 
-   :::
+   ![Two retained publications on the same topic](./assets/Publish-message-2.png)
 
-   You will see that the client `Subscriber` only receives the last retained message but not the first message with the topic `sensor/t1` and the first retained message with the topic `sensor/t2`, because EMQX only stores the latest retained message of each topic. 
+4. Connect `Subscriber` with a different Client ID. Click **New Subscription**, enter `sensor/+` in **Topic**, and click **Confirm**. The filter matches both topics, but only `sensor/t2` has a retained value. Verify that the subscriber receives `2`.
 
-   <img src="./assets/Receive-retained-message.png" alt="Receive-retained-message" style="zoom:35%;" />
+   ![Subscriber receives the latest retained value](./assets/Receive-retained-message.png)
 
-Now you have tried using the MQTTX Client to send a retained message. You can also check the latest retained message stored in the EMQX through the Dashboard, see [View Retained Message in Dashboard](#view-retained-message-in-dashboard).
+## Control Replay and Expiry
 
-## Publish Retained Message with MQTTX CLI
+| MQTT 5.0 Option | Effect |
+| --- | --- |
+| Retain Handling = `0` (default) | Send matching retained messages when subscribing. |
+| Retain Handling = `1` | Send them only if the subscription did not already exist. |
+| Retain Handling = `2` | Skip retained messages when subscribing. |
+| Retain As Published | For live delivery, `1` preserves the original RETAIN flag and `0` (default) clears it. This option does not affect message storage. |
+| Message Expiry Interval | Limit the message lifetime in seconds. In MQTTX CLI, use `--message-expiry-interval`. |
 
-1. Initiate a connection request with one client.
+By default, EMQX sets no expiry limit (`0s`) and stores retained messages in memory (`ram`). A publication can still expire. To preserve values across a full cluster restart, configure and test disk storage. See [retainer settings](../../guides/dashboard/retained.md#retainer-settings) for storage, expiry, capacity, and rate limits.
 
-1. Use the following command to publish a retained message. Set the topic to `t/1`, payload to `A retained message from MQTTX CLI`,  and `retain = true`：
+A retained value belongs to a topic. An offline queue belongs to a [session](../../develop/mqtt/basics.md#session-persistence-and-recovery). A new session can receive a retained value through an ordinary subscription. [Shared subscriptions](../../develop/mqtt/shared-subscriptions.md) do not replay retained messages.
 
-   ```bash
-   mqttx pub -t 't/1' -m 'A retained message from MQTTX CLI' --retain true -h 'localhost' -p 1883
-   ```
+<a id="view-retained-message-in-dashboard"></a>
 
-3. Initiate another new client connection request to the same broker. Subscribe to the topic `t/1` with the new client. It will receive the retained message.
+## Inspect Retained Messages in the Dashboard
 
-   If you continuously create new clients and let them subscribe to the topic `t/1`, all new clients you created will receive the retained message.
+<a id="retained-messages-list"></a>
 
-   ```bash
-   $ mqttx sub -t 't/1' -h 'localhost' -p 1883 -v
-   topic:  t/1
-   payload:  A retained message from MQTTX CLI
-   retain: true
-   ```
+### Find a Message
 
-3. Publish an empty message to clear the retained message:
+Open **Monitoring** → **Retained Messages**. Search by topic or wildcard filter. Check the topic, QoS, publication time, and publisher Client ID. Click **Show Payload** to inspect the value, **Refresh** to reload the list, or **Settings** to configure retention.
 
-   ```bash
-   mqttx pub -t 't/1' -m '' --retain true -h 'localhost' -p 1883
-   ```
+![Retained messages in the Dashboard](./assets/retained-messages.png)
 
-4. Initiate a new client connection and subscribe to the topic `t/1`. No retained messages are received, indicating the retained message is cleared.
+By default, the list can also include `$SYS/brokers/+/sysdescr` (node description), `$SYS/brokers/+/version` (node version), and `$SYS/brokers` (cluster membership). Here `+` matches the node name.
 
-## View Retained Message in Dashboard
+<a id="delete-retained-message"></a>
 
-When you publish a retained message, EMQX stores it, and you can view it on the Retained Messages list page. A client that subscribes with a matching topic filter can receive the retained message.
+### Delete a Test Message
 
-The default expiration time of the retained message is never expired unless you manually delete this message.
+Click **Delete** for the test topic `sensor/t2`. **Clear All** removes retained messages across the cluster.
 
-### Retained Messages List
-
-In the **Monitoring** -> **Retained Messages** page, you can view all the retained messages in the system, including the topic, QoS, publish time, and client ID. The search box allows for filtering through search, and it supports topic wildcards.
-
-The page also provides options to view the payload of a retained message and delete it using the **Show Payload** and **Delete** buttons respectively. You can refresh the list using the **Refresh** button. Click **Settings** to open [Retainer Settings](../../guides/dashboard/retained.md#retainer-settings).
-
-You can see the following 3 types of retained messages from [system topics](./mqtt-concepts.md) by default:
-
-- $SYS/brokers/+/sysdescr: System description of the current EMQX node
-- $SYS/brokers/+/version: Version number of the current EMQX node
-- $SYS/brokers - Number and name of all nodes of the current EMQX
-
-<img src="./assets/retained-messages.png" alt="retained-messages" style="zoom:67%;" />
-
-### Delete Retained Message
-
-To delete a retained message in EMQX, you can either publish an empty message to the topic of the retained message in the client or use the EMQX Dashboard. In the Dashboard, you can click the **Delete** button for a specific retained message to remove it. You can also delete all retained messages on the cluster by using the **Clear All** button. Additionally, you can also set the expiration time for retained messages on the Retained Messages configuration page, allowing EMQX to automatically delete them when they expire.
+If live delivery works but replay fails, check RETAIN, Retain Handling, retainer enablement, expiry, and storage limits. A publish acknowledgment alone does not confirm storage.

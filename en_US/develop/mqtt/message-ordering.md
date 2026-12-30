@@ -15,7 +15,7 @@ If a device publishes two readings in sequence, can your application safely appl
 | One client publishes to one topic at one QoS over an established connection | Use the order in which the broker receives the messages. A missing message can still leave a gap. |
 | Several clients publish to the same topic | Messages can interleave. Track each producer separately. |
 | One client uses multiple topics or QoS levels | Do not assume a common order across topics or QoS levels, even with a wildcard subscription. |
-| Workers use a [shared subscription](../../get-started/messaging/mqtt-shared-subscription.md) | Different workers can finish processing messages in a different order. |
+| Workers use a [shared subscription](./shared-subscriptions.md) | Different workers can finish processing messages in a different order. |
 | A rule sends messages to an external system | Check batching, worker concurrency, retries, partitioning, and the destination's ordering guarantees. |
 | Consumers use [Message Queue](../message-queue/message-queue-concept.md) or [MQTT Streams](../mqtt-stream/mqtt-stream-concept.md) | Check how the feature uses keys and distributes messages to consumers. |
 

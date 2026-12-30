@@ -35,6 +35,10 @@ PAGES = (
     'get-started/topics-and-wildcards.md',
     'get-started/qos.md',
     'develop/mqtt/wildcard-subscriptions.md',
+    'develop/mqtt/shared-subscriptions.md',
+    'develop/mqtt/exclusive-subscriptions.md',
+    'develop/mqtt/retained-messages.md',
+    'develop/mqtt/will-messages.md',
     'get-started/password-authentication.md',
     'get-started/topic-permissions.md',
     'develop/authentication/index.md',
@@ -131,6 +135,20 @@ PAGES = (
 
 
 class DocumentationLinkTests(unittest.TestCase):
+    def test_mqtt_feature_pages_preserve_legacy_title_anchors(self):
+        for stem, en, zh in (
+            ("shared-subscription", "mqtt-shared-subscription", "共享订阅"),
+            ("exclusive-subscription", "exclusive-subscription", "排它订阅"),
+            ("retained-message", "mqtt-retained-message", "保留消息"),
+            ("will-message", "mqtt-will-message", "遗嘱消息"),
+        ):
+            for locale, anchor in (("en_US", en), ("zh_CN", zh)):
+                root = REPO / locale
+                for name in (f"get-started/messaging/mqtt-{stem}.md", f"develop/mqtt/{stem}s.md"):
+                    with self.subTest(locale=locale, page=name):
+                        text = expand_markdown(root / name, root, project_root=root).text
+                        self.assertIn(anchor, anchor_ids(text))
+
     def test_udf_rule_test_links_target_the_new_sql_test_section(self):
         for locale, anchor in (("en_US", "test-the-sql-before-adding-an-action"),
                                ("zh_CN", "添加动作前测试-sql")):

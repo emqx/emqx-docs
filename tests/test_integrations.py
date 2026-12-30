@@ -350,7 +350,9 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                                   'index', 'enable', 'client-examples', 'certificates', 'crl', 'ocsp', 'psk',
                               )],
                           'MQTT 消息': ['develop/mqtt/core-concepts', 'develop/mqtt/basics',
-                                      'develop/mqtt/message-ordering', 'develop/mqtt/wildcard-subscriptions'],
+                                      'develop/mqtt/message-ordering', 'develop/mqtt/wildcard-subscriptions',
+                                      'develop/mqtt/shared-subscriptions', 'develop/mqtt/exclusive-subscriptions',
+                                      'develop/mqtt/retained-messages', 'develop/mqtt/will-messages'],
                           '规则与转换': [restored_path('develop/integrations/' + name) for name in (
                               'index', 'rule-engine', 'rules/create', 'flow-designer/create',
                               'manage-connectors', 'manage-rules', 'delivery', 'data-quality/index',
@@ -657,6 +659,13 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                                 if not item.get('path', '').startswith(('develop/authentication/',
                                                                         'develop/authorization/'))
                             ]
+                if lang == 'cn':
+                    messaging = next(item for item in value['sidebar']['/']
+                                     if item.get('path') == 'get-started/messaging/introduction')
+                    exclusive = next(item for item in messaging['children']
+                                     if item.get('path') == 'get-started/messaging/mqtt-exclusive-subscription')
+                    self.assertEqual(exclusive['title'], '排他订阅')
+                    exclusive['title'] = '排它订阅'  # Historical spelling in the navigation snapshot.
                 # The revised homepage uses localized section labels while retaining its route.
                 home = next(item for item in value['sidebar']['/'] if item.get('path') == './')
                 current_title, snapshot_title = {

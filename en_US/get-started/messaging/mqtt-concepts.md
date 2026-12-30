@@ -35,15 +35,15 @@ A session holds state such as subscriptions and incomplete QoS 1 and 2 exchanges
 
 ## Retained Message
 
-A broker can store one [retained message](./mqtt-retained-message.md) per topic. A new matching subscription can receive the latest retained value without waiting for another publication. MQTT 5.0 Retain Handling controls whether the broker sends retained messages when a client subscribes.
+A broker can store one [retained message](../../develop/mqtt/retained-messages.md) per topic. A new matching subscription can receive the latest retained value without waiting for another publication. MQTT 5.0 Retain Handling controls whether the broker sends retained messages when a client subscribes.
 
 ## Will Message
 
-A client can specify a [Will message](./mqtt-will-message.md) when it connects. For example, EMQX can publish an offline status after an unexpected disconnect. In MQTT 5.0, the Will Delay Interval can defer publication. If the client resumes the session before the delay expires, the broker cancels the pending Will. If the session ends first, the broker publishes the Will when the session ends.
+A client can specify a [Will message](../../develop/mqtt/will-messages.md) when it connects. For example, EMQX can publish an offline status after an unexpected disconnect. In MQTT 5.0, the Will Delay Interval can defer publication. If the client resumes the session before the delay expires, the broker cancels the pending Will. If the session ends first, the broker publishes the Will when the session ends.
 
 ## Shared Subscription
 
-With ordinary subscriptions, several clients can each receive a copy of a message. With a [shared subscription](./mqtt-shared-subscription.md), EMQX selects one member of each matching group to receive the message. This lets workers share a workload and allows other members to receive new messages when one worker disconnects.
+With ordinary subscriptions, several clients can each receive a copy of a message. With a [shared subscription](../../develop/mqtt/shared-subscriptions.md), EMQX selects one member of each matching group to receive the message. This lets workers share a workload and allows other members to receive new messages when one worker disconnects.
 
 Use `$share/<group>/<filter>` to specify the group name and topic filter. For example, if two clients subscribe to `$share/workers/factory/+/temperature`, only one of them receives each matching message. A subscriber in another group, such as `$share/alerts/factory/+/temperature`, can receive a separate copy.
 
