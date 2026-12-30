@@ -14,7 +14,14 @@ This example contains the complete code of Paho Python in Python connecting to E
 
 
 ```python
+import secrets
+
 import paho.mqtt.client as mqtt
+
+# broker.emqx.io gives each username its own topic space.
+# Use this username in every client that should exchange messages with this one.
+USERNAME = f'emqx-{secrets.token_hex(8)}'
+print(f'Username: {USERNAME}')
 
 #Connection success callback
 def on_connect(client, userdata, flags, rc):
@@ -26,6 +33,7 @@ def on_message(client, userdata, msg):
     print(msg.topic+" "+str(msg.payload))
 
 client = mqtt.Client()
+client.username_pw_set(USERNAME)
 
 # Specify callback function
 client.on_connect = on_connect

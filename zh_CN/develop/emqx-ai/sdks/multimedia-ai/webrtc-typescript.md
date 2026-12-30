@@ -314,6 +314,8 @@ import mqtt from 'mqtt'
 import { MqttWebRTCSignaling } from './mqtt-webrtc-signaling'
 
 // 连接 MQTT
+// broker.emqx.io 为每个用户名提供独立的主题空间。
+// 请使用唯一且难以猜测的用户名，并与多媒体服务器使用的用户名保持一致。
 const mqttClient = mqtt.connect('ws://broker.emqx.io:8083/mqtt', {
   clientId: 'device_123',
   username: 'your-username',

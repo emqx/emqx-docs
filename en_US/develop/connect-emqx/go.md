@@ -16,6 +16,8 @@ This example contains the complete code for Paho MQTT in Go language connecting 
 package main
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"log"
 	"os"
@@ -32,7 +34,16 @@ var f mqtt.MessageHandler = func(client mqtt.Client, msg mqtt.Message) {
 func main() {
 	mqtt.DEBUG = log.New(os.Stdout, "", 0)
 	mqtt.ERROR = log.New(os.Stdout, "", 0)
+
+	// broker.emqx.io gives each username its own topic space.
+	// Use this username in every client that should exchange messages with this one.
+	b := make([]byte, 8)
+	rand.Read(b)
+	username := "emqx-" + hex.EncodeToString(b)
+	fmt.Printf("Username: %s\n", username)
+
 	opts := mqtt.NewClientOptions().AddBroker("tcp://broker.emqx.io:1883").SetClientID("emqx_test_client")
+	opts.SetUsername(username)
 	
 	opts.SetKeepAlive(60 * time.Second)
 	// Set the message callback handler

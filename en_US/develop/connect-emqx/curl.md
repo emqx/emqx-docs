@@ -33,13 +33,16 @@ You need an MQTT broker to connect to. This guide uses EMQX, which supports both
 
 For quick testing without deploying your own broker, you can use the EMQX public broker.
 
-| Parameter  | Value            |
-| ---------- | ---------------- |
-| Broker     | `broker.emqx.io` |
-| MQTT Port  | `1883`           |
-| MQTTS Port | `8883`           |
+| Parameter  | Value             |
+| ---------- | ----------------- |
+| Broker     | `broker.emqx.io`  |
+| MQTT Port  | `1883`            |
+| MQTTS Port | `8883`            |
+| Username   | `<your-username>` |
 
 The public broker is intended for testing and demonstration purposes only.
+
+Most examples on this page set the username with `-u "<your-username>:"`, which sends no password. Replace `<your-username>` with a unique, hard-to-guess username, for example a long random string, and use the same username in all clients that need to exchange messages.
 
 ### EMQX Enterprise Deployment
 
@@ -119,7 +122,7 @@ Subscribing keeps the connection open and prints incoming messages to `stdout`.
 ### Basic Subscription (Unencrypted)
 
 ```bash
-curl -N mqtt://broker.emqx.io/curl/test --output messages.bin
+curl -N -u "<your-username>:" mqtt://broker.emqx.io/curl/test --output messages.bin
 ```
 
 The `-N` option disables output buffering, allowing messages to appear immediately.
@@ -127,7 +130,7 @@ The `-N` option disables output buffering, allowing messages to appear immediate
 ### Secure Subscription with MQTTS (curl ≥ 8.19.0)
 
 ```bash
-curl -N mqtts://broker.emqx.io/curl/test --output messages.bin
+curl -N -u "<your-username>:" mqtts://broker.emqx.io/curl/test --output messages.bin
 ```
 
 ### Subscription with Authentication
@@ -154,7 +157,7 @@ As a result, the output appears as a concatenation of topic and payload and is n
 To make subscription output readable, pipe curl output through a shell parser:
 
 ```bash
-curl -sN mqtt://broker.emqx.io/curl/test | \
+curl -sN -u "<your-username>:" mqtt://broker.emqx.io/curl/test | \
   while IFS= read -r -d $'\0' d; do
     [ -z "$d" ] && continue
 
@@ -189,7 +192,7 @@ To better understand the binary structure of MQTT messages, you can save the raw
 Save the output:
 
 ```bash
-curl -sN mqtt://broker.emqx.io/curl/test > messages.bin
+curl -sN -u "<your-username>:" mqtt://broker.emqx.io/curl/test > messages.bin
 ```
 
 Inspect the file using `hexdump`:
@@ -222,7 +225,7 @@ mqtt_subscribe() {
 Usage example:
 
 ```bash
-mqtt_subscribe "mqtt://broker.emqx.io/curl/test"
+mqtt_subscribe "mqtt://<your-username>@broker.emqx.io/curl/test"
 ```
 
 > For production use or complex parsing requirements, consider [MQTTX CLI](https://mqttx.app/cli), which provides properly formatted output, full MQTT 5.0 support, QoS handling, and wildcard subscriptions.
@@ -234,21 +237,21 @@ To publish, use curl's `-d` (data) flag with the message payload.
 ### Basic Publish (Unencrypted)
 
 ```bash
-curl -d "Hello from curl" \
+curl -u "<your-username>:" -d "Hello from curl" \
   mqtt://broker.emqx.io/curl/test
 ```
 
 ### Secure Publish with MQTTS (curl ≥ 8.19.0)
 
 ```bash
-curl -d "Secure message from curl" \
+curl -u "<your-username>:" -d "Secure message from curl" \
   mqtts://broker.emqx.io/curl/test
 ```
 
 ### Publish JSON Payloads
 
 ```bash
-curl -d '{"sensor_id":"temp-001","value":23.5}' \
+curl -u "<your-username>:" -d '{"sensor_id":"temp-001","value":23.5}' \
   mqtt://broker.emqx.io/sensors/temperature
 ```
 
@@ -305,7 +308,7 @@ curl --cacert /path/to/ca.crt \
 ### Broker Connectivity Testing
 
 ```bash
-curl -v mqtt://broker.emqx.io/curl/test
+curl -v -u "<your-username>:" mqtt://broker.emqx.io/curl/test
 ```
 
 This verifies DNS resolution, TCP connectivity, and MQTT handshake.
@@ -328,11 +331,15 @@ Example: Simulate a temperature sensor publishing data every 5 seconds.
 #!/bin/bash
 BROKER="mqtt://broker.emqx.io"
 TOPIC="sensors/room1/temperature"
+# broker.emqx.io gives each username its own topic space.
+# Use this username in every client that should exchange messages with this one.
+USERNAME="emqx-$(openssl rand -hex 8)"
+echo "Username: $USERNAME"
 
 while true; do
   TEMP=$(awk -v min=20 -v max=30 'BEGIN{srand(); print min+rand()*(max-min)}')
   PAYLOAD="{\"temperature\": $TEMP, \"timestamp\": $(date +%s)}"
-  curl -s -d "$PAYLOAD" "$BROKER/$TOPIC"
+  curl -s -u "$USERNAME:" -d "$PAYLOAD" "$BROKER/$TOPIC"
   sleep 5
 done
 ```
@@ -389,7 +396,7 @@ This section lists common issues when using curl with EMQX and how to resolve th
 - Check network connectivity using verbose mode:
 
 ```bash
-curl -v mqtt://broker.emqx.io/curl/test
+curl -v -u "<your-username>:" mqtt://broker.emqx.io/curl/test
 ```
 
 ### MQTT or MQTTS Not Supported by curl
@@ -461,10 +468,10 @@ curl -k mqtts://your-broker.example.com/topic
 - Always use `-N` for subscriptions:
 
 ```bash
-curl -N mqtt://broker.emqx.io/curl/test
+curl -N -u "<your-username>:" mqtt://broker.emqx.io/curl/test
 ```
 
-- Verify that messages are being published to the same topic.
+- Verify that messages are being published to the same topic. On the public broker, also verify that the publisher and the subscriber use the same username.
 
 ### Authentication Failed
 

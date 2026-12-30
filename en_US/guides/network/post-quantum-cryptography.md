@@ -29,13 +29,19 @@ Set `minVersion` to `TLSv1.3` and `ecdhCurve` to `X25519MLKEM768` to require hyb
 
 Check that `node -p process.versions.openssl` reports OpenSSL 3.5 or later, then install MQTT.js with `npm install mqtt@5`.
 
-To run the example against your broker, save it as `publish.mjs`, replace the URL in `mqtt.connectAsync` with your listener's `mqtts://` URL, and run `node publish.mjs`. The script prints the topic when the broker acknowledges the QoS 1 message.
+To run the example against your broker, save it as `publish.mjs`, replace the URL in `mqtt.connectAsync` with your listener's `mqtts://` URL, and run `node publish.mjs`. The script prints its username, then prints the topic when the broker acknowledges the QoS 1 message.
 
 ```javascript
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import mqtt from 'mqtt'
 
+// broker.emqx.io gives each username its own topic space.
+// Use this username in every client that should exchange messages with this one.
+const username = `emqx-${randomBytes(8).toString('hex')}`
+console.log(`Username: ${username}`)
+
 const client = await mqtt.connectAsync('mqtts://broker.emqx.io:8883', {
+  username,
   minVersion: 'TLSv1.3',
   ecdhCurve: 'X25519MLKEM768',
   reconnectPeriod: 0

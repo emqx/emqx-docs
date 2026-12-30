@@ -31,6 +31,7 @@ import org.eclipse.paho.client.mqttv3.MqttException;
 import org.eclipse.paho.client.mqttv3.MqttMessage;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 
+import java.security.SecureRandom;
 
 public class App {
     public static void main(String[] args) {
@@ -40,6 +41,10 @@ public class App {
         int qos = 2;
         String broker = "tcp://broker.emqx.io:1883";
         String clientId = "emqx_test";
+        // broker.emqx.io gives each username its own topic space.
+        // Use this username in every client that should exchange messages with this one.
+        String username = String.format("emqx-%016x", new SecureRandom().nextLong());
+        System.out.println("Username: " + username);
         MemoryPersistence persistence = new MemoryPersistence();
 
         try {
@@ -47,7 +52,7 @@ public class App {
 
             // MQTT connection option
             MqttConnectOptions connOpts = new MqttConnectOptions();
-            connOpts.setUserName("emqx_test");
+            connOpts.setUserName(username);
             connOpts.setPassword("emqx_test_password".toCharArray());
             // retain session
             connOpts.setCleanSession(true);

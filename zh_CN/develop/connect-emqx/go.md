@@ -16,6 +16,8 @@ go get github.com/eclipse/paho.mqtt.golang
 package main
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"log"
 	"os"
@@ -32,7 +34,16 @@ var f mqtt.MessageHandler = func(client mqtt.Client, msg mqtt.Message) {
 func main() {
 	mqtt.DEBUG = log.New(os.Stdout, "", 0)
 	mqtt.ERROR = log.New(os.Stdout, "", 0)
+
+	// broker.emqx.io 为每个用户名提供独立的主题空间。
+	// 需要与此客户端互通消息的所有客户端都应使用此用户名。
+	b := make([]byte, 8)
+	rand.Read(b)
+	username := "emqx-" + hex.EncodeToString(b)
+	fmt.Printf("Username: %s\n", username)
+
 	opts := mqtt.NewClientOptions().AddBroker("tcp://broker.emqx.io:1883").SetClientID("emqx_test_client")
+	opts.SetUsername(username)
 	
 	opts.SetKeepAlive(60 * time.Second)
 	// 设置消息回调处理函数

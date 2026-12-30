@@ -51,8 +51,11 @@ docker run -it -p 1880:1880 --name mynodered nodered/node-red
 | SSL/TLS 端口     | `8883`           |
 | WebSocket 端口   | `8083`           |
 | 加密 WebSocket 端口 | `8084`        |
+| 用户名           | `<your-username>` |
 
 该公共 Broker 仅用于测试与演示目的。
+
+请使用唯一且难以猜测的用户名（例如一个较长的随机字符串），并在所有需要互相收发消息的客户端中使用相同的用户名。
 
 ### EMQX Enterprise 部署
 
@@ -80,7 +83,7 @@ docker run -it -p 1880:1880 --name mynodered nodered/node-red
 
 3. 点击 **Server** 字段旁的铅笔图标，创建新的 Broker 连接。
 
-4. 在 **Server** 地址栏输入 `broker.emqx.io`，点击 **Add**。
+4. 在 **Server** 地址栏输入 `broker.emqx.io`，在 **Security** 标签页的 **Username** 中输入 `<your-username>`，然后点击 **Add**。
 
    ![add_subscribe_node](./assets/config_subscribe_node.png)
 
@@ -177,7 +180,7 @@ Node-RED 的强大之处在于可以将多个节点串联，在重新发布数�
 
 ## 测试流程
 
-使用 MQTTX 或其他 MQTT 客户端测试该处理管道：
+使用 MQTTX 或其他 MQTT 客户端测试该处理管道。将客户端连接到同一个 Broker，并使用与 Node-RED Broker 连接相同的用户名，然后按以下步骤操作：
 
 1. 订阅 `test/node_red/out` 以观察处理结果。
 

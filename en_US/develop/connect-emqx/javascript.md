@@ -50,13 +50,19 @@ This example contains the complete code of MQTT.js in JavaScript language connec
 // const mqtt = require('mqtt')
 import mqtt from 'mqtt'
 
+// broker.emqx.io gives each username its own topic space.
+// Use this username in every client that should exchange messages with this one.
+const username = 'emqx-' + Array.from(crypto.getRandomValues(new Uint8Array(8)),
+  (b) => b.toString(16).padStart(2, '0')).join('')
+console.log('Username:', username)
+
 // connection option
 const options = {
   		clean: true, // retain session
       connectTimeout: 4000, // Timeout period
       // Authentication information
       clientId: 'emqx_test',
-      username: 'emqx_test',
+      username,
       password: 'emqx_test',
 }
 
