@@ -72,17 +72,14 @@ Cluster Linking uses standard MQTT as the underlying protocol, requiring you to 
 
 Depending on the cluster size and configuration, multiple MQTT client connections may be established to the remote cluster, and each client must have a unique ClientID. You can control how these ClientIDs are allocated by setting the `clientid` parameter, which serves as a *ClientID prefix* for these connections.
 
-Other MQTT protocol aspects, such as authentication and authorization parameters (`username`, `password`), are also configurable. The remote cluster must be able to [authenticate](../../guides/access-control/authn/authn.md) these connections and [authorize](../../guides/access-control/authz/authz.md) them to publish messages to the specific MQTT topics designated for inter-cluster communication by the Cluster Linking setup. For example, with the configuration above, the remote cluster can have the following [ACL rule](../../guides/access-control/authz/file.md) to function correctly:
+On the receiving cluster, [authenticate](../../guides/access-control/authn/authn.md) the peer using its dedicated link credentials. The shipped EMQX 7.0 [ACL file](../../guides/access-control/authz/file.md) denies all clients both publish and subscribe access to `$LINK/#`. For the example above, insert the allow rule for the authenticated username on `emqx-eu-west`, immediately before the existing deny:
 
 ```erlang
-%% Allow Cluster Linking MQTT clients to operate with "$LINK/#" topics
-{allow, {clientid, {re, "^clink-us-east"}}, all, ["$LINK/#"]}.
-...
+{allow, {username, "clink-user:us-east"}, all, ["$LINK/#"]}.
+{deny, all, all, ["$LINK/#"]}.
 ```
 
-This rule allows MQTT clients with ClientIDs that match the regex pattern `^clink-us-east` to publish and subscribe to any topic that starts with `$LINK/`. The `$LINK/` is the control topic prefix used for Cluster Linking-related messages. This ensures that the subscribing entity receives all relevant messages under the `$LINK/` namespace, which are necessary for maintaining and managing the cluster link.
-
-The single rule above is the minimum that lets a link function. For production, a complete authorization configuration also needs to forbid non-cluster-link clients from touching `$LINK/`, and finish with a default-deny rule. See [Secure Cluster Linking](./security.md) for a full example and the matching `authorization.no_match = deny` setting.
+This lets the peer exchange route updates, forwarded messages, and responses. You can also grant this permission in an authorization source checked before the file. For a bidirectional link, grant the reverse link's identity the same access on the other cluster. See [Secure Cluster Linking](./security.md) for per-peer topic rules.
 
 ::: warning Incompatible with Listener Mountpoint
 The listener that accepts Cluster Linking connections must not have a [mountpoint](../../guides/configuration/listener.md#mountpoint) configured. EMQX applies the mountpoint before it matches the `$LINK/` control topics, so link traffic is routed as ordinary messages and the link silently fails to function.

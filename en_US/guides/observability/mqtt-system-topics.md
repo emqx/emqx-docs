@@ -12,8 +12,7 @@ $SYS/brokers/emqx@127.0.0.1/uptime
 The `$SYS` system message publish interval is configured via Dashboard‘s `Management/MQTT Setting/System Topic`.
 
 ::: tip
-By default, only MQTT clients on localhost are allowed to subscribe to the `$SYS` topic.
-Please refer to [File Authorization](../access-control/authz/file.md) to modify the ACL rules for publish and subscribe.
+The shipped EMQX 7.0 ACL denies subscriptions to `$SYS/#`, including for clients on localhost and clients using the MQTT username `dashboard`. To grant a monitoring client access, add a subscribe rule for its authenticated identity and the system topics it needs before the deny rule. See [File Authorization](../access-control/authz/file.md).
 
 
 Most of the data of the `$SYS` topic in EMQX can be obtained through other methods with lower Couplings.

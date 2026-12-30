@@ -16,7 +16,7 @@ broker.sys_interval = 1m
 ```
 
 ::: tip
-EMQX 默认**只允许**本机的 MQTT 客户端订阅 $SYS 主题，请参照 [ACL File](../access-control/authz/file.md) 修改发布订阅 ACL 规则。
+EMQX 7.0 随附的 ACL 禁止订阅 `$SYS/#`，这也适用于本机客户端和使用 MQTT 用户名 `dashboard` 的客户端。如需授予监控客户端访问权限，请在拒绝规则之前添加允许规则，指定已认证的客户端身份及其需要订阅的系统主题。详见 [ACL 文件](../access-control/authz/file.md)。
 
 :::
 
