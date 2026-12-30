@@ -6,6 +6,8 @@ description: "Write MQTT payloads to an S3 external location and query the JSON 
 
 EMQX writes MQTT payloads to S3 as JSON files. This guide shows how to make those files accessible to Databricks and query a test message in a Notebook.
 
+To write rule results directly to a Delta table, see [Ingest MQTT Data with Databricks Zerobus](databricks-zerobus.md).
+
 ## Before You Begin
 
 - An existing EMQX Enterprise deployment and a Dashboard account that can create Connectors, rules, and Actions (Sinks).

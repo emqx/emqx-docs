@@ -6,6 +6,8 @@ description: "将 MQTT 消息体写入 S3，再在 Databricks 中查询生成的
 
 EMQX 将 MQTT 消息体作为 JSON 文件写入 S3。本教程介绍如何让 Databricks 访问这些文件，并在 Notebook 中查询一条测试消息。
 
+如果需要将规则输出直接写入 Delta 表，请参阅[通过 Databricks Zerobus 写入 MQTT 数据](databricks-zerobus.md)。
+
 ## 前提条件
 
 - 已有可用的 EMQX Enterprise 部署，并有权在 Dashboard 中创建连接器、规则和动作（Sink）。

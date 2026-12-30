@@ -677,6 +677,7 @@
     title_cn: Databricks
     title_ja: Databricks
     path: develop/data-integration/databricks
+  - develop/data-integration/databricks-zerobus
   - title_en: Datalayers
     title_cn: Datalayers
     title_ja: Datalayers

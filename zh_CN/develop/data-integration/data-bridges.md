@@ -58,6 +58,7 @@ HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提�
 | Confluent | 流处理与消息系统 | [发送](confluent-sink.md) | — |
 | Couchbase | NoSQL 与搜索 | [发送](data-bridge-couchbase.md) | — |
 | Databricks | 分析与数据仓库 | [发送](databricks.md) | — |
+| Databricks Zerobus | 分析与数据仓库 | [发送](databricks-zerobus.md) | — |
 | Datalayers | 时序数据库 | [发送](data-bridge-datalayers.md) | — |
 | Disk Log | 文件与对象存储 | [发送](disk-log.md) | — |
 | DynamoDB | NoSQL 与搜索 | [发送](data-bridge-dynamo.md) | — |
