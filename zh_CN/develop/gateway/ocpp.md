@@ -196,7 +196,7 @@ OCPP 网关仅支持 Websocket 和 Websocket over TLS 类型的监听器。
 
 **TCP 设置**
 
-- **ActiveN**：设置 socket 的 `{active, N}` 参数，详情请参考 [Erlang Documentation -  setopts/2](https://erlang.org/doc/man/inet.html#setopts-2)。
+- **ActiveN**：设置 socket 的 `{active, N}` 参数，详情请参考 [Erlang Documentation -  setopts/2](https://www.erlang.org/doc/apps/kernel/inet.html#setopts/2)。
 - **Buffer**：设置用于存储传入/传出数据包的缓冲区大小，单位为 KB。
 - **TCP_NODELAY**：设置是否为启用 `TCP_NODELAY` 标志，即在发送数据时是否进行一个短的等待以降低 I/O 访问次数。默认值为false。
 - **SO_REUSEADDR**：设置是否允许本地端口号重用。
@@ -205,7 +205,7 @@ OCPP 网关仅支持 Websocket 和 Websocket over TLS 类型的监听器。
 
 **SSL 设置**(仅需要在 wss 类型的监听器上配置)
 
-您可以通过切换监听器类型设置是否启用 TLS 验证。但在此之前，您需要配置相关的 TLS 证书（TLS Cert）、TLS密钥（TLS Key）和 CA 证书（CA Cert）信息，可以通过输入文件内容或使用 **选择文件**按钮上传。详情请参考[启用SSL/TLS连接](../../guides/network/emqx-mqtt-tls.md)。
+您可以通过切换监听器类型设置是否启用 TLS 验证。但在此之前，您需要配置相关的 TLS 证书（TLS Cert）、TLS密钥（TLS Key）和 CA 证书（CA Cert）信息，可以通过输入文件内容或使用 **选择文件**按钮上传。详情请参考[启用SSL/TLS连接](../tls/enable.md)。
 
 然后，您可以继续设置以下内容：
 

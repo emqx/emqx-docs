@@ -56,7 +56,7 @@ CA 証明書が特定できたら、次は EMQX ブローカーを設定し、CA
 
 移行の核心は、EMQX リスナーで双方向 SSL/TLS 認証（mTLS）を有効にすることです。この設定により、EMQX は接続してくるクライアントに証明書の提示を要求し、その証明書の正当性をあなたの CA に対して検証します。
 
-SSL/TLS 設定の詳細は [Enable SSL/TLS Connections](../../guides/network/emqx-mqtt-tls.md) を、証明書管理は [TLS Certificates](../../guides/network/tls-certificate.md) を参照してください。
+SSL/TLS 設定の詳細は [Enable SSL/TLS Connections](../../develop/tls/enable.md) を、証明書管理は [TLS Certificates](../../guides/network/tls-certificate.md) を参照してください。
 
 **操作**：EMQX の設定ファイル（例：`emqx.conf`）を開き、SSL/TLS リスナーを設定するか、ダッシュボードの **Management** -> **Listeners** から設定してください。
 
@@ -138,12 +138,12 @@ AWS IoT SDK は AWS プラットフォームにロックインされておらず
    * EMQX: `endpoint="mqtt.example.com"`（EMQX ブローカーのホスト名/FQDN）
 
 2. **サーバー CA 証明書の更新** (`ca_filepath`)  
-   * EMQX サーバーの正当性検証に使用  
-   * AWS: 省略されることが多い（システムトラストストアがデフォルト）か、`ca_filepath="AmazonRootCA1.pem"`  
+   * EMQX サーバーの正当性検証に使用
+   * AWS: 省略されることが多い（システムトラストストアがデフォルト）か、`ca_filepath="AmazonRootCA1.pem"`
    * EMQX: `ca_filepath="emqx-server-ca.pem"`（EMQX サーバー証明書を発行した CA）
 
 3. **デバイス証明書は変更なし**  
-   * `cert_filepath`：既存の CA 署名済み証明書を継続使用  
+   * `cert_filepath`：既存の CA 署名済み証明書を継続使用
    * `pri_key_filepath`：既存の秘密鍵を継続使用
 
 ### フル例：AWS SDK から EMQX への接続

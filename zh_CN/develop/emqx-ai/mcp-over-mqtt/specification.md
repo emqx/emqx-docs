@@ -1,208 +1,183 @@
-# 协议规范
+---
+title: 协议规范
+---
 
-本文档定义了 MCP 协议在 MQTT 传输层下的特殊要求，包括 MQTT 主题、客户端 ID 格式等，并描述了 MQTT 传输层的生命周期，包括服务发现、初始化、能力列表变更、资源更新和关闭流程。
+<span id="协议规范"></span>
 
-请结合 [MCP 规范](https://modelcontextprotocol.io/specification/2025-06-18)一起阅读。
+# MCP over MQTT 传输协议参考
 
-## 术语
+您可以参考本页配置主题权限，排查服务发现、初始化和 RPC 通信问题。内容依据 [MCP over MQTT 传输规范（2025-03-26）](https://www.emqx.com/mqtt-for-ai/mcp-over-mqtt/specification/2025-03-26/basic/mqtt_transport.html)，并注明部分 SDK 的实现差异。通信双方仍需按照 [MCP 规范](https://modelcontextprotocol.io/specification/2025-06-18)协商协议版本和能力。
 
-- **server-name**：MCP 服务器的标识符，将包含在 MQTT 消息主题中。
+EMQX Enterprise 负责转发 MQTT 消息。可选元数据、基于角色的访问控制（RBAC）和应用恢复机制需要 SDK、Broker 或应用提供相应支持。示例请参见 [SDK 指南](./overview.md#选择实现方式)。
 
-    多个使用相同 `server-name` 的连接视为同一个 MCP 服务器的多个实例，提供完全相同的服务。MCP 客户端发送初始化消息时，应根据客户端侧策略选择其中一个。
+<span id="术语"></span>
 
-    不同 `server-name` 的 MCP 服务器可能提供类似功能，此时客户端可根据权限、LLM 推荐或用户选择，决定初始化连接的服务器。
+<span id="mqtt-client-id"></span>
 
-    连接 MQTT Broker 后，Broker 可通过 MQTT CONNECT 消息中的 `MCP-SERVER-NAME` 用户属性建议 MCP 服务器使用的 `server-name`。如有建议，MCP 服务器**必须**采用该名称；否则应根据自身功能使用默认名称。
+<span id="mcp-服务器"></span>
 
-    `server-name` 必须采用以 `/` 分隔的层级主题风格，便于客户端通过 MQTT 通配符订阅特定类型的 MCP 服务器，例如：`server-type/sub-type/name`。
+<span id="mcp-客户端"></span>
 
-    `server-name` 不应包含 `+` 和 `#` 字符，且应在所有 MCP 服务器中唯一。
+## 名称和标识符
 
-- **server-name-filter**：用于匹配 `server-name` 的 MQTT 主题过滤器，可包含 `/`、`+`、`#`。详见 **server-name** 说明。
+| 名称 | 说明 |
+| --- | --- |
+| `server-name` | 分层服务名称，例如 `devices/light`。用 `/` 分隔各层，不能包含 `+` 或 `#`。提供相同服务的实例共用名称，不同服务应使用不同名称。 |
+| `server-name-filter` | 匹配服务名称的 MQTT 主题过滤器，可按 MQTT 规则使用 `+` 和 `#`，例如 `devices/#`。 |
+| `server-id` | 服务器实例唯一的 MQTT 客户端 ID，不能包含 `/`、`+` 或 `#`。 |
+| `mcp-client-id` | 客户端连接唯一的 MQTT 客户端 ID，不能包含 `/`、`+` 或 `#`。 |
 
-    连接 MQTT Broker 后，Broker 可通过 MQTT CONNACK 消息中的 `MCP-SERVER-NAME-FILTERS` 用户属性建议 MCP 客户端使用的过滤器。该属性值为字符串数组，每个字符串为 MQTT 主题过滤器。若无建议，客户端应根据自身功能使用默认过滤器。
+传输规范要求每次初始化时使用新的客户端 ID。支持 MQTT 的 Python SDK（提交 `9088cc3a33b080e0afc7159a1728f921e0d68523`）为每条连接保留一个客户端 ID，按服务名称管理会话。请遵循所用 SDK 的会话管理方式。已建立连接的客户端无法直接更换 ID。避免多个并发会话使用相同的 RPC 主题。
 
-- **server-id**：MCP 服务器实例的 MQTT Client ID，除 `/`、`+`、`#` 外任意字符串。必须全局唯一，并包含在主题中。
+<span id="mqtt-协议版本"></span>
 
-- **mcp-client-id**：客户端的 MQTT Client ID，除 `/`、`+`、`#` 外任意字符串。必须全局唯一，并包含在主题中。每次初始化请求需使用不同的 client-id。
+<span id="会话过期时间"></span>
 
-## 消息主题
+## MQTT 连接要求
 
-MCP 通过 MQTT 主题传递消息，协议包含如下主题：
+- 使用 MQTT 5.0。
+- 将会话过期间隔设为 `0`。会话丢失后，由应用重新连接并初始化。
+- 为每条并发连接分配唯一的客户端 ID。
+- 连接前配置遗嘱消息。服务器使用空载荷清除在线保留消息，客户端向自己的在线状态主题发送 `notifications/disconnected`。
+- 订阅双向 RPC 主题时启用禁止本地转发（No Local）。
 
-| 主题名称                       | 主题格式                                                          | 说明                                                                        |
-|-------------------------------|-------------------------------------------------------------------|-----------------------------------------------------------------------------|
-| 服务器控制主题                 | `$mcp-server/{server-id}/{server-name}`                           | 初始化及其他控制消息。                                                      |
-| 服务器能力变更主题             | `$mcp-server/capability/{server-id}/{server-name}`                | 能力列表变更或资源更新通知。                                                |
-| 服务器在线状态主题             | `$mcp-server/presence/{server-id}/{server-name}`                  | 服务器在线/离线状态消息。                                                   |
-| 客户端在线状态主题             | `$mcp-client/presence/{mcp-client-id}`                            | 客户端在线/离线状态消息。                                                   |
-| 客户端能力变更主题             | `$mcp-client/capability/{mcp-client-id}`                          | 客户端能力列表变更通知。                                                    |
-| RPC 主题                      | `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`              | RPC 请求/响应及通知消息。                                                   |
+部分 SDK 的默认设置与规范不同。例如，ESP32 SDK（提交 `67a3a0500a0f8d79ee8aaaf183ee06697a9c40ca`）将会话过期间隔设为 10 秒。请核对并调整 SDK 的连接配置，测试断开和重新连接时会话能否正常清理。详见 [ESP32 集成指南](../sdks/mcp-sdk-esp32-c.md)。
 
-## MQTT 协议版本
-
-MCP 服务器和客户端**必须**使用 MQTT 5.0 协议。
+如果 Broker 未建议服务名称或发现过滤器，服务器和客户端应根据各自的功能选择默认名称和过滤器。
 
 ## 用户属性
 
-CONNECT 消息**必须**设置如下用户属性：
-- `MCP-COMPONENT-TYPE`：`mcp-client` 或 `mcp-server`
-- `MCP-META`：包含 MCP 组件元数据的 JSON 对象，如版本、实现信息、位置等。Broker 可据此建议 server-name 或 server-name-filter。
+| 报文 | 属性 | 说明 |
+| --- | --- | --- |
+| CONNECT | `MCP-COMPONENT-TYPE` | 必填。角色为 `mcp-client` 或 `mcp-server`。 |
+| CONNECT | `MCP-META` | 规范要求提供 JSON 元数据，例如版本、实现和位置。上述 Python SDK 未设置此属性。 |
+| CONNACK | `MCP-SERVER-NAME` | 可选。Broker 建议的服务名称，支持此属性的服务器应采用该名称。 |
+| CONNACK | `MCP-SERVER-NAME-FILTERS` | 可选。供客户端发现服务的主题过滤器列表，格式为 JSON 数组。 |
+| CONNACK | `MCP-RBAC` | 可选。由包含 `server_name` 和 `role_name` 的对象组成的数组。需另行实现权限检查。 |
+| PUBLISH | `MCP-COMPONENT-TYPE` | 必填。发送方的角色。 |
+| PUBLISH | `MCP-MQTT-CLIENT-ID` | 必填。发送方的 MQTT 客户端 ID。 |
 
-CONNACK 消息（Broker 发送）**可选**用户属性：
-- `MCP-SERVER-NAME`：Broker 建议的 MCP 服务器名称，仅服务器连接时存在。
-- `MCP-RBAC`：JSON 数组，包含服务器名称及对应角色名，客户端可据此判断权限。每个元素为包含 `server_name` 和 `role_name` 的对象，仅客户端连接时存在。
-- `MCP-SERVER-NAME-FILTERS`：Broker 建议的服务器名称过滤器，字符串数组，每个为 MQTT 主题过滤器，仅客户端连接时存在。
+不要将调用方提供的属性用作身份凭证。使用前请确认是否已配置相应机制，让 EMQX 返回可选的 CONNACK 属性或按角色限制工具调用。
 
-PUBLISH 消息**必须**设置如下用户属性：
-- `MCP-COMPONENT-TYPE`：`mcp-client` 或 `mcp-server`
-- `MCP-MQTT-CLIENT-ID`：发送方的 MQTT Client ID
+<span id="消息主题"></span>
 
-## 会话过期时间
+<span id="mqtt-主题与过滤器"></span>
 
-会话过期时间**必须**设为 0，客户端断开时会话立即清理。
+## 主题约定
 
-## MQTT Client ID
+下表中，`C`、`S` 和 `N` 分别代表 `mcp-client-id`、`server-id` 和 `server-name`。使用时请将占位符替换为实际值。
 
-### MCP 服务器
+| 主题 | 用途 |
+| --- | --- |
+| `$mcp-server/{S}/{N}` | 服务器控制消息，包括 `initialize` 请求。 |
+| `$mcp-server/presence/{S}/{N}` | 服务器上线时发布保留消息，下线时用空载荷清除该消息。 |
+| `$mcp-server/capability/{S}/{N}` | 服务器能力列表变更和资源更新通知。 |
+| `$mcp-client/presence/{C}` | 客户端断开连接通知。 |
+| `$mcp-client/capability/{C}` | 客户端能力列表变更通知。 |
+| `$mcp-rpc/{C}/{S}/{N}` | 初始化开始后双方交换的 JSON-RPC 请求、响应和通知。 |
 
-MCP 服务器的 Client ID（`server-id`）为除 `/`、`+`、`#` 外的任意字符串。
+<span id="mcp-服务器订阅"></span>
 
-### MCP 客户端
+<span id="mcp-服务器发布"></span>
 
-MCP 客户端的 Client ID（`mcp-client-id`）为除 `/`、`+`、`#` 外的任意字符串，每次初始化请求需使用不同的 client-id。
+### 服务器订阅和发布
 
-## MQTT 主题与过滤器
+| 操作 | 主题和选项 |
+| --- | --- |
+| 订阅 | 自身的控制主题，各初始化客户端的能力通知和在线状态主题，以及与各客户端通信的 RPC 主题。订阅 RPC 主题时启用 No Local。 |
+| 发布 | 自身的能力通知主题和在线状态主题，以及与客户端通信的 RPC 主题。在线状态消息需保留。 |
 
-### MCP 服务器订阅
+服务器应将遗嘱主题设为自己的在线状态主题，载荷留空并启用 Will Retain。不保留的空消息只能通知当前订阅者，后续订阅者仍会收到原来的在线保留消息。
 
-| 主题过滤器                                         | 说明                                                                 |
-|----------------------------------------------------|----------------------------------------------------------------------|
-| `$mcp-server/{server-id}/{server-name}`            | 服务器控制主题，接收控制消息。                                        |
-| `$mcp-client/capability/{mcp-client-id}`           | 客户端能力变更主题，接收客户端能力列表变更通知。                      |
-| `$mcp-client/presence/{mcp-client-id}`             | 客户端在线状态主题，接收客户端断开通知。                              |
-| `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`| RPC 主题，接收来自客户端的 RPC 请求、响应和通知。                     |
+<span id="mcp-客户端订阅"></span>
 
-::: tip 注意
+<span id="mcp-客户端发布"></span>
 
-服务器订阅 RPC 主题时**必须**设置 **No Local** 选项，避免收到自身消息。
-:::
+### 客户端订阅和发布
 
-### MCP 服务器发布
+| 操作 | 主题和选项 |
+| --- | --- |
+| 订阅以发现服务 | `$mcp-server/presence/+/{server-name-filter}`。 |
+| 订阅指定实例的消息 | `$mcp-server/capability/{S}/{server-name-filter}` 和 `$mcp-rpc/{C}/{S}/{server-name-filter}`。订阅 RPC 主题时启用 No Local。尽量使用选定的服务名称缩小订阅范围。 |
+| 发布 | 所选服务器的控制主题、自身的能力通知和在线状态主题，以及与所选服务器通信的 RPC 主题。 |
 
-| 主题名称                                             | 消息内容                                        |
-| ---------------------------------------------------- | ----------------------------------------------- |
-| `$mcp-server/capability/{server-id}/{server-name}`   | 能力列表变更或资源更新通知。                    |
-| `$mcp-server/presence/{server-id}/{server-name}`     | 服务器在线状态消息，详见[服务发现](#服务发现)。 |
-| `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}` | RPC 请求、响应和通知。                          |
+客户端的遗嘱消息载荷请参见[断开连接和清理会话](#断开连接和清理会话)。
 
-::: tip 注意
-- 服务器发布在线状态消息时，**必须**将 `$mcp-server/presence/{server-id}/{server-name}` 的 RETAIN 标志设为 True。
-- 连接 MQTT Broker 时，服务器**必须**将 `$mcp-server/presence/{server-id}/{server-name}` 设为遗嘱主题，负载为空，用于异常断开时清除保留消息。
-:::
+<span id="服务发现"></span>
 
-### MCP 客户端订阅
+<span id="服务注册"></span>
 
-| 主题过滤器                                         | 说明                                                                 |
-|----------------------------------------------------|----------------------------------------------------------------------|
-| `$mcp-server/capability/{server-id}/{server-name-filter}`| 能力变更主题，接收服务器能力列表变更或资源更新通知。                  |
-| `$mcp-server/presence/+/{server-name-filter}`      | 服务器在线状态主题，接收服务器在线状态消息。                          |
-| `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name-filter}`| RPC 主题，接收服务器发送的 RPC 请求、响应和通知。                      |
+## 注册和发现服务
 
-::: info 注意
-
-客户端订阅 RPC 主题时**必须**设置 **No Local** 选项，避免收到自身消息。
-:::
-
-### MCP 客户端发布
-
-| 主题名称                                   | 消息内容                                             |
-|--------------------------------------------|------------------------------------------------------|
-| `$mcp-server/{server-id}/{server-name}`    | 发送控制消息，如初始化请求。                         |
-| `$mcp-client/capability/{mcp-client-id}`   | 发送客户端能力列表变更通知。                         |
-| `$mcp-client/presence/{mcp-client-id}`     | 发送客户端断开通知。                                 |
-| `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`| 向指定服务器发送 RPC 请求/响应。                     |
-
-::: tip 注意
-
-连接 MQTT Broker 时，客户端**必须**将 `$mcp-client/presence/{mcp-client-id}` 设为遗嘱主题，负载为 "disconnected" 通知，用于异常断开时通知服务器。
-:::
-
-## 服务发现
-
-### 服务注册
-
-MCP 服务器启动后，向 MQTT Broker 注册服务。服务发现与注册主题为：`$mcp-server/presence/{server-id}/{server-name}`。
-
-服务器**必须**在启动时向服务在线状态主题发布 "server/online" 通知，并设置 RETAIN 标志为 True。
-
-"server/online" 通知**应**只包含简要信息，避免消息过大。客户端可在初始化后请求详细信息。
-
-- MCP 服务器功能简述，便于客户端选择初始化对象。
-- 元数据，如角色与权限，帮助客户端理解访问控制策略。`rbac` 字段可包含角色列表，每个角色含名称、描述、允许的方法、工具和资源，Broker 可据此实现基于角色的访问控制（RBAC）。
+服务器就绪后，向自己的在线状态主题发布保留的 `notifications/server/online` 消息。尽量精简服务发现元数据，初始化后再调用相应的 MCP 列表方法获取完整的工具、资源和提示词列表。
 
 ```json
 {
-    "jsonrpc": "2.0",
-    "method": "notifications/server/online",
-    "params": {
-        "server_name": "example/server",
-        "description": "简要描述 MCP 服务器功能，便于客户端按需选择。若提供工具，仅说明工具类型，不含参数，减少消息体积。",
-        "meta": {
-            "rbac": {
-                "roles": [
-                    {
-                        "name": "admin",
-                        "description": "管理员角色，拥有全部权限",
-                        "allowed_methods": [
-                            "notifications/initialized",
-                            "ping", "tools/list", "tools/call", "resources/list", "resources/read",
-                            "resources/subscribe", "resources/unsubscribe"
-                        ],
-                        "allowed_tools": "all",
-                        "allowed_resources": "all"
-                    },
-                    {
-                        "name": "user",
-                        "description": "普通用户角色，权限有限",
-                        "allowed_methods": [
-                            "notifications/initialized",
-                            "ping", "tools/list", "tools/call", "resources/list", "resources/read"
-                        ],
-                        "allowed_tools": [
-                            "get_vehicle_status", "get_vehicle_location"
-                        ],
-                        "allowed_resources": [
-                            "file:///vehicle/telemetry.data"
-                        ]
-                    }
-                ]
-            }
-        }
-    }
+  "jsonrpc": "2.0",
+  "method": "notifications/server/online",
+  "params": {
+    "server_name": "devices/light",
+    "description": "Read and change a light's state.",
+    "meta": {}
+  }
 }
 ```
 
-详细信息如工具参数，**应**由客户端按需通过 `**/list` 请求获取。
+可选的 `meta.rbac.roles` 可包含角色名称 `name`、描述 `description`、允许的方法 `allowed_methods`、工具 `allowed_tools` 和资源 `allowed_resources`。仅声明角色不会自动授予或拒绝权限。
 
-客户端可随时订阅 `$mcp-server/presence/+/{server-name-filter}`，其中 `{server-name-filter}` 为服务器名称过滤器。
+例如，车辆服务可以在 `meta` 中声明以下角色。
 
-例如，若服务器名称为 `{server-type}/{sub-type}/{name}`，客户端仅有权限访问 `{server-type}/{sub-type}` 类型服务器，则可订阅 `$mcp-server/presence/+/{server-type}/{sub-type}/#`，一次性获取所有 `{sub-type}` 类型服务器的在线状态。
+```json
+{
+  "rbac": {
+    "roles": [
+      {
+        "name": "admin",
+        "description": "管理员角色，拥有全部权限",
+        "allowed_methods": [
+          "notifications/initialized",
+          "ping",
+          "tools/list",
+          "tools/call",
+          "resources/list",
+          "resources/read",
+          "resources/subscribe",
+          "resources/unsubscribe"
+        ],
+        "allowed_tools": "all",
+        "allowed_resources": "all"
+      },
+      {
+        "name": "user",
+        "description": "普通用户角色，权限有限",
+        "allowed_methods": [
+          "notifications/initialized",
+          "ping",
+          "tools/list",
+          "tools/call",
+          "resources/list",
+          "resources/read"
+        ],
+        "allowed_tools": [
+          "get_vehicle_status",
+          "get_vehicle_location"
+        ],
+        "allowed_resources": [
+          "file:///vehicle/telemetry.data"
+        ]
+      }
+    ]
+  }
+}
+```
 
-虽然客户端可订阅 `$mcp-server/presence/+/#` 获取所有类型服务器，但管理员可通过 MQTT Broker 的 ACL 限制其只能在如 `$mcp-rpc/{mcp-client-id}/{server-id}/{server-type}/{sub-type}/#` 等主题收发消息。因此，过宽的订阅无实际意义。合理设计 `{server-name-filter}` 可减少无关信息干扰。
+例如，要发现灯具，可订阅 `$mcp-server/presence/+/devices/light`，并将 RPC 权限限制在 `$mcp-rpc/{C}/{S}/devices/light`。
 
-### 服务注销
+<span id="服务注销"></span>
 
-连接 MQTT Broker 时，服务器**必须**将 `$mcp-server/presence/{server-id}/{server-name}` 设为遗嘱主题，负载为空，用于异常断开时清除注册信息。
+上述 Python SDK 从主题中获取服务名称，载荷中省略 `server_name`。客户端按服务名称记录在线实例，收到空载荷后只移除对应实例，同一服务的其他实例仍可用。服务器正常断开前，应向原在线状态主题发布空载荷的保留消息注销服务。异常断开时由遗嘱消息完成清理。
 
-主动断开前，服务器**必须**向 `$mcp-server/presence/{server-id}/{server-name}` 发送空消息，清除注册信息。
-
-在 `$mcp-server/presence/{server-id}/{server-name}` 主题上：
-
-- 客户端收到 `server/online` 通知时，应记录 `{server-id}` 为该 `{server-name}` 的一个实例。
-- 客户端收到空消息时，应清除缓存的 `{server-id}`。只要有任一实例在线，客户端应认为 MCP 服务器在线。
-
-服务注册与注销消息流程如下：
+<div style="max-width: 1254px; aspect-ratio: 1254 / 817; margin-inline: auto;">
 
 ```mermaid
 sequenceDiagram
@@ -213,7 +188,7 @@ sequenceDiagram
     MCP_Server ->> MQTT_Broker: 注册服务<br/>主题: $mcp-server/presence/{server-id}/{server-name}<br/>Retain: True
     Note right of MQTT_Broker: 存储保留消息
 
-    MCP_Client ->> MQTT_Broker: 订阅服务<br/>主题过滤器: $mcp-server/presence/+/ {server-name-filter}
+    MCP_Client ->> MQTT_Broker: 订阅服务<br/>主题过滤器: $mcp-server/presence/+/{server-name-filter}
 
     MQTT_Broker ->> MCP_Client: 服务描述<br/>主题: $mcp-server/presence/{server-id}/{server-name}<br/>负载: "notifications/server/online"
     Note left of MCP_Client: 记录 server-id
@@ -225,15 +200,19 @@ sequenceDiagram
     Note left of MCP_Client: 移除 server-id
 ```
 
-## 初始化
+</div>
 
-本节仅描述 MQTT 传输相关的初始化流程，详细内容见[生命周期](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle)。
+<span id="初始化"></span>
 
-初始化阶段**必须**是客户端与服务器的首次交互。
+## 初始化会话
 
-客户端**必须**在发送初始化请求前，订阅 RPC 主题（`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`），并设置 **No Local** 选项。
+1. 客户端选择实例，订阅 RPC 主题和服务器能力通知主题。订阅 RPC 主题时启用 No Local，等待订阅成功确认。
+2. 客户端向服务器控制主题发送 `initialize` 请求，包含 JSON-RPC 请求 ID、支持的协议版本、客户端能力和实现信息。
+3. 服务器在响应前订阅对应的 RPC 主题，以及客户端的能力通知和在线状态主题。
+4. 服务器通过 RPC 主题发送响应，其中包含与请求相同的 ID、协议版本、服务器能力和服务器信息。如果服务器支持客户端请求的版本，必须返回该版本，否则必须返回自己支持的另一个版本。
+5. 如果客户端不支持服务器返回的版本，应断开连接。否则，客户端确认服务器能力后，向 RPC 主题发送 `notifications/initialized`。后续操作只能使用双方协商的能力。
 
-服务器**必须**在响应初始化前，订阅 RPC 主题（`$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`），并设置 **No Local** 选项。
+<div style="max-width: 765px; aspect-ratio: 765 / 619; margin-inline: auto;">
 
 ```mermaid
 sequenceDiagram
@@ -249,41 +228,31 @@ sequenceDiagram
     MCP_Server ->> MCP_Client: RPC 请求/响应/通知<br/>主题: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
 ```
 
-客户端**必须**通过 `$mcp-server/{server-id}/{server-name}` 主题发送 `initialize` 请求，内容包括：
+</div>
 
-- 支持的协议版本
-- 客户端能力
-- 客户端实现信息
+以下示例假设双方均支持 MCP `2025-06-18`。请根据实际支持的版本发送初始化请求。
 
 ```json
 {
-    "jsonrpc": "2.0",
-    "id": 1,
-    "method": "initialize",
-    "params": {
-        "protocolVersion": "2024-11-05",
-        "capabilities": {
-            "roots": {
-                "listChanged": true
-            },
-            "sampling": {}
-        },
-        "clientInfo": {
-            "name": "ExampleClient",
-            "version": "1.0.0"
-        }
-    }
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {},
+    "clientInfo": {"name": "factory-client", "version": "1.0.0"}
+  }
 }
 ```
 
-服务器**必须**通过 `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}` 主题响应自身能力及信息：
+服务器响应示例：
 
 ```json
 {
     "jsonrpc": "2.0",
     "id": 1,
     "result": {
-        "protocolVersion": "2024-11-05",
+        "protocolVersion": "2025-06-18",
         "capabilities": {
             "logging": {},
             "prompts": {
@@ -305,27 +274,21 @@ sequenceDiagram
 }
 ```
 
-初始化成功后，客户端**必须**通过 `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}` 发送已初始化通知：
+初始化完成通知不包含请求 ID。
 
 ```json
-{
-    "jsonrpc": "2.0",
-    "method": "notifications/initialized"
-}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
 ```
 
-## 能力列表变更
+MQTT 消息发布成功不代表初始化成功。调用工具前，请检查 JSON-RPC 响应和协议协商结果。有关版本协商及初始化期间允许发送的消息，详见 [MCP 生命周期](https://modelcontextprotocol.io/specification/2025-06-18/basic/lifecycle)。
 
-客户端在发送初始化请求前，**必须**订阅服务器能力列表变更主题：`$mcp-server/capability/{server-id}/{server-name-filter}`。
+<span id="能力列表变更"></span>
 
-服务器在响应初始化请求前，**必须**订阅客户端能力列表变更主题：`$mcp-client/capability/{mcp-client-id}`。
+## 能力变更和资源更新
 
-后续能力列表更新时：
+服务器使用 `$mcp-server/capability/{S}/{N}`，客户端使用 `$mcp-client/capability/{C}`。收到 `notifications/tools/list_changed`、`notifications/prompts/list_changed`、`notifications/resources/list_changed` 或 `notifications/roots/list_changed` 后，通过 RPC 刷新相应的缓存列表。
 
-- 服务器向 `$mcp-server/capability/{server-id}/{server-name}` 发送通知
-- 客户端向 `$mcp-client/capability/{mcp-client-id}` 发送通知
-
-能力列表变更通知负载依赖具体能力，如工具变更为 "notifications/tools/list_changed"。收到通知后，需通过 RPC 获取最新能力列表，详见相关能力文档。
+<div style="max-width: 765px; aspect-ratio: 765 / 629; margin-inline: auto;">
 
 ```mermaid
 
@@ -347,15 +310,13 @@ sequenceDiagram
     MCP_Server -->> MCP_Client: 能力列表响应<br/>$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}
 ```
 
-## 资源更新
+</div>
 
-MCP 协议允许客户端订阅特定资源的变更。
+<span id="资源更新"></span>
 
-若服务器支持资源订阅能力，客户端可在发送已初始化通知前订阅资源变更主题。
+订阅资源前，先确认双方已协商支持该能力，再调用 `resources/subscribe` 订阅指定 URI。仅订阅 MQTT 能力通知主题无法代替 MCP 资源订阅请求。客户端收到 `notifications/resources/updated` 后，根据通知中的 URI 调用 `resources/read` 获取最新值。不再需要时，调用 `resources/unsubscribe` 取消订阅。
 
-客户端订阅资源变更主题为：`$mcp-server/capability/{server-id}/{server-name}`。
-
-资源变更时，服务器**应**向 `$mcp-server/capability/{server-id}/{server-name}` 发送通知。
+<div style="max-width: 765px; aspect-ratio: 765 / 850; margin-inline: auto;">
 
 ```mermaid
 
@@ -372,6 +333,7 @@ sequenceDiagram
 
     MCP_Server -->> MCP_Client: 资源列表响应<br/>主题: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}<br/>URIs: [{resource-uri}, {resource-uri}, ...]
 
+    MCP_Client ->> MCP_Server: resources/subscribe ({resource-uri})
     MCP_Server -->> MCP_Client: 资源更新通知<br/>主题: $mcp-server/capability/{server-id}/{server-name}<br/>URI: {resource-uri}
 
     MCP_Client ->> MCP_Server: 读取资源<br/>主题: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}<br/>URI: {resource-uri}
@@ -379,102 +341,63 @@ sequenceDiagram
     MCP_Server -->> MCP_Client: 读取资源响应<br/>主题: $mcp-rpc/{mcp-client-id}/{server-id}/{server-name}<br/>URI: {resource-uri}
 ```
 
-## 关闭流程
+</div>
 
-### 服务器断开
+<span id="关闭流程"></span>
 
-服务器**必须**连接时设置遗嘱消息，通知客户端异常断开，遗嘱主题为 `$mcp-server/presence/{server-id}/{server-name}`，负载为空。
+<span id="服务器断开"></span>
 
-主动断开前，服务器**必须**向该主题发送空消息。
+<span id="客户端断开"></span>
 
-服务器如需与客户端“去初始化”但保持与 Broker 的连接，**必须**向 RPC 主题 `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}` 发送 "disconnected" 通知，并取消订阅如下主题：
-- `$mcp-client/capability/{mcp-client-id}`
-- `$mcp-client/presence/{mcp-client-id}`
-- `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`
-
-"disconnected" 通知格式：
+## 断开连接和清理会话
 
 ```json
-{
-    "jsonrpc": "2.0",
-    "method": "notifications/disconnected"
-}
+{"jsonrpc":"2.0","method":"notifications/disconnected"}
 ```
 
-客户端收到服务器在线状态主题的空消息或 RPC 主题的 "disconnected" 通知时，**必须**视服务器为离线，清除缓存的 `{server-id}`，并取消订阅如下主题：
-- `$mcp-server/capability/{server-id}/{server-name-filter}`
-- `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name-filter}`
+| 事件 | 清理操作 |
+| --- | --- |
+| 服务器断开连接 | 正常断开前清除在线保留消息。为异常断开配置空载荷的保留遗嘱消息。客户端移除该实例及其会话。 |
+| 服务器仅结束一个 MCP 会话 | 向对应的 RPC 主题发送断开通知，取消订阅该客户端的能力通知、在线状态和 RPC 主题。 |
+| 客户端断开连接 | 正常断开前向自身的在线状态主题发送断开通知。将相同的通知设为遗嘱消息，以便异常断开时发送。服务器清理该客户端的订阅和会话。 |
+| 客户端仅结束一个 MCP 会话 | 向对应的 RPC 主题发送断开通知，再取消订阅相应的服务器能力通知和 RPC 主题。 |
 
-### 客户端断开
+服务器下线后，客户端从缓存中移除该实例，并取消订阅对应的能力通知和 RPC 主题。如需继续操作，请选择另一个有权访问的实例并重新初始化。可能改变设备状态的工具调用超时后，请先核实结果再重试。
 
-服务器**必须**在响应初始化前订阅客户端在线状态主题（`$mcp-client/presence/{mcp-client-id}`）。
+<span id="健康检查"></span>
 
-客户端**必须**连接时设置遗嘱消息，通知服务器异常断开，遗嘱主题为 `$mcp-client/presence/{mcp-client-id}`，负载为 "disconnected" 通知。
+<span id="超时设置"></span>
 
-主动断开前，客户端**必须**向该主题发送 "disconnected" 通知。
+## 健康检查和超时设置
 
-客户端如需与服务器“去初始化”但保持与 Broker 的连接，**必须**向 RPC 主题 `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}` 发送 "disconnected" 通知，并取消订阅如下主题：
-- `$mcp-server/capability/{server-id}/{server-name-filter}`
-- `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name-filter}`
+MQTT 保活机制检查连接是否正常，MCP `ping` 检查应用是否响应。请为所有请求设置超时，避免长期占用资源。
 
-服务器收到 "disconnected" 通知后，**必须**取消订阅如下主题：
-- `$mcp-client/capability/{mcp-client-id}`
-- `$mcp-client/presence/{mcp-client-id}`
-- `$mcp-rpc/{mcp-client-id}/{server-id}/{server-name}`
+根据传输规范，如果客户端未在规定时间内收到服务器的 `ping` 响应，必须向 `$mcp-client/presence/{C}` 发送 `notifications/disconnected`，然后断开 MQTT 连接。这会结束共用该连接的所有 MCP 会话。重新连接后，请逐一初始化仍需使用的会话。
 
-"disconnected" 通知格式：
+下表列出传输规范建议的超时时间。实际超时时间取决于 SDK 和应用配置。
 
-```json
-{
-    "jsonrpc": "2.0",
-    "method": "notifications/disconnected"
-}
-```
+| 超时时间 | 请求 |
+| --- | --- |
+| 10 秒 | `ping` |
+| 30 秒 | `initialize`, `roots/list`, `resources/list`, `resources/read`, `resources/templates/list`, `resources/subscribe`, `tools/list`, `prompts/list`, `prompts/get`, `logging/setLevel` |
+| 60 秒 | `tools/call`, `sampling/createMessage`, `completion/complete` |
 
-## 健康检查
+进度通知无需等待响应，但仍应为原请求设置总时限。请根据 [MCP ping 机制](https://modelcontextprotocol.io/specification/2025-06-18/basic/utilities/ping)和 SDK 超时设置决定何时结束无响应的会话。
 
-客户端或服务器**可**随时发送 `ping` 请求检查对方健康状态。
+<span id="错误处理"></span>
 
-- 客户端若未在合理时间收到服务器 `ping` 响应，**必须**向 `$mcp-client/presence/{mcp-client-id}` 发送 "disconnected" 通知并断开自身连接。
-- 服务器若未及时收到客户端 `ping` 响应，**必须**向客户端发送其他 RPC 请求。
+## 排查协议错误
 
-详见 [Ping](https://modelcontextprotocol.io/specification/2025-06-18/basic/utilities/ping)。
+| 现象 | 检查项 |
+| --- | --- |
+| 未发现服务 | 在线状态主题、保留标志、服务名称过滤器、MQTT 权限和服务器就绪状态。 |
+| 初始化超时 | 发送请求前是否已收到订阅确认，控制和 RPC 主题是否匹配，发送方属性是否齐全，请求 ID 是否一致。 |
+| 收到自己发布的请求 | 订阅 RPC 主题时是否启用了 No Local。 |
+| 协议或能力不兼容 | 检查客户端是否支持服务器返回的版本，以及双方是否已协商支持所需的能力。 |
+| 服务器下线后仍可被发现 | 空载荷消息或遗嘱消息是否设置了保留标志，主题是否与注册时完全一致。 |
+| 设备已执行操作但调用超时 | 重试前检查应用状态或幂等记录。消息送达无法保证操作只执行一次。 |
 
-## 超时设置
-
-所有 RPC 请求均通过 MQTT 异步发送，需考虑超时。不同请求超时时间可配置，推荐默认值如下：
-
-- "initialize"：30 秒
-- "ping"：10 秒
-- "roots/list"：30 秒
-- "resources/list"：30 秒
-- "tools/list"：30 秒
-- "prompts/list"：30 秒
-- "prompts/get"：30 秒
-- "sampling/createMessage"：60 秒
-- "resources/read"：30 秒
-- "resources/templates/list"：30 秒
-- "resources/subscribe"：30 秒
-- "tools/call"：60 秒
-- "completion/complete"：60 秒
-- "logging/setLevel"：30 秒
-
-<!-- {< callout type="info" >}
-进度请求以通知形式发送，无需响应，无需超时。
-{< /callout >} -->
-
-## 错误处理
-
-实现应准备处理如下错误场景：
-
-- 协议版本不匹配
-- 必需能力协商失败
-- 初始化请求超时
-- 关闭超时
-
-实现应为所有请求设置合理超时，防止连接挂起和资源耗尽。
-
-初始化错误示例：
+协议版本不兼容时，客户端可能收到以下错误响应：
 
 ```json
 {
@@ -490,3 +413,5 @@ sequenceDiagram
     }
 }
 ```
+
+排查问题时，请记录双方的 MQTT 客户端 ID、服务名称、RPC 主题、协商的协议版本、请求 ID 和时间戳。隐去凭据和敏感的工具参数。

@@ -1,8 +1,20 @@
-# データソースとフィールド
+---
+description: "EMQX のルール入力、MQTT メッセージフィールド、ブローカーのイベントトピック、理由コード、従来のブリッジの入力フィールドを確認できます。"
+---
 
-EMQXのルールは、**MQTTメッセージ**、**MQTTイベント**、または**データブリッジ**など、さまざまなデータソースからのデータを処理できます。
+# ルールのデータソースとフィールド
 
-[ルールエンジン構文](./rule-sql-syntax.md)のセクションで説明したように、`FROM`句を使用してデータソースを指定し、対応するフィールドを`SELECT`句や`where`句で参照できます。本セクションでは、[MQTTメッセージ](#mqtt-message)、[MQTTイベント](#mqtt-events)、および[データブリッジ](#data-bridges)のフィールドについて紹介します。
+ルールの `FROM` 句で入力を選択し、以下に記載するフィールドを選択またはフィルタリングします。フィールドはデータソースによって異なります。たとえば接続イベントと MQTT パブリッシュでは使用できるフィールドやその意味が異なります。
+
+| 入力 | `FROM` の値 | フィールドリファレンス |
+| --- | --- | --- |
+| MQTT クライアントがパブリッシュしたメッセージ | `"sensors/#"` などの MQTT トピックフィルター | [MQTT メッセージ](#mqtt-message) |
+| ブローカーのイベント | `"$events/client/connected"` などのイベントトピック | [MQTT イベント](#mqtt-events) |
+| 統合の Source 経由で受信したメッセージ | Source のルールトピック | [Source メッセージと従来のブリッジトピック](#data-bridges) |
+
+動作するルールの例は[ルールの作成](rule-get-started.md)を参照してください。以下のフィールドと理由コードの表はリファレンスとして利用できます。タイムスタンプには単位を記載しています。MQTT イベントのタイムスタンプは通常ミリ秒単位で、アラームの例ではマイクロ秒単位です。
+
+<a id="mqtt-message"></a>
 
 ## MQTTメッセージ
 
@@ -38,7 +50,7 @@ FROM
 
 EMQX 6.0.3以降、ネームスペースが有効でかつ`rule_engine.limit_selects_in_namespace`が`true`に設定されている場合、ネームスペースに属するルールは同じネームスペース内のクライアントからパブリッシュされたメッセージのみでトリガーされます。この設定はデフォルトで有効です。
 
-以下の表は、受信したMQTTメッセージから選択可能なフィールドを示しています： <!--技術レビュー必要 @WIVWIV-->
+以下の表は、受信したMQTTメッセージから選択可能なフィールドを示しています：
 
 
 | フィールド             | 説明                                               |
@@ -50,13 +62,15 @@ EMQX 6.0.3以降、ネームスペースが有効でかつ`rule_engine.limit_sel
 | `peerhost`            | クライアントのIPアドレス                           |
 | `topic`               | MQTTトピック                                      |
 | `qos`                 | QoSレベル                                         |
-| `flags`               | フラグ <!--詳細説明が必要？-->                      |
+| `flags`               | フラグ                       |
 | `headers`             | メッセージ処理に関連する内部データ                 |
 | `pub_props`           | PUBLISHプロパティ（MQTT 5.0クライアントのみ）      |
 | `timestamp`           | タイムスタンプ（単位：ミリ秒）                      |
 | `publish_received_at` | PUBLISHメッセージがEMQXに到達した時刻（単位：ミリ秒）|
-| `node`                | イベントがトリガーされたEMQXノード <!--技術レビュー--> |
+| `node`                | イベントがトリガーされたEMQXノード  |
 | `client_attrs`        | [クライアント属性](../client-attributes/client-attributes.md) |
+
+<a id="mqtt-events"></a>
 
 ## MQTTイベント
 
@@ -64,13 +78,15 @@ EMQXのルールを使って、クライアントのオンライン・オフラ�
 
 EMQX 6.0.3以降、ネームスペースが有効でかつ`rule_engine.limit_selects_in_namespace`が`true`に設定されている場合、ネームスペースに属するルールは同じネームスペース内のクライアントに関連するイベントのみでトリガーされます。システムアラームイベントはクライアントネームスペースに関連付けられていません。この設定が有効な場合、`"$events/sys/alarm_activated"`および`"$events/sys/alarm_deactivated"`はルールをトリガーしません。
 
-::: tip
+::: tip 注意
 
 デフォルトでは、クライアントはMQTTイベントメッセージを直接サブスクライブできません。本セクションでは、ルールを使ってこれらのメッセージをサブスクライブする方法を説明します。MQTTイベントメッセージのデータは、[システムトピック](../../guides/observability/mqtt-system-topics.md)をサブスクライブすることでも取得可能です。
 
 :::
 
 以下の表はサポートされているイベントトピックの一覧です。
+
+<a id="event-topic-list"></a>
 
 ### イベントトピック一覧
 
@@ -79,19 +95,21 @@ EMQX 6.0.3以降、ネームスペースが有効でかつ`rule_engine.limit_sel
 | [$events/message/delivered](#message-delivery-event-events-message-delivered) | メッセージ配信完了           |
 | [$events/message/acked](#message-acknowledged-event-events-message-acked) | メッセージ配信アック         |
 | [$events/message/dropped](#message-dropped-when-routing-event-events-message-dropped) | ルーティング時のメッセージドロップ |
-| [$events/message/delivery_dropped](#message-dropped-when-delivering-event-events-delivery-dropped) | 配信時のメッセージドロップ   |
+| [$events/message/delivery_dropped](#message-dropped-when-delivering-event-eventsmessagedelivery_dropped) | 配信時のメッセージドロップ   |
 | [$events/client/connected](#connection-complete-event-events-client-connected) | 接続完了                     |
 | [$events/client/disconnected](#disconnect-event-events-client-disconnected) | 切断                         |
 | [$events/client/connack](#connection-acknowledge-event-events-client-connack) | 接続応答                     |
-| [$events/auth/check_authz_complete](#authorization-check-complete-event-events-client-check-authz-complete) | 認可チェック完了             |
-| [$events/auth/check_authn_complete](#authentication-check-complete-event-events-client-check-authn-complete) | 認証チェック完了             |
+| [$events/auth/check_authz_complete](#authorization-check-complete-event-eventsauthcheck_authz_complete) | 認可チェック完了             |
+| [$events/auth/check_authn_complete](#authentication-check-complete-event-eventsauthcheck_authn_complete) | 認証チェック完了             |
 | [$events/session/subscribed](#subscriber-event-events-session-subscribed) | サブスクライブ               |
 | [$events/session/unsubscribed](#unsubscribe-event-events-session-unsubscribed) | アンサブスクライブ           |
 | [$events/sys/alarm_activated](#system-alarm-activated-event-events-sys-alarm-activated) | アラーム有効化               |
 | [$events/sys/alarm_deactivated](#system-alarm-deactivated-event-events-sys-alarm-deactivated) | アラーム無効化               |
 | [$events/client/ping](#client-keepalive-ping-event-events-client-ping) | `PINGREQ`パケット受信       |
+| [$events/schema_validation/failed](schema-validation.md#processing-and-failure-behavior) | スキーマ検証失敗 |
+| [$events/message_transformation/failed](message-transformation.md#failure-handling) | メッセージ変換失敗 |
 
-::: tip
+::: tip 注意
 
 EMQX 5.10.0以降、イベントトピックにネームスペースが導入され、論理的で階層的な構造に再編成されました。これにより、イベントトピックの明確化、フィルタリング、管理が向上しています。
 
@@ -114,6 +132,10 @@ EMQX 5.10.0以降、イベントトピックにネームスペースが導入さ
 | `$events/schema_validation_failed`      | `$events/schema_validation/failed`      |
 
 :::
+
+<a id="message-delivery-event-eventsmessagedelivered"></a>
+
+<a id="message-delivery-event-events-message-delivered"></a>
 
 ### メッセージ配信完了イベント ("$events/message/delivered")
 
@@ -163,17 +185,21 @@ FROM
 | `publish_received_at` | PUBLISHメッセージがEMQXに到達した時刻（単位：ミリ秒）|
 | `node`                | イベントがトリガーされたEMQXノード                 |
 
+<a id="message-acknowledged-event-eventsmessageacked"></a>
+
+<a id="message-acknowledged-event-events-message-acked"></a>
+
 ### メッセージ配信アックイベント ("$events/message/acked")
 
 このイベントトピックは、メッセージ配信がアックされた際にルールをトリガーするために使用できます。
 
-::: tip
+::: tip 注意
 
 QoS 1およびQoS 2のメッセージのみ利用可能です。
 
 :::
 
-例えば、`"$events/message/acked"`イベントトピックから、パブリッシャーのIDとユーザー名、メッセージトピック、メッセージQoS、イベントがトリガーされたEMQXノード、イベント発生時刻のフィールドを抽出するには、以下のステートメントを使用します。 <!--node部分の確認必要-->
+例えば、`"$events/message/acked"`イベントトピックから、パブリッシャーのIDとユーザー名、メッセージトピック、メッセージQoS、イベントがトリガーされたEMQXノード、イベント発生時刻のフィールドを抽出するには、以下のステートメントを使用します。
 
 例：
 ```sql
@@ -220,6 +246,10 @@ FROM
 | `publish_received_at` | PUBLISHメッセージがEMQXに到達した時刻（単位：ミリ秒）|
 | `node`                | イベントがトリガーされたEMQXノード                 |
 
+<a id="message-dropped-when-routing-event-eventsmessagedropped"></a>
+
+<a id="message-dropped-when-routing-event-events-message-dropped"></a>
+
 ### ルーティング時のメッセージドロップイベント ("$events/message/dropped")
 
 このイベントトピックは、メッセージがルーティング中にドロップされた際にルールをトリガーするために使用できます。
@@ -251,7 +281,7 @@ FROM
 | フィールド             | 説明                                               |
 | :-------------------- | :------------------------------------------------- |
 | `id`                  | MQTTメッセージID                                   |
-| `reason`              | ドロップ理由：<br/><br/>`no_subscribers`: トピックにサブスクライブするクライアントがいない<br/><br/>`receive_maximum_exceeded`: `awaiting_rel`キューが満杯<br/><br/>`packet_identifier_inuse`: 未解放のパケットIDを持つQoS 2メッセージを受信した場合 <!--元はsend？--> |
+| `reason`              | ドロップ理由：<br/><br/>`no_subscribers`: トピックにサブスクライブするクライアントがいない<br/><br/>`receive_maximum_exceeded`: `awaiting_rel`キューが満杯<br/><br/>`packet_identifier_inuse`: 未解放のパケットIDを持つQoS 2メッセージを受信した場合  |
 | `clientid`            | パブリッシャーのクライアントID                     |
 | `username`            | パブリッシャーのユーザー名                         |
 | `payload`             | MQTTペイロード                                     |
@@ -263,6 +293,10 @@ FROM
 | `timestamp`           | イベントトリガー時刻（単位：ミリ秒）                |
 | `publish_received_at` | PUBLISHメッセージがEMQXに到達した時刻（単位：ミリ秒）|
 | `node`                | イベントがトリガーされたノード                     |
+
+<a id="message-dropped-when-delivering-event-eventsmessagedelivery_dropped"></a>
+
+<a id="message-dropped-when-delivering-event-events-message-delivery-dropped"></a>
 
 ### 配信時のメッセージドロップイベント ("$events/message/delivery_dropped")
 
@@ -309,6 +343,10 @@ FROM "$events/message/delivery_dropped"
 | `timestamp`           | イベントトリガー時刻（単位：ミリ秒）                |
 | `publish_received_at` | PUBLISHメッセージがEMQXに到達した時刻（単位：ミリ秒）|
 | `node`                | イベントがトリガーされたEMQXノード                 |
+
+<a id="connection-complete-event-eventsclientconnected"></a>
+
+<a id="connection-complete-event-events-client-connected"></a>
 
 ### 接続完了イベント ("$events/client/connected")
 
@@ -357,6 +395,10 @@ FROM
 | `node`            | イベントがトリガーされたEMQXノード                 |
 | `client_attrs`    | [クライアント属性](../client-attributes/client-attributes.md) |
 
+<a id="disconnect-event-eventsclientdisconnected"></a>
+
+<a id="disconnect-event-events-client-disconnected"></a>
+
 ### 切断イベント ("$events/client/disconnected")
 
 このイベントトピックは、クライアントが切断された際にルールをトリガーするために使用できます。
@@ -401,6 +443,10 @@ FROM
 | `node`            | イベントがトリガーされたEMQXノード                 |
 | `client_attrs`    | [クライアント属性](../client-attributes/client-attributes.md) |
 
+<a id="connection-acknowledge-event-eventsclientconnack"></a>
+
+<a id="connection-acknowledge-event-events-client-connack"></a>
+
 ### 接続応答イベント ("$events/client/connack")
 
 このイベントトピックは、EMQXがクライアントに`CONNACK`パケットを送信した際にルールをトリガーするために使用できます。
@@ -433,7 +479,7 @@ FROM
 
 | フィールド         | 説明                                               |
 | ----------------- | :------------------------------------------------- |
-| `reason_code`     | 理由コード*                                        |
+| `reason_code`     | 理由コード                                        |
 | `clientid`        | パブリッシャーのクライアントID                     |
 | `username`        | パブリッシャーのユーザー名                         |
 | `peername`        | IPアドレスとポート                                 |
@@ -447,13 +493,13 @@ FROM
 | `timestamp`       | イベントトリガー時刻（単位：ミリ秒）                |
 | `node`            | アラームがトリガーされたEMQXノード                 |
 
-[^*]: MQTT v5.0プロトコルでは、リターンコードは理由コードに名称が変更され、より多様なエラータイプを示す理由コードが追加されています（[Reason code and ACK - MQTT 5.0 new features](https://www.emqx.com/en/blog/mqtt5-new-features-reason-code-and-ack)）。
+**理由コード。** MQTT v5.0プロトコルでは、リターンコードは理由コードに名称が変更され、より多様なエラータイプを示す理由コードが追加されています（[Reason code and ACK - MQTT 5.0 new features](https://www.emqx.com/en/blog/mqtt5-new-features-reason-code-and-ack)）。
 
 以下はMQTT v3.1.1とMQTT v5.0の理由コード一覧です。
 
-:::: tabs type:card
+<a id="mqtt-v311"></a>
 
-::: tab MQTT v3.1.1
+#### MQTT V3.1.1
 
 | 理由コード                      | 説明                                               |
 | -------------------------------- | ------------------------------------------------- |
@@ -464,9 +510,9 @@ FROM
 | `malformed_username_or_password` | ユーザー名またはパスワードのデータ形式が不正       |
 | `unauthorized_client`            | クライアントの接続が認可されていない               |
 
-:::
+<a id="mqtt-v50"></a>
 
-::: tab MQTT v5.0
+#### MQTT V5.0
 
 | 理由コード                     | 説明                                               |
 | ------------------------------- | ------------------------------------------------- |
@@ -492,9 +538,9 @@ FROM
 | `server_moved`                  | ブローカー移動（サーバーではなくブローカー）     |
 | `connection_rate_exceeded`      | 接続レート制限超過                               |
 
-:::
+<a id="authorization-check-complete-event-eventsauthcheck_authz_complete"></a>
 
-::::
+<a id="authorization-check-complete-event-events-auth-check-authz-complete"></a>
 
 ### 認可チェック完了イベント ("$events/auth/check_authz_complete")
 
@@ -544,6 +590,10 @@ FROM
 | `node`      | イベントがトリガーされたEMQXノード                 |
 | `client_attrs` | [クライアント属性](../client-attributes/client-attributes.md) |
 
+<a id="authentication-check-complete-event-eventsauthcheck_authn_complete"></a>
+
+<a id="authentication-check-complete-event-events-auth-check-authn-complete"></a>
+
 ### 認証チェック完了イベント ("$events/auth/check_authn_complete")
 
 このイベントトピックは、クライアントの認証チェックが完了した際にルールをトリガーするために使用できます。
@@ -584,6 +634,10 @@ FROM
 | `is_superuser`    | スーパーユーザーかどうか                         |
 | `is_anonymous`    | 匿名ユーザーかどうか                             |
 | `client_attrs` | [クライアント属性](../client-attributes/client-attributes.md) |
+
+<a id="subscriber-event-eventssessionsubscribed"></a>
+
+<a id="subscriber-event-events-session-subscribed"></a>
 
 ### サブスクライバーイベント ("$events/session/subscribed")
 
@@ -626,6 +680,10 @@ FROM
 | `node`      | イベントがトリガーされたEMQXノード                 |
 | `client_attrs` | [クライアント属性](../client-attributes/client-attributes.md) |
 
+<a id="unsubscribe-event-eventssessionunsubscribed"></a>
+
+<a id="unsubscribe-event-events-session-unsubscribed"></a>
+
 ### アンサブスクライブイベント ("$events/session/unsubscribed")
 
 このルールは、クライアントのサブスクリプションが正常にキャンセルされた際にトリガーされます。
@@ -662,6 +720,10 @@ FROM
 | `timestamp`   | イベントトリガー時刻（単位：ミリ秒）                |
 | `node`        | イベントがトリガーされたEMQXノード                 |
 | `client_attrs` | [クライアント属性](../client-attributes/client-attributes.md) |
+
+<a id="system-alarm-activated-event-eventssysalarm_activated"></a>
+
+<a id="system-alarm-activated-event-events-sys-alarm-activated"></a>
 
 ### システムアラーム有効化イベント ("$events/sys/alarm_activated")
 
@@ -706,6 +768,10 @@ FROM
 | `message`      | アラームの説明メッセージ（例："99% process usage"）|
 | `activated_at` | アラームが有効化されたUnixタイムスタンプ（マイクロ秒）|
 | `node`         | イベントがトリガーされたEMQXノード                 |
+
+<a id="system-alarm-deactivated-event-eventssysalarm_deactivated"></a>
+
+<a id="system-alarm-deactivated-event-events-sys-alarm-deactivated"></a>
 
 ### システムアラーム無効化イベント ("$events/sys/alarm_deactivated")
 
@@ -753,6 +819,10 @@ FROM
 | `activated_at`   | アラームが有効化されたUnixタイムスタンプ（マイクロ秒）|
 | `deactivated_at` | アラームが無効化されたUnixタイムスタンプ（マイクロ秒）|
 | `node`           | イベントがトリガーされたEMQXノード                 |
+
+<a id="client-keepalive-ping-event-eventsclientping"></a>
+
+<a id="client-keepalive-ping-event-events-client-ping"></a>
 
 ### クライアントキープアライブ（PING）イベント ("$events/client/ping")
 
@@ -804,7 +874,15 @@ FROM
 | `conn_props`      | CONNECTプロパティ（MQTT 5.0クライアントのみ）       |
 | `expiry_interval` | MQTTセッションの有効期限                           |
 
-## データブリッジ
+<a id="data-bridges"></a>
+
+<a id="source-messages-and-legacy-bridge-topics"></a>
+
+## Source メッセージと従来のブリッジトピック
+
+Source は外部システムからデータを受信します。ルールの `FROM` 句に `"$sources/<type>:<name>"` を使用してください。たとえば、[MQTT 受信ガイド](data-bridge-mqtt-receive.md)では、名前が `mqtt-in` の MQTT Source に対して `"$sources/mqtt:mqtt-in"` を使用しています。
+
+既存のブリッジルールでは、以下の `$bridges/` 形式を引き続き使用できます。
 
 ルールは、データブリッジによってトリガーされたメッセージやイベントを、`$bridges/`で始まるトピックで参照します。形式は以下の通りです。
 
@@ -853,7 +931,7 @@ FROM
       }
     ]
   },
-  "message_received_at": 1645002753259,
+  "message_received_at": 1645002753259
 }
 ```
 

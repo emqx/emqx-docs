@@ -1,22 +1,22 @@
-# KubernetesでEMQXログを収集する
+# Kubernetes で EMQX のログを収集する
 
 ## 目的
 
-ELKを使用してEMQXクラスターのログを収集します。
+ELK を使って EMQX クラスターのログを収集します。
 
-## ELKのデプロイ
+## ELK のデプロイ
 
-**ELK**はElasticsearch、Logstash、Kibana（Elastic Stackとも呼ばれます）を指します：
+**ELK** は、Elasticsearch、Logstash、Kibana の頭文字を取った名称で、Elastic Stack とも呼ばれます。
 
-- [**Elasticsearch**](https://www.elastic.co/elasticsearch/)：Luceneに基づく分散型のほぼリアルタイム検索および分析エンジンで、REST APIを通じてデータとやり取りします。
-- [**Logstash**](https://www.elastic.co/logstash/)：さまざまなソースからログを収集、変換、転送するための主要なデータフローエンジンです。
-- [**Kibana**](https://www.elastic.co/kibana/)：Elasticsearchのデータをリアルタイムで可視化・分析するためのWebインターフェースです。
+- [**Elasticsearch**](https://www.elastic.co/elasticsearch/) は、Lucene をベースにした検索・分析エンジンです。分散環境でほぼリアルタイムにデータを検索・分析でき、REST API を通じてデータを操作できます。
+- [**Logstash**](https://www.elastic.co/logstash/) は、さまざまなソースからログを収集し、変換して各出力先に転送する処理の中核を担います。
+- [**Kibana**](https://www.elastic.co/kibana/) は、Elasticsearch のデータをリアルタイムで可視化・分析するための Web インターフェースです。
 
-### シングルノードElasticsearchのデプロイ
+### Elasticsearch のデプロイ（シングルノード構成）
 
-シングルノードのElasticsearchクラスターのデプロイは比較的簡単です。以下のYAML構成ファイルを使用して迅速にElasticsearchクラスターをデプロイできます。
+以下の YAML 設定ファイルを使うと、ノード 1 台で構成される Elasticsearch クラスターを簡単にデプロイできます。
 
-1. 以下の内容をYAMLファイルとして保存し、`kubectl apply`でデプロイします。
+1. 以下の内容を YAML ファイルとして保存し、`kubectl apply` でデプロイします。
 
    ```yaml
    ---
@@ -134,8 +134,9 @@ ELKを使用してEMQXクラスターのログを収集します。
              value: "single-node"
            - name: ES_JAVA_OPTS
              value: "-Xms512m -Xmx2g"
-         # Elasticsearchはvm.max_map_countが少なくとも262144である必要があります。
-         # OSがすでにこれより高い値に設定している場合は、このinitコンテナを削除しても問題ありません。
+         # Elasticsearch では、vm.max_map_count を 262144 以上に設定する必要があります。
+         # OS 側ですでに 262144 より大きい値を設定している場合は、
+         # この初期化コンテナを削除できます。
          initContainers:
          - name: elasticsearch-logging-init
            image: alpine:3.6
@@ -171,13 +172,13 @@ ELKを使用してEMQXクラスターのログを収集します。
 
    :::tip
 
-   `storageClassName`フィールドを使って適切な[StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/)を選択してください。`kubectl get storageclass`コマンドでKubernetesクラスターに存在するStorageClassを一覧表示でき、必要に応じてStorageClassを作成できます。
+   `storageClassName` フィールドで、使用する [StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/) を指定します。`kubectl get storageclass` を実行すると、Kubernetes クラスター内の既存の StorageClass を一覧表示できます。必要に応じて新しい StorageClass を作成してください。
 
    :::
 
-2. Elasticsearchが準備完了になるまで待ちます。
+2. Elasticsearch の起動を待ちます。
 
-   `kubectl get`コマンドでElasticsearchのPodの状態を確認し、`STATUS`が`Running`であることを確認してください。
+   `kubectl get` を実行し、Elasticsearch の Pod の `STATUS` が `Running` になっていることを確認します。
 
    ```bash
    $ kubectl get pod -n kube-logging -l "k8s-app=elasticsearch"
@@ -185,11 +186,11 @@ ELKを使用してEMQXクラスターのログを収集します。
    elasticsearch-0             1/1     Running            0          16m
    ```
 
-### Kibanaのデプロイ
+### Kibana のデプロイ
 
-この手順では、収集したログを可視化するために`Deployment`でKibanaをデプロイし、`NodePort`タイプの`Service`でKibanaを外部に公開します。
+この例では、収集したログを可視化するために、`Deployment` を使って Kibana をデプロイし、`NodePort` タイプの `Service` を使ってクラスターの外部に公開します。
 
-1. 以下の内容をYAMLファイルとして保存し、`kubectl apply`でデプロイします。
+1. 以下の内容を YAML ファイルとして保存し、`kubectl apply` でデプロイします。
 
    ```yaml
    ---
@@ -240,7 +241,7 @@ ELKを使用してEMQXクラスターのログを収集します。
              requests:
                cpu: 100m
            env:
-             # Elasticsearchのアクセス先アドレス
+             # Elasticsearch の接続先
              - name: ELASTICSEARCH_HOSTS
                value: http://elasticsearch-logging:9200
            ports:
@@ -249,9 +250,9 @@ ELKを使用してEMQXクラスターのログを収集します。
              protocol: TCP
    ```
 
-2. Kibanaが準備完了になるまで待ちます。
+2. Kibana の起動を待ちます。
 
-   `kubectl get`コマンドでKibanaのPodの状態を確認し、`STATUS`が`Running`であることを確認してください。
+   `kubectl get` を実行し、Kibana の Pod の `STATUS` が `Running` になっていることを確認します。
 
    ```bash
    $ kubectl get pod -n kube-logging -l "k8s-app=kibana"
@@ -259,13 +260,13 @@ ELKを使用してEMQXクラスターのログを収集します。
    kibana-b7d98644-48gtm       1/1     Running            0          17m
    ```
 
-3. ブラウザで`http://{node_ip}:35601`にアクセスし、KibanaのWebインターフェースを開きます。
+3. ブラウザで `http://{node_ip}:35601` を開き、Kibana の Web インターフェースにアクセスします。
 
-### Filebeatのデプロイ
+### Filebeat のデプロイ
 
-[Filebeat](https://www.elastic.co/beats/filebeat)はElastic Stackの一部である軽量のログ収集コンポーネントで、Logstash、Elasticsearch、Kibanaとシームレスに連携します。
+[Filebeat](https://www.elastic.co/beats/filebeat) は、Elastic Stack に含まれる軽量なログ収集コンポーネントです。Logstash、Elasticsearch、Kibana と連携して動作します。
 
-1. 以下の内容をYAMLファイルとして保存し、`kubectl apply`でデプロイします。
+1. 以下の内容を YAML ファイルとして保存し、`kubectl apply` でデプロイします。
 
    ```yaml
    ---
@@ -281,7 +282,7 @@ ELKを使用してEMQXクラスターのログを収集します。
        filebeat.inputs:
        - type: container
          paths:
-           # ホスト上のEMQXコンテナのログパス
+           # ホスト上の EMQX コンテナのログファイルのパス
            - /var/log/containers/^emqx.*.log
          processors:
            - add_kubernetes_metadata:
@@ -412,9 +413,9 @@ ELKを使用してEMQXクラスターのログを収集します。
              path: /etc/localtime
    ```
 
-2. Filebeatが準備完了になるまで待ちます。
+2. Filebeat の起動を待ちます。
 
-   `kubectl get`コマンドでFilebeatのPodの状態を確認し、`STATUS`が`Running`であることを確認してください。
+   `kubectl get` を実行し、Filebeat の各 Pod の `STATUS` が `Running` になっていることを確認します。
 
    ```bash
    $ kubectl get pod -n kube-logging -l "k8s-app=filebeat"
@@ -423,13 +424,13 @@ ELKを使用してEMQXクラスターのログを収集します。
    filebeat-vwrjn   1/1     Running   0          45m
    ```
 
-### Logstashのデプロイ
+### Logstash のデプロイ
 
-Logstashはログの処理および整形に使用します。
+Logstash を使ってログを処理し、不要なデータを取り除きます。
 
-この手順では、Logstashの[Beats Inputプラグイン](https://www.elastic.co/docs/reference/logstash/plugins/plugins-inputs-beats)を使ってログを収集し、[Rubyフィルタープラグイン](https://www.elastic.co/docs/reference/logstash/plugins/plugins-filters-ruby)でログをフィルタリングします。Logstashは他にも多数の入力およびフィルタープラグインを提供しており、ビジネスニーズに応じて設定可能です。
+この例では、Logstash の [Beats Input プラグイン](https://www.elastic.co/docs/reference/logstash/plugins/plugins-inputs-beats) でログを収集し、[Ruby フィルタープラグイン](https://www.elastic.co/docs/reference/logstash/plugins/plugins-filters-ruby) でログをフィルタリングします。Logstash にはほかにもさまざまな入力プラグインやフィルタープラグインがあり、用途に応じて設定できます。
 
-1. 以下の内容をYAMLファイルとして保存し、`kubectl apply`でデプロイします。
+1. 以下の内容を YAML ファイルとして保存し、`kubectl apply` でデプロイします。
 
    ```yaml
    ---
@@ -571,9 +572,9 @@ Logstashはログの処理および整形に使用します。
        xpack.monitoring.elasticsearch.hosts: http://elasticsearch-logging:9200
    ```
 
-2. Logstashが準備完了になるまで待ちます。
+2. Logstash の起動を待ちます。
 
-   `kubectl get`コマンドでLogstashのPodの状態を確認し、`STATUS`が`Running`であることを確認してください。
+   `kubectl get` を実行し、Logstash の各 Pod の `STATUS` が `Running` になっていることを確認します。
 
    ```bash
    $ kubectl get pod -n kube-logging -l "k8s-app=logstash"
@@ -582,22 +583,22 @@ Logstashはログの処理および整形に使用します。
    filebeat-vwrjn   1/1     Running   0          45m
    ```
 
-## EMQXクラスターのデプロイ
+## EMQX クラスターのデプロイ
 
-EMQXクラスターのデプロイについては、[Deploy EMQX](../getting-started.md)のドキュメントを参照してください。
+EMQX クラスターのデプロイ手順については、[Operator のインストールと EMQX のデプロイ](../getting-started.md)を参照してください。
 
-## ログ収集の検証
+## ログ収集の確認
 
-1. Kibanaインターフェースにログインし、メニューのスタック管理モジュールを開いて「Index Management」をクリックします。ログのインデックスがすでに収集されていることが確認できます。
+1. Kibana にログインし、メニューから **Stack Management** を開いて _Index Management_ をクリックします。収集したログのインデックスが表示されていることを確認します。
 
    ![](./assets/configure-log-collection/index-manage.png)
 
-2. Kibanaでログを検索・閲覧するには、インデックスパターンを作成する必要があります。インデックスパターンを選択し、「Create」をクリックします。
+2. Kibana でログを検索・表示するには、インデックスパターンを作成する必要があります。**Index Patterns** を選択し、_Create_ をクリックします。
 
    ![](./assets/configure-log-collection/create-index-0.png)
 
    ![](./assets/configure-log-collection/create-index-1.png)
 
-3. EMQXクラスターのログが収集されていることを確認します。
+3. EMQX クラスターのログが収集されていることを確認します。
 
    ![](./assets/configure-log-collection/log-collection.png)

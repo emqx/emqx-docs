@@ -1,128 +1,243 @@
-# MQTTデータをHTTPサーバーに取り込む
+---
+description: "EMQX のコネクター、Sink、ルールを使用して MQTT ペイロードを HTTP エンドポイントに送信し、受信したリクエストを検証します。"
+---
 
-HTTPサーバーデータ統合は、EMQXを外部HTTPサービスと迅速に連携させるための機能です。リクエストメソッドやリクエストデータ形式の柔軟な設定をサポートし、HTTPSによる安全な通信や認証機構も提供します。クライアントのメッセージやイベントデータをリアルタイムかつ効率的に柔軟に送信でき、IoTデバイスの状態通知やアラート通知、データ統合などのシナリオに対応可能です。
+# MQTT メッセージを HTTP エンドポイントに送信する
 
-本ページでは、HTTPサーバーデータ統合の機能と特徴を詳しく解説し、HTTPサーバーデータ統合の設定方法について実践的なガイドを提供します。
+MQTT ペイロードを HTTP サービスに POST するルールを作成します。受信サービスでメッセージのイベント ID を確認して配信を検証します。
 
-:::tip
+**テスト環境:** macOS ARM64 の Docker ホスト上の EMQX Enterprise 6.3.1、MQTTX CLI 1.13.0、Python 3.13.7。コネクター、Sink、ルールはダッシュボードで作成し、HTTP エンドポイントで異なる 2 件のメッセージを受信しました。
 
-ルールを使ったデータ処理が不要でHTTPサービスとの連携のみを行いたい場合は、より簡単で使いやすい[Webhook](./webhook.md)の利用を推奨します。
+カスタムルール SQL を使用せず単純にメッセージやイベントを転送する場合は、[Webhook のワークフロー](webhook.md)を使用してください。
 
-:::
+<a id="before-you-begin"></a>
 
-<video
-  src="https://assets.emqx.com/data/video/emqx-docs/data-integration/http_server_integration.mp4"
-  preload="metadata"
-  controls
-  muted
-  playsinline
-  style="width: 100%; border-radius: 8px;"></video>
+## 前提条件
 
-## 動作概要
+Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセスが必要です。`mqttx --version` でクライアントのインストール状況を確認します。このテスト環境では JSON ペイロードと一時的な HTTP レシーバーを使用します。実際のサービスに接続する場合は、アクセス可能な URL、認証要件、HTTPS 設定に合わせてください。
 
-HTTPサーバーデータ統合はEMQXの標準機能であり、簡単な設定で外部HTTPサービスと連携できます。HTTPサービス側では任意のプログラミング言語やフレームワークを用いて、柔軟かつ複雑なデータ処理ロジックを実装可能です。
+データ統合の共有テスト環境では、Docker ネットワーク `emqx-integration-network` と EMQX コンテナ `emqx-integration` を使用します。このネットワーク上でコンテナがすでに稼働している場合は、そのまま[受信サービスを起動する](#start-a-receiving-service)に進んでください。それ以外の場合は、以下の手順で共有テスト環境を準備します。
 
-<img src="./assets/emqx-integration-http.png" alt="emqx-integration-http" style="zoom:67%;" />
-
-EMQXはルールエンジンとSinkを介してデバイスのイベントやメッセージをHTTPサーバーに転送します。ワークフローは以下の通りです。
-
-1. **デバイスがEMQXに接続**：IoTデバイスが正常に接続すると、デバイスIDや送信元IPアドレスなどの属性を含むオンラインイベントが発生します。
-2. **デバイスがメッセージをパブリッシュ**：デバイスは特定のトピックを通じてテレメトリや状態データをパブリッシュし、ルールエンジンがトリガーされます。
-3. **ルールエンジンがメッセージを処理**：ルールエンジンはトピックフィルターに基づいてメッセージをマッチングし、フィールドのフィルタリングやデータ形式の変換、追加コンテキストの付加など設定されたルールで処理します。
-4. **HTTPサーバーへのブリッジング**：ルールは処理済みのメッセージやイベントをHTTPサーバーに転送するアクションをトリガーします。リクエストヘッダーやボディ、URLはルールの出力から動的に構築可能です。
-
-イベントやメッセージデータがHTTPサーバーに送信された後は、以下のような柔軟な処理が可能です。
-
-- デバイス管理システムでデバイス状態の更新やイベント記録を行う。
-- メッセージデータをデータベースに書き込み保存する。
-- SQLルールで検知した異常データに基づきアラートや通知システムを起動する。
-
-## 特徴とメリット
-
-EMQXのHTTPサーバーデータ統合を利用することで、以下のような利点があります。
-
-- **より多くの下流システムへのデータ連携を拡張**：HTTPサービスを介してMQTTデータを分析プラットフォームやクラウドサービスなど多様な外部システムとシームレスに統合し、複数システム間でのデータ配信を実現します。
-- **リアルタイムな応答と業務プロセスのトリガー**：HTTPサービスを通じて外部システムがMQTTデータをリアルタイムに受信し、業務プロセスを迅速に起動可能です。例えばアラートデータを受けて業務フローを開始するなどの活用が可能です。
-- **カスタムなデータ処理**：外部システム側で受信データに対して二次処理を実施でき、EMQXの機能に制約されない複雑な業務ロジックを実装できます。
-- **疎結合な連携**：HTTPサービスはシンプルなHTTPインターフェースを使用するため、システム間の疎結合な連携を実現します。
-
-まとめると、HTTPサービスはリアルタイムかつ柔軟でカスタマイズ可能なデータ統合機能を提供し、多様なアプリケーション開発ニーズに応えます。
-
-## はじめる前に
-
-HTTPサーバーデータ統合を作成する前に必要な準備や簡単なHTTPサーバーの構築について説明します。
-
-### 前提条件
-
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-
-### 簡単なHTTPサーバーのセットアップ
-
-1. Pythonを使って簡単なHTTPサービスを構築します。このHTTPサービスは`POST /`リクエストを受け取り、リクエスト内容を表示した後に`200 OK`を返します。
+[クイックスタート](../../get-started/quick-start.md)から続けて `emqx-quickstart` が稼働している場合は、ポート `1883` と `18083` を解放するために、先に停止します。
 
 ```bash
-from flask import Flask, json, request
-
-api = Flask(__name__)
-
-@api.route('/', methods=['POST'])
-def print_messages():
-  reply= {"result": "ok", "message": "success"}
-  print("got post request: ", request.get_data())
-  return json.dumps(reply), 200
-
-if __name__ == '__main__':
-  api.run()
+docker stop emqx-quickstart
 ```
 
-2. 上記コードを`http_server.py`として保存し、以下のコマンドでサーバーを起動します。
+停止してもデータと MQTT 入門レッスンの認証設定は保持されます。このチュートリアルでは独自の設定を持つ別のブローカーを使用します。共有テスト環境の使用を終えたら、クイックスタートを再起動できます。他のサービスがこれらのポートを使用している場合は、続行する前に競合を解消してください。
 
-```shell
-pip install flask
+共有 Docker ネットワークがまだ存在しない場合にのみ、以下のコマンドで作成します。
 
-python3 http_server.py
+```bash
+docker network create emqx-integration-network
 ```
 
-## コネクターの作成
+このネットワーク上に作成した `emqx-integration` コンテナが停止している場合は、新しいコンテナを作成せずに既存のコンテナを起動します。
 
-ここでは、SinkをHTTPサーバーに接続するためのHTTPサーバーコネクターの設定方法を説明します。
+```bash
+docker start emqx-integration
+```
 
-1. ダッシュボードの左メニューから **Integration** -> **Connector** をクリックします。
-2. ページ右上の **Create** をクリックします。
-3. コネクタータイプとして **HTTP Server** を選択し、**Next** をクリックします。
-4. コネクター名を入力します。名前は英数字の組み合わせとし、例：`httpserver`。
-5. **URL** にHTTPサーバーのアドレスを設定します。例：`http://localhost:5000`。
-6. 【任意】**Headers** にHTTPリクエストヘッダーを追加します。
-7. 【任意】**OAuth2 Client Credentials** をオンにすると、EMQXがアクセストークンを取得してHTTPサーバーへのリクエストに付加します。詳細は[OAuth2クライアント認証の設定](#configure-oauth2-client-credentials)を参照してください。
-8. 【任意】**Enable TLS** をオンにすると、HTTPサーバーとの接続にTLSを有効化します。この設定はOAuth2トークンエンドポイントのTLS設定とは独立しています。
-9. 【任意】**Advanced Settings**で接続に関するオプションを設定します。詳細は[Sinkの機能](./data-bridges.md#features-of-sink)を参照してください。
-10. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがHTTPサーバーに接続できるか確認できます。
-11. **Create**をクリックしてコネクターの作成を完了します。
+`emqx-integration` コンテナが存在しない場合は、共有ネットワーク上に作成します。
 
-コネクター作成後、ルール作成画面へ遷移するかどうかのダイアログが表示されます。
+```bash
+docker run -d --name emqx-integration --network emqx-integration-network --hostname docs-di.emqx.local -e EMQX_NODE_NAME=emqx@docs-di.emqx.local -e EMQX_SECURITY_PROFILE=legacy -p 127.0.0.1:1883:1883 -p 127.0.0.1:18083:18083 emqx/emqx-enterprise:6.3.1
+```
 
-- **Create Rule** をクリックするとルール作成画面に遷移し、連携設定を続行できます。
-- **Back To Connector List** をクリックするとコネクター一覧に戻り、後で **Integration** -> **Rules** からルールを作成できます。
+EMQX が起動したことを確認します。
 
-本例では **Create Rule** をクリックして続行します。
+```bash
+docker exec emqx-integration emqx ctl status
+```
 
-### OAuth2クライアント認証の設定
+**is started** が表示されるまで待ちます。[ダッシュボード](http://127.0.0.1:18083)を開きます。新しいインスタンスでは `admin` / `public` でログインし、要求されたらパスワードを変更してください。`legacy` プロファイルは匿名 MQTT 接続を受け入れます。このテスト環境はローカルでの評価専用です。
 
-EMQX 6.0.4以降、HTTPサーバーコネクターはOAuth 2.0クライアントクレデンシャルズグラントをサポートしています。OAuth2を有効にすると、EMQXは設定されたトークンエンドポイントからアクセストークンを取得・キャッシュ・自動更新します。HTTPサーバー呼び出し時には`Authorization: Bearer <access_token>`ヘッダーを付与し、HTTPサーバー側でEMQXの認証を行います。
+<a id="1-start-a-receiving-service"></a>
 
-コネクター作成または編集時に**OAuth2 Client Credentials**をオンにし、以下の設定を行います。
+<a id="start-a-receiving-service"></a>
 
-| ダッシュボード設定 | 説明 |
+## 受信サービスを起動する
+
+コンピューターの新しいディレクトリに以下を `http_receiver.py` として保存します。
+
+```python
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+class Receiver(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length", "0")))
+        try:
+            message = json.loads(body)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_error(400, "Expected JSON")
+            return
+        print(json.dumps({"path": self.path, "body": message}), flush=True)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b'{"received":true}')
+
+
+ThreadingHTTPServer(("0.0.0.0", 8080), Receiver).serve_forever()
+```
+
+そのディレクトリでレシーバーを起動します。サードパーティーの Python パッケージは不要です。
+
+```bash
+docker run -d --name docs-di-http --network emqx-integration-network --network-alias http-receiver -v "$PWD/http_receiver.py:/app/http_receiver.py:ro" python:3.13.7-alpine python /app/http_receiver.py
+```
+
+サーバーはコンテナ内でリッスンします。そのポートはホストに公開しておらず、EMQX は共有 Docker ネットワーク経由でアクセスします。このレシーバーは検証用にリクエストを出力するもので、本番用アプリケーションサーバーではありません。
+
+<a id="2-create-the-http-connector"></a>
+
+<a id="create-the-http-connector"></a>
+
+## HTTP コネクターを作成する
+
+1. **Integration -> Connectors** を開きます。コネクター一覧が空の場合は **HTTP Server** カードを選択します。既存のコネクターがある場合は **Create -> HTTP Server -> Next** を選択します。以下のように設定します。
+
+   | 設定 | 値 |
+   | --- | --- |
+   | Connector Name | `docs_http` |
+   | URL | `http://http-receiver:8080` |
+   | Header | `content-type: application/json` |
+   | OAuth2 Client Credentials | このテスト環境では無効 |
+   | Enable TLS | このテスト環境では無効 |
+
+2. **Test Connectivity** を選択して成功を確認し、**Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択します。続行する前に `docs_http` が接続されていることを確認してください。
+
+別の環境では、各 EMQX ノードからアクセス可能なアドレスに URL を置き換えてください。コネクター URL の `localhost` は EMQX ノードまたはコンテナ自身を指します。
+
+<a id="3-create-the-rule-and-sink"></a>
+
+<a id="create-the-rule-and-sink"></a>
+
+## ルールと Sink を作成する
+
+1. **Integration -> Rules -> Create** を開きます。**ID** に `docs_http_rule` を設定し、SQL を以下に置き換えます。
+
+   ```sql
+   SELECT payload
+   FROM "docs/http"
+   ```
+
+2. **Add Action** を選択します。**Type of Action** を **HTTP Server** に設定し、**Action** は **Create Action** のままにします。新しい Sink を以下のように設定します。
+
+   | 設定 | 値 |
+   | --- | --- |
+   | Name | `docs_http_sink` |
+   | Connectors | `docs_http` |
+   | URL Path | `/messages` |
+   | Method | `POST` |
+   | Body | `${payload}` |
+   | Header | `content-type: application/json` |
+
+3. アクションフォームで **Create** を選択します。フォームが閉じ、**Action Outputs** に `docs_http_sink` が追加されます。一覧に表示されることを確認し、メインのルールページで **Save** を選択します。
+
+   最終的な URL は `http://http-receiver:8080/messages` です。`${payload}` により、選択された MQTT ペイロードがリクエストボディとして送信されます。このレシーバーではペイロードが有効な JSON である必要があります。
+
+<a id="4-publish-and-verify-receipt"></a>
+
+<a id="publish-and-verify-receipt"></a>
+
+## パブリッシュして受信を検証する
+
+1. コンピューターで次を実行します。
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/http -m '{"event_id":"http-001","temperature":21.5}'
+   docker logs docs-di-http
+   ```
+
+   パスとイベント ID が一致する受信リクエストを探してください。
+
+   ```json
+   {"path":"/messages","body":{"event_id":"http-001","temperature":21.5}}
+   ```
+
+2. 新しい受信結果を以前のログと区別するため、2 件目のペイロードをパブリッシュします。
+
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-integration-pub -t docs/http -m '{"event_id":"http-002","temperature":21.5}'
+   docker logs docs-di-http
+   ```
+
+   `http-002` と `21.5` を含む新しい `/messages` リクエストを探してください。非同期配信のため数秒待ち、必要に応じてログコマンドを繰り返します。ダッシュボードで `docs_http_rule` を開き、マッチ件数とアクション成功件数を確認します。これらのカウンターは中間段階の確認となり、レシーバーで一致するリクエストを確認することでこのフローを検証できます。このテスト環境の HTTP `200` は、レシーバーが JSON を解析して出力したことを意味します。別のビジネスシステムでコミットされたことを示すものではありません。
+
+<a id="if-the-request-does-not-arrive"></a>
+
+## リクエストが届かない場合
+
+EMQX 6.3.3 以降、HTTP 502 および 504 応答と一時的な DNS 名前解決の失敗は復旧可能であり、アクションのバッファで再試行できます。非同期クエリモードでは、バッファが `resume_interval` と `request_ttl` を使用して復旧可能な HTTP 応答の再試行を制御します。OAuth2 クライアントクレデンシャルを使用する場合、HTTP 401 によってトークンが更新され、設定済みの HTTP 再試行回数をリセットせずに 1 回再試行されます。
+
+| 症状 | 確認事項 |
 | --- | --- |
-| **Token Endpoint** | 必須。アクセストークン取得に使用するOAuth2認可サーバーのエンドポイント。URLはHTTPまたはHTTPSでユーザー情報を含まないこと。 |
-| **Client ID** | 必須。アクセストークン取得に使用するOAuth2クライアントID。 |
-| **Client Secret** | 必須。アクセストークン取得に使用するOAuth2クライアントシークレット。 |
-| **Scope** | 任意。アクセストークン取得時に要求するOAuth2スコープ。 |
-| **Token Request Timeout** | トークンエンドポイントへのHTTPリクエストのタイムアウト。デフォルトは5秒。 |
-| **Enable TLS** | トークンエンドポイントへのTLSを有効にするかどうか。HTTPサーバー接続のTLS設定とは独立。 |
+| コネクターが切断されている | レシーバーのコンテナ、DNS・ネットワークの到達性、URL、ポート、認証、TLS。 |
+| 接続済みだがリクエストが届かない | ルールの有効状態と正確なトピック `docs/http` を確認し、次に Sink の関連付けと失敗・キューのカウンターを確認します。 |
+| このレシーバーから HTTP 400 が返る | MQTT ペイロードは JSON である必要があります。`${payload}` を別の引用符付き文字列で囲まずに使用します。 |
+| 実際のサービスから HTTP 401/403 が返る | 必要なヘッダーやトークンスコープ、および設定した認証方式を対象サービスが受け入れるか。 |
+| リクエストの重複またはタイムアウト | 対象システムの遅延、リクエスト TTL、再試行動作を確認します。対象システムで重複排除が必要な場合は、アプリケーションのイベント ID を使用してください。 |
 
-HOCON設定では、HTTPサーバーコネクター設定内で`url`、`headers`、`ssl`と同じ階層に`oauth2`ブロックを追加します。
+<a id="build-requests-from-rule-results"></a>
+
+## ルールの結果からリクエストを構築する
+
+コネクター URL にスキーム、ホスト、ポートを設定します。各ルール結果について、EMQX は URL パスのプレースホルダーを展開し、コネクターのパスと Sink の **URL Path** を連結します。ヘッダーの名前と値、Sink の **Body** も展開します。アクションのヘッダーは、同名のコネクターヘッダーを上書きします。
+
+たとえば、クライアント ID でリクエストをルーティングするサービスにメッセージを転送する場合、ルールでテンプレート用のフィールドを選択します。
+
+```sql
+SELECT clientid, qos, timestamp,
+       json_encode(clientid) AS clientid_json,
+       json_encode(topic) AS topic_json,
+       json_encode(payload) AS payload_json
+FROM "t/#"
+```
+
+そのサービスには以下の設定を使用します。
+
+| Sink フィールド | 例 |
+| --- | --- |
+| URL Path | `/devices/${clientid}/messages` |
+| Headers | `content-type: application/json` と `x-mqtt-client: ${clientid}` |
+| Body | 以下の JSON テンプレート |
+
+```json
+{
+  "topic": ${topic_json},
+  "payload": ${payload_json},
+  "clientid": ${clientid_json},
+  "qos": ${qos},
+  "timestamp": ${timestamp}
+}
+```
+
+この例では、MQTT ペイロードを JSON 文字列として含めています。URL パスで安全に使用できるクライアント ID を使用してください。ルールで JSON ボディの文字列値をあらかじめエンコードします。先の例のローカルレシーバーでテストする場合は、その例の固定パスとボディを使用してください。
+
+<a id="secure-requests-with-oauth2"></a>
+
+## OAuth2 でリクエストを保護する
+
+EMQX 6.0.4 以降、HTTP コネクターは OAuth2 Client Credentials をサポートします。EMQX はトークンを取得・更新し、対象リクエストに `Authorization: Bearer <access_token>` を追加します。
+
+コネクターで **OAuth2 Client Credentials** を有効にします。
+
+| 設定 | 仕様 |
+| --- | --- |
+| Token Endpoint | 必須。ユーザー情報を含まない HTTP(S) トークン URL。認証情報を転送する際は HTTPS を使用します。 |
+| Client ID / Client Secret | 認可サーバーによって EMQX 用に発行された認証情報。 |
+| Scope | 認可サーバーに要求するオプションのスコープ。 |
+| Token Request Timeout | トークンリクエストのタイムアウト。ドキュメント上のデフォルトは 5 秒です。 |
+| Enable TLS | トークンエンドポイント用の TLS 設定。対象 HTTP サーバーの TLS 設定とは別に設定します。 |
+
+EMQX はコンテンツタイプ `application/x-www-form-urlencoded` を使用してトークンエンドポイントに HTTP `POST` を送信します。エンドポイントはフォームフィールドとして `grant_type=client_credentials`、`client_id`、`client_secret`、オプションの `scope` を受け付ける必要があります。`access_token` を含む JSON と HTTP `200` を返す必要があります。`token_type` と `expires_in` が含まれる場合、前者は `Bearer`、後者は正の整数である必要があります。このフローはトークンエンドポイントで HTTP Basic ヘッダーを使用したクライアント認証には対応していません。
+
+OAuth2 を有効にしている場合は、コネクターまたは Sink に `Authorization` ヘッダーを追加しないでください。EMQX が生成するヘッダーと競合します。トークンの取得に失敗すると、コネクターのヘルスチェックが `disconnected` と報告します。
+
+設定ファイルによるデプロイでは、HTTP コネクター内の `url`、`headers`、`ssl` と同じ階層に以下の `oauth2` ブロックを追加します。トークン URL とクライアント認証情報を使用環境向けに発行された値に置き換えてください。ネストされた `ssl` ブロックはトークンエンドポイントに適用されます。
 
 ```hocon
 oauth2 {
@@ -139,103 +254,41 @@ oauth2 {
 }
 ```
 
-EMQXは`application/x-www-form-urlencoded`コンテンツタイプの`POST`リクエストをトークンエンドポイントに送信し、リクエストボディには`grant_type`、`client_id`、`client_secret`、任意の`scope`が含まれます。トークンエンドポイントは`200`レスポンスで`access_token`を含むJSONボディを返す必要があります。`token_type`と`expires_in`も返せます。`token_type`がある場合は`Bearer`でなければならず、`expires_in`は正の整数である必要があります。
+<a id="clean-up"></a>
 
-::: warning 重要なお知らせ
+## クリーンアップ
 
-- OAuth2を有効にした場合、HTTPサーバーコネクターまたはSinkに`Authorization`ヘッダーを設定しないでください。EMQXは自動生成されるBearer認証ヘッダーと競合するため設定を拒否します。
-- トークンエンドポイントはクライアントIDとクライアントシークレットをリクエストボディのフォームフィールドとして受け付ける必要があります。HTTP Basic認証ヘッダーによる認証はサポートされません。
+自分で作成したリソースのみを削除してください。このページを共有テスト環境の準備だけに使用した場合は、以下の HTTP 固有の手順をスキップします。
 
-:::
+ダッシュボードで `docs_http_rule`、`docs_http_sink`、使用されなくなったコネクター `docs_http` の順に削除します。このチュートリアルのレシーバーを停止して削除します。
 
-EMQXがアクセストークンを取得できない場合、コネクターのヘルスチェックは`disconnected`と報告します。
+```bash
+docker stop docs-di-http
+docker rm docs-di-http
+```
 
-## HTTPサーバーSinkを使ったルール作成
+[PostgreSQL](data-bridge-pgsql.md) または [Kafka](data-bridge-kafka.md) を続ける場合は、`emqx-integration` と `emqx-integration-network` を維持します。すべての統合チュートリアルが完了したら、各チュートリアルのクリーンアップ手順に従って対象システムのコンテナを削除し、共有テスト環境を削除します。以下のコマンドはテストブローカーのデータを削除します。
 
-ここでは、ルールを作成しHTTPサーバーSinkを設定してMQTTメッセージをHTTPサーバーに送信する方法を示します。
+```bash
+docker stop emqx-integration
+docker rm -v emqx-integration
+docker network rm emqx-integration-network
+```
 
-**Create Rule**をクリックすると自動的に**Create Rule**ページに遷移し、**Action pane**（HTTPサーバーSinkの設定パネル）が表示され、コネクターが選択済みの状態になります。
+先にクイックスタートを停止していた場合は、テスト環境がポート `1883` と `18083` を解放した後に再開します。
 
-1. **Type of Action**と**Action**は自動的に`HTTP Server`と`Create Action`に設定され、新しいSinkを作成します。
+```bash
+docker start emqx-quickstart
+```
 
-2. Sinkの名前と説明を入力します。**Connector**は先ほど作成した`httpserver`が自動入力されます。
+このチュートリアルで作成した `http_receiver.py` ファイルも、不要になったら削除できます。
 
-3. HTTPリクエストを設定します。
+<a id="next-steps"></a>
 
-   - **URL Path**：`/`
-   - **Method**：`POST`
+## 次のステップ
 
-   最終的なリクエストURLはコネクターのURLとこのパスを組み合わせて構築されます。
-
-4. MQTTメッセージデータをHTTPサーバーに送信するための**Request Body**を設定します。
-
-   ```json
-   {
-     "topic": "${topic}",
-     "payload": ${payload},
-     "clientid": "${clientid}",
-     "qos": ${qos},
-     "timestamp": ${timestamp}
-   }
-   ```
-
-   テンプレート内の変数はルールSQLで選択したフィールドから値が埋め込まれます。
-
-5. **フォールバックアクション（任意）**：メッセージ送信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
-
-6. **Create**をクリックする前に、**Test Connectivity**をクリックしてSinkがHTTPサーバーに接続できるか確認できます。
-
-7. **Create**をクリックしてSinkの設定を完了します。新しいSinkは**Create Rule**ページの**Action Outputs**セクションに表示されます。
-
-8. **Rule ID**を入力します。システムがランダム生成するか任意に定義できます（例：`my_rule`）。
-
-9. **SQL Editor**に以下のSQL文を入力します。
-
-   ```bash
-   SELECT
-     *
-   FROM
-     "t/#"
-   ```
-
-   このルールは`"t/#"`以下のトピックにパブリッシュされたすべてのMQTTメッセージにマッチします。
-
-   ::: tip
-
-   独自のSQL構文を指定する場合は、Sinkで必要なすべてのフィールドを`SELECT`句に含めていることを確認してください。
-
-   :::
-
-10. ルール設定を確認後、**Save**をクリックしてルールを生成します。
-
-ルール作成後、`t/#`以下のトピックにパブリッシュされたメッセージはルールで処理され、設定したHTTPサーバーに転送されます。
-
-また、**Integration** -> **Flow Designer**でルールとHTTPサーバーSinkのデータフローのトポロジーを確認できます。
-
-## ルールのテスト
-
-1. MQTTXを使ってトピック`t/1`にメッセージを送信し、オンライン／オフラインイベントをトリガーします。
-
-   ```bash
-   mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello HTTP Server" }'
-   ```
-
-2. ダッシュボードの**Rule**ページに移動し、ルール名をクリックして統計情報を確認します。メトリクスに新しい受信メッセージと送信メッセージが1件ずつ表示されていれば、HTTPサーバーSinkによるメッセージ処理と転送が成功しています。
-
-3. HTTPサーバーがリクエストを受信していることを確認します。
-
-   PythonのHTTPサーバーが起動中であれば、ターミナルに以下のような出力が表示されます。
-
-   ```text
-   python3 http_server.py
-    * Serving Flask app 'http_server'
-    * Environment: production
-      WARNING: This is a development server. Do not use it in a production deployment.
-      Use a production WSGI server instead.
-    * Debug mode: off
-    * Running on http://127.0.0.1:5000 (Press CTRL+C to quit)
-   
-   got post request:  b'{"topic":"t/1","payload":{"msg":"hello HTTP Server"},"clientid":"emqx_c","qos":0,"timestamp":1700000000000}'
-   ```
-
-   表示された内容は、EMQXがMQTTメッセージをJSON形式でHTTPサーバーに転送したことを示しています。リクエストボディ内のフィールドはSinkのリクエストボディテンプレートで設定した変数に対応しています。
+- [メッセージを PostgreSQL に保存する](data-bridge-pgsql.md)、続いて [Kafka にメッセージを送信する](data-bridge-kafka.md)および [Kafka メッセージを MQTT で受信する](data-bridge-kafka-receive.md)。チュートリアル間で共有テスト環境を再利用してください。
+- [別の統合先を選択する](data-bridges.md)。
+- [ルール出力をフィルタリングして変換する](rule-get-started.md)。
+- [再試行、バッファリング、フォールバックアクションを理解する](delivery.md)。
+- [Webhook でイベントを転送する](webhook.md)。

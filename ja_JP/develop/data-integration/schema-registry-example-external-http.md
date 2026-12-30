@@ -1,176 +1,169 @@
-# スキーマレジストリの例 - 外部HTTPサーバー
+---
+description: "ペイロードのエンコードとデコードを HTTP サービスに委譲します。この例では XOR を 2 回適用し、エンコードした値と元のテキストを再パブリッシュして、往復処理を確認します。"
+---
 
-このページでは、スキーマレジストリとルールエンジンが、カスタムロジックを持つ外部HTTPサーバーを使ったメッセージのエンコードおよびデコードをどのようにサポートするかを示します。
+# カスタム HTTP コーデックを使用する
 
-場合によっては、EMQXがネイティブにサポートしていないカスタムのエンコードやデコードロジックを適用する必要があります。EMQXでは、ルール内の `schema_encode` および `schema_decode` 関数を通じて外部HTTPサービスを呼び出し、この処理を委譲することが可能です。
+ペイロードのエンコードとデコードを HTTP サービスに委譲します。この例では XOR を 2 回適用し、エンコードした値と元のテキストを再パブリッシュして、往復処理を確認します。
 
-## 外部HTTP API仕様
+XOR 演算はコーデックの仕様を示すためのもので、暗号化ではありません。この連携は HTTP Sink や外部 Confluent Schema Registry とは異なります。
 
-外部HTTPサーバーは、EMQXの `schema_encode` および `schema_decode` 関数からのエンコードおよびデコード要求を受け取る単一のエンドポイントを公開する必要があります。EMQXはこのエンドポイントを `POST`（デフォルト）または `GET` メソッドで呼び出せます。
+<a id="before-you-begin"></a>
 
-### リクエスト形式
+## 前提条件
 
-#### POSTリクエスト
+テスト用の EMQX Enterprise、ダッシュボードへのアクセス権、MQTTX CLI、Flask 3.1.0 をインストールした Python 3.12 を用意します。EMQX からコーデックのエンドポイントにアクセスできる必要があります。
 
-リクエストボディは以下のフィールドを持つJSONオブジェクトです：
+サンプルの Flask サービスには認証がありません。隔離されたテスト環境で実行してください。
 
-- `payload`：ルールエンジンの `schema_encode` または `schema_decode` 関数に渡されるBase64エンコードされた文字列値。
-- `type`：評価される関数に応じて `encode` または `decode` の文字列。
-- `schema_name`：EMQXで設定されたこの外部HTTPスキーマの名前を識別する文字列。
-- `opts`：EMQXで設定可能な任意の文字列で、追加のオプションを提供し、HTTPサーバーにそのまま渡されます。
+<a id="1-start-the-codec-service"></a>
 
-#### GETリクエスト
+<a id="start-the-codec-service"></a>
 
-スキーマのメソッドが `GET` に設定されている場合、EMQXは同じフィールドをURLクエリパラメータとして送信します：
+## コーデックサービスを起動する
 
-- `payload`：パディングなしのURLセーフBase64エンコード。
-- `type`：`encode` または `decode` の文字列。
-- `schema_name`：EMQXで設定されたこの外部HTTPスキーマの名前を識別する文字列。
-- `opts`：変更なしで渡される任意の文字列。
+作業用マシンに新しいディレクトリを作成し、環境を準備します。
 
-スキーマURLに既にクエリパラメータが含まれている場合、EMQXはこれら4つのパラメータを既存のクエリ文字列に追加します。
-
-### レスポンス形式
-
-- サーバーはHTTPステータスコード `200` で応答する必要があります。
-- レスポンスボディは結果を表すBase64エンコードされた文字列を含む必要があります。このBase64値はEMQXに返す際にJSONエンコードしてはいけません。
-
-## スキーマ設定リファレンス
-
-ダッシュボードで外部HTTPスキーマを作成する際、以下のフィールドが利用可能です：
-
-| フィールド       | 必須     | 説明                                                                                                                                                        |
-| --------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name**        | はい     | EMQX内でスキーマを一意に識別する名前。                                                                                                                     |
-| **Type**        | はい     | `External HTTP` に設定します。                                                                                                                             |
-| **URL**         | はい     | 外部HTTPサーバーのエンドポイントの完全なURL。例：`http://server:9500/serde`。                                                                              |
-| **Method**      | はい     | エンドポイント呼び出しに使用するHTTPメソッド。デフォルトは `POST`。外部サービスがクエリ文字列でリクエストフィールドを受け取る場合のみ `GET` を使用します。 |
-| **Params**      | いいえ   | すべてのリクエストで `opts` フィールドとして渡される任意の文字列。サービスに追加オプションや設定値を送るために使用します。                              |
-| **Headers**     | いいえ   | すべてのリクエストに含めるHTTPヘッダー。`content-type: application/json` はデフォルトで追加されます。認証トークンなどの追加ヘッダーは **Add** をクリックして設定します。 |
-| **Enable TLS**  | いいえ   | 外部HTTPサーバーがTLS接続を必要とする場合にオンにします。詳細は[外部リソースアクセスのTLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。 |
-
-## 利用例
-
-デバイスがバイナリメッセージをパブリッシュし、そのペイロードをカスタムのXOR演算でエンコードまたはデコードしたい場合を想定します。このセクションでは、シンプルな外部HTTPサービスを構築し、EMQXにカスタムのエンコード・デコードロジックを組み込む方法を示します。
-
-### 外部HTTPサービスの構築
-
-以下の例は、PythonとFlaskを使ってシンプルなHTTPサーバーを作成・実行する方法を示します。このサーバーは `POST` または `GET` リクエストを受け付け、受信したペイロードをデコードし、XOR演算を適用します。
-
-<details>
-<summary><strong>サンプル外部HTTPサーバーのコード</strong></summary>
-
-[Flask](https://flask.palletsprojects.com/en/stable/) がインストールされていることを確認してください：
-
-```sh
-pip install Flask==3.1.0
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install Flask==3.1.0
 ```
 
-サンプルコード：
+以下を `myapp.py` として保存します。
 
 ```python
-from flask import Flask, request
 import base64
+from flask import Flask, request
 
 app = Flask(__name__)
 
 
-def decode_payload(payload64):
-    if request.method == "GET":
-        # EMQXはGETのpayloadをパディングなしのURLセーフBase64で送信します。
-        payload64 += "=" * (-len(payload64) % 4)
-        return base64.urlsafe_b64decode(payload64)
-    return base64.b64decode(payload64)
-
-
 @app.route("/serde", methods=["POST", "GET"])
 def serde():
-    # POSTはJSONボディ、GETはクエリパラメータを使用します。
     body = request.args if request.method == "GET" else request.get_json(force=True)
-    print("incoming request:", body)
-    payload64 = body.get("payload")
-    payload = decode_payload(payload64)
-    secret = 122
-    response = bytes(b ^ secret for b in payload)
-    # レスポンスもBase64エンコードする必要があります
-    response64 = base64.b64encode(response)
-    return response64
+    payload64 = body["payload"]
+    if request.method == "GET":
+        payload64 += "=" * (-len(payload64) % 4)
+        payload = base64.urlsafe_b64decode(payload64)
+    else:
+        payload = base64.b64decode(payload64)
+    result = bytes(value ^ 122 for value in payload)
+    # Raw Base64 bytes: do not JSON-encode this response.
+    return base64.b64encode(result), 200, {"Content-Type": "text/plain"}
+
 ```
 
-サーバーを起動するには：
+EMQX と Flask が同じホスト上で直接実行されている場合は、ターミナル A で Flask をループバックインターフェース上に起動します。
 
-```sh
-# サーバーコードが同じディレクトリの `myapp.py` というファイル名であると仮定しています
-flask --app myapp --debug run -h 0.0.0.0 -p 9500
+```bash
+flask --app myapp run --host 127.0.0.1 --port 9500
 ```
 
-</details>
+EMQX がコンテナ内で実行されている場合は、EMQX コンテナからアクセス可能なプライベートインターフェースのアドレスを `--host` に設定して Flask を起動します。Flask が同じ隔離ネットワーク上の別のコンテナで実行されている場合は、Flask コンテナ内で `--host 0.0.0.0` を使用し、そのコンテナのサービスホスト名を使用してコーデックを登録します。コーデックを登録するときは EMQX コンテナからアクセス可能なアドレスを使用してください。
 
-### EMQXで外部HTTPスキーマを作成する
+プロセスを実行したままにします。この例では開発用サーバーで十分ですが、実際のデプロイメントではコーデックサービスとその可用性を管理する必要があります。
 
-1. ダッシュボードの左ナビゲーションメニューから **Smart Data Hub** -> **Schema Registry** を選択します。
+<a id="2-register-the-http-codec"></a>
 
-2. **Internal** タブページで **Create** をクリックします。
+<a id="register-the-http-codec"></a>
 
-3. 以下のパラメータで外部HTTPサーバースキーマを作成します：
-   - **Name**：`myhttp`
+## HTTP コーデックを登録する
 
-   - **Type**：`External HTTP`
+**Smart Data Hub -> Schema Registry -> Internal -> Create** を開きます。
 
-   - **URL**：サーバーが稼働している完全なURI。例：`http://server:9500/serde`
+| フィールド | 値 |
+| --- | --- |
+| Name | `myhttp` |
+| Type | **External HTTP** |
+| URL | EMQX とサービスが同じホスト上で直接動作する場合は `http://127.0.0.1:9500/serde` を使用し、それ以外の場合は EMQX からアクセス可能なエンドポイントを使用します。 |
+| Method | **POST** |
 
-   - **Method**：`POST` または `GET` を選択。デフォルトは `POST`。外部サービスがクエリ文字列でリクエストフィールドを受け取る場合のみ `GET` を使用します。
+スキーマを作成します。この例では POST のままにします。後述するように、仕様では GET もサポートされています。
 
-4. **Create** をクリックします。
+<a id="3-call-the-codec-from-a-rule"></a>
 
-### スキーマを適用するルールを作成する
+<a id="call-the-codec-from-a-rule"></a>
 
-EMQXルールエンジンを使い、メッセージのエンコードおよびデコードにスキーマを適用するルールを作成します。
+## ルールからコーデックを呼び出す
 
-1. ダッシュボードのナビゲーションメニューから **Integration** -> **Rules** を選択します。
+ダッシュボードで **Integration → Rules → Create** を開きます。**Rule ID** を `http_codec_roundtrip` に設定し、以下の SQL を入力します。
 
-2. **Rules** ページで右上の **Create** をクリックします。
+```sql
+SELECT
+  schema_encode('myhttp', payload) AS encoded,
+  schema_decode('myhttp', encoded) AS decoded
+FROM "t/external_http"
+```
 
-3. 作成したスキーマを使用して以下のルールSQL文を記述します：
+ルールはサービスを 2 回呼び出します。まず入力をエンコードし、その結果をデコードします。**Republish** を追加し、トピックを `external_http/out`、ペイロードを `${.}`、QoS を `0`、retain を `false` に設定し、Direct Dispatch を有効にします。ルールを保存します。
 
-   ```sql
-   SELECT
-     schema_encode('myhttp', payload) as encoded,
-     schema_decode('myhttp', encoded) as decoded
-   FROM
-     "t/external_http"
-   ```
+<a id="4-verify-the-round-trip"></a>
 
-   `schema_encode('myhttp', payload)` と `schema_decode('myhttp', encoded)` の両方が設定した外部HTTPサーバーを呼び出し、指定されたペイロードのエンコード／デコードを行います。
+<a id="verify-the-round-trip"></a>
 
-4. **Add Action** をクリックし、**Action** フィールドのドロップダウンリストから `Republish` を選択します。
+## 往復処理を確認する
 
-5. **Topic** フィールドに送信先トピックとして `external_http/out` を入力します。
+ターミナル B でサブスクライブし、確認を待ちます。
 
-6. **Payload** フィールドにメッセージコンテンツテンプレート `${.}` を入力します。
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -i http-codec-sub -t external_http/out
+```
 
-7. **Add** をクリックしてアクションをルールに追加します。
+ターミナル C でパブリッシュします。
 
-   このアクションはデコード済みメッセージをJSON形式でトピック `external_http/out` に送信します。`${.}` はルールの出力全体の値に実行時に置き換えられる変数プレースホルダーです。
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -i http-codec-pub -t t/external_http -m hello
+```
 
-8. **Save** をクリックしてルール作成を完了します。
+サブスクライバーは `external_http/out` で次の結果を受信するはずです。
 
-### ルール実行結果の確認
+```json
+{"encoded":"\u0012\u001f\u0016\u0016\u0015","decoded":"hello"}
+```
 
-1. ダッシュボードのナビゲーションメニューから **Diagnose** -> **WebSocket Client** を選択します。
+両方のフィールドを期待される出力と比較します。`encoded` フィールドには XOR の結果が表示され、`decoded` は元のテキスト `hello` に戻るはずです。`\u0012` などのシーケンスは XOR の結果に含まれる制御文字の JSON エスケープです。コーデックの HTTP レスポンスでは、それらのバイトを Base64 で表します。ルールが失敗した場合は記録されたエラーと HTTP サービスのリクエストログを確認します。
 
-2. 現在のEMQXインスタンスの接続情報を入力します。
-   - ローカルでEMQXを実行している場合はデフォルト値を使用できます。
-   - 認証設定を変更している場合は、ユーザー名やパスワードの入力が必要になることがあります。
+<a id="external-http-api-specification"></a>
 
-3. **Connect** をクリックしてEMQXインスタンスにMQTTクライアントとして接続します。
+## 外部 HTTP API 仕様
 
-4. **Subscription** エリアの **Topic** フィールドに `external_http/out` と入力し、**Subscribe** をクリックします。
+サービスは `schema_encode` と `schema_decode` の両方に単一のエンドポイントを提供します。
 
-5. **Publish** エリアの **Topic** フィールドに `t/external_http` と入力し、任意のペイロードを記入して **Publish** をクリックします。
+| フィールド | 意味 |
+| --- | --- |
+| `payload` | 関数に渡された値の Base64 表現。 |
+| `type` | `encode` または `decode`。 |
+| `schema_name` | EMQX 内の外部 HTTP スキーマの名前。 |
+| `opts` | 設定されたオプション文字列。そのまま渡されます。 |
 
-6. WebSocket側でトピック `external_http/out` のメッセージが受信されることを確認します。例えば、ペイロードが `hello` の場合：
+デフォルトは **POST** です。JSON ボディを送信し、`payload` に標準 Base64 を使用します。**GET** はこれらのフィールドをクエリパラメーターとして送信し、`payload` には**パディングなし**の URL セーフ Base64 を使用します。既存の URL クエリパラメーターは保持され、コーデックのフィールドが追加されます。
 
-   ```json
-   {"encoded":"\u0012\u001F\u0016\u0016\u0015","decoded":"hello"}
-   ```
+成功時は HTTP ステータス **200** を返し、レスポンスボディに Base64 の結果を直接含める必要があります。JSON の引用符を追加したり、文字列を JSON オブジェクトでラップしたりしないでください。
+
+<a id="configuration-reference"></a>
+
+## 設定リファレンス
+
+| フィールド | 必須 | 用途 |
+| --- | --- | --- |
+| Name | はい | ルール関数で使用する一意のスキーマ識別子。 |
+| Type | はい | **External HTTP**。 |
+| URL | はい | 完全なサービスエンドポイント。 |
+| Method | はい | デフォルトは **POST**。サービスがクエリパラメーターを必要とする場合は **GET**。 |
+| Params | いいえ | `opts` として送信するオプション文字列。 |
+| Headers | いいえ | リクエストヘッダー。デフォルトでは `content-type: application/json` が指定されます。必要に応じてサービスの認証ヘッダーを追加します。 |
+| Enable TLS | いいえ | TLS エンドポイントの場合は有効にします。[外部リソースへのアクセス用 TLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。 |
+
+<a id="diagnose-and-clean-up"></a>
+
+## トラブルシューティングとクリーンアップ
+
+| 症状 | 確認事項 |
+| --- | --- |
+| 接続失敗 | コンテナ間のネットワーク境界を考慮し、EMQX ノードからコーデック URL の名前解決とアクセスができることを確認します。 |
+| サービスでデコードエラーが発生する | POST/GET の Base64 の仕様に従います。GET ではパディングを省略します。 |
+| EMQX がレスポンスを拒否する | HTTP 200 と Base64 の文字列を直接返してください。JSON でラップしないでください。 |
+| MQTT の結果を受信できない | サブスクライバーの準備ができていたこと、ルールの入力トピックが一致すること、Republish アクションに `${.}` が設定されていることを確認します。 |
+
+サブスクライバーを停止します。**Integration → Rules** で、設定を保持する場合は `http_codec_roundtrip` を無効にし、例の実行が完了したら削除してもかまいません。`myhttp` を削除する前に、保持したサンプルルールを含め、参照しているルールや変換がないことを確認してください。他の有効な設定がサンプルコーデックサービスを必要としていない場合は、**Ctrl+C** で Flask を停止します。外部コーデックが利用できない場合、それに依存するメッセージ処理が失敗する可能性があります。本番環境で使用する前に、失敗時の動作を確認してください。

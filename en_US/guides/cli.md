@@ -339,9 +339,9 @@ Descriptions of each field:
 - `timestamp`: UNIX timestamp in milliseconds when the data was collected
 - `clientid`: MQTT client ID
 - `recv_oct`: Total bytes received from the client
-- `recv_cnt`: Number of received messages (or message fragments)
+- `recv_cnt`: Starting from EMQX 6.3.3, this field reports the number of MQTT packets received and has the same value as the client's `recv_pkt` statistic. Before EMQX 6.3.3, it reported the number of socket `recv()` calls. The field is retained for backward compatibility.
 - `send_oct`: Total bytes sent to the client
-- `send_cnt`: Number of sent MQTT packets.
+- `send_cnt`: Starting from EMQX 6.3.3, this field reports the number of MQTT packets sent and has the same value as the client's `send_pkt` statistic. Before EMQX 6.3.3, it reported the number of socket `send()` calls. The field is retained for backward compatibility.
 - `subscriptions_cnt`: Number of subscriptions held by the client
 - `awaiting_rel_cnt`: Number of QoS 2 messages awaiting PUBREL
 - `mqueue_len`: Length of the client’s in-memory session message queue
@@ -503,11 +503,23 @@ When there are a large number of subscriptions in the system, the `list` command
 
 ## plugins
 
-This command is used to view and manage plugin installation.
+Use the `plugins` commands to view and manage plugins.
+
+::: tip Node-Pinned Plugins
+
+Starting from EMQX 6.2.4, the `plugins` commands behave differently for plugins configured in `node.pinned_plugins`:
+
+- `plugins start`, `plugins stop`, and `plugins restart` manage only the exact version configured in `node.pinned_plugins` on the current node. Lifecycle commands targeting another version of the same plugin are rejected.
+- `plugins allow`, `plugins install`, `plugins uninstall`, `plugins enable`, and `plugins disable` return a `plugin_pinned` error for a node-pinned plugin.
+- A node-pinned plugin stopped through the CLI remains stopped until the node starts all plugins again, such as after a node restart or cluster join.
+
+For details, see [Pre-Deploy a Node-Pinned Plugin](./extensions/plugin-management.md#pre-deploy-a-node-pinned-plugin).
+
+:::
 
 ### plugins list
 
-List all installed plugins.
+List plugins available on the current node, including node-pinned plugins.
 
 ```bash
 emqx ctl plugins list
@@ -516,7 +528,7 @@ emqx ctl plugins list
 
 ### plugins describe \<Name-Vsn\>
 
-Display detailed information about an installed plugin.
+Display detailed information about a plugin available on the current node.
 
 ```bash
 emqx ctl plugins describe emqx_auth_mnesia-3.0.1
@@ -1121,6 +1133,48 @@ $ emqx ctl listeners enable tcp:default false
 Disabled tcp:default listener successfully.
 ```
 
+### listeners monitor
+
+Use this command to investigate repeated connection attempts by source IP address. It counts accepted and refused connections by source IP and outcome for a running MQTT TCP or SSL/TLS listener on the local node.
+
+```bash
+emqx ctl listeners monitor <Identifier> <Duration> --out <Path> [--top <N>]
+```
+
+| Argument or option | Description |
+| --- | --- |
+| `<Identifier>` | Listener identifier in `<type>:<name>` format, such as `tcp:default` or `ssl:default`. |
+| `<Duration>` | Monitoring duration from `1s` to `1h`, inclusive. |
+| `--out <Path>` | Required. Path to a new JSON file on the local node. The file must not already exist, and EMQX must be able to create it. |
+| `--top <N>` | Maximum number of source groups to include in the ranked results. Must be a positive integer. Defaults to `20`. |
+
+::: warning Monitoring Can Close Held Connections Early
+When monitoring starts or ends, EMQX restarts the listener's acceptors and resets any rate-limited connections still being held open.
+:::
+
+The following example monitors the default TCP listener for 30 seconds and reports up to 10 ranked results.
+
+```bash
+emqx ctl listeners monitor tcp:default 30s --out /tmp/listener-monitor.json --top 10
+```
+
+The command prints the output path and returns immediately. Monitoring continues in the background on the node. When the requested duration elapses, EMQX writes the JSON report to that path.
+
+To stop monitoring early and save the counts collected so far, run:
+
+```bash
+emqx ctl listeners monitor tcp:default --abort
+```
+
+On success, the command prints the path to the report with the results collected before monitoring stopped.
+
+The report includes the `listener`, `node`, requested `duration`, and `aborted`. The `aborted` field is `true` when monitoring stops early and `false` when the requested duration elapses.
+
+Each source IP forms one group. Events with an unknown source IP share a single group with `ip` set to `null`. For connections through a proxy, the report uses the proxy's IP address.
+
+- `totals`: Event counts by outcome across all groups. Outcomes include `accepted`, `closed_rate_limited` (closed immediately due to rate limiting), and `closed_rate_limited_tarpit` (held open due to rate limiting before closing).
+- `peer_count`: Number of groups, including those outside the ranked results.
+- `top`: Groups ranked by total connection events. Each entry includes `ip`, `total`, and counts by outcome.
 
 ## authz cache-clean
 

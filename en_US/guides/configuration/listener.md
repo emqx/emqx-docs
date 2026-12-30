@@ -106,6 +106,35 @@ where:
   - `verify`:  Set 'verify_peer' to verify the authenticity of the clients' certificates, otherwise 'verify_none'.
   - `fail_if_no_peer_cert`: If set to `true`, the server fails if the client does not have a certificate to send, that is, sends an empty certificate. If set to false, it fails only if the client sends an invalid certificate (an empty certificate is considered valid).
 
+## Delay Closing Rate-Limited Connections
+
+MQTT TCP and SSL/TLS listeners can delay closing connections rejected by the connection rate limit. This can reduce the load from repeated connection attempts during a reconnect storm. By default, EMQX closes these connections immediately.
+
+To enable the delay, set a positive `tarpit.delay` in `base.hocon` and make sure the effective `tarpit.size` is greater than `0`. The following example sets a 5-second delay and a limit of 100 connections per second on the default TCP listener. For an SSL/TLS listener, use `listeners.ssl.<name>`.
+
+```hocon
+listeners.tcp.default {
+  max_conn_rate = "100/s"
+  tarpit {
+    delay = "5s"
+    size = auto
+  }
+}
+```
+
+| Setting | Description | Default |
+| --- | --- | --- |
+| `tarpit.delay` | How long EMQX holds a rejected connection open. | `0s` (disabled) |
+| `tarpit.size` | Maximum number of connections the listener can hold open at once on each node. A value of `0` disables the delay. | `auto` |
+
+With `size = auto`, EMQX estimates how many connections the listener can accept during the delay using the listener's own `max_conn_rate`. The automatic size is capped at 10% of the node's file descriptor limit. If only a zone-level connection rate limit is configured, `auto` gives a size of `0`. Set a positive integer size in that case.
+
+Each held connection uses one file descriptor. When the listener reaches its configured capacity for held connections, it closes additional rejected connections immediately.
+
+EMQX holds the TCP connection without reading from it or sending an MQTT `CONNACK`, then resets it when the delay ends. For SSL/TLS listeners, this happens before the TLS handshake. Keep the delay shorter than the clients' connection timeout to reduce retries before EMQX closes the connection.
+
+To identify which source IP addresses are hitting the limit, use [`emqx ctl listeners monitor`](../cli.md#listeners-monitor).
+
 ## Configure WebSocket Listener
 
 A WebSocket listener is a network service that receives and processes messages over WebSocket. WebSocket support in EMQX allows clients to use the WebSocket protocol to connect to EMQX and exchange data in real-time.
@@ -266,6 +295,20 @@ The mountpoint supports the placeholders `${clientid}`, `${username}`, `${zone}`
 EMQX evaluates authorization rules against the topic without the listener's mountpoint. It adds the mountpoint after the authorization check. This applies to publish and subscribe operations and Will messages.
 
 For a listener with a mountpoint, write authorization rules against the unmounted topic, not the mounted topic. A rule written for the mounted topic, such as a deny on `department-a/secret/#`, does not match a client that publishes or subscribes to `secret/#` through that listener.
+:::
+
+### Mountpoint Validation
+
+EMQX validates the mountpoint when a client connects, after substituting any placeholders. If the resulting mountpoint is non-empty and is not a valid MQTT topic name, for example, because it contains `+` or `#`, EMQX refuses the connection and logs `connection_refused_due_to_invalid_mountpoint`. You can still omit the mountpoint or leave it empty.
+
+The `/` level separator is still allowed. A `/` in a placeholder value adds a topic level to the prefix.
+
+In earlier 6.3 releases, EMQX did not perform this check. Wildcards in the mountpoint could cause subscriptions to match topics outside the intended prefix.
+
+Use a placeholder only when the client cannot choose the value freely or when authentication enforces a strict format for the value.
+
+::: warning Check Mountpoints Before Upgrading
+Before upgrading to EMQX 6.3.4 or later, check the configured mountpoints and the values that replace their placeholders. Fix any invalid results to avoid connection refusals after the upgrade.
 :::
 
 ### Incompatibility with Topic-Prefix Extension Features

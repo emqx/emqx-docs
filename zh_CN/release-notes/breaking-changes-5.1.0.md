@@ -209,8 +209,8 @@ Auth 被称为 **Authentication** and ACL 也被称为 **Authorization**。
 
 有关支持的占位符，请参考：
 
-- [Authentication Placeholders](../guides/access-control/authn/authn.md#authentication-placeholders)
-- [Authorization Placeholders](../guides/access-control/authz/authz.md#placeholders-in-data-queries)
+- [Authentication Placeholders](../guides/access-control/authn/authn.md#认证占位符)
+- [Authorization Placeholders](../guides/access-control/authz/authz.md#数据查询占位符)
 
 ::: details 使用示例
 
@@ -238,7 +238,7 @@ authentication = [
 - 移除了超级用户查询。应该返回具有散列凭据和 `is_superuser` 标志的单个查询。
 - HTTP 认证
   - 在 EMQX 4.x 中，只使用 HTTP 状态码，而且 body 被丢弃（例如 `200` 表示 `allow`，`403`表示 `deny`）。
-  - 在 EMQX 5.x 中，HTTP 认证经过重新设计，使用 HTTP body。更多详细信息请参阅 [HTTP 服务认证](../guides/access-control/authn/http.md#http-request-and-response)。
+  - 在 EMQX 5.x 中，HTTP 认证经过重新设计，使用 HTTP body。更多详细信息请参阅 [HTTP 服务认证](../guides/access-control/authn/http.md#请求格式与返回结果)。
 - SCRAM 认证
   - 不再支持 SHA1 哈希模式（版本 4.4 中唯一支持的模式）。现在使用 SHA256/SHA512 哈希。
 - 内置数据库
@@ -260,7 +260,7 @@ authentication = [
 - HTTP
 
   - 在 EMQX 4.x 中，使用 HTTP 状态码，但 body 被丢弃（除了 “ignore” 案例）。例如，`200`表示 `allow`，`403`表示 `deny`。
-  - 在 EMQX 5.0 中，HTTP 授权经过重新设计，使用 HTTP body。有关更多信息，请参阅 [HTTP 请求格式与返回结果](../guides/access-control/authz/http.md#http-request-and-response)。
+  - 在 EMQX 5.0 中，HTTP 授权经过重新设计，使用 HTTP body。有关更多信息，请参阅 [HTTP 请求格式与返回结果](../guides/access-control/authz/http.md#请求格式与返回结果)。
 
 - MySQL, PostgreSQL
 

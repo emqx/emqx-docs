@@ -59,13 +59,13 @@ For other events, you can select different client and session events to simulate
 
 The corresponding data source needs to be consistent with the SQL statement in the editor. When you need to use some message events to get data, you need to fill in the corresponding event topic (the content in the brackets) into the SQL statement after the `FROM` keyword, and rules support the use of multiple events. For more details about data source and event explanations, see [SQL Data Source and Fields](../../develop/data-integration/rule-sql-events-and-fields.md).
 
-You can also test the rule in the testing area. For detailed testing steps, you can see [Test Rule](../../develop/data-integration/rule-get-started.md#test-rule) for details.
+You can also test the rule in the testing area. For detailed testing steps, you can see [Test Rule](../../develop/data-integration/manage-rules.md#trace-a-rule-execution) for details.
 
 <img src="./assets/rule-test.png" alt="image" style="zoom:67%;" />
 
 ### Action Outputs
 
-After completing the editing of the SQL statement and the rule debugging, you can get output data that meets your requirements. At this time, you can select the action that needs to be executed after the rule is triggered in the **Action Outputs** tab on the right side of the page. Click the **Add Action** button, and you can select the type of the actions, including 2 built-in actions and various Sink/Source to continue to process the output data of the rule. For more detailed information about creating actions, see [Add Action](../../develop/data-integration/rule-get-started.md#add-action).
+After completing the editing of the SQL statement and the rule debugging, you can get output data that meets your requirements. At this time, you can select the action that needs to be executed after the rule is triggered in the **Action Outputs** tab on the right side of the page. Click the **Add Action** button, and you can select the type of the actions, including 2 built-in actions and various Sink/Source to continue to process the output data of the rule. For more detailed information about creating actions, see [Add Action](../../develop/data-integration/rule-get-started.md#add-a-republish-action).
 
 ## View Rules
 

@@ -1,7 +1,7 @@
 ---
 next:
-  text: 'Developer Guides'
-  link: '../../develop/developer-guide'
+  text: '開発者ガイド'
+  link: '../../develop/developer-guide.html'
 ---
 
 # テレメトリ
