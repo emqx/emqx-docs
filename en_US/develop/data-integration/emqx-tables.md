@@ -62,6 +62,8 @@ Use **EMQX Enterprise 6.1 or later** and an existing [EMQX Tables deployment](ht
    temp_hum,location=${location} temp=${temp},hum=${hum} ${timestamp}
    ```
 
+   To write JSON documents to a `JSON2` column, see [Write JSON Data to JSON2 Columns](#write-json-data-to-json2-columns).
+
 5. Create the Sink, then save the rule. The Sink must appear in the rule’s Action Outputs. Keep optional fallback and tuning settings unchanged until the basic write succeeds.
 
 <a id="4-publish-and-verify"></a>
@@ -100,8 +102,47 @@ Stop the test publisher. Disable the test rule when it is no longer needed. Chec
 
 ## Options and Behavior
 
+### Write Syntax
+
 The **Write Syntax** placeholders must match the fields selected by the rule. The Line Protocol measurement determines the destination table name. EMQX Tables can create a missing table on the first successful write.
 
 **Time Precision** defaults to milliseconds (`ms`), which matches the EMQX `timestamp` used here. A numeric field without an integer type suffix is written as a floating-point value, even if the input is a whole number. Append `i` for signed integers and `u` for unsigned integers.
+
+### Write JSON Data to JSON2 Columns
+
+Starting in EMQX 7.0.0, EMQX Tables Sinks can write JSON documents to `JSON2` columns. This feature requires GreptimeDB 1.2.1 or later.
+
+- **If the table already has a `JSON2` column**, include the column as a field in **Write Syntax**. You do not need to declare its type in **Field Types**.
+- **If the table does not exist**, set the field type to `json2` in **Field Types** so that EMQX Tables creates a `JSON2` column. Without this declaration, EMQX Tables creates a `STRING` column for a binary field containing JSON data.
+
+For example, to store the entire MQTT payload in a `JSON2` column in a new `logs` table, select the full payload in the rule SQL:
+
+```sql
+SELECT payload
+FROM "logs/#"
+```
+
+Set **Write Syntax** to `logs payload=${payload}`. In **Field Types**, use `payload` as the key and `json2` as the value. The equivalent Sink parameters in HOCON are:
+
+```hocon
+write_syntax = "logs payload=${payload}"
+field_types = { payload = json2 }
+```
+
+Only EMQX Tables Sinks support `field_types`, and the only supported type is `json2`. Each key must match a static field name in `write_syntax`. You cannot use placeholders in keys.
+
+::: warning Missing JSON2 Fields During Automatic Table Creation
+
+The Sink skips missing fields. If the message that creates the table omits a declared `JSON2` field, EMQX Tables creates the table without that column. The table is not append-only, so subsequent writes cannot add the column.
+
+If the first message might omit the field, pre-create the table with the `JSON2` column and `append_mode = 'true'`.
+
+:::
+
+A `JSON2` value must be a JSON object or JSON `null`. Objects can contain nested objects and arrays. Top-level arrays, strings, numbers, and Boolean values are not supported.
+
+If a value contains invalid JSON or an unsupported JSON document, the Sink reports an unrecoverable error and does not send the batch for the affected table. Writes to other tables in the same Sink batch can still succeed.
+
+### Delivery and Failure Handling
 
 For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
