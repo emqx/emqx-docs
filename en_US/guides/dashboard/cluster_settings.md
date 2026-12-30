@@ -81,7 +81,7 @@ The Namespace feature in EMQX provides logical isolation for different client gr
 
 EMQX connectors, bridges, and actions open outbound network connections to external services. Without controls, a misconfigured or malicious target could cause EMQX to make unintended requests to internal or sensitive destinations, a class of vulnerability known as Server-Side Request Forgery (SSRF).
 
-Starting from EMQX 6.0.3, the **Rule Engine Security** page lets you configure the built-in SSRF protection policy from the Dashboard. Starting from EMQX 6.0.4, the policy validates only the `url` field of HTTP connectors and the `server` field of MQTT connectors when their configurations are tested, created, or updated. A blocked target is rejected at that point.
+The **Rule Engine Security** page shows the built-in SSRF protection policy. This policy is read-only in the Dashboard and REST API. To change the policy, follow the [SSRF policy configuration instructions](../cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules). Starting from EMQX 6.3.0, the policy validates only the `url` field of HTTP connectors and the `server` field of MQTT connectors when their configurations are tested, created, or updated. A blocked target is rejected at that point.
 
 ::: warning Important Notice
 The SSRF policy does not validate other connector types, connector enable or disable operations, connector deletion, or outbound connections at runtime. A stored HTTP or MQTT connector can be enabled even if its target becomes blocked after the connector was created. Use host-level egress controls such as `iptables` or `nftables` when you need protection for other connector types, policy changes that must apply to stored connector configurations, DNS rebinding, or other runtime address changes. See [Mitigate SSRF with Rule Engine Policy and Firewall Rules](../cluster/security.md#mitigate-ssrf-with-rule-engine-policy-and-firewall-rules) for the full guidance.
@@ -89,7 +89,7 @@ The SSRF policy does not validate other connector types, connector enable or dis
 
 ### Enable SSRF Protection
 
-Toggle **Enable SSRF Protection** to turn the policy on or off. When enabled, EMQX evaluates the `url` of each HTTP connector and the `server` of each MQTT connector when the connector configuration is tested, created, or updated. The evaluation order is:
+Set `rule_engine.ssrf.enable` to `true` to enable the policy. When enabled, EMQX evaluates the `url` of each HTTP connector and the `server` of each MQTT connector when the connector configuration is tested, created, or updated. The evaluation order is:
 
 1. Exact hostname match against **Denied Hostnames**: rejected immediately if matched.
 2. Resolved IPs checked against **Allowed CIDR Ranges**: allowed if matched.
@@ -132,8 +132,6 @@ If an HTTP or MQTT connector must reach an address in the default denied list, a
 
 A list of hostnames that EMQX rejects when an HTTP or MQTT connector configuration is tested, created, or updated, regardless of the resolved IP address. Hostname matching is exact and case-insensitive. This field is useful for blocking known cloud metadata endpoints by name.
 
-Click **Save Changes** to apply the changes.
-
 ## Listeners
 
 The **Listeners** displays a list of listeners by default. EMQX provides four common listeners:
@@ -154,6 +152,8 @@ Typically, you can use these default listeners by specifying the corresponding p
 ### Add Listener
 
 In the **Add Listener** pop-up panel, you will see a form for adding a listener, which contains the basic configuration items. You can enter a name for the listener to identify it, choose the listener type (TCP, SSL, WS, WSS), and enter the listener address (IP address and port number). Using the IP address can restrict the listener's access range, or you can directly specify a port number.
+
+The name of a newly created listener must be 1 to 64 bytes long, start with an ASCII letter or digit, and contain only ASCII letters, digits, hyphens (`-`), and underscores (`_`). EMQX rejects the listener creation request if the name does not meet these requirements. For more information, see [Listener Name Requirements](../configuration/listener.md#listener-name-requirements).
 
 Starting from EMQX 6.3.0, the address used by a port-only bind depends on node configuration and the security profile, so the listener may not accept connections from other hosts. The Dashboard displays the configured bind value, not the address resolved on each node. For the address selection rules, see [How EMQX Determines the Listener Address](../configuration/listener.md#how-emqx-determines-the-listener-address).
 

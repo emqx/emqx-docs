@@ -1,140 +1,86 @@
-# クイックスタート：Geminiノードを使ったFlowの作成
+---
+title: Gemini
+---
 
-このセクションでは、Geminiノードを用いた実践的なユースケースを通じて、FlowデザイナーでLLMベースのFlowを素早く作成・テストする方法を説明します。
+<span id="quick-start-create-a-flow-using-gemini-node"></span><span id="クイックスタート-geminiノードを使ったflowの作成"></span><span id="scenario-description"></span><span id="シナリオの説明"></span>
 
-この例では、構造化されたセンサーデータを含むMQTTデバイスのメッセージを処理しつつ、ルーティングのために`clientid`を保持するFlowの構築方法を示します。Geminiノードはメッセージペイロードに基づいて応答を生成し、RepublishノードはAIの応答をクライアントごとのトピック`devices/${clientid}/reply`に送信するため、各デバイスはカスタマイズされた応答を受け取れます。
+# Gemini の分析結果をパブリッシャーに送信する
 
-## シナリオ説明
+センサーデータを Gemini に送信し、MQTT パブリッシャーのクライアント ID を含むトピックに応答を再パブリッシュするフローを作成します。
 
-産業用モニタリングのシナリオでは、各デバイスがJSON形式の構造化センサーデータを定期的にトピック`devices/<device_id>`にパブリッシュします。従来のルールベースのアラート（例：温度の閾値超過）では、隠れたパターンや異常指標の組み合わせを見逃す可能性があります。
+Gemini ノードは Google の **OpenAI 互換 Chat Completions API** を使用します。この例では参考情報として助言を生成します。設備の保護には、同じ入力に対して常に同じ結果を返すルールと検証済みの制御ロジックを使用してください。
 
-このFlowはGeminiを活用し、振動、温度、圧力など複数のフィールドの全体的な文脈を分析して、潜在的な機械故障を示唆する複雑な異常を検出します。例えば、振動と温度が同時に高い場合、Geminiはより深刻なリスク（例：ベアリングの過負荷）を推論し、正確で説明可能なアラートを出力します。
+<span id="before-you-begin"></span>
 
-- **データ処理**：ペイロードからデバイスの読み取り値を抽出し、後続処理で使用できるように`clientid`（例：`device_1`）を公開します。
-- **LLMベース処理**：全ペイロードをGeminiに送信し、全フィールドを横断的に分析します。
-- **メッセージ再パブリッシュ**：AI生成のアラートをクライアントごとのトピック`devices/<district_id>/reply`にパブリッシュします。
+## 前提条件
 
-**受信メッセージの例（`devices/device_1`宛て）：**
+- インテグレーションを管理する権限を持つ EMQX ダッシュボードのアカウントを使用します。
+- Gemini API キーと Google の [OpenAI 互換 API](https://ai.google.dev/gemini-api/docs/openai) に対応した利用可能なテキストモデルを用意します。
+- プロバイダーの[モデルのライフサイクル](https://ai.google.dev/gemini-api/docs/deprecations)を確認します。フォームの過去のデフォルト値 `gemini-2.0-flash` が現在も利用できる保証はありません。
+- EMQX から `generativelanguage.googleapis.com` への HTTPS 接続を許可します。テスト用の架空のデータを使用し、料金を考慮してください。
+- パブリッシュ用の MQTT クライアントを**クライアント ID `docs-gemini-001`** で接続します。`devices/reading` へのパブリッシュと `devices/docs-gemini-001/reply` のサブスクライブを許可します。
+
+ルーティングにはブローカーで実際に使用される `clientid` を使用します。ペイロードのフィールドや入力トピックの末尾のセグメントは使用しません。クライアント ID の上書きやテナントのプレフィックスはこの値に影響します。クライアント別のトピック名だけでは分離を強制できないため、[認可](../authorization/index.md)で応答トピックのサブスクライブを制限してください。
+
+<span id="create-the-flow"></span><span id="flowの作成"></span>
+
+## フローを作成する
+
+**Integration → Flow Designer → Create Flow** を開き、**Messages → Data Processing → Gemini → Republish** の順に接続します。
+
+1. **Messages** のトピックを `devices/reading` に設定します。入力トピックを完全一致で指定することで、出力先の `devices/.../reply` に一致するのを防ぎます。
+2. **Data Processing** でフィールド `clientid` を選択し、変換は空欄のまま、エイリアスを `clientid` に設定します。これにより、モデルの応答とは別にルーティング用の値が保持されます。
+3. **Gemini** を次のように設定します。
+
+   | フィールド | 値 |
+   |---|---|
+   | Input | `payload` |
+   | System Message | `Analyze the supplied vibration, temperature and pressure readings. If vibration > 8 and temperature > 80 in the same reading, report that both thresholds were exceeded. Return one short advisory sentence. Do not claim a confirmed fault or prescribe an automatic control action.` |
+   | Model | 現在利用できる Chat Completions 対応のテキストモデル |
+   | API Key | Gemini の API キー |
+   | Base URL | `https://generativelanguage.googleapis.com/v1beta/openai/` |
+   | Output Result Alias | `ai_reply` |
+
+4. **Republish** のトピックを `devices/${clientid}/reply`、ペイロードを `${ai_reply}` に設定します。Retain は無効のままにします。
+5. 各ノードを保存し、フローを `gemini_advisory` という名前で保存します。
+6. **Integration** → **Rules** で対応するルールを開き、生成された SQL とアクションを確認します。`WHERE` 句がない場合は `WHERE ai_reply != ''` を追加します。すでにある場合は、既存の条件と `ai_reply != ''` を `AND` で結合します。ルールを保存し、フローを再読み込みします。
+
+スクリーンショットはエディターの操作例です。表示されている値が異なる場合は、このガイドのトピック、エイリアス、モデル、テストデータを使用してください。
+
+<img src="./assets/gemini_node_flow.png" alt="接続したフローのノード" width="2338" height="1232" style="height: auto;" />
+
+<img src="./assets/gemini_node_rule_page.png" alt="Flow Designer が生成したルール" width="1967" height="1427" style="height: auto;" />
+
+<span id="test-the-flow"></span><span id="flowのテスト"></span>
+
+## パブリッシュしてルーティングを確認する
+
+[MQTTX](https://mqttx.app/)、デバイス、またはダッシュボードの **Diagnostic Tools** → **WebSocket Client** を使用します。
+
+パブリッシュする前に `devices/docs-gemini-001/reply` をサブスクライブします。ID が `docs-gemini-001` のクライアントから次の JSON を `devices/reading` にパブリッシュします。
 
 ```json
-{
-  "vibration": 9.5,
-  "temperature": 85,
-  "pressure": 1.2
-}
+{"vibration":9.5,"temperature":85,"pressure":1.2}
 ```
 
-**期待される再パブリッシュ出力（`devices/device_1/reply`宛て）：**
+**`devices/docs-gemini-001/reply`** に空でない助言が届き、2 つのしきい値を超えたことが正しく記述されているか確認します。表現は異なる場合があります。架空の測定値や根拠のない故障の断定を含む応答は受け入れないでください。
 
-```
-Critical Alert: Simultaneous severe vibration and high temperature detected, indicating an immediate critical equipment malfunction risk.
-```
+ルーティングを確認するには、クライアント ID `docs-gemini-002` で 2 台目のパブリッシャーを接続し、対応する応答トピックをサブスクライブして異なる測定値を送信します。応答先に 2 台目の ID が使用されていることを確認します。このテストの対象はルーティングで、アクセス制御の適用は確認できません。
 
-## Flowの作成
+エディターの **Start Test** で選択したメッセージの経路を確認できます。**Input Simulated Data** を使用する場合、実際のパブリッシャーの識別情報は自動的に引き継がれないため、サブスクライバーの応答トピックに合わせて `clientid` を明示的に設定してください。テストで実際のプロバイダーが呼び出され、出力がパブリッシュされる場合があります。編集モードを終了したら **Overview** でノードの統計情報を確認します。
 
-::: tip 前提条件
+<img src="./assets/gemini_node_test_result.png" alt="フローのテスト結果" width="2763" height="1697" style="height: auto;" />
 
-有効なGemini APIキーを用意してください。
+<img src="./assets/gemini_node_statistics.png" alt="ノードの統計情報" width="1966" height="1770" style="height: auto;" />
 
-:::
+## トラブルシューティングと後片付け
 
-1. **Flows**ページで**Create Flow**ボタンをクリックします。
+| 症状 | 確認事項 |
+|---|---|
+| 想定外のトピックに応答が届く | パブリッシャーの実際のクライアント ID、選択した `clientid` フィールド、Republish テンプレートを確認します。 |
+| ダッシュボードで Gemini のモデル一覧を取得できない | ブラウザから Base URL 配下の `models` エンドポイントに接続できることを確認します。ダッシュボードはブラウザから直接一覧を取得します。推論リクエストは EMQX ノードが送信するため、ノードから Gemini への接続も別途確認してください。 |
+| Gemini のリクエストが失敗する | `/v1beta/openai/` をベースに、Gemini キーと現在利用できるモデルを使用します。このアダプターではネイティブの `generateContent` URL は使用しません。 |
+| 空文字列の除外後に応答がない | プロバイダーのエラー、クォータ、レート制限、モデルの提供状況、リクエストのタイムアウトを確認します。 |
+| モデルの出力が用途に合わない | 使用前に検証します。一定の判定結果が必要な場合は SQL でしきい値を厳密に判定します。 |
 
-2. **Messages**ノードを追加します。
-
-   - ソースパネルから**Messages**ノードをドラッグします。
-   - トピックを`devices/+`に設定します。
-   - **Save**をクリックします。
-
-3. **Data Processing**ノードを追加します。
-
-   - **Processing**セクションから**Data Processing**ノードをドラッグします。
-   - 以下の設定でフォームを入力します。この設定により、`clientid`が後続ノードで利用可能となり（例：再パブリッシュのトピックで`${clientid}`を使用可能）、ルーティングに活用できます。
-     
-     - **Field**：`clientid`
-     - **Transform**：空欄のまま
-     - **Alias**：`clientid`
-   - **Save**をクリックします。
-   
-4. **Gemini**ノードを追加します。
-
-   - **Processing**セクションから**Gemini**ノードをドラッグします。
-
-   - ノードを以下のように設定します：
-
-     - **Input**：`payload`を入力します。
-
-     - **System Message**：以下のプロンプトを入力します。
-
-       ```
-       You are an industrial anomaly detection assistant.
-       Analyze the incoming sensor data (vibration, temperature, pressure) as a whole.
-       If multiple indicators exceed risk thresholds at the same time, for example, if vibration > 8 and temperature > 80 in the same reading, the combined risk is significantly higher than a single abnormal value. In such cases, generate a precise, high-priority alert.
-       Only return a single alert sentence—no extra explanation.
-       ```
-       
-     - **Model**：デフォルトの`gemini-2.0-flash`のままで構いません。
-
-     - **API Key**：GeminiのAPIキーを入力します。
-
-     - **Base URL**：空欄のままにして、Geminiのデフォルトエンドポイントを使用します。
-
-     - **Output Result Alias**：`ai_reply`を入力します。
-
-   - **Save**をクリックします。
-
-5. **Republish**ノードを追加します。
-
-   - **Sink**セクションから**Republish**ノードをドラッグします。
-   - トピックを`devices/${clientid}/reply`に設定します。
-   - ペイロードを`${ai_reply}`に設定します。
-   - **Save**をクリックします。
-
-6. すべてのノードを接続し、右上の**Save**をクリックしてFlowを保存します。
-
-   ![openai_node_flow](./assets/gemini_node_flow.png)
-
-   Flowとフォームルールは相互運用可能です。SQLや関連するルール設定はルールページで確認できます。
-
-   ![openai_node_rule_page](./assets/gemini_node_rule_page.png)
-
-## Flowのテスト
-
-1. MQTTクライアントをEMQXに接続します。
-
-   Flowのテストを素早く行うには、ダッシュボードの**Diagnostic Tools** → **WebSocket Client**を使ってMQTTクライアントをシミュレートできます。あるいは、[MQTTX](https://mqttx.app/)などのツールや実際のMQTTクライアントも利用可能です。
-
-   - EMQXサーバーに接続します。
-   - 例えば`devices/device_1/reply`トピックをサブスクライブします。
-
-2. テストを開始します。
-
-   - Flowデザイナーで任意のノードをクリックし、編集パネルを開きます。
-
-   - **Edit**をクリックし、続けて**Start Test**をクリックして画面下部にテストパネルを表示します。
-
-   - **Input Simulated Data**をクリックし、以下のメッセージをトピック`devices/device_1`にパブリッシュするために**Submit Test**をクリックします。
-
-     ```json
-     {
-       "vibration": 9.5,
-       "temperature": 85,
-       "pressure": 1.2
-     }
-     ```
-   
-3. 結果を確認します。
-
-   - Flowの正常な実行結果が表示されます。
-
-     ![openai_node_test_result](./assets/gemini_node_test_result.png)
-
-   - **WebSocket Client**ページに戻ると、以下のようなAI生成の要約メッセージを受信できます。
-
-     > “High-priority alert: Simultaneous high vibration and high temperature detected.”
-
-   - テストが失敗した場合は、エラーメッセージが表示されます。
-
-   - **Gemini**ノードの稼働状況やメトリクスを確認するには、編集ページを閉じてノードをクリックし、編集パネルの**Overview**タブを開いてください。
-
-     ![openai_node_statistics](./assets/gemini_node_statistics.png)
+テストを停止し、サンプルルールを無効化または削除します。Completion Profile とプロバイダーは他で使用されていない場合に限り削除します。[LLM 処理リファレンス](llm-processing-reference.md)を参照してください。

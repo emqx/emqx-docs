@@ -1,5 +1,9 @@
 # MQTT Streams Quick Start
 
+::: warning Important Notice
+MQTT Streams is currently a Beta feature. Its functionality and interfaces may undergo significant changes.
+:::
+
 This page walks you through how to use the MQTT Streams feature in EMQX 6.1. You’ll use MQTTX to simulate clients, create and manage streams from the EMQX Dashboard, and experience how messages can be stored, replayed, and compacted.
 
 ## Objectives
@@ -218,6 +222,8 @@ This section demonstrates how Last-Value MQTT streams keep only the latest messa
 1. Navigate to **Streams** in the Dashboard.
 2. Locate the stream `my_stream`.
 3. Click **Delete** and confirm.
+
+Starting from EMQX 6.3.3, when you confirm the deletion, EMQX marks the stream for deletion and starts background cleanup. The stream may remain in the stream list until the cleanup finishes.
 
 ### Step 2: Create a Last-Value Message Stream
 

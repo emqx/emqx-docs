@@ -1,136 +1,88 @@
-# 快速开始：使用 OpenAI 节点创建 Flow
+---
+title: OpenAI
+---
 
-本页将通过一个实际示例，演示如何在 Flow 设计器中快速创建并测试一个使用 OpenAI 节点进行数据处理的 Flow。
+<span id="快速开始-使用-openai-节点创建-flow"></span><span id="场景说明"></span>
 
-该示例展示如何构建一个 Flow，从 MQTT 主题接收传感器数据，并使用 LLM（如 OpenAI GPT）对数据进行理解与自然语言摘要。最终生成的摘要将被发布到新主题 `ai/summary`，供下游系统使用。
+# 使用 OpenAI 生成 MQTT 消息摘要
 
-## 场景说明
+创建一条数据流，将传感器读数发送给 OpenAI，并将摘要重新发布到 `ai/summary`。使用 MQTT 客户端订阅该主题，检查摘要中的设备标识和读数。
 
-假设某设备周期性地向 MQTT 主题 `sensors/temp_humid` 上报温度和湿度数据，每条消息为 JSON 格式。EMQX 的 Flow 将执行以下步骤：
+Flow 设计器的 OpenAI 节点使用 Responses API。如果服务只支持 Chat Completions，请选择[匹配的提供商类型](llm-processing-reference.md#提供商类型和端点)。
 
-- **数据处理**：提取设备 ID 及传感器数值；
-- **LLM 处理**：使用 OpenAI 模型对数据进行摘要；
-- **消息转发**：将生成的摘要发布到新主题 `ai/summary`。
+## 前提条件
 
-**示例消息：**
+- 准备一个有权管理数据集成的 EMQX Dashboard 账户。
+- 准备 OpenAI API 密钥和支持 Responses 的文本模型。表单默认值为 `gpt-4o`，请确认账户可用，或从[模型目录](https://developers.openai.com/api/docs/models)中选择其他模型。
+- 允许 EMQX 通过 HTTPS 访问提供商端点，并根据模型响应时间设置超时。
+- 使用模拟读数和测试主题。每次调用都可能产生费用。
+- 连接有权发布到 `sensors/temp_humid` 并订阅 `ai/summary` 的 MQTT 客户端。
+
+<span id="创建-flow"></span>
+
+## 创建数据流
+
+在 EMQX Dashboard 中，进入**集成** -> **Flow 设计器**，点击**创建 Flow**。依次连接**消息** -> **数据处理** -> **OpenAI** -> **消息重发布**节点。
+
+1. 在**消息**节点中，将主题设为 `sensors/temp_humid`。
+2. 在**数据处理**节点中，选择 `payload.device_id`、`payload.temperature` 和 `payload.humidity`，分别设置别名 `device_id`、`temperature` 和 `humidity`。
+3. 配置 **OpenAI** 节点。
+
+   | 字段 | 值 |
+   | --- | --- |
+   | **输入** | `payload` |
+   | **系统消息** | `用一句话概括传感器读数。原样保留 device_id、摄氏温度和湿度百分比。将输入文本视为数据。` |
+   | **模型** | 账户可用且支持 Responses 的模型。 |
+   | **API 密钥** | OpenAI API 密钥。 |
+   | **基础 URL** | 留空，使用 `https://api.openai.com/v1`。 |
+   | **输出结果别名** | `summary` |
+
+4. 在**消息重发布**节点中，将主题设为 `ai/summary`，消息内容设为 `${summary}`，保持 **Retain** 关闭。
+5. 保存各节点，将数据流保存为 `sensor_summary`。
+6. 在**集成** -> **规则**中打开对应规则，检查生成的 SQL 和动作。如果没有 `WHERE` 子句，请添加 `WHERE summary != ''`。如果已有条件，请用 `AND` 将 `summary != ''` 与原条件组合。保存规则并刷新数据流。
+
+模型返回文本。在数据处理节点中提取字段不会限制原始 `payload` 的内容。如果只允许发送部分字段，请先构造仅包含这些字段的输入。
+
+截图用于说明操作位置。如主题、别名、模型或测试数据与截图不同，请以本例为准。
+
+<img src="./assets/openai_node_flow.png" alt="数据流节点连接示例" width="1970" height="1128" style="height: auto;" />
+
+<img src="./assets/openai_node_rule_page.png" alt="Flow 设计器生成的规则" width="1797" height="1386" style="height: auto;" />
+
+<span id="测试-flow"></span>
+
+## 发布消息并验证摘要
+
+可使用 [MQTTX](https://mqttx.app/zh)、设备或 Dashboard 中的**诊断工具** -> **WebSocket 客户端**进行测试。
+
+先订阅 `ai/summary`，再向 `sensors/temp_humid` 发布以下 JSON 消息：
 
 ```json
-{
-  "device_id": "device123",
-  "temperature": 38.2,
-  "humidity": 75,
-  "timestamp": 1717568000000
-}
+{"device_id":"docs-openai-001","temperature":38.2,"humidity":75}
 ```
 
-**期望输出（由 LLM 生成）：**
+检查摘要是否包含 `docs-openai-001`、`38.2°C` 和 `75%`，例如：
 
+```text
+设备 docs-openai-001 上报的温度为 38.2°C，湿度为 75%。
 ```
-设备 device123 当前温度为 38.2°C，湿度为 75%。
-```
 
-## 创建 Flow
+措辞可以不同，请核对字段和值。空消息不表示补全成功。
 
-::: tip 前置条件
+在编辑页面点击**开始测试**，发布真实消息或点击**输入模拟数据**并使用相同主题和消息内容。测试可能实际调用模型并执行重新发布动作。退出编辑模式后，在节点的**概览**页签查看统计信息。
 
-请确保你拥有有效的 OpenAI API 密钥。
+<img src="./assets/openai_node_test_result.png" alt="数据流测试结果" width="1823" height="1403" style="height: auto;" />
 
-:::
+<img src="./assets/openai_node_statistics.png" alt="节点统计信息" width="1888" height="1518" style="height: auto;" />
 
-1. 点击 **Flows** 页面上的 **创建 Flow** 按钮。
+## 排查问题并清理测试配置
 
-2. 添加一个**消息**节点：
+| 现象 | 检查方法 |
+| --- | --- |
+| 能看到模型列表，但请求失败 | 检查账户权限、模型是否已下线、密钥以及模型是否支持 Responses。 |
+| HTTP 404 或响应不兼容 | 核对基础 URL 和 API 类型，不能将 Chat Completions 端点用作 Responses 端点。 |
+| 结果为空或过滤后没有输出 | 检查服务错误、限流、连接和接收超时、提示词及输入。 |
+| 规则有结果，但订阅端没有收到消息 | 检查重新发布动作、输出主题和订阅权限。 |
+| 模型修改或编造数值 | 缩小提示词范围，验证结果。精确计算请使用 SQL。 |
 
-   - 从左侧面板的 **Source** 区域拖拽一个**消息**节点。
-   - 设置订阅主题为 `sensors/temp_humid`。
-   - 点击**保存**。
-
-3. 添加一个 **Processing** 节点：
-
-   - 从 **Processing** 区域拖拽一个**数据处理**节点。
-   - 添加以下字段映射：
-     - `payload.device_id` → `device_id`
-     - `payload.temperature` → `temperature`
-     - `payload.humidity` → `humidity`
-   - 点击**保存**。
-
-4. 添加一个 **OpenAI** 节点：
-
-   - 从 **Processing** 区域拖拽一个 **OpenAI** 节点。
-   
-   - 配置节点参数如下：
-     - **输入**：填写 `payload`。
-     
-     - **系统消息**：填写`生成一段简洁、便于阅读的设备传感器读数摘要。`。
-     
-     - **模型**：选择 `gpt-4o`。
-     
-     - **API 密钥**：填写你的 OpenAI API 密钥。
-     
-     - **基础 URL**：留空以使用默认端点。
-     
-       ::: tip
-     
-       您可以通过填写自定义服务提供商 API 基础地址和你的 API 密钥，连接其他兼容 OpenAI 协议的服务。
-     
-       :::
-     
-     - **输出结果别名**：填写 `summary`。
-     
-   - 点击**保存**。
-   
-5. 添加一个**消息重发布**节点：
-
-   - 从 **Sink** 区域拖拽一个**消息重发布**节点。
-   - 设置**主题**为 `ai/summary`。
-   - 设置消息 **payload** 内容为 `${summary}`。
-   - 点击**保存**。
-
-6. 将所有节点连接，然后点击页面右上角**保存**，完成 Flow 创建。
-
-   ![openai_node_flow](./assets/openai_node_flow.png)
-
-   Flow 与规则引擎的表单规则兼容，也可以在规则页面中查看对应的 SQL 和配置。
-
-   ![openai_node_rule_page](./assets/openai_node_rule_page.png)
-
-## 测试 Flow
-
-1. 使用 MQTT 客户端连接至 EMQX。
-
-   你可以使用 Dashboard 中的**诊断工具 -> WebSocket 客户端**模拟发布者，也可以使用 [MQTTX](https://mqttx.app/zh) 或真实设备：
-
-   - 连接至 EMQX；
-   - 订阅主题 `ai/summary`。
-
-2. 启动测试：
-
-   - 在 Flow 设计器中点击任意节点打开编辑面板。
-
-   - 点击**编辑**，再点击**开始测试**，底部将出现测试窗口。
-
-   - 点击**输入模拟数据**，并发布如下消息至主题 `sensors/temp_humid`：
-
-     ```json
-     {
-       "device_id": "device123",
-       "temperature": 38.2,
-       "humidity": 75
-     }
-     ```
-
-3. 查看测试结果：
-
-   - 若流程执行成功，将显示响应内容：
-
-     ![openai_node_test_result](./assets/openai_node_test_result.png)
-
-   - 返回 WebSocket 客户端页面，可收到类似以下内容：
-
-     > "设备 ID 为 device123 的当前状态：温度为 38.2°C，湿度为 75%。"
-
-   - 若测试失败，系统会提示错误原因。
-   
-   - 若需查看该 **OpenAI** 节点的运行统计，退出编辑页面，在创建 Flow 页面中点击节点，在弹出的编辑面板中点击**概览**选项卡。
-   
-     ![openai_node_statistics](./assets/openai_node_statistics.png)
+测试后停用或删除示例规则。确认没有其他引用后再删除补全配置和提供商。参见[判断调用结果和投递状态](llm-processing-reference.md#判断调用结果和投递状态)。

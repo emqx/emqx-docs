@@ -1,230 +1,202 @@
-# InfluxDBへのMQTTデータ取り込み
+---
+description: "MQTT の測定データを InfluxDB v2 バケットに書き込みます。識別可能な 2 件の測定データをパブリッシュし、値とタイムスタンプをクエリして配信を確認します。"
+---
 
-[InfluxDB](https://www.influxdata.com/) は時系列データの保存と解析に特化したデータベースです。高いデータスループット性能と安定した動作により、IoT（モノのインターネット）分野での利用に非常に適しています。EMQXは現在、InfluxDB Cloud、InfluxDB OSS、InfluxDB Enterpriseの主流バージョンとの接続をサポートしています。
+# MQTT データを InfluxDB に送信する
 
-本ページでは、EMQXとInfluxDB間のデータ統合について包括的に紹介し、データ統合の作成および検証に関する実践的な手順を提供します。
+MQTT の測定データを InfluxDB v2 バケットに書き込みます。識別可能な 2 件の測定データをパブリッシュし、値とタイムスタンプをクエリして配信を確認します。
 
-## 動作概要
+**検証済みの環境:** macOS ARM64 の Docker ホスト上の EMQX Enterprise 6.3.1、InfluxDB OSS 2.7.12、MQTTX CLI 1.13.0。コネクター、Sink、ルールは Dashboard で作成しました。2 件の測定データがバケットに到達し、イベント ID、フィールド値、型、ミリ秒単位のタイムスタンプが一致しました。
 
-InfluxDBデータ統合はEMQXの標準機能であり、EMQXのリアルタイムデータキャプチャおよび転送機能とInfluxDBのデータ保存・解析機能を組み合わせています。組み込みの[ルールエンジン](./rules.md)コンポーネントにより、EMQXからInfluxDBへのデータ取り込みを簡素化し、複雑なコーディングを不要にしています。EMQXはルールエンジンとSinkを介してデバイスデータをInfluxDBに転送し保存・解析を行います。InfluxDBは解析結果をレポートやチャートなどの形で生成し、InfluxDBの可視化ツールを通じてユーザーに提供します。
+<a id="before-you-begin"></a>
 
-以下の図は、エネルギー蓄電シナリオにおけるEMQXとInfluxDBの典型的なデータ統合アーキテクチャを示しています。
+## 前提条件
 
-![MQTT to InfluxDB](./assets/mqtt-to-influxdb.jpg)
+Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX Dashboard へのアクセスが必要です。このチュートリアルでは、一時的なローカルテスト環境で InfluxDB OSS 2.7.12 と EMQX Enterprise 6.3.1 を使用します。
 
-EMQXとInfluxDBは、エネルギー消費データをリアルタイムに効率的に収集・解析するための拡張可能なIoTプラットフォームを提供します。このアーキテクチャでは、EMQXがデバイスの接続管理、メッセージ転送、データルーティングを担うIoTプラットフォームとして機能し、InfluxDBがデータ保存および解析プラットフォームとして役割を果たします。ワークフローは以下の通りです：
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用します。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。[MongoDB](data-bridge-mongodb.md) のチュートリアルで使用した環境も再利用できます。
 
-1. **メッセージのパブリッシュと受信**：蓄電デバイスや産業用IoTデバイスはMQTTプロトコルを通じてEMQXに接続し、電力消費量、入出力電力などのエネルギーデータを定期的にパブリッシュします。EMQXはこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。
-2. **メッセージデータ処理**：組み込みのルールエンジンを用いて、特定のトピックにマッチしたメッセージを処理します。メッセージはルールエンジンを通過し、対応するルールとマッチングされ、データ形式の変換、特定情報のフィルタリング、コンテキスト情報の付加などの処理が行われます。
-3. **InfluxDBへのデータ取り込み**：ルールエンジンで定義されたルールがトリガーとなり、メッセージをInfluxDBに書き込む操作が実行されます。InfluxDB SinkはLine Protocolテンプレートを提供し、メッセージの特定フィールドをInfluxDBの対応するmeasurementやfieldに柔軟にマッピング可能です。
+以下のデータベースはホストポートを公開しません。EMQX は共有 Docker ネットワーク経由でアクセスします。既存の環境を使用する場合は、すべての EMQX ノードからアクセス可能なエンドポイント、対象バケットにスコープを限定したトークン、必要な TLS 設定を使用してください。
 
-エネルギー消費データがInfluxDBに書き込まれた後は、Line Protocolを活用して柔軟にデータ解析が可能です。例えば：
+<a id="1-prepare-the-destination"></a>
 
-- Grafanaなどの可視化ツールと連携し、エネルギーデータのチャートを生成して表示する。
-- 業務システムと連携し、蓄電デバイスの状態監視やアラート通知を行う。
+<a id="prepare-the-destination"></a>
 
-## 特長と利点
+## 転送先を準備する
 
-InfluxDBデータ統合は以下の特長と利点を提供します：
-
-- **効率的なデータ処理**：EMQXは大量のIoTデバイス接続とメッセージスループットを処理可能であり、InfluxDBは高速なデータ書き込み、保存、クエリ性能を備えています。これにより、IoTシナリオのデータ処理要件をシステムに過度な負荷をかけずに満たします。
-- **メッセージ変換**：EMQXのルールを用いて、InfluxDBに書き込む前にメッセージを多様に処理・変換可能です。
-- **スケーラビリティ**：EMQXとInfluxDBはともにクラスター拡張に対応しており、ビジネスの成長に応じて柔軟に水平拡張できます。
-- **豊富なクエリ機能**：InfluxDBは最適化された関数、演算子、インデックス技術を提供し、時系列データの効率的なクエリと解析を実現し、IoTデータから価値あるインサイトを抽出します。
-- **効率的なストレージ**：InfluxDBは高圧縮率のエンコード方式を採用し、ストレージコストを大幅に削減します。また、データ種別ごとに保存期間をカスタマイズ可能で、不要なデータによるストレージ占有を防ぎます。
-
-## はじめる前に
-
-本節では、InfluxDBデータ統合の作成に先立ち必要な準備、特にInfluxDBのインストールとセットアップについて説明します。
-
-### 前提条件
-
-- EMQXがInfluxDBにデータを書き込む際に従う[InfluxDB Line Protocol](https://docs.influxdata.com/influxdb/v2.5/reference/syntax/line-protocol/)の知識
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-
-### InfluxDBのインストールとセットアップ
-
-1. Dockerを使って[InfluxDBをインストール](https://docs.influxdata.com/influxdb/v2.5/install/)し、Dockerイメージを起動します。
+手元のコンピューターで以下を実行し、ローカルの InfluxDB v2 インスタンスを作成します。
 
 ```bash
-# InfluxDB Dockerイメージを起動するコマンド
-docker run --name influxdb -p 8086:8086 influxdb:2.5.1
+docker run -d --name docs-di-influxdb --network emqx-integration-network --network-alias influxdb -e DOCKER_INFLUXDB_INIT_MODE=setup -e DOCKER_INFLUXDB_INIT_USERNAME=emqx -e DOCKER_INFLUXDB_INIT_PASSWORD=emqx-local-demo -e DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=emqx-influx-local-demo-admin-token -e DOCKER_INFLUXDB_INIT_ORG=emqx -e DOCKER_INFLUXDB_INIT_BUCKET=emqx_data influxdb:2.7.12
+docker exec docs-di-influxdb influx bucket list --org emqx --name emqx_data --token emqx-influx-local-demo-admin-token
 ```
 
-2. InfluxDBが起動したら、ブラウザで [http://localhost:8086](http://localhost:8086) にアクセスし、**Username**、**Password**、**Organization Name**、**Bucket Name** を設定します。
-3. InfluxDBのUIで **Load Data** -> **API Token** をクリックし、[全権限トークンの作成](https://docs.influxdata.com/influxdb/v2/install/#create-all-access-tokens)手順に従います。
+初期化に数秒かかる場合があります。`emqx_data` バケットが表示されるまで 2 つ目のコマンドを繰り返し、表示された **ID** をコピーします。上記のパスワードと管理者トークンは、この独立したテスト環境用に公開されたサンプルです。
 
-## コネクターの作成
+対象バケットへの読み取りおよび書き込みに限定した別のトークンを作成します。2 か所の `BUCKET_ID` をコピーした ID に置き換えてください。
 
-この節では、SinkをInfluxDBサーバーに接続するためのコネクター作成方法を説明します。
+```bash
+docker exec docs-di-influxdb influx auth create --org emqx --read-bucket BUCKET_ID --write-bucket BUCKET_ID --description docs-emqx-influxdb --token emqx-influx-local-demo-admin-token
+```
 
-以下の手順はEMQXとInfluxDBをローカルマシンで実行していることを前提としています。リモートで実行している場合は設定を適宜調整してください。
+返された **Token** をコネクターと確認用クエリで使用するためにコピーします。コネクターに管理者トークンを使用しないでください。手元のコンピューターで以下のクエリコマンド用の変数を設定します。
 
-1. EMQXダッシュボードに入り、**Integration** -> **Connectors** をクリックします。
+```bash
+INFLUX_DEMO_TOKEN='paste-the-bucket-token-here'
+```
 
-2. ページ右上の **Create** をクリックします。
+本番環境ではコネクターに書き込み専用トークンを割り当て、クエリには別の読み取り用トークンを使用します。[InfluxDB トークンの権限](https://docs.influxdata.com/influxdb/v2/reference/cli/influx/auth/create/)を参照してください。
 
-3. **Create Connector** ページで **InfluxDB** を選択し、**Next** をクリックします。
+<a id="2-create-the-connector"></a>
 
-4. **Configuration** ステップで以下の情報を設定します：
+<a id="create-the-connector"></a>
 
-   以下の設定はすべてのInfluxDBバージョン共通です：
+## コネクターを作成する
 
-   - **Connector Name**：コネクターの一意の名前。英数字のみで、例：`my_influxdb`
-   - **Description**（任意）：コネクターの簡単な説明
-   - **Server Host**：InfluxDBサーバーのアドレス。例：`127.0.0.1:8086`。InfluxDB Cloudを利用する場合はポート`443`（例：`{url}:443`）を指定し、TLSを有効にしてください。
-   - **Version of InfluxDB**：利用するInfluxDBのバージョンを選択。`v1`、`v2`（デフォルト）、`v3`がサポートされています。
-   - **Enable TLS**：InfluxDBサーバーがTLS接続を要求する場合に有効化します。詳細は[外部リソースアクセスのTLS有効化](../../guides/network/overview.md#enabling-tls-for-external-resource-access)を参照してください。
+1. **Integration -> Connectors** を開きます。一覧が空の場合は **InfluxDB** カードを選択します。既存のコネクターがある場合は **Create -> InfluxDB -> Next** を選択し、以下のように設定します。
 
-   選択したInfluxDBバージョンにより必須設定項目が異なります。以下の表を参照し、[InfluxDBのインストールとセットアップ](#install-and-set-up-influxdb)の設定と一致させてください。
+   | 設定 | 値 |
+   | --- | --- |
+   | Connector Name | `docs_influxdb` |
+   | Server Host | `influxdb:8086` |
+   | Version of InfluxDB | `v2` |
+   | Token | 上記で作成した対象バケット専用のトークン |
+   | Organization | `emqx` |
+   | Bucket | `emqx_data` |
+   | Enable TLS | このテスト環境では無効 |
 
-   | 設定項目             | InfluxDB v1           | InfluxDB v2 | InfluxDB v3 |
-   | -------------------- | --------------------- | ----------- | ----------- |
-   | 認証方式             | ユーザー名 / パスワード | トークン     | トークン     |
-   | **トークン**          | -                     | 必須        | 必須        |
-   | **ユーザー名**        | 任意                  | -           | -           |
-   | **パスワード**        | 任意                  | -           | -           |
-   | **組織名**            | -                     | 必須        | -           |
-   | **バケット**          | -                     | 必須        | -           |
-   | **データベース名**    | 必須                  | -           | 必須        |
+2. **Test Connectivity** を選択し、続いて **Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択し、`docs_influxdb` が接続済みであることを確認します。対象のバケットにトークンで書き込めることは後で転送先へのクエリで確認します。
 
-   注意：
+ここでは `127.0.0.1:8086` を使用しないでください。EMQX コンテナ内では EMQX 自体のネットワーク名前空間を指します。ホスト名 `influxdb` は `emqx-integration-network` 上の転送先コンテナに解決されます。
 
-   - **InfluxDB v1**では、EMQXは指定したデータベースに直接書き込み、ユーザー名/パスワード認証は任意です。
-   - **InfluxDB v2**では、組織とバケットモデルを使用し、トークンは指定バケットへの書き込み権限を持つ必要があります。
-   - **InfluxDB v3**では、v1に似たデータベースベースのモデルを使用しますが、トークン認証を採用しています。
+<a id="3-create-the-rule-and-sink"></a>
 
-5. **Create**をクリックする前に、**Test Connectivity**をクリックしてEMQXがInfluxDBサーバーに正常に接続できるか確認できます。
+<a id="create-the-rule-and-sink"></a>
 
-6. **Create**をクリックしてコネクター作成を完了します。
+## ルールと Sink を作成する
 
-コネクター作成後、**Back to Connector List**を選択するか、**Create Rule**をクリックしてMQTTデータをInfluxDBに転送するルールとSinkを定義できます。詳細は[InfluxDB Sinkを使ったルールの作成](#create-a-rule-with-influxdb-sink)を参照してください。
-
-## InfluxDB Sinkを使ったルールの作成
-
-この節では、EMQXでMQTTトピック `t/#` のメッセージを処理し、設定済みのSinkを通じてInfluxDBに送信するルールの作成方法を説明します。
-
-1. EMQXダッシュボードにアクセスし、左ナビゲーションメニューから **Integration** -> **Rules** をクリックします。
-
-2. ページ右上の **Create** をクリックします。
-
-3. ルール作成ページで、ルールIDに `my_rule` を入力します。
-
-4. **SQL Editor** にルールを設定します。例えば、トピック `t/#` のMQTTメッセージをInfluxDBに保存したい場合、以下のSQLを使用できます。
-
-   ::: tip
-
-   独自のSQL構文を指定する場合は、後で設定するSinkのデータフォーマットに含まれるすべての変数が `SELECT` 部分に含まれていることを確認してください。
-
-   :::
+1. **Integration -> Rules -> Create** を開きます。**ID** を `docs_influxdb_send` に設定し、SQL を以下に置き換えます。
 
    ```sql
-   SELECT
-     *
-   FROM
-     "t/#"
+   SELECT clientid, payload, timestamp
+   FROM "docs/influxdb"
    ```
 
-   注：初心者の方は **SQL Examples** と **Enable Test** をクリックしてSQLルールの学習とテストが可能です。
+2. **Add Action** を選択します。**Type of Action** を **InfluxDB**、**Action** は **Create Action** のままにし、次のように設定します。
 
-5. + **Add Action** ボタンをクリックし、ルールがトリガーするアクションを定義します。このアクションにより、EMQXはルールで処理したデータをInfluxDBに送信します。
+   | 設定 | 値 |
+   | --- | --- |
+   | Name | `docs_influxdb_sink` |
+   | Connectors | `docs_influxdb` |
+   | Data Format | **Line Protocol** |
+   | Time Precision | **millisecond** |
 
-6. **Type of Action** ドロップダウンリストから `InfluxDB` を選択します。**Action** ドロップダウンはデフォルトの `Create Action` のままにします。既に作成済みのSinkがあれば選択可能です。この例では新しいSinkを作成します。
+   **Write Syntax** を次の Line Protocol テンプレートに置き換えます。
 
-7. Sinkの名前を入力します。名前は英数字の大文字・小文字を組み合わせてください。
+   ```text
+   mqtt_readings,clientid=${clientid} event_id="${payload.event_id}",temp=${payload.temp},hum=${payload.hum},precip=${payload.precip}i ${timestamp}
+   ```
 
-8. **Connector** ドロップダウンから先ほど作成した `my_influxdb` を選択します。新しいコネクターを作成する場合はドロップダウン横のボタンをクリックしてください。設定パラメータは[コネクターの作成](#create-a-connector)を参照してください。
+   `event_id` は文字列フィールド、`temp` と `hum` は浮動小数点フィールドです。`i` サフィックスによって `precip` が符号付き整数になります。`${timestamp}` は MQTT メッセージのミリ秒単位のタイムスタンプです。後続の測定データでも同じフィールド型を使用してください。
 
-9. **Time Precision** を指定します。デフォルトは `millisecond` です。
+   この初回テストでは、**Advanced Settings** で **Batch Size** を `1` に設定し、その他の設定は変更しません。アクションフォームで **Create** を選択し、**Action Outputs** に `docs_influxdb_sink` が表示されていることを確認してから、ルールのメインページで **Save** を選択します。Sink の作成だけではルールは保存されません。
 
-10. **Data Format** を `JSON` または `Line Protocol` から選択し、InfluxDBへのデータ解析・書き込み形式を指定します。
+<a id="4-publish-and-verify"></a>
 
-    - JSON形式の場合、**Measurement**、**Timestamp**、**Fields**、**Tags** の解析方法を定義します。すべてのキー値は変数やプレースホルダーにできます。また[InfluxDB Line Protocol](https://docs.influxdata.com/influxdb/v2.5/reference/syntax/line-protocol/)に従って設定可能です。**Fields** はCSVファイルによる一括設定もサポートしています。詳細は[一括設定](#batch-setting)を参照してください。
-    - Line Protocol形式の場合、InfluxDB Line Protocolの構文に準拠したテキスト形式で、measurement、タグセット、フィールドセット、タイムスタンプを指定し、プレースホルダーも利用可能です。
+<a id="publish-and-verify"></a>
 
-    ::: tip
+## パブリッシュと確認
 
-    - InfluxDB 1.xまたは2.xに符号付き整数型の値を書き込む場合は、プレースホルダーの後に `i` を付けます。例：`${payload.int}i`。詳細は[InfluxDB 1.8で整数値を書き込む方法](https://docs.influxdata.com/influxdb/v1.8/write_protocols/line_protocol_reference/#write-the-field-value-1-as-an-integer-to-influxdb)を参照してください。
-    - 符号なし整数型の値を書き込む場合は、プレースホルダーの後に `u` を付けます。例：`${payload.int}u`。詳細は同上リンクを参照してください。
+1. 手元のコンピューターで以下を実行します。
 
-    :::
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-influxdb-pub -t docs/influxdb -m '{"event_id":"influx-001","temp":27.5,"hum":41.8,"precip":2}'
+   docker exec docs-di-influxdb influx query --org emqx --token "$INFLUX_DEMO_TOKEN" 'from(bucket: "emqx_data") |> range(start: -1h) |> filter(fn: (r) => r._measurement == "mqtt_readings" and r.clientid == "docs-influxdb-pub") |> pivot(rowKey: ["_time"], columnKey: ["_field"], valueColumn: "_value") |> filter(fn: (r) => r.event_id == "influx-001" or r.event_id == "influx-002") |> keep(columns: ["_time", "clientid", "event_id", "temp", "hum", "precip"])'
+   ```
 
-11. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリSinkの処理失敗時にトリガーされます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+   結果には `influx-001`、`temp=27.5`、`hum=41.8`、`precip=2` および直近の `_time` が含まれる必要があります。書き込みはデフォルトで非同期のため、結果が空の場合は数秒待ってからクエリを再実行します。
 
-12. **詳細設定（任意）**：詳細は[高度な設定](#advanced-configurations)を参照してください。
+2. 2 件目の測定データをパブリッシュします。
 
-13. **Create**をクリックする前に、**Test Connectivity**をクリックしてSinkがInfluxDBサーバーに接続可能かテストできます。
+   ```bash
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-influxdb-pub -t docs/influxdb -m '{"event_id":"influx-002","temp":28.5,"hum":42.8,"precip":3}'
+   ```
 
-14. **Create**をクリックしてSink作成を完了します。ルール作成ページの**Action Outputs**タブに新しいSinkが表示されます。
+   クエリを再実行します。両方のイベント ID と対応する値、タイムスタンプを確認してください。返されたフィールド型を調べるにはクエリコマンドに `--raw` を追加します。アノテーション付き CSV では `temp` と `hum` が `double`、`precip` が `long` と表示されます。
 
-15. ルール作成ページで設定内容を確認し、**Create**ボタンをクリックしてルールを生成します。
+   このテストを繰り返す場合は新しいイベント ID を使用します。InfluxDB はメジャーメント、タグセット、タイムスタンプによってポイントを識別します。ここでは `event_id` はフィールドであるため、それ以外が同一のポイントを一意に識別するものではありません。[重複ポイントの動作](https://docs.influxdata.com/influxdb/v2/reference/syntax/line-protocol/#duplicate-points)を参照してください。
 
-これでルールが作成され、**Rules**ページに新しいルールが表示されます。**Actions(Sink)**タブをクリックすると、新しいInfluxDB Sinkが確認できます。
+   配信に失敗する場合は、Dashboard で `docs_influxdb_send` とその Sink の統計を確認します。コネクターの接続済み状態やマッチ数の増加は中間段階の確認であり、バケットの結果が一致することでこのフローの完了を確認できます。
 
-また、**Integration** -> **Flow Designer**をクリックするとトポロジーが表示され、トピック `t/#` のメッセージがルール `my_rule` によって解析されInfluxDBに送信・保存されている様子が確認できます。
+<a id="if-the-data-is-missing"></a>
 
-### 一括設定
+## データが見つからない場合
 
-InfluxDBのデータエントリーは通常数百のフィールドを含むため、データフォーマットの設定は複雑になりがちです。これを解決するため、EMQXはフィールドの一括設定機能を提供しています。
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | 転送先の準備状態、`influxdb:8086`、共有 Docker ネットワーク、バージョンの選択、TLS 設定。 |
+| ルールがマッチしない | トピックが正確に `docs/influxdb` であること、ルールが有効になっていること、パブリッシュを受信する EMQX インスタンス。 |
+| ルールはマッチするが書き込みに失敗する | `emqx_data` に対するトークンの書き込み権限、組織とバケット名、JSON ペイロードのフィールド、Line Protocol の型、Sink のエラーの詳細。 |
+| クエリの結果が空 | 同じ組織とバケットをクエリし、現在のイベント ID とテストを含む時間範囲を使用してください。非同期配信の待ち時間も考慮します。 |
+| タイムスタンプが正しくない、またはフィールド型が競合する | **millisecond** の精度と `${timestamp}` を組み合わせて使用してください。JSON では数値を使用し、`precip` の `i` サフィックスを保持します。 |
 
-JSON形式でデータフォーマットを設定する際、CSVファイルからフィールドのキー・バリューを一括インポートできます。
+<a id="clean-up"></a>
 
-1. **Fields**テーブルの**Batch Setting**ボタンをクリックし、**Import Batch Setting**ポップアップを開きます。
+## クリーンアップ
 
-2. 指示に従い、一括設定テンプレートファイルをダウンロードし、テンプレートにフィールドのキー・バリューを記入します。デフォルトのテンプレート内容は以下の通りです：
+Dashboard でこのチュートリアルのルール、Sink `docs_influxdb_sink`、コネクター `docs_influxdb` の順に削除します。他のデータ統合で使用されるコネクターを削除する前に関連リソースを確認してください。
 
-   | Field  | Value              | 備考（任意）                                               |
-   | ------ | ------------------ | ---------------------------------------------------------- |
-   | temp   | ${payload.temp}    |                                                            |
-   | hum    | ${payload.hum}     |                                                            |
-   | precip | ${payload.precip}i | フィールド値の末尾に `i` を付けてInfluxDBに整数として保存 |
-
-   - **Field**：フィールドキー。定数または `${var}` 形式のプレースホルダーをサポート。
-   - **Value**：フィールド値。定数またはプレースホルダーをサポートし、Line Protocolに従った型識別子の付加も可能。
-   - **備考**：CSV内の注釈用で、EMQXにはインポートされません。
-
-   CSVファイルの一括設定データは2048行を超えないようにしてください。
-
-3. 記入済みテンプレートファイルを保存し、**Import Batch Setting**ポップアップにアップロード後、**Import**をクリックして一括設定を完了します。
-
-4. インポート後、**Fields**設定テーブル内でキー・バリューの微調整が可能です。
-
-## ルールのテスト
-
-MQTTクライアントMQTTXを使い、トピック `t/1` にメッセージを送信してオンライン/オフラインイベントをトリガーします。
+以下のコマンドはテスト用データベース、そのトークン、データを削除します。上記で作成したコンテナのみを対象として実行してください。
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello InfluxDB" }'
+docker stop docs-di-influxdb
+docker rm -v docs-di-influxdb
+unset INFLUX_DEMO_TOKEN
 ```
 
-Sinkの稼働状況を確認すると、1件の新規受信メッセージと1件の新規送信メッセージがあるはずです。
+[ClickHouse](data-bridge-clickhouse.md) に進む場合は、`emqx-integration` と `emqx-integration-network` を保持します。すべてのデータ統合チュートリアルが終了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースはスキップします。
 
-InfluxDBのUIでは、**Data Explorer**ウィンドウを通じてメッセージがInfluxDBに書き込まれているか確認できます。
+<a id="options-and-behavior"></a>
 
-## 高度な設定
+## 設定オプションと動作
 
-本節では、InfluxDBコネクターおよびSinkの高度な設定オプションについて詳述します。ダッシュボードでコネクターやSinkを設定する際、**Advanced Settings**に移動して以下のパラメータをニーズに合わせて調整してください。
+<a id="connector-settings-by-influxdb-version"></a>
 
-| **項目**               | **説明**                                                                                                                     | **推奨値** |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| Start Timeout          | コネクターが自動起動したリソース（例：InfluxDBのデータベースインスタンス）が正常な状態になるまで待機する最大秒数です。この設定により、リソースが完全に稼働しデータ処理可能になるまでコネクターが操作を進めないようにします。 | `5`        |
-| Buffer Pool Size       | EMQXとInfluxDB間の送信（egress）タイプのブリッジでデータフローを管理するバッファワーカープロセス数を指定します。これらのワーカーは送信前のデータを一時的に保持し処理します。Ingress（受信）専用のSinkではこの設定は不要で、`0`に設定可能です。 | `4`        |
-| Request TTL            | バッファに入ったリクエストが有効とみなされる最大秒数です。TTLを超えてバッファに滞留するか、InfluxDBからの応答やアックが得られない場合、リクエストは期限切れと判断されます。 | `45`       |
-| Health Check Interval  | SinkがInfluxDB接続のヘルスチェックを自動的に行う間隔（秒）です。                                                                | `15`       |
-| Max Buffer Queue Size  | InfluxDB Sinkの各バッファワーカーがバッファリング可能な最大バイト数です。ワーカーはデータ送信前に一時的にデータを保持し、データフローを効率化します。システム性能やデータ転送要件に応じて調整してください。 | `1`        |
-| Max Batch Size         | EMQXからInfluxDBへ一度に送信可能なデータバッチの最大サイズです。サイズを調整することでデータ転送の効率と性能を最適化できます。`1`に設定すると、データはバッチ化せず個別に送信されます。 | `100`      |
-| Query Mode             | メッセージ送信の最適化のため、`asynchronous`（非同期）または`synchronous`（同期）モードを選択可能です。非同期モードではInfluxDBへの書き込みがMQTTメッセージパブリッシュ処理をブロックしませんが、InfluxDBへの到達前にクライアントがメッセージを受信する可能性があります。 | `Async`    |
-| Inflight Window        | 「インフライトクエリ」とは、開始されたが応答やアックをまだ受け取っていないクエリのことです。SinkがInfluxDBと通信する際に同時に存在可能なインフライトクエリの最大数を制御します。<br/>**Query Mode**が`async`の場合、同一MQTTクライアントからのメッセージを厳密に順序処理したい場合はこの値を1に設定してください。 | `100`      |
+### InfluxDB バージョン別のコネクター設定
 
-## 参考情報
+この例では v2 を使用しています。環境に対応するバージョンを選択し、該当するフィールドを設定します。
 
-以下のリンクもご参照ください：
+| バージョン | 転送先 | 認証 |
+| --- | --- | --- |
+| v1 | **Database Name** | 任意の **Username** と **Password** |
+| v2 | **Organization** と **Bucket** | バケットへの書き込み権限を持つ **Token** |
+| v3 | **Database Name** | データベースへの書き込み権限を持つ **Token** |
 
-**ブログ**：
+ポート 443 で HTTPS を使用する InfluxDB Cloud エンドポイントの場合は、**Server Host** にポートを指定し、TLS を有効にします。
 
-[1時間で構築するEMQX + InfluxDB + GrafanaによるIoTデータ可視化ソリューション](https://www.emqx.com/en/blog/build-emqx-influxdb-grafana-iot-data-visualization-solution-in-one-hour)
+<a id="import-sink-fields-from-csv"></a>
 
-[時系列IoTアプリケーションのためのMQTTデータをInfluxDBに統合](https://www.emqx.com/en/blog/building-an-iot-time-series-data-application-with-mqtt-and-influxdb)
+### CSV から Sink のフィールドをインポートする
 
-[MQTTパフォーマンスベンチマークテスト：EMQX-InfluxDB統合](https://www.emqx.com/en/blog/mqtt-performance-benchmark-testing-emqx-influxdb-integration)
+JSON エディターで **Fields** テーブルの **Batch Setting** を使用してフィールドマッピングをインポートします。
+
+1. **Import Batch Setting** から CSV テンプレートをダウンロードします。
+2. `Field` 列と `Value` 列を入力します。どちらも定数や `${payload.temp}` などのプレースホルダーを使用できます。符号付き整数を書き込むには `${payload.precip}i` などの値を使用します。符号なし整数には `u` を使用します。各 CSV ファイルには最大 2048 行のデータを含めることができます。任意の `Remarks` 列は注記用で、インポート時にはスキップされます。
+3. 入力済みファイルをアップロードし、**Import** をクリックします。**Fields** テーブルでインポートしたマッピングを確認し、調整します。
+
+<a id="delivery-behavior"></a>
+
+### 配信動作
+
+Sink の **Advanced Settings** で **Batch Size** と **Batch Time** を使用して、EMQX がバッファリングされたレコードを送信するタイミングを制御します。6.3.3 のデフォルト値は `100` レコードと `100ms` です。レコードを個別に送信するには **Batch Size** を `1` に設定します。**Request TTL** のデフォルト値は `45s` です。非同期モードでは **Inflight Window** がレスポンス待ちのリクエスト数を制限します。デフォルト値は `100` です。
+
+確認応答の範囲、リトライ、重複、バッファー、フォールバックの動作については[配信と障害処理](delivery.md)を参照してください。サンプルの書き込みが成功しても、障害や再起動時の配信が保証されるわけではありません。
+
+<a id="next-steps"></a>
+
+## 次のステップ
+
+- テスト環境を再利用して [MQTT ペイロードを ClickHouse に保存する](data-bridge-clickhouse.md)。
+- [MQTT ドキュメントを MongoDB に保存する](data-bridge-mongodb.md)。
+- [ルール出力を変換またはフィルタリングする](rule-get-started.md)。
+- [別のデータ統合を選択する](data-bridges.md)。

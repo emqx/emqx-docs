@@ -1,426 +1,147 @@
-# DynamoDBへのMQTTデータ取り込み
+---
+description: "パーティションキーとソートキーを明示的に指定して MQTT メッセージを DynamoDB の項目に書き込みます。"
+---
 
-[DynamoDB](https://www.amazonaws.cn/en/dynamodb/)は、AWS上で提供されるフルマネージドの高性能サーバーレスなキー・バリュー型ストアデータベースサービスです。高速でスケーラブルかつ信頼性の高いデータストレージを必要とするアプリケーションに適しています。EMQXはDynamoDBとの連携をサポートしており、MQTTメッセージやクライアントイベントをDynamoDBに保存することで、IoTデバイスの登録・管理やデバイスデータの長期保存およびリアルタイム分析を実現します。DynamoDBのデータ統合を通じて、MQTTメッセージやクライアントイベントをDynamoDBに格納できるほか、イベントに応じてDynamoDB内のデータの更新や削除をトリガーし、デバイスのオンライン状態や接続履歴などの情報を記録できます。
+# MQTT データを DynamoDB に送信する
 
-本ページでは、EMQXとDynamoDB間のデータ統合について包括的に解説し、データ統合の作成および検証方法を実践的に説明します。
+パーティションキーとソートキーを明示的に指定して MQTT メッセージを DynamoDB の項目に書き込みます。
 
-## 動作概要
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして転送先で確認します。
 
-DynamoDBデータ統合は、EMQXに標準搭載された機能であり、EMQXのデバイス接続およびメッセージ送受信機能とDynamoDBの強力なデータストレージ機能を組み合わせています。組み込みの[ルールエンジン](./rules.md)コンポーネントにより、EMQXからDynamoDBへのデータ取り込みを簡素化し、複雑なコーディングを不要にします。
+EMQX Enterprise 6.3.1 を対象としています。メッセージの転送経路は DynamoDB Local 3.1.0 で検証済みです。AWS IAM ロール、リージョン別エンドポイント、サービスクォータは実際の AWS 環境で検証する必要があります。DynamoDB Local ではこれらの制御が再現されません。
 
-以下の図は、EMQXとDynamoDB間のデータ統合の典型的なアーキテクチャを示しています。
+<a id="before-you-begin"></a>
 
-![EMQX Integration DynamoDB](./assets/emqx-integration-dynamodb.png)
+## 前提条件
 
-MQTTデータのDynamoDBへの取り込みは、以下のように動作します。
+- 既存の EMQX Enterprise 環境と、コネクター、ルール、アクション（Sink）を作成できる Dashboard アカウント。
+- **すべての EMQX ノード**から転送先へのネットワークアクセス。ポート、認証、TLS の要件も満たす必要があります。`127.0.0.1` は現在のプロセスまたはコンテナを指します。別のコンテナにアクセスできるのは同じネットワーク名前空間を共有している場合のみです。
+- MQTTX CLI などの MQTT クライアントと、以下のトピックにパブリッシュする権限。CLI の例ではポート `1883` の暗号化されていないローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLS のオプションを調整してください。
+- テスト専用の転送先、または既存の転送先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
-1. **メッセージのパブリッシュと受信**：接続された車両、IIoTシステム、エネルギー管理プラットフォームなどのIoTデバイスは、MQTTプロトコルを介してEMQXに正常に接続し、特定のトピックにMQTTメッセージをパブリッシュします。EMQXがこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。
-2. **メッセージデータの処理**：メッセージが到着すると、ルールエンジンを通過し、EMQXで定義されたルールに従って処理されます。ルールは事前定義された条件に基づき、DynamoDBにルーティングすべきメッセージを判定します。ペイロード変換が指定されている場合は、データ形式の変換、特定情報のフィルタリング、追加コンテキストによるペイロードの拡充などが適用されます。
-3. **DynamoDBへのデータ取り込み**：ルールエンジンがDynamoDBへの保存対象メッセージを特定すると、DynamoDBへの転送アクションをトリガーします。処理済みデータはDynamoDBのテーブルにシームレスに書き込まれます。
-4. **データの保存と活用**：データがDynamoDBに保存された後、企業はそのクエリ機能を活用して様々なユースケースに利用できます。例えば、接続車両分野では、車両の状態管理、リアルタイム指標に基づくルート最適化、資産追跡などに活用可能です。IIoT環境では、機械の状態監視、メンテナンス予測、生産スケジュールの最適化などに利用されます。
+<a id="1-prepare-the-destination"></a>
 
-## 特長とメリット
+<a id="prepare-the-destination"></a>
 
-DynamoDBとのデータ統合は、効率的なデータ送信、保存、活用を実現するための多彩な特長とメリットを提供します。
+## 転送先を準備する
 
-- **リアルタイムデータストリーミング**：EMQXはリアルタイムデータストリームの処理に最適化されており、ソースシステムからDynamoDBへの効率的かつ信頼性の高いデータ送信を保証します。即時のインサイトやアクションが必要なユースケースに適しています。
-- **柔軟なデータ変換**：EMQXは強力なSQLベースのルールエンジンを提供し、DynamoDBに保存する前にデータを前処理できます。フィルタリング、ルーティング、集約、拡充など多様な変換機構をサポートし、ニーズに応じたデータ整形が可能です。
-- **柔軟なデータモデル**：DynamoDBはキー・バリュー型およびドキュメント型データモデルを採用しており、構造化されたデバイスイベントやメッセージデータの保存・管理に適しています。異なるMQTTメッセージ構造も容易に格納できます。
-- **強力なスケーラビリティ**：EMQXはクラスターのスケーラビリティを提供し、デバイス接続数やメッセージ量に応じてシームレスな水平スケールが可能です。DynamoDBはサーバーやインフラ管理を不要とし、リソース管理とスケーリングを自動で行います。両者の組み合わせにより、高性能かつ高信頼性のデータ保存とスケーラビリティを実現します。
+パーティションキーが **String** 型の **device_id**、ソートキーが **Number** 型の **timestamp** である既存の DynamoDB テーブル `mqtt_msg` を使用します。対象の AWS リージョンと、このテーブルへの書き込みおよび読み取り権限を持つ認証情報を使用します。
 
-## はじめる前に
+<a id="set-up-dynamodb-local"></a>
 
-このセクションでは、DynamoDBデータ統合を作成する前に必要な準備について説明します。認証方法の選択、DynamoDBサーバーのインストール、データテーブルの作成が含まれます。
+### DynamoDB Local をセットアップする
 
-### 前提条件
+ローカルサービスを起動して AWS CLI でサンプルテーブルを作成します。コネクターにも同じリージョンとダミーキーを設定し、EMQX からアクセス可能なローカルエンドポイントを使用します。ダミーキーは DynamoDB Local にのみ使用してください。`-inMemory` を指定している場合、サービスの停止時にテストデータが破棄されます。DynamoDB Local を `-sharedDb` なしで実行する場合は、テーブルの作成、コネクターの設定、テスト結果のクエリのすべてで同じアクセスキー ID とリージョンを使用してください。
 
-- EMQXのデータ統合に関する[ルール](./rules.md)の知識
-- [データ統合](./data-bridges.md)の知識
+```bash
+docker run --rm -d --name dynamodb-local -p 8000:8000 amazon/dynamodb-local:3.1.0 -jar DynamoDBLocal.jar -inMemory -sharedDb
 
-### 認証方法の選択
+export AWS_ACCESS_KEY_ID=local
+export AWS_SECRET_ACCESS_KEY=local
+export AWS_DEFAULT_REGION=us-west-2
 
-EMQX 6.0.4以降、DynamoDBコネクターは以下の認証方法をサポートしています。EMQXのデプロイ環境に応じて適切な方法を選択してください。
+aws dynamodb create-table \
+  --endpoint-url http://127.0.0.1:8000 --table-name mqtt_msg \
+  --attribute-definitions AttributeName=device_id,AttributeType=S AttributeName=timestamp,AttributeType=N \
+  --key-schema AttributeName=device_id,KeyType=HASH AttributeName=timestamp,KeyType=RANGE \
+  --billing-mode PAY_PER_REQUEST
+```
 
-- **アクセスキーの手動設定**：対象のDynamoDBリソースにアクセス権限を持つAWS Access Key IDとAWS Secret Access Keyを指定します。この方法はローカルデプロイ、AWS外環境、ECSタスクロールやEC2インスタンスロールを使用しないデプロイに適しています。
-- **一時認証情報の自動取得**：EMQXがAmazon ECSタスクまたはAmazon EC2インスタンスとして実行されている場合、対象のDynamoDBリソースにアクセス権限を持つECSタスクロールまたはEC2インスタンスロールを設定します。コネクターの**AWS Access Key ID**と**AWS Secret Access Key**は空欄にします。EMQXはECSタスクロールまたはEC2インスタンスメタデータから一時認証情報を取得し、有効期限前に更新します。
+<a id="2-create-the-connector"></a>
 
-::: warning 重要なお知らせ
+<a id="create-the-connector"></a>
 
-**AWS Access Key ID**と**AWS Secret Access Key**は両方とも指定するか、両方とも空欄にする必要があります。一方のみを指定すると、コネクター設定が無効になります。
+## コネクターを作成する
 
-:::
+1. EMQX Dashboard で **Integration -> Connectors -> Create** を開きます。
+2. **DynamoDB** を選択し、コネクター名を `docs_dynamodb` に設定します。
+3. 接続設定を行います。
 
-### DynamoDBローカルサーバーのインストールとテーブル作成
+   | フィールド | この手順で使用する値 |
+   | --- | --- |
+   | DynamoDB Region | テーブルの AWS リージョン |
+   | DynamoDB Endpoint | DynamoDB サービスのエンドポイント、または DynamoDB Local のローカルエンドポイント |
+   | AWS Access Key ID / AWS Secret Access Key | 両方を設定するか、ECS/EC2 のロールベースの認証に対応する環境では両方を空欄にする |
 
-1. 以下のコマンドでDynamoDBサーバーをローカルで起動します。
+4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って対処し、再試行します。
+5. テストが成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-   - Access Key ID: `root`
-   - Secret Access Key: `public`
-   - Region: `us-west-2`
+<a id="3-create-the-rule-and-sink"></a>
 
-   ```bash
-   docker run -d -p 8000:8000 --name dynamodb-local \
-     -e AWS_ACCESS_KEY_ID=root \
-     -e AWS_SECRET_ACCESS_KEY=public \
-     -e AWS_DEFAULT_REGION=us-west-2 \
-     amazon/dynamodb-local:2.4.0
-   ```
+<a id="create-the-rule-and-sink"></a>
 
-2. テーブル定義ファイルを作成し、カレントディレクトリに`mqtt_msg.json`という名前で保存します。テーブル定義は以下の通りです。
+## ルールと Sink を作成する
 
-   - `device_id`をハッシュキー（パーティションキー）として定義。
-   - `timestamp`をレンジキー（ソートキー）として定義。
-   - `device_id`属性を文字列型（S）として定義。
-   - `timestamp`属性を数値型（N）として定義。
-
-   ```json
-   {
-       "TableName": "mqtt_msg",
-       "AttributeDefinitions": [
-           {
-               "AttributeName": "device_id",
-               "AttributeType": "S"
-           },
-           {
-               "AttributeName": "timestamp",
-               "AttributeType": "N"
-           }
-       ],
-       "KeySchema": [
-           {
-               "AttributeName": "device_id",
-               "KeyType": "HASH"
-           },
-           {
-               "AttributeName": "timestamp",
-               "KeyType": "RANGE"
-           }
-       ],
-       "ProvisionedThroughput": {
-           "ReadCapacityUnits": 5,
-           "WriteCapacityUnits": 5
-       }
-   }
-   ```
-
-3. Dockerを使って`aws-cli`コマンドを実行し、ファイルを用いて新しいテーブルを作成します。
-
-   ```bash
-   docker run --rm -v $PWD:/dynamo_data \
-       -e AWS_ACCESS_KEY_ID=root \
-       -e AWS_SECRET_ACCESS_KEY=public \
-       -e AWS_DEFAULT_REGION=us-west-2 \
-       amazon/aws-cli:2.15.57 dynamodb create-table \
-       --cli-input-json file:///dynamo_data/mqtt_msg.json \
-       --endpoint-url http://host.docker.internal:8000
-   ```
-
-4. Dockerを使って`aws-cli`コマンドを実行し、テーブル作成が成功したか確認します。
-
-   ```bash
-   docker run --rm \
-       -e AWS_ACCESS_KEY_ID=root \
-       -e AWS_SECRET_ACCESS_KEY=public \
-       -e AWS_DEFAULT_REGION=us-west-2 \
-       amazon/aws-cli:2.15.57 dynamodb list-tables \
-       --endpoint-url http://host.docker.internal:8000
-   ```
-
-   テーブル作成が成功していれば、以下のJSONが表示されます。
-
-   ```json
-   {
-       "TableNames": [
-           "mqtt_msg"
-       ]
-   }
-   ```
-
-## コネクターの作成
-
-このセクションでは、SinkをDynamoDBサーバーに接続するコネクターの作成方法を説明します。
-
-以下の手順は、EMQXとDynamoDBをローカルマシン上で実行していることを前提としています。リモートで実行している場合は設定を適宜調整してください。
-
-1. EMQXダッシュボードにアクセスし、**Integration** -> **Connectors**をクリックします。
-2. ページ右上の**Create**をクリックします。
-3. **Create Connector**ページで**DynamoDB**を選択し、**Next**をクリックします。
-4. **Configuration**ステップで以下の情報を設定します。
-   - **Connector name**：コネクター名を入力します。大文字・小文字の英数字の組み合わせが推奨されます。例：`my_dynamodb`
-   - **DynamoDB Region**：`us-west-2`を入力します。
-   - **DynamoDB Endpoint**：`http://127.0.0.1:8000`（ローカルの場合）またはDynamoDBサーバーの実際のURLを入力します。
-   - **AWS Access Key ID**および**AWS Secret Access Key**：ローカルDynamoDBの例ではそれぞれ`root`と`public`を入力します。ECSタスクロールやEC2インスタンスロールを使用する場合は両方空欄にします。詳細は[認証方法の選択](#認証方法の選択)を参照してください。
-5. 詳細設定（任意）：詳細は[Sinkの特長](./data-bridges.md#features-of-sink)を参照してください。
-6. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがDynamoDBサーバーに接続可能かテストできます。
-7. ページ下部の**Create**ボタンをクリックしてコネクターの作成を完了します。ポップアップダイアログで**Back to Connector List**をクリックするか、**Create Rule**をクリックしてSinkを使ったルール作成を続行できます。詳細は[メッセージ保存用DynamoDB Sinkルールの作成](#create-a-rule-with-dynamodb-sink-for-message-storage)および[イベント記録用DynamoDB Sinkルールの作成](#create-a-rule-with-dynamodb-sink-for-events-recording)を参照してください。
-
-## メッセージ保存用DynamoDB Sinkルールの作成
-
-このセクションでは、ソースMQTTトピック`t/#`からのメッセージを処理し、処理済みデータを設定済みSink経由でDynamoDBテーブル`mqtt_msg`に書き込むルールの作成方法をダッシュボード上で説明します。
-
-1. EMQXダッシュボードにアクセスし、**Integration** -> **Rules**をクリックします。
-
-2. ページ右上の**Create**をクリックします。
-
-3. ルールIDに`my_rule`を入力します。メッセージ保存用ルールを作成するため、**SQL Editor**に以下のステートメントを入力します。これはトピック`t/#`配下のMQTTメッセージをDynamoDBに保存することを意味します。
-
-   注意：独自のSQL構文を指定する場合は、Sinkが必要とするすべてのフィールドを`SELECT`部に含めていることを確認してください。
+1. **Integration -> Rules -> Create** を開き、ルール ID に `docs_dynamodb_send` を使用します。
+2. 次のルール SQL を入力します。
 
    ```sql
-   SELECT 
-     *
-   FROM
-     "t/#"
+   SELECT
+     clientid AS device_id,
+     timestamp,
+     topic,
+     payload
+   FROM "t/#"
    ```
 
-   ::: tip
+3. **Add Action** をクリックし、**DynamoDB** を選択して新しいアクション（Sink）を作成します。名前を `docs_dynamodb_sink` に設定し、上で作成したコネクターを選択します。
+4. **Table** を `mqtt_msg`、**Hash Key** を `device_id`、**Range Key** を `timestamp` に設定し、**Message Template** は空欄のままにします。キー属性を含む、ルールで選択された結果全体が書き込まれます。後で任意のテンプレートフィールドを追加する場合は **Undefined Vars as Null** を確認してください。
 
-   初心者の方は、**SQL Examples**をクリックし、**Enable Test**を有効にしてSQLルールを学習・テストできます。
+5. Sink を作成し、ルールを保存します。ルールの Action Outputs に Sink が表示される必要があります。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
-   :::
+<a id="4-publish-and-verify"></a>
 
-4. + **Add Action**ボタンをクリックして、ルールによってトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをDynamoDBに送信します。
+<a id="publish-and-verify"></a>
 
-5. **Type of Action**のドロップダウンリストから`DynamoDB`を選択します。**Action**はデフォルトの`Create Action`のままにします。既に作成済みのSinkを選択することもできますが、ここでは新規Sinkを作成します。
+## パブリッシュと確認
 
-6. Sinkの名前を入力します。名前は大文字・小文字の英数字の組み合わせにしてください。
+1. MQTT クライアントマシンから以下を実行します。`MQTT_HOST` をブローカーのアクセス可能なアドレスに設定し、必要に応じてリスナーの認証オプションや TLS オプションを追加します。
 
-7. **Connector**のドロップダウンから先ほど作成した`my_dynamodb`を選択します。隣のボタンから新規コネクター作成も可能です。設定パラメータの詳細は[コネクターの作成](#コネクターの作成)を参照してください。
+   ```bash
+   MQTT_HOST=127.0.0.1
+   mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-dynamodb-001 -t t/1 -m '{"sample_id":"docs-dynamodb-001","msg":"hello DynamoDB"}'
+   ```
 
-8. 以下の設定を行います。
+2. DynamoDB コンソールで `mqtt_msg` を開き、パーティションキー `device_id=docs-dynamodb-001` でクエリします。最新の項目を確認し、`payload` に `docs-dynamodb-001` が含まれ、`timestamp` が数値であることを確認します。DynamoDB Local の場合は、テーブル作成時と同じリージョンおよび認証情報とローカルエンドポイントを指定し、`aws dynamodb scan --table-name mqtt_msg` を使用します。
 
-   - **Table**：先に作成したテーブル名`mqtt_msg`を入力します。
+   テストを繰り返す場合は別のサンプル識別子やテスト値を使用し、以前の書き込み結果を新しい結果と取り違えないようにします。EMQX のルールと Sink の統計は失敗箇所の特定に役立ちます。完了したことは転送先の結果によって確認してください。
 
-   - **Hash Key**：`${clientid}`を入力し、クライアントIDをハッシュキーとして使用します。
+<a id="if-the-data-is-missing"></a>
 
-   - **Range Key**（任意）：`${timestamp}`を入力し、メッセージのタイムスタンプをレンジキーとして使用します。
+## データが見つからない場合
 
-   - **Message Template**：デフォルトでは空欄のままにします。
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQX ノードからの到達性をテストし、エンドポイント、認証情報、TLS 証明書、必要なドライバーやクライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュが対象のブローカーに届いたこと、ルールが有効であること、トピックフィルターと名前空間がこのクライアントを対象としていることを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sink のエラーを確認します。SQL で選択したフィールドとテンプレート変数、転送先のオブジェクト名、フィールド型、アカウント権限を比較します。 |
+| 転送先固有の確認事項 | `device_id` が String 型、`timestamp` が Number 型であることと、選択された出力に両方が含まれることを確認します。 |
 
-     ::: tip
+<a id="clean-up"></a>
 
-     この値が空欄の場合、メッセージ全体がデータベースに保存されます。実際の値はJSONテンプレートデータです。
+## クリーンアップ
 
-     :::
+テストパブリッシャーを停止します。不要になったらテストルールを無効にします。Sink を削除する前に未処理のリクエストと配信結果を確認します。コネクターは他のアクションや Source が使用していない場合にのみ削除します。転送先のレコードやオブジェクトは、このテスト専用に作成され、不要になった場合にのみ削除してください。ルールを削除しても、書き込み済みのデータは転送先から削除されません。
 
-     SQLテンプレート内でプレースホルダー変数が未定義の場合、**Message template**上部の**Undefined Vars as Null**スイッチでルールエンジンの動作を切り替えられます。
+<a id="options-and-behavior"></a>
 
-     - **Disabled**（デフォルト）：ルールエンジンは文字列`undefined`をデータベースに挿入します。
+## 設定オプションと動作
 
-     - **Enabled**：未定義変数の場合、ルールエンジンは`NULL`をデータベースに挿入します。
+EMQX 6.0.4 以降、コネクターは ECS タスクロールまたは EC2 インスタンスロールの認証情報を使用できます。アクセスキーの両フィールドを設定するか、対応するロールベースの環境では両方を空欄にしてください。片方だけ設定することはできません。使用する DynamoDB 操作をロールが許可している必要があります。EMQX は ECS タスクロールまたは EC2 インスタンスメタデータ経由で一時的な認証情報を取得し、有効期限が切れる前に更新します。
 
-       ::: tip
+**Hash Key** と **Range Key** は出力属性を識別します。ここでは `device_id` と `timestamp` であり、SQL で両方を明示的に選択しています。テーブルキー名として `${clientid}` を入力しないでください。Message Template が空欄の場合、ルールの結果は 2 つのキーフィールドを含めて保存されます。同じパーティションキーとソートキーの組み合わせを再使用すると、同じ項目が対象になります。
 
-       可能な限りこのオプションは有効にしてください。無効化は後方互換性確保のためのみ推奨されます。
+確認応答の範囲、リトライ、重複、バッファー、フォールバックの動作については[配信と障害処理](delivery.md)を参照してください。本番環境の設定はサンプルの成功だけで配信が保証されると判断せず、測定した要件に基づいて選択してください。
 
-       :::
+<a id="record-client-lifecycle-events"></a>
 
-9. **フォールバックアクション（任意）**：メッセージ配送失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリSinkがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+## クライアントのライフサイクルイベントを記録する
 
-10. **詳細設定（任意）**：必要に応じて**sync**または**async**クエリモードを選択します。詳細は[Sinkの特長](./data-bridges.md#features-of-sink)を参照してください。
-
-11. **Create**をクリックする前に、**Test Connectivity**をクリックしてSinkがサーバーに接続可能かテストできます。
-
-12. **Create**ボタンをクリックしてSink設定を完了します。新しいSinkが**Action Outputs**に追加されます。
-
-13. **Create Rule**ページに戻り、設定内容を確認してから**Create**ボタンをクリックし、ルールを生成します。
-
-これでDynamoDB Sinkを通じてデータを転送するルールの作成が完了しました。**Integration** -> **Rules**ページで新規作成したルールを確認できます。**Actions(Sink)**タブをクリックすると、新しいDynamoDB Sinkが表示されます。
-
-また、**Integration** -> **Flow Designer**をクリックするとトポロジーを確認でき、トピック`t/#`配下のメッセージがルール`my_rule`で解析されDynamoDBに送信・保存されている様子が確認できます。
-
-## イベント記録用DynamoDB Sinkルールの作成
-
-このセクションでは、クライアントのオンライン／オフライン状態を記録し、イベントデータを設定済みSink経由でDynamoDBテーブル`mqtt_msg`に書き込むルールの作成方法を説明します。
-
-::: tip
-
-便宜上、オンライン／オフラインイベントの受信には`mqtt_msg`トピックを再利用します。
-
-:::
-
-ルールおよびアクションの作成手順は、[メッセージ保存用DynamoDB Sinkルールの作成](#メッセージ保存用dynamodb-sinkルールの作成)とほぼ同様ですが、SQLルール構文が異なります。
-
-オンライン／オフライン状態記録用のSQLルール構文は以下の通りです。
+`mqtt_msg` と同じキースキーマを持つ別のテーブル（例：`mqtt_client_events`）を作成します。別の Sink でコネクターを再利用し、**Table** をイベント用テーブルに設定します。**Hash Key** は `device_id`、**Range Key** は `timestamp` のままにします。**Message Template** は空欄のままにします。ルールはイベント属性と両方のテーブルキーを選択します。
 
 ```sql
-SELECT
-  str(event) + timestamp as id, *
-FROM 
-  "$events/client_connected", "$events/client_disconnected"
+SELECT clientid AS device_id, timestamp, event
+FROM "$events/client/connected", "$events/client/disconnected"
 ```
 
-### ルールのテスト
-
-MQTT Xを使ってトピック`t/1`にメッセージを送信し、オンライン／オフラインイベントをトリガーします。
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello DynamoDB" }'
-```
-
-Sinkの稼働状況を確認すると、1件の新規受信メッセージと1件の新規送信メッセージ、合計2件のイベントレコードがあるはずです。
-
-`mqtt_msg`データテーブルにデータが書き込まれているか確認します。
-
-```bash
-docker run --rm -e AWS_ACCESS_KEY_ID=root -e AWS_SECRET_ACCESS_KEY=public -e AWS_DEFAULT_REGION=us-west-2 amazon/aws-cli dynamodb scan --table-name=mqtt_msg --endpoint-url http://host.docker.internal:8000
-```
-
-出力例：
-
-```json
-{
-    "Items": [
-        {
-            "metadata": {
-                "S": "{\"rule_id\":\"90d98f59\"}"
-            },
-            "peerhost": {
-                "S": "127.0.0.1"
-            },
-            "clientid": {
-                "S": "emqx_c"
-            },
-            "flags": {
-                "S": "{\"retain\":false,\"dup\":false}"
-            },
-            "node": {
-                "S": "emqx@127.0.0.1"
-            },
-            "qos": {
-                "N": "0"
-            },
-            "payload": {
-                "S": "{ \"msg\": \"hello DynamoDB\" }"
-            },
-            "pub_props": {
-                "S": "{\"User-Property\":{}}"
-            },
-            "publish_received_at": {
-                "N": "1678263363503"
-            },
-            "topic": {
-                "S": "t/1"
-            },
-            "id": {
-                "S": "0005F65F239F03FEF44300000BB40002"
-            },
-            "event": {
-                "S": "message.publish"
-            },
-            "username": {
-                "S": "undefined"
-            },
-            "timestamp": {
-                "N": "1678263363503"
-            }
-        },
-        {
-            "conn_props": {
-                "S": "{\"User-Property\":{},\"Request-Problem-Information\":1}"
-            },
-            "peername": {
-                "S": "127.0.0.1:59582"
-            },
-            "metadata": {
-                "S": "{\"rule_id\":\"703890a5\"}"
-            },
-            "clientid": {
-                "S": "emqx_c"
-            },
-            "is_bridge": {
-                "S": "false"
-            },
-            "keepalive": {
-                "N": "30"
-            },
-            "proto_ver": {
-                "N": "5"
-            },
-            "proto_name": {
-                "S": "MQTT"
-            },
-            "connected_at": {
-                "N": "1678263363499"
-            },
-            "receive_maximum": {
-                "N": "32"
-            },
-            "sockname": {
-                "S": "127.0.0.1:1883"
-            },
-            "mountpoint": {
-                "S": "undefined"
-            },
-            "node": {
-                "S": "emqx@127.0.0.1"
-            },
-            "id": {
-                "S": "client.connected1678263363499"
-            },
-            "expiry_interval": {
-                "N": "0"
-            },
-            "event": {
-                "S": "client.connected"
-            },
-            "username": {
-                "S": "undefined"
-            },
-            "timestamp": {
-                "N": "1678263363499"
-            },
-            "clean_start": {
-                "S": "true"
-            }
-        },
-        {
-            "reason": {
-                "S": "normal"
-            },
-            "peername": {
-                "S": "127.0.0.1:59582"
-            },
-            "metadata": {
-                "S": "{\"rule_id\":\"703890a5\"}"
-            },
-            "clientid": {
-                "S": "emqx_c"
-            },
-            "proto_ver": {
-                "N": "5"
-            },
-            "proto_name": {
-                "S": "MQTT"
-            },
-            "sockname": {
-                "S": "127.0.0.1:1883"
-            },
-            "disconn_props": {
-                "S": "{\"User-Property\":{}}"
-            },
-            "node": {
-                "S": "emqx@127.0.0.1"
-            },
-            "id": {
-                "S": "client.disconnected1678263363503"
-            },
-            "event": {
-                "S": "client.disconnected"
-            },
-            "disconnected_at": {
-                "N": "1678263363503"
-            },
-            "username": {
-                "S": "undefined"
-            },
-            "timestamp": {
-                "N": "1678263363503"
-            }
-        }
-    ],
-    "Count": 3,
-    "ScannedCount": 3,
-    "ConsumedCapacity": null
-}
-```
+テスト MQTT クライアントを接続し、切断します。そのクライアント ID でイベントテーブルをクエリし、`client.connected` と `client.disconnected` およびそれぞれのタイムスタンプを確認します。2 つのイベントで両方のキーが同じ場合、同じ項目が対象になります。旧形式のイベントトピックのエイリアスについては[イベントリファレンス](rule-sql-events-and-fields.md#mqtt-events)を参照してください。

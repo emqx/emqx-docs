@@ -57,7 +57,9 @@ PUT /api/v5/plugins/<name-vsn>/config
 
 ## HTTP API
 
-该 API 使用与其他 EMQX 管理 API 相同的认证方式。通过 Dashboard 登录获取的 Bearer Token 可以访问该 API。API 密钥必须通过 HTTP Basic 认证发送，并且需要具备 `publish` 权限范围。
+该 API 使用与其他 EMQX 管理 API 相同的认证方式，支持通过 Dashboard 登录获取的 Bearer Token，以及通过 HTTP Basic 认证发送的 API 密钥。
+
+由于该端点使用 `POST`，Dashboard 用户或 API 密钥必须具有管理员角色。该端点由 Sync Request 插件单独注册，不通过通用插件 API 路由，并显式要求 `publish` 权限范围。`plugin_api` 和 `system` 权限范围不能授予对此端点的访问权限。
 
 ### 请求体
 
@@ -193,5 +195,7 @@ sync_request.pending_responses: 0
 | EMQX 版本 | 插件版本 | 安装包 |
 |---|---|---|
 | 6.1.4 | 0.1.0 | [emqx_sync_request-0.1.0.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.1.4/emqx_sync_request-0.1.0.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.1.4/emqx_sync_request-0.1.0.sha256)) |
+| 6.1.5 | 0.1.1 | [emqx_sync_request-0.1.1.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.1.5/emqx_sync_request-0.1.1.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.1.5/emqx_sync_request-0.1.1.sha256)) |
+| 6.1.6 | 0.1.1 | [emqx_sync_request-0.1.1.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.1.6/emqx_sync_request-0.1.1.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.1.6/emqx_sync_request-0.1.1.sha256)) |
 
 <!-- PLUGIN-DOWNLOADS:END -->

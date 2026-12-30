@@ -40,7 +40,7 @@ EMQX 支持通过密码进行身份验证。启用密码认证后，当客户端
 
 ### PSK 认证
 
-EMQX 中的 [PSK 认证](../../network/psk-authentication.md) 提供了一个更简单但同样安全的替代方案，取代了基于证书的 TLS 认证。它依赖于客户端和服务器都知道的共享密钥，从而绕过了对数字证书的需求。这种机制在资源受限的环境中特别有用，因为在这些环境中处理证书的开销可能相当大。
+EMQX 的[预共享密钥（PSK）认证](../../../develop/tls/psk.md)使用客户端和 EMQX 共享的密钥对 TLS 连接进行认证。使用兼容的无证书 PSK 密码套件时，客户端和 EMQX 无需证书即可建立 TLS 连接，有助于降低资源受限环境中的证书管理开销。使用 RSA-PSK 密码套件时，仍需提供 RSA 服务端证书及其私钥。
 
 ## EMQX 认证器
 
@@ -85,8 +85,8 @@ EMQX 允许创建多个认证器构成一条认证链，认证器将按照在链
    - 如果找到了凭证且验证通过（如密码正确），则认证成功，允许客户端连接；
    - 如果找到了凭证但验证失败，则拒绝连接；
    - 如果未找到凭证，则继续尝试下一个认证器。
-3. **错误或禁用时跳过：**
-    如果认证器被禁用，或在执行过程中出现内部错误（如数据库不可用），该认证器也将被跳过。
+3. **处理已禁用的认证器和后端故障：**
+    EMQX 会跳过已禁用的认证器。认证器后端发生故障（例如数据库不可用）时，EMQX 根据[后端故障处理配置](#配置认证后端故障处理)，继续执行下一个认证器或拒绝客户端。
 4. **回退行为：**
     如果所有认证器都被跳过或均未能认证成功，EMQX 默认会拒绝客户端连接。
 
@@ -134,7 +134,31 @@ EMQX 允许创建多个认证器构成一条认证链，认证器将按照在链
 is_jwt(password)
 ```
 
-从 EMQX 6.2.3 开始，仅当密码在结构上是 JWT 时，该调用条件才返回 `true`。对于 JWT 密码，EMQX 会执行 JWT 认证器。如果密码不是 JWT 或未提供密码，EMQX 会跳过 JWT 认证器，并继续执行认证链中的下一个认证器。
+从 EMQX 6.3.0 开始，仅当密码在结构上是 JWT 时，该调用条件才返回 `true`。对于 JWT 密码，EMQX 会执行 JWT 认证器。如果密码不是 JWT 或未提供密码，EMQX 会跳过 JWT 认证器，并继续执行认证链中的下一个认证器。
+
+### 配置认证后端故障处理 <Badge type="tip" text="6.3.3+" />
+
+`authentication_settings.ignore_backend_failures` 配置项决定 EMQX 如何处理认证后端故障。此类故障包括后端错误、后端响应格式错误、前置条件求值错误、JWT 验证密钥不可用、数据库不可达和请求超时。该配置项在两种[安全配置方案](../security-profile.md)下均生效：
+
+| 取值 | `legacy` | `hardened` |
+| --- | --- | --- |
+| `per_security_profile`（默认值） | 忽略故障并继续执行下一个认证器。 | 拒绝客户端。 |
+| `true` | 忽略故障并继续执行下一个认证器。 | 忽略故障并继续执行下一个认证器。 |
+| `false` | 拒绝客户端。 | 拒绝客户端。 |
+
+例如，如果没有更高优先级的配置源覆盖该配置项，可在 `base.hocon` 中添加以下配置，使处理方式遵循当前安全配置方案：
+
+```hocon
+authentication_settings.ignore_backend_failures = per_security_profile
+```
+
+`GET /api/v5/authentication/settings` 返回的 `ignore_backend_failures` 可以是 JSON 字符串 `"per_security_profile"`，也可以是 JSON 布尔值 `true` 或 `false`。`PUT /api/v5/authentication/settings` 接受相同的值。未配置该字段时，`GET` 请求返回 `"per_security_profile"`。在 EMQX 6.3.3 之前，该字段为布尔类型，默认返回值为 `false`。
+
+::: warning 升级后检查已存储的配置值
+在 EMQX 6.3.3 之前，`GET /api/v5/authentication/settings` 默认返回 `ignore_backend_failures: false`。如果 API 客户端将完整响应作为 `PUT` 请求体重新提交，即使用户没有主动设置该字段，EMQX 也可能已经将 `false` 持久化。升级到 EMQX 6.3.3 后，已存储的 `false` 会导致 `legacy` 方案在认证后端故障时拒绝客户端。要保留原有的 `legacy` 行为，请在所有节点完成升级后将该值设置为 `per_security_profile`。
+
+滚动升级期间，请遵循[滚动升级注意事项](../security-profile.md#滚动升级)。
+:::
 
 ## 外部资源缓存
 
@@ -198,11 +222,17 @@ EMQX 允许在认证阶段为客户端设置**超级用户**角色以及预设**
 
 ## 通过认证结果覆盖客户端 ID
 
-认证后端可以在认证成功结果中返回 `clientid_override`。该字段必须是包含完整替代客户端 ID 的非空字符串。EMQX 在认证后、打开客户端会话前应用该值。如果该字段不存在或值为空，EMQX 将继续使用此前确定的客户端 ID。
+对于 MQTT 客户端，认证后端可以在认证成功结果中返回 `clientid_override`。该字段必须是包含完整替代客户端 ID 的非空字符串。EMQX 在认证后、打开客户端会话前应用该值。如果该字段不存在或值为空，EMQX 将继续使用此前确定的客户端 ID。
 
-当认证后端负责确定替代客户端 ID 时，请使用此机制。如果 EMQX 可以在认证前根据连接信息生成替代客户端 ID，请改用 `mqtt.clientid_override`。有关多租户部署中如何选择机制、具体执行顺序和失败处理行为，参见[客户端 ID 隔离](../../multi-tenancy/namespace-global-settings.md#客户端-id-隔离)。
+当替代客户端 ID 依赖仅在认证后可用的可信信息（例如认证后端返回的租户标识）时，请使用此机制。在多租户部署中，可以将租户标识纳入有效客户端 ID，避免不同租户使用相同原始客户端 ID 时发生会话冲突。如果 EMQX 可以在认证前根据连接信息生成替代客户端 ID，请改用 `mqtt.clientid_override`。有关多租户部署中如何选择机制、具体执行顺序和失败处理行为，参见[客户端 ID 隔离](../../multi-tenancy/namespace-global-settings.md#客户端-id-隔离)。
 
-一个连接只应使用一种客户端 ID 覆盖机制。如果同时配置两种机制，认证结果覆盖会在稍后执行，并替换 `mqtt.clientid_override` 生成的客户端 ID。
+一个 MQTT 连接只应使用一种客户端 ID 覆盖机制。如果同时配置两种机制，认证结果覆盖会在稍后执行，并替换 `mqtt.clientid_override` 生成的客户端 ID。
+
+::: warning
+
+从 EMQX 6.3.1 开始，网关协议不支持通过认证结果覆盖客户端 ID。对于通过网关接入的客户端，EMQX 会忽略 `clientid_override`，保留由网关协议确定的客户端 ID，并记录包含 `gateway_authn_clientid_override_not_supported` 的警告日志。
+
+:::
 
 ### 配置认证后端
 
@@ -219,6 +249,77 @@ EMQX 允许在认证阶段为客户端设置**超级用户**角色以及预设**
 | [Redis](./redis.md) | 将该值保存在 `clientid_override` 字段中，并在查询命令中包含该字段。 |
 
 如果将替代客户端 ID 用于客户端 ID 隔离，请确保该值全局唯一。
+
+## 将客户端身份与凭据绑定
+
+认证可以证明客户端持有有效的凭据，例如密码、令牌或证书，但不能据此证明连接中的每个身份字段都与该凭据相绑定。认证器只验证其实际检查的字段。客户端提供的身份字段值如果未经该认证器检查，就没有得到该认证器的验证。
+
+认证完成后，EMQX 将身份字段用于以下用途：
+
+- **会话**：EMQX 仅通过客户端 ID 标识会话。当客户端使用某个已有会话的客户端 ID 连接时，EMQX 会断开该会话的现有连接。如果新连接设置 `Clean Start = 0`，它会恢复该会话，包括 EMQX 为原所有者授权的订阅。
+- **授权**：授权规则以及 `${clientid}`、`${username}` 和 `${client_attrs.NAME}` 占位符使用这些字段的值。
+- **租户隔离**：在[多租户](../../multi-tenancy/namespace-overview.md)场景中，`client_attrs.tns` 属性决定客户端所属的命名空间。
+
+请确保您的部署在上述用途中依赖的每个身份字段，要么来自可信来源，要么经过认证器验证。
+
+### 身份字段的来源
+
+下表列出了各身份字段的来源，以及在何种条件下可以信任该字段。
+
+| 身份字段 | 来源 | 可信条件 |
+| --- | --- | --- |
+| 客户端 ID | `CONNECT` 报文，除非 EMQX 设置了其他值，例如通过 `mqtt.use_username_as_clientid` 或 `peer_cert_as_clientid`。如果报文中的客户端 ID 为空，且尚未设置其他值，EMQX 会生成一个客户端 ID。 | 认证器验证该客户端 ID 与该凭据绑定，或者 EMQX 将其替换为经过验证的值 |
+| 用户名 | `CONNECT` 报文，除非 EMQX 通过 `peer_cert_as_username` 将其替换 | 密码认证器根据用户名查找凭据并成功校验密码。认证器也可以通过检查 JWT 声明等方式验证用户名与凭据的绑定关系，或者由 EMQX 将可信的证书字段映射为用户名。证书字段的可信条件见表中的“证书字段”一行。 |
+| 证书字段（由 `peer_cert_as_username`、`peer_cert_as_clientid` 和证书占位符使用） | 客户端直接向 EMQX 出示的证书，或由终止 TLS 的代理通过 Proxy Protocol v2 转发的受支持证书字段（例如通用名称） | 当 EMQX 直接终止 TLS 时，EMQX 要求客户端提供证书，并使用您掌控的 CA 验证证书。代理终止 TLS 时，可信代理必须要求客户端出示证书，并在转发证书字段前验证证书。EMQX 监听器仅允许该代理访问。详见[证书信息映射](./x509.md#证书信息映射)。 |
+| 客户端地址（`${peerhost}`，已在[认证模板](#认证占位符)中弃用） | TCP 对端地址，或通过 Proxy Protocol 或 WebSocket 转发请求头提供的地址 | 启用 Proxy Protocol 或使用转发请求头的监听器仅允许可信代理访问。转发 WebSocket 请求时，代理还必须按实际观察到的客户端地址重写地址头，覆盖客户端提供的值。 |
+| 通过 `mqtt.client_attrs_init` 提取的客户端属性 | 在认证之前从用户名、客户端 ID 或客户端证书等字段中提取 | 提取属性所用的字段可信 |
+| 认证器返回的客户端属性 | 已验证的 JWT 或成功的 HTTP 认证响应中的 `client_attrs` 对象 | 可信的 JWT 签发方或 HTTP 认证服务根据已验证的身份设置或校验属性值。应保护与 HTTP 认证服务之间的连接。 |
+
+### 绑定客户端 ID 和用户名
+
+使用以下任一方法，确保客户端只能使用与其凭据绑定的客户端 ID 建立连接：
+
+- **使用用户名作为客户端 ID**：设置 `mqtt.use_username_as_clientid = true`。EMQX 会将客户端 ID 替换为用户名，并由密码认证器验证该用户名。
+- **内置数据库**：将 **UserID 类型**（`user_id_type`）设置为 `clientid`，EMQX 将根据客户端 ID 查找凭据。详见[使用内置数据库进行密码认证](./mnesia.md)。
+- **数据库认证器**：在查询中包含 `${clientid}`，使查询仅对匹配的用户名与客户端 ID 组合返回凭据。以 MySQL 为例：
+
+  ```sql
+  SELECT password_hash, salt FROM mqtt_user WHERE username = ${username} AND clientid = ${clientid} LIMIT 1
+  ```
+
+- **HTTP 服务**：将 `${clientid}` 与凭据一起发送给认证服务。如果客户端 ID 未与该凭据绑定，认证服务将返回 `deny`。详见[使用 HTTP 服务进行密码认证](./http.md)。
+- **JWT**：添加一项 JWT 声明校验，将期望值设为 `${clientid}`。例如，可以校验 `clientid` 声明。在 Dashboard 的 **Payload** 下添加该校验，或在配置文件的 `verify_claims` 中添加。详见 [JWT 认证](./jwt.md)。
+- **X.509 证书**：在强制启用双向 TLS 的监听器上，设置 `peer_cert_as_clientid`，将证书字段映射为客户端 ID。详见[证书信息映射](./x509.md#证书信息映射)。
+- **Client-Info**：添加一项检查，在客户端 ID 与经过验证的值不一致时拒绝连接。例如，在强制启用双向 TLS 的监听器上，条件 `str_neq(clientid, cert_common_name)` 配合结果 `deny`，会拒绝客户端 ID 与其证书通用名称不一致的客户端。请将 Client-Info 认证器放在验证凭据的认证器之前。详见 [Client-Info 认证](./cinfo.md)。
+
+当认证器不检查用户名时，请以同样的方式绑定用户名。例如，添加期望值为 `${username}` 的 JWT 声明校验，或通过 `peer_cert_as_username` 从经过验证的证书映射用户名。
+
+### 绑定网关客户端身份
+
+同样的规则也适用于通过网关连接的客户端。客户端 ID 的来源因网关而异，详见下表。在支持 `${clientid}` 占位符的认证配置中，可以用它引用该网关客户端的 ID。
+
+| 网关 | 客户端 ID 来源 | 认证器可用的凭据 |
+| --- | --- | --- |
+| [MQTT-SN](../../../develop/gateway/mqttsn.md) | `CONNECT` 消息中的 Client ID 字段 | 无。`CONNECT` 消息不携带用户名或密码。 |
+| [CoAP](../../../develop/gateway/coap.md)（连接模式） | 创建连接请求中的 `clientid` 参数 | 同一请求中的 `username` 和 `password` 参数 |
+| [LwM2M](../../../develop/gateway/lwm2m.md) | Endpoint Name，或非标准注册参数 `device_id` | 标准注册请求中没有凭据 |
+| [Stomp](../../../develop/gateway/stomp.md) | 由 EMQX 生成 | `login` 和 `passcode` 头部 |
+| [OCPP](../../../develop/gateway/ocpp.md) | 连接 URL 路径中的充电桩标识 | HTTP Basic 认证中的用户名和密码 |
+| [GB/T 32960](../../../develop/gateway/gbt32960.md) | 登录命令中的车辆识别代码（VIN） | 无。VIN 同时用作用户名。 |
+| [JT/T 808](../../../develop/gateway/jt808.md) | 终端手机号 | 注册服务颁发的鉴权码 |
+| [NATS](../../../develop/gateway/nats.md) | 默认由 EMQX 生成 | `CONNECT` 消息中的 `user` 和 `pass` 字段 |
+
+请遵循以下建议：
+
+- 当客户端既设置客户端 ID 又发送凭据时（例如 CoAP 和 OCPP），请配置认证器验证客户端 ID 是否与该凭据绑定。详见[绑定客户端 ID 和用户名](#绑定客户端-id-和用户名)。
+- 当协议报文不携带密码等秘密凭据时（例如 MQTT-SN、标准 LwM2M 注册和 GB/T 32960），认证器可以检查客户端声明的值，但无法仅凭这些值验证客户端身份。请通过监听器的 `access_rules` 配置和网络防火墙规则，仅允许可信网络访问这些监听器。
+- 对于 JT/T 808，请让注册服务为每个手机号单独颁发鉴权码，并在鉴权时验证手机号与鉴权码的组合。
+
+### 使用可信的客户端属性
+
+如果授权规则或多租户使用了[客户端属性](../../../develop/client-attributes/client-attributes.md)，请检查每个属性的来源。EMQX 在认证前从客户端提供的字段中提取 `mqtt.client_attrs_init` 中配置的属性。仅在来源字段经过验证时使用提取的属性，例如强制启用双向 TLS 的监听器上的证书字段，或经过密码认证器验证的用户名。
+
+如果来源字段未经验证，请由可信的 JWT 签发方或 HTTP 认证服务根据已验证的身份设置或校验该属性。认证成功后，认证器返回的属性会覆盖同名的提取属性。
 
 ## 密码散列
 
@@ -286,9 +387,11 @@ SELECT password_hash, salt FROM mqtt_user where username = 'emqx_u' LIMIT 1
 
 - `${password}`：将在运行时被替换为密码。密码来自 `CONNECT` 报文中的 `Password` 字段。
 
-- `${peerhost}`：将在运行时被替换为客户端的 IP 地址。EMQX 支持 [Proxy Protocol](http://www.haproxy.org/download/1.8/doc/proxy-protocol.txt)，即使 EMQX 部署在某些 TCP 代理或负载均衡器之后，用户也可以使用此占位符获得真实 IP 地址。
+- `${peerhost}`：将在运行时被替换为客户端的源 IP 地址。启用 [Proxy Protocol](http://www.haproxy.org/download/1.8/doc/proxy-protocol.txt) 时，该占位符使用代理报告的源 IP 地址。
 
-- `${peername}`：将在运行时被替换为客户端的 IP 地址和端口，格式为 `IP: PORT`。
+- `${peerport}`：从 EMQX 6.3.0 开始，将在运行时被替换为客户端的源端口，例如 `51544`。启用 Proxy Protocol 时，该占位符使用代理报告的源端口。
+
+- `${peername}`：从 EMQX 6.3.0 开始，将在运行时被替换为客户端的源 IP 地址和端口。对于 IPv4 地址，其格式为 `IP:port`，例如 `192.168.0.1:51544`。对于 IPv6 地址，地址部分不使用方括号，例如 `2001:db8::1:51544`。启用 Proxy Protocol 时，该占位符使用代理报告的源 IP 地址和端口。
 
 - `${cert_subject}`：将在运行时被替换为客户端 TLS 证书的主题（Subject）。如果证书信息是从负载均衡器发送到 EMQX 的 TCP 端口，需要确保负载均衡器使用的是 Proxy Protocol v2。
 
@@ -303,6 +406,10 @@ SELECT password_hash, salt FROM mqtt_user where username = 'emqx_u' LIMIT 1
   ```
   {allow, all, all, ["${zone}/${username}/#"]}
   ```
+
+::: tip
+`${peerhost}` 和 `${peerport}` 占位符已弃用。为兼容现有模板，EMQX 仍支持这些占位符。对于新模板，请在支持的场景中改用 `${peername}`。
+:::
 
 ## 认证配置方式
 

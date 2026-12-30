@@ -1,195 +1,203 @@
-# ClickHouseへのMQTTデータ取り込み
+---
+description: "MQTT ペイロードを ClickHouse の MergeTree テーブルに書き込みます。識別可能な 2 つのメッセージをパブリッシュし、内容と到着時刻をクエリして配信を確認します。"
+---
 
-[ClickHouse](https://clickhouse.com/)は、高性能なカラム指向のSQLデータベース管理システム（DBMS）であり、オンライン分析処理（OLAP）に優れています。大量のデータを低レイテンシで処理・分析することに長けており、優れたクエリ性能、柔軟なデータモデル、スケーラブルな分散アーキテクチャを備えているため、さまざまなデータ分析シナリオに適しています。EMQXはClickHouseとの統合をサポートしており、MQTTメッセージやイベントデータをClickHouseに取り込んで、さらなる分析や処理を行うことが可能です。
+# MQTT データを ClickHouse に送信する
 
-## 動作概要
+MQTT ペイロードを ClickHouse の MergeTree テーブルに書き込みます。識別可能な 2 つのメッセージをパブリッシュし、内容と到着時刻をクエリして配信を確認します。
 
-ClickHouseとのデータ統合は、EMQXに標準搭載された機能であり、MQTTのリアルタイムデータキャプチャおよび送信機能とClickHouseの強力なデータ処理機能を組み合わせることを目的としています。組み込みの[ルールエンジン](https://docs.emqx.com/en/enterprise/v5.1/data-integration/rules.html)コンポーネントにより、EMQXからClickHouseへのデータ取り込みを簡素化し、複雑なコーディングを不要にします。
+**テスト済み環境:** macOS ARM64 の Docker ホスト上の EMQX Enterprise 6.3.1、ClickHouse 25.3.6.56、MQTTX CLI 1.13.0。コネクター、Sink、ルールはダッシュボードで作成しました。2 つのペイロードがテーブルに到着し、イベント ID とミリ秒単位のタイムスタンプが一致しました。アポストロフィとバックスラッシュも保持されました。
 
-以下の図は、EMQXとClickHouse間のデータ統合の典型的なアーキテクチャを示しています。
+<a id="before-you-begin"></a>
 
-<img src="./assets/clickhouse_architecture.png" alt="clickhouse_architecture" style="zoom:67%;" />
+## 前提条件
 
-MQTTデータのClickHouseへの取り込みは以下のように動作します。
+Linux コンテナを実行する Docker、[MQTTX CLI](https://mqttx.app/docs/cli/downloading-and-installation)、EMQX ダッシュボードへのアクセス権が必要です。このチュートリアルでは一時的なローカル環境で ClickHouse 25.3.6.56 と EMQX Enterprise 6.3.1 を使用します。
 
-1. **メッセージのパブリッシュと受信**：産業用IoTデバイスはMQTTプロトコルを介してEMQXに正常に接続し、機械、センサー、製品ラインの稼働状態、計測値、またはトリガーされたイベントに基づくリアルタイムMQTTデータをEMQXにパブリッシュします。EMQXがこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。  
-2. **メッセージデータ処理**：メッセージが到着すると、ルールエンジンを通過し、EMQXで定義されたルールによって処理されます。ルールは事前定義された条件に基づいて、どのメッセージをClickHouseにルーティングするかを決定します。ペイロード変換が指定されている場合は、データ形式の変換、特定情報のフィルタリング、追加コンテキストによるペイロードの強化などの変換が適用されます。
-3. **ClickHouseへのデータ取り込み**：ルールエンジンがClickHouseへの保存対象メッセージを特定すると、メッセージをClickHouseに転送するアクションをトリガーします。処理済みデータはClickHouseデータベースのコレクションにシームレスに書き込まれます。
-4. **データの保存と活用**：データがClickHouseに保存されることで、企業はそのクエリ性能を活用してさまざまなユースケースに対応できます。例えば、物流やサプライチェーン管理分野では、GPSトラッカー、温度センサー、在庫管理システムなどのIoTデバイスからのデータをリアルタイムで監視・分析し、追跡、ルート最適化、需要予測、効率的な在庫管理に役立てることが可能です。
+共有 Docker ネットワーク `emqx-integration-network` 上で EMQX コンテナ `emqx-integration` がすでに稼働している場合は、このテスト環境を再利用します。それ以外の場合は、HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhook.md#before-you-begin)を完了してから、このページに戻ってください。HTTP 受信サービスの起動や HTTP データ統合の作成は不要です。[InfluxDB](data-bridge-influxdb.md) のチュートリアルで使用した環境も再利用できます。
 
-## 特長と利点
+以下のデータベースはホストポートを公開していません。EMQX は共有 Docker ネットワーク経由で HTTP インターフェースにアクセスします。本番環境では、すべての EMQX ノードから名前解決可能な安定したアドレス、必要な権限を持つデータベースアカウント、必要に応じて HTTPS を使用してください。
 
-ClickHouseとのデータ統合は、効率的なデータ送信、保存、活用を実現するために以下のような特長と利点を提供します。
+<a id="1-prepare-the-destination"></a>
 
-- **リアルタイムデータストリーミング**：EMQXはリアルタイムデータストリームの処理に最適化されており、ソースシステムからClickHouseへの効率的かつ信頼性の高いデータ送信を保証します。これにより、即時のインサイトやアクションが必要なユースケースに最適です。
-- **高性能かつスケーラブル**：EMQXの分散アーキテクチャとClickHouseのカラムナーストレージ形式により、データ量の増加に応じてシームレスにスケール可能です。大規模データセットでも一貫した性能と応答性を維持します。
-- **柔軟なデータ変換**：EMQXは強力なSQLベースのルールエンジンを提供し、ClickHouseに保存する前にデータを前処理できます。フィルタリング、ルーティング、集計、強化など多様なデータ変換機能をサポートし、ニーズに応じたデータ整形が可能です。
-- **簡単なデプロイと管理**：EMQXはデータソースの設定、前処理ルール、ClickHouse保存設定のためのユーザーフレンドリーなインターフェースを提供し、データ統合プロセスのセットアップと継続的な管理を簡素化します。
-- **高度な分析機能**：ClickHouseの強力なSQLクエリ言語と複雑な分析関数のサポートにより、IoTデータから価値あるインサイトを得ることができ、予測分析や異常検知などに活用可能です。
+<a id="prepare-the-destination"></a>
 
-## はじめる前に
+## 送信先の準備
 
-このセクションでは、EMQXダッシュボードでClickHouseデータ統合を作成する前に必要な準備について説明します。
+作業用マシンで実行します。
 
-### 前提条件
+```bash
+docker run -d --name docs-di-clickhouse --network emqx-integration-network --network-alias clickhouse --ulimit nofile=262144:262144 -e CLICKHOUSE_DB=mqtt_data -e CLICKHOUSE_USER=setup -e CLICKHOUSE_PASSWORD=emqx-root-local-demo -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 clickhouse/clickhouse-server:25.3.6.56
+docker exec docs-di-clickhouse clickhouse-client --user setup --password emqx-root-local-demo --query 'SELECT version()'
+```
 
-- EMQXデータ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-- UNIXターミナルとコマンドの基本知識
+2 番目のコマンドがサーバーのバージョンを返すまで待ちます。このチュートリアルのパスワードは隔離されたテスト環境用の公開サンプルです。
 
-### ClickHouseサーバーの起動
+セットアップ用アカウントを使用してテーブルとアプリケーションアカウントを作成します。作業用マシンで以下のブロック全体を実行します。
 
-このセクションでは、[Docker](https://www.docker.com/)を使用してClickHouseサーバーを起動する方法を紹介します。
+```bash
+docker exec -i docs-di-clickhouse clickhouse-client --user setup --password emqx-root-local-demo --multiquery <<'SQL'
+CREATE TABLE mqtt_data.messages (
+  data String,
+  arrived DateTime64(3, 'UTC')
+) ENGINE = MergeTree() ORDER BY arrived;
+CREATE USER emqx IDENTIFIED WITH sha256_password BY 'emqx-local-demo';
+GRANT INSERT, SELECT ON mqtt_data.messages TO emqx;
+SQL
+```
 
-1. 以下の初期化SQLステートメントを含む`init.sql`ファイルを作成します。このファイルはコンテナ起動時にデータベースを初期化するために使用されます。
+`DateTime64(3, 'UTC')` はミリ秒単位のタイムスタンプを保持します。コネクターと確認用クエリは `emqx` を使用します。このアカウントの権限はこのテーブルへの行の挿入と選択に限定されます。既存のテーブルやユーザーに対して作成ブロックを再実行せず、そのテスト用リソースを使用して続行してください。
 
-   ```bash
-   cat >init.sql <<SQL_INIT
-   CREATE DATABASE IF NOT EXISTS mqtt_data;
-   CREATE TABLE IF NOT EXISTS mqtt_data.messages (
-      data String,
-      arrived TIMESTAMP
-   ) ENGINE = MergeTree()
-   ORDER BY arrived;
-   SQL_INIT
-   ```
+共有演習ネットワーク上のコンテナのアドレスを取得します。
 
-2. 以下のコマンドでClickHouseサーバーを起動します。このコマンドはデータベース名、ポート番号、ユーザー名、パスワードを定義し、カレントディレクトリの`init.sql`ファイルをDockerコンテナ内にマウントします。
+```bash
+docker inspect --format '{{(index .NetworkSettings.Networks "emqx-integration-network").IPAddress}}' docs-di-clickhouse
+```
 
-   ```bash
-   docker run \
-   --rm \
-   -e CLICKHOUSE_DB=mqtt_data \
-   -e CLICKHOUSE_USER=emqx \
-   -e CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1 \
-   -e CLICKHOUSE_PASSWORD=public \
-   -p 18123:8123 \
-   -p 19000:9000 \
-   --ulimit nofile=262144:262144 \
-   -v $pwd/init.sql:/docker-entrypoint-initdb.d/init.sql \
-   clickhouse/clickhouse-server
-   ```
+返された IPv4 アドレスを次の手順で使用するためにコピーします。テストした Docker ホストではコネクターの HTTP クライアントのホスト名検索がタイムアウトしたため、このローカル環境ではアドレスを直接使用します。ClickHouse コンテナを再作成する場合は、このコマンドを再実行し、コネクターの URL を新しいアドレスに更新してください。
 
-Docker上でのClickHouseの実行に関する詳細は、[dockerhub](https://hub.docker.com/r/clickhouse/clickhouse-server)をご参照ください。
+<a id="2-create-the-connector"></a>
+
+<a id="create-the-connector"></a>
 
 ## コネクターの作成
 
-このセクションでは、SinkをClickHouseサーバーに接続するためのコネクターの作成方法を説明します。
+1. **Integration -> Connectors** を開きます。リストが空の場合は **ClickHouse** カードを選択します。すでにコネクターがある場合は **Create -> ClickHouse -> Next** を選択します。以下を設定します。
 
-以下の手順は、EMQXとClickHouseの両方をローカルマシンで実行していることを前提としています。リモートで実行している場合は設定を適宜調整してください。
+   | 設定 | 値 |
+   | --- | --- |
+   | Connector Name | `docs_clickhouse` |
+   | Server URL | `http://CLICKHOUSE_IP:8123` — `CLICKHOUSE_IP` を上記のアドレスに置き換えます |
+   | Database Name | `mqtt_data` |
+   | Username | `emqx` |
+   | Password | `emqx-local-demo` |
 
-1. EMQXダッシュボードに入り、左メニューから **Integration** -> **Connectors** をクリックします。
-2. ページ右上の **Create** をクリックします。
-3. **Create Connector** ページで **ClickHouse** を選択し、**Next** をクリックします。
-4. **Configuration** ステップで以下の情報を設定します：
-   - **Connector name**：コネクター名を入力します。大文字・小文字の英数字の組み合わせで、例：`my_clickhouse`
-   - **Server URL**：`http://127.0.0.1:18123`
-   - **Database Name**：`mqtt_data`
-   - **Username**：`emqx`
-   - **Password**：`public`
-5. 詳細設定（任意）：[高度な設定](#advanced-configurations)を参照してください。
-6. **Create** をクリックする前に、**Test Connectivity** をクリックしてコネクターがClickHouseサーバーに接続できるかテストできます。
-7. ページ下部の **Create** ボタンをクリックしてコネクター作成を完了します。ポップアップダイアログで **Back to Connector List** または **Create Rule** を選択して、ルールとSinkの作成を続けることができます。詳細は[ClickHouse Sink付きルールの作成](#create-a-rule-with-clickhouse-sink)を参照してください。
+2. **Test Connectivity** を選択してから **Create** を選択します。**Created Successfully** ダイアログで **Back to Connector List** を選択し、`docs_clickhouse` が接続済みであることを確認してから続行します。
 
-## ClickHouse Sink付きルールの作成
+コネクターは ClickHouse の HTTP ポート `8123` を使用します。ネイティブクライアントのポート `9000` は使用しません。この URL 内の `localhost` や `127.0.0.1` は ClickHouse ではなく EMQX コンテナを指します。
 
-このセクションでは、ソースMQTTトピック `t/#` からのメッセージを処理し、処理結果を設定済みのSinkを介してClickHouseに転送するルールの作成方法を説明します。
+ClickHouse への HTTPS 接続では、EMQX 6.3.3 以降、**Enable TLS** によりアウトバウンド TLS を設定できます。サーバー証明書の検証はデフォルトで有効です。エンドポイントがプライベート CA を使用している場合は、発行元の CA を指定してください。[外部リソースへのアクセス用 TLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
 
-1. EMQXダッシュボードで、左メニューから **Integration** -> **Rules** をクリックします。
-2. ページ右上の **Create** をクリックします。
-3. ルールIDを入力します。例：`my_rule`
-4. SQLエディタに以下のステートメントを入力します。これはトピックパターン `t/#` にマッチするMQTTメッセージを転送します。
+<a id="3-create-the-rule-and-sink"></a>
+
+<a id="create-the-rule-and-sink"></a>
+
+## ルールとSinkの作成
+
+1. **Integration -> Rules -> Create** を開きます。**ID** を `docs_clickhouse_send` に設定し、SQL を以下に置き換えます。
 
    ```sql
-   SELECT 
-     payload as data,
-     now_timestamp() as timestamp
-   FROM
-     "t/#"
+   SELECT payload AS data, timestamp
+   FROM "docs/clickhouse"
    ```
 
-   ※ 初心者の方は、**SQL Examples** と **Enable Test** をクリックしてSQLルールの学習とテストが可能です。
+2. **Add Action** を選択します。**Type of Action** を **ClickHouse** に設定し、**Action** は **Create Action** のままにし、Sink の名前を `docs_clickhouse_sink` に設定します。**Connectors** で `docs_clickhouse` を選択し、**SQL Template** を以下に置き換えます。
 
-5. + **Add Action** ボタンをクリックして、ルールによりトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをClickHouseに送信します。
-6. **Type of Action** ドロップダウンから `ClickHouse` を選択します。**Action** はデフォルトの `Create Action` のままにします。既存のClickHouse Sinkを選択することもできますが、この例では新しいSinkを作成します。
-7. Sink名を入力します。大文字・小文字の英数字の組み合わせで指定してください。
-8. **Connector** ドロップダウンから先ほど作成した `my_clickhouse` を選択します。隣のボタンから新規コネクターを作成することも可能です。設定パラメータは[コネクターの作成](#create-a-connector)を参照してください。
-9. **Batch Value Separator** はデフォルトの `,` のままにします。これは複数の入力項目を区切るための設定で、[バッチモード](./data-bridges.md)を有効にし、ClickHouseのFORMAT構文で別の形式を指定する場合のみ変更が必要です。
-10. SQLテンプレートに以下のコマンドを入力します（[ルールエンジン](./rules.md)を使って、SQLインジェクションを防ぐために入力SQLの文字列が適切にエスケープされていることを確認してください）：
+   ```sql
+   INSERT INTO messages(data, arrived) VALUES ('${data}', fromUnixTimestamp64Milli(toInt64(${timestamp})))
+   ```
 
-    ```sql
-    INSERT INTO messages(data, arrived) VALUES ('${data}', ${timestamp})
-    ```
+   ルールは MQTT ペイロードを `data` として選択し、メッセージのタイムスタンプをミリ秒単位で選択します。ClickHouse の変換により `arrived` にミリ秒が保持されます。元の整数を秒単位のタイムスタンプフィールドに挿入すると単位が合いません。EMQX 6.3.1 は SQL の文字列コンテキストに合わせて `${data}` をエスケープするため、テンプレートの一重引用符を保持し、手動で SQL エスケープせずに元のペイロードを渡します。
 
-    ここで `${data}` と `${timestamp}` はメッセージ内容とタイムスタンプを表し、後でルールでメッセージ転送用に設定されます。EMQXは転送前にこれらを対応する内容に置換します。
+   **Advanced Settings** で、初回テスト用に **Batch Size** を `1` に設定し、他の設定は変更しません。アクションフォームで **Create** を選択し、**Action Outputs** に `docs_clickhouse_sink` が表示されていることを確認してから、ルールのメインページで **Save** を選択します。Sink を作成した後、ルールも保存する必要があります。
 
-    SQLテンプレート内でプレースホルダー変数が未定義の場合、**SQL template** 上部の **Undefined Vars as Null** スイッチを切り替えてルールエンジンの動作を設定できます：
+<a id="4-publish-and-verify"></a>
 
-    - **無効（デフォルト）**：ルールエンジンは文字列 `undefined` をデータベースに挿入します。
-    - **有効**：変数が未定義の場合、ルールエンジンは `NULL` を挿入します。
+<a id="publish-and-verify"></a>
 
-      ::: tip
+## パブリッシュと検証
 
-      可能な限りこのオプションは有効にしてください。無効にするのは後方互換性を保つ場合のみです。
-
-      :::
-
-11. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリSinkがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
-12. 詳細設定（任意）：[高度な設定](#advanced-configurations)を参照してください。
-13. **Create** をクリックする前に、**Test Connectivity** ボタンを押してClickHouseサーバーへの接続を確認できます。
-14. **Create** ボタンをクリックしてSink設定を完了します。**Create Rule** ページの **Action Outputs** タブに新しいSinkが表示されます。
-15. **Create Rule** ページで設定内容を確認し、**Create** ボタンをクリックしてルールを生成します。作成したルールはルール一覧に表示され、**status** は `connected` となります。
-
-これでルールの作成が完了し、**Rule** ページに新しいルールが表示されます。**Actions(Sink)** タブをクリックすると、新しいClickHouse Sinkが確認できます。
-
-また、**Integration** -> **Flow Designer** をクリックするとトポロジーを確認でき、トピック `t/#` のメッセージがルール `my_rule` によって解析され、ClickHouseに送信・保存されていることがわかります。
-
-## ルールのテスト
-
-EMQXダッシュボードに組み込まれたWebSocketクライアントを使って、ルールが期待通りに動作するかテストできます。
-
-ダッシュボードの左メニューから **Diagnose** -> **WebSocket Client** をクリックしてWebSocketクライアントにアクセスし、以下の手順でクライアントを設定し、トピック `t/test` にメッセージを送信します。
-
-1. 現在のEMQXインスタンスの接続情報を入力します。ローカルでEMQXを実行している場合、デフォルト値を使用できます（認証設定を変更している場合はユーザー名とパスワードを入力してください）。
-2. **Connect** をクリックしてクライアントをEMQXに接続します。
-3. 下にスクロールしてパブリッシュエリアに以下を入力します：
-   - **Topic**：`t/test`
-   - **Payload**：`Hello World Clickhouse from EMQX`
-   - **QoS**：2
-4. **Publish** をクリックしてメッセージを送信します。ClickHouseサーバーのデータベース `mqtt_data` のテーブル `messages` にエントリが挿入されているはずです。以下のコマンドで確認できます。
+1. 作業用マシンで以下を実行します。
 
    ```bash
-   curl -u emqx:public -X POST -d "SELECT * FROM mqtt_data.messages" http://localhost:18123
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-clickhouse-pub -t docs/clickhouse -m '{"event_id":"clickhouse-001","temperature":21.5}'
+   docker exec docs-di-clickhouse clickhouse-client --user emqx --password emqx-local-demo --query "SELECT data, arrived FROM mqtt_data.messages WHERE JSONExtractString(data, 'event_id') IN ('clickhouse-001', 'clickhouse-002') ORDER BY arrived FORMAT JSONEachRow"
    ```
 
-5. 正常に動作していれば、上記コマンドは以下のような出力を返します（タイムスタンプは異なります）。
+   結果には `clickhouse-001`、温度 `21.5`、ミリ秒精度の直近の UTC タイムスタンプ `arrived` が含まれている必要があります。書き込みはデフォルトで非同期です。結果が空の場合は数秒待ってクエリを再実行してください。
 
+2. アポストロフィと JSON エスケープされたバックスラッシュを含む 2 番目のペイロードをパブリッシュします。以下の引用符付きブロックにより、シェルでこれらの文字が保持されます。
+
+   ```bash
+   CLICKHOUSE_TEST_PAYLOAD=$(cat <<'JSON'
+   {"event_id":"clickhouse-002","temperature":22.5,"note":"O'Brien","path":"C:\\lab"}
+   JSON
+   )
+   mqttx pub -h 127.0.0.1 -p 1883 -l mqtt -V 5.0 -i docs-clickhouse-pub -t docs/clickhouse -m "$CLICKHOUSE_TEST_PAYLOAD"
+   unset CLICKHOUSE_TEST_PAYLOAD
    ```
-   Hello World Clickhouse from EMQX        2024-01-17 09:40:06
+
+   クエリを繰り返して両方のイベント ID を確認します。2 番目のペイロードのデコードされた値を確認するには以下を実行します。
+
+   ```bash
+   docker exec docs-di-clickhouse clickhouse-client --user emqx --password emqx-local-demo --query "SELECT JSONExtractString(data, 'event_id') AS event_id, JSONExtractFloat(data, 'temperature') AS temperature, JSONExtractString(data, 'note') AS note, JSONExtractString(data, 'path') AS path, arrived FROM mqtt_data.messages WHERE JSONExtractString(data, 'event_id') = 'clickhouse-002' FORMAT Vertical"
    ```
 
-## 高度な設定
+   `event_id: clickhouse-002`、`temperature: 22.5`、`note: O'Brien`、`path: C:\lab` が期待される値です。タイムスタンプは新しいパブリッシュの時刻と対応する必要があります。テストを繰り返す場合は新しいイベント ID を使用し、以前の行を新しい書き込みと誤認しないようにしてください。この MergeTree の例ではイベント ID に基づく重複排除は実装していません。
 
-このセクションでは、EMQX ClickHouseコネクターの高度な設定オプションについて詳しく説明します。ダッシュボードでコネクターを設定する際、**Advanced Settings** に移動して以下のパラメータをニーズに合わせて調整してください。
+   配信に失敗した場合は、ダッシュボードで `docs_clickhouse_send` と Sink の統計を確認します。コネクターの接続状態やマッチ数の増加は中間的な確認です。このフローの配信はデータベース内の一致する行で確認します。
 
-| **項目**                   | **説明**                                                                                         | **推奨値**           |
-| -------------------------- | ------------------------------------------------------------------------------------------------ | -------------------- |
-| **Connection Pool Size**   | ClickHouseサービスと接続する際に維持できる同時接続数を指定します。このオプションはEMQXとClickHouse間のアクティブな接続数を制限または増加させることで、アプリケーションのスケーラビリティと性能を管理します。<br/>**注意**：適切な接続プールサイズは、システムリソース、ネットワークレイテンシ、アプリケーションの特定のワークロードに依存します。大きすぎるとリソース枯渇、小さすぎるとスループット制限の原因となります。 | `8`                  |
-| **Clickhouse Timeout**     | ClickHouseサーバーへの接続確立を試みる際の最大待機時間（秒）を指定します。<br/>**注意**：パフォーマンスとリソース利用のバランスを取るために適切なタイムアウト設定が重要です。ネットワーク環境に応じて最適値をテストしてください。 | `15`                 |
-| **Start Timeout**          | 自動起動されたリソースが正常状態になるまで待機する最大時間（秒）を指定します。これにより、ClickHouseのデータベースインスタンスなどの接続リソースが完全に稼働し、データ処理準備が整うまで操作を進めないようにします。 | `5`                  |
-| **Buffer Pool Size**       | EMQXとClickHouse間のエグレス型Sinkでデータフローを管理するために割り当てられるバッファワーカープロセス数を指定します。これらのワーカーはデータ送信前に一時的にデータを保持・処理します。インゲレス（受信）データのみを扱うブリッジではこの値を `0` に設定できます。 | `16`                 |
-| **Request TTL**            | バッファに入ったリクエストが有効とみなされる最大期間（秒）を指定します。リクエストがこの期間を超えてバッファに滞留するか、ClickHouseからの応答やアックがタイムリーに得られない場合、リクエストは期限切れと見なされます。 | `45`                 |
-| **Health Check Interval**  | ClickHouseへの接続状態を自動的に監視するヘルスチェックの実行間隔（秒）を指定します。 | `15`                 |
-| **Max Buffer Queue Size**  | ClickHouseコネクターの各バッファワーカーがバッファリング可能な最大バイト数を指定します。バッファワーカーはデータ送信前に一時的にデータを保持し、データフローを効率化します。システム性能やデータ転送要件に応じて調整してください。 | `256`                |
-| **Max Batch Size**         | EMQXからClickHouseへ一度に転送可能なデータバッチの最大サイズを指定します。サイズを調整することでデータ転送の効率と性能を最適化できます。<br />`1` に設定すると、データレコードはバッチ化されず個別に送信されます。 | `1`                  |
-| **Query Mode**             | メッセージ送信の要件に応じて `asynchronous` または `synchronous` のクエリモードを選択できます。非同期モードではClickHouseへの書き込みがMQTTメッセージのパブリッシュ処理をブロックしませんが、クライアントがClickHouseへの到着前にメッセージを受信する可能性があります。 | `Async`              |
-| **Inflight Window**        | 「インフライトクエリ」とは、開始されたがまだ応答やアックを受け取っていないクエリを指します。この設定はClickHouseと通信中に同時に存在できるインフライトクエリの最大数を制御します。<br/>**Query Mode** が `async` の場合、このパラメータは特に重要です。同一MQTTクライアントからのメッセージを厳密に順序処理したい場合は、この値を `1` に設定してください。 | `100`                |
+<a id="if-the-data-is-missing"></a>
 
-## 参考情報
+## データが見つからない場合
 
-以下のリンクからさらに詳しく学べます：
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | 送信先の準備状態、`emqx-integration-network` 上の現在のコンテナアドレス、ポート `8123`、認証情報、HTTP/HTTPS 設定。 |
+| ホスト名ではタイムアウトするがデータベースにはアクセスできる | コネクターの設定と同じネットワーク上の送信先の現在の IP を比較します。IP で接続できる場合は、タイムアウトを変更したり本番用の安定したホスト名を選んだりする前に EMQX からの名前解決を調査します。 |
+| ルールがマッチしない | 正確なトピック `docs/clickhouse`、ルールの有効化、パブリッシュを受信する EMQX インスタンス。 |
+| ルールはマッチするが書き込みが失敗する | テーブル名と列名、`INSERT` 権限、テンプレートで使用する選択フィールド、Sink のエラー詳細。 |
+| クエリ結果が空である | 同じ ClickHouse インスタンス上の `mqtt_data.messages` をクエリします。現在のイベント ID を照合し、非同期配信を待ちます。 |
+| 到着時刻が正しくない | Sink テンプレートのミリ秒変換とテーブル定義の `DateTime64(3, 'UTC')` を保持します。 |
+| 引用符を含むペイロードが失敗するか変更される | 独自の SQL エスケープを追加せず上記のテンプレートを使用します。保存された `data` と Sink のエラーを確認します。JSON と SQL のエスケープは異なる処理です。 |
 
-**ブログ**：
+<a id="clean-up"></a>
 
-- [EMQX + ClickHouseによるIoTデータ収集と分析の実装](https://www.emqx.com/en/blog/emqx-and-clickhouse-for-iot-data-access-and-analysis)
-- [MQTTからClickHouseへの統合：リアルタイムIoTデータ分析を加速](https://www.emqx.com/en/blog/mqtt-to-clickhouse-integration)
+## クリーンアップ
+
+ダッシュボードでこのチュートリアルのルール、Sink `docs_clickhouse_sink`、コネクター `docs_clickhouse` の順に削除します。他のデータ統合で使用しているコネクターを削除する前に、関連付けられたリソースを確認してください。
+
+以下のコマンドはこのテスト用データベース、アカウント、データを削除します。上記で作成したコンテナに対してのみ実行してください。
+
+```bash
+docker stop docs-di-clickhouse
+docker rm -v docs-di-clickhouse
+```
+
+別のデータ統合を試す場合は `emqx-integration` と `emqx-integration-network` を保持します。すべてのデータ統合チュートリアルが完了したら、[HTTP チュートリアルの共有テスト環境のクリーンアップ](data-bridge-webhook.md#clean-up)に従ってください。作成していない HTTP 固有のリソースに関する手順はスキップします。
+
+<a id="options-and-behavior"></a>
+
+## オプションと動作
+
+確認応答の範囲、再試行、重複、バッファ、フォールバックの動作については、[配信と障害処理](delivery.md)を参照してください。サンプルの書き込みが成功しても障害や再起動時の配信が保証されるわけではありません。
+
+<a id="sql-template-compatibility"></a>
+
+### SQL テンプレートの互換性
+
+EMQX 6.3.1 以降、EMQX は Sink の作成時に SQL テンプレートを解析し、SQL のコンテキストに応じてプレースホルダーの値をエスケープし、サポートされていない構文を拒否します。テンプレートは `VALUES`、`FORMAT Values`、`FORMAT JSONCompactEachRow` のいずれかを使用する単一の ClickHouse `INSERT` 文である必要があります。プレースホルダーは値の位置と文字列リテラル内で使用できます。SQL コメント、追加の文、識別子でのプレースホルダーはサポートされません。
+
+この検証によって、以前のバージョンで受け入れられていたテンプレートが拒否される場合があります。アップグレード前に互換性のないテンプレートを修正してください。EMQX 6.3.1 以降、従来の **Batch Value Separator** 設定は互換性のために保持されます。区切り文字は SQL の形式によって決まります。
+
+<a id="handle-undefined-variables"></a>
+
+### 未定義変数の処理
+
+**Undefined Vars as Null** (`undefined_vars_as_null`) はルールの出力にフィールドが存在しない場合の SQL テンプレートの動作を制御します。引用符で囲まれていない値の位置では、有効にすると SQL の `NULL`、無効にすると文字列 `undefined` が出力されます。JSON 形式の場合、対応する値は JSON の `null` と文字列 `"undefined"` です。SQL 文字列リテラル内では出力されたテキストはその文字列の一部になります。SQL の `NULL` を書き込むには引用符で囲まれていないプレースホルダーを使用し、送信先の列が NULL 許容であることを確認してください。
+
+<a id="tune-the-connector-and-sink"></a>
+
+### コネクターと Sink を調整する
+
+コネクターの **Advanced Settings** で、ノードごとの[接続プールサイズ](connector.md#size-a-connection-pool)、ClickHouse 接続タイムアウト、開始タイムアウト、ヘルスチェック間隔を調整します。接続タイムアウトは接続を確立するために許容される時間を制限します。Sink のリクエスト TTL はバッファリングされたリクエストの有効期間を制御します。
+
+Sink の **Advanced Settings** で、バッファプールサイズ、ワーカーごとのバッファ容量、リクエスト TTL、バッチサイズ、クエリモード、インフライトウィンドウを調整します。レコードを個別に送信するにはバッチサイズを `1` に設定します。ワークロードに合わせて[バッチ処理](delivery.md#batching)と[バッファと有効期限](delivery.md#buffers-and-expiry)を調整する前に、書き込みを確認してください。
+
+<a id="next-steps"></a>
+
+## 次のステップ
+
+- [別のデータ統合を選択する](data-bridges.md)。
+- [MQTT ドキュメントを MongoDB に保存する](data-bridge-mongodb.md)、または[時系列測定値を InfluxDB に保存する](data-bridge-influxdb.md)。
+- [ルール出力を変換またはフィルタリングする](rule-get-started.md)。

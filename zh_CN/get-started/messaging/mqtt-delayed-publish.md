@@ -20,7 +20,7 @@ $delayed/{DelayInterval}/{TopicName}
 - `$delayed/3600/$SYS/topic`：1 小时后将 MQTT 消息发布到 `$SYS/topic`。
 
 ::: warning 与监听器挂载点不兼容
-对于通过带有[挂载点](../../guides/configuration/listener.md#挂载点mountpoint)的监听器连接的客户端，延迟发布不生效。EMQX 会先应用挂载点，再匹配 `$delayed/` 前缀，因此消息会作为普通消息立即路由到挂载后的字面主题，例如 `mp/$delayed/10/t`。此过程不会向客户端报告任何错误。
+对于通过带有[挂载点](../../guides/configuration/listener.md#挂载点-mountpoint)的监听器连接的客户端，延迟发布不生效。EMQX 会先应用挂载点，再匹配 `$delayed/` 前缀，因此消息会作为普通消息立即路由到挂载后的字面主题，例如 `mp/$delayed/10/t`。此过程不会向客户端报告任何错误。
 :::
 
 ## 通过 Dashboard 配置延迟发布
@@ -35,11 +35,11 @@ $delayed/{DelayInterval}/{TopicName}
 
 <img src="./assets/delay-publish-dashboard.png" alt="delay-publish-dashboard" style="zoom:45%;" />
 
-## 使用 MQTTX Desktop 尝试延迟发布
+## 使用 MQTTX Desktop 延迟发布
 
 ::: tip 前置准备
 
-能使用 [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop) 进行基本的发布和订阅操作。
+能使用 [MQTTX Desktop](../../develop/clients/test-clients.md#使用-mqttx-desktop-测试) 进行基本的发布和订阅操作。
 
 :::
 
@@ -51,7 +51,7 @@ $delayed/{DelayInterval}/{TopicName}
 
    ::: tip
 
-   [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop) 中介绍了更多详细的连接创建信息。
+   [MQTTX Desktop](../../develop/clients/test-clients.md#使用-mqttx-desktop-测试) 中介绍了更多详细的连接创建信息。
 
    :::
 
@@ -75,11 +75,11 @@ $delayed/{DelayInterval}/{TopicName}
 
    <img src="./assets/receive-delayed-message.png" alt="receive-delayed-message" style="zoom:38%;" />
 
-## 使用 MQTTX CLI 尝试延迟发布
+## 使用 MQTTX CLI 延迟发布
 
 ::: tip 前置准备
 
-能使用 [MQTTX CLI](./publish-and-subscribe.md#mqttx-cli) 进行基本的发布和订阅操作。
+能使用 [MQTTX CLI](../../develop/clients/test-clients.md#使用-mqttx-cli-测试) 进行基本的发布和订阅操作。
 
 :::
 
@@ -94,3 +94,7 @@ $delayed/{DelayInterval}/{TopicName}
    ```bash
    mqttx pub -t "\$delayed/5/t/1" -m "Hello Delayed msg"
    ```
+
+## 通过延迟重新发布清除保留消息
+
+即使将 `retainer.stop_publish_clear_msg` 设置为 `true`，重新发布动作仍可将设置了 Retain 标志且 Payload 为空的延迟消息加入队列。保留消息会一直保留，直到延迟到期且 EMQX 处理清除请求。EMQX 在消息入队时将此次动作计为成功。

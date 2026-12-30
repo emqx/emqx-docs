@@ -1,5 +1,50 @@
 # EMQX 6.3 中的不兼容变更
 
+## 6.3.3
+
+- [#18788](https://github.com/emqx/emqx/pull/18788) 出于安全考虑，默认禁用了 `mq.auto_create` 和 `streams.auto_create` 的自动创建功能。
+
+  此前，订阅不存在的 `$queue/...` 主题会创建一个末值消息队列，订阅不存在的 `$stream/...` 主题会创建一个末值 Stream。现在，这两个配置项的默认值均为 `false`，订阅操作不再隐式创建消息队列或 Stream。
+
+  如需保留此前的行为，请显式启用自动创建：
+
+  ```hocon
+  mq.auto_create.lastvalue = {}
+  streams.auto_create.lastvalue = {}
+  ```
+
+  如需自动创建普通消息队列或 Stream，请将 `lastvalue` 替换为 `regular`。两种类型只能启用一种。已存在的消息队列和 Stream 不受影响。
+
+- [#18974](https://github.com/emqx/emqx/pull/18974) 新增配置项 `mqtt.max_connect_user_properties`，分别限制 CONNECT 属性和 Will 属性中允许的 MQTT v5 User Property 对数量。默认值为 100；设置为 `infinity` 可禁用此限制。
+
+- [#19774](https://github.com/emqx/emqx/pull/19774) 对于内存会话，内部消息头 `deliver_begin_at` 已重命名为 `deliver_begin_at_us`，时间戳单位也从毫秒改为微秒。
+
+  读取该消息头的插件和 Hook 处理程序必须改用新名称，并适配新的时间精度。
+
+- [#19910](https://github.com/emqx/emqx/pull/19910) 修复了 RabbitMQ 连接器将 `heartbeat` 配置值转换为毫秒后再传给 RabbitMQ 客户端的问题。RabbitMQ 客户端会将该值解释为秒。当远程 AMQP 服务器建议的心跳值为 `0` 时，空闲连接可能超时并反复重连。EMQX 现在会按秒传递配置值。
+
+## 6.3.1
+
+- [#18465](https://github.com/emqx/emqx/pull/18465) 改进了 ClickHouse、TDengine 和 SQL Server 动作，以及启用批量插入的 MySQL 动作中模板化 `INSERT` 语句的校验与安全渲染。
+
+  此前，由于手动输入的模板本身存在语法错误以及插值问题，渲染 SQL 模板经常会生成格式错误的 SQL。
+
+  现在，EMQX 会在创建动作时完整解析 SQL 语句并拒绝无效 SQL，在渲染时强制执行正确的转义。为提供一致且可预测的行为，EMQX 限制了可使用的 SQL 功能，尤其是不允许在 SQL 语句中使用注释。不过，仍支持大量语法功能，包括常量值、字符串和字符串插值、算术运算、函数、条件及条件运算符。
+
+  此外，MySQL 支持 `ON DUPLICATE KEY UPDATE`，ClickHouse 支持 `FORMAT Values` 和 `FORMAT JSONCompactEachRow`，TDengine 支持 `INSERT ... USING ... TAGS` 和表标识符插值。
+
+  为确保 MySQL 模板的渲染行为一致，MySQL Bridge 会无条件为所有连接禁用 `ANSI_QUOTES` 和 `NO_BACKSLASH_ESCAPES` 模式，并按禁用后的规则处理语句。
+
+  ClickHouse Bridge 现在会根据 SQL 模板推断批量值分隔符，并忽略已配置的 `batch_value_separator` 值。
+
+- [#18630](https://github.com/emqx/emqx/pull/18630) 现在无法再创建、更新或通过引导文件创建包含命名空间角色无权持有的 scope（例如 `gateways` 或 `audit`）的命名空间管理员 API 密钥，与现有 Dashboard 用户规则保持一致。
+
+  已授予这些 scope 的现有命名空间 API 密钥在轮换前仍可继续使用，因此请轮换这些密钥。
+
+- [#18824](https://github.com/emqx/emqx/pull/18824) 修复了 `emqx ctl listeners` 输出中的字段名拼写错误。
+
+  此前，该命令将监听器的启用标志输出为 `enbale`。现在会正确输出为 `enable`。解析此输出的脚本必须进行更新，以匹配修正后的字段名。
+
 ## 6.3.0
 
 - [#17185](https://github.com/emqx/emqx/pull/17185) MQTT 解析器现在默认以严格模式运行。如需恢复此前的宽松行为，请在全局或 Zone 级别设置 `mqtt.strict_mode = false`。

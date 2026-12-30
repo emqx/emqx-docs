@@ -104,14 +104,7 @@
                   "username",
                   "mountpoint",
                   "durable",
-                  "n_streams",
-                  "seqno_q1_comm",
-                  "seqno_q1_dup",
-                  "seqno_q1_next",
-                  "seqno_q2_comm",
-                  "seqno_q2_dup",
-                  "seqno_q2_rec",
-                  "seqno_q2_next"
+                  "n_streams"
                 ],
                 "type": "string"
               },
@@ -286,7 +279,7 @@
         }
       },
       "public.position": {
-        "description": "一个不透明的 token，可用于后续请求以获取下一批结果：`?position={prev_response.meta.position}`。<br/>用于替代 `page` 参数以遍历高度动态的数据。可以省略或设置为 `none` 以获取第一批数据。",
+        "description": "在 `meta.position` 中返回的不透明 token，可用于后续请求以获取下一批结果：`?position={prev_response.meta.position}`。<br/>用于替代 `page` 参数以遍历高度动态的数据。可以省略或设置为 `none` 以获取第一批数据。<br/>如果 `meta.position` 为 `end_of_data`，表示没有更多结果。不要在后续请求中发送 `end_of_data`。",
         "example": "none",
         "in": "query",
         "name": "position",
@@ -947,7 +940,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -1394,7 +1387,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -1736,7 +1729,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -2288,7 +2281,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -2633,7 +2626,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -2957,7 +2950,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -3265,7 +3258,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -3506,7 +3499,7 @@
             "type": "string"
           },
           "sql": {
-            "description": "用于插入数据的 SQL。支持 `${clientid}` 等占位符变量。<br/><br/>注意：QuasarDB ODBC 驱动不支持预处理语句。因此，任何已知解析为 `STRING` 或 `BLOB` 类型的值，必须在 SQL 查询中手动加引号（`'`）。",
+            "description": "用于插入数据的 SQL。支持 `${clientid}` 等占位符变量。<br/>动作会在渲染占位符之前校验 `INSERT INTO ... VALUES (...)` 结构。<br/>动作会根据值所在的 SQL 上下文对值进行加引号和转义。<br/>对于数字、`NULL` 和时间戳值，请使用不加引号的占位符。<br/>文本值会自动加引号。使用单引号可强制占位符保持为文本。<br/>这种加引号的形式也可将占位符与静态字符串内容组合在一起。<br/>时间戳值必须使用 QuasarDB 文档中说明的时间戳格式。<br/>QuasarDB 查询 API 不支持包含 `NUL` 的值。",
             "format": "sql",
             "type": "string"
           }
@@ -3590,7 +3583,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -4149,7 +4142,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -4535,7 +4528,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -5008,7 +5001,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -5743,7 +5736,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -5785,6 +5778,66 @@
             "oneOf": [
               {
                 "enum": [
+                  "s3tables"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "redis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "pgsql"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "snowflake"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "confluent_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "mysql"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "emqx_tables"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "greptimedb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "azure_blob_storage"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "rocketmq"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "azure_event_hub_producer"
                 ],
                 "type": "string"
@@ -5797,43 +5850,7 @@
               },
               {
                 "enum": [
-                  "couchbase"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "snowflake_streaming"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "doris"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rocketmq"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "snowflake"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "aws_timestream"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "alloydb"
+                  "mqtt"
                 ],
                 "type": "string"
               },
@@ -5845,97 +5862,7 @@
               },
               {
                 "enum": [
-                  "mqtt"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "rabbitmq"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "clickhouse"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "matrix"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "s3"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "redshift"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "syskeeper_forwarder"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "redis"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "http"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "datalayers"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "azure_event_grid"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "s3tables"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "disk_log"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "confluent_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "greptimedb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "mysql"
+                  "influxdb"
                 ],
                 "type": "string"
               },
@@ -5947,91 +5874,25 @@
               },
               {
                 "enum": [
-                  "bigquery"
+                  "syskeeper_forwarder"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "sqlserver"
+                  "s3"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "kinesis"
+                  "alloydb"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "cockroachdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "cassandra"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "pgsql"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "influxdb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "elasticsearch"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "quasardb"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "emqx_tables"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "kafka_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "gcp_pubsub_producer"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "azure_blob_storage"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "bigtable"
-                ],
-                "type": "string"
-              },
-              {
-                "enum": [
-                  "tdengine"
+                  "http"
                 ],
                 "type": "string"
               },
@@ -6043,7 +5904,91 @@
               },
               {
                 "enum": [
+                  "sqlserver"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "clickhouse"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "bigtable"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "disk_log"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "quasardb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "datalayers"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "couchbase"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "doris"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "snowflake_streaming"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "elasticsearch"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cockroachdb"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "oracle"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "timescale"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kafka_producer"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "azure_event_grid"
                 ],
                 "type": "string"
               },
@@ -6055,13 +6000,61 @@
               },
               {
                 "enum": [
+                  "aws_timestream"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "tdengine"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "rabbitmq"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "bigquery"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "matrix"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "cassandra"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "redshift"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "kinesis"
+                ],
+                "type": "string"
+              },
+              {
+                "enum": [
                   "opents"
                 ],
                 "type": "string"
               },
               {
                 "enum": [
-                  "timescale"
+                  "gcp_pubsub_producer"
                 ],
                 "type": "string"
               }
@@ -7095,7 +7088,6 @@
             "type": "string"
           },
           "role": {
-            "default": "administrator",
             "description": "该 API 的角色。命名空间角色写作 `ns:<namespace>::<role>`。`multi_tenancy.deny_namespaces` 中列出的命名空间名称（默认为 `global`、`undefined`、`null`、`none`）不可使用。",
             "example": "administrator",
             "type": "string"
@@ -7127,7 +7119,7 @@
       "api_key.scope_info": {
         "properties": {
           "desc": {
-            "description": "该 scope 覆盖范围的可读描述。",
+            "description": "该作用域覆盖范围的可读描述。",
             "example": "Client connections, subscriptions, topics, banning, retained messages, file transfer, and delayed messages",
             "type": "string"
           },
@@ -7217,6 +7209,11 @@
             "description": "创建日志的节点名称。",
             "type": "string"
           },
+          "operation_details": {
+            "description": "操作产生的详细信息，例如生成的备份文件名。",
+            "example": {},
+            "type": "object"
+          },
           "operation_id": {
             "description": "日志的操作 ID。",
             "type": "string"
@@ -7280,6 +7277,13 @@
               "delete"
             ],
             "type": "string"
+          },
+          "namespace": {
+            "type": "string"
+          },
+          "query_string": {
+            "example": {},
+            "type": "object"
           }
         },
         "type": "object"
@@ -7971,7 +7975,7 @@
       "authn.jwks_client_ssl_opts": {
         "properties": {
           "cacertfile": {
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "cacerts": {
@@ -9828,6 +9832,17 @@
             ],
             "type": "string"
           },
+          "oauth2": {
+            "description": "OAuth2 客户端凭证（Client Credentials）认证。启用后，EMQX 会使用 `client_credentials`<br/>授权方式从配置的令牌端点获取 OAuth2 访问令牌，并在每个出站请求上以<br/>`Authorization: Bearer <token>` 形式注入。令牌会被缓存并在过期前刷新。",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/connector_oauth2.client_credentials"
+              },
+              {
+                "$ref": "#/components/schemas/connector_oauth2.oauth2_disabled"
+              }
+            ]
+          },
           "pool_size": {
             "default": 8,
             "description": "连接池大小。",
@@ -9956,6 +9971,17 @@
               "post"
             ],
             "type": "string"
+          },
+          "oauth2": {
+            "description": "OAuth2 客户端凭证（Client Credentials）认证。启用后，EMQX 会使用 `client_credentials`<br/>授权方式从配置的令牌端点获取 OAuth2 访问令牌，并在每个出站请求上以<br/>`Authorization: Bearer <token>` 形式注入。令牌会被缓存并在过期前刷新。",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/connector_oauth2.client_credentials"
+              },
+              {
+                "$ref": "#/components/schemas/connector_oauth2.oauth2_disabled"
+              }
+            ]
           },
           "pool_size": {
             "default": 8,
@@ -10148,7 +10174,7 @@
           },
           "rules": {
             "description": "授权规则。",
-            "example": "{allow,{username,{re,\"^dashboard$\"}},subscribe,[\"$SYS/#\"]}.\n{allow,{ipaddr,\"127.0.0.1\"},all,[\"$SYS/#\",\"#\"]}.",
+            "example": "{allow,{username,\"dashboard\"},subscribe,[\"$SYS/#\"]}.\n{allow,{ipaddr,\"127.0.0.1\"},all,[\"$SYS/#\",\"#\"]}.",
             "type": "string"
           },
           "type": {
@@ -12175,7 +12201,7 @@
       "bridge_azure_event_hub.ssl_client_opts": {
         "properties": {
           "cacertfile": {
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "cacerts": {
@@ -12406,7 +12432,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -12944,12 +12970,12 @@
         "properties": {
           "batch_value_separator": {
             "default": ", ",
-            "description": "默认为逗号 ','，适用于 VALUE 格式。您也可以使用其他分隔符， 请参考 [INSERT INTO 语句](https://clickhouse.com/docs/en/sql-reference/statements/insert-into)。",
+            "description": "此参数已被忽略，仅为兼容性而保留。动作会根据 SQL 格式确定批量分隔符。",
             "type": "string"
           },
           "sql": {
             "default": "INSERT INTO messages(data, arrived) VALUES ('${payload}', ${timestamp})",
-            "description": "可以使用 ${field} 占位符来引用消息与客户端上下文中的变量，请确保对应字段存在且数据格式符合预期。此处不支持 [SQL 预处理](https://docs.emqx.com/zh/enterprise/v5.0/data-integration/data-bridges.html#sql-预处理)。",
+            "description": "受限的 ClickHouse `INSERT` 模板。支持 `VALUES`、`FORMAT Values` 和 `JSONCompactEachRow` 格式。占位符只能出现在值的位置和字符串值中。不允许使用注释、额外语句和动态标识符。",
             "format": "sql",
             "type": "string"
           },
@@ -13035,7 +13061,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -13252,6 +13278,13 @@
             "default": {},
             "description": "资源相关的选项。"
           },
+          "ssl": {
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
+            "default": {
+              "enable": false
+            },
+            "description": "启用 SSL 连接。"
+          },
           "status": {
             "description": "连接器的状态<br/><br/>- <code>正在连接</code>: 在进行任何健康检查之前的初始状态。<br/><br/>- <code>已连接</code>: 当连接器通过健康检查时的状态。<br/><br/>- <code>已断开</code>: 当连接器无法通过健康检查时的状态。<br/><br/>- <code>不一致</code>: 集群节点之间的连接器状态不一致。",
             "enum": [
@@ -13415,6 +13448,13 @@
             "default": {},
             "description": "资源相关的选项。"
           },
+          "ssl": {
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
+            "default": {
+              "enable": false
+            },
+            "description": "启用 SSL 连接。"
+          },
           "tags": {
             "description": "连接器的标签",
             "items": {
@@ -13545,6 +13585,13 @@
             "$ref": "#/components/schemas/bridge_clickhouse.connector_resource_opts",
             "default": {},
             "description": "资源相关的选项。"
+          },
+          "ssl": {
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
+            "default": {
+              "enable": false
+            },
+            "description": "启用 SSL 连接。"
           },
           "tags": {
             "description": "连接器的标签",
@@ -13678,7 +13725,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -14317,7 +14364,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -14856,7 +14903,7 @@
           },
           "max_retries": {
             "default": 2,
-            "description": "如果发送请求时出错，最大的重试次数。",
+            "description": "单次动作查询中 HTTP 请求失败后的最大重试次数。<br/>因连接正常关闭过程中发生的竞态条件而产生的重试不计入此配额。<br/>动作缓冲区可能会独立地重试可恢复的错误，直到请求 TTL 到期。",
             "minimum": 0,
             "type": "integer"
           },
@@ -14902,7 +14949,7 @@
           },
           "max_retries": {
             "default": 2,
-            "description": "如果发送请求时出错，最大的重试次数。",
+            "description": "单次动作查询中 HTTP 请求失败后的最大重试次数。<br/>因连接正常关闭过程中发生的竞态条件而产生的重试不计入此配额。<br/>动作缓冲区可能会独立地重试可恢复的错误，直到请求 TTL 到期。",
             "minimum": 0,
             "type": "integer"
           },
@@ -14981,7 +15028,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -15036,7 +15083,7 @@
           },
           "max_retries": {
             "default": 2,
-            "description": "如果发送请求时出错，最大的重试次数。",
+            "description": "单次动作查询中 HTTP 请求失败后的最大重试次数。<br/>因连接正常关闭过程中发生的竞态条件而产生的重试不计入此配额。<br/>动作缓冲区可能会独立地重试可恢复的错误，直到请求 TTL 到期。",
             "minimum": 0,
             "type": "integer"
           },
@@ -15412,7 +15459,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -15996,7 +16043,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -16312,7 +16359,7 @@
           },
           "max_retries": {
             "default": 2,
-            "description": "如果发送请求时出错，最大的重试次数。",
+            "description": "单次动作查询中 HTTP 请求失败后的最大重试次数。<br/>因连接正常关闭过程中发生的竞态条件而产生的重试不计入此配额。<br/>动作缓冲区可能会独立地重试可恢复的错误，直到请求 TTL 到期。",
             "minimum": 0,
             "type": "integer"
           },
@@ -16784,7 +16831,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -17437,7 +17484,7 @@
           },
           "max_retries": {
             "default": 2,
-            "description": "如果发送请求时出错，最大的重试次数。",
+            "description": "单次动作查询中 HTTP 请求失败后的最大重试次数。<br/>因连接正常关闭过程中发生的竞态条件而产生的重试不计入此配额。<br/>动作缓冲区可能会独立地重试可恢复的错误，直到请求 TTL 到期。",
             "minimum": 0,
             "type": "integer"
           },
@@ -17480,7 +17527,7 @@
           },
           "max_retries": {
             "default": 2,
-            "description": "如果发送请求时出错，最大的重试次数。",
+            "description": "单次动作查询中 HTTP 请求失败后的最大重试次数。<br/>因连接正常关闭过程中发生的竞态条件而产生的重试不计入此配额。<br/>动作缓冲区可能会独立地重试可恢复的错误，直到请求 TTL 到期。",
             "minimum": 0,
             "type": "integer"
           },
@@ -17572,7 +17619,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -18147,6 +18194,10 @@
             "description": "专用于更精确的连接器健康检查的主题名称。",
             "type": "string"
           },
+          "kafka_client_id": {
+            "description": "协议层的客户端 ID，随每个 Kafka 请求的头部发送给 Kafka broker。它不是 Kafka 消息头。留空时，EMQX 会为该连接使用自己的标识符。最大长度为 32767 字节。Kafka 按 Kafka 用户和客户端 ID 应用配额和指标。使用相同用户和客户端 ID 的连接器会共享生产者配额，并在 broker 指标中显示为同一个客户端。",
+            "type": "string"
+          },
           "metadata_request_timeout": {
             "default": "5s",
             "description": "刷新元数据时最大等待时长。",
@@ -18371,6 +18422,10 @@
           },
           "health_check_topic": {
             "description": "专用于更精确的连接器健康检查的主题名称。",
+            "type": "string"
+          },
+          "kafka_client_id": {
+            "description": "协议层的客户端 ID，随每个 Kafka 请求的头部发送给 Kafka broker。它不是 Kafka 消息头。留空时，EMQX 会为该连接使用自己的标识符。最大长度为 32767 字节。Kafka 按 Kafka 用户和客户端 ID 应用配额和指标。使用相同用户和客户端 ID 的连接器会共享生产者配额，并在 broker 指标中显示为同一个客户端。",
             "type": "string"
           },
           "metadata_request_timeout": {
@@ -18761,6 +18816,10 @@
             "description": "专用于更精确的连接器健康检查的主题名称。",
             "type": "string"
           },
+          "kafka_client_id": {
+            "description": "协议层的客户端 ID，随每个 Kafka 请求的头部发送给 Kafka broker。它不是 Kafka 消息头。留空时，EMQX 会为该连接使用自己的标识符。最大长度为 32767 字节。Kafka 按 Kafka 用户和客户端 ID 应用配额和指标。使用相同用户和客户端 ID 的连接器会共享生产者配额，并在 broker 指标中显示为同一个客户端。",
+            "type": "string"
+          },
           "metadata_request_timeout": {
             "default": "5s",
             "description": "刷新元数据时最大等待时长。",
@@ -18833,6 +18892,16 @@
       },
       "bridge_kafka.socket_opts": {
         "properties": {
+          "ip_family": {
+            "default": "auto",
+            "description": "连接 Kafka broker 时使用的 IP 地址族。<br/>- <code>auto</code>：按 IP 地址自身的地址族连接。对于主机名，先尝试 IPv4，IPv4 失败后再尝试 IPv6。<br/>- <code>ipv4</code>：仅通过 IPv4 连接。<br/>- <code>ipv6</code>：仅通过 IPv6 连接。当 broker 只能通过 IPv6 访问时使用此选项。",
+            "enum": [
+              "auto",
+              "ipv4",
+              "ipv6"
+            ],
+            "type": "string"
+          },
           "nodelay": {
             "default": true,
             "description": "设置‘true’让系统内核立即发送。否则当需要发送的内容很少时，可能会有一定延迟（默认 40 毫秒）。",
@@ -18861,7 +18930,7 @@
       "bridge_kafka.ssl_client_opts": {
         "properties": {
           "cacertfile": {
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "cacerts": {
@@ -19016,7 +19085,7 @@
             "type": "string"
           },
           "stream_name": {
-            "description": "消息将要被发布到的 Amazon Kinesis 流。",
+            "description": "用于接收消息的 Amazon Kinesis 数据流的名称或 ARN。<br/>如果指定名称，Kinesis 会在连接器凭证所属的 AWS 账号中查找该数据流。<br/>要向其他 AWS 账号中的数据流写入消息，请使用数据流的 ARN，例如 <code>arn:aws:kinesis:us-east-1:123456789012:stream/my_stream</code>。两个账号都必须授予访问权限：<br/>- 数据流所属账号通过数据流的资源策略向连接器凭证授予访问权限。<br/>- 连接器凭证所属账号通过基于身份的策略允许对该数据流 ARN 执行相同的操作。<br/>两项策略均须允许 <code>DescribeStreamSummary</code>、<code>PutRecord</code> 和 <code>PutRecords</code>。指定 ARN 时，动作的健康检查调用 <code>DescribeStreamSummary</code>。<br/>连接器的健康检查在凭证所属账号中调用 <code>ListStreams</code>。数据流的资源策略无法授予此权限，因此基于身份的策略还须允许 <code>kinesis:ListStreams</code>。",
             "type": "string"
           }
         },
@@ -19101,7 +19170,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -19265,11 +19334,11 @@
             "type": "array"
           },
           "aws_access_key_id": {
-            "description": "连接到 Amazon Kinesis 的访问密钥 ID。",
+            "description": "连接到 Amazon Kinesis 的 Access Key ID。<br/>如果同时省略 Access Key ID 和 Secret Access Key，将从 ECS 任务角色或 EC2 实例元数据中获取凭证。",
             "type": "string"
           },
           "aws_secret_access_key": {
-            "description": "连接到 Amazon Kinesis 的 AWS 秘密访问密钥。",
+            "description": "连接到 Amazon Kinesis 的 AWS Secret Access Key。<br/>如果同时省略 Access Key ID 和 Secret Access Key，将从 ECS 任务角色或 EC2 实例元数据中获取凭证。",
             "example": "R4ND0M/S∃CЯ∃T",
             "format": "password",
             "type": "string"
@@ -19348,8 +19417,6 @@
           }
         },
         "required": [
-          "aws_access_key_id",
-          "aws_secret_access_key",
           "endpoint",
           "name",
           "type"
@@ -19426,11 +19493,11 @@
       "bridge_kinesis.post_connector": {
         "properties": {
           "aws_access_key_id": {
-            "description": "连接到 Amazon Kinesis 的访问密钥 ID。",
+            "description": "连接到 Amazon Kinesis 的 Access Key ID。<br/>如果同时省略 Access Key ID 和 Secret Access Key，将从 ECS 任务角色或 EC2 实例元数据中获取凭证。",
             "type": "string"
           },
           "aws_secret_access_key": {
-            "description": "连接到 Amazon Kinesis 的 AWS 秘密访问密钥。",
+            "description": "连接到 Amazon Kinesis 的 AWS Secret Access Key。<br/>如果同时省略 Access Key ID 和 Secret Access Key，将从 ECS 任务角色或 EC2 实例元数据中获取凭证。",
             "example": "R4ND0M/S∃CЯ∃T",
             "format": "password",
             "type": "string"
@@ -19487,8 +19554,6 @@
           }
         },
         "required": [
-          "aws_access_key_id",
-          "aws_secret_access_key",
           "endpoint",
           "name",
           "type"
@@ -19552,11 +19617,11 @@
       "bridge_kinesis.put_connector": {
         "properties": {
           "aws_access_key_id": {
-            "description": "连接到 Amazon Kinesis 的访问密钥 ID。",
+            "description": "连接到 Amazon Kinesis 的 Access Key ID。<br/>如果同时省略 Access Key ID 和 Secret Access Key，将从 ECS 任务角色或 EC2 实例元数据中获取凭证。",
             "type": "string"
           },
           "aws_secret_access_key": {
-            "description": "连接到 Amazon Kinesis 的 AWS 秘密访问密钥。",
+            "description": "连接到 Amazon Kinesis 的 AWS Secret Access Key。<br/>如果同时省略 Access Key ID 和 Secret Access Key，将从 ECS 任务角色或 EC2 实例元数据中获取凭证。",
             "example": "R4ND0M/S∃CЯ∃T",
             "format": "password",
             "type": "string"
@@ -19602,8 +19667,6 @@
           }
         },
         "required": [
-          "aws_access_key_id",
-          "aws_secret_access_key",
           "endpoint"
         ],
         "type": "object"
@@ -20154,7 +20217,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -20871,7 +20934,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -21423,7 +21486,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -22091,7 +22154,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -22410,7 +22473,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -23047,7 +23110,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -23443,7 +23506,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -24058,7 +24121,7 @@
             "type": "boolean"
           },
           "host": {
-            "description": "S3 端点的主机。",
+            "description": "S3 端点的主机。<br/><br/>注意：即使使用虚拟主机（`vhost`）访问方式，也**不要**指定包含存储桶名称的端点。存储桶名称在每个动作中单独指定，并会自动添加到端点前面。",
             "type": "string"
           },
           "name": {
@@ -24076,6 +24139,10 @@
             "description": "S3 端点的端口。",
             "minimum": 1,
             "type": "integer"
+          },
+          "region": {
+            "description": "用于对 S3 端点请求进行签名的区域，例如 `us-west-2`。<br/><br/>当设置了此字段时，其取值优先于根据端点主机推断出的区域。<br/>否则，区域将根据端点主机推断；如果无法推断出区域，则使用 `us-east-1`。<br/><br/>当端点主机不包含区域信息时（例如使用自定义域名），请设置此字段。",
+            "type": "string"
           },
           "resource_opts": {
             "$ref": "#/components/schemas/bridge_s3.s3_connector_resource_opts",
@@ -24230,7 +24297,7 @@
             "type": "boolean"
           },
           "host": {
-            "description": "S3 端点的主机。",
+            "description": "S3 端点的主机。<br/><br/>注意：即使使用虚拟主机（`vhost`）访问方式，也**不要**指定包含存储桶名称的端点。存储桶名称在每个动作中单独指定，并会自动添加到端点前面。",
             "type": "string"
           },
           "name": {
@@ -24241,6 +24308,10 @@
             "description": "S3 端点的端口。",
             "minimum": 1,
             "type": "integer"
+          },
+          "region": {
+            "description": "用于对 S3 端点请求进行签名的区域，例如 `us-west-2`。<br/><br/>当设置了此字段时，其取值优先于根据端点主机推断出的区域。<br/>否则，区域将根据端点主机推断；如果无法推断出区域，则使用 `us-east-1`。<br/><br/>当端点主机不包含区域信息时（例如使用自定义域名），请设置此字段。",
+            "type": "string"
           },
           "resource_opts": {
             "$ref": "#/components/schemas/bridge_s3.s3_connector_resource_opts",
@@ -24367,13 +24438,17 @@
             "type": "boolean"
           },
           "host": {
-            "description": "S3 端点的主机。",
+            "description": "S3 端点的主机。<br/><br/>注意：即使使用虚拟主机（`vhost`）访问方式，也**不要**指定包含存储桶名称的端点。存储桶名称在每个动作中单独指定，并会自动添加到端点前面。",
             "type": "string"
           },
           "port": {
             "description": "S3 端点的端口。",
             "minimum": 1,
             "type": "integer"
+          },
+          "region": {
+            "description": "用于对 S3 端点请求进行签名的区域，例如 `us-west-2`。<br/><br/>当设置了此字段时，其取值优先于根据端点主机推断出的区域。<br/>否则，区域将根据端点主机推断；如果无法推断出区域，则使用 `us-east-1`。<br/><br/>当端点主机不包含区域信息时（例如使用自定义域名），请设置此字段。",
+            "type": "string"
           },
           "resource_opts": {
             "$ref": "#/components/schemas/bridge_s3.s3_connector_resource_opts",
@@ -24657,7 +24732,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -24685,7 +24760,7 @@
         "properties": {
           "sql": {
             "default": "insert into t_mqtt_msg(msgid, topic, qos, payload) values ( ${id}, ${topic}, ${qos}, ${payload} )",
-            "description": "SQL 模板",
+            "description": "受限的 SQL Server INSERT INTO VALUES 模板。占位符只能出现在值的位置和字符串值中。不允许使用注释、额外语句、多个配置行和动态标识符。",
             "format": "sql",
             "type": "string"
           },
@@ -24771,7 +24846,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -25444,7 +25519,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -25663,7 +25738,7 @@
             "description": "资源相关的选项。"
           },
           "ssl": {
-            "$ref": "#/components/schemas/emqx.ssl_client_opts",
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
             "default": {
               "enable": false
             },
@@ -25835,7 +25910,7 @@
             "description": "资源相关的选项。"
           },
           "ssl": {
-            "$ref": "#/components/schemas/emqx.ssl_client_opts",
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
             "default": {
               "enable": false
             },
@@ -25975,7 +26050,7 @@
             "description": "资源相关的选项。"
           },
           "ssl": {
-            "$ref": "#/components/schemas/emqx.ssl_client_opts",
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
             "default": {
               "enable": false
             },
@@ -26066,7 +26141,7 @@
           },
           "sql": {
             "default": "insert into t_mqtt_msg(ts, msgid, mqtt_topic, qos, payload, arrived) values (${ts}, '${id}', '${topic}', ${qos}, '${payload}', ${timestamp})",
-            "description": "SQL 模板",
+            "description": "受限的 TDengine INSERT 模板。支持多表 VALUES 插入和 USING 超级表 TAGS 子句。目标表名可以是裸名称或用反引号括起的名称，并可包含占位符，例如 `test_${clientid}`。EMQX 会将完整的目标表名渲染为一个带引号的标识符。不允许使用注释、FILE 输入和额外语句。",
             "format": "sql",
             "type": "string"
           },
@@ -26155,7 +26230,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -26959,7 +27034,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -27056,6 +27131,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "在未收到 ACK 的情况下，MQTT 桥接器重试发送 QoS1/QoS2 消息的延迟。",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -27224,6 +27300,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "在未收到 ACK 的情况下，MQTT 桥接器重试发送 QoS1/QoS2 消息的延迟。",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -28107,7 +28184,7 @@
       "confluent.ssl_client_opts": {
         "properties": {
           "cacertfile": {
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "cacerts": {
@@ -29304,6 +29381,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "在未收到 ACK 的情况下，MQTT 桥接器重试发送 QoS1/QoS2 消息的延迟。",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -29460,6 +29538,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "在未收到 ACK 的情况下，MQTT 桥接器重试发送 QoS1/QoS2 消息的延迟。",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -29597,6 +29676,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "在未收到 ACK 的情况下，MQTT 桥接器重试发送 QoS1/QoS2 消息的延迟。",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -30802,6 +30882,9 @@
             "type": "string"
           }
         },
+        "required": [
+          "database"
+        ],
         "type": "object"
       },
       "connector_disk_log.get_connector": {
@@ -31319,7 +31402,7 @@
       "connector_doris.ssl": {
         "properties": {
           "cacertfile": {
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "cacerts": {
@@ -31952,6 +32035,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "在未收到 ACK 的情况下，MQTT 桥接器重试发送 QoS1/QoS2 消息的延迟。",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -32108,6 +32192,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "在未收到 ACK 的情况下，MQTT 桥接器重试发送 QoS1/QoS2 消息的延迟。",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -32245,6 +32330,7 @@
           "retry_interval": {
             "default": "15s",
             "description": "在未收到 ACK 的情况下，MQTT 桥接器重试发送 QoS1/QoS2 消息的延迟。",
+            "example": "1h",
             "type": "string"
           },
           "server": {
@@ -33557,6 +33643,146 @@
         },
         "type": "object"
       },
+      "connector_schema_lib.client_tls_verify_peer": {
+        "properties": {
+          "cacertfile": {
+            "default": "system_default",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
+            "type": "string"
+          },
+          "cacerts": {
+            "default": false,
+            "deprecated": true,
+            "type": "boolean"
+          },
+          "certfile": {
+            "description": "PEM 格式证书链文件<br/><br/>此文件中的证书应与证书颁发链的顺序相反。也就是说，主机的证书应该放在文件的开头，<br/>然后是直接颁发者 CA 证书，依此类推，一直到根 CA 证书。<br/>根 CA 证书是可选的，如果想要添加，应加到文件到最末端。",
+            "type": "string"
+          },
+          "ciphers": {
+            "default": [],
+            "description": "此配置保存由逗号分隔的 TLS 密码套件名称，或作为字符串数组。例如<br/><code>\"TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256\"</code>或<br/><code>[\"TLS_AES_256_GCM_SHA384\",\"TLS_AES_128_GCM_SHA256\"]</code>。<br/><br/><br/>密码（及其顺序）定义了客户端和服务器通过网络连接加密信息的方式。<br/>选择一个好的密码套件对于应用程序的数据安全性、机密性和性能至关重要。<br/><br/>名称应为 OpenSSL 字符串格式（而不是 RFC 格式）。<br/>EMQX 配置文档提供的所有默认值和示例都是 OpenSSL 格式<br/><br/>注意：某些密码套件仅与特定的 TLS <code>版本</code>兼容（'tlsv1.1'、'tlsv1.2'或'tlsv1.3'）。<br/>不兼容的密码套件将被自动删除。<br/><br/>例如，如果只有 <code>versions</code> 仅配置为 <code>tlsv1.3</code>。为其他版本配置密码套件将无效。<br/><br/><br/><br/>注：PSK 的 Ciphers 不支持 tlsv1.3<br/><br/>如果打算使用 PSK 密码套件, <code>tlsv1.3</code> 应在<code>ssl.versions</code>中禁用。<br/><br/><br/><br/>PSK 密码套件：<br/><code>\"RSA-PSK-AES256-GCM-SHA384,RSA-PSK-AES256-CBC-SHA384,<br/>RSA-PSK-AES128-GCM-SHA256,RSA-PSK-AES128-CBC-SHA256,<br/>RSA-PSK-AES256-CBC-SHA,RSA-PSK-AES128-CBC-SHA,<br/>RSA-PSK-DES-CBC3-SHA,RSA-PSK-RC4-SHA\"</code>",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "depth": {
+            "default": 10,
+            "description": "在有效的证书路径中，可以跟随对等证书的非自颁发中间证书的最大数量。<br/>因此，如果深度为 0，则对等方必须由受信任的根 CA 直接签名；<br/><br/>如果是 1，路径可以是 PEER、中间 CA、ROOT-CA；<br/><br/>如果是 2，则路径可以是 PEER、中间 CA1、中间 CA2、ROOT-CA。",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "enable": {
+            "default": false,
+            "description": "启用 TLS。",
+            "type": "boolean"
+          },
+          "hibernate_after": {
+            "default": "5s",
+            "description": "指定 SSL 进程在空闲后休眠的时间，从而减少其内存占用。<br/><br/>当有新消息到达时，休眠的进程将被唤醒。<br/>过于频繁地休眠和唤醒可能会导致 CPU 使用率增加，因为这两个操作都会对进程进行垃圾回收。",
+            "example": "12m",
+            "type": "string"
+          },
+          "keyfile": {
+            "description": "PEM 格式的私钥文件。",
+            "type": "string"
+          },
+          "log_level": {
+            "default": "notice",
+            "description": "SSL 握手的日志级别。默认值是 'notice'，可以设置为 'debug' 用来调查 SSL 握手的问题。",
+            "enum": [
+              "emergency",
+              "alert",
+              "critical",
+              "error",
+              "warning",
+              "notice",
+              "info",
+              "debug",
+              "none",
+              "all"
+            ],
+            "type": "string"
+          },
+          "managed_certs": {
+            "$ref": "#/components/schemas/emqx.managed_certs",
+            "description": "EMQX 管理的证书文件捆绑包的引用。<br/><br/>如果使用此选项，`cacertfile`、`certfile`、`keyfile` 和 `password` 将被忽略。"
+          },
+          "middlebox_comp_mode": {
+            "default": true,
+            "description": "配置 TLS-1.3 连接的中间盒兼容模式。<br/><br/>大量中间盒在协商 TLS-1.3 连接时表现不佳。通过将 TLS-1.3 握手调整为类似于 TLS-1.2 握手的方式，可以增加通过这些中间盒建立连接的机会。",
+            "type": "boolean"
+          },
+          "partial_chain": {
+            "description": "启用或禁用使用 partial_chain 的对等验证。<br/>在 x509 路径验证过程中，本地验证对等证书时，它会构建一个从对等证书开始到信任锚结束的证书链。<br/>默认情况下，如果设置为 `false`，信任锚是根 CA，证书链必须完整。<br/>但是，如果设置为 `true` 或 `cacert_from_cacertfile`，则 `cacertfile` 中的最后一个证书将用作信任锚证书（中间 CA）。这在路径验证中创建了一个部分链。<br/>或者，如果配置为 `two_cacerts_from_cacertfile`，则 `cacertfile` 中的最后两个证书之一将用作信任锚证书，形成部分链。此选项特别适用于中间 CA 证书轮换。<br/>但是，请注意，这会产生一些额外的开销，因此应仅用于证书轮换目的。",
+            "enum": [
+              true,
+              false,
+              "two_cacerts_from_cacertfile",
+              "cacert_from_cacertfile"
+            ],
+            "type": "string"
+          },
+          "password": {
+            "description": "包含用户密码的字符串。仅在私钥文件受密码保护时使用。<br/><br/>如需从文件加载密码而不是内联写入，请使用 <code>file://&lt;path-to-file&gt;</code> 形式。文件内容（去除末尾空白）将作为密码使用。集群模式下，该文件必须存在于所有 EMQX 节点。",
+            "example": "",
+            "format": "password",
+            "type": "string"
+          },
+          "reuse_sessions": {
+            "default": false,
+            "description": "启用 TLS 会话重用。",
+            "type": "boolean"
+          },
+          "secure_renegotiate": {
+            "default": true,
+            "description": "SSL 参数重新协商是一种允许客户端和服务器动态重新协商 SSL 连接参数的功能。<br/>RFC 5746 定义了一种更安全的方法。通过启用安全的重新协商，您就失去了对不安全的重新协商的支持，从而容易受到 MitM 攻击。",
+            "type": "boolean"
+          },
+          "server_name_indication": {
+            "description": "指定要在 TLS 服务器名称指示扩展中使用的主机名。<br/><br/>例如，当连接到 \"server.example.net\" 时，接受连接并执行 TLS 握手的真正服务器可能与 TLS 客户端最初连接到的主机不同，<br/>例如，当连接到 IP 地址时，或者当主机具有多个可解析的 DNS 记录时<br/><br/>如果未指定，它将默认为使用的主机名字符串<br/>建立连接，除非使用 IP 地址<br/><br/>然后，主机名也用于对等机的主机名验证证书<br/><br/>特殊值 <code>disable</code> 阻止发送服务器名称指示扩展，并禁用主机名验证检查。",
+            "example": "disable",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "disable"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "verify": {
+            "default": "verify_peer",
+            "description": "启用或禁用对等验证。",
+            "enum": [
+              "verify_peer",
+              "verify_none"
+            ],
+            "type": "string"
+          },
+          "verify_peer_ext_key_usage": {
+            "description": "验证对等证书中的扩展密钥用法<br/>为了额外的对等证书验证，这里定义的值必须出现在对等证书的 '扩展密钥用法' 中，<br/>如 [rfc5280](https://www.rfc-editor.org/rfc/rfc5280#section-4.2.1.12) 中定义。<br/><br/>允许的值有<br/>- `clientAuth`<br/>- `serverAuth`<br/>- `codeSigning`<br/>- `emailProtection`<br/>- `timeStamping`<br/>- `ocspSigning`<br/>- 原始 OID，例如：\"OID:1.3.6.1.5.5.7.3.2\" 表示 `id-pk 2`，相当于 `clientAuth`<br/><br/>也支持用逗号分隔的字符串来验证多个密钥用法。<br/><br/>例如，`\"serverAuth,OID:1.3.6.1.5.5.7.3.2\"`",
+            "example": "",
+            "type": "string"
+          },
+          "versions": {
+            "default": [
+              "tlsv1.3",
+              "tlsv1.2"
+            ],
+            "description": "支持所有 TLS/DTLS 版本<br/><br/>注：PSK 的 Ciphers 无法在 <code>tlsv1.3</code> 中使用，如果打算使用 PSK 密码套件，请确保这里配置为 <code>[\"tlsv1.2\",\"tlsv1.1\"]</code>。",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "connector_snowflake_aggregated.get_connector": {
         "properties": {
           "account": {
@@ -34593,6 +34819,20 @@
             "example": "1h",
             "type": "string"
           },
+          "password_login": {
+            "default": "both",
+            "description": "选择控制台本地用户登录接受旧版密码请求，还是 SCRAM 挑战-响应。",
+            "enum": [
+              "both",
+              "scram_only"
+            ],
+            "type": "string"
+          },
+          "show_preview_version": {
+            "default": true,
+            "description": "在 REST API 返回的版本号中显示 Cloud 后缀。<br/>设为 `false` 时，REST API 会移除版本号中的 `-cloud.N` 后缀。<br/>例如，`6.3.3-cloud.1` 将显示为 `6.3.3`。<br/>此设置对没有该后缀的版本号无影响。",
+            "type": "boolean"
+          },
           "sso": {
             "$ref": "#/components/schemas/dashboard.sso"
           },
@@ -34655,7 +34895,7 @@
             "type": "integer"
           },
           "num_acceptors": {
-            "default": 20,
+            "default": 4,
             "description": "TCP 协议的 Socket acceptor 池大小, 通常配置为 CPU 核数",
             "type": "integer"
           },
@@ -34702,7 +34942,7 @@
             "type": "integer"
           },
           "num_acceptors": {
-            "default": 20,
+            "default": 4,
             "description": "TCP 协议的 Socket acceptor 池大小, 通常配置为 CPU 核数",
             "type": "integer"
           },
@@ -34809,6 +35049,11 @@
             "description": "是否要求 IDP 对 SAML Response 信封进行签名（外部签名）。在所有安全配置档案下默认为 `true`。若要完全禁用签名校验，需将本项与 `idp_signs_assertions` 同时设为 `false`；这样做不安全，仅应用于测试。",
             "type": "boolean"
           },
+          "skip_login_cookie_check": {
+            "default": false,
+            "description": "启用此选项需自行承担风险。设置为 `true` 时，EMQX 不会在 Assertion Consumer Service 处检查登录 Cookie，因此登录不再与发起登录的浏览器绑定。仅当浏览器无法保留该 Cookie 并导致 SSO 登录失败时才启用此选项，例如 `dashboard_addr` 使用明文 HTTP 时。默认值为 `false`。",
+            "type": "boolean"
+          },
           "sp_private_key": {
             "description": "SP 的私钥。",
             "format": "password",
@@ -34834,7 +35079,7 @@
         "properties": {
           "cacertfile": {
             "default": "${EMQX_ETC_DIR}/certs/cacert.pem",
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "cacerts": {
@@ -35726,7 +35971,7 @@
         "properties": {
           "active_n": {
             "default": 10,
-            "description": "为此套接字指定{active，N}选项<br/><br/>See: https://erlang.org/doc/man/inet.html#setopts-2",
+            "description": "为此套接字指定{active，N}选项<br/><br/>See: https://erlang.org/doc/man/inet.html#setopts-2<br/><br/>使用 `socket` TCP 后端时，此值仅设置消息投递的批量大小，以及两次内存检查之间发送的报文数。<br/><br/>超出 1-1000 范围的值不会被拒绝；为兼容现有配置，实际生效值会被静默限制在该范围内。",
             "minimum": 0,
             "type": "integer"
           },
@@ -36085,18 +36330,12 @@
         "properties": {
           "cacertfile": {
             "default": "${EMQX_ETC_DIR}/certs/cacert.pem",
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "certfile": {
             "default": "${EMQX_ETC_DIR}/certs/cert.pem",
             "description": "PEM 格式证书链文件<br/><br/>此文件中的证书应与证书颁发链的顺序相反。也就是说，主机的证书应该放在文件的开头，<br/>然后是直接颁发者 CA 证书，依此类推，一直到根 CA 证书。<br/>根 CA 证书是可选的，如果想要添加，应加到文件到最末端。",
-            "type": "string"
-          },
-          "hibernate_after": {
-            "default": "5s",
-            "description": "指定 SSL 进程在空闲后休眠的时间，从而减少其内存占用。<br/><br/>当有新消息到达时，休眠的进程将被唤醒。<br/>过于频繁地休眠和唤醒可能会导致 CPU 使用率增加，因为这两个操作都会对进程进行垃圾回收。",
-            "example": "12m",
             "type": "string"
           },
           "keyfile": {
@@ -36140,7 +36379,7 @@
         "properties": {
           "cacertfile": {
             "default": "${EMQX_ETC_DIR}/certs/cacert.pem",
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "cacerts": {
@@ -36311,11 +36550,38 @@
         },
         "type": "object"
       },
+      "emqx.listener_tarpit": {
+        "properties": {
+          "delay": {
+            "default": "0s",
+            "description": "监听器在关闭因连接速率限制而被拒绝的连接前等待的时间。设为 <code>0s</code> 可禁用延迟关闭。<br/><br/>此值应小于客户端的连接超时时间（通常约为 30 秒）。如果客户端先超时，它会按自身策略重连，但原连接仍会占用名额，直到延迟结束。",
+            "example": "12m",
+            "type": "string"
+          },
+          "size": {
+            "default": "auto",
+            "description": "每个节点上，此监听器可同时延迟关闭的连接数上限。<br/><br/>设为 <code>auto</code> 时，容量等于监听器的 <code>max_conn_rate</code>（每秒连接数）乘以延迟时长（秒）。这样，等待关闭的客户端大致会按监听器接受连接的速率重连。容量最多为节点文件描述符上限的 10%。<br/><br/><code>auto</code> 不使用所属配置区的 <code>max_conn_rate</code>。如果监听器本身没有设置 <code>max_conn_rate</code>，<code>auto</code> 算出的容量为 0。要延迟关闭此监听器上因配置区限流而被拒绝的连接，请显式指定容量。<br/><br/>设为 <code>0</code> 可禁用延迟关闭。",
+            "oneOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "auto"
+                ],
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
       "emqx.listener_wss_opts": {
         "properties": {
           "cacertfile": {
             "default": "${EMQX_ETC_DIR}/certs/cacert.pem",
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "cacerts": {
@@ -36758,9 +37024,25 @@
             "description": "是否启用对 MQTT 排它订阅的支持。",
             "type": "boolean"
           },
+          "hibernate_after": {
+            "default": "5s",
+            "description": "已建立的连接在此时间内没有任何活动后进入休眠。<br/>休眠会执行一次垃圾回收，并将进程堆收缩到仍在使用的数据大小，每个空闲连接因此可节省约 5 KB 内存。<br/>连接会在收到下一个报文、消息或定时器事件时被唤醒。<br/>当客户端发送数据的间隔接近该值时，请适当调大它。每次休眠都会产生一次垃圾回收，并且唤醒后堆会重新增长。<br/>设置为 `infinity` 表示永不休眠。<br/>此配置不影响新连接在发送 CONNECT 报文前允许的等待时间，该限制由 `idle_timeout` 控制。",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "example": "12m",
+                "type": "string"
+              }
+            ]
+          },
           "idle_timeout": {
             "default": "15s",
-            "description": "设置连接被断开或进入休眠状态前的等待时间，空闲超时后，<br/>  - 如暂未收到客户端的 CONNECT 报文，连接将断开；<br/>  - 如已收到客户端的 CONNECT 报文，连接将进入休眠模式以节省系统资源。<br/><br/>注意：请合理设置该参数值，如等待时间设置过长，可能造成系统资源的浪费。",
+            "description": "新连接在尚未收到 CONNECT 报文时可保持的时长。如果在此时间内没有收到 CONNECT 报文，EMQX 将关闭该连接。<br/>收到 CONNECT 报文之后，此选项不再生效。休眠由 `hibernate_after` 控制，统计定时器由 `stats_emit_interval` 控制。<br/>注意：时间设置得越长，静默连接占用资源的时间也越长。",
             "oneOf": [
               {
                 "example": "12m",
@@ -36812,21 +37094,43 @@
           },
           "max_clientid_len": {
             "default": 65535,
-            "description": "允许的最大 MQTT Client ID 长度。",
+            "description": "允许的最大 MQTT Client ID 长度。<br/>此限制适用于所有 MQTT 版本（3.1、3.1.1 和 5.0）。EMQX 不会单独执行 MQTT 3.1 协议规定的 23 字节限制；如需执行该限制，请将此值设置为 23。`strict_mode` 设置不会改变 Client ID 长度检查。",
             "maximum": 65535,
             "minimum": 23,
             "type": "integer"
           },
+          "max_connect_packet_size": {
+            "default": "1MB",
+            "description": "CONNECT 报文的大小上限，最大值为 256 MB。<br/>如果 CONNECT 报文超过此值，EMQX 会关闭连接。<br/>`max_packet_size` 同样适用于 CONNECT 报文，实际限制取两者中较小的值。<br/>将此值设为大于 `max_packet_size` 不会提高上限。",
+            "example": "32MB",
+            "type": "string"
+          },
+          "max_connect_user_properties": {
+            "default": 100,
+            "description": "CONNECT 报文中允许的用户属性键值对的最大数量。<br/>该限制分别作用于 CONNECT 属性和遗嘱属性。<br/>当 CONNECT 报文携带的键值对数量超过此值时，EMQX 会关闭连接。<br/>设置为 `infinity` 表示不限制数量。",
+            "oneOf": [
+              {
+                "minimum": 0,
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              }
+            ]
+          },
           "max_inflight": {
             "default": 32,
-            "description": "允许在完成应答前同时投递的 QoS 1 和 QoS 2 消息的最大数量。",
+            "description": "允许在完成应答前同时投递的 QoS 1 和 QoS 2 消息的最大数量。如果 MQTT 5 客户端在连接建立时声明了更小的 Receive Maximum，则采用客户端声明的限制。<br/><br/>注意，在拥塞的连接上，可用的飞行窗口槽位同时也限制了响应客户端应答时一次可投递的消息数量，与 QoS 等级无关。",
             "maximum": 65535,
             "minimum": 1,
             "type": "integer"
           },
           "max_mqueue_len": {
             "default": 1000,
-            "description": "消息队列最大长度。持久客户端断开连接或飞行窗口已满时排队的消息长度。",
+            "description": "非持久会话内存消息队列中缓存的最大消息数量。消息可能在以下情况下排队：<br/>* 持久客户端断开连接期间；<br/>* QoS 1/2 消息等待飞行窗口容量或投递配额时（启用投递限制时）；<br/>* 连接拥塞期间缓存收到的 QoS 0 消息时（启用 `mqueue_store_qos0` 时）；<br/>* 为保持投递顺序时。<br/><br/>当队列超过此限制时，最旧的 QoS 0 消息会被优先丢弃。如果队列中没有 QoS 0 消息，则丢弃最旧的 QoS 1/2 消息。<br/><br/>设置为 `0` 或 `infinity` 表示队列长度不受限制。",
             "oneOf": [
               {
                 "enum": [
@@ -36916,6 +37220,44 @@
               }
             ]
           },
+          "min_heap_size": {
+            "default": 233,
+            "description": "TCP 和 TLS 监听器上每个新 MQTT 连接进程的最小堆大小，单位为字（word）。<br/>运行时会将此值向上取整至支持的堆大小。<br/>更改仅对新连接生效。",
+            "minimum": 200,
+            "type": "integer"
+          },
+          "minor_gc_after": {
+            "default": "infinity",
+            "description": "当使用 `socket` 后端的 TCP 连接进程的邮箱在设定时长内未收到新消息时，执行一次 Minor GC。设置为 `infinity` 可禁用此机制。<br/>当配置为有限时长时，连接进程会在此次垃圾回收后开始等待 `hibernate_after` 超时。<br/>此选项体现了 CPU 使用率与内存占用之间的权衡。在多种合成负载下，缩短该延迟通常可降低 VM 的内存占用，但会略微增加 CPU 使用率。<br/>除 `minor_gc_every` 配置的垃圾回收外，此机制还可在连接空闲时触发垃圾回收。<br/>此选项不影响 `gen_tcp` 后端。",
+            "oneOf": [
+              {
+                "example": "32s",
+                "type": "string"
+              },
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "minor_gc_every": {
+            "default": 4,
+            "description": "MQTT 连接进程每处理指定数量的内部消息，就执行一次 Minor GC。设置为 `infinity` 可禁用此机制。<br/>处理一个 MQTT 报文可能需要多条内部消息。<br/>如果进程邮箱中还有消息等待处理，连接进程会先处理这些消息，再执行垃圾回收。<br/>较小的值通常会降低内存占用，但会增加 CPU 使用率。<br/>此设置适用于 TCP、TLS 和 QUIC 连接，支持 `gen_tcp` 和 `socket` 后端。它不影响 WebSocket 连接。<br/>配置更改仅对新连接生效。",
+            "oneOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              }
+            ]
+          },
           "mqueue_default_priority": {
             "default": "lowest",
             "description": "默认的主题优先级，不在 <code>主题优先级</code>（<code>mqueue_priorities</code>） 中的主题将会使用该优先级。",
@@ -36943,7 +37285,7 @@
           },
           "mqueue_store_qos0": {
             "default": true,
-            "description": "指定在连接断开但会话保持期间，是否需要在消息队列中存储 QoS 0 消息。",
+            "description": "控制在客户端断开连接或连接拥塞期间，是否将 QoS 0 消息缓存到会话的消息队列中。启用时，QoS 0 消息也可能为保持投递顺序而入队。<br/>队列限制和消息过期仍然适用。<br/>此设置仅适用于非持久会话。",
             "type": "boolean"
           },
           "namespace_as_mountpoint": {
@@ -36966,7 +37308,7 @@
           },
           "peer_cert_as_username": {
             "default": "disabled",
-            "description": "使用对端证书中的 CN、DN 字段或整个证书内容来作为用户名；仅适用于 TLS 连接。<br/>目前支持：<br/>- <code>cn</code>: 取证书的 CN 字段<br/>- <code>dn</code>: 取证书的 DN 字段<br/>- <code>crt</code>: 取 <code>DER</code> 或 <code>PEM</code> 的证书内容<br/>- <code>pem</code>: 将 <code>DER</code> 证书转换为 <code>PEM</code> 格式作为用户名<br/>- <code>md5</code>: 取 <code>DER</code> 或 <code>PEM</code> 证书内容的 MD5 值",
+            "description": "使用对端证书中的 CN、DN 字段或整个证书内容来作为用户名；仅适用于 TLS 连接。<br/>如果用户名来自此设置，客户端在认证和重新认证时使用的 SCRAM 用户名或 Kerberos 规范用户名必须与其一致。<br/>例如，若设置为 <code>cn</code>，且证书的 CN 为 <code>alice</code>，则须以 <code>alice</code> 的身份认证。MQTT CONNECT 报文中的用户名可以省略，也可以使用其他值。<br/>目前支持：<br/>- <code>cn</code>: 取证书的 CN 字段<br/>- <code>dn</code>: 取证书的 DN 字段<br/>- <code>crt</code>: 取 <code>DER</code> 或 <code>PEM</code> 的证书内容<br/>- <code>pem</code>: 将 <code>DER</code> 证书转换为 <code>PEM</code> 格式作为用户名<br/>- <code>md5</code>: 取 <code>DER</code> 或 <code>PEM</code> 证书内容的 MD5 值",
             "enum": [
               "disabled",
               "cn",
@@ -36989,7 +37331,7 @@
           },
           "retry_interval": {
             "default": "infinity",
-            "description": "QoS 1/2 消息的重新投递间隔。",
+            "description": "连接期间重传未确认的 QoS 1/2 消息的时间间隔。<br/>设置为 `0` 或 `infinity` 可禁用周期性重传。<br/>未确认的消息在会话恢复时仍会重新投递。",
             "oneOf": [
               {
                 "example": "12m",
@@ -37055,9 +37397,15 @@
             ],
             "type": "string"
           },
+          "stats_emit_interval": {
+            "default": "15s",
+            "description": "活动连接更新其客户端统计信息的频率，这些统计信息由 REST API 和 Dashboard 读取，包括套接字字节计数、发送队列大小以及会话计量值（订阅数、飞行窗口消息数、消息队列长度）。<br/>在同一个定时器上，连接还会检查其发送队列是否拥塞、触发或清除拥塞告警，并应用限流器配置的变更。<br/>报文和消息计数器不使用此定时器，它们在报文收发时即时变化。<br/>空闲连接会停止该定时器，直到下一个报文到达。<br/>周期越短，这些统计信息越新，代价是每个周期内每个连接会产生一次套接字查询。",
+            "example": "12m",
+            "type": "string"
+          },
           "strict_mode": {
             "default": true,
-            "description": "是否以严格模式解析 MQTT 消息。<br/>严格模式下，客户端 ID、主题名等中的无效 UTF-8 字符串、保留位以及其他格式错误的报文结构会导致客户端断开连接。<br/>自 6.3 版本起默认值为 `true`——若需兼容不符合规范的客户端，请设置为 `false` 以恢复旧的宽松行为。",
+            "description": "是否以严格模式解析 MQTT 消息。<br/>严格模式下，客户端 ID、主题名等中的无效 UTF-8 字符串、保留位以及其他格式错误的报文结构会导致客户端断开连接。<br/>自 6.3 版本起默认值为 `true`——若需兼容不符合规范的客户端，请设置为 `false` 以恢复旧的宽松行为。<br/>严格模式仅检查报文格式是否正确，不执行特定协议版本的语义限制，例如 MQTT 3.1 的 Client ID 长度；Client ID 长度由 `max_clientid_len` 控制。",
             "type": "boolean"
           },
           "subscription_message_filter": {
@@ -37121,7 +37469,7 @@
       "emqx.ssl_client_opts": {
         "properties": {
           "cacertfile": {
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "cacerts": {
@@ -37471,7 +37819,7 @@
         "properties": {
           "active_n": {
             "default": 10,
-            "description": "为此套接字指定{active，N}选项<br/><br/>See: https://erlang.org/doc/man/inet.html#setopts-2",
+            "description": "为此套接字指定{active，N}选项<br/><br/>See: https://erlang.org/doc/man/inet.html#setopts-2<br/><br/>使用 `socket` TCP 后端时，此值仅设置消息投递的批量大小，以及两次内存检查之间发送的报文数。<br/><br/>超出 1-1000 范围的值不会被拒绝；为兼容现有配置，实际生效值会被静默限制在该范围内。",
             "minimum": 0,
             "type": "integer"
           },
@@ -37483,8 +37831,17 @@
           },
           "buffer": {
             "default": "4KB",
-            "description": "驱动程序使用的用户空间缓冲区的大小。",
+            "description": "驱动程序使用的用户空间缓冲区的大小。<br/><br/>小于 5 字节（MQTT 固定报头的最大长度）的值不会被拒绝；为兼容现有配置，实际生效的缓冲区大小会被静默提升到 5 字节。",
             "example": "4KB",
+            "type": "string"
+          },
+          "buffer_retention_strategy": {
+            "default": "packet",
+            "description": "`socket` TCP 后端的接收缓冲区保留策略。<br/><br/>- `packet`：在等待下一个报文期间不保留*接收缓冲区*。<br/>- `always`：在等待数据期间始终保留*接收缓冲区*。",
+            "enum": [
+              "always",
+              "packet"
+            ],
             "type": "string"
           },
           "high_watermark": {
@@ -37496,6 +37853,11 @@
           "keepalive": {
             "default": "none",
             "description": "为通过 TCP 或 SSL 建立的 MQTT 连接启用 TCP keepalive。<br/>使用三个逗号分隔的数字（单位：秒）进行配置： 'Idle,Interval,Probes'<br/> - Idle: 在服务器开始发送 keepalive 探测包之前，连接需要处于空闲状态的秒数（Linux 默认为 7200 秒）。<br/> - Interval: 每次发送 TCP keepalive 探测包之间的间隔时间（Linux 默认 75 秒）。<br/> - Probes: 在未收到响应的情况下，最多发送多少次探测包后放弃并关闭连接（Linux 默认 9 次）。<br/>例如 \"240,30,5\" 表示：在连接空闲 240 秒后发送 TCP keepalive 探测，每隔 30 秒发送一次，直到收到响应，如果连续丢失 5 个响应，连接应该被关闭。<br/>默认值为：'none'，设置为 'none' 时将使用操作系统的默认 keepalive 设置（仍然启用，并非禁用）。",
+            "type": "string"
+          },
+          "low_watermark": {
+            "description": "当排队的待发送数据量低于此值时，拥塞的连接被视为已恢复。<br/><br/>此选项仅适用于 `gen_tcp` TCP 后端。当 Erlang 内部的套接字缓冲区增长超过 `high_watermark` 时，套接字进入繁忙状态，并一直保持繁忙，直到缓冲区降至 `low_watermark` 以下。两个水位线之间的差距越大，繁忙的套接字接受新数据的频率越低，但每次接受的批量越大。<br/><br/>未设置此选项时，默认值为 `high_watermark` 的四分之一，但不低于 `4KB`（Erlang/OTP 的默认值）。这与 `socket` TCP 后端解除拥塞所使用的比例相同。大于 `high_watermark` 的取值会被限制为 `high_watermark`。<br/><br/>`socket` TCP 后端会忽略此选项。",
+            "example": "32MB",
             "type": "string"
           },
           "nodelay": {
@@ -37594,7 +37956,7 @@
           },
           "max_frame_size": {
             "default": "infinity",
-            "description": "单个 MQTT 数据包的最大长度。",
+            "description": "单个 WebSocket 消息的最大字节数。<br/>该限制作用于分片合并之后的消息，并且在启用 <code>compress</code> 时作用于解压之后的消息。<br/>当客户端发送的消息超过此限制时，EMQX 会以 WebSocket 状态码 1009 关闭连接。<br/><br/>当设置为 <code>infinity</code>（默认）时，该限制为所属 zone 的 <code>mqtt.max_packet_size</code> 的两倍。<br/>预留的空间使 EMQX 能够接收略微超长的报文，并像在 TCP 监听器上一样，以 DISCONNECT 原因码 0x95（报文过大）进行响应。<br/>当客户端在一个 WebSocket 消息中发送多个 MQTT 报文时，请设置明确的值。<br/>最大值为 268435455。",
             "oneOf": [
               {
                 "minimum": 1,
@@ -37662,9 +38024,14 @@
       "emqx_authn_api.request_authn_settings": {
         "properties": {
           "ignore_backend_failures": {
-            "default": false,
-            "description": "在强化安全配置文件中忽略认证后端失败，并继续链中的下一个认证器。",
-            "type": "boolean"
+            "default": "per_security_profile",
+            "description": "决定认证后端失败时的行为，例如数据库不可达或请求超时。<br/>- `per_security_profile`：遵循安全配置档案。`legacy` 档案忽略该失败，`hardened` 档案拒绝客户端。<br/>- `true`：在两种安全配置档案下都忽略该失败，并继续链中的下一个认证器。<br/>- `false`：在两种安全配置档案下都拒绝客户端。",
+            "enum": [
+              "per_security_profile",
+              true,
+              false
+            ],
+            "type": "string"
           },
           "node_cache": {
             "$ref": "#/components/schemas/auth_cache.config",
@@ -37727,9 +38094,14 @@
       "emqx_authn_api.response_authn_settings": {
         "properties": {
           "ignore_backend_failures": {
-            "default": false,
-            "description": "在强化安全配置文件中忽略认证后端失败，并继续链中的下一个认证器。",
-            "type": "boolean"
+            "default": "per_security_profile",
+            "description": "决定认证后端失败时的行为，例如数据库不可达或请求超时。<br/>- `per_security_profile`：遵循安全配置档案。`legacy` 档案忽略该失败，`hardened` 档案拒绝客户端。<br/>- `true`：在两种安全配置档案下都忽略该失败，并继续链中的下一个认证器。<br/>- `false`：在两种安全配置档案下都拒绝客户端。",
+            "enum": [
+              "per_security_profile",
+              true,
+              false
+            ],
+            "type": "string"
           },
           "node_cache": {
             "$ref": "#/components/schemas/auth_cache.config",
@@ -39348,10 +39720,10 @@
             "items": {
               "oneOf": [
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.wss_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.nats_wss_listener"
                 },
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.ws_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.nats_ws_listener"
                 },
                 {
                   "$ref": "#/components/schemas/emqx_gateway_api.ssl_listener"
@@ -39387,6 +39759,200 @@
             "default": "emqx_nats_gateway",
             "description": "服务器名称。",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "emqx_gateway_api.nats_ws_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Acceptor 进程池大小。",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "一个包含字符串规则的访问规则列表，用于限制或允许来自某些地址的访问。<br/>列表中较早出现的规则优先匹配。<br/>格式为 allow | deny <address> | <CIDR> | all。<br/><br/>例如：<br/><br/>[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "监听器绑定的 IP 地址或端口。",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "是否启用该监听器。",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "配置 <code>true</code> （默认值）启用客户端进行身份认证。<br/>配置 <code>false</code> 时，将不对客户端做任何认证。",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "监听器 ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "监听器支持的最大连接速率。",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "监听器支持的最大连接数。",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "发布或订阅时，在所有主题前增加前缀字符串。<br/>当消息投递给订阅者时，前缀字符串将从主题名称中删除。挂载点是用户可以用来实现不同监听器之间的消息路由隔离的一种方式。<br/>例如，如果客户端 A 在 `listeners.tcp.\\<name>.mountpoint` 设置为 `some_tenant` 的情况下订阅 `t`，<br/>则客户端实际上订阅了 `some_tenant/t` 主题。<br/>类似地，如果另一个客户端 B（连接到与客户端 A 相同的侦听器）向主题 `t` 发送消息，<br/>则该消息被路由到所有订阅了 `some_tenant/t` 的客户端，因此客户端 A 将收到该消息，带有 主题名称`t`。 设置为 `\"\"` 以禁用该功能。<br/>挂载点字符串中可用的变量：<br/><br/>   - <code>${clientid}</code>：clientid<br/><br/>   - <code>${username}</code>：用户名",
+            "type": "string"
+          },
+          "name": {
+            "description": "监听器名称",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "如果为 EMQX 部署了反向代理，并且在代理上启用了 PROXY 协议以传递客户端的真实 IP，<br/>则需要开启此选项，以便 EMQX 能够从 PROXY 协议头中提取客户端的真实 IP。<br/>EMQX 将自动检测 PROXY 协议的版本，并支持 V1 和 V2。<br/><br/>有关 PROXY 协议的详细描述，请参考：https://www.haproxy.com/blog/haproxy/proxy-protocol/。",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "接收 Proxy Protocol 报文头的超时时间。如果在超时内没有收到 Proxy Protocol 包，EMQX 将关闭 TCP 连接。",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "监听器运行状态",
+            "type": "boolean"
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "TCP Socket 配置。"
+          },
+          "type": {
+            "description": "监听器类型",
+            "enum": [
+              "ws"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway.nats_websocket"
+          }
+        },
+        "type": "object"
+      },
+      "emqx_gateway_api.nats_wss_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Acceptor 进程池大小。",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "一个包含字符串规则的访问规则列表，用于限制或允许来自某些地址的访问。<br/>列表中较早出现的规则优先匹配。<br/>格式为 allow | deny <address> | <CIDR> | all。<br/><br/>例如：<br/><br/>[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "监听器绑定的 IP 地址或端口。",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "是否启用该监听器。",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "配置 <code>true</code> （默认值）启用客户端进行身份认证。<br/>配置 <code>false</code> 时，将不对客户端做任何认证。",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "监听器 ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "监听器支持的最大连接速率。",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "监听器支持的最大连接数。",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "发布或订阅时，在所有主题前增加前缀字符串。<br/>当消息投递给订阅者时，前缀字符串将从主题名称中删除。挂载点是用户可以用来实现不同监听器之间的消息路由隔离的一种方式。<br/>例如，如果客户端 A 在 `listeners.tcp.\\<name>.mountpoint` 设置为 `some_tenant` 的情况下订阅 `t`，<br/>则客户端实际上订阅了 `some_tenant/t` 主题。<br/>类似地，如果另一个客户端 B（连接到与客户端 A 相同的侦听器）向主题 `t` 发送消息，<br/>则该消息被路由到所有订阅了 `some_tenant/t` 的客户端，因此客户端 A 将收到该消息，带有 主题名称`t`。 设置为 `\"\"` 以禁用该功能。<br/>挂载点字符串中可用的变量：<br/><br/>   - <code>${clientid}</code>：clientid<br/><br/>   - <code>${username}</code>：用户名",
+            "type": "string"
+          },
+          "name": {
+            "description": "监听器名称",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "如果为 EMQX 部署了反向代理，并且在代理上启用了 PROXY 协议以传递客户端的真实 IP，<br/>则需要开启此选项，以便 EMQX 能够从 PROXY 协议头中提取客户端的真实 IP。<br/>EMQX 将自动检测 PROXY 协议的版本，并支持 V1 和 V2。<br/><br/>有关 PROXY 协议的详细描述，请参考：https://www.haproxy.com/blog/haproxy/proxy-protocol/。",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "接收 Proxy Protocol 报文头的超时时间。如果在超时内没有收到 Proxy Protocol 包，EMQX 将关闭 TCP 连接。",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "监听器运行状态",
+            "type": "boolean"
+          },
+          "ssl_options": {
+            "$ref": "#/components/schemas/emqx.listener_wss_opts",
+            "description": "SSL Socket 配置。"
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "TCP Socket 配置。"
+          },
+          "type": {
+            "description": "监听器类型",
+            "enum": [
+              "wss"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway.nats_websocket"
           }
         },
         "type": "object"
@@ -39441,10 +40007,10 @@
             "items": {
               "oneOf": [
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.wss_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.ocpp_wss_listener"
                 },
                 {
-                  "$ref": "#/components/schemas/emqx_gateway_api.ws_listener"
+                  "$ref": "#/components/schemas/emqx_gateway_api.ocpp_ws_listener"
                 }
               ]
             },
@@ -39499,6 +40065,200 @@
         "required": [
           "default_heartbeat_interval"
         ],
+        "type": "object"
+      },
+      "emqx_gateway_api.ocpp_ws_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Acceptor 进程池大小。",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "一个包含字符串规则的访问规则列表，用于限制或允许来自某些地址的访问。<br/>列表中较早出现的规则优先匹配。<br/>格式为 allow | deny <address> | <CIDR> | all。<br/><br/>例如：<br/><br/>[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "监听器绑定的 IP 地址或端口。",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "是否启用该监听器。",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "配置 <code>true</code> （默认值）启用客户端进行身份认证。<br/>配置 <code>false</code> 时，将不对客户端做任何认证。",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "监听器 ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "监听器支持的最大连接速率。",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "监听器支持的最大连接数。",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "发布或订阅时，在所有主题前增加前缀字符串。<br/>当消息投递给订阅者时，前缀字符串将从主题名称中删除。挂载点是用户可以用来实现不同监听器之间的消息路由隔离的一种方式。<br/>例如，如果客户端 A 在 `listeners.tcp.\\<name>.mountpoint` 设置为 `some_tenant` 的情况下订阅 `t`，<br/>则客户端实际上订阅了 `some_tenant/t` 主题。<br/>类似地，如果另一个客户端 B（连接到与客户端 A 相同的侦听器）向主题 `t` 发送消息，<br/>则该消息被路由到所有订阅了 `some_tenant/t` 的客户端，因此客户端 A 将收到该消息，带有 主题名称`t`。 设置为 `\"\"` 以禁用该功能。<br/>挂载点字符串中可用的变量：<br/><br/>   - <code>${clientid}</code>：clientid<br/><br/>   - <code>${username}</code>：用户名",
+            "type": "string"
+          },
+          "name": {
+            "description": "监听器名称",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "如果为 EMQX 部署了反向代理，并且在代理上启用了 PROXY 协议以传递客户端的真实 IP，<br/>则需要开启此选项，以便 EMQX 能够从 PROXY 协议头中提取客户端的真实 IP。<br/>EMQX 将自动检测 PROXY 协议的版本，并支持 V1 和 V2。<br/><br/>有关 PROXY 协议的详细描述，请参考：https://www.haproxy.com/blog/haproxy/proxy-protocol/。",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "接收 Proxy Protocol 报文头的超时时间。如果在超时内没有收到 Proxy Protocol 包，EMQX 将关闭 TCP 连接。",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "监听器运行状态",
+            "type": "boolean"
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "TCP Socket 配置。"
+          },
+          "type": {
+            "description": "监听器类型",
+            "enum": [
+              "ws"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway_ocpp.websocket"
+          }
+        },
+        "type": "object"
+      },
+      "emqx_gateway_api.ocpp_wss_listener": {
+        "properties": {
+          "acceptors": {
+            "default": 16,
+            "description": "Acceptor 进程池大小。",
+            "type": "integer"
+          },
+          "access_rules": {
+            "default": [],
+            "description": "一个包含字符串规则的访问规则列表，用于限制或允许来自某些地址的访问。<br/>列表中较早出现的规则优先匹配。<br/>格式为 allow | deny <address> | <CIDR> | all。<br/><br/>例如：<br/><br/>[\"deny 192.168.1.1\", \"allow 192.168.1.0/24\", \"deny all\"]",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "bind": {
+            "description": "监听器绑定的 IP 地址或端口。",
+            "example": "127.0.0.1:80",
+            "type": "string"
+          },
+          "enable": {
+            "default": true,
+            "description": "是否启用该监听器。",
+            "type": "boolean"
+          },
+          "enable_authn": {
+            "default": true,
+            "description": "配置 <code>true</code> （默认值）启用客户端进行身份认证。<br/>配置 <code>false</code> 时，将不对客户端做任何认证。",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "监听器 ID",
+            "type": "string"
+          },
+          "max_conn_rate": {
+            "default": 1000,
+            "description": "监听器支持的最大连接速率。",
+            "type": "integer"
+          },
+          "max_connections": {
+            "default": 1024,
+            "description": "监听器支持的最大连接数。",
+            "oneOf": [
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              },
+              {
+                "minimum": 1,
+                "type": "integer"
+              }
+            ]
+          },
+          "mountpoint": {
+            "description": "发布或订阅时，在所有主题前增加前缀字符串。<br/>当消息投递给订阅者时，前缀字符串将从主题名称中删除。挂载点是用户可以用来实现不同监听器之间的消息路由隔离的一种方式。<br/>例如，如果客户端 A 在 `listeners.tcp.\\<name>.mountpoint` 设置为 `some_tenant` 的情况下订阅 `t`，<br/>则客户端实际上订阅了 `some_tenant/t` 主题。<br/>类似地，如果另一个客户端 B（连接到与客户端 A 相同的侦听器）向主题 `t` 发送消息，<br/>则该消息被路由到所有订阅了 `some_tenant/t` 的客户端，因此客户端 A 将收到该消息，带有 主题名称`t`。 设置为 `\"\"` 以禁用该功能。<br/>挂载点字符串中可用的变量：<br/><br/>   - <code>${clientid}</code>：clientid<br/><br/>   - <code>${username}</code>：用户名",
+            "type": "string"
+          },
+          "name": {
+            "description": "监听器名称",
+            "type": "string"
+          },
+          "proxy_protocol": {
+            "default": false,
+            "description": "如果为 EMQX 部署了反向代理，并且在代理上启用了 PROXY 协议以传递客户端的真实 IP，<br/>则需要开启此选项，以便 EMQX 能够从 PROXY 协议头中提取客户端的真实 IP。<br/>EMQX 将自动检测 PROXY 协议的版本，并支持 V1 和 V2。<br/><br/>有关 PROXY 协议的详细描述，请参考：https://www.haproxy.com/blog/haproxy/proxy-protocol/。",
+            "type": "boolean"
+          },
+          "proxy_protocol_timeout": {
+            "default": "3s",
+            "description": "接收 Proxy Protocol 报文头的超时时间。如果在超时内没有收到 Proxy Protocol 包，EMQX 将关闭 TCP 连接。",
+            "example": "12m",
+            "type": "string"
+          },
+          "running": {
+            "description": "监听器运行状态",
+            "type": "boolean"
+          },
+          "ssl_options": {
+            "$ref": "#/components/schemas/emqx.listener_wss_opts",
+            "description": "SSL Socket 配置。"
+          },
+          "tcp_options": {
+            "$ref": "#/components/schemas/emqx.tcp_opts",
+            "description": "TCP Socket 配置。"
+          },
+          "type": {
+            "description": "监听器类型",
+            "enum": [
+              "wss"
+            ],
+            "type": "string"
+          },
+          "websocket": {
+            "$ref": "#/components/schemas/gateway_ocpp.websocket"
+          }
+        },
         "type": "object"
       },
       "emqx_gateway_api.ssl_listener": {
@@ -39646,6 +40406,9 @@
               "stomp"
             ],
             "type": "string"
+          },
+          "transaction": {
+            "$ref": "#/components/schemas/gateway.stomp_transaction"
           }
         },
         "type": "object"
@@ -41528,7 +42291,7 @@
             "type": "integer"
           },
           "recv_cnt": {
-            "description": "接收的 TCP 数据包数量。",
+            "description": "接收的 MQTT 报文数量。此字段与 `recv_pkt` 的值相同，保留此字段仅为兼容性考虑。",
             "type": "integer"
           },
           "recv_msg": {
@@ -41568,7 +42331,7 @@
             "type": "integer"
           },
           "send_cnt": {
-            "description": "发送的 TCP 数据包数量。",
+            "description": "发送的 MQTT 报文数量。此字段与 `send_pkt` 的值相同，保留此字段仅为兼容性考虑。",
             "type": "integer"
           },
           "send_msg": {
@@ -41609,41 +42372,6 @@
           },
           "send_pkt": {
             "description": "发送的 MQTT 报文数量。",
-            "type": "integer"
-          },
-          "seqno_q1_comm": {
-            "description": "最后一个从客户端收到的 PUBACK 报文的序列号（仅适用于持久会话）。",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "seqno_q1_dup": {
-            "description": "最后一个发送给客户端但尚未收到确认（ACK）的 QoS1 消息序列号（仅适用于持久会话）。",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "seqno_q1_next": {
-            "description": "下一个要发送给客户端的 QoS1 消息的序列号（仅适用于持久会话）。",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "seqno_q2_comm": {
-            "description": "最后一个从客户端收到的 PUBCOMP 报文的序列号（仅适用于持久会话）。Sequence number of the last PUBCOMP received from the client (Durable sessions only)",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "seqno_q2_dup": {
-            "description": "最后一个发送给客户端但尚未确认的 QoS2 消息的序列号（仅适用于持久会话）。",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "seqno_q2_next": {
-            "description": "下一个要添加到批处理的 QoS2 消息的序列号（仅适用于持久会话）。",
-            "minimum": 0,
-            "type": "integer"
-          },
-          "seqno_q2_rec": {
-            "description": "最后一个从客户端收到的 PUBREC 报文的序列号（仅适用于持久会话）。",
-            "minimum": 0,
             "type": "integer"
           },
           "subscriptions_cnt": {
@@ -41716,7 +42444,7 @@
             "type": "string"
           },
           "inserted_at": {
-            "description": "微秒精度的 Unix epoch 时间戳，用于记录消息进入 待发队列（mqueue ）或者飞行窗口的时间。",
+            "description": "消息插入时间，为以纳秒为单位的 Unix epoch 时间戳。<br/>对于飞行窗口中的消息，实际时钟精度为微秒。",
             "type": "string"
           },
           "msgid": {
@@ -41756,7 +42484,7 @@
             "type": "string"
           },
           "inserted_at": {
-            "description": "微秒精度的 Unix epoch 时间戳，用于记录消息进入 待发队列（mqueue ）或者飞行窗口的时间。",
+            "description": "消息插入时间，为以纳秒为单位的 Unix epoch 时间戳。<br/>对于飞行窗口中的消息，实际时钟精度为微秒。",
             "type": "string"
           },
           "mqueue_priority": {
@@ -41974,7 +42702,7 @@
         "properties": {
           "site": {
             "description": "站点的标识符。",
-            "example": "01D3C21A1F332E47",
+            "example": "908EB074DB42F65C",
             "type": "string"
           },
           "status": {
@@ -43810,12 +44538,14 @@
       "emqx_telemetry_api.status": {
         "properties": {
           "enable": {
-            "default": true,
             "description": "启用遥测",
             "example": false,
             "type": "boolean"
           }
         },
+        "required": [
+          "enable"
+        ],
         "type": "object"
       },
       "emqx_telemetry_api.telemetry": {
@@ -44380,7 +45110,7 @@
       "exhook.ssl_conf": {
         "properties": {
           "cacertfile": {
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "cacerts": {
@@ -44675,7 +45405,7 @@
             "type": "boolean"
           },
           "host": {
-            "description": "S3 端点的主机。",
+            "description": "S3 端点的主机。<br/><br/>注意：即使使用虚拟主机（`vhost`）访问方式，也**不要**指定包含存储桶名称的端点。存储桶名称在每个动作中单独指定，并会自动添加到端点前面。",
             "type": "string"
           },
           "max_part_size": {
@@ -44694,6 +45424,10 @@
             "description": "S3 端点的端口。",
             "minimum": 1,
             "type": "integer"
+          },
+          "region": {
+            "description": "用于对 S3 端点请求进行签名的区域，例如 `us-west-2`。<br/><br/>当设置了此字段时，其取值优先于根据端点主机推断出的区域。<br/>否则，区域将根据端点主机推断；如果无法推断出区域，则使用 `us-east-1`。<br/><br/>当端点主机不包含区域信息时（例如使用自定义域名），请设置此字段。",
+            "type": "string"
           },
           "secret_access_key": {
             "description": "S3 桶的 Secret Access Key。<br/><br/>如需从文件加载密钥而不是内联写入，请使用 <code>file://&lt;path-to-file&gt;</code> 形式；文件内容（去除末尾空白）将作为密钥使用。集群模式下，该文件必须存在于所有 EMQX 节点。",
@@ -44792,6 +45526,7 @@
           },
           "password": {
             "description": "password 重写模板",
+            "example": "R4ND0M/S∃CЯ∃T",
             "format": "password",
             "type": "string"
           },
@@ -44811,7 +45546,7 @@
           },
           "exchange_lifetime": {
             "default": "247s",
-            "description": "临时分块状态的保留时长。<br/>过短可能导致慢速传输中断；过长会占用更多内存。",
+            "description": "临时分块状态的保留时长。必须大于零。<br/>过短可能导致慢速传输中断；过长会占用更多内存。",
             "example": "32s",
             "type": "string"
           },
@@ -44825,7 +45560,19 @@
           },
           "max_body_size": {
             "default": "4MB",
-            "description": "重组后的最终负载最大大小。<br/>超过此大小的消息将被拒绝以保护内存。",
+            "description": "重组后的最终负载最大大小。必须大于零。<br/>超过此大小的消息将被拒绝以保护内存。",
+            "example": "32MB",
+            "type": "string"
+          },
+          "max_concurrent_exchanges": {
+            "default": 16,
+            "description": "单个客户端会话可保留的最大分块传输数量。<br/>达到上限时，新的上行传输会收到 4.29 响应，下行通知则在 Observe 队列中等待。",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "max_total_size": {
+            "default": "16MB",
+            "description": "单个客户端会话中，所有分块传输可保留的负载总字节数上限。必须大于零。<br/>达到上限时，上行传输会收到 4.13 响应，下行通知若之后能够容纳则继续等待。",
             "example": "32MB",
             "type": "string"
           }
@@ -44836,7 +45583,7 @@
         "properties": {
           "cacertfile": {
             "default": "${EMQX_ETC_DIR}/certs/cacert.pem",
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "cacerts": {
@@ -45197,7 +45944,7 @@
           },
           "exchange_lifetime": {
             "default": "247s",
-            "description": "临时分块状态的保留时长。<br/>过短可能导致慢速传输中断；过长会占用更多内存。",
+            "description": "临时分块状态的保留时长。必须大于零。<br/>过短可能导致慢速传输中断；过长会占用更多内存。",
             "example": "32s",
             "type": "string"
           },
@@ -45211,7 +45958,19 @@
           },
           "max_body_size": {
             "default": "4MB",
-            "description": "重组后的最终负载最大大小。<br/>超过此大小的消息将被拒绝以保护内存。",
+            "description": "重组后的最终负载最大大小。必须大于零。<br/>超过此大小的消息将被拒绝以保护内存。",
+            "example": "32MB",
+            "type": "string"
+          },
+          "max_concurrent_exchanges": {
+            "default": 16,
+            "description": "单个客户端会话可保留的最大分块传输数量。<br/>达到上限时，新的上行传输会收到 4.29 响应，下行命令则在会话队列中等待。",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "max_total_size": {
+            "default": "16MB",
+            "description": "单个客户端会话中分块传输可保留的负载总字节数上限。必须大于零。<br/>达到上限时，上行传输会收到 4.13 响应，下行命令若之后能够容纳则继续等待。",
             "example": "32MB",
             "type": "string"
           }
@@ -45269,11 +46028,103 @@
         ],
         "type": "object"
       },
+      "gateway.nats_websocket": {
+        "properties": {
+          "allow_origin_absence": {
+            "default": true,
+            "description": "如果设置为<code>false</code>，且<code>check_origin_enable</code>为<code>true</code>，服务器将拒绝没有<code>origin</code> HTTP 请求头的请求。",
+            "type": "boolean"
+          },
+          "check_origin_enable": {
+            "default": false,
+            "description": "如果设置为<code>true</code>，将验证<code>origin</code> HTTP 请求头是否在<code>check_origins</code>参数中配置的允许来源列表中。",
+            "type": "boolean"
+          },
+          "check_origins": {
+            "default": "http://localhost:18083, http://127.0.0.1:18083",
+            "description": "允许来源的列表。<br/>参见<code>check_origin_enable</code>。",
+            "example": "item1,item2",
+            "type": "string"
+          },
+          "compress": {
+            "default": false,
+            "description": "如果设置为<code>true</code>，将使用<code>zlib</code>压缩 WebSocket 消息。<br/><br/><code>deflate_opts</code>下的配置项属于与压缩相关的参数配置。",
+            "type": "boolean"
+          },
+          "deflate_opts": {
+            "$ref": "#/components/schemas/emqx.deflate_opts"
+          },
+          "fail_if_no_subprotocol": {
+            "default": false,
+            "description": "如果设置为<code>true</code>，当客户端不携带<code>Sec-WebSocket-Protocol</code>字段时，服务器将返回错误。<br/><br/>注意：小程序需要禁用此验证。",
+            "type": "boolean"
+          },
+          "idle_timeout": {
+            "default": "7200s",
+            "description": "等待 WebSocket 升级请求的超时时间。超时后，连接将被关闭。",
+            "example": "12m",
+            "type": "string"
+          },
+          "max_frame_size": {
+            "default": 2097152,
+            "description": "单个 WebSocket 消息的最大字节数。<br/>该限制作用于分片合并之后的消息，并且在启用 <code>compress</code> 时作用于解压之后的消息。<br/>当客户端发送的消息超过此限制时，网关会以 WebSocket 状态码 1009 关闭连接。<br/><br/>请将其设置为大于网关协议所接受的最大消息长度。最大值为 268435455。<br/>为保持向后兼容，仍接受 <code>infinity</code> 取值，它表示选用默认值 2097152。",
+            "oneOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "path": {
+            "default": "",
+            "description": "WebSocket 的M QTT 协议路径。因此，EMQX Broker 的 WebSocket 地址是：<code>ws://{ip}:{port}/mqtt</code>",
+            "type": "string"
+          },
+          "piggyback": {
+            "default": "single",
+            "description": "WebSocket 消息是否允许包含多个 MQTT 数据包。",
+            "enum": [
+              "single",
+              "multiple"
+            ],
+            "type": "string"
+          },
+          "proxy_address_header": {
+            "default": "",
+            "description": "用于传递客户端 IP 地址信息的 HTTP 请求头。<br/>当 EMQX 集群部署在负载均衡器后面时相关。<br/><br/>设置为空字符串（<code>\"\"</code>）可禁用此选项，此时始终使用 WebSocket 连接的源 IP 地址。",
+            "type": "string"
+          },
+          "proxy_port_header": {
+            "default": "",
+            "description": "用于传递客户端端口信息的 HTTP 请求头。<br/>当 EMQX 集群部署在负载均衡器后面时相关。<br/><br/>设置为空字符串（<code>\"\"</code>）可禁用此选项，此时始终使用 WebSocket 连接的源端口。",
+            "type": "string"
+          },
+          "supported_subprotocols": {
+            "default": "NATS/1.0, NATS",
+            "description": "逗号分隔的支持的子协议列表。",
+            "example": "item1,item2",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "gateway.protocol": {
         "properties": {
+          "max_control_line": {
+            "default": 4096,
+            "description": "NATS 协议控制行的最大长度，不含 CRLF 分隔符。默认值为 4096 字节，最小值为 1024 字节。",
+            "minimum": 0,
+            "type": "integer"
+          },
           "max_payload_size": {
             "default": 1048576,
-            "description": "每个 NATS PUB/HPUB 消息允许的最大 Payload 字节数。",
+            "description": "NATS PUB Payload 或 HPUB 头部与 Payload 允许的最大字节数。此值会通过 INFO.max_payload 通告给客户端。",
             "minimum": 0,
             "type": "integer"
           }
@@ -45298,6 +46149,35 @@
             "description": "允许的 Header 字符串的最大长度",
             "minimum": 0,
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "gateway.stomp_transaction": {
+        "properties": {
+          "max_actions_per_transaction": {
+            "default": 1000,
+            "description": "单个事务中可缓存的最大帧数量",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_retained_bytes": {
+            "default": 16777216,
+            "description": "一个连接上所有未完成事务可保留的最大字节数",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "max_transactions": {
+            "default": 100,
+            "description": "一个连接上可同时打开的最大事务数量",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "timeout": {
+            "default": "60s",
+            "description": "事务在未提交或未中止的情况下可保持打开的时长。必须大于零。",
+            "example": "32s",
+            "type": "string"
           }
         },
         "type": "object"
@@ -45403,10 +46283,11 @@
             "type": "string"
           },
           "max_frame_size": {
-            "default": "infinity",
-            "description": "单个 MQTT 数据包的最大长度。",
+            "default": 2097152,
+            "description": "单个 WebSocket 消息的最大字节数。<br/>该限制作用于分片合并之后的消息，并且在启用 <code>compress</code> 时作用于解压之后的消息。<br/>当客户端发送的消息超过此限制时，网关会以 WebSocket 状态码 1009 关闭连接。<br/><br/>请将其设置为大于网关协议所接受的最大消息长度。最大值为 268435455。<br/>为保持向后兼容，仍接受 <code>infinity</code> 取值，它表示选用默认值 2097152。",
             "oneOf": [
               {
+                "minimum": 1,
                 "type": "integer"
               },
               {
@@ -45501,6 +46382,92 @@
           "reply_topic",
           "topic"
         ],
+        "type": "object"
+      },
+      "gateway_ocpp.websocket": {
+        "properties": {
+          "allow_origin_absence": {
+            "default": true,
+            "description": "如果设置为<code>false</code>，且<code>check_origin_enable</code>为<code>true</code>，服务器将拒绝没有<code>origin</code> HTTP 请求头的请求。",
+            "type": "boolean"
+          },
+          "check_origin_enable": {
+            "default": false,
+            "description": "如果设置为<code>true</code>，将验证<code>origin</code> HTTP 请求头是否在<code>check_origins</code>参数中配置的允许来源列表中。",
+            "type": "boolean"
+          },
+          "check_origins": {
+            "default": "http://localhost:18083, http://127.0.0.1:18083",
+            "description": "允许来源的列表。<br/>参见<code>check_origin_enable</code>。",
+            "example": "item1,item2",
+            "type": "string"
+          },
+          "compress": {
+            "default": false,
+            "description": "如果设置为<code>true</code>，将使用<code>zlib</code>压缩 WebSocket 消息。<br/><br/><code>deflate_opts</code>下的配置项属于与压缩相关的参数配置。",
+            "type": "boolean"
+          },
+          "deflate_opts": {
+            "$ref": "#/components/schemas/emqx.deflate_opts"
+          },
+          "fail_if_no_subprotocol": {
+            "default": false,
+            "description": "如果设置为<code>true</code>，当客户端不携带<code>Sec-WebSocket-Protocol</code>字段时，服务器将返回错误。<br/><br/>注意：小程序需要禁用此验证。",
+            "type": "boolean"
+          },
+          "idle_timeout": {
+            "default": "7200s",
+            "description": "等待 WebSocket 升级请求的超时时间。超时后，连接将被关闭。",
+            "example": "12m",
+            "type": "string"
+          },
+          "max_frame_size": {
+            "default": 2097152,
+            "description": "单个 WebSocket 消息的最大字节数。<br/>该限制作用于分片合并之后的消息，并且在启用 <code>compress</code> 时作用于解压之后的消息。<br/>当客户端发送的消息超过此限制时，网关会以 WebSocket 状态码 1009 关闭连接。<br/><br/>请将其设置为大于网关协议所接受的最大消息长度。最大值为 268435455。<br/>为保持向后兼容，仍接受 <code>infinity</code> 取值，它表示选用默认值 2097152。",
+            "oneOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "enum": [
+                  "infinity"
+                ],
+                "type": "string"
+              }
+            ]
+          },
+          "path": {
+            "default": "/ocpp",
+            "description": "WebSocket 的M QTT 协议路径。因此，EMQX Broker 的 WebSocket 地址是：<code>ws://{ip}:{port}/mqtt</code>",
+            "type": "string"
+          },
+          "piggyback": {
+            "default": "single",
+            "description": "WebSocket 消息是否允许包含多个 MQTT 数据包。",
+            "enum": [
+              "single",
+              "multiple"
+            ],
+            "type": "string"
+          },
+          "proxy_address_header": {
+            "default": "",
+            "description": "用于传递客户端 IP 地址信息的 HTTP 请求头。<br/>当 EMQX 集群部署在负载均衡器后面时相关。<br/><br/>设置为空字符串（<code>\"\"</code>）可禁用此选项，此时始终使用 WebSocket 连接的源 IP 地址。",
+            "type": "string"
+          },
+          "proxy_port_header": {
+            "default": "",
+            "description": "用于传递客户端端口信息的 HTTP 请求头。<br/>当 EMQX 集群部署在负载均衡器后面时相关。<br/><br/>设置为空字符串（<code>\"\"</code>）可禁用此选项，此时始终使用 WebSocket 连接的源端口。",
+            "type": "string"
+          },
+          "supported_subprotocols": {
+            "default": "ocpp1.6, ocpp2.0",
+            "description": "逗号分隔的支持的子协议列表。",
+            "example": "item1,item2",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "gcp_pubsub.auth_attached_service_account": {
@@ -45611,6 +46578,13 @@
           "scope": {
             "description": "指定请求 OAuth 访问令牌时要提供的 `scope`。",
             "type": "string"
+          },
+          "ssl": {
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
+            "default": {
+              "enable": true
+            },
+            "description": "启用 SSL 连接。"
           },
           "type": {
             "description": "使用客户端凭据授权类型的 OIDC",
@@ -46210,7 +47184,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -46331,7 +47305,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -48362,7 +49336,7 @@
       "ldap.ssl": {
         "properties": {
           "cacertfile": {
-            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。",
+            "description": "受信任的 PEM 格式 CA  证书捆绑文件<br/><br/>此文件中的证书用于验证 TLS 对等方的证书。<br/>如果要信任新 CA，请将新证书附加到文件中。<br/>无需重启 EMQX 即可加载更新的文件，因为系统会定期检查文件是否已更新（并重新加载）<br/><br/>注意：从文件中失效（删除）证书不会影响已建立的连接。<br/><br/>TLS 客户端可以设置为 <code>system_default</code> 而非文件路径，以信任 <code>node.trusted_certs</code> 中的 CA 证书。监听器不接受此取值。",
             "type": "string"
           },
           "cacerts": {
@@ -49189,6 +50163,10 @@
             "description": "限制单个客户端在每个节点上向 broker 发送的订阅包速率。<br/><br/>达到限制后，EMQX 将不处理该包，并回复带有 `SUBACK` 与 \"Quota Exceeded\" 错误码（0x97）的响应。",
             "type": "string"
           },
+          "tarpit": {
+            "$ref": "#/components/schemas/emqx.listener_tarpit",
+            "description": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。<br/><br/>如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。<br/><br/>每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。"
+          },
           "tcp_options": {
             "$ref": "#/components/schemas/emqx.tcp_opts"
           },
@@ -49367,6 +50345,10 @@
           "subscribes_rate": {
             "description": "限制单个客户端在每个节点上向 broker 发送的订阅包速率。<br/><br/>达到限制后，EMQX 将不处理该包，并回复带有 `SUBACK` 与 \"Quota Exceeded\" 错误码（0x97）的响应。",
             "type": "string"
+          },
+          "tarpit": {
+            "$ref": "#/components/schemas/emqx.listener_tarpit",
+            "description": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。<br/><br/>如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。<br/><br/>每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。"
           },
           "tcp_options": {
             "$ref": "#/components/schemas/emqx.tcp_opts"
@@ -49594,9 +50576,13 @@
             "description": "限制单个客户端在每个节点上向 broker 发送的订阅包速率。<br/><br/>达到限制后，EMQX 将不处理该包，并回复带有 `SUBACK` 与 \"Quota Exceeded\" 错误码（0x97）的响应。",
             "type": "string"
           },
+          "tarpit": {
+            "$ref": "#/components/schemas/emqx.listener_tarpit",
+            "description": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。<br/><br/>如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。<br/><br/>每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。"
+          },
           "tcp_backend": {
-            "default": "socket",
-            "description": "指示监听器应使用哪个 TCP 后端。<br/><br/>- `socket`：自 6.3.0 起（在 Unix/Linux 上）的默认后端，可改善消息延迟和计算资源使用。<br/>    部分 `tcp_options` 在不同后端下行为不同。例如，`high_watermark` 由 EMQX 用于发送队列拥塞处理，而 `send_timeout_close` 在此后端下无效。<br/><br/>- `gen_tcp`：非 Unix 系统上的默认后端。<br/><br/>更改后端需要重启监听器，这将终止其所有活动连接。",
+            "default": "gen_tcp",
+            "description": "指示监听器应使用哪个 TCP 后端。<br/><br/>- `gen_tcp`：默认后端，在所有系统上均可用。<br/><br/>- `socket`：仅在 Unix/Linux 上可用。它可改善消息延迟和计算资源使用，代价是每个连接占用更多内存。目前仅在建立连接但不产生消息流量的测试中测量过该内存开销；尚未在产生消息流量的测试中测量。<br/>    部分 `tcp_options` 在不同后端下行为不同。例如，`high_watermark` 由 EMQX 用于发送队列拥塞处理，而 `send_timeout_close` 在此后端下无效。<br/><br/>更改后端需要重启监听器，这将终止其所有活动连接。",
             "enum": [
               "gen_tcp",
               "socket"
@@ -49779,9 +50765,13 @@
             "description": "限制单个客户端在每个节点上向 broker 发送的订阅包速率。<br/><br/>达到限制后，EMQX 将不处理该包，并回复带有 `SUBACK` 与 \"Quota Exceeded\" 错误码（0x97）的响应。",
             "type": "string"
           },
+          "tarpit": {
+            "$ref": "#/components/schemas/emqx.listener_tarpit",
+            "description": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。<br/><br/>如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。<br/><br/>每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。"
+          },
           "tcp_backend": {
-            "default": "socket",
-            "description": "指示监听器应使用哪个 TCP 后端。<br/><br/>- `socket`：自 6.3.0 起（在 Unix/Linux 上）的默认后端，可改善消息延迟和计算资源使用。<br/>    部分 `tcp_options` 在不同后端下行为不同。例如，`high_watermark` 由 EMQX 用于发送队列拥塞处理，而 `send_timeout_close` 在此后端下无效。<br/><br/>- `gen_tcp`：非 Unix 系统上的默认后端。<br/><br/>更改后端需要重启监听器，这将终止其所有活动连接。",
+            "default": "gen_tcp",
+            "description": "指示监听器应使用哪个 TCP 后端。<br/><br/>- `gen_tcp`：默认后端，在所有系统上均可用。<br/><br/>- `socket`：仅在 Unix/Linux 上可用。它可改善消息延迟和计算资源使用，代价是每个连接占用更多内存。目前仅在建立连接但不产生消息流量的测试中测量过该内存开销；尚未在产生消息流量的测试中测量。<br/>    部分 `tcp_options` 在不同后端下行为不同。例如，`high_watermark` 由 EMQX 用于发送队列拥塞处理，而 `send_timeout_close` 在此后端下无效。<br/><br/>更改后端需要重启监听器，这将终止其所有活动连接。",
             "enum": [
               "gen_tcp",
               "socket"
@@ -50128,6 +51118,10 @@
             "description": "限制单个客户端在每个节点上向 broker 发送的订阅包速率。<br/><br/>达到限制后，EMQX 将不处理该包，并回复带有 `SUBACK` 与 \"Quota Exceeded\" 错误码（0x97）的响应。",
             "type": "string"
           },
+          "tarpit": {
+            "$ref": "#/components/schemas/emqx.listener_tarpit",
+            "description": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。<br/><br/>如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。<br/><br/>每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。"
+          },
           "tcp_options": {
             "$ref": "#/components/schemas/emqx.tcp_opts"
           },
@@ -50305,9 +51299,13 @@
             "description": "限制单个客户端在每个节点上向 broker 发送的订阅包速率。<br/><br/>达到限制后，EMQX 将不处理该包，并回复带有 `SUBACK` 与 \"Quota Exceeded\" 错误码（0x97）的响应。",
             "type": "string"
           },
+          "tarpit": {
+            "$ref": "#/components/schemas/emqx.listener_tarpit",
+            "description": "对于因连接速率限制（<code>max_conn_rate</code>）而被拒绝的连接，监听器会等待一段时间，再通过 TCP 重置关闭连接。等待期间，EMQX 不会通过此连接收发数据。<br/><br/>如果未启用延迟关闭，监听器会立即关闭被拒绝的连接，循环重连的客户端也会立即重试。启用后，客户端会等待连接关闭再重连。<br/><br/>每个等待关闭的连接占用一个文件描述符。达到容量上限后，监听器会立即关闭新拒绝的连接。"
+          },
           "tcp_backend": {
-            "default": "socket",
-            "description": "指示监听器应使用哪个 TCP 后端。<br/><br/>- `socket`：自 6.3.0 起（在 Unix/Linux 上）的默认后端，可改善消息延迟和计算资源使用。<br/>    部分 `tcp_options` 在不同后端下行为不同。例如，`high_watermark` 由 EMQX 用于发送队列拥塞处理，而 `send_timeout_close` 在此后端下无效。<br/><br/>- `gen_tcp`：非 Unix 系统上的默认后端。<br/><br/>更改后端需要重启监听器，这将终止其所有活动连接。",
+            "default": "gen_tcp",
+            "description": "指示监听器应使用哪个 TCP 后端。<br/><br/>- `gen_tcp`：默认后端，在所有系统上均可用。<br/><br/>- `socket`：仅在 Unix/Linux 上可用。它可改善消息延迟和计算资源使用，代价是每个连接占用更多内存。目前仅在建立连接但不产生消息流量的测试中测量过该内存开销；尚未在产生消息流量的测试中测量。<br/>    部分 `tcp_options` 在不同后端下行为不同。例如，`high_watermark` 由 EMQX 用于发送队列拥塞处理，而 `send_timeout_close` 在此后端下无效。<br/><br/>更改后端需要重启监听器，这将终止其所有活动连接。",
             "enum": [
               "gen_tcp",
               "socket"
@@ -52017,13 +53015,13 @@
             "description": "应用该转换的主题过滤器。",
             "oneOf": [
               {
+                "type": "string"
+              },
+              {
                 "items": {
                   "type": "string"
                 },
                 "type": "array"
-              },
-              {
-                "type": "string"
               }
             ]
           }
@@ -52220,10 +53218,13 @@
           "NOT_MATCH",
           "NO_DEFAULT_VALUE",
           "PARAM_ERROR",
+          "PASSWORD_LOGIN_DISABLED",
+          "PLUGIN_PINNED",
           "REDIRECT",
           "RESET_FAILED",
           "RESOURCE_NOT_FOUND",
           "RULE_NOT_FOUND",
+          "SCRAM_CHALLENGE_INVALID",
           "SERVICE_UNAVAILABLE",
           "STALE_CURSOR",
           "TEST_FAILED",
@@ -52453,10 +53454,10 @@
           "auto_create": {
             "$ref": "#/components/schemas/mq.auto_create",
             "default": {
-              "lastvalue": {},
+              "lastvalue": false,
               "regular": false
             },
-            "description": "当订阅队列主题时，如果消息队列不存在，自动创建的设置"
+            "description": "当订阅队列主题时，如果消息队列不存在，自动创建的设置。<br/>自动创建默认处于禁用状态。设置 <code>regular</code> 或 <code>lastvalue</code> 之一即可启用，两者不能同时启用。"
           },
           "enable": {
             "default": "auto",
@@ -52493,7 +53494,7 @@
           },
           "regular_queue_retention_period": {
             "default": "7d",
-            "description": "常规消息队列中消息的最大保留期。单个消息队列可以设置更短的保留期。",
+            "description": "常规消息队列中消息的最大保留期。<br/>单个消息队列可以设置更短的保留期。<br/>保留期越长，占用的磁盘空间越多。<br/>已消费的消息会一直保留在磁盘上，直到其所在的代（Generation）在垃圾回收（GC）过程中被删除。",
             "example": "32s",
             "type": "string"
           }
@@ -52513,10 +53514,10 @@
           "auto_create": {
             "$ref": "#/components/schemas/mq.auto_create",
             "default": {
-              "lastvalue": {},
+              "lastvalue": false,
               "regular": false
             },
-            "description": "当订阅队列主题时，如果消息队列不存在，自动创建的设置"
+            "description": "当订阅队列主题时，如果消息队列不存在，自动创建的设置。<br/>自动创建默认处于禁用状态。设置 <code>regular</code> 或 <code>lastvalue</code> 之一即可启用，两者不能同时启用。"
           },
           "enable": {
             "default": "auto",
@@ -52553,7 +53554,7 @@
           },
           "regular_queue_retention_period": {
             "default": "7d",
-            "description": "常规消息队列中消息的最大保留期。单个消息队列可以设置更短的保留期。",
+            "description": "常规消息队列中消息的最大保留期。<br/>单个消息队列可以设置更短的保留期。<br/>保留期越长，占用的磁盘空间越多。<br/>已消费的消息会一直保留在磁盘上，直到其所在的代（Generation）在垃圾回收（GC）过程中被删除。",
             "example": "32s",
             "type": "string"
           }
@@ -52571,8 +53572,8 @@
       "mq.auto_create": {
         "properties": {
           "lastvalue": {
-            "default": {},
-            "description": "自动创建最后值消息队列的设置",
+            "default": false,
+            "description": "自动创建最后值消息队列的设置。<br/>设置为 <code>false</code> 表示不自动创建最后值消息队列。",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/mq.auto_create_lastvalue"
@@ -52587,7 +53588,7 @@
           },
           "regular": {
             "default": false,
-            "description": "自动创建常规消息队列的设置",
+            "description": "自动创建常规消息队列的设置。<br/>设置为 <code>false</code> 表示不自动创建常规消息队列。",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/mq.auto_create_regular"
@@ -52773,6 +53774,11 @@
             "example": "32s",
             "type": "string"
           },
+          "deleted_at": {
+            "description": "删除请求的时间，为自 Unix epoch 起的毫秒数。仅在删除操作尚未完成时存在。",
+            "minimum": 0,
+            "type": "integer"
+          },
           "dispatch_strategy": {
             "default": "random",
             "description": "用于将消息从消息队列分发到队列订阅者的策略。",
@@ -52886,6 +53892,11 @@
             "description": "消息队列中数据保留的时间段。",
             "example": "32s",
             "type": "string"
+          },
+          "deleted_at": {
+            "description": "删除请求的时间，为自 Unix epoch 起的毫秒数。仅在删除操作尚未完成时存在。",
+            "minimum": 0,
+            "type": "integer"
           },
           "dispatch_strategy": {
             "default": "random",
@@ -53696,6 +54707,13 @@
             "description": "服务器的地址。",
             "type": "string"
           },
+          "ssl": {
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
+            "default": {
+              "enable": false
+            },
+            "description": "启用 SSL 连接。"
+          },
           "status": {
             "description": "数据桥接的状态<br/><br/>- <code>connecting</code>：在进行任何健康检查之前的初始状态。<br/><br/>- <code>connected</code>：数据桥接通过健康检查。<br/><br/>- <code>disconnected</code>：数据桥接无法通过健康检查。<br/><br/>- <code>stopped</code>：请求停止桥接资源。<br/><br/>- <code>inconsistent</code>：并非所有节点都处于相同状态。",
             "enum": [
@@ -53774,6 +54792,13 @@
             "description": "服务器的地址。",
             "type": "string"
           },
+          "ssl": {
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
+            "default": {
+              "enable": false
+            },
+            "description": "启用 SSL 连接。"
+          },
           "summary": {
             "default": true,
             "description": "是否返回摘要信息。",
@@ -53832,6 +54857,13 @@
           "server": {
             "description": "服务器的地址。",
             "type": "string"
+          },
+          "ssl": {
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
+            "default": {
+              "enable": false
+            },
+            "description": "启用 SSL 连接。"
           },
           "summary": {
             "default": true,
@@ -53955,6 +54987,11 @@
             "example": "emqx_plugin_template-5.0-rc.1",
             "type": "string"
           },
+          "pinned": {
+            "description": "当报告该插件的所有节点都在 node.pinned_plugins 中列出它时为 true。<br/>此类插件不通过集群管理。",
+            "example": false,
+            "type": "boolean"
+          },
           "readme": {
             "description": "仅在 `GET /plugins/{name}` 时返回。",
             "example": "This is an demo plugin.",
@@ -54029,6 +55066,11 @@
             "description": "节点名称。",
             "example": "emqx@127.0.0.1",
             "type": "string"
+          },
+          "pinned": {
+            "description": "当本节点在 node.pinned_plugins 中列出该插件时为 true。<br/>该节点独立于集群插件配置运行此插件。",
+            "example": false,
+            "type": "boolean"
           },
           "status": {
             "description": "运行时安装插件的状态。<br/>  - 运行中：插件正在运行。<br/>  - 停止：插件已停止。",
@@ -54308,7 +55350,7 @@
       "public.continuation_meta": {
         "properties": {
           "position": {
-            "description": "一个不透明的 token，可用于后续请求以获取下一批结果：`?position={prev_response.meta.position}`。<br/>用于替代 `page` 参数以遍历高度动态的数据。可以省略或设置为 `none` 以获取第一批数据。",
+            "description": "在 `meta.position` 中返回的不透明 token，可用于后续请求以获取下一批结果：`?position={prev_response.meta.position}`。<br/>用于替代 `page` 参数以遍历高度动态的数据。可以省略或设置为 `none` 以获取第一批数据。<br/>如果 `meta.position` 为 `end_of_data`，表示没有更多结果。不要在后续请求中发送 `end_of_data`。",
             "example": "none",
             "oneOf": [
               {
@@ -54518,7 +55560,7 @@
           "request_ttl": {
             "default": "45s",
             "deprecated": true,
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -54544,7 +55586,7 @@
             "type": "string"
           },
           "health_check_timeout": {
-            "default": "60s",
+            "default": "10s",
             "description": "健康检查超时。如果健康检查调用返回结果的时间超过此时间，则资源被视为断开连接。",
             "oneOf": [
               {
@@ -55081,7 +56123,7 @@
           "heartbeat": {
             "default": "30s",
             "description": "向 RabbitMQ 服务器发送心跳消息的间隔。",
-            "example": "32s",
+            "example": "1h",
             "type": "string"
           },
           "node_status": {
@@ -55186,7 +56228,7 @@
           "heartbeat": {
             "default": "30s",
             "description": "向 RabbitMQ 服务器发送心跳消息的间隔。",
-            "example": "32s",
+            "example": "1h",
             "type": "string"
           },
           "name": {
@@ -55282,7 +56324,7 @@
           "heartbeat": {
             "default": "30s",
             "description": "向 RabbitMQ 服务器发送心跳消息的间隔。",
-            "example": "32s",
+            "example": "1h",
             "type": "string"
           },
           "password": {
@@ -55424,7 +56466,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -56199,7 +57241,7 @@
           },
           "delivery_rate": {
             "default": "1000/s",
-            "description": "发送保留消息的最大速率",
+            "description": "为通配符主题过滤器读取保留消息时，每秒最多检查的存储记录数。<br/>订阅不含通配符的主题时，读取其保留消息不受此限制。",
             "example": "1000/s",
             "type": "string"
           },
@@ -56207,6 +57249,12 @@
             "default": true,
             "description": "是否开启消息保留功能",
             "type": "boolean"
+          },
+          "max_dispatcher_queue_length": {
+            "default": 50000,
+            "description": "单个派发工作进程队列中等待处理的保留消息读取请求的最大数量。<br/>当队列已满时，该工作进程会丢弃新的读取请求，此时该订阅不会收到任何保留消息。",
+            "minimum": 1,
+            "type": "integer"
           },
           "max_payload_size": {
             "default": "1MB",
@@ -56392,7 +57440,7 @@
           },
           "request_ttl": {
             "default": "45s",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -56574,10 +57622,6 @@
             "description": "连接器的名称",
             "type": "string"
           },
-          "namespace": {
-            "description": "如果你正在使用阿里云的 RocketMQ 服务并且启用了命名空间，或者您在自己的 RocketMQ 服务器中配置了命名空间，则必须配置命名空间字段。对于阿里云中的 RocketMQ 服务，命名空间就是实例 ID。",
-            "type": "string"
-          },
           "node_status": {
             "description": "节点的状态",
             "items": {
@@ -56595,6 +57639,10 @@
             "$ref": "#/components/schemas/rocketmq.connector_resource_opts",
             "default": {},
             "description": "资源相关的选项。"
+          },
+          "rocketmq_namespace": {
+            "description": "如果你正在使用阿里云的 RocketMQ 服务并且启用了命名空间，或者您在自己的 RocketMQ 服务器中配置了命名空间，则必须配置命名空间字段。对于阿里云中的 RocketMQ 服务，命名空间就是实例 ID。",
+            "type": "string"
           },
           "secret_key": {
             "default": "",
@@ -56746,10 +57794,6 @@
             "description": "连接器的名称",
             "type": "string"
           },
-          "namespace": {
-            "description": "如果你正在使用阿里云的 RocketMQ 服务并且启用了命名空间，或者您在自己的 RocketMQ 服务器中配置了命名空间，则必须配置命名空间字段。对于阿里云中的 RocketMQ 服务，命名空间就是实例 ID。",
-            "type": "string"
-          },
           "pool_size": {
             "default": 8,
             "description": "桥接远端服务时使用的连接池大小。",
@@ -56760,6 +57804,10 @@
             "$ref": "#/components/schemas/rocketmq.connector_resource_opts",
             "default": {},
             "description": "资源相关的选项。"
+          },
+          "rocketmq_namespace": {
+            "description": "如果你正在使用阿里云的 RocketMQ 服务并且启用了命名空间，或者您在自己的 RocketMQ 服务器中配置了命名空间，则必须配置命名空间字段。对于阿里云中的 RocketMQ 服务，命名空间就是实例 ID。",
+            "type": "string"
           },
           "secret_key": {
             "default": "",
@@ -56879,10 +57927,6 @@
             "description": "启用 (是) 或 停用 (否) 该连接器。",
             "type": "boolean"
           },
-          "namespace": {
-            "description": "如果你正在使用阿里云的 RocketMQ 服务并且启用了命名空间，或者您在自己的 RocketMQ 服务器中配置了命名空间，则必须配置命名空间字段。对于阿里云中的 RocketMQ 服务，命名空间就是实例 ID。",
-            "type": "string"
-          },
           "pool_size": {
             "default": 8,
             "description": "桥接远端服务时使用的连接池大小。",
@@ -56893,6 +57937,10 @@
             "$ref": "#/components/schemas/rocketmq.connector_resource_opts",
             "default": {},
             "description": "资源相关的选项。"
+          },
+          "rocketmq_namespace": {
+            "description": "如果你正在使用阿里云的 RocketMQ 服务并且启用了命名空间，或者您在自己的 RocketMQ 服务器中配置了命名空间，则必须配置命名空间字段。对于阿里云中的 RocketMQ 服务，命名空间就是实例 ID。",
+            "type": "string"
           },
           "secret_key": {
             "default": "",
@@ -58787,7 +59835,7 @@
           },
           "max_retries": {
             "default": 2,
-            "description": "如果发送请求时出错，最大的重试次数。",
+            "description": "单次动作查询中 HTTP 请求失败后的最大重试次数。<br/>因连接正常关闭过程中发生的竞态条件而产生的重试不计入此配额。<br/>动作缓冲区可能会独立地重试可恢复的错误，直到请求 TTL 到期。",
             "minimum": 0,
             "type": "integer"
           },
@@ -59454,13 +60502,13 @@
             "description": "此验证规则应验证的单个主题过滤器或主题过滤器列表。",
             "oneOf": [
               {
+                "type": "string"
+              },
+              {
                 "items": {
                   "type": "string"
                 },
                 "type": "array"
-              },
-              {
-                "type": "string"
               }
             ]
           }
@@ -59846,7 +60894,7 @@
             "default": [
               "openid"
             ],
-            "description": "范围，默认值是 `[\"openid\"]`.",
+            "description": "作用域，默认值是 `[\"openid\"]`.",
             "items": {
               "type": "string"
             },
@@ -59863,6 +60911,11 @@
             "description": "OIDC `state` 的有效时间范围，默认为 `30s`，如果授权服务器返回的代码响应超过此时间范围，将视为无效。",
             "example": "1h",
             "type": "string"
+          },
+          "skip_login_cookie_check": {
+            "default": false,
+            "description": "启用此选项需自行承担风险。设置为 `true` 时，EMQX 不会在 SSO 回调时检查登录 Cookie，因此登录不再与发起登录的浏览器绑定。仅当浏览器无法保留该 Cookie 并导致 SSO 登录失败时才启用此选项，例如用户通过 `dashboard_addr` 以外的地址访问 Dashboard。默认值为 `false`。",
+            "type": "boolean"
           },
           "ssl": {
             "$ref": "#/components/schemas/emqx.ssl_client_opts",
@@ -59882,10 +60935,10 @@
           "auto_create": {
             "$ref": "#/components/schemas/streams.auto_create",
             "default": {
-              "lastvalue": {},
+              "lastvalue": false,
               "regular": false
             },
-            "description": "在订阅队列主题时，如果消息流不存在，自动创建的设置。"
+            "description": "在订阅队列主题时，如果消息流不存在，自动创建的设置。<br/>自动创建默认处于禁用状态。设置 <code>regular</code> 或 <code>lastvalue</code> 之一即可启用，两者不能同时启用。"
           },
           "enable": {
             "default": false,
@@ -59934,10 +60987,10 @@
           "auto_create": {
             "$ref": "#/components/schemas/streams.auto_create",
             "default": {
-              "lastvalue": {},
+              "lastvalue": false,
               "regular": false
             },
-            "description": "在订阅队列主题时，如果消息流不存在，自动创建的设置。"
+            "description": "在订阅队列主题时，如果消息流不存在，自动创建的设置。<br/>自动创建默认处于禁用状态。设置 <code>regular</code> 或 <code>lastvalue</code> 之一即可启用，两者不能同时启用。"
           },
           "enable": {
             "default": false,
@@ -59984,8 +61037,8 @@
       "streams.auto_create": {
         "properties": {
           "lastvalue": {
-            "default": {},
-            "description": "最后值消息流自动创建的设置",
+            "default": false,
+            "description": "最后值消息流自动创建的设置。<br/>设置为 <code>false</code> 表示不自动创建最后值消息流。",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/streams.auto_create_lastvalue"
@@ -60000,7 +61053,7 @@
           },
           "regular": {
             "default": false,
-            "description": "常规消息流自动创建的设置",
+            "description": "常规消息流自动创建的设置。<br/>设置为 <code>false</code> 表示不自动创建常规消息流。",
             "oneOf": [
               {
                 "$ref": "#/components/schemas/streams.auto_create_regular"
@@ -60124,6 +61177,11 @@
             "description": "消息队列中数据保留的时间段。",
             "example": "32s",
             "type": "string"
+          },
+          "deleted_at": {
+            "description": "删除请求的时间，为自 Unix epoch 起的毫秒数。仅在删除操作尚未完成时存在。",
+            "minimum": 0,
+            "type": "integer"
           },
           "is_lastvalue": {
             "default": true,
@@ -60255,6 +61313,11 @@
             "description": "消息队列中数据保留的时间段。",
             "example": "32s",
             "type": "string"
+          },
+          "deleted_at": {
+            "description": "删除请求的时间，为自 Unix epoch 起的毫秒数。仅在删除操作尚未完成时存在。",
+            "minimum": 0,
+            "type": "integer"
           },
           "is_lastvalue": {
             "default": false,
@@ -60475,7 +61538,7 @@
           },
           "request_ttl": {
             "default": "infinity",
-            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。",
+            "description": "从请求进入缓冲区的时刻开始，如果请求在指定的时间内仍然停留在缓冲区中，或者已经发送但没有及时收到响应或确认，该请求将被视为过期。<br/><br/>注意，如果该参数小于 `health_check_timeout` 与连接重建所需时间之和，那么在连接器断开期间排队的消息会因过期而被丢弃，因为断开期间不会尝试发送消息。建议将该参数设置为大于健康检查超时时间，并为连接建立预留余量。",
             "oneOf": [
               {
                 "enum": [
@@ -61090,6 +62153,13 @@
             "description": "将要连接的 IPv4 或 IPv6 地址，或者主机名。<br/><br/>主机名具有以下形式：`Host[:Port]`。<br/><br/>如果未指定 `[:Port]`，则使用 TDengine 默认端口 6041。<br/><br/><br/><br/>该字段也支持设置一个连接到 TDengine Cloud 的 HTTPS URLs。例如：`https://gw.us-west-2.aws.cloud.tdengine.com `。",
             "type": "string"
           },
+          "ssl": {
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
+            "default": {
+              "enable": false
+            },
+            "description": "启用 SSL 连接。"
+          },
           "status": {
             "description": "数据桥接的状态<br/><br/>- <code>connecting</code>：在进行任何健康检查之前的初始状态。<br/><br/>- <code>connected</code>：数据桥接通过健康检查。<br/><br/>- <code>disconnected</code>：数据桥接无法通过健康检查。<br/><br/>- <code>stopped</code>：请求停止桥接资源。<br/><br/>- <code>inconsistent</code>：并非所有节点都处于相同状态。",
             "enum": [
@@ -61178,6 +62248,13 @@
             "description": "将要连接的 IPv4 或 IPv6 地址，或者主机名。<br/><br/>主机名具有以下形式：`Host[:Port]`。<br/><br/>如果未指定 `[:Port]`，则使用 TDengine 默认端口 6041。<br/><br/><br/><br/>该字段也支持设置一个连接到 TDengine Cloud 的 HTTPS URLs。例如：`https://gw.us-west-2.aws.cloud.tdengine.com `。",
             "type": "string"
           },
+          "ssl": {
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
+            "default": {
+              "enable": false
+            },
+            "description": "启用 SSL 连接。"
+          },
           "tags": {
             "description": "连接器的标签",
             "items": {
@@ -61246,6 +62323,13 @@
           "server": {
             "description": "将要连接的 IPv4 或 IPv6 地址，或者主机名。<br/><br/>主机名具有以下形式：`Host[:Port]`。<br/><br/>如果未指定 `[:Port]`，则使用 TDengine 默认端口 6041。<br/><br/><br/><br/>该字段也支持设置一个连接到 TDengine Cloud 的 HTTPS URLs。例如：`https://gw.us-west-2.aws.cloud.tdengine.com `。",
             "type": "string"
+          },
+          "ssl": {
+            "$ref": "#/components/schemas/connector_schema_lib.client_tls_verify_peer",
+            "default": {
+              "enable": false
+            },
+            "description": "启用 SSL 连接。"
           },
           "tags": {
             "description": "连接器的标签",
@@ -61629,8 +62713,9 @@
     }
   },
   "info": {
+    "description": "A request accepts at most 100 query parameters in total, including repeated and pagination parameters.",
     "title": "EMQX Enterprise API",
-    "version": "6.3.0"
+    "version": "6.3.4"
   },
   "openapi": "3.0.0",
   "paths": {
@@ -62246,106 +63331,106 @@
                   "types": {
                     "summary": "Action Types",
                     "value": [
-                      "timescale",
-                      "opents",
-                      "mongodb",
-                      "oracle",
-                      "pulsar",
-                      "tdengine",
-                      "bigtable",
-                      "azure_blob_storage",
                       "gcp_pubsub_producer",
-                      "kafka_producer",
-                      "emqx_tables",
-                      "quasardb",
-                      "elasticsearch",
-                      "influxdb",
-                      "pgsql",
-                      "cassandra",
-                      "cockroachdb",
+                      "opents",
                       "kinesis",
-                      "sqlserver",
-                      "bigquery",
-                      "iotdb",
-                      "mysql",
-                      "greptimedb",
-                      "confluent_producer",
-                      "disk_log",
-                      "s3tables",
-                      "azure_event_grid",
-                      "datalayers",
-                      "http",
-                      "redis",
-                      "syskeeper_forwarder",
                       "redshift",
-                      "s3",
+                      "cassandra",
                       "matrix",
-                      "clickhouse",
+                      "bigquery",
                       "rabbitmq",
-                      "mqtt",
-                      "tablestore",
-                      "alloydb",
+                      "tdengine",
                       "aws_timestream",
-                      "snowflake",
-                      "rocketmq",
-                      "doris",
+                      "mongodb",
+                      "azure_event_grid",
+                      "kafka_producer",
+                      "timescale",
+                      "oracle",
+                      "cockroachdb",
+                      "elasticsearch",
                       "snowflake_streaming",
+                      "doris",
                       "couchbase",
+                      "datalayers",
+                      "quasardb",
+                      "disk_log",
+                      "bigtable",
+                      "clickhouse",
+                      "sqlserver",
+                      "pulsar",
+                      "http",
+                      "alloydb",
+                      "s3",
+                      "syskeeper_forwarder",
+                      "iotdb",
+                      "influxdb",
+                      "tablestore",
+                      "mqtt",
                       "dynamo",
-                      "azure_event_hub_producer"
+                      "azure_event_hub_producer",
+                      "rocketmq",
+                      "azure_blob_storage",
+                      "greptimedb",
+                      "emqx_tables",
+                      "mysql",
+                      "confluent_producer",
+                      "snowflake",
+                      "pgsql",
+                      "redis",
+                      "s3tables"
                     ]
                   }
                 },
                 "schema": {
                   "items": {
                     "enum": [
-                      "timescale",
-                      "opents",
-                      "mongodb",
-                      "oracle",
-                      "pulsar",
-                      "tdengine",
-                      "bigtable",
-                      "azure_blob_storage",
                       "gcp_pubsub_producer",
-                      "kafka_producer",
-                      "emqx_tables",
-                      "quasardb",
-                      "elasticsearch",
-                      "influxdb",
-                      "pgsql",
-                      "cassandra",
-                      "cockroachdb",
+                      "opents",
                       "kinesis",
-                      "sqlserver",
-                      "bigquery",
-                      "iotdb",
-                      "mysql",
-                      "greptimedb",
-                      "confluent_producer",
-                      "disk_log",
-                      "s3tables",
-                      "azure_event_grid",
-                      "datalayers",
-                      "http",
-                      "redis",
-                      "syskeeper_forwarder",
                       "redshift",
-                      "s3",
+                      "cassandra",
                       "matrix",
-                      "clickhouse",
+                      "bigquery",
                       "rabbitmq",
-                      "mqtt",
-                      "tablestore",
-                      "alloydb",
+                      "tdengine",
                       "aws_timestream",
-                      "snowflake",
-                      "rocketmq",
-                      "doris",
+                      "mongodb",
+                      "azure_event_grid",
+                      "kafka_producer",
+                      "timescale",
+                      "oracle",
+                      "cockroachdb",
+                      "elasticsearch",
                       "snowflake_streaming",
+                      "doris",
                       "couchbase",
+                      "datalayers",
+                      "quasardb",
+                      "disk_log",
+                      "bigtable",
+                      "clickhouse",
+                      "sqlserver",
+                      "pulsar",
+                      "http",
+                      "alloydb",
+                      "s3",
+                      "syskeeper_forwarder",
+                      "iotdb",
+                      "influxdb",
+                      "tablestore",
+                      "mqtt",
                       "dynamo",
-                      "azure_event_hub_producer"
+                      "azure_event_hub_producer",
+                      "rocketmq",
+                      "azure_blob_storage",
+                      "greptimedb",
+                      "emqx_tables",
+                      "mysql",
+                      "confluent_producer",
+                      "snowflake",
+                      "pgsql",
+                      "redis",
+                      "s3tables"
                     ],
                     "type": "string"
                   },
@@ -74744,7 +75829,6 @@
                       "type": "string"
                     },
                     "role": {
-                      "default": "administrator",
                       "description": "该 API 的角色。命名空间角色写作 `ns:<namespace>::<role>`。`multi_tenancy.deny_namespaces` 中列出的命名空间名称（默认为 `global`、`undefined`、`null`、`none`）不可使用。",
                       "example": "administrator",
                       "type": "string"
@@ -75077,7 +76161,6 @@
                       "type": "string"
                     },
                     "role": {
-                      "default": "administrator",
                       "description": "该 API 的角色。命名空间角色写作 `ns:<namespace>::<role>`。`multi_tenancy.deny_namespaces` 中列出的命名空间名称（默认为 `global`、`undefined`、`null`、`none`）不可使用。",
                       "example": "administrator",
                       "type": "string"
@@ -75171,7 +76254,6 @@
                     "type": "boolean"
                   },
                   "expired_at": {
-                    "default": "infinity",
                     "description": "过期时间。可为 ISO 8601 时间戳 / epoch second，或 `infinity` 表示永不过期。",
                     "example": "2021-12-05T02:01:34.186Z",
                     "oneOf": [
@@ -75203,7 +76285,6 @@
                     "type": "string"
                   },
                   "role": {
-                    "default": "administrator",
                     "description": "该 API 的角色。命名空间角色写作 `ns:<namespace>::<role>`。`multi_tenancy.deny_namespaces` 中列出的命名空间名称（默认为 `global`、`undefined`、`null`、`none`）不可使用。",
                     "example": "administrator",
                     "type": "string"
@@ -75312,7 +76393,6 @@
                       "type": "string"
                     },
                     "role": {
-                      "default": "administrator",
                       "description": "该 API 的角色。命名空间角色写作 `ns:<namespace>::<role>`。`multi_tenancy.deny_namespaces` 中列出的命名空间名称（默认为 `global`、`undefined`、`null`、`none`）不可使用。",
                       "example": "administrator",
                       "type": "string"
@@ -76313,26 +77393,26 @@
                   "metrics": {
                     "hits": {
                       "rate": {
-                        "current": 0,
-                        "last5m": 0,
-                        "max": 0
+                        "current": 0.0,
+                        "last5m": 0.0,
+                        "max": 0.0
                       },
                       "value": 0
                     },
                     "inserts": {
                       "rate": {
-                        "current": 0,
-                        "last5m": 0,
-                        "max": 0
+                        "current": 0.0,
+                        "last5m": 0.0,
+                        "max": 0.0
                       },
                       "value": 0
                     },
                     "memory": 1704,
                     "misses": {
                       "rate": {
-                        "current": 0,
-                        "last5m": 0,
-                        "max": 0
+                        "current": 0.0,
+                        "last5m": 0.0,
+                        "max": 0.0
                       },
                       "value": 1
                     },
@@ -76343,26 +77423,26 @@
                       "metrics": {
                         "hits": {
                           "rate": {
-                            "current": 0,
-                            "last5m": 0,
-                            "max": 0
+                            "current": 0.0,
+                            "last5m": 0.0,
+                            "max": 0.0
                           },
                           "value": 0
                         },
                         "inserts": {
                           "rate": {
-                            "current": 0,
-                            "last5m": 0,
-                            "max": 0
+                            "current": 0.0,
+                            "last5m": 0.0,
+                            "max": 0.0
                           },
                           "value": 0
                         },
                         "memory": 1704,
                         "misses": {
                           "rate": {
-                            "current": 0,
-                            "last5m": 0,
-                            "max": 0
+                            "current": 0.0,
+                            "last5m": 0.0,
+                            "max": 0.0
                           },
                           "value": 1
                         },
@@ -77385,9 +78465,9 @@
                       "metrics": {
                         "failed": 0,
                         "nomatch": 0,
-                        "rate": 0,
-                        "rate_last5m": 0,
-                        "rate_max": 0,
+                        "rate": 0.0,
+                        "rate_last5m": 0.0,
+                        "rate_max": 0.0,
                         "success": 0,
                         "total": 0
                       },
@@ -77398,9 +78478,9 @@
                             "failed": 0,
                             "matched": 0,
                             "nomatch": 0,
-                            "rate": 0,
-                            "rate_last5m": 0,
-                            "rate_max": 0,
+                            "rate": 0.0,
+                            "rate_last5m": 0.0,
+                            "rate_max": 0.0,
                             "total": 0
                           },
                           "node": "emqx@127.0.0.1"
@@ -77411,9 +78491,9 @@
                           "metrics": {
                             "failed": 0,
                             "matched": 0,
-                            "rate": 0,
-                            "rate_last5m": 0,
-                            "rate_max": 0,
+                            "rate": 0.0,
+                            "rate_last5m": 0.0,
+                            "rate_max": 0.0,
                             "success": 0
                           },
                           "node": "emqx@127.0.0.1"
@@ -77428,9 +78508,9 @@
                       "resource_metrics": {
                         "failed": 0,
                         "matched": 0,
-                        "rate": 0,
-                        "rate_last5m": 0,
-                        "rate_max": 0,
+                        "rate": 0.0,
+                        "rate_last5m": 0.0,
+                        "rate_max": 0.0,
                         "success": 0
                       },
                       "status": "connected"
@@ -78258,26 +79338,26 @@
                   "metrics": {
                     "hits": {
                       "rate": {
-                        "current": 0,
-                        "last5m": 0,
-                        "max": 0
+                        "current": 0.0,
+                        "last5m": 0.0,
+                        "max": 0.0
                       },
                       "value": 0
                     },
                     "inserts": {
                       "rate": {
-                        "current": 0,
-                        "last5m": 0,
-                        "max": 0
+                        "current": 0.0,
+                        "last5m": 0.0,
+                        "max": 0.0
                       },
                       "value": 0
                     },
                     "memory": 1704,
                     "misses": {
                       "rate": {
-                        "current": 0,
-                        "last5m": 0,
-                        "max": 0
+                        "current": 0.0,
+                        "last5m": 0.0,
+                        "max": 0.0
                       },
                       "value": 1
                     },
@@ -78288,26 +79368,26 @@
                       "metrics": {
                         "hits": {
                           "rate": {
-                            "current": 0,
-                            "last5m": 0,
-                            "max": 0
+                            "current": 0.0,
+                            "last5m": 0.0,
+                            "max": 0.0
                           },
                           "value": 0
                         },
                         "inserts": {
                           "rate": {
-                            "current": 0,
-                            "last5m": 0,
-                            "max": 0
+                            "current": 0.0,
+                            "last5m": 0.0,
+                            "max": 0.0
                           },
                           "value": 0
                         },
                         "memory": 1704,
                         "misses": {
                           "rate": {
-                            "current": 0,
-                            "last5m": 0,
-                            "max": 0
+                            "current": 0.0,
+                            "last5m": 0.0,
+                            "max": 0.0
                           },
                           "value": 1
                         },
@@ -78384,9 +79464,14 @@
                       "type": "string"
                     },
                     "ignore_backend_failures": {
-                      "default": false,
-                      "description": "启用后，即使当前安全配置文件会拒绝授权，也会忽略授权后端失败。",
-                      "type": "boolean"
+                      "default": "per_security_profile",
+                      "description": "决定授权后端失败时的行为，例如数据库不可达或请求超时。<br/>- `per_security_profile`：遵循安全配置档案。`legacy` 档案忽略该失败，`hardened` 档案拒绝该操作。<br/>- `true`：在两种安全配置档案下都忽略该失败，并继续下一个授权数据源。<br/>- `false`：在两种安全配置档案下都拒绝该操作。",
+                      "enum": [
+                        "per_security_profile",
+                        true,
+                        false
+                      ],
+                      "type": "string"
                     },
                     "include_mountpoint": {
                       "default": false,
@@ -78448,9 +79533,14 @@
                     "type": "string"
                   },
                   "ignore_backend_failures": {
-                    "default": false,
-                    "description": "启用后，即使当前安全配置文件会拒绝授权，也会忽略授权后端失败。",
-                    "type": "boolean"
+                    "default": "per_security_profile",
+                    "description": "决定授权后端失败时的行为，例如数据库不可达或请求超时。<br/>- `per_security_profile`：遵循安全配置档案。`legacy` 档案忽略该失败，`hardened` 档案拒绝该操作。<br/>- `true`：在两种安全配置档案下都忽略该失败，并继续下一个授权数据源。<br/>- `false`：在两种安全配置档案下都拒绝该操作。",
+                    "enum": [
+                      "per_security_profile",
+                      true,
+                      false
+                    ],
+                    "type": "string"
                   },
                   "include_mountpoint": {
                     "default": false,
@@ -78495,9 +79585,14 @@
                       "type": "string"
                     },
                     "ignore_backend_failures": {
-                      "default": false,
-                      "description": "启用后，即使当前安全配置文件会拒绝授权，也会忽略授权后端失败。",
-                      "type": "boolean"
+                      "default": "per_security_profile",
+                      "description": "决定授权后端失败时的行为，例如数据库不可达或请求超时。<br/>- `per_security_profile`：遵循安全配置档案。`legacy` 档案忽略该失败，`hardened` 档案拒绝该操作。<br/>- `true`：在两种安全配置档案下都忽略该失败，并继续下一个授权数据源。<br/>- `false`：在两种安全配置档案下都拒绝该操作。",
+                      "enum": [
+                        "per_security_profile",
+                        true,
+                        false
+                      ],
+                      "type": "string"
                     },
                     "include_mountpoint": {
                       "default": false,
@@ -81080,9 +82175,9 @@
                         "allow": 0,
                         "deny": 0,
                         "nomatch": 0,
-                        "rate": 0,
-                        "rate_last5m": 0,
-                        "rate_max": 0,
+                        "rate": 0.0,
+                        "rate_last5m": 0.0,
+                        "rate_max": 0.0,
                         "total": 0
                       },
                       "node_metrics": [
@@ -81091,9 +82186,9 @@
                             "allow": 0,
                             "deny": 0,
                             "nomatch": 0,
-                            "rate": 0,
-                            "rate_last5m": 0,
-                            "rate_max": 0,
+                            "rate": 0.0,
+                            "rate_last5m": 0.0,
+                            "rate_max": 0.0,
                             "total": 0
                           },
                           "node": "emqx@127.0.0.1"
@@ -81104,9 +82199,9 @@
                           "metrics": {
                             "failed": 0,
                             "matched": 0,
-                            "rate": 0,
-                            "rate_last5m": 0,
-                            "rate_max": 0,
+                            "rate": 0.0,
+                            "rate_last5m": 0.0,
+                            "rate_max": 0.0,
                             "success": 0
                           },
                           "node": "emqx@127.0.0.1"
@@ -81121,9 +82216,9 @@
                       "resource_metrics": {
                         "failed": 0,
                         "matched": 0,
-                        "rate": 0,
-                        "rate_last5m": 0,
-                        "rate_max": 0,
+                        "rate": 0.0,
+                        "rate_last5m": 0.0,
+                        "rate_max": 0.0,
                         "success": 0
                       },
                       "status": "connected"
@@ -82271,7 +83366,7 @@
             "$ref": "#/components/parameters/public.limit"
           },
           {
-            "description": "客户端连接时使用的用户名称。",
+            "description": "用户名。此参数可以重复指定。",
             "in": "query",
             "name": "username",
             "required": false,
@@ -82423,7 +83518,7 @@
             }
           },
           {
-            "description": "客户端 ID。",
+            "description": "客户端 ID。此参数可以重复指定。",
             "in": "query",
             "name": "clientid",
             "required": false,
@@ -82934,8 +84029,8 @@
                     }
                   ],
                   "meta": {
-                    "count": 100,
-                    "last": "1710785444656449826"
+                    "position": "end_of_data",
+                    "start": "1710785444656449826"
                   }
                 },
                 "schema": {
@@ -83088,8 +84183,8 @@
                     }
                   ],
                   "meta": {
-                    "count": 100,
-                    "last": "1710785444656449826_10"
+                    "position": "end_of_data",
+                    "start": "1710785444656449826_10"
                   }
                 },
                 "schema": {
@@ -84081,6 +85176,7 @@
                   "retry_interval": {
                     "default": "15s",
                     "description": "在未收到 ACK 的情况下，MQTT 桥接器重试发送 QoS1/QoS2 消息的延迟。",
+                    "example": "1h",
                     "type": "string"
                   },
                   "server": {
@@ -88738,7 +89834,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Connector",
+                  "summary": "Snowflake Aggregated Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -90414,7 +91510,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Connector",
+                    "summary": "Snowflake Aggregated Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -92322,7 +93418,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Connector",
+                    "summary": "Snowflake Aggregated Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -93622,7 +94718,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Connector",
+                  "summary": "Snowflake Aggregated Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -95287,7 +96383,7 @@
                     }
                   },
                   "snowflake": {
-                    "summary": "Snowflake Connector",
+                    "summary": "Snowflake Aggregated Connector",
                     "value": {
                       "account": "myorg-myaccount",
                       "description": "My connector",
@@ -96940,7 +98036,7 @@
                   }
                 },
                 "snowflake": {
-                  "summary": "Snowflake Connector",
+                  "summary": "Snowflake Aggregated Connector",
                   "value": {
                     "account": "myorg-myaccount",
                     "description": "My connector",
@@ -97894,7 +98990,7 @@
         "parameters": [
           {
             "description": "站点的标识符。",
-            "example": "01D3C21A1F332E47",
+            "example": "908EB074DB42F65C",
             "in": "path",
             "name": "site",
             "required": true,
@@ -97957,7 +99053,7 @@
         "parameters": [
           {
             "description": "站点的标识符。",
-            "example": "01D3C21A1F332E47",
+            "example": "908EB074DB42F65C",
             "in": "path",
             "name": "site",
             "required": true,
@@ -98371,7 +99467,7 @@
           },
           {
             "description": "站点的标识符。",
-            "example": "01D3C21A1F332E47",
+            "example": "908EB074DB42F65C",
             "in": "path",
             "name": "site",
             "required": true,
@@ -98457,7 +99553,7 @@
           },
           {
             "description": "站点的标识符。",
-            "example": "01D3C21A1F332E47",
+            "example": "908EB074DB42F65C",
             "in": "path",
             "name": "site",
             "required": true,
@@ -109556,6 +110652,317 @@
               }
             },
             "description": ""
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "PASSWORD_LOGIN_DISABLED"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "登录失败。用户名或密码错误",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [],
+        "summary": "获取 Dashboard 认证令牌",
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/login/challenge": {
+      "post": {
+        "description": "登录成功后返回 Dashboard 认证 Token。",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "client_nonce": {
+                    "description": "SCRAM 客户端 nonce。使用 20 到 128 个不带填充的 Base64URL 字符：字母、数字、`_` 或 `-`。",
+                    "example": "clientNonce1234567890",
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  "username": {
+                    "description": "Dashboard 用户名",
+                    "example": "admin",
+                    "maxLength": 100,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "client_nonce"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "challenge_id": {
+                      "example": "0123456789abcdefghijklmnopqrstuv",
+                      "maxLength": 128,
+                      "type": "string"
+                    },
+                    "iterations": {
+                      "example": 600000,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "mechanism": {
+                      "example": "SCRAM-SHA-256",
+                      "type": "string"
+                    },
+                    "salt": {
+                      "example": "base64-salt",
+                      "type": "string"
+                    },
+                    "server_nonce": {
+                      "example": "server-nonce",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "challenge_id"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_REQUEST"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "登录失败。用户名或密码错误",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "SERVICE_UNAVAILABLE"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "登录失败。用户名或密码错误",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [],
+        "summary": "获取 Dashboard 认证令牌",
+        "tags": [
+          "Dashboard"
+        ]
+      }
+    },
+    "/login/verify": {
+      "post": {
+        "description": "登录成功后返回 Dashboard 认证 Token。",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "challenge_id": {
+                    "example": "0123456789abcdefghijklmnopqrstuv",
+                    "maxLength": 128,
+                    "type": "string"
+                  },
+                  "client_proof": {
+                    "example": "base64-proof",
+                    "type": "string"
+                  },
+                  "combined_nonce": {
+                    "description": "客户端 nonce 后接挑战端点返回的服务端 nonce。",
+                    "example": "clientNonce1234567890serverNonce1234567890",
+                    "maxLength": 160,
+                    "type": "string"
+                  },
+                  "mfa_token": {
+                    "description": "多重身份认证（MFA）token。",
+                    "example": "023123",
+                    "maxLength": 9,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "challenge_id",
+                  "client_proof",
+                  "combined_nonce"
+                ],
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "license": {
+                      "properties": {
+                        "edition": {
+                          "description": "EMQX License 类型。可为 opensource 或 enterprise",
+                          "enum": [
+                            "opensource",
+                            "enterprise"
+                          ],
+                          "example": "opensource",
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "password_expire_in_seconds": {
+                      "description": "密码过期的剩余时间（秒）。",
+                      "example": 3600,
+                      "type": "integer"
+                    },
+                    "role": {
+                      "default": "administrator",
+                      "description": "用户角色。命名空间角色写作 `ns:<namespace>::<role>`。`multi_tenancy.deny_namespaces` 中列出的命名空间名称（默认为 `global`、`undefined`、`null`、`none`）不可使用。",
+                      "example": "administrator",
+                      "type": "string"
+                    },
+                    "server_signature": {
+                      "example": "base64-signature",
+                      "type": "string"
+                    },
+                    "token": {
+                      "description": "Dashboard 认证 Token",
+                      "type": "string"
+                    },
+                    "version": {
+                      "description": "EMQX 版本",
+                      "example": "5.0.0",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_REQUEST"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "登录失败。用户名或密码错误",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_USERNAME_OR_PWD",
+                        "BAD_MFA_TOKEN",
+                        "LOGIN_LOCKED",
+                        "SCRAM_CHALLENGE_INVALID"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "登录失败。MFA 令牌错误或缺失，或用户名或密码错误",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "SERVICE_UNAVAILABLE"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "登录失败。用户名或密码错误",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "security": [],
@@ -115615,6 +117022,28 @@
               }
             },
             "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "PLUGIN_PINNED"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "security": [
@@ -115676,6 +117105,50 @@
                     },
                     "message": {
                       "description": "无效请求的可能错误原因代码。",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "PLUGIN_PINNED"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "INTERNAL_ERROR"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "内部错误。",
                       "type": "string"
                     }
                   },
@@ -115747,6 +117220,28 @@
                     },
                     "message": {
                       "description": "未找到插件。",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "PLUGIN_PINNED"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
                       "type": "string"
                     }
                   },
@@ -115849,7 +117344,7 @@
     },
     "/plugins/{name}/config": {
       "get": {
-        "description": "获取插件配置。配置模式由用户的 schema.avsc 文件定义。",
+        "description": "获取插件配置。配置模式由用户的 schema.avsc 文件定义。<br/>返回的配置会对凭证进行脱敏。",
         "parameters": [
           {
             "$ref": "#/components/parameters/plugins.name"
@@ -116028,7 +117523,7 @@
     },
     "/plugins/{name}/config/download": {
       "get": {
-        "description": "下载插件配置。",
+        "description": "将插件配置下载为备份文件。<br/>文件包含已保存的配置，包括未经脱敏处理的凭证。",
         "parameters": [
           {
             "$ref": "#/components/parameters/plugins.name"
@@ -116144,6 +117639,7 @@
                     "code": {
                       "enum": [
                         "BAD_CONFIG",
+                        "BAD_FORM_DATA",
                         "UNEXPECTED_ERROR"
                       ],
                       "type": "string"
@@ -116304,6 +117800,28 @@
               }
             },
             "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "PLUGIN_PINNED"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "security": [
@@ -116438,6 +117956,28 @@
                     },
                     "message": {
                       "description": "未找到插件。",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "PLUGIN_PINNED"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "该插件已在 node.pinned_plugins 中列出，因此不允许执行此操作。",
                       "type": "string"
                     }
                   },
@@ -116871,6 +118411,9 @@
         "parameters": [
           {
             "$ref": "#/components/parameters/emqx_prometheus_api.mode"
+          },
+          {
+            "$ref": "#/components/parameters/emqx_prometheus_api.ns"
           }
         ],
         "responses": {
@@ -117197,6 +118740,28 @@
                       "$ref": "#/components/schemas/mq.message_queue_lastvalue_api_get"
                     }
                   ]
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_REQUEST"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "消息队列正在删除",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
                 }
               }
             },
@@ -118014,6 +119579,7 @@
             "description": "筛选包含任意给定动作 ID 的规则。当与 source ID 筛选一起使用时，规则必须包含匹配某些条件的 source 和动作。",
             "in": "query",
             "name": "action",
+            "required": false,
             "schema": {
               "items": {
                 "type": "string"
@@ -118025,6 +119591,7 @@
             "description": "筛选包含任意给定 source ID 的规则。当与动作 ID 筛选一起使用时，规则必须包含匹配某些条件的 source 和动作。",
             "in": "query",
             "name": "source",
+            "required": false,
             "schema": {
               "items": {
                 "type": "string"
@@ -118781,12 +120348,13 @@
                   "properties": {
                     "code": {
                       "enum": [
-                        "ALREADY_EXISTS"
+                        "ALREADY_EXISTS",
+                        "BAD_REQUEST"
                       ],
                       "type": "string"
                     },
                     "message": {
-                      "description": "Schema 已存在。",
+                      "description": "无效请求的可能错误原因代码。",
                       "type": "string"
                     }
                   },
@@ -118829,6 +120397,28 @@
         "responses": {
           "204": {
             "description": "Schema 已删除。"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_REQUEST"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "无效请求。",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
           },
           "404": {
             "content": {
@@ -119032,6 +120622,28 @@
             },
             "description": ""
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_REQUEST"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "无效请求。",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -119196,12 +120808,13 @@
                   "properties": {
                     "code": {
                       "enum": [
-                        "ALREADY_EXISTS"
+                        "ALREADY_EXISTS",
+                        "BAD_REQUEST"
                       ],
                       "type": "string"
                     },
                     "message": {
-                      "description": "Schema 已存在。",
+                      "description": "无效请求的可能错误原因代码。",
                       "type": "string"
                     }
                   },
@@ -119244,6 +120857,28 @@
         "responses": {
           "204": {
             "description": "已删除。"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_REQUEST"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "无效请求。",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "security": [
@@ -119408,6 +121043,28 @@
             },
             "description": ""
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_REQUEST"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "无效请求。",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -119517,7 +121174,8 @@
                     "code": {
                       "enum": [
                         "ALREADY_EXISTS",
-                        "BAD_FORM_DATA"
+                        "BAD_FORM_DATA",
+                        "BAD_REQUEST"
                       ],
                       "type": "string"
                     },
@@ -119615,7 +121273,8 @@
                   "properties": {
                     "code": {
                       "enum": [
-                        "BAD_FORM_DATA"
+                        "BAD_FORM_DATA",
+                        "BAD_REQUEST"
                       ],
                       "type": "string"
                     },
@@ -123041,6 +124700,28 @@
             },
             "description": ""
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "FORBIDDEN"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "此登录并非由当前浏览器发起",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": ""
+          },
           "404": {
             "content": {
               "application/json": {
@@ -123761,6 +125442,28 @@
                       "$ref": "#/components/schemas/streams.stream_lastvalue_api_get"
                     }
                   ]
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        "BAD_REQUEST"
+                      ],
+                      "type": "string"
+                    },
+                    "message": {
+                      "description": "消息流正在删除",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
                 }
               }
             },

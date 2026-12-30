@@ -1,460 +1,814 @@
 # EMQX Enterprise Version 5
 
+## 5.10.6
+
+*リリース日: 2026-12-07*
+
+### 概要
+
+EMQX Enterprise 5.10.6では、アイドル状態のMQTT接続におけるメモリ使用量を削減し、クラスター分割後の共有サブスクリプションを復元し、プラグインおよびデータ統合のリカバリーを改善しました。Ubuntu 26.04用パッケージも追加されています。アップグレード前に、混在バージョンクラスター設定、CONNECTのUser Property制限、および遅延応答を受ける可能性のあるHTTPアクションを確認してください。
+
+### アップグレードノート
+
+- [#19454](https://github.com/emqx/emqx/pull/19454) クラスターに5.3.0未満のノードが含まれる場合、アップグレード前にログで `gen_rpc_insecure_fallback` を確認してください。`rpc.insecure_fallback` のデフォルトは現在 `false` です。古いピアを接続したままにする必要がある場合は、すべてのノードで明示的に `true` に設定してください。
+
+- [#18983](https://github.com/emqx/emqx/pull/18983) MQTT 5クライアントはデフォルトでCONNECTプロパティに最大100組のUser Propertyペア、Willプロパティにさらに100組を送信できます。より多く必要な場合は、`mqtt.max_connect_user_properties` を調整するか `infinity` に設定してください。MQTTリスナーはCONNECTを最初のパケットとして要求するようになりました。
+
+- [#19253](https://github.com/emqx/emqx/pull/19253) 長いリクエストタイムアウトを持つHTTPベースのコネクターでは、`max_inactive` を最長の期待応答時間以上に設定してください。HTTP接続に未処理のリクエストがある場合、EMQXは最後にリクエストを送信してから60秒と `max_inactive` の大きい方の時間が経過すると再接続を試みます。デフォルトのタイムアウト設定には影響しません。
+
+- [#19716](https://github.com/emqx/emqx/pull/19716) [#20116](https://github.com/emqx/emqx/pull/20116) バンドルされたCA証明書を使用するアウトゴーイングHTTPSコネクターを確認してください。本リリースでは2026年10月20日版Mozilla CAセットに更新し、Hackneyの証明書パス検証も更新しました。特定の信頼アンカーが必要なコネクターでは `cacertfile` を明示的に設定してください。
+
+- [#20156](https://github.com/emqx/emqx/pull/20156) 大きなHTTPヘッダーを送信するクライアントおよび統合を確認してください。ダッシュボード、REST API、WebSocketリスナーはデコード済みHTTP/2ヘッダーに32KBの制限を設け、HTTP/1.1リクエストで100行を超えるヘッダーにはHTTP 431を返します。この32KB制限はExHookおよびExProtoサーバーからのgRPC応答ヘッダーおよびトレーラーにも適用されます。
+
+- [#20192](https://github.com/emqx/emqx/pull/20192) `plugins.install_dir` を変更するには、設定ファイルまたは `EMQX_PLUGINS__INSTALL_DIR` で設定し、ノードを再起動してください。
+
+- [#19883](https://github.com/emqx/emqx/pull/19883) プロセス環境変数を読み取るルールSQLを `jq` に更新しました。`env` と `$ENV` は空のオブジェクトを返します。
+
+- [#19030](https://github.com/emqx/emqx/pull/19030) [#19305](https://github.com/emqx/emqx/pull/19305) `GET /api/v5/configs` のプレーンテキストエクスポートにはグローバル管理者アカウントを使用し、バックアップファイルのダウンロードには管理者アカウントを使用します。ビューアーは編集済みJSON設定とバックアップファイルリストへのアクセスを維持します。
+
+### 改善点
+
+#### メモリとネットワーク
+
+- [#19850](https://github.com/emqx/emqx/pull/19850) アイドル状態のMQTT接続は `mqtt.idle_timeout` の半分経過後にハイバネートし、3秒から15秒の範囲で制限されます。ハイバネート中の接続はキープアライブチェック間もスリープ状態を維持できます。キープアライブの有効期限タイミングは変更ありません。
+
+- [#19750](https://github.com/emqx/emqx/pull/19750) [#19852](https://github.com/emqx/emqx/pull/19852) 定期的なグローバルガベージコレクションはデフォルトで15分ごとに実行されます。各スイープはCPUスパイクを抑えるため、間隔の前半に作業を分散します。`node.global_gc_interval` を `disabled` に設定すると無効化できます。
+
+- [#19764](https://github.com/emqx/emqx/pull/19764) デフォルトのErlang分散およびクラスターRPCソケットバッファは1088KiBになりました。これにより、大きな読み込みの後に小さな読み込みが続く場合のメモリ保持が減少します。
+
+#### プラグインとデプロイメント
+
+- [#19106](https://github.com/emqx/emqx/pull/19106) [#19285](https://github.com/emqx/emqx/pull/19285) パブリッシュフックはプラグインがメッセージをパーシステンスしたことを報告可能になりました。HTTPパブリッシュAPIは、サブスクリプションが一致しなくてもHTTP 200とメッセージIDを返します。クラスターリンクはメッセージを保存したクラスター内でパーシステンス状態を保持します。
+
+- [#19972](https://github.com/emqx/emqx/pull/19972) Ubuntu 26.04用パッケージを追加しました。
+
+### バグ修正
+
+#### MQTTとクラスタリング
+
+- [#20065](https://github.com/emqx/emqx/pull/20065) [#20142](https://github.com/emqx/emqx/pull/20142) ルーティングスキーマv3では、コアノード間のパーティションが解消された後に共有サブスクリプションが復元されます。EMQXはダウンまたはクラスターから離脱したノード上のメンバーへのメッセージ配信を停止し、クラスターを離脱したノードのメンバーおよび15分間ダウン状態のレプリカントノード上のメンバーを削除します。
+
+- [#19147](https://github.com/emqx/emqx/pull/19147) [#20141](https://github.com/emqx/emqx/pull/20141) クライアントがスイープ中に切断してもセッションレジストリのクリーンアップは継続されます。ノード再起動直後に接続するクライアントも登録を保持し、同じクライアントIDの後続接続がセッションを引き継げます。
+
+- [#19643](https://github.com/emqx/emqx/pull/19643) [#19730](https://github.com/emqx/emqx/pull/19730) [#20140](https://github.com/emqx/emqx/pull/20140) WebSocket接続は、完全なMQTTパケットに続く不完全または無効なパケットを含むフレームでパケット順序を保持します。EMQXは不正な可変長バイト整数とUser Propertiesを一貫して処理します。通常のセッション期限切れはエラーログを生成しなくなりました。
+
+- [#20239](https://github.com/emqx/emqx/pull/20239) コアノードの参加・離脱やノードの正常シャットダウン時に発生する断続的なローカルルーティングシャードのクラッシュを修正しました。
+
+- [#20029](https://github.com/emqx/emqx/pull/20029) [#20203](https://github.com/emqx/emqx/pull/20203) MQTT-SNはQoS -1のパブリッシュにゲートウェイ認証とパブリッシュ認可を適用します。クラスターリンクはルートレプリケーション操作を検証します。
+
+- [#20124](https://github.com/emqx/emqx/pull/20124) [#20233](https://github.com/emqx/emqx/pull/20233) バンドルされたErlang/OTPを27.3.4.2-11に更新しました。JWT認証でJWKSを更新するような長時間実行プロセスに影響していたHTTPクライアントのメモリリークを修正し、Erlang外部形式デコードの信頼性を向上させました。
+
+- [#19431](https://github.com/emqx/emqx/pull/19431) [#19989](https://github.com/emqx/emqx/pull/19989) [#20149](https://github.com/emqx/emqx/pull/20149) [#20194](https://github.com/emqx/emqx/pull/20194) QUICスタックを更新し、`gen_rpc` を3.5.4にアップグレードしてクラスターRPCのセキュリティを強化しました。
+
+#### データ統合
+
+- [#18976](https://github.com/emqx/emqx/pull/18976) [#19490](https://github.com/emqx/emqx/pull/19490) [#20111](https://github.com/emqx/emqx/pull/20111) GreptimeDBアクションは、恒久的に拒否された書き込みの再試行を停止します。バッチ内の一部メッセージがローカル変換に失敗した場合、EMQXは有効なポイントをGreptimeDBに送信し、変換に失敗した各メッセージのエラー理由を保持します。コネクターは引用符付き文字列、整数範囲、タグテンプレートを一貫して処理します。数値またはブールタグ列を文字列に変更する必要がある場合は、新しいメジャメントに書き込みます。GreptimeDBは既存タグ列の型変更をサポートしません。
+
+- [#19534](https://github.com/emqx/emqx/pull/19534) [#19107](https://github.com/emqx/emqx/pull/19107) [#20061](https://github.com/emqx/emqx/pull/20061) [#19081](https://github.com/emqx/emqx/pull/19081) HTTPアクションは、回復可能なHTTP応答エラーをアクションバッファに返し、`resume_interval` と `request_ttl` で再試行を制御します。HTTPアクションとGCP Pub/Subプロデューサーは一時的な接続切断も再試行します。GCP Pub/Subコンシューマーの接続テストは実行中のソースを切断しなくなりました。
+
+- [#19921](https://github.com/emqx/emqx/pull/19921) コネクターのヘルスチェックは、アクションまたはソースの追加に成功した後、保留中の再試行をキャンセルします。これにより、回復中に同じチャネルが再度追加されることを防ぎます。
+
+- [#19369](https://github.com/emqx/emqx/pull/19369) [#20084](https://github.com/emqx/emqx/pull/20084) PostgreSQLアクションはヘルスチェックとSQL準備後にテーブルロックを解放します。接続はアプリケーション名 `emqx` でPostgreSQLに自己識別します。
+
+- [#19994](https://github.com/emqx/emqx/pull/19994) [#20145](https://github.com/emqx/emqx/pull/20145) [#19844](https://github.com/emqx/emqx/pull/19844) KafkaおよびConfluentプロデューサーで `required_acks = none` の場合のメモリ使用増加を修正しました。RocketMQアクションの再作成時に古いプロデューサーオプションを破棄します。MongoDBアクションは接続チェックアウトタイムアウトを引き起こす冗長なヘルスチェックを回避します。
+
+#### プラグイン、ダッシュボード、運用
+
+- [#18957](https://github.com/emqx/emqx/pull/18957) [#19364](https://github.com/emqx/emqx/pull/19364) [#19406](https://github.com/emqx/emqx/pull/19406) [#20115](https://github.com/emqx/emqx/pull/20115) プラグインアップロードは不完全なインストールから回復可能で、拒否または失敗したアップロード時にインストール済みパッケージを保持します。EMQXが既に提供するアプリケーションをバンドルするプラグインは、EMQXがロードしたコピーを使用します。インストールエラーは競合するプラグインバージョンを特定し、対応方法を説明します。
+
+- [#19368](https://github.com/emqx/emqx/pull/19368) [#19372](https://github.com/emqx/emqx/pull/19372) プラグインのクラスター同期は要求されたバージョンを稼働させ続けます。ノードローカルの `plugins.states` 設定はプラグインアプリケーション起動時にローカルのままです。
+
+- [#18886](https://github.com/emqx/emqx/pull/18886) [#19617](https://github.com/emqx/emqx/pull/19617) バックアップ同期は間隔とタイムアウトを検証し、HTTP同期成功後の誤ったTLS証明書パスエラーを回避します。バックアップエクスポートはデータディレクトリ名で始まる設定値の警告を出さなくなりました。
+
+- [#19003](https://github.com/emqx/emqx/pull/19003) [#18877](https://github.com/emqx/emqx/pull/18877) 部分的なAPIキー更新は省略されたフィールドを保持します。ロールベースアクセス制御で拒否されたリクエストの監査記録には認証済みIDとパスパラメーターが含まれます。
+
+- [#20088](https://github.com/emqx/emqx/pull/20088) [#19056](https://github.com/emqx/emqx/pull/19056) [#20135](https://github.com/emqx/emqx/pull/20135) [#20189](https://github.com/emqx/emqx/pull/20189) ダッシュボードユーザーはユーザーメニューから自身のパスワードを変更可能です。OIDC設定更新はマスク済み値を含む場合に保存済みJWKSファイルを保持します。管理者はSAMLサービスプロバイダーメタデータをダウンロードでき、LDAPシングルサインオンは空パスワードを認証失敗として扱います。
+
+- [#20165](https://github.com/emqx/emqx/pull/20165) ダッシュボードおよびREST APIの認証とCORS応答のHTTP/2レスポンスヘッダーを修正しました。
+
+- [#19773](https://github.com/emqx/emqx/pull/19773) [#19802](https://github.com/emqx/emqx/pull/19802) [#19564](https://github.com/emqx/emqx/pull/19564) [#19896](https://github.com/emqx/emqx/pull/19896) 大きなTCP、TLS、WebSocket入力のデバッグログは短いプレフィックスを表示します。GCP Pub/Subのログとトレースはリクエストボディをマスクし、`payload_encode = hidden` 設定のログハンドラーはログフォーマッターをクラッシュさせずにペイロードをマスク可能です。ライセンス情報は非ASCII名を正しく表示します。
+
+## 5.10.5
+
+*リリース日: 2026-09-17*
+
+EMQX 5.10.5へのアップグレード前に破壊的変更および既知の問題を必ず確認してください。
+
+### 改善点
+
+#### プラグイン
+
+- [#17449](https://github.com/emqx/emqx/pull/17449) EMQX Backup Syncプラグインを追加しました。これはData Backup APIを通じてプライマリクラスターからセカンダリクラスターへ選択された設定およびサポートされるテーブルデータを定期的に同期します。プラグインはセカンダリクラスターでのみインストールおよび実行され、プライマリクラスターへのHTTPS接続に対するTLSオプションの設定をサポートします。ダッシュボードユーザーやAPIキーは同期しません。
+
+- [#17887](https://github.com/emqx/emqx/pull/17887) EMQX REST APIを通じた同期MQTTリクエスト/レスポンスフロー用に `emqx_sync_request` プラグインを追加しました。ノードローカルのCLI診断でリクエストカウンターや現在の保留状態も提供します。
+
+#### パフォーマンス
+
+- [#17964](https://github.com/emqx/emqx/pull/17964) 認証および認可リソース用のバッファワーカープールの生成を停止しました。これらのリソースは常に `simple_sync_query` を通じてクエリされ、バッファワーカーをバイパスするため、以前生成されたワーカーはアイドル状態でした。
+
+- [#18138](https://github.com/emqx/emqx/pull/18138) [#18186](https://github.com/emqx/emqx/pull/18186) サブスクリプションHTTP APIのディープページクエリを改善しました。各ターゲットノードでメモリ内にサブスクリプション行を蓄積し、ページネーションバッチごとのRPC呼び出しを回避します。
+
+#### アクセス制御
+
+- [#17864](https://github.com/emqx/emqx/pull/17864) ダッシュボードのユーザーおよびAPIキーエンドポイントは、特権スコープ（`system`、`user_management`、`api_key_management`、`sso_management`）とその他のスコープを混在させたスコープリストを拒否するようになりました。これら4つの特権スコープは管理者相当の効果があるため、制限付きスコープリストと組み合わせても意味のある制限にはなりません。アカウントに管理者相当の権限を持たせるかどうかに応じて、特権のみのスコープリストか非特権のみのスコープリストを使用してください。既存の混在スコープセットは次回更新まで機能しますが、次回更新時にはリストを分割する必要があります。
+
+#### データ統合
+
+- [#17948](https://github.com/emqx/emqx/pull/17948) DynamoDBコネクターにAWS IAMロール認証情報サポートを追加しました。
+
+  アクセスキーIDとシークレットアクセスキーの両方が省略された場合、EMQXはECSタスクロールまたはEC2インスタンスメタデータから一時的な認証情報を取得し、有効期限前に更新します。
+
+- [#17472](https://github.com/emqx/emqx/pull/17472) IoTDB REST APIコネクターのヘルスチェックのオーバーヘッドを削減しました。各チェックで全データベースをリストする代わりにバウンデッドバージョンクエリを使用します。
+
+- [#18917](https://github.com/emqx/emqx/pull/18917) Kafka、Confluent、Azure Event HubsコネクターにIPv6サポートを追加しました。
+
+  - `bootstrap_hosts` は角括弧付きIPv6アドレスを受け入れます。例: `[::1]:9092` または `[fd00::5]:9092,host2:9093`
+  - コネクターはIPv6アドレスのみを解決するホスト名やIPv6アドレスを広告するブローカーに接続可能です。
+  - 新しい `socket_opts.ip_family` オプションはIPアドレスファミリーを選択します。デフォルトの `auto` ではIPv4を優先し、次にIPv6を試します。`ipv6` に設定するとIPv6のみ、`ipv4` に設定するとIPv4のみで接続します。
+
+  Kafkaクライアントライブラリのアップグレードにより、SASL再認証中に保留中の同期プロデュース要求がタイムアウトする問題も修正されました。
+
+#### デプロイメント
+
+- [#17593](https://github.com/emqx/emqx/pull/17593) `emqx ctl relup upgrade` に `--force` フラグを追加しました。デフォルトでは `data/patches/` に `*.beam` ホットパッチファイルがある場合、アップグレードは拒否されます（アップグレード対象のモジュールを上書きするため）。`--force` を指定するとパッチを保持してアップグレードを続行します。
+
+- [#18031](https://github.com/emqx/emqx/pull/18031) Red Hat Enterprise Linux 10、Rocky Linux 10、および互換ディストリビューション向けにEnterprise Linux 10 (EL10) パッケージを追加しました。
+
+- [#18118](https://github.com/emqx/emqx/pull/18118) macOS 26 (Tahoe) パッケージのリリースを開始しました。
+
+### バグ修正
+
+#### コアMQTT機能
+
+- [#17729](https://github.com/emqx/emqx/pull/17729) WSまたはWSSリスナーのオプション更新時に発生する一時的な「アドレスはすでに使用中」エラーを修正しました（例：TLS証明書のローテーション時）。リスナーのポート再バインド時にOSが古いソケットを解放していない場合、EMQXは短時間リトライします。
+
+- [#17522](https://github.com/emqx/emqx/pull/17522) グローバルセッションレジストリからの古いエントリを削除するスロットル付きバックグラウンドスイープを追加しました。セッション所有者が正常に登録解除せずに終了した場合にエントリが残ることがあります。スイープはノードごとに毎秒最大500行をスキャンし、10分に1回以下の頻度で実行してクリーンアップのオーバーヘッドを制限します。
+
+- [#17573](https://github.com/emqx/emqx/pull/17573) MQTT v5のUser Property解析コストを二次関数的から線形に削減しました。
+
+  以前は、多数のUser Propertyを含むCONNECT、PUBLISH、SUBSCRIBEパケットが接続プロセスのスケジューラー時間を超線形に増加させていました。解析はエントリ数に比例して線形にスケールし、ワイヤー順序を保持します。
+
+- [#18356](https://github.com/emqx/emqx/pull/18356) MQTT接続はノード起動完了まで拒否されるようになり、認証、認可、プラグインのセキュリティフックが有効になる前にリスナーがトラフィックを処理しなくなりました。`GET /status` エンドポイントは起動中にHTTP 503を返し、ロードバランサーがノードを迂回できます。
+
+- [#18538](https://github.com/emqx/emqx/pull/18538) マルチテナンシークライアントリストが、異なるネームスペースで再接続した永続セッションを追従しなかった問題を修正しました。
+
+  以前は、クライアントが既存セッション（`clean_start=false`）をネームスペース変更後に再開すると、`GET /api/v5/mt/ns/{ns}/client_list` は古いネームスペースでクライアントをリストし続け、新しいネームスペースのリストには含まれませんでした。クライアントリストとネームスペースごとのクライアント数は常に接続時のネームスペースを反映します。
+
+- [#18623](https://github.com/emqx/emqx/pull/18623) ノードシャットダウン時にアプリケーション停止前にMQTTリスナーを停止するようにしました。
+
+  以前は、アプリケーションが停止済みでもリスナーはクライアントトラフィックを受け入れ処理し続けていました。パブリッシュクライアントはルールエンジンなどで `hook_callback_exception` エラーをログに大量発生させることがありました。リスナーを先に停止することで、アプリケーション停止中にクライアントトラフィックが処理されなくなりました。
+
+  シャットダウン開始時点で `GET /status` はノードを非稼働として報告し、ロードバランサーは新規接続を停止します。
+
+- [#18676](https://github.com/emqx/emqx/pull/18676) CONNECTパケット前に受信した不正パケットは接続プロセスのクラッシュではなく接続閉鎖で処理されるようになりました。
+
+#### セキュリティ強化
+
+- [#18205](https://github.com/emqx/emqx/pull/18205) インポート時のデータバックアップアーカイブ検証を強化し、バックアップファイルの内容が対象テーブルにのみ復元されるようにしました。
+
+- [#17451](https://github.com/emqx/emqx/pull/17451) [#17553](https://github.com/emqx/emqx/pull/17553) バックアップファイルのダウンロードを制限し、ダッシュボード管理者のみがダッシュボードアカウントやAPIキーを含むアーカイブをダウンロード可能にしました。APIキー呼び出しはこれらの機密レコードを含まないアーカイブのダウンロードを引き続き許可します。
+
+- [#17531](https://github.com/emqx/emqx/pull/17531) JSON処理中にEMQXがセグメンテーションフォルトで終了する稀なメモリ安全性問題を修正するため、`jiffy` を1.1.4にアップグレードしました。
+
+- [#17652](https://github.com/emqx/emqx/pull/17652) Prometheus設定APIがプッシュゲートウェイヘッダーに保存済みの `Authorization` ヘッダー値を返すセキュリティ問題を修正しました。APIはこれらの値を応答でマスクします。
+
+- [#17857](https://github.com/emqx/emqx/pull/17857) 認証・認可バックエンドのクエリトレース、JWT署名鍵、機密HTTPコネクターリクエストヘッダー、Redis Sentinelパスワードなど、ログとトレースの機密データのマスキングを改善しました。
+
+- [#18835](https://github.com/emqx/emqx/pull/18835) クラスター設定同期のデバッグログに成功した設定変更の結果を含めなくなりました。
+
+  結果にはHTTP認証ヘッダーテンプレートなどのコンパイル済みランタイム状態が含まれ、マスキングされていない秘密情報が含まれていました。
+
+- [#18336](https://github.com/emqx/emqx/pull/18336) 読み取り専用RESTエンドポイントは秘密情報を平文で返さなくなりました：
+
+  - `GET /listeners` および `GET /listeners/{id}` はリスナーの `ssl_options.password` を `******` と表示します。
+  - `GET /exhooks` および `GET /exhooks/{name}` はgRPCクライアントの `ssl.password` を `******` と表示します。
+  - `POST /license` の監査ログはリクエストボディを `******` と記録し、ライセンスキーが `GET /audit` 結果に表示されません。
+
+  リスナーやexhookサーバーの更新で `******` プレースホルダーを含むボディを送信すると、保存済みの秘密は変更されません。
+
+  HOCONを0.46.3にアップグレードしました。このリリースでは配列型設定フィールド内の機密値を `******` として表示し、設定検証エラーログに機密値を出力しなくなりました。
+
+- [#18262](https://github.com/emqx/emqx/pull/18262) [#18867](https://github.com/emqx/emqx/pull/18867) QUICスタックをquicer 0.4.9（msquic 2.5.7）にアップグレードし、CVE-2026-32179のセキュリティ修正を含みます。
+
+#### アクセス制御
+
+- [#17645](https://github.com/emqx/emqx/pull/17645) PingFederateなどの厳格なIDプロバイダーでJWKS取得が失敗する問題を修正しました。Erlang/OTPのHTTPクライアントが送信する空の `TE` ヘッダーが503応答やTCPリセットを引き起こしていました。EMQXはユーザー設定の `TE` ヘッダーがない場合、JWKSリクエストに `TE: trailers` を送信します。
+
+- [#17643](https://github.com/emqx/emqx/pull/17643) `plain` パスワードハッシュアルゴリズムが大文字小文字のみ異なるパスワードを認証で受け入れる問題を修正しました。
+
+- [#17651](https://github.com/emqx/emqx/pull/17651) `POST /authentication` で認証器作成時にJWT HMAC秘密鍵やHTTP `Authorization` ヘッダー、リクエストボディのパスワードなどのプロバイダー秘密がマスクされずに返される問題を修正しました。作成レスポンスはリストおよび取得エンドポイントと同様にマスクされます。
+
+- [#18147](https://github.com/emqx/emqx/pull/18147) ダッシュボードと管理APIのスコープベース認可を強化しました。HTTPルーターと同様にリクエストパスを正規化し、パーセントデコードや `.`、`..` セグメントの解決を行います。既知のAPIルートにマッピングされないリクエストは、明示的なスコープ制限があるダッシュボードユーザーに拒否されます。
+
+- [#18200](https://github.com/emqx/emqx/pull/18200) スコープを明示的に設定せずに作成されたAPIキーの更新失敗を修正しました。APIキーの作成および更新リクエストは、`unset` またはロールのデフォルトスコープリストと一致する場合、明示的なスコープなしとみなします。これにより読み取り結果の再送信が可能になり、将来互換性のある暗黙的スコープを保持します。
+
+  デフォルト管理者も明示的な固定リストではなく暗黙的なロールデフォルトスコープ（`unset`）を使用します。既存の明示的ロールデフォルトスコープリストを持つデフォルト管理者レコードは起動時に `unset` に変換されます。
+
+- [#18997](https://github.com/emqx/emqx/pull/18997) ダッシュボードユーザーのスコープがロールのデフォルトセットと一致する場合の保存エラーを修正しました。
+
+  以前はAPIが返すスコープリストを送信すると他のユーザー項目の変更が保存されないことがありました。ユーザーのロールを管理者とビューアー間で切り替えると「特権スコープは他のスコープと組み合わせられません」や「非管理者ユーザーは管理者専用スコープを持てません」エラーが発生することもありました。ユーザーAPIは `unset` または要求されたロールのデフォルトと一致するスコープリストを明示的なスコープなしとみなし、将来のロールデフォルト変更に従います。
+
+- [#18963](https://github.com/emqx/emqx/pull/18963) `POST /api/v5/api_key` がリクエストボディから省略されたオプションの `desc` または `enable` フィールドでHTTP 500を返す問題を修正しました。キーは空のメモと有効状態で作成されます。不明なリクエストフィールドは無視され続けます（例: `description` は `desc` の別名として扱われません）。
+
+#### データ統合
+
+- [#17538](https://github.com/emqx/emqx/pull/17538) Redis Sentinelリソースが単一のグローバルSentinelマネージャーを共有していた問題を修正しました。同一ノード上の複数のRedis Sentinelリソースは独立したSentinelサーバーリストと認証情報を保持し、他のリソースのSentinel設定を経由して接続しません。
+
+- [#17627](https://github.com/emqx/emqx/pull/17627) PostgreSQLコネクターのバッチ実行でプリペアドステートメントが無効の場合の問題を修正しました。
+
+  以前は異なるSQLテンプレートを使用する同時バッチアクションが同一PostgreSQL接続でインターリーブし、`protocol_violation` または `invalid_sql_statement_name` エラーを引き起こしていました。
+
+- [#17701](https://github.com/emqx/emqx/pull/17701) バッチSQLテンプレートが行を返す場合（例: `SELECT ...`）にPostgreSQLアクションが混乱する `badarith` エラーを修正しました。
+
+  PostgreSQLアクションのバッチ処理は行返却SQLをサポートしません。EMQXはクラッシュせずに明確な非対応SQLエラーを返します。
+
+- [#17954](https://github.com/emqx/emqx/pull/17954) 低書き込み率時にGreptimeDBの非同期バッチがヘルスチェック後にフラッシュされず残る問題を修正しました。
+
+- [#17414](https://github.com/emqx/emqx/pull/17414) Azure Blob Storageコネクターのヘルスチェックがストレージアカウント内のコンテナ数が多い場合にタイムアウトまたは大きな帯域コストを発生させる問題を修正しました。#16935の補完修正です。
+
+- [#17567](https://github.com/emqx/emqx/pull/17567) Kafkaクライアントライブラリ `brod` を4.5.4から4.5.5にアップグレードしました。
+
+  Kafka 2.2.0に対するコンシューマーグループ参加失敗を修正しました。ブローカーが `member_id_required` を返し、以前のbrodは割り当てられたメンバーIDを破棄してリトライに使用しませんでした。
+
+- [#17597](https://github.com/emqx/emqx/pull/17597) 認証が必要なMongoDB 8.0+への接続失敗を修正しました。ドライバーは認証前に `buildInfo` を問い合わせて認証機構を選択していましたが、MongoDB 8.0は認証済み呼び出し元に制限しました。ドライバーはプローブをスキップし、すべてのサポート対象MongoDBバージョンが受け入れるSCRAM-SHA-1を直接使用します。
+
+- [#17605](https://github.com/emqx/emqx/pull/17605) Oracleアクションの準備/状態チェックを改善し、SQLを実行せずに解析し、サポートされないトップレベルのDDL/DCL/TCL文を拒否します。ペイロードプレースホルダーが最後のバインドパラメーターの場合、4000バイト超のテキストペイロードのサポートも改善しました。
+
+- [#17624](https://github.com/emqx/emqx/pull/17624) 必要なトピックサブスクリプション作成権限を持たないサービスアカウントで作成されたGCP PubSubコンシューマーソースが、後に権限付与されても `connected` 状態にならなかった問題を修正しました。
+
+- [#17716](https://github.com/emqx/emqx/pull/17716) ConfluentプロデューサーコネクターにTLSピア検証を有効にするオプションを追加しました。
+
+- [#17720](https://github.com/emqx/emqx/pull/17720) GCP PubSubプロデューサーおよびコンシューマーコネクターにTLSピア検証を有効にするオプションを追加しました。
+
+- [#17947](https://github.com/emqx/emqx/pull/17947) HTTPコネクターの更新後にアクションバッファワーカーがブロックされ、メッセージが次の再試行間隔までキューに残る問題を修正しました。
+
+- [#17961](https://github.com/emqx/emqx/pull/17961) KafkaおよびPulsarコネクターがヘルスチェックタイムアウト時に `disconnected` 状態になる問題を修正しました。現在は `connecting` 状態になり、内部バッファメッセージの破棄を防ぎます。
+
+- [#17994](https://github.com/emqx/emqx/pull/17994) Kafkaプロデューサーアクションの再試行メトリクスを修正しました。アクションの `retried`、`retried.success`、`retried.failed` カウンターはブローカー再接続後に内部バッファが再送したメッセージを反映し、オペレーターは再試行メッセージの最終結果を把握できます。以前はこれらのカウンターは内部再試行数に関係なく0のままでした。`success` と `failed` カウンターは影響を受けず二重計上されません。
+
+- [#18082](https://github.com/emqx/emqx/pull/18082) Kafkaプロデューサーのメモリモードバッファで `max_linger_time` が再び有効になりました（Kafkaクライアントライブラリwolffを4.1.11にアップグレード）。バッチが満たない場合、プロデューサーは `max_linger_time` まで追加メッセージを待ち、プロデュース要求の頻度を減らします。バッチが満たされると即座に送信し、パブリッシュパスは遅延しません。デフォルトの `max_linger_time = 0` は従来の即時送信動作を維持します。
+
+  Azure Event HubsおよびConfluentプロデューサーコネクターも同じクライアントライブラリを使用するため同様です。
+
+- [#18251](https://github.com/emqx/emqx/pull/18251) GreptimeDBコネクターがワーカー強制停止後に残った古いgRPCチャネルで再起動に失敗する問題を修正しました。
+
+- [#18920](https://github.com/emqx/emqx/pull/18920) 高負荷時に接続状態が切り替わるGreptimeDBコネクターを修正しました。ヘルスチェックは保留中の書き込み待ちを行わず、応答しない場合のみ失敗します。
+
+- [#18301](https://github.com/emqx/emqx/pull/18301) Elasticsearchアクションの `index` と `id` 値はリクエストパス作成時にURLエンコードされるようになりました。これにより、テンプレート値内の `#` や `/` などの文字がリクエストターゲットを変更せず単一パスセグメントのリテラルとして扱われます。JSONリクエストボディは影響を受けません。
+
+- [#18317](https://github.com/emqx/emqx/pull/18317) GCP PubSubプロデューサーおよびコンシューマーコネクターのAPI応答で `service_account_json` 値がマスクされずに返される問題を修正しました。コネクター作成・取得時は `******` として返されます。
+
+- [#18328](https://github.com/emqx/emqx/pull/18328) SnowflakeコネクターはSnowflakeエンドポイント接続時に設定された `ssl` オプションを適用するようになりました。以前は無視され、サーバー証明書の検証が行われませんでした。
+
+- [#18465](https://github.com/emqx/emqx/pull/18465) ClickHouse、TDengine、SQL Serverアクションおよびバッチ挿入有効なMySQLアクションのテンプレート検証と安全なレンダリングを改善しました。EMQXはSQLコンテキストに応じて補間値をエスケープします。
+
+  ClickHouse、TDengine、SQL Serverはアクション作成時に無効なテンプレートを拒否します。MySQLは解析エラーをログに記録しますがアクションは作成され、サポートされないテンプレートを使うバッチリクエストは実行時に失敗します。
+
+  これは互換性を破壊する変更です。コメントやサポートされないSQL構文を含む既存テンプレートは新しいパーサーで使用する前に更新が必要です。サポートされる構文は定数、文字列と文字列補間、算術、関数、条件式、条件演算子です。MySQLは `ON DUPLICATE KEY UPDATE` を、ClickHouseは `FORMAT Values` と `FORMAT JSONCompactEachRow` を、TDengineは `INSERT ... USING ... TAGS` とテーブル識別子補間をサポートします。
+
+  MySQLブリッジはすべての接続で `ANSI_QUOTES` と `NO_BACKSLASH_ESCAPES` を無効化します。ClickHouseブリッジはSQLテンプレートからバッチ値区切り文字を推測し、設定された `batch_value_separator` を無視します。
+
+- [#18846](https://github.com/emqx/emqx/pull/18846) データ統合のSQLテンプレートレンダリングを修正しました。Dorisのバッチ挿入はDoris互換の構文とエスケープを使用します。MySQLテンプレートはエスケープされたドル記号を正しく処理します。
+
+- [#18762](https://github.com/emqx/emqx/pull/18762) TDengineアクションのエラーを修正しました。アクションが見つからない場合、エラーはアクションIDではなくコネクターIDを示していました。
+
+#### プラグイン
+
+- [#17875](https://github.com/emqx/emqx/pull/17875) クラスターのプラグイン設定に存在せずローカルで実行もされていない古い展開済みプラグインディレクトリを無視するようにプラグイン管理HTTP APIを修正しました。
+
+  これらの古いパッケージはプラグイン一覧/詳細/設定/スキーマレスポンスに表示されず、プラグイン操作APIで操作できず、HTTPインストールAPIで同じパッケージの再インストールを妨げません。事前インストール済みプラグインは引き続き表示され、ドキュメント化された事前インストールワークフローに従います。
+
+  EMQXは起動時およびHTTP APIアクセス時に、展開済みで `plugins.states` に有効・無効のいずれでもないプラグインパッケージがある場合にエラーをログに記録します。
+
+- [#17710](https://github.com/emqx/emqx/pull/17710) CLI経由のプラグインインストール時に発生する `failed_to_get_plugin_config_from_cluster` 警告を修正しました。
+
+  `emqx ctl plugins install` コマンドはHTTP APIと同様に新規インストール時にクラスター設定の検索をスキップする `fresh_install` モードでプラグインをインストールし、クラスター内のすべてのノードでの繰り返し警告を回避します。
+
+  `emqx ctl plugins install` にクラスター全体インストール用の `--cluster` フラグを追加しました。指定すると単一コマンドでプラグインパッケージをすべての稼働ノードに配布しインストールします。
+
+- [#17934](https://github.com/emqx/emqx/pull/17934) プラグインパッケージのインストール時に、コードをロードする前にアプリケーション宣言、設定スキーマ、デフォルト設定を検証するように修正しました。
+
+- [#18334](https://github.com/emqx/emqx/pull/18334) ノード再起動後にプラグインが起動に失敗する問題を修正しました。
+
+  `emqx_plugins` アプリケーションを依存として宣言するプラグインはノード起動を10秒遅延させ、再起動後に有効だが実行されていない状態になります。EMQXはこの依存宣言を無視し警告をログに記録します。バンドルプラグインは宣言しなくなりました。起動タイムアウト内にプラグインが起動しない場合、エラーログに起動していない宣言済みアプリケーションが列挙されます。
+
+- [#18338](https://github.com/emqx/emqx/pull/18338) プラグインの起動順序を変更し、すべてのEMQXアプリケーション起動後にプラグインが起動するようにしました。プラグインは `applications` リストに任意のEMQXアプリケーションを宣言可能です。以前は起動シーケンス後半で起動するアプリケーション（例: `emqx_management`）を宣言するプラグインはノード再起動後に起動失敗していました。
+
+- [#18469](https://github.com/emqx/emqx/pull/18469) ホットアップグレード（relup）プラグインはターゲットバージョン文字列の検証とアップグレードパス互換性のチェックを追加しました。互換性のないまたは不正なアップグレードパッケージはインストール済みリリースのファイルを削除・上書きせずに拒否されます。
+
+#### ゲートウェイ
+
+- [#17885](https://github.com/emqx/emqx/pull/17885) LwM2Mゲートウェイが登録/更新MQTTレポートに `password`、`secret`、`private_key`、`access_token` などの機密REGISTERクエリフィールドを含める問題を修正しました。
+
+- [#18044](https://github.com/emqx/emqx/pull/18044) LwM2M登録クエリパラメーターを含む構造化CoAPパケットのデバッグログから機密フィールドをマスクしました。
+
+- [#17395](https://github.com/emqx/emqx/pull/17395) CoAPゲートウェイのObserve通知が `gateway.coap.notify_type` 設定を尊重し、ACK待ち中の保留中確認可能Observe通知をキューイングするように修正しました。以前は静かに破棄していました。
+
+- [#17427](https://github.com/emqx/emqx/pull/17427) JT/T 808ゲートウェイのスキーマ検証を修正し、`allow_anonymous` が `true` の場合に `registry` と `authentication` のURLが空または省略可能になりました。以前は `not_empty` バリデーターが両フィールドに適用され、匿名モードで使用しないにもかかわらず空文字列送信で400エラーになっていました。
+
+- [#17581](https://github.com/emqx/emqx/pull/17581) JT/T 808ゲートウェイは認証時に受け入れた電話番号を接続IDとして使用し、登録コード認証の不一致や異なる電話番号のアップリンクフレームを拒否します。
+
+- [#18825](https://github.com/emqx/emqx/pull/18825) CoAP Observe通知がACK未受信後に再送されず、後続通知が保留キューでブロックされる問題を修正しました。
+
+- [#18652](https://github.com/emqx/emqx/pull/18652) MQTT-SNはスリーピングクライアントのスリープ期間満了時に設定されたWillメッセージをパブリッシュし、クライアントが正常切断した場合はWillメッセージをパブリッシュしなくなりました。
+
+#### クラスタリング
+
+- [#17770](https://github.com/emqx/emqx/pull/17770) クラスターRPC層が予期しない理由で中断した場合（例: ノード起動やリカバリー中にクラスターRPCテーブルが未作成で `{no_exists, cluster_rpc_mfa}` が返る）、設定更新コマンド（REST APIおよびCLI）が `function_clause` クラッシュを起こす問題を修正しました。これらの失敗は構造化エラーとして呼び出し元に返されます。
+
+- [#18000](https://github.com/emqx/emqx/pull/18000) コミュニティ（シングルノード）ライセンスのノードが、クラスター内のピアがクラスタリング対応ライセンスを保持する場合に起動クラッシュループする問題を修正しました。
+
+  以前はピアのライセンス同期前にクラスター参加が確立すると、ノードは `SINGLE_NODE_LICENSE` エラーで起動を拒否し、自動再起動監督下でクラッシュループしました。現在はクラスタリングライセンスの同期を待つ猶予期間を設けています。猶予期間内にクラスタリングライセンスが同期されなければ起動を拒否します。
+
+- [#18013](https://github.com/emqx/emqx/pull/18013) ノードがクラスターに参加する際、永続化された `mqtt.max_packet_size` がローカル設定と異なる場合にノードが終了する問題を修正しました。EMQXはリスナー起動前にリスナーリフレッシュの副作用をスキップし、EMQXアプリケーション起動時に同期済み設定からリスナーを作成します。
+
+- [#18861](https://github.com/emqx/emqx/pull/18861) `emqx_router_tool:scan_missing_routes/1` と `emqx_router_tool:reconcile_missing_routes/1` に渡されるオプションの検証を追加しました。
+
+  以前は無効な `chunk` または `sleep_ms` 値がスキャンスロットリングを無効化したり、低レベルのランタイムエラーを引き起こしていました。ツールは無効な値や未知のオプションキー（例: 誤字の `chunks`）を拒否し、問題のあるオプションを特定するエラーを発生させます。
+
+#### オブザーバビリティ
+
+- [#17709](https://github.com/emqx/emqx/pull/17709) JSONログフォーマッターのクラッシュを修正しました。タプル値を持つログフィールド（例: `authenticator_result` と `authentication_result` の `result` フィールド）で、アクティブなフォーマッター設定に `chars_limit` がない場合に発生していました。これにより接続を受け入れた認証器のイベントが出力から欠落していました。現在は正しくフォーマットされます。
+
+- [#17886](https://github.com/emqx/emqx/pull/17886) パブリッシュクォータ超過パケットメトリクスをPrometheusで `emqx_packets_publish_quota_exceeded` として公開しました。
+
+- [#18107](https://github.com/emqx/emqx/pull/18107) ノードがクラスター参加中にダッシュボードメトリクスAPI（`GET /api/v5/monitor_current` と `GET /api/v5/monitor`）が `500 INTERNAL_ERROR` を返す問題を修正しました。
+
+  参加中ノードのアプリケーション再起動時にメトリクスサンプリングが失敗していましたが、この失敗を許容し、残りの到達可能ノードの集計を返し警告をログに記録します。リクエスト全体は失敗しません。
+
+  また、成功した `DELETE /api/v5/monitor` リクエストごとに記録されていた不要な `clear_monitor_metrics_rpc_errors` 警告も修正しました。
+
+- [#18694](https://github.com/emqx/emqx/pull/18694) SSO認証ユーザーによる監査記録を含む結果ページで `GET /api/v5/audit` がHTTP 500を返す問題を修正しました。
+
+#### API
+
+- [#18067](https://github.com/emqx/emqx/pull/18067) 非ASCII文字（例: 中国語）を含むファイル名のファイルをリストできないファイル転送API（`GET /api/v5/file_transfer/files`）の問題を修正しました。
+
+- [#18385](https://github.com/emqx/emqx/pull/18385) 無効なUnicodeエスケープシーケンスを含む設定を `PUT /configs` で送信した際に内部エラーを返す問題を修正しました。現在は無効なエスケープを特定する検証エラーを返します。
+
+- [#18816](https://github.com/emqx/emqx/pull/18816) [#18820](https://github.com/emqx/emqx/pull/18820) リクエストボディに `enable` フィールドが含まれていない場合に、`PUT /api/v5/telemetry/status` が `500 INTERNAL_ERROR` と Erlang スタックトレースを返す問題を修正しました。
+
+  このエンドポイントは現在、バリデーションメッセージ付きで `400 BAD_REQUEST` を返します。API ドキュメントでは `enable` を必須とし、デフォルト値は表示しなくなりました。これはエンドポイントがこれまでそのデフォルトを適用していなかったためです。
+
+#### CLI
+
+- [#18823](https://github.com/emqx/emqx/pull/18823) `emqx ctl listeners` の出力におけるフィールド名の誤字を修正しました。
+
+  コマンドはリスナーの有効フラグを `enbale` と表示していましたが、現在は `enable` と表示します。この出力を解析するスクリプトは修正後の名前に合わせて更新してください。
+
 ## 5.10.4
 
-*Release Date: 2026-06-01*
+*リリース日: 2026-06-01*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.10.4.
+EMQX 5.10.4 へのアップグレード前に、破壊的変更および既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化機能
 
-#### Security Hardening
+#### セキュリティ強化
 
-- [#17039](https://github.com/emqx/emqx/pull/17039) Restricted API key access to Dashboard user-account management endpoints.
+- [#17039](https://github.com/emqx/emqx/pull/17039) Dashboard のユーザーアカウント管理エンドポイントへの API キーアクセスを制限しました。
 
-  Previously, an API key with the `administrator` role could call the Dashboard user management endpoints `POST/DELETE /users/:username/mfa` and `POST /users/:username/change_pwd` via HTTP Basic authentication. This meant an API key could reset or disable another Dashboard user's MFA, or change another Dashboard user's password, bypassing the intended separation between human Dashboard sessions and machine API keys.
+  以前は、`administrator` ロールを持つ API キーが HTTP Basic 認証経由で Dashboard のユーザー管理エンドポイント `POST/DELETE /users/:username/mfa` および `POST /users/:username/change_pwd` を呼び出せました。これにより、API キーで他の Dashboard ユーザーの MFA をリセットまたは無効化したり、パスワードを変更したりでき、人間の Dashboard セッションと機械の API キーの分離を回避できていました。
 
-  These endpoints now return `401 API_KEY_NOT_ALLOW` when accessed via an API key, matching the existing policy that already blocks API key access to `/users`, `/users/:username`, `/logout`, and `/api_key`. Dashboard users can still manage their own MFA and password from the Dashboard UI using bearer-token (JWT) sessions as before.
+  これらのエンドポイントは現在、API キー経由のアクセス時に `401 API_KEY_NOT_ALLOW` を返し、既存の `/users`、`/users/:username`、`/logout`、`/api_key` への API キーアクセス制限と整合しています。Dashboard ユーザーは引き続き、Dashboard UI からベアラートークン（JWT）セッションを使って自身の MFA とパスワードを管理できます。
 
-- [#17169](https://github.com/emqx/emqx/pull/17169) Restricted API keys from exporting or importing Dashboard accounts and API keys via the data backup endpoints.
+- [#17169](https://github.com/emqx/emqx/pull/17169) データバックアップエンドポイント経由での Dashboard アカウントおよび API キーのエクスポート・インポートを API キーから制限しました。
 
-  `POST /data/export` called with an API key now silently omits the `dashboard_users` and `api_keys` mnesia table sets from the resulting archive. `POST /data/import` called with an API key now returns `403 FORBIDDEN` when the uploaded backup contains either of those table sets.
+  API キーで呼び出された `POST /data/export` は、結果のアーカイブから `dashboard_users` と `api_keys` の mnesia テーブルセットを静かに除外します。API キーで呼び出された `POST /data/import` は、アップロードされたバックアップにこれらのテーブルセットが含まれている場合に `403 FORBIDDEN` を返します。
 
-  Dashboard bearer-token (login) callers are unaffected and continue to be able to back up and restore the full database, including Dashboard users and API keys.
+  Dashboard のベアラートークン（ログイン）呼び出しは影響を受けず、Dashboard ユーザーと API キーを含む完全なデータベースのバックアップと復元を継続して行えます。
 
-  This closes a privilege-escalation gap. The existing `/users` and `/api_key` endpoints already deny API keys access to Dashboard login credentials and API key records, but an API key holder could bypass those restrictions by going through the data backup endpoints instead.
+  これにより特権昇格のギャップが解消されます。既存の `/users` と `/api_key` エンドポイントはすでに API キーによる Dashboard ログイン資格情報と API キー記録へのアクセスを拒否していますが、API キー保持者はデータバックアップエンドポイントを経由することでこれらの制限を回避できていました。
 
-- [#17188](https://github.com/emqx/emqx/pull/17188) Removed the EMQX release version (`rel_vsn`) from the unauthenticated `GET /status?format=json` response to avoid disclosing the broker version to unauthenticated callers. The version remains available via the authenticated node-info APIs.
+- [#17188](https://github.com/emqx/emqx/pull/17188) 認証されていない `GET /status?format=json` レスポンスから EMQX リリースバージョン（`rel_vsn`）を削除し、ブローカーのバージョン情報が未認証呼び出し元に漏れないようにしました。バージョン情報は認証済みのノード情報 API で引き続き取得可能です。
 
-- [#17200](https://github.com/emqx/emqx/pull/17200) Hardened the plugin install endpoint against path traversal in uploaded tarballs. The install path now refuses to extract any tarball whose entries would resolve to a path outside the plugin install directory.
+- [#17200](https://github.com/emqx/emqx/pull/17200) アップロードされた tarball のパストラバーサルに対してプラグインインストールエンドポイントを強化しました。インストールパスは、プラグインインストールディレクトリ外に解決されるエントリを含む tarball の展開を拒否します。
 
-  This is defense in depth: the endpoint was already gated by both Dashboard login / API-key authentication and an explicit `emqx ctl plugins allow <name-vsn>` allowlist entry, so an unauthenticated or unauthorized caller could not reach this code path. The new check protects the install directory even when both gates are intentionally opened to upload a plugin.
+  これは多層防御の一環です。このエンドポイントはすでに Dashboard ログイン／API キー認証および明示的な `emqx ctl plugins allow <name-vsn>` 許可リストエントリによって保護されているため、未認証または未承認の呼び出し元がこのコードパスに到達することはありません。新しいチェックは、両方のゲートが意図的に開かれてプラグインをアップロードする場合でもインストールディレクトリを保護します。
 
-- [#17202](https://github.com/emqx/emqx/pull/17202) A successful plugin install via `POST /api/v5/plugins/install` (and the Dashboard upload that wraps it) now immediately revokes the cluster-wide `emqx ctl plugins allow <name-vsn>` entry that authorized the upload, so the same grant cannot be reused for a subsequent (potentially different) tarball. The 5-minute TTL still applies; this change closes the window earlier on the common path.
+- [#17202](https://github.com/emqx/emqx/pull/17202) `POST /api/v5/plugins/install`（およびそれをラップする Dashboard のアップロード）によるプラグインインストール成功時に、クラスタ全体の `emqx ctl plugins allow <name-vsn>` エントリを即座に取り消すようにしました。これにより、同じ許可が後続の（異なる可能性のある）tarball に再利用されることを防ぎます。5分の TTL は引き続き適用されますが、この変更により一般的なパスでの許可期間が早期に終了します。
 
-- [#17253](https://github.com/emqx/emqx/pull/17253) Published `.sha256` checksum sidecars alongside plugin packages on the official download site, so users can verify the integrity of downloaded plugin archives.
+- [#17253](https://github.com/emqx/emqx/pull/17253) 公式ダウンロードサイトでプラグインパッケージに `.sha256` チェックサムサイドカーを公開し、ユーザーがダウンロードしたプラグインアーカイブの整合性を検証できるようにしました。
 
-- [#17276](https://github.com/emqx/emqx/pull/17276) Hardened the official EMQX docker image to clear image-scanner findings:
+- [#17276](https://github.com/emqx/emqx/pull/17276) 公式 EMQX Docker イメージを強化し、イメージスキャナーの指摘を解消しました：
 
-  - Applied Debian security upgrades during the runtime image build, so the image picks up the latest patched `libssl3t64`.
-  - Removed the unused `libgnutls30t64` package. EMQX talks TLS via OpenSSL through Erlang/OTP and never links GnuTLS, so it was only present as a transitive dependency of `curl` and showed up in scanner reports.
-  - Replaced the Debian `curl` package, which would have transitively re-introduced `libgnutls30t64` via `librtmp1`, with a statically-linked `curl` binary from <https://github.com/stunnel/static-curl> (OpenSSL, HTTP/2, HTTP/3; no RTMP, no GnuTLS). Container healthchecks that call `curl` continue to work unchanged.
+  - ランタイムイメージビルド時に Debian のセキュリティアップグレードを適用し、最新のパッチ済み `libssl3t64` を取り込みました。
+  - 未使用の `libgnutls30t64` パッケージを削除しました。EMQX は Erlang/OTP 経由で OpenSSL を使って TLS 通信を行い、GnuTLS はリンクしていません。`libgnutls30t64` は `curl` の推移的依存としてのみ存在し、スキャナーの報告に現れていました。
+  - Debian の `curl` パッケージは `librtmp1` 経由で `libgnutls30t64` を再導入するため、OpenSSL、HTTP/2、HTTP/3 対応の静的リンク済み `curl` バイナリ（<https://github.com/stunnel/static-curl>）に置き換えました（RTMP、GnuTLS 非対応）。`curl` を呼ぶコンテナのヘルスチェックは変更なく動作します。
 
-- [#17314](https://github.com/emqx/emqx/pull/17314) Sanitized PROXY-Protocol v2 SSL Common Name / Subject before they enter client identity.
+- [#17314](https://github.com/emqx/emqx/pull/17314) PROXY-Protocol v2 の SSL Common Name / Subject をクライアント識別情報に取り込む前にサニタイズしました。
 
-  When a listener is configured with `proxy_protocol = true`, the broker now rejects connections whose PROXY-Protocol SSL TLV bytes contain ASCII control characters (the same byte class already rejected on MQTT-ingested clientid/username/password). This blocks attacker-controlled bytes from being smuggled into outbound HTTP authentication, authorization, or rule-engine header values via `${cert_common_name}` and `${cert_subject}` templates.
+  リスナーが `proxy_protocol = true` に設定されている場合、ブローカーは PROXY-Protocol SSL TLV バイト列に ASCII 制御文字が含まれている接続を拒否します（これは MQTT 経由で取り込まれる clientid/username/password で既に拒否されているバイトクラスと同じです）。これにより、攻撃者制御のバイトが `${cert_common_name}` や `${cert_subject}` テンプレートを介して HTTP 認証・認可・ルールエンジンのヘッダー値に密輸されるのを防ぎます。
 
-  As an additional defense layer, the HTTP authentication and authorization clients now refuse to send a request when a rendered header name or value contains a CR, LF, or NUL byte.
+  追加の防御層として、HTTP 認証および認可クライアントは、レンダリングされたヘッダー名や値に CR、LF、NUL バイトが含まれる場合、リクエストの送信を拒否します。
 
-- [#17322](https://github.com/emqx/emqx/pull/17322) Extended the byte-class check applied to MQTT clientid / username / password to other fields that feed `ClientInfo` and HTTP request templating:
+- [#17322](https://github.com/emqx/emqx/pull/17322) MQTT の clientid / username / password に適用されているバイトクラスチェックを、`ClientInfo` と HTTP リクエストテンプレートにフィードされる他のフィールドにも拡張しました：
 
-  - `peersni` (TLS Server Name Indication; also accepted from the PROXY-Protocol v2 `authority` TLV) is now validated at the connection ingestion boundary. Control characters cause the connection to be rejected and a warning logged.
-  - Client attribute values produced by `mqtt.client_attrs_init` Variform expressions are dropped (with a warning) when they contain control characters, so templates such as `${client_attrs.tns}` cannot carry injected bytes downstream.
-  - HTTP action / bridge connector header rendering now drops any header whose rendered name or value contains NUL, CR, or LF.
+  - `peersni`（TLS Server Name Indication；PROXY-Protocol v2 の `authority` TLV からも受け入れ）は接続取り込み境界で検証されます。制御文字があると接続拒否と警告ログ出力が行われます。
+  - `mqtt.client_attrs_init` Variform 式で生成されるクライアント属性値は、制御文字を含む場合は破棄され（警告付き）、`${client_attrs.tns}` のようなテンプレートでのバイト注入を防ぎます。
+  - HTTP アクション／ブリッジコネクターのヘッダー描画は、レンダリングされた名前または値に NUL、CR、LF が含まれるヘッダーを破棄します。
 
-#### Clustering
+#### クラスタリング
 
-- [#17076](https://github.com/emqx/emqx/pull/17076) Introduced a new routing table synchronization mechanism. The routing table schema version has been stepped to `v3`, with backward compatibility for `v2` provided.
+- [#17076](https://github.com/emqx/emqx/pull/17076) 新しいルーティングテーブル同期機構を導入しました。ルーティングテーブルのスキーマバージョンは `v3` にステップアップし、`v2` との後方互換性を維持しています。
 
-  With schema v3, each node (core or replicant) takes full ownership of the routing table entries pointing towards it, giving peer nodes only read-only access to these entries. This improves partition tolerance of the EMQX cluster, as peer nodes in a partitioned cluster cannot change the routing table on behalf of other nodes. It also improves `SUBACK` latency on replicant nodes.
+  スキーマ v3 では、各ノード（コアまたはレプリカント）が自身に向けられたルーティングテーブルエントリの完全な所有権を持ち、ピアノードはこれらのエントリに対して読み取り専用アクセスのみを持ちます。これにより、パーティション耐性が向上し、パーティション化されたクラスタ内のピアノードが他ノードの代理でルーティングテーブルを変更できなくなります。また、レプリカントノードの `SUBACK` レイテンシも改善されます。
 
-  **Backward compatibility:** When a node supporting v3 joins a cluster of nodes that only support v2, it keeps using v2 for compatibility. New nodes also use compatibility mode if any existing node in the cluster is already in compatibility mode. To switch the cluster to v3, perform a full cluster restart after upgrade. To prevent the automatic switch, set `broker.routing.storage_schema` to `v2`.
+  **後方互換性:** v3 対応ノードが v2 のみ対応クラスタに参加すると、互換性のため v2 を使い続けます。クラスタ内のいずれかのノードが互換モードの場合、新規ノードも互換モードを使います。クラスタを v3 に切り替えるには、アップグレード後にクラスタ全体を再起動してください。自動切り替えを防ぐには `broker.routing.storage_schema` を `v2` に設定します。
 
-  **Downgrade note:** After the cluster switches to v3, rolling downgrade is not possible.
+  **ダウングレード注意:** クラスタが v3 に切り替わった後はローリングダウングレードはできません。
 
-  To check the current routing schema version on a node:
+  ノードで現在のルーティングスキーマバージョンを確認するには：
 
   ```bash
   emqx eval 'emqx_router:get_schema_vsn()'
   ```
 
-- [#17156](https://github.com/emqx/emqx/pull/17156) Added support for configuring Erlang inet port options for the distribution port, with a default `buffer` size of 1 MB.
+- [#17156](https://github.com/emqx/emqx/pull/17156) Erlang inet ポートオプションの分散ポート設定対応を追加し、デフォルトの `buffer` サイズを 1 MB に設定しました。
 
-  Previously, the Erlang distribution port used an extremely small default port buffer (1460 bytes, or ~9 KB on some platforms), which caused performance bottlenecks even when the distribution port buffer (`+zdbbl`) was configured to a much larger value (e.g., 32 MB). This affected cluster communication reliability and could manifest as `erpc timeout` errors, Mnesia transaction congestions, and degraded multi-core node support.
+  以前は Erlang 分散ポートのデフォルトバッファが非常に小さく（1460 バイト、プラットフォームによっては約9 KB）、分散ポートバッファ（`+zdbbl`）を大きく設定しても性能ボトルネックとなっていました。これによりクラスタ間通信の信頼性に影響し、`erpc timeout` エラーや Mnesia トランザクションの輻輳、多コアノードの性能低下が発生していました。
 
-#### Observability
+#### 可観測性
 
-- [#17074](https://github.com/emqx/emqx/pull/17074) Added `emqx_routes_count` and `emqx_routes_max` Prometheus metrics to export the number of route table entries per node, similar to the `emqx_routes_count` metric in EMQX v4.
-- [#16746](https://github.com/emqx/emqx/pull/16746) Set `os_mon` to collect only system-wide memory statistics by default, reducing per-process memory scanning overhead.
-- [#16911](https://github.com/emqx/emqx/pull/16911) Reduced the overhead of Prometheus metrics collection by avoiding accidental repeated queries of Mria statistics.
+- [#17074](https://github.com/emqx/emqx/pull/17074) EMQX v4 の `emqx_routes_count` と同様に、ノードごとのルートテーブルエントリ数をエクスポートする Prometheus メトリクス `emqx_routes_count` と `emqx_routes_max` を追加しました。
+- [#16746](https://github.com/emqx/emqx/pull/16746) `os_mon` のデフォルト設定をシステム全体のメモリ統計収集のみに変更し、プロセスごとのメモリスキャンのオーバーヘッドを削減しました。
+- [#16911](https://github.com/emqx/emqx/pull/16911) Prometheus メトリクス収集のオーバーヘッドを削減するため、Mria 統計の誤った重複クエリを回避しました。
 
-- [#17161](https://github.com/emqx/emqx/pull/17161) Exposed per-node License info via Prometheus gauges (`emqx_license_max_sessions`, `emqx_license_expiry_at`, `emqx_license_issued_at`) so cluster-wide License consistency can be alerted on without per-node CLI checks.
+- [#17161](https://github.com/emqx/emqx/pull/17161) ノードごとのライセンス情報を Prometheus ゲージ（`emqx_license_max_sessions`、`emqx_license_expiry_at`、`emqx_license_issued_at`）で公開し、クラスタ全体のライセンス整合性を CLI チェックなしで監視可能にしました。
 
-  Timestamps are Unix epoch seconds at UTC midnight of the license's issue/expiry date. All three metrics emit `0` when the License is unavailable; use `emqx_license_expiry_at == 0` as the "unavailable" signal in alerting rules (since `max_sessions == 0` may also indicate an expired trial license).
+  タイムスタンプはライセンス発行・有効期限日の UTC 深夜の Unix エポック秒です。ライセンスが利用不可の場合は全てのメトリクスが `0` を返し、アラートルールでは `emqx_license_expiry_at == 0` を「利用不可」シグナルとして使います（`max_sessions == 0` はトライアルライセンスの期限切れも示す可能性があります）。
 
-#### Access Control
+#### アクセス制御
 
-- [#16792](https://github.com/emqx/emqx/pull/16792) Added two new Variform expression helper functions `json_value` and `jwt_value` to extract values from JSON data and JWT tokens using dot-separated key paths.
+- [#16792](https://github.com/emqx/emqx/pull/16792) JSON データおよび JWT トークンからドット区切りのキー経路で値を抽出する Variform 式ヘルパー関数 `json_value` と `jwt_value` を追加しました。
 
-  The `json_value` function extracts values from JSON binary strings using a dot-separated path to navigate nested structures. The `jwt_value` function decodes JWT token payloads and extracts claim values using the same path syntax.
+  `json_value` は JSON バイナリ文字列からドット区切りパスでネスト構造を辿って値を抽出します。`jwt_value` は JWT トークンのペイロードをデコードし、同様のパス構文でクレーム値を抽出します。
 
-  For example, if `username` is a JSON object, you can access the field with `json_value(username, 'shop.floor')`; if `password` is a JWT with a customized claim, you can access the nested value with `jwt_value(password, 'client_attrs.unitid')`.
+  例：`username` が JSON オブジェクトの場合、`json_value(username, 'shop.floor')` でフィールドにアクセスできます。`password` がカスタムクレームを持つ JWT の場合、`jwt_value(password, 'client_attrs.unitid')` でネスト値にアクセスできます。
 
-- [#16942](https://github.com/emqx/emqx/pull/16942) [#17235](https://github.com/emqx/emqx/pull/17235) Introduced fine-grained scope-based access control for API keys and Dashboard login users.
+- [#16942](https://github.com/emqx/emqx/pull/16942) [#17235](https://github.com/emqx/emqx/pull/17235) API キーおよび Dashboard ログインユーザーに対するスコープベースの細粒度アクセス制御を導入しました。
 
-  API keys can now be restricted to specific API path categories using scopes derived from OpenAPI tags. Keys without scopes retain full access (backward compatible); an empty scopes list denies all scoped paths. The `publisher` API-key role is now constrained to `[publish]` only.
+  API キーは OpenAPI タグ由来のスコープで特定の API パスカテゴリに制限可能です。スコープなしのキーは従来通りフルアクセス可能で後方互換性を保ちます。空のスコープリストは全てのスコープ付きパスを拒否します。`publisher` API キーロールは `[publish]` のみの制約が付きました。
 
-  Dashboard login users carry an optional `scopes` field that layers on top of the existing role check. Four new scopes cover Dashboard-only endpoints: `user_management`, `sso_management`, and `api_key_management` are admin-only; `mfa_management` is available to any role for self-exemption from forced MFA. API keys cannot hold these login-only scopes.
+  Dashboard ログインユーザーは既存のロールチェックに加えてオプションの `scopes` フィールドを持ちます。4つの新スコープが Dashboard 専用エンドポイントをカバーし、`user_management`、`sso_management`、`api_key_management` は管理者専用、`mfa_management` は任意のロールが強制 MFA から自己除外するために利用可能です。API キーはこれらログイン専用スコープを持てません。
 
-  Two new catalog endpoints expose the scope vocabulary: `GET /api_key_scopes` and `GET /user_scopes`, both accessible to any bearer-authenticated caller. The `scopes` field is also surfaced in `GET /users`, `POST /users`, and `PUT /users/:username` responses; when not explicitly set, the response projects the role-default scope list.
+  2つのカタログエンドポイント `GET /api_key_scopes` と `GET /user_scopes` がスコープ語彙を公開し、いずれもベアラー認証された呼び出し元がアクセス可能です。`scopes` フィールドは `GET /users`、`POST /users`、`PUT /users/:username` のレスポンスにも表示され、明示的に設定されていない場合はロールデフォルトのスコープリストを返します。
 
-  Behavior changes:
+  挙動変更：
 
-  - The `dashboard.default_username` user is protected as a break-glass account. It cannot be deleted, demoted from administrator, or have its `scopes` field set; only its `description` may be changed. This guarantees an operator always retains administrative access if other administrators lose or misconfigure their scopes.
-  - Self-service on a user's own record now respects scopes. Only the dedicated change-password and MFA self endpoints still bypass scope checks; other operations such as `PUT /users/:self` are subject to the user's scopes.
-  - `PUT /users/:username` and `PUT /api_key/:name` validate role changes against the effective persisted scopes when the request body omits the `scopes` field. Demoting a user or changing an API key role is rejected if the persisted scopes are incompatible with the new role.
+  - `dashboard.default_username` ユーザーはブレークグラスアカウントとして保護されます。削除、管理者からの降格、`scopes` フィールドの設定はできず、`description` のみ変更可能です。これにより他の管理者がスコープを誤設定・喪失してもオペレーターが常に管理者アクセスを保持できます。
+  - ユーザー自身のレコードに対するセルフサービスはスコープを尊重します。パスワード変更と MFA セルフエンドポイントのみスコープチェックをバイパスし、`PUT /users/:self` など他の操作はユーザーのスコープに従います。
+  - `PUT /users/:username` と `PUT /api_key/:name` はリクエストボディに `scopes` フィールドがない場合、永続化されたスコープに基づいてロール変更を検証します。ユーザーの降格や API キーロール変更は、スコープと互換性がなければ拒否されます。
 
-- [#16943](https://github.com/emqx/emqx/pull/16943) Added per-backend `force_mfa` option for SSO (OIDC/SAML/LDAP).
+- [#16943](https://github.com/emqx/emqx/pull/16943) SSO（OIDC/SAML/LDAP）用のバックエンドごとの `force_mfa` オプションを追加しました。
 
-  When enabled, SSO users must complete TOTP MFA setup or verification before receiving a Dashboard token, regardless of IDP-side MFA settings. Three MFA states are supported: `not_configured` (force setup), `enabled` (require verification), and `admin_disabled` (skip MFA). New API endpoints `POST /sso/mfa/setup` and `POST /sso/mfa/verify` handle the MFA flow.
+  有効にすると、IDP 側の MFA 設定に関わらず、SSO ユーザーは Dashboard トークンを受け取る前に TOTP MFA のセットアップまたは検証を完了する必要があります。3つの MFA 状態をサポートします：`not_configured`（セットアップ強制）、`enabled`（検証必須）、`admin_disabled`（MFA スキップ）。新しい API エンドポイント `POST /sso/mfa/setup` と `POST /sso/mfa/verify` が MFA フローを処理します。
 
-- [#17200](https://github.com/emqx/emqx/pull/17200) Plugin install allowlist entries (`emqx ctl plugins allow <name-vsn>`) now expire 5 minutes after they are issued, and may be pinned to a SHA-256 hash of the package.
+- [#17200](https://github.com/emqx/emqx/pull/17200) プラグインインストールの許可リストエントリ（`emqx ctl plugins allow <name-vsn>`）は発行後 5 分で期限切れとなり、パッケージの SHA-256 ハッシュにピン留め可能になりました。
 
-  `emqx ctl plugins allow <name-vsn> sha256:<HEX>` accepts a 64-character lowercase hex digest; uploads whose contents do not hash to that value are rejected with `403 Forbidden`. The previous behavior of accepting any payload named `<name-vsn>.tar.gz` is preserved when the optional `sha256:` argument is omitted.
+  `emqx ctl plugins allow <name-vsn> sha256:<HEX>` は 64 文字の小文字16進ダイジェストを受け入れ、内容がそのハッシュと一致しないアップロードは `403 Forbidden` で拒否されます。`sha256:` 引数を省略した場合は、従来通り `<name-vsn>.tar.gz` という名前の任意のペイロードを受け入れます。
 
-#### Gateway
+#### ゲートウェイ
 
-- [#16655](https://github.com/emqx/emqx/pull/16655) Added support for custom `msg_sn` in JT/T 808 gateway downlink messages.
+- [#16655](https://github.com/emqx/emqx/pull/16655) JT/T 808 ゲートウェイのダウンリンクメッセージでカスタム `msg_sn` をサポートしました。
 
-  When a downlink MQTT message payload contains a `msg_sn` field in the header, the gateway will use that value instead of the auto-generated channel sequence number. This allows external systems to control message sequencing for specific use cases.
+  ダウンリンク MQTT メッセージのペイロードヘッダーに `msg_sn` フィールドがある場合、ゲートウェイは自動生成のチャネルシーケンス番号の代わりにその値を使用します。これにより外部システムが特定のユースケース向けにメッセージのシーケンス制御を行えます。
 
-  Also fixed JT/T 808 gateway `string_encoding` not applied to downlink message serialization. Previously, the `string_encoding` configuration (e.g., `gbk`) was only used for parsing uplink messages, but not for serializing downlink messages. Now when `string_encoding: gbk` is configured, both uplink parsing (GBK to UTF-8) and downlink serialization (UTF-8 to GBK) work correctly.
+  また、JT/T 808 ゲートウェイの `string_encoding` がダウンリンクメッセージのシリアライズに適用されていなかった問題を修正しました。以前は `string_encoding` 設定（例：`gbk`）はアップリンクメッセージの解析にのみ使われていましたが、現在は `string_encoding: gbk` 設定時にアップリンク解析（GBK→UTF-8）とダウンリンクシリアライズ（UTF-8→GBK）の両方が正しく動作します。
 
-#### Data Integration
+#### データ統合
 
-- [#16961](https://github.com/emqx/emqx/pull/16961) Improved Kafka source polling behavior by ensuring fetch requests wait briefly for data instead of returning empty batches immediately when no records are available. This reduces unnecessary polling delays and helps Kafka consumers receive new records more consistently.
-- [#17098](https://github.com/emqx/emqx/pull/17098) Upgraded influxdb-client-erl from 1.1.13 to 1.1.18, and added the `ping_with_auth` option (default false) for InfluxDB connectors, enabling health checks to include credentials when required by some InfluxDB-compatible services.
+- [#16961](https://github.com/emqx/emqx/pull/16961) Kafka ソースのポーリング動作を改善し、レコードがない場合に空バッチを即座に返すのではなく、データが来るまで短時間待機するようにしました。これにより不要なポーリング遅延が減り、Kafka コンシューマーが新規レコードをより安定して受信できます。
+- [#17098](https://github.com/emqx/emqx/pull/17098) influxdb-client-erl を 1.1.13 から 1.1.18 にアップグレードし、InfluxDB コネクターに `ping_with_auth` オプション（デフォルト false）を追加しました。これにより一部の InfluxDB 互換サービスで認証情報を含むヘルスチェックが可能になります。
 
-#### Deployment
+#### デプロイメント
 
-- [#16853](https://github.com/emqx/emqx/pull/16853) Made the v5 license parser forward compatible with v6 license keys.
+- [#16853](https://github.com/emqx/emqx/pull/16853) v5 ライセンスパーサーを v6 ライセンスキーに対して前方互換対応にしました。
 
-### Bug Fixes
+### バグ修正
 
-#### Core MQTT Functionalities
+#### コア MQTT 機能
 
-- [#17097](https://github.com/emqx/emqx/pull/17097) Restored `retainer.enable` as a real runtime switch for the retainer subsystem. This allows deployments to keep MQTT retained-message protocol support enabled while disabling retained-message storage, instead of relying on `mqtt.retain_available`, which can reject retained publishes at the protocol layer.
+- [#17097](https://github.com/emqx/emqx/pull/17097) retainer サブシステムの実際のランタイムスイッチとして `retainer.enable` を復元しました。これにより、`mqtt.retain_available` に依存せずに MQTT のリテインドメッセージプロトコルサポートを有効にしたまま、リテインドメッセージの保存のみを無効化できます。
 
-- [#16671](https://github.com/emqx/emqx/pull/16671) Fixed timestamp ordering issue where `disconnected_at` could be later than `connected_at` during session takeover or discard scenarios.
+- [#16671](https://github.com/emqx/emqx/pull/16671) セッションテイクオーバーや破棄時に `disconnected_at` が `connected_at` より遅く記録されるタイムスタンプ順序の問題を修正しました。
 
-  Previously, `disconnected_at` was recorded too late (in `ensure_disconnected`), after the new session's `connected_at` was already set. This caused a race condition where `disconnected_at > connected_at`, making it difficult to track client presence state externally.
+  以前は `disconnected_at` が遅れて（`ensure_disconnected` 内で）記録され、新しいセッションの `connected_at` 設定後だったため、`disconnected_at > connected_at` となる競合状態が発生し、外部のクライアントプレゼンス状態追跡が困難でした。
 
-  The fix records `disconnected_at` immediately when takeover begins or when discard is received, ensuring it's no later than the new session's `connected_at`. This ensures correct timestamp ordering for external presence state tracking systems.
+  修正ではテイクオーバー開始時または破棄受信時に即座に `disconnected_at` を記録し、新しいセッションの `connected_at` より遅くならないようにしました。これにより外部のプレゼンス状態追跡システムで正しいタイムスタンプ順序が保証されます。
 
-  Note: when these events are emitted from different cluster nodes, the observed ordering also depends on inter-node clock synchronization.
+  注：これらのイベントが異なるクラスタノードから発せられる場合、観測される順序はノード間の時計同期にも依存します。
 
-- [#16732](https://github.com/emqx/emqx/pull/16732) Fixed a crash in `emqx ctl subscriptions list` that could happen when shared subscriptions were present.
+- [#16732](https://github.com/emqx/emqx/pull/16732) 共有サブスクリプションが存在する場合に `emqx ctl subscriptions list` がクラッシュする問題を修正しました。
 
-  Previously, listing subscriptions could fail for some clients and return no output. The command now works reliably with both regular and shared subscriptions.
+  以前は一部クライアントのサブスクリプション一覧取得が失敗し、出力が返らないことがありました。現在は通常のサブスクリプションと共有サブスクリプションの両方で確実に動作します。
 
-- [#17386](https://github.com/emqx/emqx/pull/17386) Fixed channel info reflected by the Dashboard and REST API (`mqueue_len`, `inflight_cnt`) so it now updates immediately after a session takeover replay completes, rather than waiting for the next 15-second stats refresh tick.
+- [#17386](https://github.com/emqx/emqx/pull/17386) Dashboard と REST API に反映されるチャネル情報（`mqueue_len`、`inflight_cnt`）が、セッションテイクオーバーのリプレイ完了直後に即時更新されるよう修正しました。これまでは次の15秒ごとの統計更新まで待っていました。
 
-#### Rule Engine
+#### ルールエンジン
 
-- [#17210](https://github.com/emqx/emqx/pull/17210) Added the missing `connected_at` field to the `$events/client/connack` rule event. The field was documented but absent from the actual event data.
+- [#17210](https://github.com/emqx/emqx/pull/17210) `$events/client/connack` ルールイベントに欠落していた `connected_at` フィールドを追加しました。フィールドはドキュメントに記載されていましたが、実際のイベントデータに含まれていませんでした。
 
-- [#17106](https://github.com/emqx/emqx/pull/17106) Ignored invalid rule metadata timestamps during rule creation and updates.
+- [#17106](https://github.com/emqx/emqx/pull/17106) ルール作成・更新時に無効なメタデータのタイムスタンプを無視するようにしました。
 
-  Previously, if a rule contained a non-integer `metadata.created_at` or `metadata.last_modified_at` value such as a date string, EMQX could store that invalid value and later fail with an internal error when listing or retrieving the rule through the API.
+  以前は、`metadata.created_at` や `metadata.last_modified_at` に日付文字列などの整数でない値が含まれていると、EMQX がその無効な値を保存し、API 経由でルールを一覧表示・取得する際に内部エラーを引き起こしていました。
 
-  EMQX now ignores invalid metadata timestamp values and falls back to the normal generated timestamps, so rule API responses remain available even when malformed metadata is provided.
+  現在は無効なメタデータタイムスタンプ値を無視し、通常の生成タイムスタンプにフォールバックするため、破損したメタデータがあってもルール API レスポンスが利用可能です。
 
-#### Data Integration
+#### データ統合
 
-- [#16724](https://github.com/emqx/emqx/pull/16724) Fixed an issue with RabbitMQ Connector/Action/Source where, if some connection or channel processes died unexpectedly, the Connector/Action/Source would be reported as disconnected and never recover by itself without restarting it.
+- [#16724](https://github.com/emqx/emqx/pull/16724) RabbitMQ コネクター／アクション／ソースで、接続やチャネルプロセスが予期せず終了した場合に再接続せずに切断状態のままになる問題を修正しました。再起動なしで自己回復するようになりました。
 
-- [#16854](https://github.com/emqx/emqx/pull/16854) Fixed bridge config import crash.
+- [#16854](https://github.com/emqx/emqx/pull/16854) ブリッジ設定のインポート時のクラッシュを修正しました。
 
-  Previously, when bulk importing configs, the request could fail with a crash message like the following.
+  以前は一括インポート時に以下のようなクラッシュメッセージで失敗することがありました。
 
   `Failed to import the following config path: "actions", reason: {error, {config_update_crashed, {badarity, {#Fun<emqx_bridge_v2.16.79877859>, ['_computed',...`
 
-- [#16935](https://github.com/emqx/emqx/pull/16935) Fixed an issue where the health check of an Azure Blob Storage Action in aggregate mode could timeout if the container contained too many blobs.
+- [#16935](https://github.com/emqx/emqx/pull/16935) Azure Blob Storage アクションの集約モードで、コンテナ内に多数の BLOB がある場合にヘルスチェックがタイムアウトする問題を修正しました。
 
-- [#16971](https://github.com/emqx/emqx/pull/16971) Fixed HTTP and GCP PubSub Actions to treat transient connection errors with reason `closing` as recoverable, reducing log noise.
+- [#16971](https://github.com/emqx/emqx/pull/16971) HTTP および GCP PubSub アクションで、一時的な接続エラー（理由が `closing`）を回復可能として扱い、ログノイズを削減しました。
 
-- [#17085](https://github.com/emqx/emqx/pull/17085) Fixed an issue with MQTT Sources in which, if its Connector used `clean_start = false` and reconnected to a broker with a session containing messages, those messages would not trigger rule actions.
+- [#17085](https://github.com/emqx/emqx/pull/17085) MQTT ソースで、コネクターが `clean_start = false` を使い、メッセージを含むセッションを持つブローカーに再接続した場合にメッセージがルールアクションをトリガーしなかった問題を修正しました。
 
-- [#17105](https://github.com/emqx/emqx/pull/17105) Fixed the InfluxDB connector/action to preserve Unicode text when writing values from `write_syntax` literals or MQTT payloads.
+- [#17105](https://github.com/emqx/emqx/pull/17105) InfluxDB コネクター／アクションで、`write_syntax` リテラルや MQTT ペイロードから書き込む値の Unicode テキストを保持するよう修正しました。
 
-- [#17109](https://github.com/emqx/emqx/pull/17109) Fixed query execution for PostgreSQL connectors when prepared statements are disabled. Previously, concurrent queries could interleave and produce errors.
+- [#17109](https://github.com/emqx/emqx/pull/17109) PostgreSQL コネクターでプリペアドステートメントが無効な場合のクエリ実行を修正しました。以前は並行クエリが干渉してエラーが発生していました。
 
-- [#17112](https://github.com/emqx/emqx/pull/17112) Fixed RocketMQ connector isolation: a misconfigured or unreachable RocketMQ connector no longer destabilises other RocketMQ connectors on the same node. Previously, one connector with an unreachable broker could stall the shared client supervisor for up to 60 seconds, causing sibling connectors to flap with `resource_health_check_timed_out` and for Dashboard operations on them to hang.
+- [#17112](https://github.com/emqx/emqx/pull/17112) RocketMQ コネクターの分離を修正しました。誤設定または到達不能な RocketMQ コネクターが同一ノード上の他の RocketMQ コネクターを不安定化させなくなりました。以前は到達不能なブローカーを持つコネクターが共有クライアントスーパーバイザーを最大60秒間停止させ、兄弟コネクターが `resource_health_check_timed_out` でフラップし、Dashboard 操作がハングしていました。
 
-  The default TCP/TLS connect timeout is also lowered from 60 seconds to 10 seconds so a misconfigured server surfaces as failed quickly instead of appearing stuck.
+  デフォルトの TCP/TLS 接続タイムアウトも 60 秒から 10 秒に短縮され、誤設定サーバーの失敗検出が迅速になりました。
 
-- [#17179](https://github.com/emqx/emqx/pull/17179) Fixed an issue where, under heavy load, a timed-out call to a MongoDB process was treated as an unrecoverable error and not retried. The message is now retried on such events.
+- [#17179](https://github.com/emqx/emqx/pull/17179) 高負荷時に MongoDB プロセスへのタイムアウトコールが回復不能エラーとして扱われ再試行されなかった問題を修正しました。該当イベントでメッセージは再試行されます。
 
-  On affected deployments, logs like the following would be printed:
+  影響を受ける環境では以下のようなログが出力されていました：
 
   ```text
   {"stacktrace":["{emqx_mongodb,on_query,3,...}","{emqx_resource_buffer_worker,apply_query_fun,9,...}",...],"request":"...","name":"call_query","id":"action:mongodb:xxx:connector:mongodb:xxx","error":"{error,{case_clause,{error,{timeout,{gen_server,call,[...,{checkout,...},5000]}}}}}"}
   ```
 
-- [#17256](https://github.com/emqx/emqx/pull/17256) Fixed Redis Sentinel connectors to support separate authentication settings for Redis data nodes and Sentinel nodes.
+- [#17256](https://github.com/emqx/emqx/pull/17256) Redis Sentinel コネクターで、Redis データノードと Sentinel ノードの認証設定を分離してサポートするよう修正しました。
 
-- [#17292](https://github.com/emqx/emqx/pull/17292) Fixed an issue where writing a Parquet file with an object that has a required key set to `undefined` or `null` would produce a corrupt file instead of raising an error.
+- [#17292](https://github.com/emqx/emqx/pull/17292) Parquet ファイル書き込み時に、必須キーが `undefined` または `null` のオブジェクトがあると破損ファイルを生成していた問題を修正し、エラーを発生させるようにしました。
 
-- [#17301](https://github.com/emqx/emqx/pull/17301) Upgraded Kafka client libraries: `brod` from 4.5.2 to 4.5.4 and `wolff` from 4.1.7 to 4.1.10.
+- [#17301](https://github.com/emqx/emqx/pull/17301) Kafka クライアントライブラリをアップグレードしました：`brod` を 4.5.2 から 4.5.4 に、`wolff` を 4.1.7 から 4.1.10 に。
 
-  This brings the following fixes to Kafka producer and consumer integrations:
+  これにより Kafka プロデューサーとコンシューマー統合に以下の修正が含まれます：
 
-  - Fixed a connection race condition during SASL re-authentication that could drop queued produce requests and cause `sync` produce calls to time out.
-  - Improved leader-connection reconnection so that stale dead connections are no longer returned right after an idle-timeout disconnect.
+  - SASL 再認証中の接続競合を修正し、キューイングされたプロデュース要求のドロップや `sync` プロデュース呼び出しのタイムアウトを防止。
+  - リーダー接続の再接続改善により、アイドルタイムアウト切断直後に古い死んだ接続が返されなくなりました。
 
-- [#17346](https://github.com/emqx/emqx/pull/17346) Upgraded the RocketMQ client dependency to `v0.7.2` to fix memory growth in async producer requests.
+- [#17346](https://github.com/emqx/emqx/pull/17346) RocketMQ クライアント依存を `v0.7.2` にアップグレードし、非同期プロデューサー要求でのメモリ増加問題を修正しました。
 
-- [#17298](https://github.com/emqx/emqx/pull/17298) Upgraded the `emqtt` MQTT client dependency from `1.14.6` to `1.15.1`.
+- [#17298](https://github.com/emqx/emqx/pull/17298) `emqtt` MQTT クライアント依存を `1.14.6` から `1.15.1` にアップグレードしました。
 
-  This brings the following user-visible improvements to MQTT bridges, MQTT Sources, and other connectors that use outbound MQTT connections:
+  これにより MQTT ブリッジ、MQTT ソース、その他のアウトバウンド MQTT 接続を使うコネクターに以下のユーザー向け改善がもたらされます：
 
-  - Track pingresp timeout from the keepalive timer instead of a separate timer, so pingresp handling stays aligned with the configured `keepalive` interval.
-  - QUIC: after a peer `recv` abort, abort only the send direction instead of tearing down both directions, so pending sends on a half-closed QUIC stream are no longer dropped silently.
+  - pingresp タイムアウトを別タイマーではなくキープアライブタイマーから追跡し、pingresp 処理が設定された `keepalive` 間隔と同期するようになりました。
+  - QUIC：ピアの `recv` アボート後は送信方向のみをアボートし、両方向を切断しなくなりました。これにより半クローズド QUIC ストリームの保留送信が静かに破棄されなくなりました。
 
-#### Clustering
+#### クラスタリング
 
-- [#16729](https://github.com/emqx/emqx/pull/16729) Improved recovery time of a cluster after a simultaneous restart of all nodes.
+- [#16729](https://github.com/emqx/emqx/pull/16729) 全ノード同時再起動後のクラスタ回復時間を改善しました。
 
-  Built-in Mria database management system no longer waits for the full sync of an internal table used to generate transaction synchronization events.
+  組み込み Mria データベース管理システムは、トランザクション同期イベント生成に使う内部テーブルの完全同期を待たなくなりました。
 
-- [#17164](https://github.com/emqx/emqx/pull/17164) Upgraded Erlang/OTP from 27.3.4.2-6 to 27.3.4.2-7.
+- [#17164](https://github.com/emqx/emqx/pull/17164) Erlang/OTP を 27.3.4.2-6 から 27.3.4.2-7 にアップグレードしました。
 
-  This addresses a race condition that could cause MQTT routing table inconsistency if a node experiences a network partition during boot-up.
+  これにより、ノードが起動中にネットワークパーティションが発生した場合の MQTT ルーティングテーブル不整合の競合状態が解消されます。
 
-- [#17195](https://github.com/emqx/emqx/pull/17195) Upgraded to emqx-OTP 27.3.4.2-8. Without this fix, Mria app boot could get stuck during EMQX startup if the node was not connected to the cluster.
+- [#17195](https://github.com/emqx/emqx/pull/17195) emqx-OTP を 27.3.4.2-8 にアップグレードしました。この修正がないと、ノードがクラスタに接続されていない場合に Mria アプリの起動が EMQX 起動時にハングすることがあります。
 
-- [#17220](https://github.com/emqx/emqx/pull/17220) Fixed `bin/emqx` and `bin/emqx_ctl` invocations triggering `nodeup`/`nodedown` events on the running broker, which previously surfaced as misleading `cm_registry_node_down` warnings in the broker log. The temporary helper nodes started by these scripts now register as hidden Erlang nodes, as intended.
+- [#17220](https://github.com/emqx/emqx/pull/17220) `bin/emqx` と `bin/emqx_ctl` の呼び出しが実行中ブローカーで `nodeup`/`nodedown` イベントをトリガーし、ブローカーログに誤解を招く `cm_registry_node_down` 警告が表示される問題を修正しました。これらスクリプトが起動する一時的なヘルパーノードは意図通り非表示の Erlang ノードとして登録されます。
 
-- [#17257](https://github.com/emqx/emqx/pull/17257) Improved cluster recovery after a network partition.
+- [#17257](https://github.com/emqx/emqx/pull/17257) ネットワークパーティション後のクラスタ回復を改善しました。
 
-  Previously, part of the clients connected to replicant nodes could be lost from the global registry, leading to inconsistent behavior during session takeover and incorrect information displayed in the Dashboard.
+  以前はレプリカントノードに接続されたクライアントの一部がグローバルレジストリから失われ、セッションテイクオーバー時に不整合な動作や Dashboard に誤った情報が表示されていました。
 
-  This fix adds a background process that re-registers existing clients when a network partition is healed. It also introduces a new alarm, "Broker is recovering after a network partition", which is raised while the global registry is being rebuilt.
+  この修正では、ネットワークパーティションが解消された際に既存クライアントを再登録するバックグラウンドプロセスを追加しました。また、グローバルレジストリ再構築中に「Broker is recovering after a network partition」という新しいアラームを発報します。
 
-- [#17270](https://github.com/emqx/emqx/pull/17270) Improved cluster recovery from network partitions by introducing a new auto-heal algorithm that can automatically recover overlapping network partitions.
+- [#17270](https://github.com/emqx/emqx/pull/17270) 重複するネットワークパーティションを自動回復可能な新しいオートヒールアルゴリズムを導入し、クラスタ回復を改善しました。
 
-- [#17306](https://github.com/emqx/emqx/pull/17306) Fixed cluster configuration import failing with a `required_field: node.cookie` schema check error when the exported `cluster.hocon` contained a partial `node` section. Read-only configuration roots (`node`, `rpc`) are now dropped before the pre-flight schema check, letting the running node's own values be used for validation.
+- [#17306](https://github.com/emqx/emqx/pull/17306) エクスポートされた `cluster.hocon` に部分的な `node` セクションが含まれている場合にクラスタ設定インポートが `required_field: node.cookie` のスキーマチェックエラーで失敗する問題を修正しました。読み取り専用の設定ルート（`node`、`rpc`）はプリフライトスキーマチェック前に削除され、実行中ノードの値が検証に使われます。
 
-- [#17313](https://github.com/emqx/emqx/pull/17313) Fixed noisy and misleading `emqx ctl conf cluster_sync status` diagnostics when clustered nodes have the same effective configuration but different raw configuration representations.
+- [#17313](https://github.com/emqx/emqx/pull/17313) クラスタノード間で同じ実効設定ながら生の設定表現が異なる場合に `emqx ctl conf cluster_sync status` が騒がしく誤解を招く警告を出す問題を修正しました。
 
-  The command now suppresses raw-only representation differences that do not correspond to actual configuration changes, while still warning when effective configuration is inconsistent. It also avoids crashing when a raw configuration key exists on one node but is absent on another.
+  コマンドは実際の設定変更に対応しない生の表現差異を抑制しつつ、実効設定が不整合な場合は警告を出します。また、一方のノードにのみ存在する生設定キーがある場合のクラッシュも回避します。
 
-- [#17382](https://github.com/emqx/emqx/pull/17382) Fixed corruption of the global channel registry that could occur when the cluster experienced a network partition.
+- [#17382](https://github.com/emqx/emqx/pull/17382) クラスタがネットワークパーティションを経験した際に発生する可能性のあったグローバルチャネルレジストリの破損を修正しました。
 
-- [#17387](https://github.com/emqx/emqx/pull/17387) Fixed misleading `emqx ctl conf cluster_sync status` warnings caused by generated timestamp metadata.
+- [#17387](https://github.com/emqx/emqx/pull/17387) 生成されたタイムスタンプメタデータによる誤解を招く `emqx ctl conf cluster_sync status` 警告を修正しました。
 
-  Previously, data import or boot-time configuration loading could leave `created_at` or `last_modified_at` metadata different across nodes for otherwise identical actions, sources, bridges, or rule metadata. The command now ignores those timestamp-only differences when checking cluster configuration consistency, while still reporting real configuration differences.
+  以前はデータインポートや起動時設定読み込みで、同一のアクション、ソース、ブリッジ、ルールメタデータ間で `created_at` や `last_modified_at` がノード間で異なることがありました。コマンドはこれらのタイムスタンプのみの差異を無視し、実際の設定差異のみを報告します。
 
-- [#17402](https://github.com/emqx/emqx/pull/17402) Improved Cluster Link responsiveness when route replication was stuck connecting to an unresponsive target cluster. Deleting such a Cluster Link now finishes sooner.
+- [#17402](https://github.com/emqx/emqx/pull/17402) ルート複製が応答しないターゲットクラスタへの接続でスタックした際の Cluster Link の応答性を改善し、そのような Cluster Link の削除がより早く完了するようにしました。
 
-- [#17424](https://github.com/emqx/emqx/pull/17424) Fixed a global session registry leak that could leave duplicate or stale entries for the same client ID after a network partition followed by Mnesia autoheal.
-  Discard and takeover-kick RPC handlers now also remove the registry row when the target process is no longer alive, and the registration throttle on the connect path now recognizes tombstone rows (no local channel state) and reaps them instead of blocking new connections for the same client ID indefinitely.
+- [#17424](https://github.com/emqx/emqx/pull/17424) ネットワークパーティション後の Mnesia 自動修復で重複または古いエントリが残るグローバルセッションレジストリリークを修正しました。
 
-#### Access Control
+  廃棄およびテイクオーバーキック RPC ハンドラーは対象プロセスが生存しない場合にレジストリ行を削除し、接続パスの登録スロットルはトゥームストーン行（ローカルチャネル状態なし）を認識して新規接続を無期限にブロックせずに回収します。
 
-- [#16690](https://github.com/emqx/emqx/pull/16690) Fixed a CRL cache regression where `emqx_crl_cache:evict/1` did not fully clear internal URL state. After eviction, the same CRL URL now re-registers correctly on next use, restores its refresh timer, and avoids repeated HTTP fetches per connection.
+#### アクセス制御
 
-- [#17012](https://github.com/emqx/emqx/pull/17012) Fixed password-based authentication backends to let the auth chain continue when the CONNECT packet has no password, instead of rejecting the connection immediately.
+- [#16690](https://github.com/emqx/emqx/pull/16690) CRL キャッシュの回帰を修正しました。`emqx_crl_cache:evict/1` が内部の URL 状態を完全にクリアしていなかった問題により、同じ CRL URL が次回使用時に正しく再登録されず、リフレッシュタイマーが復元されず、接続ごとに繰り返し HTTP フェッチが発生していました。
 
-  Previously, if a client connected without a password, the first password-based authenticator (built-in database, MySQL, PostgreSQL, MongoDB, Redis, or LDAP) in the chain would return an error, blocking any subsequent authenticators from being tried.
+- [#17012](https://github.com/emqx/emqx/pull/17012) パスワードなしの CONNECT パケットでパスワードベース認証バックエンドが接続を即時拒否せず、認証チェーンを継続するよう修正しました。
 
-- [#17101](https://github.com/emqx/emqx/pull/17101) Fixed OIDC SSO login failing with `provider_not_ready` when the identity provider returns a JWKS response whose `Content-Type` uses the `+json` structured syntax suffix (for example, `application/jwk-set+json; charset=utf-8`). Such responses are now accepted as valid JWKS content.
+  以前はパスワードなしで接続すると、最初のパスワードベース認証器（組み込みデータベース、MySQL、PostgreSQL、MongoDB、Redis、LDAP）がエラーを返し、後続の認証器が試されませんでした。
 
-- [#17122](https://github.com/emqx/emqx/pull/17122) Fixed Dashboard RBAC checks for SSO users with URL-encoded usernames such as email addresses, so viewer self-service MFA disable requests work correctly when `force_mfa` is disabled.
+- [#17101](https://github.com/emqx/emqx/pull/17101) OIDC SSO ログインで、ID プロバイダーが `+json` 構造化シンタックスサフィックスを持つ `Content-Type`（例：`application/jwk-set+json; charset=utf-8`）の JWKS レスポンスを返すと `provider_not_ready` で失敗する問題を修正しました。これらのレスポンスは有効な JWKS コンテンツとして受け入れられます。
 
-#### Observability
+- [#17122](https://github.com/emqx/emqx/pull/17122) URL エンコードされたユーザー名（メールアドレスなど）を持つ SSO ユーザーの Dashboard RBAC チェックを修正し、`force_mfa` 無効時のビューワーによるセルフサービス MFA 無効化リクエストが正しく動作するようにしました。
 
-- [#16672](https://github.com/emqx/emqx/pull/16672) Ensured that Erlang PID is printed as a log data field.
+#### 可観測性
 
-- [#16699](https://github.com/emqx/emqx/pull/16699) Previously, under certain race conditions, long and cryptic logs like the following could be printed:
+- [#16672](https://github.com/emqx/emqx/pull/16672) Erlang PID がログデータフィールドとして出力されるようにしました。
+
+- [#16699](https://github.com/emqx/emqx/pull/16699) 以前は特定の競合状態で以下のような長く難解なログが出力されることがありました：
 
   ```
   2026-02-03T13:53:54.576326+00:00 [error] Generic server <0.11323236.0> terminating. Reason: {{badkey,'actions.success'},[{erlang,map_get,['actions.success',#{}],[{error_info,#{module => erl_erts_errors}}]},{emqx_metrics_worker,idx_metric,4,[{file,"emqx_metrics_worker.erl"},{line,683}]},{emqx_metrics_worker,inc,4,[{file,"emqx_metrics_worker.erl"},{line,322}]},{emqx_rule_runtime,do_eval_action_reply_t...
   ```
 
-  EMQX now logs more meaningful information to help debug the issue.
+  EMQX は問題のデバッグに役立つより意味のある情報をログに出力するようになりました。
 
-- [#16785](https://github.com/emqx/emqx/pull/16785) Reduced noisy plugin startup warnings in single-node deployments.
+- [#16785](https://github.com/emqx/emqx/pull/16785) シングルノード環境でのプラグイン起動時の警告ノイズを削減しました。
 
-  EMQX no longer tries to fetch plugin config from the local node during cluster config sync, avoiding repeated `config_not_found_on_node` warnings at startup.
+  EMQX はクラスタ設定同期時にローカルノードからプラグイン設定を取得しようとせず、起動時の `config_not_found_on_node` 警告の繰り返しを回避します。
 
-- [#16862](https://github.com/emqx/emqx/pull/16862) Added a warning log when an asynchronous reply is received for an already-expired request.
+- [#16862](https://github.com/emqx/emqx/pull/16862) 既に期限切れのリクエストに対する非同期応答を受信した際に警告ログを追加しました。
 
-- [#16954](https://github.com/emqx/emqx/pull/16954) Log client connection termination at warning level instead of info when the reason is `emsgsize` (received packet exceeds `mqtt.max_packet_size`).
+- [#16954](https://github.com/emqx/emqx/pull/16954) 理由が `emsgsize`（受信パケットが `mqtt.max_packet_size` を超過）でクライアント接続が終了した場合、ログレベルを info から warning に引き上げました。
 
-- [#17255](https://github.com/emqx/emqx/pull/17255) Improved memory-usage reporting inside containers.
+- [#17255](https://github.com/emqx/emqx/pull/17255) コンテナ内のメモリ使用報告を改善しました。
 
-  The broker now picks the most constraining memory reading among cgroup v2, cgroup v1, and the host's `/proc/meminfo` (smallest non-zero total wins, larger usage ratio breaks ties). Previously the reading could be misleading: on containers with a tight cgroup limit, the host view could indicate high usage while the cgroup limit was nearly exhausted (or the reverse); on hosts where a cgroup is mounted with no memory limit set, the cgroup reading could collapse the reported usage ratio to ~0%. Overload-protection thresholds and the `Memory used` metric now reflect the limit that actually constrains the process.
+  ブローカーは cgroup v2、cgroup v1、ホストの `/proc/meminfo` の中で最も制約の厳しいメモリ値を選択します（最小の非ゼロ合計値を選び、使用率が大きい方が優先）。以前は、厳しい cgroup 制限のあるコンテナでホストビューが高使用率を示しつつ cgroup 制限がほぼ枯渇している、またはその逆の誤解を招く読み取りがありました。メモリ制限が設定されていないマウント済み cgroup では cgroup 読み取りが使用率を約0%に見せていました。過負荷保護の閾値や `Memory used` メトリクスは、実際にプロセスを制約する制限を反映します。
 
-#### Management
+#### 管理
 
-- [#17365](https://github.com/emqx/emqx/pull/17365) Fixed `emqx ctl trace` to accept `ruleid` as a trace filter type. Previously, `emqx ctl trace start <name> ruleid <rule-id> <log-level>` (and the corresponding `trace add ...` form) fell through to a generic error because the `ruleid` filter was missing from the CLI argument parser. The other filter types (`client`, `topic`, `ip_address`) were unaffected.
+- [#17365](https://github.com/emqx/emqx/pull/17365) `emqx ctl trace` がトレースフィルタータイプとして `ruleid` を受け入れるよう修正しました。以前は `emqx ctl trace start <name> ruleid <rule-id> <log-level>`（および対応する `trace add ...`）が CLI 引数パーサーに `ruleid` フィルターがないため一般エラーとなっていました。他のフィルタータイプ（`client`、`topic`、`ip_address`）は影響を受けていません。
 
 ## 5.10.3
 
-*Release Date: 2026-01-28*
+*リリース日: 2026-01-28*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.10.3.
+EMQX 5.10.3 へのアップグレード前に、破壊的変更および既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化機能
 
-#### Deployment
+#### デプロイメント
 
-- [#16491](https://github.com/emqx/emqx/pull/16491) Start releasing packages for macOS 15 (Sequoia).
+- [#16491](https://github.com/emqx/emqx/pull/16491) macOS 15（Sequoia）向けパッケージのリリースを開始しました。
 
-#### Observability
+#### 可観測性
 
-- [#16135](https://github.com/emqx/emqx/pull/16135) Added two new metrics and corresponding rates for the `GET /monitor_current` HTTP API: `rules_matched` and `actions_executed`. They track the number of rules that matched and action execution rate (i.e., success + failure), respectively.
-- [#16324](https://github.com/emqx/emqx/pull/16324) Added support for end-to-end tracing of messages published via HTTP API.
+- [#16135](https://github.com/emqx/emqx/pull/16135) `GET /monitor_current` HTTP API に新たに 2 つのメトリクスと対応するレートを追加しました：`rules_matched` と `actions_executed`。それぞれ、マッチしたルール数とアクション実行率（成功＋失敗）を追跡します。
+- [#16324](https://github.com/emqx/emqx/pull/16324) HTTP API 経由でパブリッシュされたメッセージのエンドツーエンドトレーシングをサポートしました。
 
-#### Security
+#### セキュリティ
 
-- [#16456](https://github.com/emqx/emqx/pull/16456) EMQX now supports TLS 1.3 session resumption using stateless session tickets, allowing clients to resume TLS sessions without server-side session state storage.
+- [#16456](https://github.com/emqx/emqx/pull/16456) EMQX は TLS 1.3 のステートレスセッションチケットを使ったセッション再開をサポートし、サーバー側のセッション状態保存なしでクライアントが TLS セッションを再開できるようになりました。
 
-  **Configuration**
+  **設定**
 
-  - **Node-level**: `node.tls_stateless_tickets_seed`
+  - **ノードレベル**：`node.tls_stateless_tickets_seed`
 
-    Secret key seed used to generate TLS 1.3 stateless session tickets.
+    TLS 1.3 ステートレスセッションチケット生成に使う秘密鍵シード。
 
-  - **Listener-level**: `listeners.ssl.<name>.ssl_options.session_tickets`
+  - **リスナーレベル**：`listeners.ssl.<name>.ssl_options.session_tickets`
 
-    Enables TLS 1.3 session resumption. Supported values:
+    TLS 1.3 セッション再開を有効化。サポート値：
 
-    - `disabled` (default)
+    - `disabled`（デフォルト）
     - `stateless`
-    - `stateless_with_cert` (includes certificate information in the ticket)
+    - `stateless_with_cert`（チケットに証明書情報を含む）
 
-  **Notes**
+  **注意**
 
-  - Session tickets are generated only when `node.tls_stateless_tickets_seed` is configured (non-empty), and `session_tickets` is enabled in listener SSL options.
-  - If `session_tickets` is enabled but `node.tls_stateless_tickets_seed` is empty, session tickets will not be generated and an error log will be emitted when starting the listener.
+  - セッションチケットは `node.tls_stateless_tickets_seed` が設定され（空でない）、かつリスナーの `session_tickets` が有効な場合にのみ生成されます。
+  - `session_tickets` が有効でも `node.tls_stateless_tickets_seed` が空の場合、セッションチケットは生成されず、リスナー起動時にエラーログが出力されます。
 
-#### Gateway
+#### ゲートウェイ
 
-- [#16220](https://github.com/emqx/emqx/pull/16220) Added the `jt808.frame.parse_unknown_message` configuration option, allowing the JT808 gateway to parse and transparently forward messages with unknown message IDs.
-- [#16596](https://github.com/emqx/emqx/pull/16596) Added support for JT/T 808 protocol 2019.
+- [#16220](https://github.com/emqx/emqx/pull/16220) JT808 ゲートウェイに `jt808.frame.parse_unknown_message` 設定オプションを追加し、不明なメッセージ ID のメッセージを解析して透過的に転送できるようにしました。
+- [#16596](https://github.com/emqx/emqx/pull/16596) JT/T 808 プロトコル 2019 をサポートしました。
 
-#### Data Integration
+#### データ統合
 
-- [#16511](https://github.com/emqx/emqx/pull/16511) Added support for the IoTDB Table Model in the data integration.
+- [#16511](https://github.com/emqx/emqx/pull/16511) データ統合で IoTDB テーブルモデルをサポートしました。
 
-### Bug Fixes
+### バグ修正
 
-#### Core MQTT Functionalities
+#### コア MQTT 機能
 
-- [#16349](https://github.com/emqx/emqx/pull/16349) Fixed a crash in MQTT v5 connections caused by a type mismatch when processing the request-response-information property.
-- [#16514](https://github.com/emqx/emqx/pull/16514) Fixed a bug that caused WebSocket connections to crash when receiving broker messages larger than the client's advertised `Maximum-Packet-Size`.
+- [#16349](https://github.com/emqx/emqx/pull/16349) MQTT v5 接続でリクエストレスポンス情報プロパティ処理時の型不一致によるクラッシュを修正しました。
+- [#16514](https://github.com/emqx/emqx/pull/16514) ブローカーからクライアントの広告する `Maximum-Packet-Size` を超えるメッセージを受信した際に WebSocket 接続がクラッシュするバグを修正しました。
 
-#### Rule Engine
+#### ルールエンジン
 
-- [#16489](https://github.com/emqx/emqx/pull/16489) Fixed an issue where the following rule functions always returned `undefined`: `msgid/0`, `qos/0`, `topic/0`, `topic/1`, `flags/0`, `flag/1`, `clientid/0`, `username/0`, `peerhost/0`, `payload/0`, `payload/1`.
+- [#16489](https://github.com/emqx/emqx/pull/16489) 以下のルール関数が常に `undefined` を返していた問題を修正しました：`msgid/0`、`qos/0`、`topic/0`、`topic/1`、`flags/0`、`flag/1`、`clientid/0`、`username/0`、`peerhost/0`、`payload/0`、`payload/1`。
 
-  Note: This is a backward compatibility fix for EMQX v4. These functions are not documented in EMQX v5 and later. The encouraged usage is to reference fields from the rule evaluation context directly, for example, `SELECT clientid ...` instead of `SELECT clientid()`.
+  注：これは EMQX v4 の後方互換性修正です。これらの関数は EMQX v5 以降ではドキュメント化されていません。推奨される使い方はルール評価コンテキストのフィールドを直接参照することで、例えば `SELECT clientid ...` を使い、`SELECT clientid()` は使わないことです。
 
-#### Data Integration
+#### データ統合
 
-- [#16263](https://github.com/emqx/emqx/pull/16263) The health check now verifies leader connectivity only for the partitions assigned to the current EMQX node, preventing unnecessary idle connections and false alarms.
+- [#16263](https://github.com/emqx/emqx/pull/16263) ヘルスチェックで現在の EMQX ノードに割り当てられたパーティションのリーダー接続性のみを検証するようにし、不要なアイドル接続や誤警報を防止しました。
 
-  Previously, the Kafka consumer connector checked leader connectivity for all partitions. In clustered deployments, each node owns only a subset of partitions, leaving connections to unassigned partition leaders idle. Because Kafka closes idle connections after a timeout (10 minutes by default), this could result in false connectivity alarms.
+  以前は Kafka コンシューマーコネクターが全パーティションのリーダー接続性をチェックしていました。クラスタ環境では各ノードがパーティションのサブセットのみを所有し、未割り当てパーティションのリーダー接続はアイドル状態になります。Kafka はアイドル接続をタイムアウト（デフォルト10分）で切断するため、誤った接続性警報が発生していました。
 
-- [#16618](https://github.com/emqx/emqx/pull/16618) The Kafka request timeout is now automatically set to at least twice the metadata request timeout (with a minimum of 30 seconds), reducing unnecessary reconnections and retries when metadata requests take longer than expected. This is especially beneficial when metadata request timeout is configured to a small value.
+- [#16618](https://github.com/emqx/emqx/pull/16618) Kafka リクエストタイムアウトをメタデータリクエストタイムアウトの少なくとも2倍（最低30秒）に自動設定するようにし、メタデータリクエストが長引いた際の不要な再接続やリトライを削減しました。特にメタデータリクエストタイムアウトを小さく設定している場合に有効です。
 
-- [#16336](https://github.com/emqx/emqx/pull/16336) Fixed a race condition which may cause timeout when testing connectivity or stopping a connector from the dashboard.
+- [#16336](https://github.com/emqx/emqx/pull/16336) ダッシュボードからの接続テストやコネクター停止時に発生する可能性のあった競合状態によるタイムアウトを修正しました。
 
-- [#16383](https://github.com/emqx/emqx/pull/16383) Improved the IoTDB connector health check when using the REST API driver.
+- [#16383](https://github.com/emqx/emqx/pull/16383) REST API ドライバー使用時の IoTDB コネクターのヘルスチェックを改善しました。
 
-  Previously, client credentials were not validated during health checks. The health check now sends a lightweight no-op query, allowing misconfigured credentials to be detected early.
+  以前はヘルスチェックでクライアント資格情報の検証が行われていませんでした。現在は軽量な no-op クエリを送信し、誤設定の資格情報を早期に検出可能にしました。
 
-- [#16415](https://github.com/emqx/emqx/pull/16415) Upgraded Apache Pulsar client to 2.1.2.
+- [#16415](https://github.com/emqx/emqx/pull/16415) Apache Pulsar クライアントを 2.1.2 にアップグレードしました。
 
-  When Pulsar producer action's `batch_size` is configured to `1`, the producer will now encode single messages instead of single-element batches. This enables consumers to share load using Key Share strategy.
+  Pulsar プロデューサーアクションの `batch_size` が `1` に設定されている場合、単一メッセージを単一要素バッチではなくエンコードするようになりました。これにより Key Share 戦略を使ったコンシューマーの負荷分散が可能になります。
 
-- [#16507](https://github.com/emqx/emqx/pull/16507) Fixed an issue where an MQTT source would stop receiving messages after its connector reconnected.
+- [#16507](https://github.com/emqx/emqx/pull/16507) MQTT ソースで、コネクターが再接続した際にトピックの再サブスクライブが行われず、ソースがメッセージ受信を停止する問題を修正しました。現在は再接続時に自動的に再サブスクライブします。
 
-  Previously, when an MQTT source’s connector recovered from a connection loss, its topics were not re-subscribed, causing the Source to stop working until the connector was restarted. The Source now automatically re-subscribes upon reconnect.
+- [#16585](https://github.com/emqx/emqx/pull/16585) GreptimeDB の TLS 接続失敗問題を修正しました。
 
-- [#16585](https://github.com/emqx/emqx/pull/16585) Fixed an issue with GreptimeDB TLS connection failures.
+- [#16622](https://github.com/emqx/emqx/pull/16622) 非同期クエリモードを使うアクションで、コネクターが複数回のヘルスチェック失敗後に切断されるとフォールバックアクションが2回トリガーされる問題を修正しました。
 
-- [#16622](https://github.com/emqx/emqx/pull/16622) Fixed an issue where an action using async query mode could trigger its fallback actions twice if its connector disconnected after multiple health check failures.
+#### クラスタリング
 
-#### Clustering
+- [#16269](https://github.com/emqx/emqx/pull/16269) Cluster Link のルート複製プロトコル回復シーケンスで、リモート側が再ブートストラップを必要としているにもかかわらず誤ってスキップしていた問題を修正しました。
 
-- [#16269](https://github.com/emqx/emqx/pull/16269) Fixed an issue in the Cluster Link route replication protocol recovery sequence where re-bootstrapping was incorrectly skipped even though the remote side needed it.
+- [#16317](https://github.com/emqx/emqx/pull/16317) Cluster Link のガベージコレクションロジックで、複数の独立した Cluster Link が設定され、一部が長期間ダウンしている場合に内部ルーティングテーブルから生きているルートを誤って削除していた問題を修正しました。
 
-- [#16317](https://github.com/emqx/emqx/pull/16317) Fixed an issue in Cluster Link garbage-collection logic that could accidentally remove live routes from the internal routing table in the process of cleaning up stale route replication state. This problem occurred only when multiple independent Cluster Links were set up, and some of these links went down for relatively long periods of time.
+- [#16452](https://github.com/emqx/emqx/pull/16452) `gen_rpc` を `3.5.1` にアップグレードしました。
 
-- [#16452](https://github.com/emqx/emqx/pull/16452) Upgraded `gen_rpc` to `3.5.1`.
+  `gen_rpc` アップグレード前は、ピアノードが到達不能な場合に接続タイムアウトによる長いクラッシュログの連鎖が発生していました。新バージョンは長いクラッシュログを出さず、より読みやすい `error` ログに変換し、頻発する `"failed_to_connect_server"` ログもスロットリングされログスパムを回避します。
 
-  Prior to the `gen_rpc` upgrade, EMQX may experience a long tail of crash logs due to connection timeout if a peer node is unreachable. The new version of `gen_rpc` no longer has the long tail and converts crash logs to more readable `error` logs, and the frequent log `"failed_to_connect_server"` is also throttled to avoid log spamming.
+- [#16543](https://github.com/emqx/emqx/pull/16543) クラスタの自動クリーン手順の堅牢性を改善しました。以前はノード起動時に自動クリーン機能が無効化されていると、設定変更後も有効化されませんでした。
 
-- [#16543](https://github.com/emqx/emqx/pull/16543) Improved robustness of cluster autoclean procedure. Previously, if the autoclean feature was disabled during the initial start of the node, it would never activate after a configuration change.
+#### セキュリティ
 
-#### Security
+- [#16625](https://github.com/emqx/emqx/pull/16625) SAML SSO バックエンドに `idp_signs_envelopes` と `idp_signs_assertions` オプションを追加しました。これらは署名検証を制御し、以前は正しく機能していませんでした。両オプションは後方互換のためデフォルトで `false` で、IdP が SAML レスポンスに署名する場合は明示的に有効化する必要があります。
 
-- [#16625](https://github.com/emqx/emqx/pull/16625) Added `idp_signs_envelopes` and `idp_signs_assertions` options to the SAML SSO backend to control signature verification, which was previously not functioning correctly. Both options default to `false` for backward compatibility and must be explicitly enabled when the IdP signs SAML responses.
+#### アクセス制御
 
-#### Access Control
+- [#16304](https://github.com/emqx/emqx/pull/16304) EMQX 5.3.0 未満からアップグレード後に Multi-Factor Authentication (MFA) が有効化できなくなる問題を修正しました。これはログインユーザーデータベースの互換性の問題によるものです。
+- [#16541](https://github.com/emqx/emqx/pull/16541) OIDC 発行者 URL が設定ファイル保存時に末尾スラッシュ付きに自動正規化され、OIDC プロバイダーのディスカバリードキュメントが末尾スラッシュなしを返す場合に発行者不一致エラーとなる問題を修正しました。
 
-- [#16304](https://github.com/emqx/emqx/pull/16304) Fixed an issue where Multi-Factor Authentication (MFA) could not be enabled after upgrading EMQX from versions earlier than 5.3.0 due to incompatible login-user database records.
-- [#16541](https://github.com/emqx/emqx/pull/16541) Fixed an issue where OIDC issuer URLs were automatically normalized with a trailing slash when saved to the configuration file, causing issuer mismatch errors when the OIDC provider's discovery document returned the issuer without a trailing slash.
+#### 可観測性
 
-#### Observability
+- [#16418](https://github.com/emqx/emqx/pull/16418) リソース例外発生時のログ量を削減しました。これらのログはスロットリングされ、一部の大きな項目はマスクされます。
+- [#16535](https://github.com/emqx/emqx/pull/16535) `gen_rpc` エラーのログフォーマッタークラッシュを修正しました。以前は `gen_rpc` が特定のエラーメッセージ（例：送信タイムアウトエラー）をログ出力すると EMQX が「FORMATTER CRASH」でクラッシュしていました。フォーマッターはこれらのエラーメッセージを正しく処理するようになりました。
 
-- [#16418](https://github.com/emqx/emqx/pull/16418) Reduced the volume of logs generated when a resource exception occurs (`resource_exception`). These logs are now throttled, and some potentially large terms are redacted from them.
-- [#16535](https://github.com/emqx/emqx/pull/16535) Fixed formatter crash when logging `gen_rpc` errors. Previously, EMQX would crash with "FORMATTER CRASH" errors when `gen_rpc` logged certain error messages (e.g., transmission timeout errors). The formatter now handles these error messages correctly without crashing.
+#### ゲートウェイ
 
-#### Gateway
+- [#16609](https://github.com/emqx/emqx/pull/16609) JT/T 808 ゲートウェイのパラメーター設定（0x8103）およびクエリ応答（0x0104）メッセージで、CAN バス ID パラメーター（0x0110～0x01FF）が JSON で文字列型ではなく base64 エンコードされた BYTE[8] 型を使うべき問題を修正しました。
 
-- [#16609](https://github.com/emqx/emqx/pull/16609) Fixed JT/T 808 gateway parameter setting (0x8103) and query response (0x0104) message handling for CAN bus ID parameters (0x0110~0x01FF), which should use BYTE[8] data type with base64 encoding in JSON instead of string type.
+- [#16606](https://github.com/emqx/emqx/pull/16606) CoAP ゲートウェイの DTLS 接続モード動作を修正しました。
 
-- [#16606](https://github.com/emqx/emqx/pull/16606) Fixed CoAP Gateway working in connection mode over DTLS.
+- [#16627](https://github.com/emqx/emqx/pull/16627) JT/T 808 ゲートウェイに GBK 文字エンコーディングサポートを追加しました。
 
-- [#16627](https://github.com/emqx/emqx/pull/16627) Added GBK character encoding support for JT/T 808 gateway.
+  JT/T 808 プロトコルは STRING 型フィールドに GBK エンコーディングを指定しています。新しい `frame.string_encoding` 設定オプションを追加しました：
 
-  The JT/T 808 protocol specifies GBK encoding for STRING type fields. A new `frame.string_encoding` configuration option is added:
+  - `utf8`（デフォルト）：文字列をそのまま通過（後方互換）。
+  - `gbk`：デバイスからの GBK エンコード文字列を MQTT 用に UTF-8 に変換し、MQTT からデバイスへは UTF-8 から GBK に変換します。
 
-  - `utf8` (default): Pass through strings as-is (backward-compatible).
-  - `gbk`: Convert GBK-encoded strings from devices to UTF-8 for MQTT, and UTF-8 from MQTT to GBK for devices.
-
-  This affects string fields, including license plates, driver names, text messages, area names, and client parameters. MQTT payloads always use UTF-8 encoding regardless of this setting.
+  対象はナンバープレート、運転手名、テキストメッセージ、エリア名、クライアントパラメーターなどの文字列フィールドです。MQTT ペイロードはこの設定に関わらず常に UTF-8 エンコードです。
 
 ## 5.10.2
 
-*Release Date: 2025-11-11*
+*リリース日: 2025-11-11*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.10.2.
+EMQX 5.10.2 へのアップグレード前に、破壊的変更および既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化機能
 
-#### Data Integration
+#### データ統合
 
-- [#16183](https://github.com/emqx/emqx/pull/16183) EMQX now logs messages about dropped expired messages (`buffer_worker_dropped_expired_messages` ) at the warning level, and throttles such messages per resource ID. This helps identify when specific external resources are not keeping up with incoming message rates, potentially leading to message drops.
-- [#16206](https://github.com/emqx/emqx/pull/16206) Added the `allow_auto_topic_creation` configuration option to the Kafka Producer Connector. When enabled, EMQX allows Kafka to automatically create a topic if it doesn’t exist when a client sends a metadata fetch request.
-- [#16209](https://github.com/emqx/emqx/pull/16209) Added support for specifying a custom timestamp column name (`ts_column`) parameter to GreptimeDB Connector.
+- [#16183](https://github.com/emqx/emqx/pull/16183) EMQXは、期限切れで破棄されたメッセージ（`buffer_worker_dropped_expired_messages`）に関するログを警告レベルで記録し、リソースIDごとにそのようなメッセージのスロットリングを行うようになりました。これにより、特定の外部リソースが受信メッセージのレートに追いついておらず、メッセージの破棄が発生している可能性を特定しやすくなります。
+- [#16206](https://github.com/emqx/emqx/pull/16206) Kafkaパブリッシャーコネクターに`allow_auto_topic_creation`設定オプションを追加しました。有効にすると、クライアントがメタデータ取得リクエストを送信した際にトピックが存在しない場合、Kafkaが自動的にトピックを作成することをEMQXが許可します。
+- [#16209](https://github.com/emqx/emqx/pull/16209) GreptimeDBコネクターでカスタムのタイムスタンプ列名（`ts_column`）パラメータを指定できるようになりました。
 
-#### Performance
+#### パフォーマンス
 
-- [#15949](https://github.com/emqx/emqx/pull/15949) Changed the default value of the `parse_unit` option in listener configuration from `chunk` to `frame`. This change can significantly reduce CPU usage when the payload size exceeds the socket buffer (default is 4 KB).
+- [#15949](https://github.com/emqx/emqx/pull/15949) リスナー設定の`parse_unit`オプションのデフォルト値を`chunk`から`frame`に変更しました。この変更により、ペイロードサイズがソケットバッファ（デフォルト4KB）を超える場合のCPU使用率を大幅に削減できます。
 
-  **Note**: With `parse_unit = frame`, if a `PUBLISH` packet exceeds the maximum allowed size, EMQX will close the connection instead of sending a `DISCONNECT` packet.
+  **注意**：`parse_unit = frame`の場合、`PUBLISH`パケットが許容最大サイズを超えると、EMQXは`DISCONNECT`パケットを送信せずに接続を切断します。
 
-- [#16165](https://github.com/emqx/emqx/pull/16165) Optimized the performance of the `GET /clients_v2` API. Previously, when the cluster had around 50,000 clients or more, API calls to retrieve the client list could be extremely slow or even time out.
+- [#16165](https://github.com/emqx/emqx/pull/16165) `GET /clients_v2` APIのパフォーマンスを最適化しました。以前はクラスターに約5万クライアント以上が存在すると、クライアントリスト取得APIの呼び出しが非常に遅くなるかタイムアウトすることがありました。
 
-### Bug Fixes
+### バグ修正
 
-#### Core MQTT Functionalities
+#### コアMQTT機能
 
-- [#15884](https://github.com/emqx/emqx/pull/15884) Resolve an issue where, in rare cases, the global routing table could indefinitely retain routing information for nodes that had long left the cluster.
+- [#15884](https://github.com/emqx/emqx/pull/15884) 稀に、グローバルルーティングテーブルが長期間クラスターを離れたノードのルーティング情報を無期限に保持してしまう問題を解決しました。
 
+- [#15518](https://github.com/emqx/emqx/pull/15518) 多数の共有サブスクライバーが同時に切断された際に、ルーティングテーブルや共有サブスクリプション状態に不整合が蓄積される可能性がある競合状態を解消しました。
 
-- [#15518](https://github.com/emqx/emqx/pull/15518) Resolved a race condition that may lead to accumulating inconsistencies in the routing table and shared subscriptions state in the cluster when a large number of shared subscribers disconnect simultaneously.
+#### アクセス制御
 
-#### Access Control
+- [#16081](https://github.com/emqx/emqx/pull/16081) 拡張認証とメモリベースセッションを使用するクライアントで、`session_stepdown_request_exception`が`calling_self`エラーによりクラッシュする問題を修正しました。
 
-- [#16081](https://github.com/emqx/emqx/pull/16081) Fixed an issue where clients using extended authentication and memory-based sessions could crash with a `session_stepdown_request_exception` caused by a `calling_self` error.
-
-    <details> <summary>Example error log</summary>
+    <details> <summary>エラー例ログ</summary>
 
     ```
     2025-09-24T07:13:08.973954+08:00 [error] clientid: someclientid, msg: session_stepdown_request_exception, peername: 127.0.0.1:41782, username: admin, error: exit, reason: calling_self, stacktrace: [{gen_server,call,3,[{file,"gen_server.erl"},{line,1222}]},{emqx_cm,request_stepdown,4,[{file,"emqx_cm.erl"},{line,427}]},{emqx_cm,do_takeover_begin,2,[{file,"emqx_cm.erl"},{line,398}]},{emqx_cm,takeover_session,2,[{file,"emqx_cm.erl"},{line,384}]},{emqx_cm,takeover_session_begin,2,[{file,"emqx_cm.erl"},{line,305}]},{emqx_session_mem,open,4,[{file,"emqx_session_mem.erl"},{line,210}]},{emqx_session,open,3,[{file,"emqx_session.erl"},{line,263}]},{emqx_cm,'-open_session/4-fun-1-',4,[{file,"emqx_cm.erl"},{line,290}]},{emqx_cm_locker,trans,2,[{file,"emqx_cm_locker.erl"},{line,32}]},{emqx_channel,post_process_connect,2,[{file,"emqx_channel.erl"},{line,575}]},{emqx_connection,with_channel,3,[{file,"emqx_connection.erl"},{line,852}]},{emqx_connection,process_msg,2,[{file,"emqx_connection.erl"},{line,470}]},{emqx_connection,process_msgs,2,[{file,"emqx_connection.erl"},{line,462}]},{emqx_connection,handle_recv,3,[{file,"emqx_connection.erl"},{line,406}]},{proc_lib,wake_up,3,[{file,"proc_lib.erl"},{line,340}]}], action: {takeover,'begin'}, ...
@@ -462,166 +816,164 @@ Make sure to check the breaking changes and known issues before upgrading to EMQ
 
     </details>
 
-#### Rule Engine
+#### ルールエンジン
 
-- [#16028](https://github.com/emqx/emqx/pull/16028) Fixed rule engine `jq` function memory leak.
+- [#16028](https://github.com/emqx/emqx/pull/16028) ルールエンジンの`jq`関数でメモリリークが発生する問題を修正しました。
 
-  Previously if `jq` built-in function `index` is used (e.g. `.key | index("name")`), it would result in memory leak.
+  具体的には、`jq`の組み込み関数`index`（例：`.key | index("name")`）を使用した場合にメモリリークが発生していました。
 
-#### Data Integration
+#### データ統合
 
-- [#16010](https://github.com/emqx/emqx/pull/16010) Fixed an issue where a Republish Fallback Action could fail with a `function_clause` error if the originating rule's SQL did not include the `metadata` field from the rule environment.
+- [#16010](https://github.com/emqx/emqx/pull/16010) 元のルールのSQLにルール環境の`metadata`フィールドが含まれていない場合、Republish Fallback Actionが`function_clause`エラーで失敗する問題を修正しました。
 
-  Example error log:
+  エラー例ログ：
 
   ```
   [error] tag: RESOURCE, msg: failed_to_trigger_fallback_action, reason: {error,function_clause}, fallback_kind: republish, primary_action_resource_id: <<"action:type:name:connector:type:name">>, republish_topic: <<"republish/topic">>
   ```
 
-- [#16043](https://github.com/emqx/emqx/pull/16043) Improved log details for Kafka data integration when `not_all_kafka_partitions_connected` event occurs.
-- [#16046](https://github.com/emqx/emqx/pull/16046) Fixed a potential out-of-memory (OOM) crash when loading or restarting a configuration containing a Connector with several hundred Actions.
-- [#16138](https://github.com/emqx/emqx/pull/16138) Fix a Redis cluster failover issue that could cause the Connector to remain stuck in a "connecting" state.
+- [#16043](https://github.com/emqx/emqx/pull/16043) Kafkaデータ統合で`not_all_kafka_partitions_connected`イベント発生時のログ詳細を改善しました。
+- [#16046](https://github.com/emqx/emqx/pull/16046) 数百のアクションを含むコネクターの設定読み込みや再起動時に発生する可能性のあるメモリ不足（OOM）クラッシュを修正しました。
+- [#16138](https://github.com/emqx/emqx/pull/16138) Redisクラスターのフェイルオーバー問題を修正し、コネクターが「接続中」状態で停止するのを防止しました。
 
-  Previously, EMQX’s Redis cluster client only refreshed the cluster topology when regular queries (such as `GET`) failed. However, failures in periodic `PING` commands did not trigger a refresh. As a result, after a failover, the connector could continue using the outdated cluster topology if no other commands were issued, preventing recovery.
+  以前は、EMQXのRedisクラスタークライアントは通常のクエリ（例：`GET`）失敗時のみクラスターのトポロジーを更新していましたが、定期的な`PING`コマンドの失敗では更新されませんでした。そのため、フェイルオーバー後に他のコマンドが発行されない場合、古いトポロジーを使い続けて回復できないことがありました。
 
-  With this fix, failed `PING` responses now trigger a cluster topology refresh, ensuring that the connector can detect failovers and recover promptly.
+  この修正により、`PING`応答の失敗もトポロジー更新をトリガーし、コネクターがフェイルオーバーを検知して迅速に復旧できるようになりました。
 
-- [#16212](https://github.com/emqx/emqx/pull/16212) Removed Kafka producer linger time when the buffer queue is in memory mode.
+- [#16212](https://github.com/emqx/emqx/pull/16212) バッファキューがメモリモードの場合、Kafkaパブリッシャーのlinger時間を削除しました。
 
-#### Observability
+#### 可観測性
 
-- [#15963](https://github.com/emqx/emqx/pull/15963) Reduced excessive audit log entries generated during looped evaluations in the remote shell (`remsh`).
-- [#15967](https://github.com/emqx/emqx/pull/15967) Fixed an issue where Mnesia transaction blocking during the cleanup of large volumes of audit logs could lead to rapid memory growth.
+- [#15963](https://github.com/emqx/emqx/pull/15963) リモートシェル（`remsh`）でのループ評価時に生成される過剰な監査ログエントリを削減しました。
+- [#15967](https://github.com/emqx/emqx/pull/15967) 大量の監査ログのクリーンアップ中にMnesiaトランザクションがブロックされ、急激なメモリ増加を引き起こす問題を修正しました。
 
 ## 5.10.1
 
-*Release Date: 2025-09-18*
+*リリース日: 2025-09-18*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.10.1.
+EMQX 5.10.1へアップグレードする前に、破壊的変更および既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化点
 
-#### Performance
+#### パフォーマンス
 
-- [#15899](https://github.com/emqx/emqx/pull/15899) Authorization (authz) cache is now cleared immediately when a client disconnects, reducing unnecessary memory consumption.
+- [#15899](https://github.com/emqx/emqx/pull/15899) クライアント切断時に認可（authz）キャッシュを即座にクリアするようにし、不要なメモリ消費を削減しました。
 
-- [#15907](https://github.com/emqx/emqx/pull/15907) Improved system memory usage. Fields such as client ID, username, password, and topic are copied into new binaries (when more than 64 bytes) instead of being slices from the raw packet to reduce 'binary' part of memory usage in Erlang VM.
+- [#15907](https://github.com/emqx/emqx/pull/15907) システムメモリ使用量を改善しました。クライアントID、ユーザー名、パスワード、トピックなどのフィールドが64バイトを超える場合、元のパケットのスライスではなく新しいバイナリにコピーすることで、Erlang VMの'binary'部分のメモリ使用を減らしています。
 
-#### Access Control
+#### アクセス制御
 
-- [#15294](https://github.com/emqx/emqx/pull/15294) Enhanced LDAP authentication and authorization.
-  LDAP authorization now supports an extended ACL rule format using JSON, in addition to the existing simple topic list. ACL rules can also be fetched from LDAP during authentication based on client information, and are cached in the client’s metadata to avoid repeated LDAP queries during authorization.
+- [#15294](https://github.com/emqx/emqx/pull/15294) LDAP認証と認可を強化しました。LDAP認可は、従来の単純なトピックリストに加えてJSON形式の拡張ACLルールをサポートします。クライアント情報に基づき認証時にLDAPからACLルールを取得し、クライアントのメタデータにキャッシュすることで認可時のLDAPクエリを削減します。
 
-- [#15349](https://github.com/emqx/emqx/pull/15349) Optimized external resource management for authentication and authorization. Previously, EMQX could remain connected to a resource configured for a disabled authentication or authorization provider.
+- [#15349](https://github.com/emqx/emqx/pull/15349) 認証および認可の外部リソース管理を最適化しました。以前は無効化された認証・認可プロバイダーに設定されたリソースに接続し続けることがありました。
 
-#### Data Integration
+#### データ統合
 
-- [#15360](https://github.com/emqx/emqx/pull/15360) Added support for writing data files in Parquet format for Amazon S3 Tables Action.
+- [#15360](https://github.com/emqx/emqx/pull/15360) Amazon S3 TablesアクションでParquet形式のデータファイル書き込みをサポートしました。
 
-- [#15387](https://github.com/emqx/emqx/pull/15387) Added rate limiting to Kinesis Producer Connector and Action health checks to comply with AWS API quotas and improve cluster behavior.
+- [#15387](https://github.com/emqx/emqx/pull/15387) Kinesisパブリッシャーコネクターおよびアクションのヘルスチェックにレート制限を追加し、AWS APIクォータに準拠しクラスターの動作を改善しました。
 
-  - Health check calls to `ListStreams` and `DescribeStream` are now limited to 5/s and 10/s per Connector, respectively, matching AWS rate limits.
-  - A distributed limiter is coordinated by a core node in the cluster to enforce these limits consistently.
-  - If a health check is throttled or times out, the Connector or Action will now retain its previous status instead of being marked as disconnected.
+  - `ListStreams`と`DescribeStream`へのヘルスチェック呼び出しをそれぞれコネクター単位で5回/秒、10回/秒に制限し、AWSのレート制限に合わせました。
+  - クラスター内のコアノードが分散リミッターを調整し、一貫した制限を実施します。
+  - ヘルスチェックがスロットルまたはタイムアウトした場合、コネクターやアクションは切断状態にせず、前回の状態を維持します。
 
-  Also introduced a new `resource_opts.health_check_interval_jitter`, which adds a uniform random delay to `resource_opts.health_check_interval` to reduce the chance of multiple Actions under the same Connector running health checks at the same time.
+  また、`resource_opts.health_check_interval_jitter`を新設し、`resource_opts.health_check_interval`に一様ランダム遅延を加えることで、同一コネクター配下の複数アクションが同時にヘルスチェックを実行する可能性を減らします。
 
-- [#15542](https://github.com/emqx/emqx/pull/15542) Upgraded our `erlcloud` library to `3.8.3.0`.  This allows one to setup a S3 Connector without specifying Access Key Id and Secret Access Key, so long as the EC2 instance EMQX is running in has the correct IAM permissions to read/write to the configured bucket(s).
+- [#15542](https://github.com/emqx/emqx/pull/15542) `erlcloud`ライブラリを3.8.3.0にアップグレードしました。これにより、EC2インスタンスが適切なIAM権限を持つ場合、アクセスキーIDやシークレットアクセスキーを指定せずにS3コネクターを設定可能になりました。
 
-- [#15845](https://github.com/emqx/emqx/pull/15845) The `static_clientids` configuration for the MQTT Connector now supports specifying a username and password for each client ID. This is particularly useful for scenarios like connecting to Azure IoT Hub, where each device (client ID) requires a unique set of credentials. This enhancement helps ensure successful connections across multiple nodes in a clustered environment.
+- [#15845](https://github.com/emqx/emqx/pull/15845) MQTTコネクターの`static_clientids`設定で、クライアントIDごとにユーザー名とパスワードを指定できるようになりました。これはAzure IoT Hubのように各デバイス（クライアントID）に固有の認証情報が必要なシナリオで有用です。クラスター環境で複数ノード間の接続成功率向上に寄与します。
 
-- [#15911](https://github.com/emqx/emqx/pull/15911) The HTTP request timeout for the HTTP Action is now configurable via the `resource_opts.request_ttl` setting. Previously, this timeout was fixed at 30 seconds and could not be adjusted.
+- [#15911](https://github.com/emqx/emqx/pull/15911) HTTPアクションのHTTPリクエストタイムアウトを`resource_opts.request_ttl`設定で変更可能にしました。従来は30秒で固定されていました。
 
-#### Observability
+#### 可観測性
 
-- [#15499](https://github.com/emqx/emqx/pull/15499) Added a force deactivate alarm API endpoint to allow administrators to forcibly deactivate active alarms.
-- [#15364](https://github.com/emqx/emqx/pull/15364) Added HTTP header configuration items to the OpenTelemetry integration to adapt to collectors with HTTP authentication.
-- [#15944](https://github.com/emqx/emqx/pull/15944) Improved the information returned when a resource is marked as `disconnected` for the following Connectors: LDAP, Syskeeper, IoTDB, Snowflake (aggregated), JWKS Authentication.
-- [#15371](https://github.com/emqx/emqx/pull/15371) Added `tags` fields to the responses of `GET /actions_summary` and `GET /sources_summary` endpoints, and to the fallback actions returned by the `GET /actions/:id` endpoint.
+- [#15499](https://github.com/emqx/emqx/pull/15499) 管理者がアクティブなアラームを強制的に非アクティブ化できるAPIエンドポイントを追加しました。
+- [#15364](https://github.com/emqx/emqx/pull/15364) OpenTelemetry連携でHTTP認証付きコレクターに対応するため、HTTPヘッダー設定項目を追加しました。
+- [#15944](https://github.com/emqx/emqx/pull/15944) LDAP、Syskeeper、IoTDB、Snowflake（集約）、JWKS認証の各コネクターでリソースが`disconnected`とマークされた際に返される情報を改善しました。
+- [#15371](https://github.com/emqx/emqx/pull/15371) `GET /actions_summary`、`GET /sources_summary`のレスポンスおよび`GET /actions/:id`のフォールバックアクションに`tags`フィールドを追加しました。
 
 #### CLI
 
-- [#15399](https://github.com/emqx/emqx/pull/15399) The `node_dump` tool now exports the current system configuration in HOCON format, with sensitive information (such as passwords and secrets) automatically redacted for security.
+- [#15399](https://github.com/emqx/emqx/pull/15399) `node_dump`ツールが現在のシステム設定をHOCON形式でエクスポートする際、パスワードやシークレットなどの機密情報を自動的にマスクするようになりました。
 
-### Bug Fixes
+### バグ修正
 
-#### Core MQTT Functionalities
+#### コアMQTT機能
 
-- [#15361](https://github.com/emqx/emqx/pull/15361) Fixed a `function_clause` error when parsing a malformed `User-Property` pair with invalid (too short) length.
+- [#15361](https://github.com/emqx/emqx/pull/15361) 不正（長さ不足な）`User-Property`ペアの解析時に発生する`function_clause`エラーを修正しました。
 
-- [#15396](https://github.com/emqx/emqx/pull/15396) Removed redundant cleanup operations for shared subscriptions of disconnected clients. These operations were prone to crashes under high disconnect volumes and could lead to inconsistencies in the global broker state.
+- [#15396](https://github.com/emqx/emqx/pull/15396) 切断されたクライアントの共有サブスクリプションに対する冗長なクリーンアップ処理を削除しました。これらは切断数が多い場合にクラッシュを引き起こし、グローバルブローカー状態の不整合を招く可能性がありました。
 
-- [#15416](https://github.com/emqx/emqx/pull/15416) Fixed occasional warning-level log events and crashes during session expiration of WebSocket connections. This issue was introduced by recent WebSocket performance improvements. If did not affect broker capacity, but produced log entries like the following:
+- [#15416](https://github.com/emqx/emqx/pull/15416) WebSocket接続のセッション期限切れ時に発生する警告レベルのログイベントやクラッシュを修正しました。この問題は最近のWebSocketパフォーマンス改善で導入され、ブローカーの容量には影響しませんが、以下のようなログを生成していました：
   * `error: {function_clause,[{gen_tcp,send,[closed,[]],[{file,“gen_tcp.erl”},{line,966}]},{cowboy_websocket_linger,commands,3,[{file,“cowboy_websocket_linger.erl”},{line,665}]},...`
   * `message: {tcp,#Port<0.364>,<<136,130,...>>}, msg: emqx_session_mem_unknown_message`
 
-- [#15872](https://github.com/emqx/emqx/pull/15872) Eliminated warning log `unclean_terminate` when disconnected after CONNACK is sent with a non-zero reason code.
+- [#15872](https://github.com/emqx/emqx/pull/15872) CONNACK送信後に非ゼロの理由コードで切断された際に発生する警告ログ`unclean_terminate`を削除しました。
 
-- [#15518](https://github.com/emqx/emqx/pull/15518) Resolve a race condition that could cause accumulating inconsistencies in the routing table and shared subscriptions state across the cluster when a large number of shared subscribers disconnect simultaneously.
+- [#15518](https://github.com/emqx/emqx/pull/15518) 多数の共有サブスクライバーが同時に切断された際にルーティングテーブルや共有サブスクリプション状態に不整合が蓄積される競合状態を解消しました。
 
-#### Access Control
+#### アクセス制御
 
-- [#15818](https://github.com/emqx/emqx/pull/15818) Corrected handling of `{allow|deny, all}` ACL rules.
+- [#15818](https://github.com/emqx/emqx/pull/15818) `{allow|deny, all}` ACLルールの処理を修正しました。
 
-  Previously, these rules were internally translated to match `#`, which incorrectly failed to match topics prefixed with `$` (e.g. `$testtopic/1`) due to MQTT spec restrictions.
-  Now, a special internal value is used to ensure `{allow|deny, all}` rules correctly match any topic, including `$`-prefixed ones.
+  これらのルールは内部的に`#`に変換されていましたが、MQTT仕様の制限により`$`で始まるトピック（例：`$testtopic/1`）にマッチしませんでした。現在は特別な内部値を使用し、`$`で始まるトピックも含めて正しくマッチするようにしています。
 
-- [#15844](https://github.com/emqx/emqx/pull/15844) Added validation to forbid adding empty usernames to the built-in database authenticator.  Such users cannot be deleted via the HTTP API later, since they mess up the API path.
+- [#15844](https://github.com/emqx/emqx/pull/15844) 組み込みデータベース認証器に空のユーザー名を追加することを禁止するバリデーションを追加しました。空ユーザーはHTTP API経由で削除できず、APIパスを破壊するためです。
 
-  If you have such an user and wish to delete it, run the following in an EMQX console:
+  もし空ユーザーが存在し削除したい場合は、EMQXコンソールで以下を実行してください：
 
   ```erlang
   mria:transaction(emqx_authn_shard, fun() -> mnesia:delete(emqx_authn_mnesia, {'mqtt:global',<<>>}, write) end).
   ```
 
-- [#15899](https://github.com/emqx/emqx/pull/15899) Improved memory management by ensuring that the authorization (authz) cache is cleared immediately when a client disconnects, reducing unnecessary memory consumption.
+- [#15899](https://github.com/emqx/emqx/pull/15899) クライアント切断時に認可（authz）キャッシュを即座にクリアし、不要なメモリ消費を削減しました。
 
-#### Deployment
+#### デプロイメント
 
-- [#15553](https://github.com/emqx/emqx/pull/15553) Fixed an issue in the Helm chart where deploying EMQX with default values started multiple replicas and caused all nodes except one to crash. The chart now defaults to a single replica, since clustered deployments require an Commercial License.
+- [#15553](https://github.com/emqx/emqx/pull/15553) Helmチャートの問題を修正しました。デフォルト値でEMQXをデプロイすると複数レプリカが起動し、1ノード以外がクラッシュしていました。クラスター展開はCommercial Licenseが必要なため、チャートのデフォルトを単一レプリカに変更しました。
 
-- [#15712](https://github.com/emqx/emqx/pull/15712) Fix node boot-up failure during rolling upgrade from older versions (before 5.9)
+- [#15712](https://github.com/emqx/emqx/pull/15712) 5.9未満からのローリングアップグレード時にノード起動に失敗する問題を修正しました。
 
-  In previous EMQX versions (before 5.9), a bug in the ZIP timestamp encoder could store an invalid “seconds” value in archive entries (values corresponding to the 30th or 31st 2-second slot in DOS time format).
+  以前のEMQXバージョンではZIPタイムスタンプエンコーダのバグにより、DOS時間形式の30または31番目の2秒スロットに対応する無効な「秒」値がアーカイブエントリに保存されていました。
 
-- [#15863](https://github.com/emqx/emqx/pull/15863) Fixed license quota alarm text.
+- [#15863](https://github.com/emqx/emqx/pull/15863) ライセンスクォータアラームのテキストを修正しました。
 
-#### Clustering
+#### クラスター
 
-- [#15788](https://github.com/emqx/emqx/pull/15788) Fixed etcd cluster discovery issue. Resolved an issue where EMQX nodes from different clusters could mistakenly join each other when using a shared etcd server. This was caused by a bug in the etcd client library.
+- [#15788](https://github.com/emqx/emqx/pull/15788) etcdクラスター検出の問題を修正しました。共有etcdサーバーを使用した場合に異なるクラスターのEMQXノードが誤って相互に参加する問題は、etcdクライアントライブラリのバグによるものでした。
 
 #### Smart Data Hub
 
-- [#15810](https://github.com/emqx/emqx/pull/15810) Introduced `spb_{en,de}code` functions to correct handling of `bytes_value` Metrics. Fixed an issue with the original `sparkplug_{en,de}code` functions, which did not base64 encode/decode `bytes_value` metric values as required by the [Protobuf specification](https://protobuf.dev/programming-guides/json/). To address this, new `spb_{en,de}code` functions have been introduced for correct encoding/decoding of such fields. The old `sparkplug_{en,de}code` functions are now deprecated to maintain backward compatibility.
+- [#15810](https://github.com/emqx/emqx/pull/15810) `bytes_value`メトリクスの正しい処理のために`spb_{en,de}code`関数を導入しました。従来の`sparkplug_{en,de}code`関数は[Protobuf仕様](https://protobuf.dev/programming-guides/json/)に従い`bytes_value`をbase64エンコード/デコードしませんでした。新関数により正しい処理を行い、旧関数は後方互換性のため非推奨となりました。
 
-#### Data Integration
+#### データ統合
 
-- [#15394](https://github.com/emqx/emqx/pull/15394) Fixed a rare race condition where Action metrics could become inconsistent due to unexpected asynchronous replies.
+- [#15394](https://github.com/emqx/emqx/pull/15394) アクションのメトリクスが非同期応答の競合により不整合になる稀な競合状態を修正しました。
 
-- [#15603](https://github.com/emqx/emqx/pull/15603) Fixed an issue in the MQTT bridge where a stale connection could be shown as `Connected` and would not automatically reconnect.
+- [#15603](https://github.com/emqx/emqx/pull/15603) MQTTブリッジで古い接続が`Connected`と表示され、自動再接続しない問題を修正しました。
 
-- [#15826](https://github.com/emqx/emqx/pull/15826) Improved Kafka consumer connector health check behavior with restricted ACLs. Previously, Kafka Consumer Connector health checks could fail if the configured user lacked permission to access the internal `____emqx_consumer_probe` consumer group used for the check. With this fix, if the Kafka broker returns an "ACL denied" response, EMQX will treat the connection as healthy.
+- [#15826](https://github.com/emqx/emqx/pull/15826) 制限付きACL環境でのKafkaコンシューマコネクターのヘルスチェック動作を改善しました。Kafkaブローカーが内部の`____emqx_consumer_probe`コンシューマグループへのアクセスを拒否した場合でも、EMQXは接続を正常とみなします。
 
-- [#15827](https://github.com/emqx/emqx/pull/15827) Fixed atom and process leaks in the GreptimeDB driver.
+- [#15827](https://github.com/emqx/emqx/pull/15827) GreptimeDBドライバーのアトムおよびプロセスリークを修正しました。
 
-  Fixed a `function_clause` error that could arise if certain incorrect write syntaxes were used in GreptimeDB Actions.
+  また、GreptimeDBアクションで誤った書き込み構文を使用した場合に発生する`function_clause`エラーも修正しました。
 
-- [#15836](https://github.com/emqx/emqx/pull/15836) Enriched the returned information when a Kafka Consumer Source fails to be added, for example, due to denied topic ACLs
+- [#15836](https://github.com/emqx/emqx/pull/15836) Kafkaコンシューマソースの追加失敗時（例：トピックACL拒否）に返される情報を充実させました。
 
-- [#15866](https://github.com/emqx/emqx/pull/15866) Upgraded Kafka producer lib wollf to `4.0.12` to improve handling of temporarily missing partitions in Kafka metadata responses.
+- [#15866](https://github.com/emqx/emqx/pull/15866) Kafkaパブリッシャーライブラリwollfを`4.0.12`にアップグレードし、Kafkaメタデータ応答で一時的にパーティションが欠落するケースの処理を改善しました。
 
-  In rare race conditions, Kafka may return an incomplete partition list. Previously, this was only handled when a topic was recreated with fewer partitions, but not when partitions were temporarily missing. This gap could cause the partition producer to stall and block shutdown indefinitely.
+  稀な競合状態でKafkaが不完全なパーティションリストを返すことがあります。以前はトピック再作成時にパーティション数が減った場合のみ対応していましたが、一時的な欠落には対応していませんでした。この問題によりパーティションプロデューサーが停止し、シャットダウンが無期限にブロックされることがありました。
 
-- [#15906](https://github.com/emqx/emqx/pull/15906) Upgraded Kafka producer library Wolff from `4.0.12` to `4.0.13`, which adds handling for the `record_list_too_large` error in `ProduceResponse`.
+- [#15906](https://github.com/emqx/emqx/pull/15906) KafkaパブリッシャーライブラリWolffを`4.0.12`から`4.0.13`にアップグレードし、`ProduceResponse`の`record_list_too_large`エラーを処理可能にしました。
 
-- [#15902](https://github.com/emqx/emqx/pull/15902) Upgraded MQTT client library to 1.13.8. This improves MQTT bridge connectivity with:
+- [#15902](https://github.com/emqx/emqx/pull/15902) MQTTクライアントライブラリを1.13.8にアップグレードしました。これによりMQTTブリッジの接続性が改善されます：
 
-  - Connector will automatically reconnect when peer broker does not reply PINGRESP.
-  - Bridge over TLS failure is more promptly handled if connection breaks while waiting for CONNACK.
+  - ピアブローカーがPINGRESPに応答しない場合、自動的に再接続します。
+  - CONNACK待機中にTLS接続が切断された場合の処理が迅速になります。
 
-- [#15910](https://github.com/emqx/emqx/pull/15910) Fixed an issue with Connectors where a pool of workers could fail to recover from a failure if multiple workers crashed simultaneously in large worker pools.
+- [#15910](https://github.com/emqx/emqx/pull/15910) コネクターのワーカープールで複数ワーカーが同時にクラッシュした場合に回復できない問題を修正しました。
 
-  Connectors affected and fixed:
+  対象コネクター：
 
   - MySQL
   - PostgreSQL
@@ -635,87 +987,86 @@ Make sure to check the breaking changes and known issues before upgrading to EMQ
   - GCP PubSub
   - Snowflake
 
-  Upgraded `gun` and related dependencies to 2.1.0.
+  また、`gun`および関連依存関係を2.1.0にアップグレードしました。
 
 #### API
 
-- [#15547](https://github.com/emqx/emqx/pull/15547) Resolved an issue where EMQX would fail to process HTTP requests with large bodies (e.g., 10MB) in the REST API.
+- [#15547](https://github.com/emqx/emqx/pull/15547) REST APIで大きなボディ（例：10MB）を含むHTTPリクエストの処理失敗を修正しました。
 
-- [#15797](https://github.com/emqx/emqx/pull/15797) To improve compatibility with EMQX 4.x, the `encoding` parameter has been reintroduced in the batch publish HTTP API (`/api/v5/publish/bulk`) as an alias for `payload_encoding`. This change addresses migration issues for users relying on the original `encoding` parameter, and ensures existing integrations using EMQX v4 APIs can continue working without requiring software-level changes.
+- [#15797](https://github.com/emqx/emqx/pull/15797) EMQX 4.xとの互換性向上のため、バッチパブリッシュHTTP API（`/api/v5/publish/bulk`）において`encoding`パラメータを`payload_encoding`のエイリアスとして再導入しました。これにより、旧APIを利用するユーザーの移行問題を解消し、既存統合のソフトウェア変更を不要にします。
 
-#### Rate Limit
+#### レートリミット
 
-- [#15794](https://github.com/emqx/emqx/pull/15794) Improved the behavior of connection rate limit updates to ensure that changes (e.g., to burst rate or rate thresholds) are applied immediately after the listener configuration is updated. Previously, parts of the internal limiter state were not refreshed correctly, which could result in rate limits appearing stricter than configured.
+- [#15794](https://github.com/emqx/emqx/pull/15794) 接続レートリミットの更新動作を改善し、リスナー設定変更直後にバーストレートやレート閾値の変更が即座に反映されるようにしました。以前は内部リミッター状態の一部が正しく更新されず、設定より厳しい制限が適用されることがありました。
 
-#### Observability
+#### 可観測性
 
-- [#15785](https://github.com/emqx/emqx/pull/15785) Resolved a crash that occurred when MQTT usernames containing non-ASCII characters were used in formatting network congestion alarm messages.
+- [#15785](https://github.com/emqx/emqx/pull/15785) MQTTユーザー名に非ASCII文字が含まれる場合にネットワーク混雑アラームメッセージのフォーマットで発生するクラッシュを修正しました。
 
-#### Gateway
+#### ゲートウェイ
 
-- [#15342](https://github.com/emqx/emqx/pull/15342) Fixed a crash in the NATS gateway caused by client info override templates referencing undefined packet fields. The system now returns an empty binary instead of undefined atom.
+- [#15342](https://github.com/emqx/emqx/pull/15342) NATSゲートウェイで、クライアント情報オーバーライドテンプレートが未定義のパケットフィールドを参照した際に発生するクラッシュを修正しました。未定義のアトムの代わりに空のバイナリを返すようにしました。
 
 ## 5.10.0
 
-*Release Date: 2025-06-10*
+*リリース日: 2025-06-10*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.10.0.
+EMQX 5.10.0へアップグレードする前に、破壊的変更および既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化点
 
-#### Core MQTT Functionalities
+#### コアMQTT機能
 
-- [#15118](https://github.com/emqx/emqx/pull/15118) Provided a new configuration option `mqtt.subscription_max_qos_rules` to control the maximum QoS level allowed per client subscription. This allows administrators to limit the QoS requested in SUBSCRIBE packets based on matching rules for specific topics. Currently, only a limited set of matching rules (predicates) is supported, based on the topic in the SUBSCRIBE packet.
-- [#15246](https://github.com/emqx/emqx/pull/15246) Improved WebSocket connections performance and resource consumption.
-    * Reduced CPU usage by approximately 20% and slightly lowered memory consumption, according to synthetic benchmarks measuring 1-on-1 MQTT messaging performance.
-    * Improved connection setup efficiency when the listener-wide connection limit is enabled, especially on nodes managing a large number of connections.
+- [#15118](https://github.com/emqx/emqx/pull/15118) 新しい設定オプション`mqtt.subscription_max_qos_rules`を追加し、クライアントのサブスクライブごとに許可される最大QoSレベルを制御可能にしました。これにより、特定トピックに対するマッチングルールに基づきSUBSCRIBEパケットで要求されるQoSを制限できます。現状はSUBSCRIBEパケットのトピックに基づく限定的なマッチングルールのみサポートしています。
+- [#15246](https://github.com/emqx/emqx/pull/15246) WebSocket接続のパフォーマンスとリソース消費を改善しました。
+    * 合成ベンチマークで1対1のMQTTメッセージング性能を測定し、CPU使用率を約20%削減し、メモリ消費もわずかに低減しました。
+    * リスナー全体の接続制限が有効な場合の接続セットアップ効率を改善し、多数の接続を管理するノードで特に効果があります。
 
-#### Deployment
+#### デプロイメント
 
-- [#14791](https://github.com/emqx/emqx/pull/14791) Added support for custom annotations on the EMQX StatefulSet in the Helm chart, enabling automated pod restarts on ConfigMap or Secret changes. This improves automation and reliability when managing EMQX on Kubernetes.
+- [#14791](https://github.com/emqx/emqx/pull/14791) HelmチャートのEMQX StatefulSetにカスタムアノテーションをサポートし、ConfigMapやSecretの変更時に自動的にPodを再起動できるようにしました。これによりKubernetes上のEMQX管理の自動化と信頼性が向上します。
 
-#### Access Control
+#### アクセス制御
 
-- [#15250](https://github.com/emqx/emqx/pull/15250) Improved LDAP bind authentication to correctly extract the `is_superuser` flag from LDAP entry attributes.
-  Previously, the `is_superuser` value was always set to `false`, even when the LDAP entry included a valid `isSuperuser` attribute.
-- [#15249](https://github.com/emqx/emqx/pull/15249) Improved the LDAP authentication and authorization.
+- [#15250](https://github.com/emqx/emqx/pull/15250) LDAPバインド認証を改善し、LDAPエントリ属性から`is_superuser`フラグを正しく抽出するようにしました。以前はLDAPエントリに有効な`isSuperuser`属性があっても常に`false`に設定されていました。
+- [#15249](https://github.com/emqx/emqx/pull/15249) LDAP認証と認可を改善しました。
 
-  * Validation for the LDAP `filter`/`base_dn` settings was added.
-  * Fixed various variable interpolation issues.
+  * LDAPの`filter`および`base_dn`設定のバリデーションを追加しました。
+  * 変数展開の問題を修正しました。
 
-#### Rule Engine
+#### ルールエンジン
 
-- [#15001](https://github.com/emqx/emqx/pull/15001) Add `ai_completion` function to the Rule Engine SQL that allows to use AI services to process the data.
+- [#15001](https://github.com/emqx/emqx/pull/15001) ルールエンジンSQLにAIサービスを利用可能にする`ai_completion`関数を追加しました。
 
-- [#15201](https://github.com/emqx/emqx/pull/15201) Add `base_url` option to AI completion provider configuration.
+- [#15201](https://github.com/emqx/emqx/pull/15201) AI補完プロバイダー設定に`base_url`オプションを追加しました。
 
-- [#15188](https://github.com/emqx/emqx/pull/15188) Rule event topics now have namespaces.
+- [#15188](https://github.com/emqx/emqx/pull/15188) ルールイベントトピックにネームスペースを導入しました。
 
-  | Previous event topic                    | New event topic                         |
-  | :-------------------------------------- | :-------------------------------------- |
-  | `$events/client_connected`              | `$events/client/connected`              |
-  | `$events/client_disconnected`           | `$events/client/disconnected`           |
-  | `$events/client_connack`                | `$events/client/connack`                |
-  | `$events/client_check_authz_complete`   | `$events/auth/check_authz_complete`     |
-  | `$events/client_check_authn_complete`   | `$events/auth/check_authn_complete`     |
-  | `$events/session_subscribed`            | `$events/session/subscribed`            |
-  | `$events/session_unsubscribed`          | `$events/session/unsubscribed`          |
-  | `$events/message_delivered`             | `$events/message/delivered`             |
-  | `$events/message_acked`                 | `$events/message/acked`                 |
-  | `$events/message_dropped`               | `$events/message/dropped`               |
-  | `$events/delivery_dropped`              | `$events/message/delivery_dropped`      |
+  | 旧イベントトピック                  | 新イベントトピック                   |
+  | :--------------------------------- | :--------------------------------- |
+  | `$events/client_connected`          | `$events/client/connected`          |
+  | `$events/client_disconnected`       | `$events/client/disconnected`       |
+  | `$events/client_connack`            | `$events/client/connack`            |
+  | `$events/client_check_authz_complete` | `$events/auth/check_authz_complete` |
+  | `$events/client_check_authn_complete` | `$events/auth/check_authn_complete` |
+  | `$events/session_subscribed`        | `$events/session/subscribed`        |
+  | `$events/session_unsubscribed`      | `$events/session/unsubscribed`      |
+  | `$events/message_delivered`         | `$events/message/delivered`         |
+  | `$events/message_acked`             | `$events/message/acked`             |
+  | `$events/message_dropped`           | `$events/message/dropped`           |
+  | `$events/delivery_dropped`          | `$events/message/delivery_dropped`  |
   | `$events/message_transformation_failed` | `$events/message_transformation/failed` |
-  | `$events/schema_validation_failed`      | `$events/schema_validation/failed`      |
+  | `$events/schema_validation_failed`  | `$events/schema_validation/failed`  |
 
-  Previous event topics are kept for backwards compatibility.
+  旧イベントトピックは後方互換性のため残されています。
 
-- [#15175](https://github.com/emqx/emqx/pull/15175) Added support for matching event topics in Rule Engine using wildcards.  Now, it's possible to use `$events/#`, `$events/sys/+` and similar for matching multiple events at once.
+- [#15175](https://github.com/emqx/emqx/pull/15175) ルールエンジンでワイルドカードを使ったイベントトピックのマッチングをサポートしました。`$events/#`や`$events/sys/+`などで複数イベントを一括マッチ可能です。
 
 #### Smart Data Hub
 
-- [#15174](https://github.com/emqx/emqx/pull/15174) Added support to upload Protobuf source file bundles for Schema Registry.
+- [#15174](https://github.com/emqx/emqx/pull/15174) スキーマレジストリ向けにProtobufソースファイルバンドルのアップロードをサポートしました。
 
-  For example, assuming that the Protobuf source file bundle is at `/tmp/bundle.tar.gz` and has the following file structure, with `a.proto` being the root Protobuf schema file:
+  例として、Protobufソースファイルバンドルが`/tmp/bundle.tar.gz`にあり、以下のファイル構成で`a.proto`がルートスキーマファイルの場合：
 
   ```
   .
@@ -725,7 +1076,7 @@ Make sure to check the breaking changes and known issues before upgrading to EMQ
       └── b.proto
   ```
 
-  Then, to create a new schema using that bundle via the HTTP API:
+  HTTP API経由でこのバンドルを使って新しいスキーマを作成するには：
 
   ```sh
   curl -v http://127.0.0.1:18083/api/v5/schema_registry_protobuf/bundle \
@@ -736,220 +1087,622 @@ Make sure to check the breaking changes and known issues before upgrading to EMQ
     -F root_proto_file=a.proto
   ```
 
-#### Data Integration
+#### データ統合
 
-- [#15248](https://github.com/emqx/emqx/pull/15248) EMQX supports data integration with [Doris](https://doris.apache.org/), supporting data writing using SQL statements.
+- [#15248](https://github.com/emqx/emqx/pull/15248) EMQXは[Doris](https://doris.apache.org/)とのデータ統合をサポートし、SQL文によるデータ書き込みが可能です。
 
-- [#15218](https://github.com/emqx/emqx/pull/15218) Added support for IAM authentication in Kafka Producer and Consumer Connectors when connecting to Amazon MSK (Managed Streaming for Apache Kafka). When EMQX runs on AWS EC2, it uses the AWS SDK to generate OAuth Bearer tokens for Kafka clients.
+- [#15218](https://github.com/emqx/emqx/pull/15218) Amazon MSK（Managed Streaming for Apache Kafka）接続時にKafkaパブリッシャーおよびコンシューマコネクターでIAM認証をサポートしました。EMQXがAWS EC2上で動作する場合、AWS SDKを使ってKafkaクライアント用のOAuthベアラートークンを生成します。
 
-- [#15157](https://github.com/emqx/emqx/pull/15157) Added support for specifying private key file path for Snowflake Connector instead of using password.
+- [#15157](https://github.com/emqx/emqx/pull/15157) Snowflakeコネクターでパスワードの代わりに秘密鍵ファイルパスを指定できるようになりました。
 
-  Users should either use password, private key, or neither (set parameters in `/etc/odbc.ini`).
+  ユーザーはパスワード、秘密鍵、またはどちらも使わない（`/etc/odbc.ini`でパラメータ設定）を選択してください。
 
-- [#14983](https://github.com/emqx/emqx/pull/14983) EMQX supports data integration with S3Tables.
+- [#14983](https://github.com/emqx/emqx/pull/14983) EMQXはS3Tablesとのデータ統合をサポートしました。
 
-  **Current limitations**:
-  - Only [S3Tables](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables.html) catalogs are supported (hence table data and metadata must live in S3).
-  - Only [Iceberg table format version 2](https://iceberg.apache.org/spec/#version-2-row-level-deletes) is supported.
-  - Only the following partition transform functions are supported:
+  **現状の制限事項**：
+  - [S3Tables](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables.html)カタログのみ対応（テーブルデータとメタデータはS3に存在する必要あり）。
+  - [Icebergテーブルフォーマットバージョン2](https://iceberg.apache.org/spec/#version-2-row-level-deletes)のみ対応。
+  - 以下のパーティショントランスフォーム関数のみ対応：
     - `identity`
     - `void`
     - `bucket[N]`
-  - Data files are written only in [Avro](https://avro.apache.org/docs/1.12.0/specification/).
+  - データファイルは[Avro](https://avro.apache.org/docs/1.12.0/specification/)形式のみ書き込み可能。
 
-- [#15331](https://github.com/emqx/emqx/pull/15331) Fixed the issue in influxdb action where the line protocol conversion failed when the `timestamp` in `WriteSyntax` was left blank and there was no timestamp field in the rule. Now the system's current millisecond value is used instead, and millisecond precision is enforced.
+- [#15331](https://github.com/emqx/emqx/pull/15331) influxdbアクションで、`WriteSyntax`の`timestamp`が空欄かつルールにタイムスタンプフィールドがない場合にラインプロトコル変換が失敗する問題を修正しました。現在はシステムの現在ミリ秒値を使用し、ミリ秒精度を強制します。
 
-- [#15348](https://github.com/emqx/emqx/pull/15348) Make `middlebox_comp_mode` configurable for SSL clients. The `middlebox_comp_mode` option, which was previously always enabled (`true`) for all TLS 1.3 connections, is now configurable. By default, it remains `true` to maintain compatibility with most network environments.
+- [#15348](https://github.com/emqx/emqx/pull/15348) SSLクライアント向けに`middlebox_comp_mode`を設定可能にしました。従来はTLS 1.3接続で常に有効（`true`）でしたが、デフォルトは互換性維持のため`true`のままです。
 
-  In rare cases where TLS fails with an error such as: `unexpected_message, TLS client: In state hello_retry_middlebox_assert ...`, try setting `middlebox_comp_mode` to `false`.
+  TLSで`unexpected_message, TLS client: In state hello_retry_middlebox_assert ...`のようなエラーが発生する稀なケースでは、`middlebox_comp_mode`を`false`に設定してみてください。
 
+#### マルチテナンシー
 
-#### Multi-Tenancy
-
-- [#15253](https://github.com/emqx/emqx/pull/15253) Added two new multi-tenancy APIs: `GET /mt/ns_list_details` and `GET /mt/ns_list_managed_details`.  Both work similarly to their existing counterpars, but returns extra metadata associated with the namespace besides its name.
-- [#15160](https://github.com/emqx/emqx/pull/15160) Added the `DELETE /mt/bulk_delete_ns` API for multi-tenancy management, which allows deleting namespaces in bulk.
+- [#15253](https://github.com/emqx/emqx/pull/15253) 新たに2つのマルチテナンシーAPIを追加しました：`GET /mt/ns_list_details`と`GET /mt/ns_list_managed_details`。既存の対応APIと似ていますが、ネームスペース名に加えて関連メタデータも返します。
+- [#15160](https://github.com/emqx/emqx/pull/15160) マルチテナンシー管理用に`DELETE /mt/bulk_delete_ns` APIを追加し、ネームスペースを一括削除可能にしました。
 
 #### CLI
 
-- [#15158](https://github.com/emqx/emqx/pull/15158) Added new `emqx ctl conf remove x.y.z` command, which removes the configuration key path `x.y.z` from the existing configuration.
+- [#15158](https://github.com/emqx/emqx/pull/15158) 新しいコマンド`emqx ctl conf remove x.y.z`を追加し、既存設定からキー`x.y.z`を削除できるようにしました。
 
-#### Gateway
+#### ゲートウェイ
 
-- [#15138](https://github.com/emqx/emqx/pull/15138) Introduced NATS Gateway for accepting NATS client connections over TCP/TLS, WS/WSS transport protocols.
+- [#15138](https://github.com/emqx/emqx/pull/15138) TCP/TLS、WS/WSSトランスポートプロトコルでNATSクライアント接続を受け入れるNATSゲートウェイを導入しました。
 
-  For example, the NATS gateway will transform the following NATS message into an MQTT message with the topic `sub/t` and payload `hello`, while supporting seamless integration with existing EMQX features such as the rule engine, data integration, and more:
+  例として、NATSメッセージ：
+
   ```
   PUB sub.t 5
   hello
   ```
 
+  はMQTTメッセージのトピック`sub/t`、ペイロード`hello`に変換され、ルールエンジンやデータ統合など既存のEMQX機能とシームレスに連携します。
+
 #### Durable Storage
 
-- [#15043](https://github.com/emqx/emqx/pull/15043) Instrument the DS Raft backend with basic metrics to provide insights into cluster status, database overview, shard replication, and replica transitions.
+- [#15043](https://github.com/emqx/emqx/pull/15043) DS Raftバックエンドに基本的なメトリクスを計装し、クラスター状態、データベース概要、シャードレプリケーション、レプリカ遷移の洞察を提供するようにしました。
 
-### Bug Fixes
+### バグ修正
 
-#### Access Control
+#### アクセス制御
 
-- [#15184](https://github.com/emqx/emqx/pull/15184) Fixed an issue where the error message format was incorrect when creating a new banned list record failed.
+- [#15184](https://github.com/emqx/emqx/pull/15184) 新しい禁止リストレコード作成失敗時のエラーメッセージ形式が不正だった問題を修正しました。
 
-#### Clustering
+#### クラスター
 
-- [#15304](https://github.com/emqx/emqx/pull/15304) Fixed the problem related to core node discovery by replicant nodes when using `static` discovery strategy.
+- [#15304](https://github.com/emqx/emqx/pull/15304) `static`ディスカバリ戦略使用時にレプリカノードがコアノード検出に失敗する問題を修正しました。
 
-  Previously, the replicants could ignore core nodes not explicitly listed in the `static_seeds` list.
-  This could lead to an inconsistent cluster view and load imbalance.
+  以前は`static_seeds`リストに明示的に含まれないコアノードを無視しており、不整合なクラスター状態や負荷不均衡を招いていました。
 
-- [#15180](https://github.com/emqx/emqx/pull/15180) Fixed an issue in `ekka_locker` where RPC (`badrpc`) errors were not handled correctly, causing false-positive lock successes. This could lead to inconsistent lock states and deadlocks in clustered deployments.
+- [#15180](https://github.com/emqx/emqx/pull/15180) `ekka_locker`でRPC（`badrpc`）エラーを正しく処理せず、誤検知でロック成功と判定される問題を修正しました。これによりクラスター展開でロック状態の不整合やデッドロックを防止します。
 
-#### Security
+#### セキュリティ
 
+- [#15159](https://github.com/emqx/emqx/pull/15159) CRL配布ポイント（CDP）処理を改善しました。CDP URLの連続更新失敗（デフォルトタイムアウト60秒）時に、該当URLを除外して以降の更新試行を停止し、エラーログの繰り返しを防止します。
 
-- [#15159](https://github.com/emqx/emqx/pull/15159) Improved CRL Distribution Point (CDP) handling: If a CDP URL fails to refresh continuously (default timeout: 60 seconds), it will now be evicted and excluded from further refresh attempts to prevent repeated error logs.
+#### ルールエンジン
 
-#### Rule Engine
-
-- [#15247](https://github.com/emqx/emqx/pull/15247) Fixed an issue where `function_clause` error logs would be printed when attempting to call `emqx ctl conf remove dashboard.sso.<BACKEND_NAME>`.
+- [#15247](https://github.com/emqx/emqx/pull/15247) `emqx ctl conf remove dashboard.sso.<BACKEND_NAME>`実行時に`function_clause`エラーログが出力される問題を修正しました。
 
 #### Smart Data Hub
 
-- [#15285](https://github.com/emqx/emqx/pull/15285) Added `content-type` header to External HTTP Schema requests.
-- [#15224](https://github.com/emqx/emqx/pull/15224) Fixed an issue where updating an External Schema Registry via the dashboard would inadvertently change the password to `******`.
-- [#15190](https://github.com/emqx/emqx/pull/15190) Support setting hard-coded QoS and topic in message transformation.
+- [#15285](https://github.com/emqx/emqx/pull/15285) 外部HTTPスキーマリクエストに`content-type`ヘッダーを追加しました。
+- [#15224](https://github.com/emqx/emqx/pull/15224) ダッシュボード経由で外部スキーマレジストリを更新するとパスワードが`******`に誤って変更される問題を修正しました。
+- [#15190](https://github.com/emqx/emqx/pull/15190) メッセージ変換でハードコードされたQoSおよびトピックの設定をサポートしました。
 
-#### Data Integration
+#### データ統合
 
-- [#15274](https://github.com/emqx/emqx/pull/15274) Now, any health check failure for Postgres, Matrix and TimescaleDB Connectors will trigger a full reconnection.  Prior to this change, there were situations where the connection would become unusable and attempts to use it would hang, potentially leading to out of memory issues.
+- [#15274](https://github.com/emqx/emqx/pull/15274) Postgres、Matrix、TimescaleDBコネクターのヘルスチェック失敗時に完全再接続をトリガーするようにしました。以前は接続が使えなくなってもハングし、OOM問題を引き起こす可能性がありました。
 
-- [#15234](https://github.com/emqx/emqx/pull/15234) Added trace events for rule testing when either the Action is not installed yet, and for Republish Fallback actions.  These will now appear in the frontend while testing Rules with simulated input data.
+- [#15234](https://github.com/emqx/emqx/pull/15234) ルールテスト時にアクションが未インストールの場合やRepublish Fallbackアクションのトレースイベントを追加し、フロントエンドで表示可能にしました。
 
-- [#15219](https://github.com/emqx/emqx/pull/15219) Reduced the amount of logs generated by Clickhouse Connector when a health check timeout occurs.  Also, when a health check timeout occurs for this Connector, we now mark it as `connecting` instead of `disconnected`, meaning that a full reconnect attempt will no longer be triggered by such timeouts.
+- [#15219](https://github.com/emqx/emqx/pull/15219) Clickhouseコネクターのヘルスチェックタイムアウト時のログ量を削減し、タイムアウト時は`disconnected`ではなく`connecting`状態にマークするようにしました。これにより完全な再接続試行が不要になります。
 
-- [#15154](https://github.com/emqx/emqx/pull/15154) Fixed a rare race condition in Actions that run in aggregated mode (S3, Azure Blob Storage, Snowflake) that could result in crash logs similar to the following:
+- [#15154](https://github.com/emqx/emqx/pull/15154) 集約モード（S3、Azure Blob Storage、Snowflake）で動作するアクションの稀な競合状態を修正し、以下のようなクラッシュログの発生を防止しました：
 
   ```
   ** Reason for termination ==
   ** {function_clause,[{emqx_connector_aggregator,handle_close_buffer,[...], ...
   ```
 
-- [#15147](https://github.com/emqx/emqx/pull/15147) When running Rule tests with simulated input data, some Actions would not emit trace events after rendering requests.  This has been fixed.
+- [#15147](https://github.com/emqx/emqx/pull/15147) シミュレート入力データでルールテスト実行時、一部アクションがリクエストレンダリング後にトレースイベントを出力しない問題を修正しました。
 
-  Affected Actions:
+  対象アクション：
   - Couchbase
   - Snowflake
-  - IoTDB (Thrift driver)
+  - IoTDB（Thriftドライバー）
 
-- [#15306](https://github.com/emqx/emqx/pull/15306) Fixed an issue where a Connector's health check response would always trigger health checks for all dependent Actions and Sources, regardless of their actual state.
+- [#15306](https://github.com/emqx/emqx/pull/15306) コネクターのヘルスチェック応答が常に依存するすべてのアクションとソースのヘルスチェックをトリガーしていた問題を修正しました。
 
-#### Multi-Tenancy
+#### マルチテナンシー
 
-- [#15242](https://github.com/emqx/emqx/pull/15242) Fixed an issue where, upon node restart after configuring limiters for multi-tenancy, logs like the following would be logged while initializing limiters:
+- [#15242](https://github.com/emqx/emqx/pull/15242) マルチテナンシーのリミッター設定後にノード再起動すると、以下のようなログが初期化時に記録される問題を修正しました：
 
   ```
   2025-05-15T16:45:13.276895+08:00 [error] clientid: ns3mqttx_620053b2_100, msg: hook_callback_exception, peername: 127.0.0.1:39364, username: ns3, reason: {limiter_group_not_found,{mt_tenant,<<"ns3">>}}, stacktrace: [{emqx_limiter,connect,1,[{file,"emqx_limiter.erl"},{line,134}]}
   ```
 
-#### Observability
+#### 可観測性
 
-- [#15299](https://github.com/emqx/emqx/pull/15299) Fixed a `badarg` error when exporting OpenTelemetry metrics.
+- [#15299](https://github.com/emqx/emqx/pull/15299) OpenTelemetryメトリクスのエクスポート時に発生する`badarg`エラーを修正しました。
 
-#### Telemetry
+#### テレメトリー
 
-- [#15216](https://github.com/emqx/emqx/pull/15216) Fixed a crash of `emqx_telemetry` process when there are plugins activated.
+- [#15216](https://github.com/emqx/emqx/pull/15216) プラグインが有効な状態で`emqx_telemetry`プロセスがクラッシュする問題を修正しました。
+
+## 5.9.4
+
+*リリース日: 2026-11-27*
+
+EMQX 5.9.4へアップグレードする前に、破壊的変更および既知の問題を必ずご確認ください。
+
+### 強化点
+
+#### プラットフォームサポートおよびライセンス
+
+- [#16853](https://github.com/emqx/emqx/pull/16853) v5ライセンスパーサーをv6ライセンスキーに対しても前方互換性を持つようにしました。
+
+- [#18031](https://github.com/emqx/emqx/pull/18031) Red Hat Enterprise Linux 10、Rocky Linux 10、および互換ディストリビューション向けにEnterprise Linux 10（EL10）パッケージを追加しました。
+
+- [#19972](https://github.com/emqx/emqx/pull/19972) Ubuntu 26.04パッケージを追加しました。
+
+#### 可観測性およびパフォーマンス
+
+- [#16746](https://github.com/emqx/emqx/pull/16746) `os_mon`をデフォルトでシステム全体のメモリ統計のみ収集するように設定し、プロセスごとのメモリスキャンのオーバーヘッドを削減しました。
+
+- [#16911](https://github.com/emqx/emqx/pull/16911) Prometheusメトリクス収集のオーバーヘッドを削減するため、Mria統計の重複クエリを回避しました。
+
+- [#16961](https://github.com/emqx/emqx/pull/16961) Kafkaソースのポーリング動作を改善し、レコードがない場合でも空バッチを即時返すのではなく短時間待機するようにしました。これにより不要なポーリング遅延を減らし、Kafkaコンシューマーが新規レコードをより一貫して受信できるようになります。
+
+- [#17573](https://github.com/emqx/emqx/pull/17573) MQTT v5のユーザープロパティ解析コストを二次関数的から線形に削減しました。
+
+  以前は多くのユーザープロパティを含むCONNECT、PUBLISH、SUBSCRIBEパケットで、各プロパティをリスト末尾に追加するためスケジューラ時間が超線形に増加していました。解析はエントリ数に対して線形にスケールし、ワイヤ順序は保持されます。
+
+- [#17964](https://github.com/emqx/emqx/pull/17964) 認証および認可バックエンドのアイドルプロセスとメモリオーバーヘッドを削減するため、未使用のバッファワーカープールを作成しなくなりました。
+
+- [#18186](https://github.com/emqx/emqx/pull/18186) サブスクリプションHTTP APIの深いページングクエリを改善し、各ターゲットノードでメモリ内にサブスクリプション行を蓄積し、ページネーションバッチごとにRPCを発行するのを回避しました。
+
+#### セキュリティ強化
+
+- [#17200](https://github.com/emqx/emqx/pull/17200) プラグインパッケージ内のファイルがプラグインインストールディレクトリ外に展開されるのを防止しました。`emqx ctl plugins allow <name-vsn>`による許可は5分で期限切れとなり、パッケージのSHA-256ダイジェストに紐付け可能です。
+
+- [#17202](https://github.com/emqx/emqx/pull/17202) `POST /api/v5/plugins/install`（およびそれをラップするダッシュボードのアップロード）成功時に、アップロードを許可したクラスタ全体の`emqx ctl plugins allow <name-vsn>`エントリを即座に取り消すようにしました。これにより、同じ許可を使って異なるtarballのアップロードを繰り返すことができなくなります。5分のTTLは引き続き適用されますが、一般的なパスでの許可期間が短縮されます。
+
+- [#17039](https://github.com/emqx/emqx/pull/17039) ダッシュボードのユーザーアカウント管理エンドポイントへのAPIキーアクセスを制限しました。
+
+  以前は`administrator`ロールのAPIキーがHTTP Basic認証で`POST/DELETE /users/:username/mfa`や`POST /users/:username/change_pwd`を呼び出せ、他ユーザーのMFAリセットやパスワード変更が可能でした。これにより人間のダッシュボードセッションと機械APIキーの分離が破られていました。
+
+  現在はAPIキー経由でこれらのエンドポイントにアクセスすると`401 API_KEY_NOT_ALLOW`を返します。`/users`、`/users/:username`、`/logout`、`/api_key`へのAPIキーアクセス制限と整合しています。ダッシュボードユーザーは従来通りベアラートークン（JWT）セッションで自身のMFAやパスワードを管理可能です。
+
+- [#17169](https://github.com/emqx/emqx/pull/17169) データバックアップエンドポイントでのAPIキーによるダッシュボードアカウントおよびAPIキーのエクスポート・インポートを制限しました。
+
+  `POST /data/export`をAPIキーで呼び出すと、`dashboard_users`と`api_keys`のmnesiaテーブルセットが結果アーカイブから静かに除外されます。`POST /data/import`をAPIキーで呼び出し、アップロードされたバックアップにこれらのテーブルセットが含まれる場合は`403 FORBIDDEN`を返します。
+
+  ダッシュボードのベアラートークン（ログイン）呼び出しは影響を受けず、ダッシュボードユーザーやAPIキーを含む完全なデータベースのバックアップ・復元が可能です。
+
+  これにより、バックアップエンドポイントのAPIキーアクセスルールが`/users`および`/api_key`のルールと整合します。
+
+- [#17188](https://github.com/emqx/emqx/pull/17188) 認証なしの`GET /status?format=json`レスポンスからEMQXリリースバージョン（`rel_vsn`）を削除し、ブローカーのバージョン情報が非認証者に漏れないようにしました。バージョン情報は認証済みのノード情報APIで引き続き取得可能です。
+
+- [#17276](https://github.com/emqx/emqx/pull/17276) 公式EMQX Dockerイメージのセキュリティ強化を行い、イメージスキャナーの指摘を解消しました：
+
+  - ランタイムイメージビルド時にDebianのセキュリティアップグレードを適用し、最新のパッチ済み`libssl3t64`を取り込みました。
+  - 未使用の`libgnutls30t64`パッケージを削除しました。EMQXはErlang/OTP経由でOpenSSLを使用しGnuTLSはリンクしないため、`curl`の依存としてのみ存在していました。
+  - Debianの`curl`パッケージをOpenSSL対応の静的リンク済み`curl`バイナリ（<https://github.com/stunnel/static-curl>）に置き換えました。これにより`librtmp1`経由で`libgnutls30t64`が再導入されるのを防ぎます。コンテナのヘルスチェックでの`curl`呼び出しは従来通り動作します。
+
+- [#17314](https://github.com/emqx/emqx/pull/17314) PROXYプロトコルv2やHTTP認証・認可バックエンドで受け取る証明書の識別フィールドを検証するようにしました。
+
+- [#17322](https://github.com/emqx/emqx/pull/17322) HTTPアクションでTLSサーバー名、クライアント属性、HTTPヘッダーの検証を強化しました。
+
+- [#17539](https://github.com/emqx/emqx/pull/17539) `esaml`を1.1.5にアップデートし、SAMLレスポンスおよびメタデータ読み込み時のXMLエンティティ展開を無効化しました。
+
+- [#17581](https://github.com/emqx/emqx/pull/17581) JT/T 808ゲートウェイで、クライアントが提供した電話番号が認証時に確立された番号と一致するかチェックするようになりました。
+
+- [#17857](https://github.com/emqx/emqx/pull/17857) ログ、トレース、APIレスポンスにおける機密情報のマスキングを改善しました。
+
+  認証・認可バックエンドのクエリトレース、JWT署名鍵（`jose_jwk`レコード内）、HTTPコネクターのリクエストヘッダー、Prometheus設定APIレスポンス、認証器作成レスポンスなどで一貫してシークレットが隠されます。
+
+- [#18205](https://github.com/emqx/emqx/pull/18205) データバックアップアーカイブのインポート時に、バックアップファイルの内容が意図したテーブルにのみ復元されるよう検証を強化しました。
+
+- [#18317](https://github.com/emqx/emqx/pull/18317) GCP PubSubパブリッシャーおよびコンシューマコネクターでJSONサービスアカウント認証を使用する場合、HTTP APIのレスポンスで`service_account_json`をマスクするようにしました。
+
+- [#18328](https://github.com/emqx/emqx/pull/18328) SnowflakeコネクターがSnowflakeエンドポイント接続時に設定された`ssl`オプションを適用するようになりました。以前は`ssl`設定を無視し、サーバー証明書の検証を行っていませんでした。
+
+- [#18336](https://github.com/emqx/emqx/pull/18336) 読み取り専用RESTエンドポイントでシークレットを平文で返さないようにしました：
+
+  - `GET /listeners`および`GET /listeners/{id}`でリスナーの`ssl_options.password`を`******`と表示します。
+  - `GET /exhooks`および`GET /exhooks/{name}`でgRPCクライアントの`ssl.password`を`******`と表示します。
+  - `POST /license`の監査ログエントリでリクエストボディを`******`と記録し、ライセンスキーが`GET /audit`結果に表示されないようにします。
+
+  リスナーやexhookサーバーの更新時に`******`プレースホルダーを含むボディを送信すると、保存済みのシークレットは変更されません。
+
+  HOCONを0.46.3にアップグレードしました。このリリースでは配列型設定フィールド内の機密値を`******`で表示し、設定検証エラーログに機密値を出力しなくなりました。
+
+- [#18356](https://github.com/emqx/emqx/pull/18356) ノード起動完了までMQTT接続を拒否するようにし、認証、認可、プラグインのセキュリティフックが有効になる前にリスナーがトラフィックを処理しないようにしました。`GET /status`はこの起動期間中HTTP 503を返し、ロードバランサーがノードを迂回可能にします。
+
+- [#19003](https://github.com/emqx/emqx/pull/19003) `PUT /api/v5/api_key/:name`を強化し、リクエストボディに存在するフィールドのみを更新するようにしました。以前は部分更新時に指定されていないフィールドも書き換えられ、管理者がAPIキーの権限を誤って変更する可能性がありました。このエンドポイントは既に管理者権限が必要です。
+
+- [#19030](https://github.com/emqx/emqx/pull/19030) 非管理者のダッシュボードユーザーおよびAPIキーは、`GET /api/v5/configs` でグローバル設定を `text/plain` として要求した場合に `403` レスポンスを受け取るようになりました。管理者のみがこのドキュメントをエクスポート可能であり、これは `GET /configs` -> `PUT /configs` ワークフローの平文側にあたります。同じエンドポイントの編集済み `application/json` バリアントは変更されておらず、すべての認証済みユーザーが利用可能です。
+
+- [#17451](https://github.com/emqx/emqx/pull/17451), [#17553](https://github.com/emqx/emqx/pull/17553), [#19305](https://github.com/emqx/emqx/pull/19305) バックアップファイルのダウンロード（`GET /api/v5/data/files/:filename`）を管理者に制限しました。ビューアーAPIキーはダッシュボードビューアーと同様に403レスポンスを受け取ります。ビューアーは引き続き `GET /api/v5/data/files` でバックアップファイルの一覧を取得可能です。
+
+- [#19716](https://github.com/emqx/emqx/pull/19716) バンドルされたCAトラストストアを2026-10-20時点のMozilla CAセットに更新しました。
+
+  バンドルはcertifi 2.10.0（142証明書）から118証明書に移行しました。含まれなくなったルートには `emSign ECC Root CA - G3`、`AAA Certificate Services`、`emSign Root CA - C1`、`emSign ECC Root CA - C3`、`SecureSign Root CA12`、`Atos TrustedRoot 2011` などがあり、Mozillaが追加した `SECOM TLS RSA Root CA 2024`、`SECOM TLS ECC Root CA 2024`、`Telia RSA TLS Root CA v3`、`Telia EC TLS Root CA v3` などのルートが追加されています。
+
+  HackneyはデフォルトでバンドルされたCA証明書を使ってHTTPSサーバー証明書を検証します。コネクターがこれらのリクエストに `cacertfile` をサポートしている場合、カスタムCAファイルを設定可能です。
+
+- [#19802](https://github.com/emqx/emqx/pull/19802) GCP PubSub Producerのリクエストボディがログやトレースから適切に編集されていなかった問題を修正しました。大きなボディの場合、CPUおよびメモリ使用量の増加や、`ehttpc` プロセスがログメッセージをフォーマットする際の `long_schedule` や `large_heap` 警告が発生していました。
+
+- [#19883](https://github.com/emqx/emqx/pull/19883) ルールエンジンSQLの `jq` 関数において、`env` と `$ENV` は空のオブジェクトとして評価されるようになりました。
+
+- [#20029](https://github.com/emqx/emqx/pull/20029) MQTT-SNのQoS -1のパブリッシュは、他のパブリッシュと同様にゲートウェイ認証およびパブリッシュ認可を通過するようになりました。
+
+- [#20116](https://github.com/emqx/emqx/pull/20116) Hackneyを更新し、バンドルされたCA証明書を用いた標準TLS証明書パス検証を使用するようにしました。
+
+- [#16452](https://github.com/emqx/emqx/pull/16452), [#19989](https://github.com/emqx/emqx/pull/19989), [#20149](https://github.com/emqx/emqx/pull/20149), [#20194](https://github.com/emqx/emqx/pull/20194) クラスターRPCのセキュリティ向上のため `gen_rpc` を3.5.4に更新しました。認証パケット形式は変更ありません。到達不能なピアへの接続失敗時のログは短縮され、レート制限されるようになりました。
+
+- [#20155](https://github.com/emqx/emqx/pull/20155) ダッシュボード、REST API、WebSocketリスナーのHTTPリクエスト解析を厳格化しました：
+
+  - HTTP/2リクエストのデコード済みヘッダーは32KBに制限されます。超過時は `ENHANCE_YOUR_CALM` エラーコードでHTTP/2ストリームをリセットし、同一接続の他のリクエストには影響しません。
+  - 38ビットを超える整数をエンコードしたHTTP/2ヘッダーブロックは接続エラーで拒否されます。
+  - HTTP/1.1リクエストで100行を超えるヘッダーはステータス431で拒否されます。ヘッダー名の重複も含みます。
+  - HTTP/1.1リクエストボディのチャンクサイズが16進数で16桁を超える場合は拒否されます。
+  - マルチパートリクエストボディのパートヘッダーブロックが2048バイトを超える場合は拒否されます。
+
+  EMQXは、ExHookやExProto gRPCサーバーなどから受信するHTTP/2レスポンスのヘッダーおよびトレーラーにも32KB制限を適用します。サーバーが大きなメタデータを返すとgRPC呼び出しは失敗します。
+
+- [#20188](https://github.com/emqx/emqx/pull/20188) ダッシュボードのLDAPシングルサインオンおよび `bind` メソッドを使ったLDAP認証において、空のパスワードはLDAPサーバーにバインドリクエストを送信せずに不正として拒否されるようになりました。
+
+- [#20203](https://github.com/emqx/emqx/pull/20203) クラスターリンクのルートレプリケーション操作タイプを検証するようになりました。
+
+### バグ修正
+
+#### Core MQTT機能
+
+- [#16349](https://github.com/emqx/emqx/pull/16349) MQTT v5接続でのrequest-response-informationプロパティ処理時の型不一致によるクラッシュを修正しました。
+
+- [#16671](https://github.com/emqx/emqx/pull/16671) セッションテイクオーバーや破棄時に `disconnected_at` が `connected_at` より後になるタイムスタンプ順序の問題を修正しました。
+
+  従来は `disconnected_at` が遅れて記録され、新しいセッションの `connected_at` より後になることがあり、外部でクライアントのプレゼンス状態を追跡しづらくなっていました。
+
+  修正後はテイクオーバー開始時または破棄受信時に即座に `disconnected_at` を記録し、新しいセッションの `connected_at` より遅くならないようにしました。これにより外部プレゼンス追跡のタイムスタンプ順序が正しくなります。
+
+  ※異なるクラスターのノードからイベントが発行される場合、観測される順序はノード間の時計同期にも依存します。
+
+- [#17097](https://github.com/emqx/emqx/pull/17097) `retainer.enable` を実際のランタイムスイッチとして復元しました。これにより、`mqtt.retain_available` に頼らずに、MQTTのリテインメッセージプロトコルサポートを有効にしたままリテインメッセージのストレージだけを無効化できます。
+
+- [#17386](https://github.com/emqx/emqx/pull/17386) セッションテイクオーバー後、ダッシュボードやREST APIのチャネル情報（`mqueue_len`、`inflight_cnt`）がテイクオーバー再生完了直後に即時更新されるようになりました。従来は次の15秒ごとの統計更新まで待っていました。
+
+- [#17424](https://github.com/emqx/emqx/pull/17424) クライアントIDの重複または古いエントリが残るグローバルセッションレジストリのリークを修正しました。
+
+  破棄およびテイクオーバーキックRPCハンドラは、対象プロセスが生存していない場合にレジストリ行を削除するようになり、接続パスの登録スロットルはトゥームストーン行（ローカルチャネル状態なし）を認識して新規接続を無期限にブロックしなくなりました。
+
+- [#18538](https://github.com/emqx/emqx/pull/18538) マルチテナンシークライアントリストが、異なるネームスペースで再接続した永続セッションを正しく追従しない問題を修正しました。
+
+  従来はクライアントが既存セッションを再開（`clean_start=false`）した際にネームスペースが変更されると、古いネームスペースのリストにのみ表示され、新しいネームスペースのリストに含まれませんでした。現在はクライアントが接続したネームスペースを常に反映します。
+
+- [#18623](https://github.com/emqx/emqx/pull/18623) ノードシャットダウン時にアプリケーション停止前にMQTTリスナーを停止するようにしました。
+
+  従来はパブリッシュ経路のアプリケーションが停止してもリスナーはクライアントトラフィックを受け付け続け、パブリッシュクライアントがルールエンジンなどで多数の `hook_callback_exception` エラーを発生させていました。リスナーを先に停止することで、アプリケーション停止中のクライアントトラフィック処理を防止します。
+
+  また、シャットダウン開始時点で `GET /status` がノードを非稼働として報告し、ロードバランサーが新規接続を停止するようにしました。
+
+- [#18676](https://github.com/emqx/emqx/pull/18676) CONNECTパケット前に受信した不正なパケットで接続プロセスがクラッシュする問題を修正し、接続を閉じるようにしました。
+
+- [#19643](https://github.com/emqx/emqx/pull/19643) WebSocket上のMQTTパケット順序の問題を修正しました。完全なパケットに続いて不完全または不正なパケットが含まれる場合に接続プロセスがクラッシュするのを防止しました。
+
+  ノードの退避やリバランス後にセッションが期限切れになる際の不要なエラーログも修正しました。
+
+- [#19730](https://github.com/emqx/emqx/pull/19730), [#19809](https://github.com/emqx/emqx/pull/19809) MQTTパケットのゼロのRemaining Lengthの不整合な処理を修正し、MQTT 5.0のUser Propertiesの不完全な処理のエラーハンドリングを改善しました。
+
+- [#20140](https://github.com/emqx/emqx/pull/20140) Remaining Lengthが4バイトを超えるMQTTパケットを不正として拒否するようにしました。MQTT仕様では最大4バイトです。
+
+#### データ統合
+
+- [#16263](https://github.com/emqx/emqx/pull/16263) Kafkaソースコネクターのヘルスチェックは、以前はすべてのパーティションのリーダー接続を検証していました。クラスター展開では各EMQXノードが割り当てられたパーティションのみを担当するため、割り当てられていないパーティションのリーダー接続がアイドル状態となり、Kafkaがタイムアウトで接続を切断することで誤検知が発生していました。
+
+  現在は割り当てられたパーティションのリーダー接続のみを検証し、不要なアイドル接続と誤警報を防止します。
+
+- [#16336](https://github.com/emqx/emqx/pull/16336) ダッシュボードからの接続テストやコネクター停止時にタイムアウトが発生する可能性のある競合状態を修正しました。
+
+- [#16383](https://github.com/emqx/emqx/pull/16383) IoTDBコネクターのRestAPIドライバー使用時、ヘルスチェックで資格情報が検証されなかった問題を修正しました。現在はヘルスチェック時にno-opクエリを送信し、クライアント資格情報の誤設定を早期に検出可能です。
+
+- [#16415](https://github.com/emqx/emqx/pull/16415) Apache Pulsarクライアントを2.1.2にアップグレードしました。
+
+  Pulsarプロデューサーアクションの `batch_size` が `1` に設定されている場合、単一メッセージを単一要素バッチとしてではなく単独でエンコードするようになりました。これによりKey Share戦略を使うコンシューマー間での負荷分散が改善されます。
+
+- [#16508](https://github.com/emqx/emqx/pull/16508) MQTTソースのコネクターが接続を失って回復した際、トピックの再サブスクライブが行われず、コネクターの再起動までソースが動作しなかった問題を修正しました。現在は再接続時に再サブスクライブします。
+
+- [#16618](https://github.com/emqx/emqx/pull/16618) Kafkaのリクエストタイムアウトはメタデータリクエストタイムアウトの少なくとも2倍（最小30秒）に自動設定されるようになりました。これによりメタデータリクエストが長引いた場合の不要な再接続やリトライが減少します。特にメタデータリクエストタイムアウトが小さい値に設定されている場合に有効です。
+
+- [#16724](https://github.com/emqx/emqx/pull/16724) RabbitMQコネクター/アクション/ソースで、接続やチャネルプロセスが予期せず終了した場合に再起動なしで回復しなかった問題を修正しました。
+
+- [#16935](https://github.com/emqx/emqx/pull/16935) Azure Blob Storageアクションの集約モードで、コンテナ内に多数のBlobがある場合にヘルスチェックがタイムアウトする問題を修正しました。
+
+- [#16971](https://github.com/emqx/emqx/pull/16971) HTTPおよびGCP PubSubアクションで、理由が `closing` の一時的な接続エラーを回復可能なエラーとして扱うようにパッチを適用し、ログノイズを削減しました。
+
+- [#17085](https://github.com/emqx/emqx/pull/17085) MQTTソースで、コネクターが `clean_start = false` を使用し、セッションにメッセージがあるブローカーに再接続した場合に、これらのメッセージがルールアクションをトリガーしなかった問題を修正しました。
+
+- [#17109](https://github.com/emqx/emqx/pull/17109) PostgreSQLコネクターの無効化されたプリペアドステートメントモードでのクエリ実行を修正しました。従来は同時クエリが干渉しエラーを引き起こすことがありました。
+
+- [#17112](https://github.com/emqx/emqx/pull/17112) RocketMQコネクターの分離を修正しました。誤設定または到達不能なRocketMQコネクターが同一ノードの他のRocketMQコネクターを不安定化させなくなりました。以前は到達不能なブローカーを持つ1つのコネクターが共有クライアントスーパーバイザーを最大60秒停止させ、兄弟コネクターが `resource_health_check_timed_out` でフラップし、ダッシュボード操作がハングしていました。
+
+  デフォルトのTCP/TLS接続タイムアウトも60秒から10秒に短縮され、誤設定サーバーが速やかに失敗として検出されるようになりました。
+
+- [#17184](https://github.com/emqx/emqx/pull/17184) 高負荷時にMongoDBプロセスへのタイムアウト呼び出しが回復不能エラーと解釈されリトライされなかった問題を修正しました。現在はこのようなイベントでメッセージがリトライされます。
+
+  このようなイベントでは以下のようなログが出力されていました：
+
+  ```text
+  {"stacktrace":["{emqx_mongodb,on_query,3,[{file,\"emqx_mongodb.erl\"},{line,236}]}","{emqx_resource_buffer_worker,apply_query_fun,9,[{file,\"emqx_resource_buffer_worker.erl\"},{line,1514}]}","{emqx_resource_buffer_worker,call_query2,8,[{file,\"emqx_resource_buffer_worker.erl\"},{line,1355}]}","{emqx_resource_buffer_worker,do_flush,2,[{file,\"emqx_resource_buffer_worker.erl\"},{line,768}]}","{gen_statem,loop_state_callback,11,[{file,\"gen_statem.erl\"},{line,3735}]}","{proc_lib,init_p_do_apply,3,[{file,\"proc_lib.erl\"},{line,329}]}"],"request":"...","name":"call_query","id":"action:mongodb:xxx:connector:mongodb:xxx","error":"{error,{case_clause,{error,{timeout,{gen_server,call,[<0.215642180.3>,{checkout,#Ref<0.2539918795.141557761.165483>,true},5000]}}}}}"}...
+  ```
+
+- [#17210](https://github.com/emqx/emqx/pull/17210) ドキュメントには記載されていたが実際のデータに存在しなかった `$events/client/connack` ルールイベントの `connected_at` フィールドを追加しました。
+
+- [#17302](https://github.com/emqx/emqx/pull/17302) Kafkaクライアントライブラリをアップグレードしました：`brod` 4.5.2 → 4.5.4、`wolff` 4.1.7 → 4.1.10。
+
+  Kafkaプロデューサーおよびコンシューマー統合に関する以下のユーザーに見える修正が含まれます：
+
+  - SASL再認証中の接続競合状態を修正し、キューイングされたproduceリクエストのドロップや同期produce呼び出しのタイムアウトを防止。
+  - リーダー接続の再接続を改善し、アイドルタイムアウト切断直後に古い死んだ接続が返される問題を解消。
+
+- [#17346](https://github.com/emqx/emqx/pull/17346) RocketMQクライアント依存を `v0.7.2` にアップグレードし、非同期プロデューサーリクエストのメモリ増加問題を修正しました。
+
+- [#17414](https://github.com/emqx/emqx/pull/17414) Azure Blob Storageコネクターのヘルスチェックが、ストレージアカウントに多数のコンテナがある場合にタイムアウトまたは大きな帯域幅コストを発生させる問題を修正しました。#16935 の補完修正です。
+
+- [#17567](https://github.com/emqx/emqx/pull/17567) Kafkaクライアントライブラリ `brod` を4.5.4から4.5.5にアップグレードしました。
+
+  Kafka 2.2.0に対するコンシューマーグループ参加失敗を修正しました。ブローカーが `member_id_required` を返す場合、以前はbrodが割り当てられたメンバーIDを破棄していましたが、現在はリトライに使用します。
+
+- [#17597](https://github.com/emqx/emqx/pull/17597) 認証が必要なMongoDB 8.0+への接続失敗を修正しました。ドライバーは以前認証前に `buildInfo` を問い合わせて認証メカニズムを選択していましたが、MongoDB 8.0は認証済み呼び出し元に制限しました。ドライバーはプローブをスキップし、すべてのサポート対象MongoDBバージョンが受け入れるSCRAM-SHA-1を直接使用します。
+
+- [#17605](https://github.com/emqx/emqx/pull/17605) Oracleアクションの準備/ステータスチェックを修正し、SQLを実行せずに解析し、サポートされないトップレベルのDDL/DCL/TCL文を拒否するようにしました。ペイロードプレースホルダーが最後のバインドパラメータの場合、4000バイトを超えるテキストペイロードのサポートも改善しました。
+
+- [#17624](https://github.com/emqx/emqx/pull/17624) GCP PubSubコンシューマーソースで、サービスアカウントにトピックのサブスクリプション作成権限がない状態でソースを作成した場合、権限付与後も `connected` 状態にならなかった問題を修正しました。
+
+- [#17716](https://github.com/emqx/emqx/pull/17716) ConfluentプロデューサーコネクターでTLSピア検証を許可するオプションを追加しました。
+
+- [#17720](https://github.com/emqx/emqx/pull/17720) GCP PubSubプロデューサー/コンシューマーコネクターでTLSピア検証を許可するオプションを追加しました。
+
+- [#17947](https://github.com/emqx/emqx/pull/17947) HTTPコネクターの更新後にアクションバッファワーカーがブロックされ、次のリトライ間隔までメッセージがキューに残る問題を修正しました。
+
+- [#17954](https://github.com/emqx/emqx/pull/17954) GreptimeDBの非同期バッチで、低書き込みレート時にヘルスチェック後にフラッシュされない問題を修正しました。
+
+- [#17994](https://github.com/emqx/emqx/pull/17994) Kafkaプロデューサーアクションのリトライメトリクスを修正しました。アクションの `retried`、`retried.success`、`retried.failed` カウンターは、ブローカー再接続後に内部バッファが再送したメッセージを反映し、オペレーターがリトライメッセージの最終的な成功/失敗を判別可能になりました。以前は内部リトライ数に関わらずこれらのカウンターは常に `0` でした。`success` と `failed` カウンターは影響を受けず、二重計上されません。
+
+- [#18082](https://github.com/emqx/emqx/pull/18082) Kafkaプロデューサーのメモリモードバッファで `max_linger_time` が再び有効になりました（Kafkaクライアントライブラリwolffを4.1.11にアップグレード）。バッチが満たない場合、プロデューサーは `max_linger_time` まで待機して追加メッセージを受け付け、パブリッシュリクエストの頻度を減らします。満バッチ分のデータが揃うと即時送信され、パブリッシュ経路は遅延しません。デフォルトの `max_linger_time = 0` は従来の即時送信動作を維持します。
+
+  Azure Event HubsおよびConfluentプロデューサーコネクターにも同様に適用されます。
+
+- [#18301](https://github.com/emqx/emqx/pull/18301) Elasticsearchアクションの `index` と `id` 値をリクエストパス作成時にURLエンコードするようにしました。これにより、テンプレート値に含まれる `#` や `/` などの文字がパスセグメント内のリテラルテキストとして扱われ、リクエストターゲットが変わらなくなります。JSONリクエストボディは影響を受けません。
+
+- [#18465](https://github.com/emqx/emqx/pull/18465) ClickHouse、TDengine、SQL Server、MySQLシンクでバッチ挿入有効時のテンプレート化INSERT SQL文の処理を修正しました。
+
+  従来は手動入力テンプレートの構文エラーや補間問題により、SQL文が不正になることが多くありました。
+
+  現在はアクション作成時にSQL文を完全に解析し、不正なSQLは拒否します。レンダリング時には正しいエスケープが強制されます。安定した動作のため、使用可能なSQL機能を制限しています。特にSQL文中のコメントは拒否しますが、定数値、文字列と文字列補間、算術、関数、条件式、条件演算子の大部分はサポートします。
+
+  MySQLは `ON DUPLICATE KEY UPDATE` をサポートし、ClickHouseは `FORMAT Values` と `FORMAT JSONCompactEachRow` をサポート、TDengineは `INSERT ... USING ... TAGS` とテーブル識別子補間をサポートします。
+
+  MySQLテンプレートの一貫したレンダリングのため、MySQLシンクはすべての接続で `ANSI_QUOTES` と `NO_BACKSLASH_ESCAPES` モードを無条件に無効化し、それに応じて文を処理します。
+
+  ClickHouseシンクはSQLテンプレートからバッチ値区切り文字を推測し、設定された `batch_value_separator` の値を無視します。
+
+- [#18762](https://github.com/emqx/emqx/pull/18762) TDengineアクションのエラーを修正しました。アクションが見つからない場合、エラーがコネクターIDではなくアクションIDを示すようにしました。以前は有効なコネクターIDが無効と誤認されていました。
+
+- [#18920](https://github.com/emqx/emqx/pull/18920) 高負荷時にGreptimeDBコネクターが接続と切断を繰り返す問題を修正しました。ヘルスチェックは保留中の書き込みを待たず、GreptimeDBが応答しない場合のみ失敗します。
+
+- [#19107](https://github.com/emqx/emqx/pull/19107) 高負荷時にGCP PubSubプロデューサーおよびHTTPアクションが `{error,closed}` 理由の回復不能エラーを報告することがありました。これらのエラーはリモートサーバーが接続を閉じる際に発生するため、現在は回復可能と見なされます。
+
+- [#19369](https://github.com/emqx/emqx/pull/19369) Postgresアクションおよび派生ファミリーのヘルスチェックで、テーブル存在確認のトランザクションが次のヘルスチェックまでアクティブでロックを保持していた問題を修正しました。現在はテーブル存在確認終了時にトランザクションを終了します。
+
+- [#19534](https://github.com/emqx/emqx/pull/19534) HTTPアクションは非同期クエリ内で回復可能なHTTPレスポンスを即時リトライしなくなりました。両コネクターコールバックはこれらのエラーをアクションバッファに返し、リトライは `resume_interval` と `request_ttl` で制御されます。
+
+- [#19844](https://github.com/emqx/emqx/pull/19844) MongoDBアクションの冗長なヘルスチェックを削除しました。以前は各アクションが追加のヘルスチェックを行い、アクション数に応じてチェック数が増加し、タイムアウトや接続プール競合（`mongodb_connector_pool_checkout_timeout` エラー）を引き起こしていました。
+
+- [#19994](https://github.com/emqx/emqx/pull/19994) KafkaおよびConfluentプロデューサーアクションで、アックが無効（`required_acks = none`）の場合にメモリ使用量が増加する問題を修正しました。
+
+- [#20061](https://github.com/emqx/emqx/pull/20061) 高負荷時にGCP PubSubプロデューサーおよびHTTPアクションが `{error,einval}` 理由の回復不能エラーを報告することがありました。これらのエラーはリモートサーバーが接続を閉じる際に発生するため、現在は回復可能と見なされます。
+
+- [#20084](https://github.com/emqx/emqx/pull/20084) PostgreSQLアクションや派生アクション作成時のSQL解析が、ターゲットテーブルのロックを残しテーブル変更を妨げていた問題を修正しました。解析トランザクションは解析完了時に終了します。
+
+  PostgreSQLクライアント接続にはアプリケーション名 `emqx` がタグ付けされます。
+
+#### ゲートウェイ
+
+- [#16606](https://github.com/emqx/emqx/pull/16606) DTLS上の接続モードで動作するCoAPゲートウェイを修正しました。
+
+- [#17426](https://github.com/emqx/emqx/pull/17426) JT/T 808ゲートウェイスキーマ検証を修正し、`allow_anonymous` が `true` の場合に `registry` と `authentication` のURLが空または省略可能になりました。従来は `not_empty` バリデーターが両フィールドに常に適用され、匿名モードで空文字を送信すると400エラーになっていました。
+
+- [#18652](https://github.com/emqx/emqx/pull/18652) MQTT-SNは、スリープクライアントがスリープ時間を超過した場合に設定されたWillメッセージをパブリッシュし、クライアントが正常に切断した場合はWillメッセージをパブリッシュしなくなりました。
+
+#### アクセス制御
+
+- [#16541](https://github.com/emqx/emqx/pull/16541) OIDCイシュアURLの保存時に末尾のスラッシュ設定を保持し、プロバイダーのディスカバリードキュメントと一致させるようにしました。
+
+- [#16304](https://github.com/emqx/emqx/pull/16304) EMQXを5.3.0以前のバージョンからアップグレードした際に多要素認証（MFA）が有効化できなかった問題を修正しました。ログインユーザーデータベースの互換性の問題が原因でした。
+
+- [#16690](https://github.com/emqx/emqx/pull/16690) CRLキャッシュの回帰を修正しました。`emqx_crl_cache:evict/1` が内部URL状態を完全にクリアしていませんでした。削除後、同じCRL URLは次回使用時に正しく再登録され、リフレッシュタイマーが復元され、接続ごとのHTTPフェッチの繰り返しを回避します。
+
+- [#17012](https://github.com/emqx/emqx/pull/17012) パスワードなしのCONNECTパケット時にパスワードベース認証バックエンドが認証チェーンを継続するように修正しました。以前はパスワードなし接続で最初のパスワードベース認証器（組み込みDB、MySQL、PostgreSQL、MongoDB、Redis、LDAP）がエラーを返し、後続の認証器が試行されませんでした。
+
+- [#17645](https://github.com/emqx/emqx/pull/17645) JWT認証で使用されるJWKS取得クライアントのHTTP/1.1プロトコル準拠問題を修正しました。以前のバージョンはErlang/OTPの `inets` HTTPクライアントの既定動作により空の `TE:` ヘッダーを送信していました（inets 9.4.2 / OTP 28.1で修正済み）。一部のIDプロバイダー（特にPingFederate）はこれを `503` やTCPリセットで拒否します。EMQXはJWKS取得時に明示的に有効な `TE: trailers` ヘッダーを送信します。
+
+#### Erlangランタイム
+
+- [#20124](https://github.com/emqx/emqx/pull/20124), [#20233](https://github.com/emqx/emqx/pull/20233) Erlang/OTPを27.3.4.2-11に更新しました。これによりJWKSリフレッシュ時のHTTPクライアントメモリリークと、不正なErlang外部タームデータのデコード時のノードクラッシュの可能性が修正されます。
+
+#### クラスタリング
+
+- [#16269](https://github.com/emqx/emqx/pull/16269) クラスターリンクのルートレプリケーションプロトコルのリカバリーシーケンスで、リモート側が再ブートストラップを必要としているにもかかわらず誤ってスキップしていた問題を修正しました。
+
+- [#16317](https://github.com/emqx/emqx/pull/16317) クラスターリンクのガベージコレクションロジックで、複数の独立したクラスターリンクが設定され、一部のリンクが長期間ダウンした場合に、内部ルーティングテーブルから生存ルートが誤って削除される問題を修正しました。
+
+- [#16543](https://github.com/emqx/emqx/pull/16543) クラスターの自動クリーン手順の堅牢性を向上しました。
+
+  従来はノード起動時に自動クリーン機能が無効の場合、設定変更後も有効化されませんでした。この問題を解決しました。
+
+- [#16729](https://github.com/emqx/emqx/pull/16729) すべてのノードが同時に再起動した後のクラスターの回復時間を改善しました。
+
+  内部トランザクション同期イベント生成に使われる内部テーブルの完全同期を待たなくなりました。
+
+- [#17770](https://github.com/emqx/emqx/pull/17770) クラスターRPC層が予期しない理由（例：`{no_exists, cluster_rpc_mfa}`）で中断した場合に、設定更新コマンド（REST APIおよびCLI）が `function_clause` クラッシュを起こしていた問題を修正しました。現在は構造化エラーとして呼び出し元に返されます。
+
+- [#18000](https://github.com/emqx/emqx/pull/18000) コミュニティ（シングルノード）ライセンスを使うノードが、クラスター機能ライセンスを持つピアのクラスターに参加する際に発生する起動クラッシュループを修正しました。
+
+  従来はノードがピアのライセンスを受信する前にクラスター会員権を確立すると、`SINGLE_NODE_LICENSE` エラーで起動に失敗し、自動再起動監督者がノードを繰り返し再起動していました。現在は限定的な猶予期間中にクラスタリングライセンスの同期を待機し、猶予期間終了時にクラスタリング対応ライセンスがない場合は `SINGLE_NODE_LICENSE` エラーで起動失敗します。
+
+- [#18013](https://github.com/emqx/emqx/pull/18013) 永続化された `mqtt.max_packet_size` がローカル構成と異なるクラスターに参加する際にノードが終了する問題を修正しました。EMQXはリスナー起動前にリスナーの副作用をスキップし、EMQXアプリケーション起動時に同期された構成からリスナーを作成します。
+
+- [#18385](https://github.com/emqx/emqx/pull/18385) `PUT /configs` で無効なUnicodeエスケープシーケンスを含む設定を送信した際に内部エラーが返っていた問題を修正しました。現在は無効なエスケープを特定する検証エラーが返されます。
+
+#### オブザーバビリティ
+
+- [#16535](https://github.com/emqx/emqx/pull/16535) 特定の `gen_rpc` エラー（例：送信タイムアウト）をログ記録する際にテキストログフォーマッターが `FORMATTER CRASH` で失敗する問題を修正しました。
+
+- [#16672](https://github.com/emqx/emqx/pull/16672) Erlang pidがログデータフィールドとして正しく出力されるようにしました。
+
+- [#16699](https://github.com/emqx/emqx/pull/16699) ルールアクションが再構成中にメトリクスを報告する際の診断ログを改善しました。
+
+- [#17220](https://github.com/emqx/emqx/pull/17220) `bin/emqx` および `bin/emqx_ctl` の呼び出しが稼働中のブローカーで `nodeup`/`nodedown` イベントをトリガーし、誤解を招く `cm_registry_node_down` 警告がログに出る問題を修正しました。これらのスクリプトが起動する一時的なヘルパーノードは隠しErlangノードとして登録されるようになりました。
+
+- [#17255](https://github.com/emqx/emqx/pull/17255) コンテナ内のメモリ使用量報告を改善しました。ブローカーはcgroup v2、cgroup v1、ホストの `/proc/meminfo` の中で最も制約の厳しいメモリ読み取り値を選択します（最小の非ゼロ合計値が勝ち、使用率が大きい方が同率の場合はそちらを選択）。従来はcgroup制限が厳しいコンテナでホストビューが70%以上を示す一方でcgroup制限は10%未満（またはその逆）になるなど誤解を招くことがありました。また、メモリ制限が設定されていないcgroupでは使用率が約0%に見えることもありました。オーバーロード保護閾値と `Memory used` メトリクスは実際にプロセスを制約する制限を反映します。
+
+- [#17709](https://github.com/emqx/emqx/pull/17709) JSONログフォーマッターのクラッシュを修正しました。タプル値を持つログフィールド（例：`authenticator_result` や `authentication_result` 認証トレースイベントの `result` フィールド）で、アクティブなフォーマッター設定に `chars_limit` がない場合に発生していました。この問題により、接続を受け入れたまたは拒否した認証器のイベントが出力に欠落していました。現在は正しくフォーマットされます。
+
+- [#17886](https://github.com/emqx/emqx/pull/17886) Prometheusにパブリッシュクオータ超過パケットメトリクス `emqx_packets_publish_quota_exceeded` を公開しました。
+
+- [#18107](https://github.com/emqx/emqx/pull/18107) クラスター参加中のノードでダッシュボードメトリクスAPI（`GET /api/v5/monitor_current` および `GET /api/v5/monitor`）が `500 INTERNAL_ERROR` を返す問題を修正しました。
+
+  参加中ノードがアプリケーションを再起動している間はメトリクスのサンプリングに失敗しますが、この失敗は許容され、APIは残りの到達可能なノードの集計を返し、警告をログに記録します。リクエスト全体の失敗は回避されます。
+
+  また、成功した `DELETE /api/v5/monitor` リクエストごとに記録されていた不要な `clear_monitor_metrics_rpc_errors` 警告も修正しました。
+
+- [#18835](https://github.com/emqx/emqx/pull/18835) クラスター構成同期のデバッグログに成功した設定変更の結果を含めなくしました。
+
+  結果にはHTTP認証器のヘッダーテンプレートなどのコンパイル済みランタイム状態が含まれ、秘密情報がログ編集で除外されていませんでした。
+
+- [#18877](https://github.com/emqx/emqx/pull/18877) ロールベースアクセス制御で拒否されたリクエストの監査記録に、認証済みダッシュボードユーザーまたはAPIキーおよびリクエストのパスパラメーターを含めるようにしました。
+
+  変更前は認証は通過したがアクセス制御で拒否されたリクエストは `source` が空で `http_request.bindings` がなく、`GET /api/v5/audit` で誰がどのリクエストを行ったかを表示できませんでした。未認証リクエストの記録は変更ありません。
+
+- [#20253](https://github.com/emqx/emqx/pull/20253) `follow_traceparent` の説明を明確化しました。有効時、EMQXは受信したMQTTパケットのユーザープロパティ `traceparent` を使ってエンドツーエンドトレーシングを既存のトレースにリンクします。
+
+#### 管理
+
+- [#16732](https://github.com/emqx/emqx/pull/16732) 共有サブスクリプションが存在する場合に `emqx ctl subscriptions list` がクラッシュする問題を修正しました。
+
+  修正前は一部のクライアントでサブスクリプション一覧取得が失敗し、出力がありませんでした。
+
+  修正後は通常および共有サブスクリプションの両方で安定して動作します。
+
+- [#17306](https://github.com/emqx/emqx/pull/17306) エクスポートされた `cluster.hocon` に部分的な `node` セクションが含まれている場合にクラスタ構成インポートが `"required_field: node.cookie"` のスキーマチェックエラーで失敗する問題を修正しました。読み取り専用ルート（`node`、`rpc`）はデータインポートの対象外であるため、インポート前にこれらを削除し、実行中ノードの値を検証に使用します。
+
+- [#18067](https://github.com/emqx/emqx/pull/18067) ファイル転送ファイルAPI（`GET /api/v5/file_transfer/files`）が非ASCII文字（例：中国語）を含むファイル名のファイルを一覧表示できなかった問題を修正しました。
+
+- [#18719](https://github.com/emqx/emqx/pull/18719) テレメトリーにノードで稼働中のエディションを報告する機能を追加しました。
+
+- [#18820](https://github.com/emqx/emqx/pull/18820) `PUT /api/v5/telemetry/status` でリクエストボディに `enable` フィールドがない場合に `500 INTERNAL_ERROR` とErlangスタックトレースを返す問題を修正しました。
+
+  現在は `400 BAD_REQUEST` と検証メッセージを返します。APIドキュメントでは `enable` を必須とし、デフォルト値は表示しません。エンドポイントはこれまでデフォルトを適用していませんでした。
+
+- [#18823](https://github.com/emqx/emqx/pull/18823) `emqx ctl listeners` 出力のフィールド名の誤字を修正しました。
+
+  コマンドはリスナーの有効フラグを `enbale` と表示していましたが、現在は `enable` と表示します。この出力を解析するスクリプトは修正が必要です。
+
+- [#19617](https://github.com/emqx/emqx/pull/19617) バックアップエクスポート時に誤検知されていた `failed_to_read_data_file` 警告を修正しました。警告はデータディレクトリ名で始まる設定値（例：Tablestoreアクションの `data_source`）に対して誤ってログ出力されていました。エクスポートされたバックアップは常に正しく、ログのみ誤りでした。
+
+- [#19896](https://github.com/emqx/emqx/pull/19896) `emqx ctl license info` で非ASCIIの顧客名が正しく表示されない問題を修正しました。
+
+- [#20179](https://github.com/emqx/emqx/pull/20179) `mqtt.response_information` の説明を修正しました。EMQXはクライアントが要求した場合にCONNACKで設定値を返しますが、この設定はトピックアクセス権を付与したりACLルールを追加したりしません。
+
+#### プラグイン
+
+- [#16785](https://github.com/emqx/emqx/pull/16785) シングルノード展開でのプラグイン起動時のノイズの多い警告を削減しました。
+
+  EMQXはクラスター構成同期時にローカルノードからプラグイン設定を取得しなくなり、起動時の `config_not_found_on_node` 警告の繰り返しを回避します。
+
+- [#18957](https://github.com/emqx/emqx/pull/18957) プラグインアップロードが不完全なインストールから回復するようになりました。ダッシュボードはインストール許可リストを確認し、残留ファイルを置き換える前に既存パッケージを保持し、アップロード失敗時は既存パッケージを維持します。置換前に実行中のプラグインを停止する必要があります。
 
 ## 5.9.2
 
-*Release Date: 2025-11-14*
+*リリース日: 2025-11-14*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.9.2.
+EMQX 5.9.2にアップグレードする前に、破壊的変更および既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化
 
-#### Core MQTT Functionalities
+#### Core MQTT機能
 
-- [#15773](https://github.com/emqx/emqx/pull/15773) Throttled client ID registration during reconnects.
-  - When a previous session cleanup is still in progress, new connections using the same client ID are now throttled. This prevents instability when clients reconnect aggressively.
-  - Affected clients receive reason code `137` (Server Busy) in the `CONNACK` with Reason-String `"THROTTLED"`, and should retry after the cleanup completes.
-  - Fixed the reason code returned when another connection registers the same client ID; now correctly returns `137` instead of `133`.
+- [#15773](https://github.com/emqx/emqx/pull/15773) 再接続時のクライアントID登録をスロットルするようにしました。
+  - 以前のセッションクリーンアップが進行中の場合、同じクライアントIDを使った新規接続はスロットルされます。これによりクライアントが積極的に再接続する際の不安定性を防止します。
+  - 対象クライアントは `CONNACK` のリースンコード `137`（Server Busy）とリースン文字列 `"THROTTLED"` を受け取り、クリーンアップ完了後に再試行すべきです。
+  - 同じクライアントIDを登録する他の接続が返すリースンコードを修正し、正しく `137` を返すようにしました（従来は `133` でした）。
 
-#### Data Integration
+#### データ統合
 
-- [#15542](https://github.com/emqx/emqx/pull/15542) Upgraded our `erlcloud` library to `3.8.3.0`. This allows one to set up a S3 Connector without specifying Access Key Id and Secret Access Key, so long as the EC2 instance EMQX is running in has the correct IAM permissions to read/write to the configured bucket(s).
-- [#15585](https://github.com/emqx/emqx/pull/15585) Updated the brod client to version 4.4.4, expanding support for a wider range of Kafka APIs. This update addresses the deprecation of `JoinGroups` API versions `v0` - `v1`.
-- [#15845](https://github.com/emqx/emqx/pull/15845) The `static_clientids` configuration for the MQTT Connector now supports specifying a username and password for each client ID. This is particularly useful for scenarios like connecting to Azure IoT Hub, where each device (client ID) requires a unique set of credentials. This enhancement helps ensure successful connections across multiple nodes in a clustered environment.
-- [#15911](https://github.com/emqx/emqx/pull/15911) The HTTP request timeout for the HTTP Action is now configurable via the `resource_opts.request_ttl` setting. Previously, this timeout was fixed at 30 seconds and could not be adjusted.
+- [#15542](https://github.com/emqx/emqx/pull/15542) `erlcloud` ライブラリを `3.8.3.0` にアップグレードしました。これにより、EC2インスタンスのEMQXが適切なIAM権限を持っていれば、アクセスキーIDやシークレットアクセスキーを指定せずにS3コネクターをセットアップ可能です。
 
-#### Observability
+- [#15585](https://github.com/emqx/emqx/pull/15585) brodクライアントをバージョン4.4.4に更新し、より広範なKafka APIをサポートしました。この更新は `JoinGroups` APIバージョン `v0` - `v1` の非推奨対応を含みます。
 
-- [#15499](https://github.com/emqx/emqx/pull/15499) Added a force deactivate alarm API endpoint to allow administrators to forcibly deactivate active alarms.
-- [#15944](https://github.com/emqx/emqx/pull/15944) Improved the information returned when a resource is marked as `disconnected` for the following Connectors: LDAP, Syskeeper, IoTDB, Snowflake (aggregated), JWKS Authentication.
+- [#15845](https://github.com/emqx/emqx/pull/15845) MQTTコネクターの `static_clientids` 設定で、クライアントIDごとにユーザー名とパスワードを指定可能になりました。これは、Azure IoT Hubのように各デバイス（クライアントID）が固有の認証情報を必要とするシナリオで特に有用です。クラスター環境の複数ノード間での接続成功を支援します。
 
-#### Performance
+- [#15911](https://github.com/emqx/emqx/pull/15911) HTTPアクションのHTTPリクエストタイムアウトを `resource_opts.request_ttl` 設定で調整可能にしました。従来は30秒に固定されていました。
 
-- [#15536](https://github.com/emqx/emqx/pull/15536) Disable the `node.global_gc_interval` configuration by default.
+#### オブザーバビリティ
 
-- [#15539](https://github.com/emqx/emqx/pull/15539) Optimized Erlang VM parameters to improve performance and stability:
+- [#15499](https://github.com/emqx/emqx/pull/15499) 管理者がアクティブなアラームを強制的に非アクティブ化できるAPIエンドポイントを追加しました。
 
-  - Increased buffer size for distributed channels to 32 MB (`+zdbbl 32768`) to prevent `busy_dist_port alarms` during intensive Mnesia operations.
-  - Disabled scheduler busy-waiting (`+sbwt none +sbwtdcpu none +sbwtdio none`) to lower CPU usage reported by the operating system.
-  - Set scheduler binding type to db (`+stbt db`) to reduce message latency.
+- [#15944](https://github.com/emqx/emqx/pull/15944) LDAP、Syskeeper、IoTDB、Snowflake（集約）、JWKS認証の各コネクターで、リソースが `disconnected` とマークされた際に返される情報を改善しました。
 
-- [#15907](https://github.com/emqx/emqx/pull/15907) Improve system memory usage.
+#### パフォーマンス
 
-  - Authorization (authz) cache is now cleared immediately when a client disconnects, reducing unnecessary memory consumption.
-  - Fields such as client ID, username, password, and topic are copied into new binaries (when more than 64 bytes) instead of being slices from the raw packet to reduce 'binary' part of memory usage in Erlang VM.
+- [#15536](https://github.com/emqx/emqx/pull/15536) `node.global_gc_interval` 設定をデフォルトで無効化しました。
 
-- [#15949](https://github.com/emqx/emqx/pull/15949) Changed the default value of the `parse_unit` option in listener configuration from `chunk` to `frame`. This change can significantly reduce CPU usage when the payload size exceeds the socket buffer (default is 4 KB).
+- [#15539](https://github.com/emqx/emqx/pull/15539) Erlang VMパラメーターを最適化し、パフォーマンスと安定性を向上しました：
 
-  **Note:** With `parse_unit = frame`, if a `PUBLISH` packet exceeds the maximum allowed size, EMQX will close the connection instead of sending a `DISCONNECT` packet.
+  - 分散チャネルのバッファサイズを32MB（`+zdbbl 32768`）に増加し、Mnesiaの集中的な操作時の `busy_dist_port` アラームを防止。
+  - スケジューラのビジーウェイティングを無効化（`+sbwt none +sbwtdcpu none +sbwtdio none`）し、OSが報告するCPU使用率を低減。
+  - スケジューラのバインディングタイプをdbに設定（`+stbt db`）し、メッセージレイテンシを削減。
 
-- [#16165](https://github.com/emqx/emqx/pull/16165) Optimized the performance of the `GET /clients_v2` API. Previously, when the cluster had around 50,000 clients or more, API calls to retrieve the client list could be extremely slow or even time out.
-- [#15884](https://github.com/emqx/emqx/pull/15884) Resolved an issue where, in rare cases, the global routing table could indefinitely retain routing information for nodes that had long left the cluster.
-- [#15518](https://github.com/emqx/emqx/pull/15518) Resolved a race condition that may lead to accumulating inconsistencies in the routing table and shared subscriptions state in the cluster when a large number of shared subscribers disconnect simultaneously.
-- [#15872](https://github.com/emqx/emqx/pull/15872) Eliminated warning log `unclean_terminate` when disconnected after CONNACK is sent with a non-zero reason code.
+- [#15907](https://github.com/emqx/emqx/pull/15907) システムメモリ使用量を改善しました。
 
-#### Deployment
+  - クライアント切断時に認可キャッシュを即時クリアし、不要なメモリ消費を削減。
+  - クライアントID、ユーザー名、パスワード、トピックなどのフィールドは、64バイトを超える場合は生パケットからのスライスではなく新しいバイナリにコピーし、Erlang VMの 'binary' 部分のメモリ使用を削減。
 
-- [#15553](https://github.com/emqx/emqx/pull/15553) Fixed an issue in the Helm chart where deploying EMQX with default values started multiple replicas and caused all nodes except one to crash. The chart now defaults to a single replica, since clustered deployments require an Commercial License.
+- [#15949](https://github.com/emqx/emqx/pull/15949) リスナー設定の `parse_unit` オプションのデフォルト値を `chunk` から `frame` に変更しました。これにより、ペイロードサイズがソケットバッファ（デフォルト4KB）を超える場合のCPU使用率が大幅に低減されます。
 
-- [#15580](https://github.com/emqx/emqx/pull/15580) Added a new `emqxLicenseSecretRef` variable to the EMQX Enterprise Helm chart. This allows users to specify a Kubernetes Secret containing the EMQX license key, so the license is applied automatically.
+  **注意:** `parse_unit = frame` の場合、`PUBLISH` パケットが最大許容サイズを超えると、EMQXは `DISCONNECT` パケットを送信せずに接続を閉じます。
 
-  This replaces the non-functional `emqxLicenseSecretName` variable, which created and mounted a secret file but did not pass the license to EMQX.
+- [#16165](https://github.com/emqx/emqx/pull/16165) `GET /clients_v2` APIのパフォーマンスを最適化しました。以前はクラスターに約50,000クライアント以上存在するとクライアントリスト取得が非常に遅延またはタイムアウトしていました。
 
-- [#15712](https://github.com/emqx/emqx/pull/15712) Fixed node boot-up failure during rolling upgrade from older versions (before 5.9)
+- [#15884](https://github.com/emqx/emqx/pull/15884) ごくまれにグローバルルーティングテーブルが長期間クラスターを離れたノードのルーティング情報を無期限に保持する問題を解決しました。
 
-  In previous EMQX versions (before 5.9), a bug in the ZIP timestamp encoder could store an invalid "seconds" value in archive entries (values corresponding to the 30th or 31st 2-second slot in DOS time format).
+- [#15518](https://github.com/emqx/emqx/pull/15518) 多数の共有サブスクライバーが同時に切断された際に、クラスターのルーティングテーブルおよび共有サブスクリプション状態に不整合が蓄積される競合状態を解消しました。
 
-- [#15863](https://github.com/emqx/emqx/pull/15863) Fixed the license quota alarm message to correctly reflect session quotas instead of live connections.
+- [#15872](https://github.com/emqx/emqx/pull/15872) CONNACK送信後に非ゼロのリースンコードで切断された場合に発生する `unclean_terminate` 警告ログを削除しました。
 
-#### Security
+#### デプロイメント
 
-- [#15581](https://github.com/emqx/emqx/pull/15581) Upgraded Erlang/OTP version from 26.2.5.2 to 26.2.5.14. This upgrade includes two TLS-related fixes from OTP that affect EMQX:
-  - Fixed a crash in TLS connections caused by a race condition during certificate renewal.
-  - Added support for RSA certificates signed with RSASSA-PSS parameters. Previously, such certificates could cause TLS handshakes to fail with a `bad_certificate` / `invalid_signature error`.
-- [#16237](https://github.com/emqx/emqx/pull/16237) Fixed an issue where OIDC SSO–related logs might still be printed even after SSO was disabled.
-- [#16217](https://github.com/emqx/emqx/pull/16217) Fixed an issue where the OIDC login callback could fail to locate the user session in multi-node cluster environments.
+- [#15553](https://github.com/emqx/emqx/pull/15553) Helmチャートの問題を修正しました。デフォルト値でEMQXをデプロイすると複数のレプリカが起動し、1つを除くすべてのノードがクラッシュする問題がありました。クラスター展開にはCommercial Licenseが必要なため、チャートのデフォルトは単一レプリカに変更されました。
 
-#### Access Control
+- [#15580](https://github.com/emqx/emqx/pull/15580) EMQX Enterprise Helmチャートに新しい`emqxLicenseSecretRef`変数を追加しました。これにより、ユーザーはEMQXライセンスキーを含むKubernetes Secretを指定でき、ライセンスが自動的に適用されます。
 
-- [#15818](https://github.com/emqx/emqx/pull/15818) Corrected handling of `{allow|deny, all}` ACL rules.
+  これは、ライセンスをEMQXに渡さず、シークレットファイルを作成・マウントするだけだった機能しない`emqxLicenseSecretName`変数の代替です。
 
-  Previously, these rules were internally translated to match `#`, which incorrectly failed to match topics prefixed with `$` (e.g. `$testtopic/1`) due to MQTT spec restrictions. Now, a special internal value is used to ensure `{allow|deny, all}` rules correctly match any topic, including `$`-prefixed ones.
+- [#15712](https://github.com/emqx/emqx/pull/15712) 古いバージョン（5.9未満）からのローリングアップグレード時にノードの起動失敗を修正しました。
 
-- [#15844](https://github.com/emqx/emqx/pull/15844) Added validation to forbid adding empty usernames to the built-in database authenticator. Such users cannot be deleted via the HTTP API later, since they mess up the API path.
+  以前のEMQXバージョン（5.9未満）では、ZIPタイムスタンプエンコーダのバグにより、アーカイブエントリに無効な「秒」値（DOS時間形式の30番目または31番目の2秒スロットに対応する値）が保存されることがありました。
 
-  If you have such an user and wish to delete it, run the following in an EMQX console:
+- [#15863](https://github.com/emqx/emqx/pull/15863) ライセンスのクォータアラームメッセージを修正し、ライブ接続数ではなくセッションのクォータを正しく反映するようにしました。
+
+#### セキュリティ
+
+- [#15581](https://github.com/emqx/emqx/pull/15581) Erlang/OTPのバージョンを26.2.5.2から26.2.5.14にアップグレードしました。このアップグレードにはEMQXに影響するTLS関連の2つの修正が含まれます：
+  - 証明書更新時の競合状態によるTLS接続のクラッシュを修正。
+  - RSASSA-PSSパラメータで署名されたRSA証明書のサポートを追加。以前はこれらの証明書が`bad_certificate` / `invalid_signature`エラーでTLSハンドシェイク失敗を引き起こすことがありました。
+- [#16237](https://github.com/emqx/emqx/pull/16237) SSO無効化後もOIDC SSO関連のログが出力される問題を修正しました。
+- [#16217](https://github.com/emqx/emqx/pull/16217) マルチノードクラスター環境でOIDCログインコールバックがユーザーセッションを見つけられない問題を修正しました。
+
+#### アクセス制御
+
+- [#15818](https://github.com/emqx/emqx/pull/15818) `{allow|deny, all}` ACLルールの処理を修正しました。
+
+  これらのルールは以前、内部的に`#`に変換されていましたが、MQTT仕様の制限により`$`で始まるトピック（例：`$testtopic/1`）にマッチしませんでした。現在は特別な内部値を使用し、`$`で始まるトピックを含む任意のトピックに正しくマッチするようになりました。
+
+- [#15844](https://github.com/emqx/emqx/pull/15844) 組み込みデータベース認証器に空のユーザー名を追加することを禁止するバリデーションを追加しました。空ユーザーは後でHTTP API経由で削除できず、APIパスが破損するためです。
+
+  もし空ユーザーが存在し削除したい場合は、EMQXコンソールで以下を実行してください：
 
   ```erlang
   mria:transaction(emqx_authn_shard, fun() -> mnesia:delete(emqx_authn_mnesia, {'mqtt:global',<<>>}, write) end).
   ```
 
-- [#15899](https://github.com/emqx/emqx/pull/15899) Improved memory management by ensuring that the authorization (authz) cache is cleared immediately when a client disconnects, reducing unnecessary memory consumption.
+- [#15899](https://github.com/emqx/emqx/pull/15899) クライアント切断時に認可（authz）キャッシュを即座にクリアすることで、不要なメモリ消費を削減しメモリ管理を改善しました。
 
-- [#16081](https://github.com/emqx/emqx/pull/16081) Fixed an issue where clients using extended authentication and memory-based sessions could crash with a `session_stepdown_request_exception` caused by a `calling_self` error.
+- [#16081](https://github.com/emqx/emqx/pull/16081) 拡張認証とメモリベースセッションを使用するクライアントが、`calling_self`エラーによる`session_stepdown_request_exception`でクラッシュする問題を修正しました。
 
   <details>
-  <summary>Error Log</summary>
+  <summary>エラーログ</summary>
 
   ```
   2025-09-24T07:13:08.973954+08:00 [error] clientid: someclientid, msg: session_stepdown_request_exception, peername: 127.0.0.1:41782, username: admin, error: exit, reason: calling_self, stacktrace: [{gen_server,call,3,[{file,"gen_server.erl"},{line,1222}]},{emqx_cm,request_stepdown,4,[{file,"emqx_cm.erl"},{line,427}]},{emqx_cm,do_takeover_begin,2,[{file,"emqx_cm.erl"},{line,398}]},{emqx_cm,takeover_session,2,[{file,"emqx_cm.erl"},{line,384}]},{emqx_cm,takeover_session_begin,2,[{file,"emqx_cm.erl"},{line,305}]},{emqx_session_mem,open,4,[{file,"emqx_session_mem.erl"},{line,210}]},{emqx_session,open,3,[{file,"emqx_session.erl"},{line,263}]},{emqx_cm,'-open_session/4-fun-1-',4,[{file,"emqx_cm.erl"},{line,290}]},{emqx_cm_locker,trans,2,[{file,"emqx_cm_locker.erl"},{line,32}]},{emqx_channel,post_process_connect,2,[{file,"emqx_channel.erl"},{line,575}]},{emqx_connection,with_channel,3,[{file,"emqx_connection.erl"},{line,852}]},{emqx_connection,process_msg,2,[{file,"emqx_connection.erl"},{line,470}]},{emqx_connection,process_msgs,2,[{file,"emqx_connection.erl"},{line,462}]},{emqx_connection,handle_recv,3,[{file,"emqx_connection.erl"},{line,406}]},{proc_lib,wake_up,3,[{file,"proc_lib.erl"},{line,340}]}], action: {takeover,'begin'}, ...
@@ -957,34 +1710,34 @@ Make sure to check the breaking changes and known issues before upgrading to EMQ
 
   </details>
 
-#### Data Integration
+#### データ統合
 
-- [#15616](https://github.com/emqx/emqx/pull/15616) Kafka connections are now considered healthy even if a `topic_authorization_failed` error is returned for the default probing topic.
+- [#15616](https://github.com/emqx/emqx/pull/15616) Kafka接続は、デフォルトのプロービングトピックに対して`topic_authorization_failed`エラーが返されても正常とみなすようになりました。
 
-- [#15826](https://github.com/emqx/emqx/pull/15826) Improved Kafka consumer connector health check behavior with restricted ACLs. Previously, Kafka Consumer Connector health checks could fail if the configured user lacked permission to access the internal `____emqx_consumer_probe` consumer group used for the check. With this fix, if the Kafka broker returns an "ACL denied" response, EMQX will treat the connection as healthy.
+- [#15826](https://github.com/emqx/emqx/pull/15826) 制限付きACLのKafkaコンシューマコネクターのヘルスチェック動作を改善しました。以前は、Kafkaブローカーが内部の`____emqx_consumer_probe`コンシューマグループへのアクセス権限がない場合、ヘルスチェックが失敗していました。今回の修正で、Kafkaブローカーが「ACL denied」を返した場合でも接続は正常と判断されます。
 
-- [#15827](https://github.com/emqx/emqx/pull/15827) Fixed atom and process leaks in the GreptimeDB driver.
+- [#15827](https://github.com/emqx/emqx/pull/15827) GreptimeDBドライバーのアトムおよびプロセスリークを修正しました。
 
-  Fixed a `function_clause` error that could arise if certain incorrect write syntaxes were used in GreptimeDB Actions.
+  また、GreptimeDB Actionsで誤った書き込み構文が使われた場合に発生する可能性のある`function_clause`エラーを修正しました。
 
-- [#15836](https://github.com/emqx/emqx/pull/15836) Enriched the returned information when a Kafka Consumer Source fails to be added, for example, due to denied topic ACLs.
+- [#15836](https://github.com/emqx/emqx/pull/15836) Kafkaコンシューマソースの追加失敗時（例：トピックACL拒否）の返却情報を充実させました。
 
-- [#15850](https://github.com/emqx/emqx/pull/15850) Fixed an issue where the MQTT bridge incorrectly showed a stale connection as `Connected`, and failed to re-establish the connection.
+- [#15850](https://github.com/emqx/emqx/pull/15850) MQTTブリッジが古い接続を`Connected`と誤表示し、接続再確立に失敗する問題を修正しました。
 
-- [#15866](https://github.com/emqx/emqx/pull/15866) Upgraded Kafka producer lib wollf to `4.0.12` to improve handling of temporarily missing partitions in Kafka metadata responses.
+- [#15866](https://github.com/emqx/emqx/pull/15866) Kafkaプロデューサーライブラリwollfを`4.0.12`にアップグレードし、Kafkaメタデータ応答で一時的にパーティションが欠落する場合の処理を改善しました。
 
-  In rare race conditions, Kafka may return an incomplete partition list. Previously, this was only handled when a topic was recreated with fewer partitions, but not when partitions were temporarily missing. This gap could cause the partition producer to stall and block shutdown indefinitely.
+  稀な競合状態でKafkaが不完全なパーティションリストを返すことがあります。以前はトピック再作成時のパーティション数減少時のみ対応していましたが、一時的なパーティション欠落時には対応していませんでした。このギャップによりパーティションプロデューサーが停止し、シャットダウンが無期限にブロックされる可能性がありました。
 
-- [#15906](https://github.com/emqx/emqx/pull/15906) Upgraded Kafka producer library Wolff from `4.0.12` to `4.0.13`, which adds handling for the `record_list_too_large` error in `ProduceResponse`.
+- [#15906](https://github.com/emqx/emqx/pull/15906) KafkaプロデューサーライブラリWolffを`4.0.12`から`4.0.13`にアップグレードしました。これにより`ProduceResponse`の`record_list_too_large`エラーの処理が追加されました。
 
-- [#15902](https://github.com/emqx/emqx/pull/15902) Upgraded MQTT client library to 1.13.8. This improves MQTT bridge connectivity with:
+- [#15902](https://github.com/emqx/emqx/pull/15902) MQTTクライアントライブラリを1.13.8にアップグレードしました。これによりMQTTブリッジの接続性が向上しました：
 
-  - Connector will automatically reconnect when peer broker does not reply PINGRESP.
-  - Bridge over TLS failure is more promptly handled if connection breaks while waiting for CONNACK.
+  - ピアブローカーがPINGRESPを返さない場合にコネクターが自動再接続します。
+  - TLS接続が切断されてCONNACK待機中に失敗した場合の処理が迅速になりました。
 
-- [#15910](https://github.com/emqx/emqx/pull/15910) Fixed an issue with Connectors where a pool of workers could fail to recover from a failure if multiple workers crashed simultaneously in large worker pools.
+- [#15910](https://github.com/emqx/emqx/pull/15910) 大規模なワーカープールで複数のワーカーが同時にクラッシュした場合に、ワーカープールが障害から回復できない問題を修正しました。
 
-  Connectors affected and fixed:
+  修正対象のコネクター：
 
   - MySQL
   - PostgreSQL
@@ -998,269 +1751,275 @@ Make sure to check the breaking changes and known issues before upgrading to EMQ
   - GCP PubSub
   - Snowflake
 
-  Upgraded `gun` and related dependencies to 2.1.0.
+  また、`gun`および関連依存関係を2.1.0にアップグレードしました。
 
-- [#16010](https://github.com/emqx/emqx/pull/16010) Fixed an issue where a Republish Fallback Action could fail with a `function_clause` error if the originating rule's SQL did not include the `metadata` field from the rule environment.
+- [#16010](https://github.com/emqx/emqx/pull/16010) ルール環境の`metadata`フィールドを含まないSQLを持つルールからのRepublish Fallback Actionが`function_clause`エラーで失敗する問題を修正しました。
 
-  Example error log:
+  エラーログ例：
 
   ```
   [error] tag: RESOURCE, msg: failed_to_trigger_fallback_action, reason: {error,function_clause}, fallback_kind: republish, primary_action_resource_id: <<"action:type:name:connector:type:name">>, republish_topic: <<"republish/topic">>
   ```
 
-- [#16043](https://github.com/emqx/emqx/pull/16043) Improved log details for Kafka data integration when `not_all_kafka_partitions_connected` event occurs.
+- [#16043](https://github.com/emqx/emqx/pull/16043) Kafkaデータ統合で`not_all_kafka_partitions_connected`イベント発生時のログ詳細を改善しました。
 
-- [#16046](https://github.com/emqx/emqx/pull/16046) Fixed a potential out-of-memory (OOM) crash when loading or restarting a configuration containing a Connector with several hundred Actions.
+- [#16046](https://github.com/emqx/emqx/pull/16046) 数百のActionsを含むConnectorの設定ロードや再起動時に発生する可能性のあるOOMクラッシュを修正しました。
 
-- [#16138](https://github.com/emqx/emqx/pull/16138) Fixed a Redis cluster failover issue that could cause the Connector to remain stuck in a "connecting" state.
+- [#16138](https://github.com/emqx/emqx/pull/16138) Redisクラスターのフェイルオーバー問題を修正し、Connectorが「connecting」状態で停止し続ける問題を解決しました。
 
-  Previously, EMQX's Redis cluster client only refreshed the cluster topology when regular queries (such as `GET`) failed. However, failures in periodic `PING` commands did not trigger a refresh. As a result, after a failover, the connector could continue using the outdated cluster topology if no other commands were issued, preventing recovery.
+  以前はEMQXのRedisクラスタークライアントが定期クエリ（`GET`など）の失敗時のみクラスターのトポロジーを更新していましたが、定期的な`PING`コマンド失敗時は更新されませんでした。そのためフェイルオーバー後に他のコマンドが発行されないと古いトポロジーを使い続け、回復できませんでした。
 
-  With this fix, failed `PING` responses now trigger a cluster topology refresh, ensuring that the connector can detect failovers and recover promptly.
+  今回の修正で、失敗した`PING`応答もトポロジー更新をトリガーし、Connectorがフェイルオーバーを検知して迅速に回復できるようになりました。
 
-#### Rule Engine
+#### ルールエンジン
 
-- [#16028](https://github.com/emqx/emqx/pull/16028) Fixed rule engine `jq` function memory leak.
+- [#16028](https://github.com/emqx/emqx/pull/16028) ルールエンジンの`jq`関数のメモリリークを修正しました。
 
-  Previously if `jq` built-in function `index` is used (e.g. `.key | index("name")`), it would result in memory leak.
+  以前は`jq`組み込み関数`index`（例：`.key | index("name")`）を使用するとメモリリークが発生していました。
 
 #### Smart Data Hub
 
-- [#15706](https://github.com/emqx/emqx/pull/15706) Fixed an indexing issue that could cause Message Transformations and Schema Validations to behave inconsistently. Deleting one item could corrupt the topic index, so that a subsequent item remained active even after being disabled.
-- [#15708](https://github.com/emqx/emqx/pull/15708) Fixed an issue where external schema registries were not reloaded after a node restart.
-- [#15810](https://github.com/emqx/emqx/pull/15810) Introduced `spb_{en,de}code` functions to correct handling of `bytes_value` Metrics. Fixed an issue with the original `sparkplug_{en,de}code` functions, which did not base64 encode/decode `bytes_value` metric values as required by the [Protobuf specification](https://protobuf.dev/programming-guides/json/). To address this, new `spb_{en,de}code` functions have been introduced for correct encoding/decoding of such fields. The old `sparkplug_{en,de}code` functions are now deprecated to maintain backward compatibility.
+- [#15706](https://github.com/emqx/emqx/pull/15706) メッセージ変換およびスキーマ検証で不整合を引き起こす可能性のあるインデックス問題を修正しました。1つのアイテム削除でトピックインデックスが破損し、無効化後も次のアイテムがアクティブのままになることがありました。
 
-#### Observability
+- [#15708](https://github.com/emqx/emqx/pull/15708) ノード再起動後に外部スキーマレジストリがリロードされない問題を修正しました。
 
-- [#15639](https://github.com/emqx/emqx/pull/15639) Fixed incorrect counting of the `packets.subscribe.auth_error` metric.
-- [#15785](https://github.com/emqx/emqx/pull/15785) Resolved a crash that occurred when MQTT usernames containing non-ASCII characters were used in formatting network congestion alarm messages.
-- [#15963](https://github.com/emqx/emqx/pull/15963) Reduced excessive audit log entries generated during looped evaluations in the remote shell (`remsh`).
-- [#15967](https://github.com/emqx/emqx/pull/15967) Fixed an issue where Mnesia transaction blocking during the cleanup of large volumes of audit logs could lead to rapid memory growth.
+- [#15810](https://github.com/emqx/emqx/pull/15810) `bytes_value`メトリクスの処理を修正するために`spb_{en,de}code`関数を導入しました。元の`sparkplug_{en,de}code`関数は[Protobuf仕様](https://protobuf.dev/programming-guides/json/)に従い`bytes_value`をbase64エンコード/デコードすべきところを行っていませんでした。後方互換性のため旧関数は非推奨となります。
 
-#### Gateway
+#### オブザーバビリティ
 
-- [#15679](https://github.com/emqx/emqx/pull/15679) Fixed incorrect global chain names for the ExProto, JT/T 808, GB/T 32960, and OCPP gateways. Built-in authentication data for these gateways was previously grouped under `unknown:global`, causing conflicts between gateways.
-- [#15699](https://github.com/emqx/emqx/pull/15699) Fixed an issue where built-in authentication data for gateways (e.g., CoAP) was incorrectly removed when a node was stopped or restarted.
-- [#15822](https://github.com/emqx/emqx/pull/15822) Fixed an issue where the OCPP connection would crash after sending a certain number of messages.
+- [#15639](https://github.com/emqx/emqx/pull/15639) `packets.subscribe.auth_error`メトリクスの誤カウントを修正しました。
 
-#### Rate Limit
+- [#15785](https://github.com/emqx/emqx/pull/15785) MQTTユーザー名に非ASCII文字が含まれる場合にネットワーク混雑アラームメッセージのフォーマットで発生するクラッシュを修正しました。
 
-- [#15794](https://github.com/emqx/emqx/pull/15794) Improved the behavior of connection rate limit updates to ensure that changes (e.g., to burst rate or rate thresholds) are applied immediately after the listener configuration is updated. Previously, parts of the internal limiter state were not refreshed correctly, which could result in rate limits appearing stricter than configured.
+- [#15963](https://github.com/emqx/emqx/pull/15963) リモートシェル（`remsh`）のループ評価中に生成される過剰な監査ログエントリを削減しました。
+
+- [#15967](https://github.com/emqx/emqx/pull/15967) 大量の監査ログのクリーンアップ中にMnesiaトランザクションがブロックされ、急激なメモリ増加を引き起こす問題を修正しました。
+
+#### ゲートウェイ
+
+- [#15679](https://github.com/emqx/emqx/pull/15679) ExProto、JT/T 808、GB/T 32960、OCPPゲートウェイのグローバルチェーン名の誤りを修正しました。これらのゲートウェイの組み込み認証データは以前`unknown:global`にまとめられ、ゲートウェイ間で競合が発生していました。
+
+- [#15699](https://github.com/emqx/emqx/pull/15699) ノード停止や再起動時にゲートウェイ（例：CoAP）の組み込み認証データが誤って削除される問題を修正しました。
+
+- [#15822](https://github.com/emqx/emqx/pull/15822) OCPP接続が一定数のメッセージ送信後にクラッシュする問題を修正しました。
+
+#### レートリミット
+
+- [#15794](https://github.com/emqx/emqx/pull/15794) 接続レートリミットの更新動作を改善し、リスナー設定変更後にバーストレートやレート閾値などの変更が即時反映されるようにしました。以前は内部リミッター状態の一部が正しく更新されず、設定より厳しいレート制限が適用されることがありました。
 
 #### ExHook
 
-- [#15683](https://github.com/emqx/emqx/pull/15683) Fixed ExHook TLS options so that gRPC clients can correctly verify the server hostname during the TLS handshake.
+- [#15683](https://github.com/emqx/emqx/pull/15683) ExHookのTLSオプションを修正し、gRPCクライアントがTLSハンドシェイク時にサーバーのホスト名を正しく検証できるようにしました。
 
 ## 5.9.1
 
-*Release Date: 2025-07-02*
+*リリース日: 2025-07-02*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.9.1.
+EMQX 5.9.1にアップグレードする前に、破壊的変更と既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化
 
-- [#15364](https://github.com/emqx/emqx/pull/15364) Added support for custom HTTP headers in the OpenTelemetry gRPC (over HTTP/2) integration. This enhancement enables compatibility with collectors that require HTTP authentication.
+- [#15364](https://github.com/emqx/emqx/pull/15364) OpenTelemetry gRPC（HTTP/2経由）統合でカスタムHTTPヘッダーのサポートを追加しました。これによりHTTP認証が必要なコレクターとの互換性が向上します。
 
-- [#15160](https://github.com/emqx/emqx/pull/15160) Added the `DELETE /mt/bulk_delete_ns` API for multi-tenancy management, which allows deleting namespaces in bulk.
+- [#15160](https://github.com/emqx/emqx/pull/15160) マルチテナンシ管理向けに、ネームスペースを一括削除できる`DELETE /mt/bulk_delete_ns` APIを追加しました。
 
-- [#15158](https://github.com/emqx/emqx/pull/15158) Added new `emqx ctl conf remove x.y.z` command, which removes the configuration key path `x.y.z` from the existing configuration.
+- [#15158](https://github.com/emqx/emqx/pull/15158) 新しい`emqx ctl conf remove x.y.z`コマンドを追加し、既存設定からキー`x.y.z`のパスを削除できるようにしました。
 
-- [#15157](https://github.com/emqx/emqx/pull/15157) Added support for specifying private key file path for Snowflake Connector instead of using password.
+- [#15157](https://github.com/emqx/emqx/pull/15157) Snowflakeコネクターでパスワードの代わりに秘密鍵ファイルパスを指定できるようにしました。
 
-  Users should either use password, private key, or neither (set parameters in `/etc/odbc.ini`).
+  ユーザーはパスワード、秘密鍵、またはどちらも使わない（`/etc/odbc.ini`で設定）いずれかを選択してください。
 
-- [#15043](https://github.com/emqx/emqx/pull/15043) Instrument the DS Raft backend with basic metrics to provide insights into cluster status, database overview, shard replication, and replica transitions.
+- [#15043](https://github.com/emqx/emqx/pull/15043) DS Raftバックエンドに基本的なメトリクスを計装し、クラスター状態、データベース概要、シャードレプリケーション、レプリカ遷移の洞察を提供します。
 
-### Bug Fixes
+### バグ修正
 
-#### Data Integration
+#### データ統合
 
-- [#15331](https://github.com/emqx/emqx/pull/15331) Fixed an issue in the InfluxDB action where line protocol conversion failed if the `timestamp` in `WriteSyntax` was left blank and no timestamp field was provided in the rule. Now the system's current millisecond value is used instead, and millisecond precision is enforced.
+- [#15331](https://github.com/emqx/emqx/pull/15331) InfluxDBアクションで、`WriteSyntax`の`timestamp`が空欄かつルールにタイムスタンプフィールドがない場合にラインプロトコル変換が失敗する問題を修正しました。現在のミリ秒値を使用し、ミリ秒精度を強制します。
 
-- [#15274](https://github.com/emqx/emqx/pull/15274) Improved the resilience of Postgres, Matrix, and TimescaleDB connectors by triggering a full reconnection on any health check failure. Previously, failed health checks could leave the connection in a broken state, causing operations to hang and potentially leading to out-of-memory issues.
+- [#15274](https://github.com/emqx/emqx/pull/15274) Postgres、Matrix、TimescaleDBコネクターのレジリエンスを改善し、ヘルスチェック失敗時に完全再接続をトリガーするようにしました。以前は失敗したヘルスチェックにより接続が壊れた状態で操作がハングし、OOM問題を引き起こす可能性がありました。
 
-- [#15154](https://github.com/emqx/emqx/pull/15154) Fixed a rare race condition in Actions running in aggregated mode (e.g., S3, Azure Blob Storage, Snowflake) that could lead to a crash with errors like:
+- [#15154](https://github.com/emqx/emqx/pull/15154) 集約モードで動作するActions（例：S3、Azure Blob Storage、Snowflake）で稀に発生するレースコンディションによるクラッシュを修正しました。
 
   ```
   ** Reason for termination ==
   ** {function_clause,[{emqx_connector_aggregator,handle_close_buffer,[...], ...
   ```
 
-- [#15147](https://github.com/emqx/emqx/pull/15147) Fixed an issue where some Actions failed to emit trace events during rule testing with simulated input data, even after request rendering.
+- [#15147](https://github.com/emqx/emqx/pull/15147) ルールテストでシミュレーション入力データを使った際、一部のActionsがリクエストレンダリング後にトレースイベントを発行しない問題を修正しました。
 
-  Affected Actions:
+  対象Actions：
 
   - Couchbase
   - Snowflake
-  - IoTDB (Thrift driver)
+  - IoTDB（Thriftドライバー）
 
-- [#15383](https://github.com/emqx/emqx/pull/15383) Fixed a potential resource leak in the MQTT bridge. When the bridge failed to start, the topic index table was not properly cleaned up. This fix ensures that the index table is correctly deleted to prevent resource leaks.
+- [#15383](https://github.com/emqx/emqx/pull/15383) MQTTブリッジの潜在的なリソースリークを修正しました。ブリッジ起動失敗時にトピックインデックステーブルが正しくクリーンアップされていませんでしたが、今回の修正で適切に削除されます。
 
 #### Smart Data Hub
 
-- [#15224](https://github.com/emqx/emqx/pull/15224) Fixed an issue where updating an External Schema Registry via the Dashboard would unintentionally overwrite the existing password with `******`. The password is now correctly preserved during updates.
-- [#15190](https://github.com/emqx/emqx/pull/15190) Enhanced Message Transformation by allowing hard-coded values for QoS and topic.
+- [#15224](https://github.com/emqx/emqx/pull/15224) ダッシュボードから外部スキーマレジストリを更新した際にパスワードが`******`に上書きされる問題を修正し、正しくパスワードを保持するようにしました。
 
-#### Observability
+- [#15190](https://github.com/emqx/emqx/pull/15190) メッセージ変換でQoSおよびトピックのハードコード値を許可するよう強化しました。
 
-- [#15299](https://github.com/emqx/emqx/pull/15299) Fixed a `badarg` error that occurred when exporting OpenTelemetry metrics.
+#### オブザーバビリティ
 
-#### Telemetry
+- [#15299](https://github.com/emqx/emqx/pull/15299) OpenTelemetryメトリクスのエクスポート時に発生する`badarg`エラーを修正しました。
 
-- [#15216](https://github.com/emqx/emqx/pull/15216) Fixed a crash in the `emqx_telemetry` process that could occur when plugins were activated.
+#### テレメトリ
 
-#### Access Control
+- [#15216](https://github.com/emqx/emqx/pull/15216) プラグイン有効化時に`emqx_telemetry`プロセスがクラッシュする問題を修正しました。
 
-- [#15184](https://github.com/emqx/emqx/pull/15184) Fixed the formatting of error messages returned when creating a blacklist fails.
+#### アクセス制御
 
-#### Clustering
+- [#15184](https://github.com/emqx/emqx/pull/15184) ブラックリスト作成失敗時に返されるエラーメッセージのフォーマットを修正しました。
 
-- [#15180](https://github.com/emqx/emqx/pull/15180) Reduced the risk of deadlocks during channel registration by fixing improper handling of `badrpc` errors in the `ekka_locker` module. These errors previously led to false positives in lock operations, potentially causing inconsistent cluster state and deadlocks.
+#### クラスタリング
 
-#### Security
+- [#15180](https://github.com/emqx/emqx/pull/15180) `ekka_locker`モジュールの`badrpc`エラー処理を修正し、チャネル登録時のデッドロックリスクを低減しました。これらのエラーは誤検知を引き起こし、クラスタ状態の不整合やデッドロックを招く可能性がありました。
 
-- [#15159](https://github.com/emqx/emqx/pull/15159) Improved handling of Certificate Revocation List (CRL) Distribution Point URLs by stopping their refresh after repeated failures (default: 60 seconds). This prevents excessive error logs from unreachable URLs and improves overall system stability.
+#### セキュリティ
+
+- [#15159](https://github.com/emqx/emqx/pull/15159) 証明書失効リスト（CRL）配布ポイントURLの繰り返し失敗後のリフレッシュ停止機能を改善しました（デフォルト60秒）。これにより到達不能なURLによる過剰なエラーログを防ぎ、システムの安定性が向上します。
 
 ## 5.9.0
 
-*Release Date: 2025-05-02*
+*リリース日: 2025-05-02*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.9.0.
+EMQX 5.9.0にアップグレードする前に、破壊的変更と既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化
 
-#### Core MQTT Functionalities
+#### コアMQTT機能
 
-- [#14721](https://github.com/emqx/emqx/pull/14721) Delayed publish interval limit changed from 4294967 seconds (49.7 days) to 42949670 seconds (497 days).
-- [#14595](https://github.com/emqx/emqx/pull/14595) Deprecate `retainer.enable` flag. Retainer starts and stops automatically based on the `mqtt.retain_available` flag in zone configurations.
+- [#14721](https://github.com/emqx/emqx/pull/14721) 遅延パブリッシュの間隔制限を4294967秒（約49.7日）から42949670秒（約497日）に変更しました。
 
-#### Installation and Deployment
+- [#14595](https://github.com/emqx/emqx/pull/14595) `retainer.enable`フラグを非推奨化しました。Retainerはゾーン設定の`mqtt.retain_available`フラグに基づき自動的に起動・停止します。
 
-- [#14930](https://github.com/emqx/emqx/pull/14930) Start releasing macOS 15 (Sequoia) packages.
-- [#14590](https://github.com/emqx/emqx/pull/14590) Limit the maximum uptime for a node running under evaluation license to one month. After reaching the uptime limit, the node will reject new connections.
+#### インストールとデプロイ
 
-#### Namespace
+- [#14930](https://github.com/emqx/emqx/pull/14930) macOS 15（Sequoia）パッケージのリリースを開始しました。
 
-- [#14261](https://github.com/emqx/emqx/pull/14261) Introduced enhancements to facilitate namespace in MQTT client management.
+- [#14590](https://github.com/emqx/emqx/pull/14590) 評価ライセンス下のノードの最大アップタイムを1ヶ月に制限しました。アップタイム上限到達後は新規接続を拒否します。
 
-  **New features**:
+#### ネームスペース
 
-  - Namespace Client Recognition: MQTT clients with a `tns` attribute are now treated as namespace clients.
-  - Namespace Indexing: Added the MQTT client namespace (`tns`) to the client ID index to support multi-tenancy scenarios.
+- [#14261](https://github.com/emqx/emqx/pull/14261) MQTTクライアント管理にネームスペース機能を強化しました。
 
-  **APIs**:
+  **新機能**：
 
-  - List Namespaces: Introduced a paginated API to retrieve namespaces: Endpoint: `/api/v5/mt/ns_list`
-  - List Client Sessions in a Namespace: Added a paginated API to fetch client sessions within a specific namespace: Endpoint: `/api/v5/mt/:ns/client_list`
-  - Count Live Client Sessions in a Namespace: New API to retrieve the number of active client sessions in a namespace: Endpoint: `/api/v5/mt/:ns/client_count`
+  - ネームスペースクライアント認識：`tns`属性を持つMQTTクライアントをネームスペースクライアントとして扱います。
+  - ネームスペースインデックス：クライアントIDインデックスにMQTTクライアントのネームスペース（`tns`）を追加し、マルチテナンシをサポートします。
 
-  **Configuration**:
+  **API**：
 
-  - Session Limit Per Namespace: Added the `multi_tenancy.default_max_sessions` configuration to enforce limits on the number of client sessions allowed per namespace.
+  - ネームスペース一覧取得（ページネーション対応）：`/api/v5/mt/ns_list`
+  - ネームスペース内クライアントセッション一覧取得（ページネーション対応）：`/api/v5/mt/:ns/client_list`
+  - ネームスペース内ライブクライアントセッション数取得：`/api/v5/mt/:ns/client_count`
 
-  Notes:
+  **設定**：
 
-  - Admin namespace (admin user groups) is not included in this pull request and remains under development.
+  - ネームスペースごとのセッション制限：`multi_tenancy.default_max_sessions`設定を追加し、ネームスペースごとのクライアントセッション数制限を強制します。
 
-- [#14884](https://github.com/emqx/emqx/pull/14884) Added HTTP API to manage Namespace configurations.
+  注：管理者ネームスペース（管理者ユーザーグループ）はこのプルリクエストに含まれておらず、開発中です。
 
-- [#14840](https://github.com/emqx/emqx/pull/14840) Added HTTP API endpoints to configure client and tenant rate limiters for Namespace feature.
+- [#14884](https://github.com/emqx/emqx/pull/14884) ネームスペース設定管理用のHTTP APIを追加しました。
 
-#### Authentication and Authorization
+- [#14840](https://github.com/emqx/emqx/pull/14840) ネームスペース機能のクライアントおよびテナントレートリミッター設定用HTTP APIエンドポイントを追加しました。
 
-- [#14584](https://github.com/emqx/emqx/pull/14584) Added support authenticator app for Dashboard 2FA (2-factor authentication) login.
+#### 認証と認可
 
-- [#14979](https://github.com/emqx/emqx/pull/14979) Added support for `zone` and `listener` in authentication and authorization templates. Also added `zone` and `listener` to the `who` match conditions in ACL rules.
+- [#14584](https://github.com/emqx/emqx/pull/14584) ダッシュボードの2要素認証（2FA）ログイン用の認証アプリ対応を追加しました。
 
-  This enables per-listener or per-zone access control. Examples:
+- [#14979](https://github.com/emqx/emqx/pull/14979) 認証・認可テンプレートで`zone`および`listener`のサポートを追加し、ACLルールの`who`マッチ条件にも追加しました。
 
-  - Send the `zone` name in requests to the HTTP authenticator using a body template like: `{"username": "${username}", "zone": "${zone}"}`
-  - In `acl.conf`, allow clients to subscribe to `${username}/#` only if connected via the SSL listener: `{allow, {listener, "ssl:default"}, subscribe, ["${username}/#"]}.`
+  これによりリスナーやゾーン単位のアクセス制御が可能になります。例：
 
-- [#14976](https://github.com/emqx/emqx/pull/14976) Added support for the precondition configuration for authenticators.
+  - HTTP認証器へのリクエストボディテンプレートで`{"username": "${username}", "zone": "${zone}"}`のように`zone`名を送信。
+  - `acl.conf`でSSLリスナー経由のクライアントのみ`${username}/#`へのサブスクライブを許可：`{allow, {listener, "ssl:default"}, subscribe, ["${username}/#"]}.`
 
-  This allows selective invocation of authenticators based on client information, helping avoid unnecessary authentication requests. For example, to trigger the HTTP authenticator only for clients connected via `tcp:default`, and Postgre authenticators for those on `ssl:default`, you can use preconditions like str_eq(listener, 'tcp:default') or str_eq(listener, 'ssl:default').
+- [#14976](https://github.com/emqx/emqx/pull/14976) 認証器の事前条件設定を追加しました。
 
-- [#14966](https://github.com/emqx/emqx/pull/14966) Added the possibility of deleting the default Dashboard admin user. For that, at least one other admin user must exist.
+  これによりクライアント情報に基づき認証器の呼び出しを選択的に制御でき、不必要な認証要求を回避可能です。例として、`tcp:default`経由のクライアントのみHTTP認証器を呼び出し、`ssl:default`経由のクライアントはPostgre認証器を呼び出す設定が可能です。
 
-- [#14358](https://github.com/emqx/emqx/pull/14358) Limit variables used in LDAP authentication/authorization templates to the ones that are allowed in the other authentication/authorization sources. The unsupported variables are kept unrendered.
+- [#14966](https://github.com/emqx/emqx/pull/14966) デフォルトのダッシュボード管理者ユーザーを削除可能にしました。ただし、少なくとも1人の他の管理者ユーザーが存在する必要があります。
 
-- [#14610](https://github.com/emqx/emqx/pull/14610) Handle additional fields in authorization rules fetched from the external sources or stored in the built-in database.
+- [#14358](https://github.com/emqx/emqx/pull/14358) LDAP認証・認可テンプレートで使用可能な変数を他の認証・認可ソースと同様に制限し、サポートされない変数はレンダリングせずに保持するようにしました。
 
-  The new supported fields are:
+- [#14610](https://github.com/emqx/emqx/pull/14610) 外部ソースから取得または組み込みデータベースに保存された認可ルールの追加フィールドを処理するようにしました。
 
-  `username_re`: A regex for filtering rules by username.
+  新対応フィールド：
 
-  `clientid_re`: A regex for filtering rules by clientid.
+  - `username_re`：ユーザー名による正規表現フィルタリング。
+  - `clientid_re`：クライアントIDによる正規表現フィルタリング。
+  - `ipaddr`：IPアドレス/マスクによるフィルタリング。
 
-  `ipaddr`: An IP address/mask for filtering rules by IP address.
+  すべてのフィルタが一致した場合にのみルールが適用されます。
 
-  A rule is applied only if all the present filters match.
+- [#14329](https://github.com/emqx/emqx/pull/14329) 認証・認可の外部リクエストテンプレートで`${peerport}`変数を使用可能にしました。
 
-- [#14329](https://github.com/emqx/emqx/pull/14329) Made `${peerport}` variable available for use in templates of external requests made by authentication and authorization.
+- [#14286](https://github.com/emqx/emqx/pull/14286) 認証・認可のノードレベルキャッシュを実装しました。
 
-- [#14286](https://github.com/emqx/emqx/pull/14286) Implemented node-level cache for authorization and authentication.
+  一部の認証・認可方式は外部サービス呼び出しが必要で、クライアントの頻繁な再接続時にEMQXおよび外部サービスへの過負荷を招きます。
 
-  Some authentication and authorization methods require an external service to be called. This may result in excessive load on EMQX and the external service, especially when clients reconnect frequently.
-
-  This feature provides a way to enable node-level caching for such authentication and authorization methods. Caching is available for the authnetication and authorization backends with the following mechanisms:
-
-  - HTTP
-  - LDAP
-  - MongoDB
-  - MySQL
-  - PostgreSQL
-  - Redis
+  この機能はHTTP、LDAP、MongoDB、MySQL、PostgreSQL、Redisの認証・認可バックエンドでノードレベルキャッシュを有効にできます。
 
 #### REST API
 
-- [#14254](https://github.com/emqx/emqx/pull/14254) Return cluster name in `/status` HTTP endpoint.
-- [#14972](https://github.com/emqx/emqx/pull/14972) Implemented API methods for downloading/uploading individual plugin configs.
-- [#15013](https://github.com/emqx/emqx/pull/15013) Added a new `action_details` field to the rule information returned by Rule Engine HTTP APIs. This new fields contains the type, name and status of actions referenced by each rule.
-- [#14735](https://github.com/emqx/emqx/pull/14735) Added a `last_modified_at` field to rule information in Rule Engine HTTP APIs.
+- [#14254](https://github.com/emqx/emqx/pull/14254) `/status` HTTPエンドポイントでクラスター名を返すようにしました。
 
-#### Clustering
+- [#14972](https://github.com/emqx/emqx/pull/14972) プラグイン設定の個別ダウンロード/アップロード用APIメソッドを実装しました。
 
-- [#14766](https://github.com/emqx/emqx/pull/14766) Added safeguards to `emqx ctl cluster leave` command to prevent nodes responsible for Durable Storage data replication from leaving the cluster.
-- [#14040](https://github.com/emqx/emqx/pull/14040) Added timeouts to the internal RPC calls during node rebalance. Previously, the rebalance process could hang if a node was unresponsive.
-- [#14892](https://github.com/emqx/emqx/pull/14892) Enhanced cluster load rebalancing:
-  - Fixed load imbalance in core/replicant cluster. Previously, under certain conditions, all transactions from the replicants could be sent to a single core node.
-  - Add CLI commands for rebalancing replicant nodes in relation to core nodes:
+- [#15013](https://github.com/emqx/emqx/pull/15013) ルールエンジンHTTP APIのルール情報に新しい`action_details`フィールドを追加しました。このフィールドには各ルールで参照されるアクションのタイプ、名前、状態が含まれます。
+
+- [#14735](https://github.com/emqx/emqx/pull/14735) ルールエンジンHTTP APIのルール情報に`last_modified_at`フィールドを追加しました。
+
+#### クラスタリング
+
+- [#14766](https://github.com/emqx/emqx/pull/14766) Durable Storageデータレプリケーションを担当するノードがクラスタから離脱するのを防ぐため、`emqx ctl cluster leave`コマンドに保護機能を追加しました。
+
+- [#14040](https://github.com/emqx/emqx/pull/14040) ノードリバランス中の内部RPC呼び出しにタイムアウトを追加しました。以前はノードが応答しない場合にリバランス処理がハングすることがありました。
+
+- [#14892](https://github.com/emqx/emqx/pull/14892) クラスターの負荷リバランスを強化しました：
+
+  - コア/レプリカントクラスターの負荷不均衡を修正。以前は特定条件下でレプリカントの全トランザクションが単一のコアノードに送信されていました。
+  - コアノードに対するレプリカントノードのリバランス用CLIコマンドを追加：
     - `emqx_ctl cluster core rebalance plan`
     - `emqx_ctl cluster core rebalance status`
       - `emqx_ctl cluster core rebalance confirm`
       - `emqx_ctl cluster core rebalance abort`
-- [#14907](https://github.com/emqx/emqx/pull/14907) Improved stability of node evacuation. Previously, the evacuation could enter a dead loop and require manual intervention to recover.
 
-#### Data Integration
+- [#14907](https://github.com/emqx/emqx/pull/14907) ノード避難の安定性を改善しました。以前は避難処理がデッドループに陥り、手動介入が必要になることがありました。
 
-- [#14118](https://github.com/emqx/emqx/pull/14118) Support `ON DUPLICATE KEY UPDATE` in Mysql actions.
+#### データ統合
 
-  Now the user can specify `ON DUPLICATE KEY UPDATE` in the `mysql` action, e.g.:
+- [#14118](https://github.com/emqx/emqx/pull/14118) Mysqlアクションで`ON DUPLICATE KEY UPDATE`をサポートしました。
+
+  例：
 
   ```
   INSERT INTO t1 (a,b,c) VALUES (${id},${clientid},${qos}) ON DUPLICATE KEY UPDATE a=a;
   ```
 
-  Note that the `ON DUPLICATE KEY UPDATE` clause doesn't support placeholders (`${var}`).
+  ただし、`ON DUPLICATE KEY UPDATE`句内ではプレースホルダー（`${var}`）はサポートされません。
 
-- [#14629](https://github.com/emqx/emqx/pull/14629) Added support for [JSON Lines](https://jsonlines.org/) container types for S3 and Azure Blob Storage Actions.
+- [#14629](https://github.com/emqx/emqx/pull/14629) S3およびAzure Blob Storage Actionsで[JSON Lines](https://jsonlines.org/)コンテナタイプをサポートしました。
 
-- [#14642](https://github.com/emqx/emqx/pull/14642) Added new Connector and Action types that allow logging events to local disk in JSON lines format.
+- [#14642](https://github.com/emqx/emqx/pull/14642) ローカルディスクにJSON Lines形式でイベントをログ出力する新しいコネクターおよびアクションタイプを追加しました。
 
-- [#14996](https://github.com/emqx/emqx/pull/14996) RabbitMQ action supports using the default exchange.
+- [#14996](https://github.com/emqx/emqx/pull/14996) RabbitMQアクションでデフォルトエクスチェンジの使用をサポートしました。
 
-- [#14901](https://github.com/emqx/emqx/pull/14901) Added a new type of schema to Schema Registry: `external_http`. With this new schema type, it's possible to setup an external HTTP server that performs arbitrary operations to the payload and return the result to be used in Rules.
+- [#14901](https://github.com/emqx/emqx/pull/14901) スキーマレジストリに新しいスキーマタイプ`external_http`を追加しました。このスキーマタイプでは外部HTTPサーバーがペイロードに任意の操作を行い、ルールで使用する結果を返す設定が可能です。
 
-- [#14722](https://github.com/emqx/emqx/pull/14722) Added a new `connect_timeout` option to MQTT Connector. This controls how long in seconds the connection process is allowed to be stuck waiting to establish connection. Lower values may improve connection problem feedback times.
+- [#14722](https://github.com/emqx/emqx/pull/14722) MQTTコネクターに新しい`connect_timeout`オプションを追加しました。接続確立待機が許される最大秒数を制御し、低い値に設定すると接続問題のフィードバック時間が短縮されます。
 
-- [#14615](https://github.com/emqx/emqx/pull/14615) Added support for configuring the `max_inactive` parameter for several integrations that utilize the `ehttpc` HTTP driver.
+- [#14615](https://github.com/emqx/emqx/pull/14615) `ehttpc` HTTPドライバーを利用する複数の統合で`max_inactive`パラメータの設定をサポートしました。
 
-- [#14459](https://github.com/emqx/emqx/pull/14459) Added support for Fallback Actions.
+- [#14459](https://github.com/emqx/emqx/pull/14459) Fallback Actionsをサポートしました。
 
-  These are triggered when a message fails to be successfully processed by a Data Integration Action, including when it's dropped due to buffer overflow or to its time to live being reached. They can be configured for all Data Integration Actions.
+  これは、メッセージがデータ統合アクションで正常に処理されなかった場合（バッファオーバーフローやTTL到達でドロップされた場合も含む）にトリガーされます。すべてのデータ統合アクションで設定可能です。
 
-  Sample configuration snippet for a Kafka Action:
+  Kafkaアクションの設定例：
 
   ```
   actions.kafka_producer.my_action {
@@ -1272,63 +2031,72 @@ Make sure to check the breaking changes and known issues before upgrading to EMQ
   }
   ```
 
-- [#14582](https://github.com/emqx/emqx/pull/14582) Avoid pre- and post-processing of internal JSON representation before serialization and after deserialization respectively, in cases where it is completely unnecessary.
+- [#14582](https://github.com/emqx/emqx/pull/14582) 内部JSON表現のシリアライズ前後の不要な前処理・後処理を回避するようにしました。
 
-#### Administration
+#### 管理
 
-- [#14845](https://github.com/emqx/emqx/pull/14845) Avoid unnecessary restarts of existing listeners when changing gateway configurations and listeners.
-- [#14773](https://github.com/emqx/emqx/pull/14773) Improved rate-limiting functionality (`bytes_rate`, `messages_rate`, `max_conn_rate` configured for zones or listeners).
-  - The rate-limiting algorithm is simplified to work more predictably. It does not try to impose backpressure on the client(s). Instead, it drops the messages. For QoS1/QoS2 messages the appropriate reason code is also returned.
-  - Rate limiting now allows reconfiguration at runtime.
-  - Rate limiting configuration now allows to specify window size and limit per each window explicitly: `messages_rate = "300/5m"` means 300 messages per 5 minutes (with any possible fluctuation within this period), while `messages_rate = "10/10s"` means 10 messages per 10 seconds. Although the configured RPS is the same, the latter variant is much more strict about fluctuations in the actual rate.
-  - Burst rate is provided via the `messages_burst`, `bytes_burst`, `max_conn_burst` zone and listener options. The burst value `messages_burst = 1000/h` means a client can send 1000 additional messages each hour without applying rate limiting.
-- [#14341](https://github.com/emqx/emqx/pull/14341) This enhancement allow the namespace feature to support per-namespace session count limit. It support `quota_exceeded` error reason from `client.authenticate` hook point callback.
-- [#14679](https://github.com/emqx/emqx/pull/14679) Updated the `exhook.proto` to v3 for passing `User-Property` parameters in the OnMessagePublish callback.
-- [#14963](https://github.com/emqx/emqx/pull/14963) Provide plugins with the ability health status with the new `on_health_check/1` callback. Export health status via HTTP API and CLI.
+- [#14845](https://github.com/emqx/emqx/pull/14845) ゲートウェイ設定やリスナー変更時に既存リスナーの不要な再起動を回避しました。
 
-#### Dashboard
+- [#14773](https://github.com/emqx/emqx/pull/14773) ゾーンやリスナーに設定されたレートリミット機能（`bytes_rate`、`messages_rate`、`max_conn_rate`）を改善しました。
 
-- [#14750](https://github.com/emqx/emqx/pull/14750) In the Dashboard, fixed displaying the "Shared Subscriptions" value. Previously, an outdated value may appear.
-- [#14638](https://github.com/emqx/emqx/pull/14638) Added support for using file secrets (i.e.: `file://...`) to define the Dashboard default password.
-- [#14255](https://github.com/emqx/emqx/pull/14255) Introduced a password expiration mechanism for Dashboard users.
-- [#15014](https://github.com/emqx/emqx/pull/15014) Dashboard security improved. The ability to log into the dashboard is blocked for a period after several unsuccessful attempts. The number of attempts and lock duration can be configured.
-- [#15132](https://github.com/emqx/emqx/pull/15132) Fix incorrect response content-type in SAML SSO integration When using EMQX Dashboard with SAML-based Single Sign-On, the response from the Assertion Consumer Service (ACS) incorrectly used `application/xml` as the content-type. This caused compatibility issues with some Identity Providers. The content-type has now been corrected to `application/x-www-form-urlencoded` for proper SAML response handling.
+  - レートリミットアルゴリズムを簡素化し、クライアントへのバックプレッシャーをかけずにメッセージをドロップします。QoS1/QoS2メッセージには適切な理由コードも返します。
+  - レートリミットはランタイムで再設定可能です。
+  - レートリミット設定でウィンドウサイズとウィンドウあたりの制限を明示的に指定可能です。例：`messages_rate = "300/5m"`は5分間に300メッセージ、`messages_rate = "10/10s"`は10秒間に10メッセージを意味します。後者は実際のレート変動に対してより厳密です。
+  - バーストレートは`messages_burst`、`bytes_burst`、`max_conn_burst`ゾーンおよびリスナーオプションで指定可能です。例：`messages_burst = 1000/h`は1時間あたり1000メッセージの追加送信を許可します。
 
-#### Observability
+- [#14341](https://github.com/emqx/emqx/pull/14341) ネームスペース機能でネームスペースごとのセッション数制限をサポートしました。`client.authenticate`フックポイントの`quota_exceeded`エラー理由をサポートします。
 
-- [#14794](https://github.com/emqx/emqx/pull/14794) Added the `payload_limit` parameter to the HTTP API interface for the Log Trace. Previously, the payload print would be truncated if its size exceeded 1024 bytes. Now, this limit is configurable.
+- [#14679](https://github.com/emqx/emqx/pull/14679) OnMessagePublishコールバックで`User-Property`パラメータを渡すため、`exhook.proto`をv3に更新しました。
 
-- [#14876](https://github.com/emqx/emqx/pull/14876) End-to-end tracing support for Rule Engine, including tracing for the following entry:
+- [#14963](https://github.com/emqx/emqx/pull/14963) プラグインに新しい`on_health_check/1`コールバックを追加し、ヘルスステータスをHTTP APIおよびCLI経由でエクスポート可能にしました。
 
-  - Client-published messages triggering Rules
-  - Client events and alert events triggering Rules
-  - Source-triggered Rules
-  - Actions executed by Rules
+#### ダッシュボード
 
-  Limitations: Fallback action tracing is not currently supported.
+- [#14750](https://github.com/emqx/emqx/pull/14750) ダッシュボードの「共有サブスクリプション」値の表示を修正しました。以前は古い値が表示されることがありました。
 
-- [#14723](https://github.com/emqx/emqx/pull/14723) Add `method` option to the Prometheus Push Gateway configuration. Before this change, the default value was `post`. Now, it is `put`.
+- [#14638](https://github.com/emqx/emqx/pull/14638) ダッシュボードのデフォルトパスワード定義にファイルシークレット（例：`file://...`）の使用をサポートしました。
 
-  The `put` method is used to replace the metrics of the same job in Pushgateway to avoid the metrics being retained in Pushgateway after being removed from the emqx cluster.
+- [#14255](https://github.com/emqx/emqx/pull/14255) ダッシュボードユーザーのパスワード有効期限機能を導入しました。
 
-  See the [PUT method](https://github.com/prometheus/pushgateway?tab=readme-ov-file#put-method) for more details.
+- [#15014](https://github.com/emqx/emqx/pull/15014) ダッシュボードのセキュリティを強化し、複数回のログイン失敗後に一定期間ログインをブロックする機能を追加しました。試行回数とロック時間は設定可能です。
 
-- [#14636](https://github.com/emqx/emqx/pull/14636) The `packets.publish.dropped` metric has been deprecated and replaced with two new, more meaningful metrics:
+- [#15132](https://github.com/emqx/emqx/pull/15132) SAMLベースのSSO統合で、Assertion Consumer Service（ACS）からのレスポンスのContent-Typeが誤って`application/xml`となっていた問題を修正し、`application/x-www-form-urlencoded`に修正しました。これにより一部のIDプロバイダーとの互換性が向上しました。
 
-  - `messages.dropped.quota_exceeded`: Triggered when a client exceeds its configured rate limit, such as the allowed number of QoS 0 messages.
-  - `messages.dropped.receive_maximum`: Triggered when the session reaches its Receive Maximum limit while publishing QoS 2 messages.
+#### オブザーバビリティ
 
-  These new metrics provide more precise insight into why messages are dropped under different conditions.
+- [#14794](https://github.com/emqx/emqx/pull/14794) ログトレースのHTTP APIインターフェースに`payload_limit`パラメータを追加しました。以前はペイロードサイズが1024バイトを超えると切り捨てられていましたが、この制限を設定可能にしました。
 
-- [#14540](https://github.com/emqx/emqx/pull/14540) Introduced configurable latency measurement for authentication and authorization. Metrics are exposed as Prometheus histograms.
+- [#14876](https://github.com/emqx/emqx/pull/14876) ルールエンジンのエンドツーエンドトレーシングを追加しました。対象は以下のエントリです：
 
-- [#14264](https://github.com/emqx/emqx/pull/14264) Added a timestamp to the crash_dump file to ensure that it is not overwritten by the next crash dump.
+  - クライアントがパブリッシュしたメッセージがトリガーするルール
+  - クライアントイベントおよびアラートイベントがトリガーするルール
+  - ソーストリガーされたルール
+  - ルールによって実行されるアクション
 
-- [#15119](https://github.com/emqx/emqx/pull/15119) Added a high-watermark metric for the session registry table size, showing the peak number of active sessions. This metric is displayed on the Dashboard Overview page to help monitor session resource usage.
+  制限事項：Fallbackアクションのトレーシングは現在サポートされていません。
 
-- [#15117](https://github.com/emqx/emqx/pull/15117) Refined the warning log for cinfo authentication expression evaluation failures, making it more concise, and less likely to be mistaken for a crash.
+- [#14723](https://github.com/emqx/emqx/pull/14723) Prometheus Push Gateway設定に`method`オプションを追加しました。変更前はデフォルトが`post`でしたが、現在は`put`です。
 
-  Old log example:
+  `put`メソッドはPushgateway内の同一ジョブのメトリクスを置き換え、EMQXクラスターから削除されたメトリクスがPushgatewayに残るのを防ぎます。
+
+  詳細は[PUTメソッド](https://github.com/prometheus/pushgateway?tab=readme-ov-file#put-method)を参照してください。
+
+- [#14636](https://github.com/emqx/emqx/pull/14636) `packets.publish.dropped`メトリクスを非推奨化し、より意味のある2つの新メトリクスに置き換えました：
+
+  - `messages.dropped.quota_exceeded`：クライアントが設定されたレート制限（例：QoS 0メッセージ数）を超えた場合にトリガー。
+  - `messages.dropped.receive_maximum`：セッションがQoS 2メッセージのReceive Maximum制限に達した場合にトリガー。
+
+  これらにより、メッセージがドロップされる理由をより正確に把握できます。
+
+- [#14540](https://github.com/emqx/emqx/pull/14540) 認証・認可のレイテンシ計測を設定可能にし、メトリクスをPrometheusヒストグラムとして公開しました。
+
+- [#14264](https://github.com/emqx/emqx/pull/14264) crash_dumpファイルにタイムスタンプを追加し、次回クラッシュダンプで上書きされないようにしました。
+
+- [#15119](https://github.com/emqx/emqx/pull/15119) セッションレジストリテーブルサイズのハイウォーターマークメトリクスを追加し、アクティブセッションのピーク数を表示します。ダッシュボードの概要ページでセッションリソース使用状況の監視に役立ちます。
+
+- [#15117](https://github.com/emqx/emqx/pull/15117) cinfo認証式評価失敗の警告ログを簡潔化し、クラッシュと誤認されにくくしました。
+
+  旧ログ例：
 
   ```
   2025-04-25T13:15:59.993395+00:00 [warning] tag: AUTHN, clientid: mqttx_a50058aa, msg: authenticator_error, peername: 127.0.0.1:60842,
@@ -1337,7 +2105,7 @@ Make sure to check the breaking changes and known issues before upgrading to EMQ
   stacktrace: [{emqx_authn_cinfo,do_check,2,[{file,"emqx_authn_cinfo.erl"},{line,94}]},{emqx_authn_cinfo,check,2,[{file,"emqx_authn_cinfo.erl"},{line,82}]},{emqx_authn_chains,authenticate_with_provider,2,...
   ```
 
-  New log example:
+  新ログ例：
 
   ```
   2025-04-25T15:46:50.748732+02:00 [warning] clientid: client1,
@@ -1348,482 +2116,684 @@ Make sure to check the breaking changes and known issues before upgrading to EMQ
 
 #### CLI
 
-- [#14691](https://github.com/emqx/emqx/pull/14691) Added the possibility of filtering which data to be exported to the CLI command `emqx ctl data export`. It's now possible to specify which root keys from the `cluster.hocon` file and which table sets are exported, in the same vein as how `POST /data/export` works.
+- [#14691](https://github.com/emqx/emqx/pull/14691) CLIコマンド`emqx ctl data export`でエクスポートするデータのフィルタリング機能を追加しました。`cluster.hocon`のルートキーやテーブルセットを指定可能で、`POST /data/export`と同様の動作を実現します。
 
-#### Configuration File
+#### 設定ファイル
 
-- [#14647](https://github.com/emqx/emqx/pull/14647) `cluster.hocon` backups are now made at a configurable interval. Instead of create a backup for each single config update operation, now we collect several changes before backing the file up, reducing the number of such backups.
+- [#14647](https://github.com/emqx/emqx/pull/14647) `cluster.hocon`のバックアップを設定可能な間隔で作成するようにしました。設定更新ごとにバックアップを作成するのではなく、複数の変更をまとめてバックアップすることでバックアップ数を削減します。
 
-#### Plugin and Extension
+#### プラグインと拡張
 
-- [#14957](https://github.com/emqx/emqx/pull/14957) Enhanced plugin configuration update handling:
-  - Added support for respecting the `on_config_changed` callback response for plugins. This ensures that when the configuration of a plugin is updated, the plugin’s callback is properly called to handle the change, even for stopped plugins.
-  - Introduced a new method for updating plugin configurations that respects the result of the `on_config_changed` callback.
+- [#14957](https://github.com/emqx/emqx/pull/14957) プラグイン設定更新処理を強化しました：
 
-#### Gateway
+  - プラグインの`on_config_changed`コールバックの結果を尊重するようにし、停止中のプラグインでも設定変更時に適切にコールバックが呼ばれます。
+  - `on_config_changed`コールバックの結果を尊重する新しいプラグイン設定更新手法を導入しました。
 
-- [#14017](https://github.com/emqx/emqx/pull/14017) Support for parsing customized types of InfoReport data messages in the GB/T 32960 gateway.
+#### ゲートウェイ
+
+- [#14017](https://github.com/emqx/emqx/pull/14017) GB/T 32960ゲートウェイでカスタマイズされたInfoReportデータメッセージタイプの解析をサポートしました。
 
 #### MQTT over QUIC
 
-- [#14431](https://github.com/emqx/emqx/pull/14431) Switched to newer QUIC stack: quicer 0.2.3:
-  - msquic 2.3.8 + patches
-  - Advance resource management
-  - Prepared to support more dynamic config changes on the listeners
+- [#14431](https://github.com/emqx/emqx/pull/14431) 新しいQUICスタックquicer 0.2.3に切り替えました：
 
-#### System Upgrade
+  - msquic 2.3.8 + パッチ
+  - リソース管理の強化
+  - リスナーの動的設定変更対応準備
 
-- [#14639](https://github.com/emqx/emqx/pull/14639) EMQX is now released on Erlang/OTP 27.
+#### システムアップグレード
 
-### Bug Fixes
+- [#14639](https://github.com/emqx/emqx/pull/14639) EMQXをErlang/OTP 27でリリースしました。
 
-#### Core MQTT Functionalities
+### バグ修正
 
-- [#14707](https://github.com/emqx/emqx/pull/14707) Fixed an issue where, in strict_mode, PUBLISH packets with QoS 2 and the DUP flag set were incorrectly considered invalid packets.
+#### コアMQTT機能
 
-- [#14192](https://github.com/emqx/emqx/pull/14192) Allowed will messages to be sent by the clients that disconnect because of authentication/authorization expiration. Previously, such clients could not send a will message because the sending occurred just after the authorization expiration, so the message could not pass the authorization rules.
+- [#14707](https://github.com/emqx/emqx/pull/14707) strict_modeでDUPフラグ付きQoS 2のPUBLISHパケットが誤って無効と判定される問題を修正しました。
 
-- [#14122](https://github.com/emqx/emqx/pull/14122) Fixed handling of `PUBACK` and `PUBREC`/`PUBCOMP` when the published message has QoS 2 and 1, respectively.
+- [#14192](https://github.com/emqx/emqx/pull/14192) 認証・認可期限切れで切断されたクライアントが遺言メッセージを送信できるようにしました。以前は認可期限切れ直後の送信で認可ルールを通過できず遺言メッセージが送信されませんでした。
 
-  Prior to this fix, the broker would accept `PUBACK` and `PUBREC`/`PUBCOMP` packets from clients referencing packet identifiers that corresponded to messages with QoS 2 and 1, respectively. Now, the broker will disconnect clients that behave like this.
+- [#14122](https://github.com/emqx/emqx/pull/14122) QoS 2およびQoS 1のメッセージに対する`PUBACK`および`PUBREC`/`PUBCOMP`の処理を修正しました。
 
-- [#15106](https://github.com/emqx/emqx/pull/15106) Fixed a bug where duplicated `clientid` values were being returned by the `GET api/v5/clients_v2` API. This issue occurred due to the accidental resurrection of `chaninfo` events, causing unexpected client data duplication. The fix ensures that such events do not inadvertently affect the client list, resolving the issue where clients appeared as duplicated on the client page.
+  修正前は、QoS 2メッセージに対する`PUBACK`やQoS 1メッセージに対する`PUBREC`/`PUBCOMP`をクライアントが送信してもブローカーが受け入れていましたが、現在はそのようなクライアントを切断します。
 
-- [#14906](https://github.com/emqx/emqx/pull/14906) Updated Mria to 0.8.12.1 to eliminate occasional warnings caused by unexpected exit signals.
+- [#15106](https://github.com/emqx/emqx/pull/15106) `GET api/v5/clients_v2` APIで重複した`clientid`が返されるバグを修正しました。`chaninfo`イベントの誤復活によりクライアントデータが重複して表示されていました。
+
+- [#14906](https://github.com/emqx/emqx/pull/14906) Mriaを0.8.12.1に更新し、予期しない終了シグナルによる警告を削除しました。
 
   ```
   2025-01-10T20:00:00+00:00 [warning] clientid: C1, msg: emqx_session_mem_unknown_message, message: {'EXIT',<0.123456.0>,normal}
   ```
 
-- [#15084](https://github.com/emqx/emqx/pull/15084) Client attributes `zone` and `listener` can be used as various string function input.
+- [#15084](https://github.com/emqx/emqx/pull/15084) クライアント属性`zone`と`listener`を文字列関数の入力として使用可能にしました。
 
-  Previously functions like `regex_match` would raise exception because `zone` and `listener` are internally atoms.
+  以前は`regex_match`などの関数で`zone`や`listener`が内部的にアトムであるため例外が発生していました。
 
-#### Installation
+#### インストール
 
-- [#14624](https://github.com/emqx/emqx/pull/14624) Fixed macOS release package dynamic linking openssl.e
+- [#14624](https://github.com/emqx/emqx/pull/14624) macOSリリースパッケージのOpenSSL動的リンク問題を修正しました。
 
-  EMQX zip package may fail to start on macOS because quicer application dynamic links to sys installed openssl which is not signed by EMQX build process.
+  EMQXのzipパッケージはmacOSでquicerアプリケーションがシステムインストールのOpenSSLに動的リンクしており、EMQXビルドプロセスで署名されていないため起動失敗することがありました。
 
-  Now we change to disabled dynamic linking as the OTP we shipped on macOS also disabled dynamic linking of openssl.
+  現在は動的リンクを無効化し、macOS用に同梱するOTPもOpenSSLの動的リンクを無効化しています。
 
 #### REST API
 
-- [#14771](https://github.com/emqx/emqx/pull/14771) Fixed an issue where the number of results that the `GET /clients_v2` HTTP API returned could exceed the requested limit.
+- [#14771](https://github.com/emqx/emqx/pull/14771) `GET /clients_v2` HTTP APIが要求された制限を超えて結果を返す問題を修正しました。
 
-  Note: while performing a rolling upgrade, this API may not list all existing clients until all nodes are migrated. As a workaround, if HTTP API requests are issued to old core nodes, all clients can be listed before all nodes are fully upgraded.
+  注：ローリングアップグレード中はすべてのノードが移行完了するまでこのAPIで全クライアントがリストされない場合があります。旧コアノードにAPIリクエストを送ることで全クライアントを一覧可能です。
 
-- [#14182](https://github.com/emqx/emqx/pull/14182) Previously, if a delayed message was published via the `POST /publish` HTTP API, a 202 response with the reason code 16 ("no matching subscribers") would be returned. Now, a 200 response is sent along with the message identifier.
+- [#14182](https://github.com/emqx/emqx/pull/14182) `POST /publish` HTTP API経由で遅延メッセージをパブリッシュした場合、以前は理由コード16（「マッチするサブスクライバーなし」）で202レスポンスが返っていましたが、現在はメッセージID付きの200レスポンスを返します。
 
 #### MQTT Durable Sessions
 
-- [#14674](https://github.com/emqx/emqx/pull/14674) Limit number and size of RocksDB info log files created by EMQX durable storage.
-- [#14498](https://github.com/emqx/emqx/pull/14498) Improved performance of durable sessions:
-  - Idle durable sessions no longer consume CPU cycles.
-  - Fixed QoS upgrade feature: subscribers will no longer receive messages with QoS higher than QoS of the subscription when feature is enabled.
-- [#14933](https://github.com/emqx/emqx/pull/14933) Resolved a rare edge case where a Durable Storage backed by DS Raft could be assigned to storage sites that had left the cluster long ago.
+- [#14674](https://github.com/emqx/emqx/pull/14674) EMQX Durable Storageが作成するRocksDBのinfoログファイル数とサイズを制限しました。
 
-#### Authentication and Authorization
+- [#14498](https://github.com/emqx/emqx/pull/14498) Durable Sessionsのパフォーマンスを改善しました：
 
-- [#14777](https://github.com/emqx/emqx/pull/14777) Fixed settings update for JWT authentication. Previously, some fields may be not updated correctly for a configuration with external JWKS endpoint.
+  - アイドル状態のDurable SessionsはCPUを消費しなくなりました。
+  - QoSアップグレード機能を修正し、有効時にサブスクライバーが購読QoSより高いQoSのメッセージを受信しなくなりました。
 
-- [#14556](https://github.com/emqx/emqx/pull/14556) Fixed rarely possible false positive authentication while the node is starting or shutting down.
+- [#14933](https://github.com/emqx/emqx/pull/14933) DS RaftでバックアップされたDurable Storageが、既にクラスタを離脱したストレージサイトに割り当てられる稀なエッジケースを修正しました。
 
-- [#15059](https://github.com/emqx/emqx/pull/15059) Fixed the reaction to updating the Redis authentication config with invalid values.
+#### 認証と認可
 
-  Previously, the authenticator could crash and stop being applied during authentication. Now, proper errors are provided to the user and the update is denied.
+- [#14777](https://github.com/emqx/emqx/pull/14777) JWT認証の設定更新を修正しました。外部JWKSエンドポイントを持つ設定で一部フィールドが正しく更新されないことがありました。
 
-- [#14303](https://github.com/emqx/emqx/pull/14303) Resolved an issue with broken `scram:http` authentication. The request sent to the HTTP connector was malformed, causing authentication failures.
+- [#14556](https://github.com/emqx/emqx/pull/14556) ノード起動中またはシャットダウン中に誤検知される可能性のある偽陽性認証を修正しました。
 
-#### Clustering
+- [#15059](https://github.com/emqx/emqx/pull/15059) Redis認証設定の無効値更新に対する反応を修正しました。
 
-- [#14778](https://github.com/emqx/emqx/pull/14778) Fixed a bug where, if a running node had broken symlinks in its `data/certs` or `data/authz` directories, another node would fail to join it.
-- [#14936](https://github.com/emqx/emqx/pull/14936) Resolved an issue where, in rare cases, the global routing table could indefinitely retain routing information for nodes that had long left the cluster.
-- [#14977](https://github.com/emqx/emqx/pull/14977) Fixed `emqx ctl conf cluster_sync status` command node display order. Previously, the node name for new/old config was printed in the other way around.
+  以前は認証器がクラッシュし認証処理が停止することがありましたが、現在は適切なエラーをユーザーに返し、更新を拒否します。
 
-#### Cluster Linking
+- [#14303](https://github.com/emqx/emqx/pull/14303) `scram:http`認証の問題を修正しました。HTTPコネクターに送信されるリクエストが不正で認証失敗していました。
 
-- [#15067](https://github.com/emqx/emqx/pull/15067) Fixed a couple of issues with Cluster Linking Route Replication.
-  - Replication process may enter erratic reconnect loop when the Cluster Link is misconfigured on local or remote side, which will hinder replication once misconfiguration is resolved.
-  - Replication process may crash during attempts to close non-existing MQTT client connection.
-  - Replication boostrapping may crash if shared subscriptions are present in the routing table.
+#### クラスタリング
 
-#### Rule Engine
+- [#14778](https://github.com/emqx/emqx/pull/14778) 実行中ノードの`data/certs`または`data/authz`ディレクトリに壊れたシンボリックリンクがある場合に、別ノードが参加に失敗するバグを修正しました。
 
-- [#14849](https://github.com/emqx/emqx/pull/14849) Removed an spurious field (`event_type`) from `POST /rule_test` responses. This was an internal field that doesn't actually appear in real events, so its presence in rule test outputs could be confusing.
-- [#15056](https://github.com/emqx/emqx/pull/15056) For MQTT messages whose payload is a JSON list object, it is no longer necessary to explicitly decode the payload in the `foreach` statement.
+- [#14936](https://github.com/emqx/emqx/pull/14936) 稀にグローバルルーティングテーブルが長期間クラスタを離脱したノードのルーティング情報を保持し続ける問題を修正しました。
+
+- [#14977](https://github.com/emqx/emqx/pull/14977) `emqx ctl conf cluster_sync status`コマンドのノード表示順序を修正しました。新旧設定のノード名が逆に表示されていました。
+
+#### クラスターリンク
+
+- [#15067](https://github.com/emqx/emqx/pull/15067) クラスターリンクのルートレプリケーションに関する複数の問題を修正しました。
+
+  - ローカルまたはリモート側のクラスターリンク誤設定時に再接続ループに陥り、誤設定解消後もレプリケーションが妨げられる問題。
+  - 存在しないMQTTクライアント接続を閉じようとしてクラッシュする問題。
+  - 共有サブスクリプションがルーティングテーブルに存在する場合のレプリケーションブートストラップクラッシュ。
+
+#### ルールエンジン
+
+- [#14849](https://github.com/emqx/emqx/pull/14849) `POST /rule_test`レスポンスから不要なフィールド`event_type`を削除しました。これは内部フィールドで実際のイベントには存在せず、ルールテスト出力で混乱を招いていました。
+
+- [#15056](https://github.com/emqx/emqx/pull/15056) ペイロードがJSONリストオブジェクトのMQTTメッセージに対し、`foreach`文で明示的にペイロードをデコードする必要がなくなりました。
 
 #### Smart Data Hub
 
-- [#14988](https://github.com/emqx/emqx/pull/14988) Fixed an issue where Schema Validation or Message Transformation configurations could be imported before Schema Registry when restoring a backup, leading to validation errors.
+- [#14988](https://github.com/emqx/emqx/pull/14988) バックアップ復元時にスキーマレジストリより先にスキーマ検証やメッセージ変換設定がインポートされ、検証エラーが発生する問題を修正しました。
 
-#### Data Integration
+#### データ統合
 
-- [#14716](https://github.com/emqx/emqx/pull/14716) Adding and removing Actions/Sources is now done asynchronously outside of configuration changes. This means that the possibility of configuration and resource states diverging due to timeouts no longer can occur.
+- [#14716](https://github.com/emqx/emqx/pull/14716) Actions/Sources の追加および削除が設定変更の外で非同期的に行われるようになりました。これにより、タイムアウトによる設定とリソース状態の不整合が発生する可能性がなくなりました。
 
-- [#14519](https://github.com/emqx/emqx/pull/14519) When (re)starting a node that's already configured with some Sources, it could happen that some transient warning logs could be logged because metrics were missing if said Sources started to receive traffic too soon. This has been fixed.
+- [#14519](https://github.com/emqx/emqx/pull/14519) すでにいくつかの Sources が設定されているノードを（再）起動する際、Sources が早期にトラフィックを受信し始めるとメトリクスが欠落して一時的な警告ログが記録されることがありましたが、これを修正しました。
 
-  Example of such logs:
+  ログ例:
 
   ```
   2025-01-08T07:48:36.421822+00:00 [warning] tag: RESOURCE, msg: handle_resource_metrics_failed, reason: {badkey,received}, stacktrace: ..., event: received, kind: error, hint: transient failures may occur when restarting a resource, resource_id: <<"source:mqtt:tset:connector:mqtt:test">>
   ```
 
-- [#14992](https://github.com/emqx/emqx/pull/14992) Fixed a potential resource leak due to rare race conditions when testing connectivity of Connectors.
+- [#14992](https://github.com/emqx/emqx/pull/14992) コネクターの接続性テスト時に発生するまれな競合状態によるリソースリークの可能性を修正しました。
 
-- [#15000](https://github.com/emqx/emqx/pull/15000) Fixed an issue where loading a configuration via CLI or HTTP API could cause instabilities in Connectors, Actions and/or Sources.
+- [#15000](https://github.com/emqx/emqx/pull/15000) CLI または HTTP API 経由で設定を読み込む際に、コネクター、アクション、および/またはソースで不安定になる問題を修正しました。
 
-- [#15010](https://github.com/emqx/emqx/pull/15010) Previously, disabling any Connector could take about 5 to 10 s, even when it was healthy. This has been fixed. Note that some Connectors still naturally require time to disable, especially when they have Actions and when they are unhealthy.
+- [#15010](https://github.com/emqx/emqx/pull/15010) 以前は、正常な状態のコネクターを無効化するのに約5〜10秒かかっていましたが、これを修正しました。ただし、アクションを持つコネクターや正常でないコネクターは無効化に時間がかかる場合があります。
 
-- [#15051](https://github.com/emqx/emqx/pull/15051) Enhance the TDengine connector by adding parameter validation and updating the driver version to provide clearer error messages.
+- [#15051](https://github.com/emqx/emqx/pull/15051) TDengine コネクターを強化し、パラメータ検証を追加し、ドライバーのバージョンを更新してより明確なエラーメッセージを提供するようにしました。
 
-- [#15012](https://github.com/emqx/emqx/pull/15012) Fixed an issue where the `publish_confirmation_timeout` parameter of RabbitMQ Actions were being multiplied by 1000.
+- [#15012](https://github.com/emqx/emqx/pull/15012) RabbitMQ アクションの `publish_confirmation_timeout` パラメータが1000倍されていた問題を修正しました。
 
-- [#14989](https://github.com/emqx/emqx/pull/14989) Reduced the number of API calls that Kinesis Connection and Action do when (re)starting and during health checks.
+- [#14989](https://github.com/emqx/emqx/pull/14989) Kinesis コネクションおよびアクションが（再）起動時およびヘルスチェック時に行う API 呼び出しの回数を削減しました。
 
-  Previously, upon (re)starting the Connector, it would perform one `ListStreams` request for each worker in its connection pool. Additionally, each periodic health check would do `ListStreams` for each worker. The Action health check would do `DescribeStream` for each connection worker in the pool.
+  以前は、コネクターの（再）起動時にコネクションプール内の各ワーカーごとに `ListStreams` リクエストを実行し、定期的なヘルスチェックでも同様にワーカーごとに `ListStreams` を行い、アクションのヘルスチェックではプール内の各コネクションワーカーに対して `DescribeStream` を実行していました。
 
-  Now, the Connector no longer performs the initial `ListStreams` upon (re)starting. Both Connector and Action attempt to check if at least one worker has a healthy response from their respective API requests: the request is attempted by each worker serially, and the Connector or Action is considered `connected` upon the first successful response received. Thus, in the best case scenario, each Connector and each Action will do 1 API request each per health check, regardless of pool sizea. In the worst case scenario, each worker in the pool might still perform one request each, if they fail to receive a successful response.
+  現在は、コネクターは（再）起動時に初期の `ListStreams` を実行しません。コネクターとアクションは、それぞれの API リクエストで少なくとも1つのワーカーが正常な応答を返すかをシリアルに試行し、最初の成功応答を受け取ると `connected` とみなします。これにより、最良の場合はプールサイズに関係なく、各コネクターとアクションがヘルスチェックごとに1回の API リクエストを行うだけになります。最悪の場合は、成功応答を受け取れなかった場合に各ワーカーが1回ずつリクエストを行う可能性があります。
 
-- [#14767](https://github.com/emqx/emqx/pull/14767) Kafka producer now smoothly handles Kafka topic re-creation with fewer partitions. Previously, the lost partition producers may linger behind to retry and write large amount of error logs.
+- [#14767](https://github.com/emqx/emqx/pull/14767) Kafka プロデューサーがパーティション数の少ない Kafka トピックの再作成をスムーズに処理するようになりました。以前は、失われたパーティションのプロデューサーが残り続けてリトライし、大量のエラーログを出力していました。
 
-- [#14121](https://github.com/emqx/emqx/pull/14121) Deprecated the `health_check_topic` configuration for Kafka Consumer Connector to avoid further confusion. This parameter was never actually used for this connector type.
+- [#14121](https://github.com/emqx/emqx/pull/14121) Kafka コンシューマーコネクターの `health_check_topic` 設定を非推奨にし、混乱を避けるため削除しました。このパラメータは実際には使用されていませんでした。
 
-- [#15116](https://github.com/emqx/emqx/pull/15116) The Kafka connector now allows `topic_authorization_failed` as a valid response during health check probing. This change improved compatibility with Kafka services that enforce ACLs, where access to the default health-check topic may be restricted.
+- [#15116](https://github.com/emqx/emqx/pull/15116) Kafka コネクターのヘルスチェックプローブで `topic_authorization_failed` を有効な応答として許可するようになりました。これにより、ACL を強制する Kafka サービスとの互換性が向上し、デフォルトのヘルスチェックトピックへのアクセスが制限されている場合でも対応可能です。
 
-#### Administration
+#### 管理
 
-- [#14931](https://github.com/emqx/emqx/pull/14931) The configuration `mqtt.max_qos_allowed` is now used as the granted subscription QoS and returned as the `reason code` in the **SUBACK** packet. Previously, the `reason code` in **SUBACK** packets was hard-coded to the subscription QoS instead of dynamically reflecting the granted QoS.
-- [#14975](https://github.com/emqx/emqx/pull/14975) Fixed an issue preventing on-the-fly updates to certain TLS listener options, requiring a disable-enable cycle for changes to take effect.
-- [#15037](https://github.com/emqx/emqx/pull/15037) Fixed rate limiting for dynamicalley created zones. Previously, the rate-limiting was not applied if a zone was created after the EMQX node was started.
+- [#14931](https://github.com/emqx/emqx/pull/14931) 設定 `mqtt.max_qos_allowed` が、サブスクライブ時に許可される QoS として使用され、**SUBACK** パケットの `reason code` として返されるようになりました。以前は、**SUBACK** の `reason code` がサブスクライブ QoS に固定されていました。
 
-#### Configuration File
+- [#14975](https://github.com/emqx/emqx/pull/14975) 一部の TLS リスナーオプションのオンザフライ更新ができず、無効化・有効化のサイクルが必要だった問題を修正しました。
 
-- [#15087](https://github.com/emqx/emqx/pull/15087) Fixed an issue with `hocon` library in which, if one had any string one-liner field that ended in a lone backslash, the configuration file would fail to be parsed later.
+- [#15037](https://github.com/emqx/emqx/pull/15037) 動的に作成されたゾーンに対するレート制限が適用されていなかった問題を修正しました。以前は、EMQX ノード起動後に作成されたゾーンに対してレート制限が適用されていませんでした。
 
-#### Plugin and Extension
+#### 設定ファイル
 
-- [#15073](https://github.com/emqx/emqx/pull/15073) Added a validator for the server URL in the `exhook` configuration. This ensures that only valid URLs can be saved. Invalid URLs will now trigger an error and prevent being saved, which helps avoid issues during the import process, where previously invalid URLs could be accepted.
+- [#15087](https://github.com/emqx/emqx/pull/15087) `hocon` ライブラリの問題を修正しました。文字列の1行フィールドが末尾に単独のバックスラッシュを含む場合に設定ファイルの解析に失敗していた問題です。
 
-- [#14774](https://github.com/emqx/emqx/pull/14774) Resolved plugin related issues. Fixed a retrieval issue with the plugin configuration file from cluster nodes when initiating the plugin without an existing configuration file.
+#### プラグインと拡張
 
-- [#14826](https://github.com/emqx/emqx/pull/14826) Fixed the issue where the Exhook server's return of "IGNORE" was not taking effect.
+- [#15073](https://github.com/emqx/emqx/pull/15073) `exhook` 設定のサーバー URL に対するバリデーターを追加しました。これにより、有効な URL のみが保存可能となり、無効な URL はエラーとなって保存が防止されます。これにより、以前は無効な URL がインポート時に受け入れられていた問題を防止します。
 
-- [#15018](https://github.com/emqx/emqx/pull/15018) Fixed a bug with Exhook in which attempting to import an invalid `exhook` configuration via the CLI would result in a crash with a `badarg` error.
+- [#14774](https://github.com/emqx/emqx/pull/14774) プラグイン関連の問題を修正しました。設定ファイルが存在しない状態でプラグインを起動した際に、クラスターのノードからプラグイン設定ファイルの取得に失敗する問題を修正しました。
 
-- [#15108](https://github.com/emqx/emqx/pull/15108) ExHook now includes a built-in gRPC health check mechanism, ensuring that the connection status accurately reflects the actual availability of the external hook server.
+- [#14826](https://github.com/emqx/emqx/pull/14826) Exhook サーバーの "IGNORE" 応答が機能していなかった問題を修正しました。
 
-  This fix addresses issues where the status could remain stale after the server was stopped for an extended time. Automatic reconnection is supported if enabled in the configuration.
+- [#15018](https://github.com/emqx/emqx/pull/15018) CLI 経由で無効な `exhook` 設定をインポートしようとした際に `badarg` エラーでクラッシュするバグを修正しました。
+
+- [#15108](https://github.com/emqx/emqx/pull/15108) ExHook に組み込みの gRPC ヘルスチェック機構を追加しました。これにより、外部フックサーバーの実際の稼働状況が正確に反映されるようになりました。
+
+  この修正により、サーバー停止後にステータスが古いままになる問題が解決されます。設定で有効にすると自動再接続もサポートされます。
 
 #### MQTT over QUIC
 
-- [#14775](https://github.com/emqx/emqx/pull/14775) QUIC Listener: Fixed issue where zone configurations are not applied after a config reload.
+- [#14775](https://github.com/emqx/emqx/pull/14775) QUIC リスナーにおいて、設定リロード後にゾーン設定が適用されない問題を修正しました。
+
+## 5.8.12
+
+*リリース日: 2026-11-26*
+
+### 強化
+
+#### プラットフォームサポート
+
+- [#18031](https://github.com/emqx/emqx/pull/18031) Enterprise Linux 10 (EL10) パッケージを追加しました。Red Hat Enterprise Linux 10、Rocky Linux 10、および互換ディストリビューション向けです。
+
+- [#19972](https://github.com/emqx/emqx/pull/19972) Ubuntu 26.04 パッケージを追加しました。
+
+#### 可観測性とパフォーマンス
+
+- [#17964](https://github.com/emqx/emqx/pull/17964) 認証および認可バックエンドのアイドルプロセスとメモリのオーバーヘッドを削減しました。未使用のバッファワーカープールを作成しなくなりました。
+
+- [#18186](https://github.com/emqx/emqx/pull/18186) サブスクリプション HTTP API のディープページクエリを改善しました。各ターゲットノードでメモリ内にサブスクリプション行を蓄積し、ページネーションごとに RPC を1回だけ行うようにしました。
+
+#### セキュリティ強化
+
+- [#18205](https://github.com/emqx/emqx/pull/18205) インポート時のデータバックアップアーカイブの検証を強化し、バックアップファイルの内容が意図されたテーブルにのみ復元されるようにしました。
+
+- [#17857](https://github.com/emqx/emqx/pull/17857) ログ、トレース、および API レスポンスにおける機密データのマスキングを改善しました。
+
+  認証・認可バックエンドのクエリトレース、JWT 署名鍵情報（`jose_jwk` レコード内）、HTTP コネクターのリクエストヘッダー、Prometheus 設定 API レスポンス、認証器作成レスポンスなど、影響を受ける箇所で秘密情報が一貫して隠されるようになりました。
+
+- [#18317](https://github.com/emqx/emqx/pull/18317) HTTP API が GCP PubSub パブリッシャーおよびコンシューマーコネクターの JSON サービスアカウント認証で使用される `service_account_json` をレスポンスでマスキングするようになりました。
+
+- [#18328](https://github.com/emqx/emqx/pull/18328) Snowflake コネクターが Snowflake エンドポイント接続時に設定された `ssl` オプションを適用するようになりました。以前は `ssl` 設定を無視し、サーバー証明書の検証を行っていませんでした。
+
+- [#18336](https://github.com/emqx/emqx/pull/18336) 読み取り専用の REST エンドポイントが秘密情報を平文で返さなくなりました。
+
+  - `GET /listeners` および `GET /listeners/{id}` ではリスナーの `ssl_options.password` を `******` と表示します。
+  - `GET /exhooks` および `GET /exhooks/{name}` では gRPC クライアントの `ssl.password` を `******` と表示します。
+  - `POST /license` の監査ログエントリではリクエストボディを `******` と記録し、ライセンスキーが `GET /audit` 結果に表示されないようにしました。
+
+  リスナーや exhook サーバーの更新時に `******` プレースホルダーを含むボディを送信すると、保存済みの秘密情報は変更されません。
+
+  HOCON を 0.46.3 にアップグレードしました。このリリースでは配列型設定フィールド内の機密値を `******` として表示し、設定検証エラーログに機密値を出力しなくなりました。
+
+- [#18356](https://github.com/emqx/emqx/pull/18356) ノードの起動完了まで MQTT 接続を拒否するようになりました。これにより、認証、認可、プラグインのセキュリティフックが有効になる前にリスナーがトラフィックを処理することがなくなります。`GET /status` エンドポイントは起動中は HTTP 503 を返し、ロードバランサーがノードを迂回できるようにします。
+
+- [#18835](https://github.com/emqx/emqx/pull/18835) クラスター設定同期のデバッグログから成功した設定変更の結果を除外しました。
+
+  結果には HTTP 認証ヘッダーテンプレートなどのコンパイル済みランタイム状態が含まれ、機密情報のマスキングが適用されていませんでした。
+
+- [#18958](https://github.com/emqx/emqx/pull/18958) MQTT リスナーは最初のパケットが CONNECT でない場合、パケット本体を読む前に接続を閉じるようになりました。
+
+- [#19716](https://github.com/emqx/emqx/pull/19716) バンドルされた CA トラストストアを 2026-10-20 時点の Mozilla CA セットに更新しました。
+
+  certifi 2.10.0（142証明書）から 118 証明書に減少しています。削除されたルートには `emSign ECC Root CA - G3`、`AAA Certificate Services`、`emSign Root CA - C1`、`emSign ECC Root CA - C3`、`SecureSign Root CA12`、`Atos TrustedRoot 2011` などが含まれます。追加されたルートには `SECOM TLS RSA Root CA 2024`、`SECOM TLS ECC Root CA 2024`、`Telia RSA TLS Root CA v3`、`Telia EC TLS Root CA v3` などがあります。
+
+  このバンドルは HTTP リクエストを送信し `cacertfile` が設定されていないコネクターのトラストストアとして使用されます。`cacertfile` を設定して送信先のトラストアンカーを固定してください。
+
+- [#19883](https://github.com/emqx/emqx/pull/19883) ルールエンジン SQL の `jq` 関数で `env` と `$ENV` が空のオブジェクトとして評価されるようになりました。
+
+- [#20029](https://github.com/emqx/emqx/pull/20029) MQTT-SN の QoS -1 パブリッシュも他のパブリッシュと同様にゲートウェイ認証およびパブリッシュ認可を通過するようになりました。
+
+- [#20116](https://github.com/emqx/emqx/pull/20116) Hackney をアップデートし、バンドルされた CA 証明書を用いた標準的な TLS 証明書パス検証を行うようにしました。
+
+- [#20149](https://github.com/emqx/emqx/pull/20149), [#20194](https://github.com/emqx/emqx/pull/20194) `gen_rpc` を 3.5.4 にアップグレードしました。クラスター RPC 接続の認証ハンドシェイクで認証パケットのサイズ制限とチャレンジ交換の厳密な検証を追加しました。専用のデコーダーが認証パケットを解析します。パケット形式は変更ありません。
+
+- [#20188](https://github.com/emqx/emqx/pull/20188) Dashboard の LDAP シングルサインオンおよび `bind` メソッドを使った LDAP 認証で、空のパスワードを誤りとして拒否し、LDAP サーバーにバインド要求を送信しないようにしました。
+
+- [#20154](https://github.com/emqx/emqx/pull/20154) Dashboard、REST API、WebSocket リスナーの HTTP リクエスト解析を厳格化しました。
+
+  - HTTP/2 リクエストのデコード済みヘッダーは最大32KBに制限。超過時は `ENHANCE_YOUR_CALM` エラーでストリームをリセット。他のリクエストは影響なし。
+  - 複数フレームに分割された HTTP/2 ヘッダーブロックも32KBに制限。
+  - 38ビットを超える整数をエンコードした HTTP/2 ヘッダーブロックは接続エラーで拒否。
+  - HTTP/1.1 リクエストで100行を超えるヘッダーはステータス431で拒否。ヘッダー名の重複も含む。
+  - HTTP/1.1 のチャンクサイズが16進数で16桁を超えるリクエストボディは拒否。
+  - パートヘッダーブロックが2048バイトを超えるマルチパートリクエストボディは拒否。
+
+  ExHook や ExProto gRPC サーバーから受信する HTTP/2 レスポンスのヘッダーおよびトレーラーにも32KB制限を適用。これを超えると gRPC 呼び出しが失敗します。
+
+- [#20203](https://github.com/emqx/emqx/pull/20203) クラスターリンクのルートレプリケーション操作タイプを検証するようになりました。
+
+- [#20209](https://github.com/emqx/emqx/pull/20209) REST API または Dashboard 経由でアップロードされるプラグインパッケージのファイル名を検証するようになりました。プラグイン命名規則に合わないファイル名は `BAD_PLUGIN_INFO` で拒否されます。
+
+### バグ修正
+
+#### コア MQTT 機能
+
+- [#18623](https://github.com/emqx/emqx/pull/18623) ノードシャットダウン時にアプリケーション停止前に MQTT リスナーを停止するようにしました。
+
+  以前は、アプリケーションが停止してもリスナーがクライアントトラフィックを受け入れ続け、パブリッシュクライアントがルールエンジンなどで `hook_callback_exception` エラーを大量に発生させることがありました。現在はリスナーが先に停止し、アプリケーション停止中にクライアントトラフィックが処理されることはありません。
+
+  また、シャットダウン開始時点で `GET /status` がノードを非稼働として報告し、ロードバランサーが新規接続を停止します。
+
+- [#18676](https://github.com/emqx/emqx/pull/18676) CONNECT パケット前に受信した不正パケットで接続プロセスがクラッシュする代わりに接続を閉じるようにしました。
+
+- [#19643](https://github.com/emqx/emqx/pull/19643) WebSocket 経由の MQTT パケット順序の問題を修正しました。完全なパケットの後に不完全または無効なパケットが続く場合の接続プロセスクラッシュを防止しました。
+
+  ノードの退避やリバランス後にセッションが期限切れになる際の不要なエラーログも修正しました。
+
+- [#19730](https://github.com/emqx/emqx/pull/19730) 3種類の不正 MQTT パケットの処理を修正しました。EMQX はこれらをプロトコルエラーとして拒否し接続を閉じるようになり、接続プロセスがエラーで終了しなくなりました。
+
+  - 残り長がゼロで複数バイトでエンコードされたパケット（例: `10 80 00` の CONNECT）。DISCONNECT や PINGREQ は通常通り処理。
+  - 継続ビットがセットされたまま終了する可変長バイト整数（例: Property Length）、または4バイトを超える整数。
+  - MQTT 5.0 のユーザープロパティでキーの後に値の長さが完全でないもの。
+
+- [#20140](https://github.com/emqx/emqx/pull/20140) 残り長が4バイトを超える MQTT パケットを不正として拒否するようにしました。MQTT 仕様では最大4バイトです。
+
+#### データ統合
+
+- [#17605](https://github.com/emqx/emqx/pull/17605) Oracle アクションの準備およびステータスチェックを修正しました。SQL を実行せずに解析し、サポートされていないトップレベルの DDL/DCL/TCL ステートメントを拒否します。ペイロードプレースホルダーが最後のバインドパラメータの場合に4000バイトを超えるテキストペイロードのサポートも改善しました。
+
+- [#17716](https://github.com/emqx/emqx/pull/17716) Confluent プロデューサーコネクターで TLS ピア検証を許可するオプションを追加しました。
+
+- [#17720](https://github.com/emqx/emqx/pull/17720) GCP PubSub プロデューサー/コンシューマーコネクターで TLS ピア検証を許可するオプションを追加しました。
+
+- [#17954](https://github.com/emqx/emqx/pull/17954) GreptimeDB の非同期バッチが低書き込みレート時のヘルスチェック後にフラッシュされずに残る問題を修正しました。
+
+- [#17947](https://github.com/emqx/emqx/pull/17947) HTTP コネクターの更新時にアクションバッファワーカーがブロックされ、メッセージが次のリトライ間隔までキューに残る問題を修正しました。
+
+- [#17994](https://github.com/emqx/emqx/pull/17994) Kafka プロデューサーアクションのリトライメトリクスを修正しました。内部バッファがブローカー再接続後に再送したメッセージの成功・失敗をカウンターで正しく反映します。以前はこれらのカウンターが常に0でした。成功・失敗カウンターは影響を受けません。
+
+- [#18082](https://github.com/emqx/emqx/pull/18082) Kafka プロデューサーのメモリモードバッファで `max_linger_time` を再び尊重するようにしました（Kafka クライアントライブラリ wolff を 4.1.11 にアップグレード）。バッチが満たない場合は `max_linger_time` まで待機してからリクエストを形成し、高メッセージレート時のリクエスト頻度を減らします。満杯のバッチができた場合は即送信します。デフォルトは `max_linger_time = 0` で即送信動作を維持します。
+
+  同様の変更は Azure Event Hubs と Confluent プロデューサーコネクターにも適用されます。
+
+- [#18301](https://github.com/emqx/emqx/pull/18301) Elasticsearch アクションの `index` と `id` 値をリクエストパス作成時に URL エンコードするようにしました。これにより、テンプレート値内の `#` や `/` などの文字がリクエストターゲットを変更せずにリテラルとして扱われます。JSON リクエストボディは影響を受けません。
+
+- [#18465](https://github.com/emqx/emqx/pull/18465) ClickHouse、TDengine、SQL Server、MySQL シンクのテンプレート化された INSERT SQL 文のバッチ挿入時の処理を修正しました。
+
+  以前は、手動で入力されたテンプレートの構文エラーや補間の問題により、SQL 文が不正になることがありました。
+
+  現在は、アクション作成時に SQL 文を完全に解析し、不正な SQL は拒否されます。レンダリング時には正しいエスケープを強制します。安定した動作のために使用可能な SQL 機能を制限しており、特にコメントは拒否します。ただし、定数値、文字列と文字列補間、算術、関数、条件、条件演算子の大部分はサポートします。
+
+  MySQL は `ON DUPLICATE KEY UPDATE`、ClickHouse は `FORMAT Values` と `FORMAT JSONCompactEachRow`、TDengine は `INSERT ... USING ... TAGS` とテーブル識別子の補間をサポートします。
+
+  MySQL テンプレートの一貫したレンダリングのために、MySQL シンクはすべての接続で `ANSI_QUOTES` と `NO_BACKSLASH_ESCAPES` モードを無条件に無効化し、それに応じて文を扱います。
+
+  ClickHouse シンクは SQL テンプレートからバッチ値区切り文字を推測し、設定された `batch_value_separator` を無視します。
+
+- [#18762](https://github.com/emqx/emqx/pull/18762) TDengine アクションのエラー報告を修正しました。アクションが見つからない場合に、コネクター ID ではなくアクション ID をエラーに表示するようにしました。
+
+- [#18920](https://github.com/emqx/emqx/pull/18920) 高負荷時に GreptimeDB コネクターが接続・切断を繰り返す問題を修正しました。ヘルスチェックは保留中の書き込みを待たず、GreptimeDB が応答しない場合のみ失敗します。
+
+- [#19107](https://github.com/emqx/emqx/pull/19107) 高負荷時に GCP PubSub プロデューサーおよび HTTP アクションが `{error,closed}` の理由で回復不能エラーを報告することがありましたが、これを回復可能なエラーとして扱うようにしました。これはリモートサーバーが接続を閉じる際に発生します。
+
+- [#19369](https://github.com/emqx/emqx/pull/19369) Postgres アクションおよび派生アクションのヘルスチェック中にテーブル存在確認のためのトランザクションが次のヘルスチェックまでロックを保持していた問題を修正しました。現在はテーブル存在確認終了時にトランザクションを閉じます。
+
+- [#19534](https://github.com/emqx/emqx/pull/19534) HTTP アクションは非同期クエリ内で回復可能な HTTP レスポンスを即時リトライしなくなりました。両コネクターのコールバックはこれらのエラーをアクションバッファに返し、リトライは `resume_interval` と `request_ttl` で制御されます。
+
+- [#19802](https://github.com/emqx/emqx/pull/19802) GCP PubSub プロデューサーのリクエストボディがログやトレースから適切にマスキングされていなかった問題を修正しました。大きなボディは CPU とメモリ使用量の増加や `long_schedule`、`large_heap` 警告を引き起こしていました。
+
+- [#19844](https://github.com/emqx/emqx/pull/19844) MongoDB アクションの冗長なヘルスチェックを削除しました。以前はアクションごとに追加のヘルスチェックが行われ、タイムアウトやコネクションプール競合（`mongodb_connector_pool_checkout_timeout`）の原因となっていました。
+
+- [#19994](https://github.com/emqx/emqx/pull/19994) Kafka および Confluent プロデューサーアクションでアック無効時（`required_acks = none`）のメモリ使用増加を修正しました。
+
+- [#20061](https://github.com/emqx/emqx/pull/20061) 高負荷時に GCP PubSub プロデューサーおよび HTTP アクションが `{error,einval}` の理由で回復不能エラーを報告することがありましたが、これを回復可能なエラーとして扱うようにしました。これはリモートサーバーが接続を閉じる際に発生します。
+
+- [#20084](https://github.com/emqx/emqx/pull/20084) PostgreSQL アクション作成時に設定された SQL の解析がテーブルのロックを保持し、テーブルの変更を妨げていた問題を修正しました。解析トランザクションは解析完了後すぐに終了します。
+
+  PostgreSQL クライアント接続にはアプリケーション名 `emqx` がタグ付けされるようになりました。
+
+#### ゲートウェイ
+
+- [#18652](https://github.com/emqx/emqx/pull/18652) MQTT-SN はスリープクライアントがスリープ時間を超過した場合に設定された Will メッセージをパブリッシュし、正常切断時には Will メッセージをパブリッシュしなくなりました。
+
+#### アクセス制御
+
+- [#19003](https://github.com/emqx/emqx/pull/19003) `PUT /api/v5/api_key/:name` を強化し、リクエストボディに存在するフィールドのみを更新するようにしました。以前は部分更新時に言及されていないフィールドも上書きされることがあり、管理者が注意しないと API キーの権限を誤って変更する可能性がありました。このエンドポイントは管理者権限が必要です。
+
+- [#19030](https://github.com/emqx/emqx/pull/19030) 非管理者のダッシュボードユーザーおよび API キーが `GET /api/v5/configs` でグローバル設定を `text/plain` 形式で要求した場合に `403` を返すようにしました。エクスポートは管理者のみ可能です。`application/json` 形式のマスキング版はすべての認証ユーザーが利用可能です。
+
+- [#19305](https://github.com/emqx/emqx/pull/19305) バックアップファイルのダウンロード（`GET /api/v5/data/files/:filename`）を管理者のみに制限しました。ビューアー API キーは `403` を返しますが、ファイル一覧取得は可能です。
+
+#### Erlang ランタイム
+
+- [#20123](https://github.com/emqx/emqx/pull/20123), [#20231](https://github.com/emqx/emqx/pull/20231) Erlang/OTP を 26.2.5.14-3 に更新しました。JWKS 更新時の HTTP クライアントのメモリリークと、不正な Erlang 外部タームデータのデコード時のノードクラッシュの可能性を修正しています。
+
+#### クラスタリング
+
+- [#17770](https://github.com/emqx/emqx/pull/17770) 設定更新コマンド（REST API および CLI）が、基盤のクラスター RPC レイヤーが予期しない理由（例: ノード起動やリカバリー時にクラスター RPC テーブルが未準備のため `{no_exists, cluster_rpc_mfa}`）で中断された場合に `function_clause` クラッシュを起こしていた問題を修正しました。現在は構造化エラーとして呼び出し元に返されます。
+
+- [#18385](https://github.com/emqx/emqx/pull/18385) `PUT /configs` で無効な Unicode エスケープシーケンスを含む設定を送信すると内部エラーになる問題を修正しました。現在は無効なエスケープを特定する検証エラーを返します。
+
+#### 可観測性
+
+- [#17709](https://github.com/emqx/emqx/pull/17709) JSON ログフォーマッターのクラッシュを修正しました。ログフィールドにタプル値が含まれ、アクティブなフォーマッター設定に `chars_limit` がない場合にデバッグレベルのログやトレースイベントが `FORMATTER CRASH` と表示されていました。現在は正しくフォーマットされます。
+
+- [#17886](https://github.com/emqx/emqx/pull/17886) パブリッシュクォータ超過パケットのメトリクスを Prometheus に `emqx_packets_publish_quota_exceeded` として公開しました。
+
+- [#18107](https://github.com/emqx/emqx/pull/18107) ノードがクラスターに参加中にダッシュボードのメトリクス API（`GET /api/v5/monitor_current` と `GET /api/v5/monitor`）が `500 INTERNAL_ERROR` を返す問題を修正しました。参加中のノードのメトリクス取得失敗を許容し、残りのノードの集計を返すようにしました。`DELETE /api/v5/monitor` の成功時に不要な警告も修正しました。
+
+- [#18877](https://github.com/emqx/emqx/pull/18877) ロールベースアクセス制御で拒否されたリクエストの監査記録に認証済みのダッシュボードユーザーまたは API キーとリクエストのパスパラメータを含めるようにしました。以前は認証は通るがアクセス制御で拒否されたリクエストの `source` が空で、`GET /api/v5/audit` で誰が何をしたかがわかりませんでした。未認証リクエストの記録は変更ありません。
+
+#### 管理
+
+- [#18067](https://github.com/emqx/emqx/pull/18067) ファイル転送 API（`GET /api/v5/file_transfer/files`）で、中国語など非 ASCII 文字を含むファイル名のファイルが一覧に表示されない問題を修正しました。
+
+- [#18820](https://github.com/emqx/emqx/pull/18820) `PUT /api/v5/telemetry/status` でリクエストボディに `enable` フィールドがない場合に Erlang スタックトレース付きの `500 INTERNAL_ERROR` が返される問題を修正しました。現在は `400 BAD_REQUEST` と検証メッセージを返します。API ドキュメントも `enable` を必須に変更し、デフォルト値は表示しません。
+
+- [#18823](https://github.com/emqx/emqx/pull/18823) `emqx ctl listeners` の出力に誤字がありました。リスナーの有効フラグが `enbale` と表示されていましたが、`enable` に修正しました。出力を解析するスクリプトは修正が必要です。
+
+- [#19617](https://github.com/emqx/emqx/pull/19617) バックアップエクスポート時に誤って `failed_to_read_data_file` 警告が出る問題を修正しました。データディレクトリ名で始まる設定値（例: Tablestore アクションの `data_source`）に対して誤警告が出ていました。バックアップ自体は正しくエクスポートされていました。
+
+- [#19896](https://github.com/emqx/emqx/pull/19896) `emqx ctl license info` で非 ASCII の顧客名が正しく表示されない問題を修正しました。
 
 ## 5.8.11
 
-*Release Date: 2026-06-22*
+*リリース日: 2026-06-22*
 
-### Enhancements
+### 強化
 
-#### Security Hardening
+#### セキュリティ強化
 
-- [#17188](https://github.com/emqx/emqx/pull/17188) Removed the EMQX release version (`rel_vsn`) from the unauthenticated `GET /status?format=json` response to avoid disclosing the broker version to unauthenticated callers. The version remains available via the authenticated node-info APIs.
+- [#17188](https://github.com/emqx/emqx/pull/17188) 未認証の `GET /status?format=json` レスポンスから EMQX リリースバージョン（`rel_vsn`）を削除し、ブローカーのバージョン情報を未認証者に開示しないようにしました。バージョン情報は認証済みのノード情報 API で取得可能です。
 
-- [#17200](https://github.com/emqx/emqx/pull/17200) [#17202](https://github.com/emqx/emqx/pull/17202) Hardened the plugin install endpoint against path traversal in uploaded tarballs and tightened the install allowlist.
+- [#17200](https://github.com/emqx/emqx/pull/17200) [#17202](https://github.com/emqx/emqx/pull/17202) プラグインインストールエンドポイントのパス・トラバーサル対策を強化し、インストール許可リストを厳格化しました。
 
-  - The install path now refuses to extract any tarball whose entries contain `..` segments or would otherwise resolve outside the plugin install directory.
-  - `emqx ctl plugins allow <name-vsn>` entries now expire 5 minutes after they are issued, and can be pinned to a SHA-256 hash of the package via `emqx ctl plugins allow <name-vsn> sha256:<HEX>`. The `sha256:<HEX>` argument accepts a 64-character lowercase hex digest; uploads whose contents do not match the pinned hash are rejected with `403 Forbidden`. When the optional `sha256:` argument is omitted, the previous behavior of accepting any payload named `<name-vsn>.tar.gz` is preserved.
-  - A successful install via `POST /api/v5/plugins/install` (and the Dashboard upload that wraps it) immediately revokes the allow entry cluster-wide, preventing the same grant from being reused for a different tarball. The 5-minute TTL still applies; this change closes the window earlier on the common path.
+  - インストールパスは、エントリに `..` セグメントを含む、またはプラグインインストールディレクトリ外に解決される tarball の展開を拒否します。
+  - `emqx ctl plugins allow <name-vsn>` エントリは発行から5分で期限切れとなり、`emqx ctl plugins allow <name-vsn> sha256:<HEX>` で SHA-256 ハッシュを固定できます。`sha256:<HEX>` は64文字の小文字16進ダイジェストで、内容が一致しないアップロードは `403 Forbidden` で拒否されます。省略時は従来通り `<name-vsn>.tar.gz` 名のペイロードを受け入れます。
+  - `POST /api/v5/plugins/install`（および Dashboard アップロード）での成功時に許可エントリを即座にクラスター全体で取り消し、同じ許可を別の tarball に再利用できないようにしました。5分の TTL は維持されますが、共通経路での窓口を早めに閉じます。
 
-- [#17314](https://github.com/emqx/emqx/pull/17314) Sanitized PROXY-Protocol v2 SSL Common Name and Subject fields to prevent control characters from being smuggled into client identity.
+- [#17314](https://github.com/emqx/emqx/pull/17314) PROXY-Protocol v2 の SSL Common Name と Subject フィールドに制御文字が混入するのを防ぐためサニタイズを行いました。
 
-  When a listener is configured with `proxy_protocol = true`, the broker now rejects connections whose PROXY-Protocol SSL TLV bytes contain ASCII control characters (the same byte class already rejected for MQTT-ingested `clientid`, `username`, and `password`). This blocks attacker-controlled bytes from reaching outbound HTTP authentication, authorization, or rule-engine header values via `${cert_common_name}` and `${cert_subject}` templates.
+  `proxy_protocol = true` 設定のリスナーは、PROXY-Protocol SSL TLV バイトに ASCII 制御文字が含まれる接続を拒否します（MQTT の `clientid`、`username`、`password` で既に拒否されているバイトクラスと同様）。これにより、攻撃者制御のバイトが `${cert_common_name}` や `${cert_subject}` テンプレート経由で HTTP 認証・認可やルールエンジンのヘッダー値に混入するのを防ぎます。
 
-  The HTTP authentication and authorization clients also now refuse to send a request when a rendered header name or value contains a CR, LF, or NUL byte.
+  HTTP 認証・認可クライアントも、レンダリングされたヘッダー名や値に CR、LF、NUL バイトが含まれる場合はリクエスト送信を拒否します。
 
-- [#17322](https://github.com/emqx/emqx/pull/17322) Extended the byte-class check applied to MQTT clientid / username / password to other fields that feed `ClientInfo` and HTTP request templating:
+- [#17322](https://github.com/emqx/emqx/pull/17322) MQTT の `clientid`、`username`、`password` に適用されているバイトクラスチェックを、`ClientInfo` と HTTP リクエストテンプレートに供給される他のフィールドにも拡張しました。
 
-  - `peersni` (TLS Server Name Indication; also accepted from the PROXY-Protocol v2 `authority` TLV) is now validated at the connection ingestion boundary. Control characters cause the connection to be rejected and a warning logged.
-  - Client attribute values produced by `mqtt.client_attrs_init` Variform expressions are dropped (with a warning) when they contain control characters, so templates such as `${client_attrs.tns}` cannot carry injected bytes downstream.
-  - HTTP action / bridge connector header rendering now drops any header whose rendered name or value contains NUL, CR, or LF.
+  - `peersni`（TLS Server Name Indication、および PROXY-Protocol v2 の `authority` TLV）を接続取り込み境界で検証し、制御文字がある場合は接続拒否と警告ログ出力。
+  - `mqtt.client_attrs_init` Variform 式で生成されるクライアント属性値は、制御文字を含む場合は破棄し警告を出力。`${client_attrs.tns}` のようなテンプレートで注入バイトが伝播しないようにします。
+  - HTTP アクションおよびブリッジコネクターのヘッダーレンダリングは、レンダリング後のヘッダー名または値に NUL、CR、LF が含まれる場合、そのヘッダーを破棄します。
 
-- [#17581](https://github.com/emqx/emqx/pull/17581) Fixed the JT/T 808 gateway to use the phone number accepted during authentication as the connection identity, rejecting mismatched registration-code authentication attempts and subsequent uplink frames with a different phone number.
+- [#17581](https://github.com/emqx/emqx/pull/17581) JT/T 808 ゲートウェイで、認証時に受け入れた電話番号を接続識別子として使用し、登録コード認証の不一致や異なる電話番号のアップリンクフレームを拒否するように修正しました。
 
-- [#17276](https://github.com/emqx/emqx/pull/17276) Hardened the official EMQX Docker image to clear image-scanner findings:
+- [#17276](https://github.com/emqx/emqx/pull/17276) 公式 EMQX Docker イメージのイメージスキャナー指摘を解消しました。
 
-  - Applied Debian security upgrades during the runtime image build, so the image picks up the latest patched `libssl3t64`.
-  - Removed the unused `libgnutls30t64` package. EMQX talks TLS via OpenSSL through Erlang/OTP and never links GnuTLS, so it was only present as a transitive dependency of `curl` and showed up in scanner reports.
-  - Replaced the Debian `curl` package with a statically-linked `curl` binary from [stunnel/static-curl](https://github.com/stunnel/static-curl) (OpenSSL, HTTP/2, HTTP/3; no RTMP, no GnuTLS). The Debian package would have transitively re-introduced `libgnutls30t64` via `librtmp1`; the static binary avoids this while keeping container health checks that call `curl` working unchanged.
+  - ランタイムイメージビルド時に Debian のセキュリティアップグレードを適用し、最新の `libssl3t64` を取得。
+  - 未使用の `libgnutls30t64` パッケージを削除。EMQX は Erlang/OTP 経由で OpenSSL を使用し、GnuTLS はリンクしていません。`curl` の依存で存在していました。
+  - Debian の `curl` パッケージを OpenSSL、HTTP/2、HTTP/3 対応の静的リンク済みバイナリ（[stunnel/static-curl](https://github.com/stunnel/static-curl)）に置換。Debian パッケージは `librtmp1` 経由で `libgnutls30t64` を再導入していましたが、静的バイナリはこれを回避しつつコンテナのヘルスチェックで `curl` 呼び出しを維持します。
 
-### Bug Fixes
+### バグ修正
 
-#### Core MQTT Functionalities
+#### コア MQTT 機能
 
-- [#17573](https://github.com/emqx/emqx/pull/17573) Reduced MQTT v5 user-property parsing cost from quadratic to linear.
+- [#17573](https://github.com/emqx/emqx/pull/17573) MQTT v5 のユーザープロパティ解析コストを二次関数から線形に削減しました。
 
-  Previously a CONNECT, PUBLISH or SUBSCRIBE packet carrying many user-properties caused super-linear scheduler time on the owning connection process, because each parsed property was appended to the end of the accumulated list. Parsing now scales linearly with the number of entries while preserving their wire order.
+  以前は多くのユーザープロパティを含む CONNECT、PUBLISH、SUBSCRIBE パケットで、解析済みプロパティをリスト末尾に追加するため接続プロセスのスケジューラ時間が超線形に増加していました。現在はエントリ数に対して線形にスケールし、ワイヤ順序を保持します。
 
-#### Rule Engine
+#### ルールエンジン
 
-- [#17210](https://github.com/emqx/emqx/pull/17210) Added the `connected_at` field to the `$events/client/connack` Rule Event, which was stated in the documentation but missing from the actual data.
+- [#17210](https://github.com/emqx/emqx/pull/17210) ドキュメントに記載されていたが実際のデータに欠けていた `$events/client/connack` ルールイベントの `connected_at` フィールドを追加しました。
 
-#### Data Integration
+#### データ統合
 
-- [#17085](https://github.com/emqx/emqx/pull/17085) Fixed an issue with MQTT Sources in which, if its Connector used `clean_start = false` and reconnected to a broker with a session containing messages, those messages would not trigger rule actions.
+- [#17085](https://github.com/emqx/emqx/pull/17085) MQTT ソースで、コネクターが `clean_start = false` を使用し、セッションにメッセージがあるブローカーに再接続した場合に、メッセージがルールアクションをトリガーしなかった問題を修正しました。
 
-- [#17109](https://github.com/emqx/emqx/pull/17109) Fixed query execution for PostgreSQL connectors when prepared statements are disabled. Previously, concurrent queries could interleave and produce errors.
+- [#17109](https://github.com/emqx/emqx/pull/17109) PostgreSQL コネクターでプリペアドステートメントが無効な場合のクエリ実行を修正しました。以前は同時クエリが干渉してエラーを起こしていました。
 
-- [#17112](https://github.com/emqx/emqx/pull/17112) Fixed RocketMQ connector isolation: a misconfigured or unreachable RocketMQ connector no longer destabilizes other RocketMQ connectors on the same node. Previously, one connector with an unreachable broker could stall the shared client supervisor for up to 60 seconds, causing sibling connectors to flap with `resource_health_check_timed_out` and for Dashboard operations on them to hang.
+- [#17112](https://github.com/emqx/emqx/pull/17112) RocketMQ コネクターの分離を修正しました。誤設定または到達不能な RocketMQ コネクターが同一ノードの他の RocketMQ コネクターを不安定にしなくなりました。以前は到達不能なブローカーのコネクターが共有クライアントスーパーバイザーを最大60秒停止させ、他のコネクターが `resource_health_check_timed_out` でフラップし、Dashboard 操作がハングしていました。
 
-  The default TCP/TLS connect timeout is also lowered from 60 seconds to 10 seconds so a misconfigured server surfaces as failed quickly instead of appearing stuck.
+  TCP/TLS 接続タイムアウトのデフォルトも60秒から10秒に短縮し、誤設定サーバーの失敗を早期に検出します。
 
-- [#17179](https://github.com/emqx/emqx/pull/17179) Fixed an issue where, under heavy load, a timed-out call to a MongoDB process would be interpreted as an unrecoverable error and would not be retried. The message is now retried in this case.
+- [#17179](https://github.com/emqx/emqx/pull/17179) 高負荷時に MongoDB プロセスへのタイムアウト呼び出しが回復不能エラーと誤判定されリトライされなかった問題を修正しました。現在はこの場合もリトライされます。
 
-  When this occurred, logs like the following would be printed:
+  発生時のログ例:
 
   ```
   {"stacktrace":["{emqx_mongodb,on_query,3,[{file,\"emqx_mongodb.erl\"},{line,236}]}","{emqx_resource_buffer_worker,apply_query_fun,9,[{file,\"emqx_resource_buffer_worker.erl\"},{line,1514}]}","{emqx_resource_buffer_worker,call_query2,8,[{file,\"emqx_resource_buffer_worker.erl\"},{line,1355}]}","{emqx_resource_buffer_worker,do_flush,2,[{file,\"emqx_resource_buffer_worker.erl\"},{line,768}]}","{gen_statem,loop_state_callback,11,[{file,\"gen_statem.erl\"},{line,3735}]}","{proc_lib,init_p_do_apply,3,[{file,\"proc_lib.erl\"},{line,329}]}"],"request":"...","name":"call_query","id":"action:mongodb:xxx:connector:mongodb:xxx","error":"{error,{case_clause,{error,{timeout,{gen_server,call,[<0.215642180.3>,{checkout,#Ref<0.2539918795.141557761.165483>,true},5000]}}}}}"}...
   ```
 
-- [#17301](https://github.com/emqx/emqx/pull/17301) Upgraded Kafka client libraries: `brod` 4.5.2 → 4.5.4 and `wolff` 4.1.7 → 4.1.10.
+- [#17301](https://github.com/emqx/emqx/pull/17301) Kafka クライアントライブラリをアップグレードしました：`brod` 4.5.2 → 4.5.4、`wolff` 4.1.7 → 4.1.10。
 
-  This update includes the following user-visible fixes for Kafka producer and consumer integrations:
+  Kafka プロデューサーおよびコンシューマー統合に関する以下のユーザー向け修正を含みます：
 
-  - Fixed a connection race condition during SASL re-authentication that could drop queued produce requests and cause `sync` produce calls to time out.
-  - Improved leader-connection reconnection so that stale dead connections are no longer returned right after an idle-timeout disconnect.
+  - SASL 再認証中の接続競合を修正し、キューに入ったプロデュースリクエストのドロップや同期プロデュース呼び出しのタイムアウトを防止。
+  - リーダー接続の再接続を改善し、アイドルタイムアウト切断直後に古い死んだ接続が返される問題を解消。
 
-- [#17346](https://github.com/emqx/emqx/pull/17346) Upgraded the RocketMQ client dependency to `v0.7.2` to fix memory growth in async producer requests.
+- [#17346](https://github.com/emqx/emqx/pull/17346) RocketMQ クライアント依存を `v0.7.2` にアップグレードし、非同期プロデューサーリクエストのメモリ増加を修正しました。
 
-- [#17414](https://github.com/emqx/emqx/pull/17414) Fixed an issue where the health check of an Azure Blob Storage Connector could time out, or generate large bandwidth costs, if the storage account contained too many containers. This is a companion fix to #16935.
+- [#17414](https://github.com/emqx/emqx/pull/17414) Azure Blob Storage コネクターのヘルスチェックがタイムアウトしたり、大量の帯域を消費する問題を修正しました。ストレージアカウントにコンテナが多すぎる場合に発生していました。#16935 の関連修正です。
 
-- [#17567](https://github.com/emqx/emqx/pull/17567) Upgraded the Kafka client library `brod` to 4.5.5.
+- [#17567](https://github.com/emqx/emqx/pull/17567) Kafka クライアントライブラリ `brod` を 4.5.5 にアップグレードしました。
 
-  Fixed Kafka consumer group join failures against Kafka 2.2.0, where the broker returns `member_id_required` and brod previously discarded the assigned member ID instead of using it for the retry.
+  Kafka 2.2.0 に対するコンシューマーグループ参加失敗を修正しました。ブローカーが `member_id_required` を返し、以前の brod は割り当てられたメンバー ID を破棄していましたが、現在はリトライに使用します。
 
-- [#17597](https://github.com/emqx/emqx/pull/17597) Fixed connection failures to MongoDB 8.0+ when authentication is required. The driver previously queried `buildInfo` before authentication to pick the auth mechanism; MongoDB 8.0 restricted that command to authenticated callers. The driver now skips the probe and uses SCRAM-SHA-1 directly, which all supported MongoDB versions accept.
+- [#17597](https://github.com/emqx/emqx/pull/17597) 認証が必要な MongoDB 8.0+ への接続失敗を修正しました。ドライバーは認証前に `buildInfo` を問い合わせて認証方式を選択していましたが、MongoDB 8.0 は認証済み呼び出しに制限しています。現在はプローブをスキップし、すべてのサポート対象バージョンで受け入れられる SCRAM-SHA-1 を直接使用します。
 
-- [#17624](https://github.com/emqx/emqx/pull/17624) Fixed an issue with GCP Pub/Sub Consumer Source where, if a Source was initially created with a service account that lacked the necessary permissions to create subscriptions for the configured topic, the Source would fail to become `connected` even after the permissions were later granted to the service account.
+- [#17624](https://github.com/emqx/emqx/pull/17624) GCP Pub/Sub コンシューマーソースで、サービスアカウントにトピックのサブスクリプション作成権限がない状態で作成された場合、権限付与後も `connected` 状態にならなかった問題を修正しました。
 
-#### Gateway
+#### ゲートウェイ
 
-- [#17426](https://github.com/emqx/emqx/pull/17426) Fixed the JT/T 808 gateway schema validation to allow empty or omitted `registry` and `authentication` URLs when `allow_anonymous` is set to `true`. Previously, the `not_empty` validator was applied to both fields regardless of the `allow_anonymous` setting, causing a 400 error when submitting empty strings for these URLs even though they are not used in anonymous mode.
+- [#17426](https://github.com/emqx/emqx/pull/17426) JT/T 808 ゲートウェイのスキーマ検証を修正しました。`allow_anonymous` が `true` の場合、`registry` と `authentication` URL が空または省略可能になりました。以前は `not_empty` バリデーターが両フィールドに適用され、匿名モードでも空文字を送信すると 400 エラーになっていました。
 
-#### Access Control
+#### アクセス制御
 
-- [#17169](https://github.com/emqx/emqx/pull/17169) Restricted API keys from exporting or importing Dashboard accounts and API keys via the data backup endpoints.
+- [#17169](https://github.com/emqx/emqx/pull/17169) API キーによるダッシュボードアカウントおよび API キーのエクスポート・インポートをデータバックアップエンドポイントで制限しました。
 
-  `POST /data/export` called with an API key now silently omits the `dashboard_users` and `api_keys` mnesia table sets from the resulting archive. `POST /data/import` called with an API key now returns `403 FORBIDDEN` when the uploaded backup contains either of those table sets.
+  API キーで呼び出した `POST /data/export` は `dashboard_users` と `api_keys` の mnesia テーブルセットをアーカイブから除外し、`POST /data/import` はこれらを含むバックアップのアップロードを `403 FORBIDDEN` で拒否します。
 
-  Dashboard bearer-token (login) callers are unaffected and continue to be able to back up and restore the full database, including Dashboard users and API keys.
+  ダッシュボードのベアラートークン（ログイン）呼び出しは影響を受けず、完全なバックアップと復元が可能です。
 
-  This closes a privilege-escalation gap. The existing `/users` and `/api_key` endpoints already deny API keys access to Dashboard login credentials and API key records, but an API key holder could bypass those restrictions by going through the data backup endpoints instead.
+  これにより権限昇格のギャップを解消します。既存の `/users` と `/api_key` エンドポイントは API キーによるダッシュボードログイン資格情報や API キー記録へのアクセスを拒否しますが、API キー保持者はデータバックアップ経由でこれらを回避できていました。
 
-- [#17451](https://github.com/emqx/emqx/pull/17451) [#17553](https://github.com/emqx/emqx/pull/17553) Restricted backup file downloads so only Dashboard administrators can download archives containing Dashboard accounts or API key records. API key callers can still download archives that do not contain those sensitive records.
+- [#17451](https://github.com/emqx/emqx/pull/17451) [#17553](https://github.com/emqx/emqx/pull/17553) バックアップファイルのダウンロードを制限し、ダッシュボードアカウントや API キー記録を含むアーカイブはダッシュボード管理者のみがダウンロード可能にしました。API キー呼び出しはこれらを含まないアーカイブのダウンロードは可能です。
 
-- [#17539](https://github.com/emqx/emqx/pull/17539) Upgraded the `esaml` dependency to `v1.1.5` to disable XML entity expansion when parsing SAML responses and metadata, preventing crafted SAML XML from expanding external or custom entities during SAML SSO processing.
+- [#17539](https://github.com/emqx/emqx/pull/17539) `esaml` 依存を `v1.1.5` にアップグレードし、SAML レスポンスとメタデータの解析時に XML エンティティ展開を無効化しました。これにより、悪意ある SAML XML による外部またはカスタムエンティティの展開を防止します。
 
-- [#17645](https://github.com/emqx/emqx/pull/17645) Fixed an HTTP/1.1 protocol-conformance issue in the JWKS retrieval client used by JWT authentication. Earlier versions sent an empty `TE:` header due to a long-standing default in Erlang/OTP's `inets` HTTP client, which is fixed upstream in inets 9.4.2 / OTP 28.1. Some identity providers, notably PingFederate, reject such requests with `503` or a TCP reset. EMQX now sends an explicit valid `TE: trailers` header when fetching JWKS.
+- [#17645](https://github.com/emqx/emqx/pull/17645) JWT 認証で使用する JWKS 取得クライアントの HTTP/1.1 プロトコル準拠問題を修正しました。以前の Erlang/OTP `inets` HTTP クライアントは空の `TE:` ヘッダーを送信しており、PingFederate など一部の ID プロバイダーが `503` または TCP リセットで拒否していました。EMQX は現在 JWKS 取得時に明示的な有効な `TE: trailers` ヘッダーを送信します。
 
-#### Clustering
+#### クラスタリング
 
-- [#17220](https://github.com/emqx/emqx/pull/17220) Avoid `bin/emqx` and `bin/emqx_ctl` invocations from triggering `nodeup`/`nodedown` events on the running broker, which previously surfaced as misleading `cm_registry_node_down` warnings in the broker log. The temporary helper nodes started by these scripts now register as hidden Erlang nodes, as intended.
+- [#17220](https://github.com/emqx/emqx/pull/17220) `bin/emqx` と `bin/emqx_ctl` の呼び出しが実行中ブローカーの `nodeup`/`nodedown` イベントをトリガーし、誤解を招く `cm_registry_node_down` 警告をログに出していた問題を修正しました。これらのスクリプトが起動する一時的なヘルパーノードは隠し Erlang ノードとして登録されるようになりました。
 
-- [#17306](https://github.com/emqx/emqx/pull/17306) Fixed cluster configuration import failing with a "required_field: node.cookie" schema check error when the exported `cluster.hocon` contained a partial `node` section. Read-only roots (`node`, `rpc`) are not part of the data import anyway, so they are now dropped from the imported config before the pre-flight schema check, letting the running node's own values be used for the validation.
+- [#17306](https://github.com/emqx/emqx/pull/17306) エクスポートされた `cluster.hocon` に部分的な `node` セクションが含まれている場合に、「required_field: node.cookie」のスキーマチェックエラーでクラスター設定のインポートが失敗する問題を修正しました。読み取り専用のルート（`node`、`rpc`）はデータインポートの対象外であるため、インポートされた設定からこれらを事前のスキーマチェック前に除外し、実行中のノード自身の値を検証に使用するようにしました。
 
-- [#17424](https://github.com/emqx/emqx/pull/17424) Fixed a global session registry leak that could leave duplicate or stale entries for the same client ID.
+- [#17424](https://github.com/emqx/emqx/pull/17424) 同じクライアントIDに対して重複または古いエントリーが残る可能性のあったグローバルセッションレジストリのリークを修正しました。
 
-  Discard and takeover-kick RPC handlers now also remove the registry row when the target process is no longer alive, and the registration throttle on the connect path now recognizes tombstone rows (no local channel state) and reaps them instead of blocking new connections for the same client ID indefinitely.
+  Discard および takeover-kick の RPC ハンドラーは、対象プロセスが生存していない場合にレジストリ行を削除するようになり、接続パスの登録スロットルはトゥームストーン行（ローカルチャネル状態なし）を認識して、同じクライアントIDの新規接続を無期限にブロックするのではなくそれらを回収するようになりました。
 
-#### Observability
+#### オブザーバビリティ
 
-- [#17255](https://github.com/emqx/emqx/pull/17255) Improved memory-usage reporting inside containers.
+- [#17255](https://github.com/emqx/emqx/pull/17255) コンテナ内のメモリ使用量報告を改善しました。
 
-  The broker now compares memory readings from cgroup v2, cgroup v1, and the host's `/proc/meminfo`, and uses the most constraining value. The smallest non-zero total wins; if totals are equal, the larger usage ratio wins.
+  ブローカーは cgroup v2、cgroup v1、およびホストの `/proc/meminfo` からのメモリ読み取り値を比較し、最も制約の厳しい値を使用します。最小の非ゼロ合計値が優先され、合計が同じ場合は使用率の高い方が選ばれます。
 
-  This fixes misleading readings in the following cases:
+  これにより以下の誤解を招く読み取り値が修正されます：
 
-  - A container has a tight cgroup memory limit, but the host view reports a much higher usage ratio, such as >70% while the cgroup limit reports <10%, or the reverse.
-  - A cgroup is mounted without a memory limit, causing the reported usage ratio to collapse to around 0%.
+  - コンテナに厳しい cgroup メモリ制限があるが、ホスト側のビューがはるかに高い使用率（例：cgroup 制限が <10% なのにホストは >70%）を報告する場合、またはその逆。
+  - メモリ制限なしでマウントされた cgroup により、報告される使用率がほぼ 0% に落ち込む場合。
 
-  Overload-protection thresholds and the `Memory used` metric now reflect the limit that actually constrains the process.
+  オーバーロード保護の閾値と `Memory used` メトリクスは、実際にプロセスを制約する制限を反映するようになりました。
 
 ## 5.8.10
 
-*Release Date: 2026-04-16*
+*リリース日: 2026-04-16*
 
-### Enhancements
+### 強化点
 
-#### Observability and Performance
+#### オブザーバビリティとパフォーマンス
 
-- [#16746](https://github.com/emqx/emqx/pull/16746) Configured `os_mon` to collect only system-wide memory statistics by default, reducing per-process memory scanning overhead.
-- [#16911](https://github.com/emqx/emqx/pull/16911) Reduced the overhead of Prometheus metrics collection by avoiding accidental repeated queries of Mria statistics.
+- [#16746](https://github.com/emqx/emqx/pull/16746) デフォルトで `os_mon` をシステム全体のメモリ統計のみ収集するように設定し、プロセスごとのメモリスキャンのオーバーヘッドを削減しました。
+- [#16911](https://github.com/emqx/emqx/pull/16911) Mria 統計の誤った繰り返しクエリを回避し、Prometheus メトリクス収集のオーバーヘッドを削減しました。
 
-#### Data Integration
+#### データ統合
 
-- [#16961](https://github.com/emqx/emqx/pull/16961) Improved Kafka source polling behavior by ensuring fetch requests wait briefly for data instead of returning empty batches immediately when no records are available. This reduces unnecessary polling delays and helps Kafka consumers receive new records more consistently.
+- [#16961](https://github.com/emqx/emqx/pull/16961) Kafka ソースのポーリング動作を改善し、レコードがない場合にすぐに空のバッチを返すのではなく、データを短時間待つようにしました。これにより不要なポーリング遅延が減り、Kafka コンシューマーが新しいレコードをより安定して受信できるようになります。
 
-#### Licensing
+#### ライセンス
 
-- [#16853](https://github.com/emqx/emqx/pull/16853) Made the v5 license parser forward-compatible with v6 license keys.
+- [#16853](https://github.com/emqx/emqx/pull/16853) v5 ライセンスパーサーを v6 ライセンスキーに対しても前方互換性を持つようにしました。
 
-### Bug Fixes
+### バグ修正
 
-#### Clustering
+#### クラスタリング
 
-- [#16729](https://github.com/emqx/emqx/pull/16729) Improved recovery time of a cluster after a simultaneous restart of all nodes.
+- [#16729](https://github.com/emqx/emqx/pull/16729) すべてのノードが同時に再起動した後のクラスターの回復時間を改善しました。
 
-  The built-in Mria database management system no longer waits for a full sync of an internal table used to generate transaction synchronization events.
+  内部のトランザクション同期イベント生成に使用される内部テーブルの完全同期を待たなくなりました。
 
-#### Data Integration
+#### データ統合
 
-- [#16507](https://github.com/emqx/emqx/pull/16507) Previously, when an MQTT Source's Connector recovered after losing its connection, topics would not be re-subscribed and the Source would stop working until the Connector itself was restarted. Now, the Source will re-subscribe upon reconnect.
+- [#16507](https://github.com/emqx/emqx/pull/16507) MQTT ソースのコネクターが接続を失って回復した際に、トピックの再サブスクライブが行われず、コネクターの再起動までソースが動作を停止していた問題を修正しました。現在は再接続時に再サブスクライブします。
 
-- [#16618](https://github.com/emqx/emqx/pull/16618) The Kafka request timeout is now automatically set to at least twice the metadata request timeout, with a minimum of 30 seconds, reducing unnecessary reconnections and retries when metadata requests take longer than expected.
+- [#16618](https://github.com/emqx/emqx/pull/16618) Kafka のリクエストタイムアウトをメタデータリクエストタイムアウトの少なくとも2倍、かつ最低30秒に自動設定するようにし、メタデータリクエストが長引いた場合の不要な再接続やリトライを減らしました。
 
-  This is especially beneficial when metadata request timeout is configured to a small value.
+  特にメタデータリクエストタイムアウトが小さい値に設定されている場合に有効です。
 
-- [#16724](https://github.com/emqx/emqx/pull/16724) Fixed an issue with RabbitMQ Connector/Action/Source where, if some connection or channel processes died unexpectedly, the Connector/Action/Source would be reported as disconnected and never recover by itself without restarting it.
+- [#16724](https://github.com/emqx/emqx/pull/16724) RabbitMQ コネクター／アクション／ソースで、接続やチャネルプロセスが予期せず終了した場合に再接続せずに切断状態のままになる問題を修正しました。
 
-- [#16935](https://github.com/emqx/emqx/pull/16935) Fixed an issue where the health check of an Azure Blob Storage Action in aggregate mode could time out if the container contained too many blobs.
+- [#16935](https://github.com/emqx/emqx/pull/16935) 集約モードの Azure Blob Storage アクションのヘルスチェックが、コンテナ内のブロブ数が多すぎるとタイムアウトする問題を修正しました。
 
-- [#16971](https://github.com/emqx/emqx/pull/16971) HTTP and GCP PubSub Actions were patched to treat transient connection errors with reason `closing` as recoverable errors, reducing log noise.
+- [#16971](https://github.com/emqx/emqx/pull/16971) HTTP および GCP PubSub アクションで、理由が `closing` の一時的な接続エラーを回復可能なエラーとして扱うように修正し、ログノイズを減らしました。
 
-#### Gateway
+#### ゲートウェイ
 
-- [#16606](https://github.com/emqx/emqx/pull/16606) Fixed the CoAP Gateway in connection mode over DTLS.
+- [#16606](https://github.com/emqx/emqx/pull/16606) DTLS 経由の接続モードでの CoAP ゲートウェイの問題を修正しました。
 
-- [#17030](https://github.com/emqx/emqx/pull/17030), [#17042](https://github.com/emqx/emqx/pull/17042) Fixed CoAP client takeover handling for both UDP and DTLS connections.
+- [#17030](https://github.com/emqx/emqx/pull/17030), [#17042](https://github.com/emqx/emqx/pull/17042) UDP および DTLS 接続の CoAP クライアントテイクオーバー処理を修正しました。
 
-  These changes improve takeover routing and token validation for reconnected clients, and keep the DTLS token takeover grace period aligned with the configured keepalive window.
+  これらの変更により、再接続クライアントのテイクオーバールーティングとトークン検証が改善され、DTLS トークンテイクオーバー猶予期間が設定されたキープアライブウィンドウと整合します。
 
-#### Operations
+#### 運用
 
-- [#16732](https://github.com/emqx/emqx/pull/16732) Fixed a crash in `emqx ctl subscriptions list` that could happen when shared subscriptions were present.
+- [#16732](https://github.com/emqx/emqx/pull/16732) 共有サブスクリプションが存在する場合に `emqx ctl subscriptions list` がクラッシュする問題を修正しました。
 
-  Before this fix, listing subscriptions could fail for some clients and return no output.
+  修正前は一部クライアントのサブスクリプション一覧表示が失敗し、出力が得られませんでした。
 
-  After this fix, `emqx ctl subscriptions list` works reliably with both regular and shared subscriptions.
+  修正後は通常のサブスクリプションと共有サブスクリプションの両方で安定して動作します。
 
-#### Security
+#### セキュリティ
 
-- [#16690](https://github.com/emqx/emqx/pull/16690) Fixed a CRL cache regression where `emqx_crl_cache:evict/1` did not fully clear internal URL state.
+- [#16690](https://github.com/emqx/emqx/pull/16690) `emqx_crl_cache:evict/1` が内部の URL 状態を完全にクリアしなかった CRL キャッシュの回帰を修正しました。
 
-  After eviction, the same CRL URL now re-registers correctly on next use, its refresh timer is restored, and repeated HTTP fetches per connection are avoided.
+  削除後、同じ CRL URL は次回使用時に正しく再登録され、リフレッシュタイマーが復元され、接続ごとの繰り返し HTTP フェッチが回避されます。
 
-- [#17012](https://github.com/emqx/emqx/pull/17012) Fixed password-based authentication backends to let the authentication chain continue when the CONNECT packet has no password, instead of rejecting the connection immediately.
+- [#17012](https://github.com/emqx/emqx/pull/17012) パスワードなしの CONNECT パケットの場合も認証チェーンを継続するように、パスワードベース認証バックエンドを修正しました。以前はパスワードなし接続で最初の認証器がエラーを返し、後続の認証器が試行されませんでした。
 
-  Previously, if a client connected without a password, the first password-based authenticator (built-in database, MySQL, PostgreSQL, MongoDB, Redis, or LDAP) in the chain would return an error, blocking any subsequent authenticators from being tried.
+#### オブザーバビリティ
 
-#### Observability
+- [#16672](https://github.com/emqx/emqx/pull/16672) Erlang PID がログデータフィールドとして出力されるようにしました。
 
-- [#16672](https://github.com/emqx/emqx/pull/16672) Ensured that the Erlang PID is printed as a log data field.
-
-- [#16699](https://github.com/emqx/emqx/pull/16699) Previously, under certain race conditions, long and cryptic logs like the following could be printed:
+- [#16699](https://github.com/emqx/emqx/pull/16699) 競合状態により以下のような長く難解なログが出力される問題を修正し、より意味のある情報を出力してデバッグを支援します。
 
   ```
   2026-02-03T13:53:54.576326+00:00 [error] Generic server <0.11323236.0> terminating. Reason: {{badkey,'actions.success'},[{erlang,map_get,['actions.success',#{}],[{error_info,#{module => erl_erts_errors}}]},{emqx_metrics_worker,idx_metric,4,[{file,"emqx_metrics_worker.erl"},{line,683}]},{emqx_metrics_worker,inc,4,[{file,"emqx_metrics_worker.erl"},{line,322}]},{emqx_rule_runtime,do_eval_action_reply_t...
   ```
 
-  EMQX now prints more meaningful information to help debug the issue.
-
 ## 5.8.9
 
-*Release Date: 2025-12-31*
+*リリース日: 2025-12-31*
 
-### Enhancements
+### 強化点
 
-- [#16491](https://github.com/emqx/emqx/pull/16491) Start releasing packages for macOS 15 (Sequoia).
+- [#16491](https://github.com/emqx/emqx/pull/16491) macOS 15 (Sequoia) 向けパッケージのリリースを開始しました。
 
-- [#15944](https://github.com/emqx/emqx/pull/15944) Improved the information returned when a resource is marked as `disconnected` for the following Connectors: LDAP, Syskeeper, IoTDB, Snowflake (aggregated), JWKS Authentication.
+- [#15944](https://github.com/emqx/emqx/pull/15944) LDAP、Syskeeper、IoTDB、Snowflake（集約）、JWKS 認証の各コネクターで、リソースが `disconnected` とマークされた際に返される情報を改善しました。
 
-- [#15911](https://github.com/emqx/emqx/pull/15911) Now, for the HTTP Action, the HTTP request timeout is taken to be the same as `resource_opts.request_ttl`.  Previously, it was a fixed, non-configurable value of 30 seconds.
+- [#15911](https://github.com/emqx/emqx/pull/15911) HTTP アクションの HTTP リクエストタイムアウトを `resource_opts.request_ttl` と同じ値に設定するようにしました。以前は固定で30秒でした。
 
-- [#15845](https://github.com/emqx/emqx/pull/15845) Extended the `static_clientids` configuration of MQTT Connector to allow specifying usernames and passwords associated with each clientid.
-  Note: This configuration cannot be updated from the Dashboard yet. The Dashboard support will be added in 5.8.10.
+- [#15845](https://github.com/emqx/emqx/pull/15845) MQTT コネクターの `static_clientids` 設定を拡張し、各 clientid に関連付けるユーザー名とパスワードを指定可能にしました。
 
-### Bug Fixes
+  ※この設定はまだダッシュボードから更新できません。ダッシュボード対応は 5.8.10 で追加予定です。
 
-#### Core MQTT Functionalities
+### バグ修正
 
-- [#16349](https://github.com/emqx/emqx/pull/16349) Fixed a crash in MQTT v5 connections caused by a type mismatch when processing the request-response-information property.
+#### コア MQTT 機能
 
-- [#16081](https://github.com/emqx/emqx/pull/16081) Fixed an issue where, if a client used extended authentication mechanisms and memory sessions, they could crash with an `session_stepdown_request_exception` error and `calling_self` reason.
+- [#16349](https://github.com/emqx/emqx/pull/16349) MQTT v5 接続でリクエストレスポンス情報プロパティ処理時の型不一致によるクラッシュを修正しました。
 
-  e.g.:
+- [#16081](https://github.com/emqx/emqx/pull/16081) 拡張認証機構とメモリセッションを使用したクライアントが `session_stepdown_request_exception` エラーでクラッシュする問題を修正しました。
+
+  例：
 
   ```
   2025-09-24T07:13:08.973954+08:00 [error] clientid: someclientid, msg: session_stepdown_request_exception, peername: 127.0.0.1:41782, username: admin, error: exit, reason: calling_self, stacktrace: [{gen_server,call,3,[{file,"gen_server.erl"},{line,1222}]},{emqx_cm,request_stepdown,4,[{file,"emqx_cm.erl"},{line,427}]},{emqx_cm,do_takeover_begin,2,[{file,"emqx_cm.erl"},{line,398}]},{emqx_cm,takeover_session,2,[{file,"emqx_cm.erl"},{line,384}]},{emqx_cm,takeover_session_begin,2,[{file,"emqx_cm.erl"},{line,305}]},{emqx_session_mem,open,4,[{file,"emqx_session_mem.erl"},{line,210}]},{emqx_session,open,3,[{file,"emqx_session.erl"},{line,263}]},{emqx_cm,'-open_session/4-fun-1-',4,[{file,"emqx_cm.erl"},{line,290}]},{emqx_cm_locker,trans,2,[{file,"emqx_cm_locker.erl"},{line,32}]},{emqx_channel,post_process_connect,2,[{file,"emqx_channel.erl"},{line,575}]},{emqx_connection,with_channel,3,[{file,"emqx_connection.erl"},{line,852}]},{emqx_connection,process_msg,2,[{file,"emqx_connection.erl"},{line,470}]},{emqx_connection,process_msgs,2,[{file,"emqx_connection.erl"},{line,462}]},{emqx_connection,handle_recv,3,[{file,"emqx_connection.erl"},{line,406}]},{proc_lib,wake_up,3,[{file,"proc_lib.erl"},{line,340}]}], action: {takeover,'begin'}, ...
   ```
 
-- [#15872](https://github.com/emqx/emqx/pull/15872) Eliminate warning log `unclean_terminate` when disconnected after CONNACK is sent with a non-zero reason code.
+- [#15872](https://github.com/emqx/emqx/pull/15872) CONNACK 送信後に非ゼロの理由コードで切断された場合の `unclean_terminate` 警告ログを削除しました。
 
-- [#15902](https://github.com/emqx/emqx/pull/15902) Upgraded MQTT client library to 1.13.8.
+- [#15902](https://github.com/emqx/emqx/pull/15902) MQTT クライアントライブラリを 1.13.8 にアップグレードしました。
 
-  This improves MQTT bridge connectivity with:
+  これにより MQTT ブリッジの接続性が改善されます：
 
-  - Connector will automatically reconnect when peer broker does not reply PINGRESP.
-  - Bridge over TLS failure is more promptly handled if connection breaks while waiting for CONNACK.
+  - ピアブローカーが PINGRESP に応答しない場合、自動的に再接続されるようになりました。
+  - TLS 上のブリッジで、CONNACK 待機中に接続が切れた場合の処理がより迅速になりました。
 
-- [#15884](https://github.com/emqx/emqx/pull/15884) Resolved an issue where, in rare cases, the global routing table could indefinitely retain routing information for nodes that had long since left the cluster.
+- [#15884](https://github.com/emqx/emqx/pull/15884) ごく稀にグローバルルーティングテーブルがクラスターから離脱したノードのルーティング情報を無期限に保持する問題を修正しました。
 
-  This also fixes a race condition that could cause accumulating inconsistencies in the routing table and shared subscription state when a large number of shared subscribers disconnect simultaneously.
+  また、大量の共有サブスクライバーが同時に切断された際にルーティングテーブルと共有サブスクリプション状態に不整合が蓄積する競合状態も修正しました。
 
-#### Clustering
+#### クラスタリング
 
-- [#16452](https://github.com/emqx/emqx/pull/16452) Upgraded `gen_rpc` to `3.5.1`.
+- [#16452](https://github.com/emqx/emqx/pull/16452) `gen_rpc` を `3.5.1` にアップグレードしました。
 
-  Prior to the `gen_rpc` upgrade, EMQX may experience long tail of crash logs due to connect timeout if a peer node is unreachable.
-  The new version `gen_rpc` no longer has the long tail and converted crash logs to more readable `error` logs,
-  and the frequent log `"failed_to_connect_server"` is also throttled to avoid spamming.
+  これにより、ピアノードが到達不能な場合の接続タイムアウトによる長時間のクラッシュログがなくなり、クラッシュログはより読みやすい `error` ログに変わりました。
 
-#### Cluster Linking
+  また、頻発する `"failed_to_connect_server"` ログもスロットルされ、ログスパムを防止します。
 
+#### クラスターリンク
 
-- [#16317](https://github.com/emqx/emqx/pull/16317) Fixed an issue in Cluster Link garbage-collection logic that could accidentally remove live routes from the internal routing table in the process of cleaning up stale route replication state. This problem occurred only when multiple independent Cluster Links were set up, and some of these links went down for relatively long periods of time.
-- [#16269](https://github.com/emqx/emqx/pull/16269) Fixed an issue in the Cluster Link route replication protocol recovery sequence where re-bootstrapping was incorrectly skipped even though the remote side needed it.
+- [#16317](https://github.com/emqx/emqx/pull/16317) 複数の独立したクラスターリンクが設定され、一部のリンクが長期間ダウンした場合に、内部ルーティングテーブルから生存中のルートが誤って削除される問題を修正しました。
 
-#### Data Integration
+- [#16269](https://github.com/emqx/emqx/pull/16269) クラスターリンクのルートレプリケーションプロトコルの回復シーケンスで、リモート側が再ブートストラップを必要としているにもかかわらずスキップされていた問題を修正しました。
 
+#### データ統合
 
-- [#16415](https://github.com/emqx/emqx/pull/16415) Upgrade Apache Pulsar client to 2.1.2.
+- [#16415](https://github.com/emqx/emqx/pull/16415) Apache Pulsar クライアントを 2.1.2 にアップグレードしました。
 
-  When Pulsar producer action's `batch_size` is configured to `1`, the producer will now encode single messages instead of single-element batch.
-  This should make consumers to share load using Key Share strategy.
+  Pulsar プロデューサーアクションの `batch_size` が `1` に設定されている場合、単一メッセージとしてエンコードされるようになり、Key Share 戦略を使用するコンシューマーの負荷分散が改善されます。
 
-- [#16383](https://github.com/emqx/emqx/pull/16383) When using the IoTDB Connector with the REST API driver, credentials were previously not validated during health checks. Health checks now issue a no-op query to IoTDB, ensuring that invalid or misconfigured client credentials are detected early.
+- [#16383](https://github.com/emqx/emqx/pull/16383) IoTDB コネクターの REST API ドライバー使用時に、ヘルスチェックで認証情報が検証されていなかった問題を修正しました。現在は no-op クエリを発行し、無効または誤設定のクライアント認証情報を早期に検出します。
 
-- [#16336](https://github.com/emqx/emqx/pull/16336) Fixed a race condition which may cause timeout when testing connectivity or stopping a connector from the dashboard.
+- [#16336](https://github.com/emqx/emqx/pull/16336) ダッシュボードからの接続性テストやコネクター停止時にタイムアウトを引き起こす競合状態を修正しました。
 
-- [#16263](https://github.com/emqx/emqx/pull/16263) The health check now verifies leader connectivity only for the partitions assigned to the current EMQX node, preventing unnecessary idle connections and false alarms.
+- [#16263](https://github.com/emqx/emqx/pull/16263) ヘルスチェックは現在、現在の EMQX ノードに割り当てられたパーティションのみのリーダー接続性を検証し、不要なアイドル接続や誤警報を防止します。
 
-  Previously, the Kafka source connector checked leader connectivity for all partitions. In clustered deployments, each node owns only a subset of partitions, leaving connections to unassigned partition leaders idle. Because Kafka closes idle connections after a timeout (10 minutes by default), this could result in false connectivity alarms.
+  以前は Kafka ソースコネクターがすべてのパーティションのリーダー接続性をチェックしていました。クラスター環境では各ノードがパーティションの一部のみを所有し、未割り当てパーティションのリーダーへの接続がアイドル状態となり、タイムアウト後に誤警報が発生していました。
 
-- [#16138](https://github.com/emqx/emqx/pull/16138) Fixed Redis cluster failover issue. With this fix, failed `PING` responses now trigger a cluster topology refresh, ensuring that connector management promptly recovers and updates its view of the Redis cluster after failovers.
+- [#16138](https://github.com/emqx/emqx/pull/16138) Redis クラスターのフェイルオーバー問題を修正しました。失敗した `PING` 応答がクラスターのトポロジー更新をトリガーするようになり、フェイルオーバー後のコネクター管理が迅速に回復・更新されます。
 
-  Previously, EMQX’s Redis cluster client only refreshed the cluster topology when regular queries (e.g., GET) failed. However, periodic PING commands did not trigger a refresh when they failed.
-  This could cause the connector to remain in a “connecting” state and keep using outdated topology information if no new queries were made after a failover.
+  以前は通常のクエリ失敗時のみトポロジー更新が行われ、PING コマンド失敗時は更新されませんでした。これにより、フェイルオーバー後に新規クエリがない場合、コネクターが「接続中」状態のまま古いトポロジーを使い続けることがありました。
 
-- [#16043](https://github.com/emqx/emqx/pull/16043) Fixed log details for Kafka data integration when "not_all_kafka_partitions_connected" happened.
+- [#16043](https://github.com/emqx/emqx/pull/16043) Kafka データ統合で "not_all_kafka_partitions_connected" 発生時のログ詳細を修正しました。
 
-- [#15906](https://github.com/emqx/emqx/pull/15906) Upgraded Kafka producer library Wolff from 4.0.12 to 4.0.13`, which adds handling for the record_list_too_large error in ProduceResponse.
+- [#15906](https://github.com/emqx/emqx/pull/15906) Kafka プロデューサーライブラリ Wolff を 4.0.12 から 4.0.13 にアップグレードし、ProduceResponse の `record_list_too_large` エラー処理を追加しました。
 
-- [#15866](https://github.com/emqx/emqx/pull/15866) Upgraded Kafka producer lib wollf to 4.0.12 to improve handling of temporarily missing partitions in Kafka metadata responses.
+- [#15866](https://github.com/emqx/emqx/pull/15866) Kafka プロデューサーライブラリ wollf を 4.0.12 にアップグレードし、Kafka メタデータ応答で一時的にパーティションが欠落する場合の処理を改善しました。
 
-  In rare race conditions, Kafka may return an incomplete partition list.
-  Previously, this was only handled when a topic was recreated with fewer partitions, but not when partitions were temporarily missing.
-  This gap could cause the partition producer to stall and block shutdown indefinitely.
+  稀な競合状態で Kafka が不完全なパーティションリストを返すことがあります。以前はトピック再作成時にパーティション数が減った場合のみ対応していましたが、一時的にパーティションが欠落する場合は対応していませんでした。このギャップにより、パーティションプロデューサーが停止しシャットダウンが無期限にブロックされることがありました。
 
-- [#15836](https://github.com/emqx/emqx/pull/15836) Enriched the returned information when a Kafka Consumer Source fails to be added, for example, due to denied topic ACLs.
+- [#15836](https://github.com/emqx/emqx/pull/15836) Kafka コンシューマーソース追加失敗時（例：トピック ACL 拒否）に返される情報を充実させました。
 
-- [#15826](https://github.com/emqx/emqx/pull/15826) Now, if the Kafka broker returns an ACL denied response, the connection is considered healthy. Previously, if the user used in a Kafka Consumer Connector did not have permissions to read the special `____emqx_consumer_probe` group used for health checks, the health check would fail.
+- [#15826](https://github.com/emqx/emqx/pull/15826) Kafka ブローカーが ACL 拒否応答を返しても接続を正常とみなすように修正しました。以前はヘルスチェック用の特殊グループ `____emqx_consumer_probe` に対する読み取り権限がない場合、ヘルスチェックが失敗していました。
 
-- [#15827](https://github.com/emqx/emqx/pull/15827) Fixed atom and process leaks in the GreptimeDB driver.
+- [#15827](https://github.com/emqx/emqx/pull/15827) GreptimeDB ドライバーのアトムおよびプロセスリークを修正し、誤った書き込み構文使用時の `function_clause` エラーも修正しました。
 
-  Fixed a `function_clause` error that could arise if certain incorrect write syntaxes were used in GreptimeDB Actions.
+- [#15910](https://github.com/emqx/emqx/pull/15910) 大規模なワーカープールで複数のワーカーが同時にクラッシュした場合に、ワーカープールが回復できなくなる問題を修正しました。
 
-- [#15910](https://github.com/emqx/emqx/pull/15910) Fixed an issue with connectors where a pool of workers could fail to recover from a failure if multiple workers crashed simultaneously in large worker pools.
-
-  Connectors affected and fixed:
+  対象コネクター：
 
   - MySQL
   - PostgreSQL
@@ -1837,591 +2807,603 @@ Make sure to check the breaking changes and known issues before upgrading to EMQ
   - GCP PubSub
   - Snowflake
 
-  Upgraded `gun` and related dependencies to 2.1.0.
+  `gun` と関連依存関係を 2.1.0 にアップグレードしました。
 
-#### Security and Authentication
+#### セキュリティと認証
 
+- [#16237](https://github.com/emqx/emqx/pull/16237) OIDC SSO 無効化後も関連ログが出力される問題を修正しました。
 
-- [#16237](https://github.com/emqx/emqx/pull/16237) Fixed an issue where logs related to OIDC SSO could still be emitted after OIDC SSO was disabled.
+- [#16217](https://github.com/emqx/emqx/pull/16217) マルチノードクラスターでログイン時に OIDC コールバックがセッションを見つけられない問題を修正しました。
 
-- [#16217](https://github.com/emqx/emqx/pull/16217) Fixed an issue where OIDC callback could fail to find the session during login in a multi-node cluster.
+- [#15844](https://github.com/emqx/emqx/pull/15844) ビルトインデータベース認証器に空のユーザー名を追加することを禁止するバリデーションを追加しました。空ユーザーは HTTP API で削除できず API パスを破壊するためです。
 
-- [#15844](https://github.com/emqx/emqx/pull/15844) Added validation to forbid adding empty usernames to the built-in database authenticator.  Such users cannot be deleted via the HTTP API later, since they mess up the API path.
-
-  If you have such an user and wish to delete it, run the following in an EMQX console:
+  既に存在する場合は EMQX コンソールで以下を実行して削除してください：
 
   ```erlang
   mria:transaction(emqx_authn_shard, fun() -> mnesia:delete(emqx_authn_mnesia, {'mqtt:global',<<>>}, write) end).
   ```
 
-- [#15818](https://github.com/emqx/emqx/pull/15818) Corrected handling of `{allow|deny, all}` ACL rules.
+- [#15818](https://github.com/emqx/emqx/pull/15818) `{allow|deny, all}` ACL ルールの処理を修正しました。
 
-  Previously, these rules were internally translated to match `#`, which incorrectly failed to match topics prefixed with `$` (e.g. `$testtopic/1`) due to MQTT spec restrictions.
-  Now, a special internal value is used to ensure `{allow|deny, all}` rules correctly match any topic, including `$`-prefixed ones.
+  以前は内部的に `#` に変換されており、MQTT 仕様の制限で `$` プレフィックスのトピック（例：`$testtopic/1`）にマッチしませんでした。現在は特別な内部値を使い、`{allow|deny, all}` ルールが `$` プレフィックスを含む任意のトピックに正しくマッチします。
 
-- [#15899](https://github.com/emqx/emqx/pull/15899) Improved memory usage: authorization (authz) cache is now cleared immediately when a client disconnects, reducing unnecessary memory consumption.
+- [#15899](https://github.com/emqx/emqx/pull/15899) クライアント切断時に認可（authz）キャッシュを即時クリアするようにし、不要なメモリ消費を削減しました。
 
-#### Rule Engine
+#### ルールエンジン
 
+- [#16028](https://github.com/emqx/emqx/pull/16028) ルールエンジンの `jq` 関数のメモリリークを修正しました。
 
-- [#16028](https://github.com/emqx/emqx/pull/16028) Fixed rule engine `jq` function memory leak.
+  例えば `jq` の組み込み関数 `index`（例：`.key | index("name")`）使用時にメモリリークが発生していました。
 
-  Previously if `jq` built-in function `index` is used (e.g. `.key | index("name")`), it would result in memory leak.
+#### オブザーバビリティ
 
-#### Observability
+- [#15967](https://github.com/emqx/emqx/pull/15967) 大量の監査ログをクリーンアップする際の Mnesia トランザクションブロックによる急激なメモリ増加を防止しました。
 
+- [#15963](https://github.com/emqx/emqx/pull/15963) リモートコンソール操作による過剰な監査ログ生成を削減しました。
 
-- [#15967](https://github.com/emqx/emqx/pull/15967) Prevented rapid memory growth caused by Mnesia transaction blocking when cleaning up large volumes of audit logs.
-- [#15963](https://github.com/emqx/emqx/pull/15963) Reduced excessive audit log generation triggered by operations from the remote console.
-- [#15863](https://github.com/emqx/emqx/pull/15863) Fixed license quota alarm text.
+- [#15863](https://github.com/emqx/emqx/pull/15863) ライセンスクォータアラームのテキストを修正しました。
 
-#### Durable Storage
+#### 永続ストレージ
 
-- [#14674](https://github.com/emqx/emqx/pull/14674) Limited the number and size of RocksDB info log files created by EMQX durable storage.
+- [#14674](https://github.com/emqx/emqx/pull/14674) EMQX 永続ストレージの RocksDB 情報ログファイルの数とサイズを制限しました。
 
 ## 5.8.8
 
-*Release Date: 2025-09-04*
+*リリース日: 2025-09-04*
 
-### Enhancements
+### 強化点
 
-#### Deployment
+#### デプロイメント
 
-- [#15813](https://github.com/emqx/emqx/pull/15813) Added package release for Debian 13 (Trixie), and updated Docker images to use Debian 13 as the base.
+- [#15813](https://github.com/emqx/emqx/pull/15813) Debian 13 (Trixie) 向けパッケージリリースを追加し、Docker イメージのベースを Debian 13 に更新しました。
 
-#### Core MQTT Functionalities
+#### コア MQTT 機能
 
-- [#15773](https://github.com/emqx/emqx/pull/15773) Throttled client ID registration during reconnects.
-  - When a previous session cleanup is still in progress, new connections using the same client ID are now throttled. This prevents instability when clients reconnect aggressively.
-  - Affected clients receive reason code `137` (Server Busy) in the `CONNACK` with Reason-String `"THROTTLED"`, and should retry after the cleanup completes.
-  - Fixed the reason code returned when another connection registers the same client ID; now correctly returns `137` instead of `133`.
+- [#15773](https://github.com/emqx/emqx/pull/15773) 再接続時のクライアントID登録をスロットルしました。
 
-#### Data Integration
+  - 以前のセッションクリーンアップが進行中の場合、同じクライアントIDによる新規接続をスロットルし、クライアントの過剰な再接続による不安定化を防止します。
+  - 対象クライアントには `CONNACK` の理由コード `137`（Server Busy）と理由文字列 `"THROTTLED"` が返され、クリーンアップ完了後に再試行するよう促します。
+  - 同じクライアントIDを登録した別接続の理由コードを修正し、正しく `137` を返すようにしました（以前は `133`）。
 
-- [#15542](https://github.com/emqx/emqx/pull/15542) Upgraded our `erlcloud` library to `3.8.3.0`.  This allows users to set up an S3 Connector without specifying Access Key Id and Secret Access Key, so long as the EC2 instance EMQX is running in has the correct IAM permissions to read/write to the configured bucket(s).
-- [#15585](https://github.com/emqx/emqx/pull/15585) Updated the brod client to version 4.4.4, expanding support for a wider range of Kafka APIs. This update addresses the deprecation of `JoinGroups` API versions `v0` - `v1`.
+#### データ統合
 
-#### Observability
+- [#15542](https://github.com/emqx/emqx/pull/15542) `erlcloud` ライブラリを 3.8.3.0 にアップグレードしました。これにより、EC2 インスタンスの IAM 権限が適切に設定されていれば、アクセスキーIDやシークレットキーを指定せずに S3 コネクターを設定可能になります。
 
-- [#15499](https://github.com/emqx/emqx/pull/15499) Added a force deactivate alarm API endpoint to allow administrators to forcibly deactivate active alarms.
+- [#15585](https://github.com/emqx/emqx/pull/15585) brod クライアントを 4.4.4 にアップグレードし、Kafka のより広範な API をサポートしました。これにより `JoinGroups` API バージョン `v0` ～ `v1` の非推奨対応が含まれます。
 
-#### Performance
+#### オブザーバビリティ
 
-- [#15536](https://github.com/emqx/emqx/pull/15536) Disabled the `node.global_gc_interval` configuration by default to improve overall performance stability, as it caused CPU fluctuations and higher message latency while providing little benefit over Erlang’s built-in garbage collector.
-- [#15539](https://github.com/emqx/emqx/pull/15539) Optimized Erlang VM parameters to improve performance and stability:
-  - Increased buffer size for distributed channels to 32 MB (`+zdbbl 32768`) to prevent `busy_dist_port alarms` during intensive Mnesia operations.
-  - Disabled scheduler busy-waiting (`+sbwt none +sbwtdcpu none +sbwtdio none`) to lower CPU usage reported by the operating system.
-  - Set scheduler binding type to db (`+stbt db`) to reduce message latency.
+- [#15499](https://github.com/emqx/emqx/pull/15499) 管理者がアクティブなアラームを強制的に非アクティブ化できる API エンドポイントを追加しました。
 
-### Bug Fixes
+#### パフォーマンス
 
-#### Deployment
+- [#15536](https://github.com/emqx/emqx/pull/15536) `node.global_gc_interval` 設定をデフォルトで無効化し、CPU の変動やメッセージレイテンシの増加を減らし、全体のパフォーマンス安定性を向上させました。
 
-- [#15580](https://github.com/emqx/emqx/pull/15580) Added a new `emqxLicenseSecretRef` variable to the EMQX Enterprise Helm chart. This allows users to specify a Kubernetes Secret containing the EMQX license key, so the license is applied automatically.
+- [#15539](https://github.com/emqx/emqx/pull/15539) Erlang VM パラメータを最適化し、パフォーマンスと安定性を改善しました：
 
-  This replaces the non-functional `emqxLicenseSecretName` variable, which created and mounted a secret file but did not pass the license to EMQX.
+  - 分散チャネルのバッファサイズを 32 MB (`+zdbbl 32768`) に増加し、Mnesia 集中的操作時の `busy_dist_port alarms` を防止。
+  - スケジューラのビジーウェイトを無効化 (`+sbwt none +sbwtdcpu none +sbwtdio none`) し、OS から報告される CPU 使用率を低減。
+  - スケジューラバインディングタイプを db に設定 (`+stbt db`) し、メッセージレイテンシを削減。
 
-#### Clustering
+### バグ修正
 
-- [#14778](https://github.com/emqx/emqx/pull/14778) Fixed an issue where a node could not join a running cluster if that node had broken symlinks in its `data/certs` or `data/authz` directories.
+#### デプロイメント
 
-#### Security
+- [#15580](https://github.com/emqx/emqx/pull/15580) EMQX Enterprise Helm チャートに新しい変数 `emqxLicenseSecretRef` を追加しました。これにより Kubernetes Secret に含まれる EMQX ライセンスキーを指定でき、ライセンスが自動適用されます。
 
-- [#15581](https://github.com/emqx/emqx/pull/15581) Upgraded Erlang/OTP version from 26.2.5.2 to 26.2.5.14. This upgrade includes two TLS-related fixes from OTP that affect EMQX:
-  - Fixed a crash in TLS connections caused by a race condition during certificate renewal.
-  - Added support for RSA certificates signed with RSASSA-PSS parameters. Previously, such certificates could cause TLS handshakes to fail with a `bad_certificate` / `invalid_signature error`.
+  これにより、ライセンスを EMQX に渡さない非機能の `emqxLicenseSecretName` 変数を置き換えます。
 
-#### Data Integration
+#### クラスタリング
 
+- [#14778](https://github.com/emqx/emqx/pull/14778) ノードの `data/certs` または `data/authz` ディレクトリに壊れたシンボリックリンクがある場合に、ノードが稼働中クラスターに参加できない問題を修正しました。
 
-- [#15616](https://github.com/emqx/emqx/pull/15616) Kafka connections are now considered healthy even if a `topic_authorization_failed` error is returned for the default probing topic.
+#### セキュリティ
 
-#### Rule Engine
+- [#15581](https://github.com/emqx/emqx/pull/15581) Erlang/OTP バージョンを 26.2.5.2 から 26.2.5.14 にアップグレードしました。これには EMQX に影響する TLS 関連の2つの修正が含まれます：
 
+  - 証明書更新時の競合状態による TLS 接続のクラッシュを修正。
+  - RSASSA-PSS パラメータで署名された RSA 証明書のサポートを追加。以前はこれらの証明書で TLS ハンドシェイクが `bad_certificate` / `invalid_signature` エラーで失敗していました。
 
-- [#15706](https://github.com/emqx/emqx/pull/15706) Fixed an indexing issue that could cause Message Transformations and Schema Validations to behave inconsistently. Deleting one item could corrupt the topic index, so that a subsequent item remained active even after being disabled.
-- [#15708](https://github.com/emqx/emqx/pull/15708) Fixed an issue where external schema registries were not reloaded after a node restart.
+#### データ統合
 
-#### Observability
+- [#15616](https://github.com/emqx/emqx/pull/15616) Kafka 接続は、デフォルトのプローブトピックに対して `topic_authorization_failed` エラーが返されても正常とみなすようにしました。
 
-- [#15639](https://github.com/emqx/emqx/pull/15639) Fixed an issue where the `packets.subscribe.auth_error` metric was not incremented when subscription authentication failed.
+#### ルールエンジン
 
-#### Gateway
+- [#15706](https://github.com/emqx/emqx/pull/15706) メッセージ変換とスキーマ検証で不整合を引き起こす可能性のあったインデックス問題を修正しました。アイテム削除時にトピックインデックスが破損し、無効化後もアイテムがアクティブのままになることがありました。
 
-- [#15679](https://github.com/emqx/emqx/pull/15679) Fixed incorrect global chain names for the ExProto, JT/T 808, GB/T 32960, and OCPP gateways. Built-in authentication data for these gateways was previously grouped under `unknown:global`, causing conflicts between gateways.
-- [#15699](https://github.com/emqx/emqx/pull/15699) Fixed an issue where built-in authentication data for gateways (e.g., CoAP) was incorrectly removed when a node was stopped or restarted.
-- [#15822](https://github.com/emqx/emqx/pull/15822) Fixed an issue where the OCPP connection would crash after sending a certain number of messages.
+- [#15708](https://github.com/emqx/emqx/pull/15708) ノード再起動後に外部スキーマレジストリがリロードされない問題を修正しました。
+
+#### オブザーバビリティ
+
+- [#15639](https://github.com/emqx/emqx/pull/15639) サブスクリプション認証失敗時に `packets.subscribe.auth_error` メトリクスが増加しなかった問題を修正しました。
+
+#### ゲートウェイ
+
+- [#15679](https://github.com/emqx/emqx/pull/15679) ExProto、JT/T 808、GB/T 32960、OCPP ゲートウェイのグローバルチェーン名が誤っていた問題を修正しました。これらのゲートウェイのビルトイン認証データは以前 `unknown:global` にまとめられており、ゲートウェイ間で競合が発生していました。
+
+- [#15699](https://github.com/emqx/emqx/pull/15699) ノード停止や再起動時にゲートウェイ（例：CoAP）のビルトイン認証データが誤って削除される問題を修正しました。
+
+- [#15822](https://github.com/emqx/emqx/pull/15822) OCPP 接続が一定数のメッセージ送信後にクラッシュする問題を修正しました。
 
 #### ExHook
 
-- [#15683](https://github.com/emqx/emqx/pull/15683) Fixed ExHook TLS options so that gRPC clients can correctly verify the server hostname during the TLS handshake.
+- [#15683](https://github.com/emqx/emqx/pull/15683) ExHook の TLS オプションを修正し、gRPC クライアントが TLS ハンドシェイク時にサーバーホスト名を正しく検証できるようにしました。
 
 ## 5.8.7
 
-*Release Date: 2025-07-02*
+*リリース日: 2025-07-02*
 
-### Enhancements
+### 強化点
 
-- [#15364](https://github.com/emqx/emqx/pull/15364) Added support for custom HTTP headers in the OpenTelemetry gRPC (over HTTP/2) integration. This enhancement enables compatibility with collectors that require HTTP authentication.
+- [#15364](https://github.com/emqx/emqx/pull/15364) OpenTelemetry gRPC（HTTP/2 経由）連携でカスタム HTTP ヘッダーをサポートしました。これにより HTTP 認証を必要とするコレクターとの互換性が向上します。
 
-### Bug Fixes
+### バグ修正
 
-- [#15383](https://github.com/emqx/emqx/pull/15383) Fixed a potential resource leak in the MQTT bridge. When the bridge failed to start, the topic index table was not properly cleaned up. This fix ensures that the index table is correctly deleted to prevent resource leaks.
-- [#15331](https://github.com/emqx/emqx/pull/15331) Fixed an issue in the InfluxDB action where line protocol conversion failed if the `timestamp` in `WriteSyntax` was left blank and no timestamp field was provided in the rule.
-  Now the system's current millisecond value is used instead, and millisecond precision is enforced.
-- [#15274](https://github.com/emqx/emqx/pull/15274) Improved the resilience of Postgres, Matrix, and TimescaleDB connectors by triggering a full reconnection on any health check failure. Previously, failed health checks could leave the connection in a broken state, causing operations to hang and potentially leading to out-of-memory issues.
-- [#15224](https://github.com/emqx/emqx/pull/15224) Fixed an issue where updating an External Schema Registry via the Dashboard would unintentionally overwrite the existing password with `******`. The password is now correctly preserved during updates.
-- [#14989](https://github.com/emqx/emqx/pull/14989) Optimized the Kinesis Connector and Action to significantly reduce the number of AWS API calls during startup and health checks. This change helps prevent exceeding AWS Kinesis API rate limits (e.g., `ListStreams` and `DescribeStream`), which previously led to frequent health check failures when using larger connection pools or multiple connectors.
-- [#15299](https://github.com/emqx/emqx/pull/15299) Fixed a `badarg` error that occurred when exporting OpenTelemetry metrics.
+- [#15383](https://github.com/emqx/emqx/pull/15383) MQTT ブリッジのリソースリークの可能性を修正しました。ブリッジ起動失敗時にトピックインデックステーブルが正しくクリーンアップされていませんでした。これによりリソースリークを防止します。
+
+- [#15331](https://github.com/emqx/emqx/pull/15331) InfluxDB アクションで、`WriteSyntax` の `timestamp` が空欄でルールにタイムスタンプフィールドがない場合にラインプロトコル変換が失敗する問題を修正しました。現在はシステムの現在ミリ秒値を使用し、ミリ秒精度を強制します。
+
+- [#15274](https://github.com/emqx/emqx/pull/15274) Postgres、Matrix、TimescaleDB コネクターのレジリエンスを改善し、ヘルスチェック失敗時に完全な再接続をトリガーするようにしました。これにより接続が壊れた状態で操作がハングし、メモリ不足になる問題を防止します。
+
+- [#15224](https://github.com/emqx/emqx/pull/15224) ダッシュボード経由で外部スキーマレジストリを更新した際にパスワードが `******` に上書きされる問題を修正しました。更新時にパスワードが正しく保持されます。
+
+- [#14989](https://github.com/emqx/emqx/pull/14989) Kinesis コネクターとアクションの起動およびヘルスチェック時の AWS API 呼び出し数を大幅に削減しました。これにより大規模な接続プールや複数コネクター使用時に発生していた AWS Kinesis API レート制限（例：`ListStreams`、`DescribeStream`）超過によるヘルスチェック失敗を防止します。
+
+- [#15299](https://github.com/emqx/emqx/pull/15299) OpenTelemetry メトリクスエクスポート時の `badarg` エラーを修正しました。
 
 ## 5.8.6
 
-*Release Date: 2025-03-25*
+*リリース日: 2025-03-25*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.8.6.
+EMQX 5.8.6 へのアップグレード前に破壊的変更と既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化点
 
-- [#14869](https://github.com/emqx/emqx/pull/14869) Added the `connected_at` timestamp field to the `$events/client_disconnected` event payload. This enhancement enables tracking the original connection session time for disconnected clients, preventing outdated disconnect events from overriding newer connection states.
+- [#14869](https://github.com/emqx/emqx/pull/14869) `$events/client_disconnected` イベントペイロードに `connected_at` タイムスタンプフィールドを追加しました。これにより切断されたクライアントの元の接続セッション時間を追跡でき、古い切断イベントが新しい接続状態を上書きするのを防止します。
 
-  Previously, when clients frequently reconnected due to unstable networks, delayed disconnect events could lead to incorrect session tracking. With this update, the `connected_at` field is now included in the event payload, aligning its behavior with system topics and ensuring accurate session state management.
+  以前は不安定なネットワークでクライアントが頻繁に再接続すると、遅延した切断イベントがセッション追跡を誤らせることがありました。今回の更新でこのフィールドがイベントペイロードに含まれ、システムトピックと同様の動作となり正確なセッション状態管理が可能になります。
 
-- [#14855](https://github.com/emqx/emqx/pull/14855) Added a new configuration option `ignore_unsupported_frames` to the JT/T 808 gateway. This option prevents devices from being disconnected when sending messages that the gateway cannot parse.
+- [#14855](https://github.com/emqx/emqx/pull/14855) JT/T 808 ゲートウェイに新しい設定オプション `ignore_unsupported_frames` を追加しました。これによりゲートウェイが解析できないメッセージ送信時にデバイスが切断されるのを防ぎます。
 
-- [#14858](https://github.com/emqx/emqx/pull/14858) EMQX supports data integration with TDengine Cloud. The TDengine Cloud requires an additional token parameter for authentication, which is now supported in the TDengine connector.
+- [#14858](https://github.com/emqx/emqx/pull/14858) EMQX は TDengine Cloud とデータ統合をサポートしました。TDengine Cloud は認証に追加のトークンパラメータを必要とし、TDengine コネクターでこれをサポートします。
 
-### Bug Fixes
+### バグ修正
 
-#### Core MQTT Functionalities
+#### コア MQTT 機能
 
-- [#14815](https://github.com/emqx/emqx/pull/14815) Fixed packet ID release for QoS 2 messages. Previously, if a client failed to send a PUBREL for the maximum configured number of pending QoS 2 messages and then disconnected, the packet IDs remained occupied even after exceeding the configured Max Awaiting PUBREL Timeout.
+- [#14815](https://github.com/emqx/emqx/pull/14815) QoS 2 メッセージのパケットID解放を修正しました。以前はクライアントが最大保留 QoS 2 メッセージ数の PUBREL 送信に失敗し切断すると、設定された Max Awaiting PUBREL Timeout を超えてもパケットIDが解放されませんでした。
 
-#### Installation and Deployment
+#### インストールとデプロイメント
 
-- [#14797](https://github.com/emqx/emqx/pull/14797) Fixed macOS release package startup issue due to OpenSSL dynamic linking (backport #14624).
+- [#14797](https://github.com/emqx/emqx/pull/14797) macOS の OpenSSL 動的リンクによる起動問題を修正しました（バックポート #14624）。
 
-  Previously, the EMQX ZIP package on macOS could fail to start because the `quicer` application dynamically linked to the system-installed OpenSSL, which was not signed during the EMQX build process. Now we have disabled dynamic linking for OpenSSL, aligning with the OTP shipped on macOS. This ensures EMQX starts reliably on macOS 13 and later.
+  以前は macOS の EMQX ZIP パッケージが `quicer` アプリケーションでシステムインストールの OpenSSL に動的リンクしており、EMQX ビルド時に署名されていなかったため起動に失敗していました。現在は OpenSSL の動的リンクを無効化し、macOS に同梱の OTP と整合させ、macOS 13 以降での安定起動を保証します。
 
-#### Authentication
+#### 認証
 
-- [#14847](https://github.com/emqx/emqx/pull/14847) Fixed JWKS authentication failure for wildcard HTTPS endpoints. Previously, JWKS authentication failed to retrieve keys from HTTPS endpoints that used wildcard hostnames, preventing successful authentication.
-- [#14786](https://github.com/emqx/emqx/pull/14786) Fixed JWT authentication settings update when using an external JWKS endpoint. Previously, when updating JWT authentication settings with JWKS (key server) enabled in both the old and new configurations, some settings were not correctly applied.
+- [#14847](https://github.com/emqx/emqx/pull/14847) ワイルドカード HTTPS エンドポイントでの JWKS 認証失敗を修正しました。以前はワイルドカードホスト名を使う HTTPS エンドポイントからキーを取得できず認証に失敗していました。
 
+- [#14786](https://github.com/emqx/emqx/pull/14786) 外部 JWKS エンドポイント使用時の JWT 認証設定更新で、一部設定が正しく反映されない問題を修正しました。
 
 #### REST API
 
-- [#14834](https://github.com/emqx/emqx/pull/14834) Fixed incorrect `Content-Type` header when downloading data backup files. Previously, the response header for downloaded backup files incorrectly used `application/json` instead of `application/octet-stream`.
-- [#14863](https://github.com/emqx/emqx/pull/14863) Fixed a problem with `cluster/:node/invite_async` REST API. Previously, this API could attempt to use a down node as the coordinator.
+- [#14834](https://github.com/emqx/emqx/pull/14834) データバックアップファイルダウンロード時の `Content-Type` ヘッダーが誤って `application/json` になっていた問題を修正し、正しく `application/octet-stream` を返すようにしました。
 
+- [#14863](https://github.com/emqx/emqx/pull/14863) `cluster/:node/invite_async` REST API がダウンノードをコーディネーターとして使用しようとする問題を修正しました。
 
-#### Rule Engine
+#### ルールエンジン
 
-- [#14824](https://github.com/emqx/emqx/pull/14824) Fixed an HTTP 500 error in SQL Rule Tester when handling the `details` key in alarm events. Previously, when testing `alarm_activated` or `alarm_deactivated` events in the SQL Rule Tester, certain values in the `details` key could cause an HTTP 500 error due to improper handling of nested map keys.
+- [#14824](https://github.com/emqx/emqx/pull/14824) SQL ルールテスターでアラームイベントの `details` キーを処理する際の HTTP 500 エラーを修正しました。`alarm_activated` または `alarm_deactivated` イベントのテスト時に、ネストされたマップキーの不適切な処理でエラーが発生していました。
 
-#### Data Integration
+#### データ統合
 
-- [#14796](https://github.com/emqx/emqx/pull/14796) Fixed Pulsar producer inflight state leak. Prior to this fix, the Pulsar client's inflight state could leak, preventing the connector’s inflight counter from returning to zero. This fix also included a performance improvement for Pulsar and Kafka producers on x86.
+- [#14796](https://github.com/emqx/emqx/pull/14796) Pulsar プロデューサーのインフライト状態リークを修正しました。以前は Pulsar クライアントのインフライト状態がリークし、コネクターのインフライトカウンターがゼロに戻らない問題がありました。x86 での Pulsar と Kafka プロデューサーのパフォーマンスも改善しました。
 
-  Also, implemented proper support for the `buffer.memory_overload_protection` parameter in Pulsar Action. Previously, this configuration had no effect, leading to uncontrolled memory usage.
+  また、Pulsar アクションの `buffer.memory_overload_protection` パラメータを正しくサポートしました。以前はこの設定が無効で、メモリ使用量が制御不能になることがありました。
 
-- [#14902](https://github.com/emqx/emqx/pull/14902) Improved error handling in the SQL Server action for connection failures by treating `IMC0x` SQLSTATE errors as recoverable. This prevents message loss when the external MSSQL service is temporarily unavailable and ensures messages are properly cached for retry.
-  Also enhances connection health checks to correctly detect broken connections and initiate connector reconnection attempts, improving the reliability of the SQL Server connector in unstable network environments.
+- [#14902](https://github.com/emqx/emqx/pull/14902) SQL Server アクションの接続失敗時エラー処理を改善し、`IMC0x` SQLSTATE エラーを回復可能とみなすようにしました。これにより外部 MSSQL サービスが一時的に利用不可でもメッセージ損失を防ぎ、メッセージを適切にキャッシュして再試行します。
 
-- [#14833](https://github.com/emqx/emqx/pull/14833) Kafka producer now smoothly handles Kafka topic re-creation with fewer partitions. Previously, the lost partition producers may linger behind to retry and write large amount of error logs.
+  また接続ヘルスチェックを強化し、切断された接続を正しく検出してコネクターの再接続を試みるようにしました。これにより不安定なネットワーク環境での信頼性が向上します。
 
-#### Observability
+- [#14833](https://github.com/emqx/emqx/pull/14833) Kafka プロデューサーがパーティション数の少ないトピック再作成をスムーズに処理するようにしました。以前は失われたパーティションのプロデューサーが残り、リトライと大量のエラーログを生成していました。
 
-- [#14800](https://github.com/emqx/emqx/pull/14800) Throttled `warning` level log `dropped_qos0_msg`.
+#### オブザーバビリティ
 
-- [#14793](https://github.com/emqx/emqx/pull/14793) Added trace log for `protocol_error` in MQTT connections.
+- [#14800](https://github.com/emqx/emqx/pull/14800) `dropped_qos0_msg` の `warning` レベルログをスロットルしました。
 
-  Previously, when a client sent invalid or unexpected MQTT packets causing a `protocol_error`, EMQX logs provided limited details, making it difficult to diagnose the issue.
+- [#14793](https://github.com/emqx/emqx/pull/14793) MQTT 接続の `protocol_error` に関するトレースログを追加しました。
 
-  For example, if a client sent a second `CONNECT` packet while already connected, EMQX would log `socket_force_closed` with `protocol_error`, but without indicating the exact cause.
+  以前はクライアントが無効または予期しない MQTT パケットを送信して `protocol_error` が発生しても、詳細が不足し原因特定が困難でした。
 
-  With this update, EMQX now logs `unexpected_connect_packet` with `conn_state=connected` before `socket_force_closed`, providing clearer context for debugging protocol violations.
+  例えば、すでに接続済みの状態で2回目の `CONNECT` パケットを送信した場合、`socket_force_closed` と `protocol_error` がログに出るのみで正確な原因が示されませんでした。
 
-- [#14813](https://github.com/emqx/emqx/pull/14813) Fixed the issue that the outgoing messages sent to the WebSocket clients were not traced in end-to-end tracing.
+  今回の更新で、`socket_force_closed` の前に `unexpected_connect_packet` と `conn_state=connected` がログに出力され、プロトコル違反のデバッグが容易になります。
 
-- [#14880](https://github.com/emqx/emqx/pull/14880) Improved logging for SQL Server connector health-check failures. With this update, the logs now provide more precise failure reasons, such as `timeout errors` or `unexpected_SELECT_1_result`, along with detailed diagnostic information to aid in troubleshooting.
+- [#14813](https://github.com/emqx/emqx/pull/14813) WebSocket クライアントに送信されるアウトゴーイングメッセージがエンドツーエンドトレーシングで追跡されなかった問題を修正しました。
 
-#### Plugin
+- [#14880](https://github.com/emqx/emqx/pull/14880) SQL Server コネクターのヘルスチェック失敗時のログを改善し、`timeout errors` や `unexpected_SELECT_1_result` などの詳細な失敗理由を含め、トラブルシューティングを支援します。
 
-- [#14802](https://github.com/emqx/emqx/pull/14802) Introduced a new CLI command for plugins:
+#### プラグイン
+
+- [#14802](https://github.com/emqx/emqx/pull/14802) 新しい CLI コマンドを追加しました：
 
   ```bash
    emqx ctl plugins allow NAME-VSN
   ```
 
-  Before installing a plugin via the HTTP API or Dashboard, this command must be executed to explicitly allow the package, improving security and preventing unauthorized installations.
+  HTTP API やダッシュボード経由でプラグインをインストールする前に、このコマンドを実行してパッケージを明示的に許可する必要があります。これによりセキュリティが向上し、不正なインストールを防止します。
 
-#### Gateway
+#### ゲートウェイ
 
-- [#14756](https://github.com/emqx/emqx/pull/14756) Improved the JT/T 808 gateway so that when anonymous authentication is enabled, the registration response will carry the default authentication code `anonymous`. This is used to avoid the issue where some clients are unable to parse an empty authentication code.
+- [#14756](https://github.com/emqx/emqx/pull/14756) 匿名認証が有効な場合、JT/T 808 ゲートウェイの登録応答にデフォルトの認証コード `anonymous` を含めるように改善しました。これにより、一部クライアントが空の認証コードを解析できない問題を回避します。
 
 ## 5.8.5
 
-*Release Date: 2025-02-25*
+*リリース日: 2025-02-25*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.8.5.
+EMQX 5.8.5 へのアップグレード前に破壊的変更と既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化点
 
-#### Core MQTT Functionalities
+#### コア MQTT 機能
 
-- [#14454](https://github.com/emqx/emqx/pull/14454) Introduced `max_publish_rate` option for the retainer. The option controls the maximum allowed rate of publishing retained messages in each node. Any messages published beyond this limit will still be delivered but will not be stored as retained.
+- [#14454](https://github.com/emqx/emqx/pull/14454) リテーナーに `max_publish_rate` オプションを追加しました。このオプションは各ノードで許容されるリテインドメッセージの最大パブリッシュレートを制御します。この制限を超えたメッセージは配信されますがリテインドとして保存されません。
 
-  This option is useful to limit the load on the configured retained message storage.
+  このオプションはリテインドメッセージストレージへの負荷を制限するのに有用です。
 
-- [#14456](https://github.com/emqx/emqx/pull/14456) Introduced a simple firewall script, `bin/emqx_fw`, to protect EMQX listeners from SYN flooding attacks. This feature is available for Linux only.
+- [#14456](https://github.com/emqx/emqx/pull/14456) Linux 向けに EMQX リスナーを SYN フラッド攻撃から保護する簡易ファイアウォールスクリプト `bin/emqx_fw` を追加しました。
 
-- [#14496](https://github.com/emqx/emqx/pull/14496) Added extra validation for the `root_keys` parameters in `POST /data/export` API. Now, invalid root keys will result in an error instead of being silently ignored.
+- [#14496](https://github.com/emqx/emqx/pull/14496) `POST /data/export` API の `root_keys` パラメータに対する追加バリデーションを実装し、不正なルートキーはエラーとなるようにしました。以前は無視されていました。
 
-#### Access Control
+#### アクセス制御
 
-- [#14494](https://github.com/emqx/emqx/pull/14494) Enhanced MongoDB authorization with support for complex queries.
+- [#14494](https://github.com/emqx/emqx/pull/14494) MongoDB 認可を強化し、複雑なクエリをサポートしました。
 
-  - Added support for the top-level `$orderby` operator in selector filter configuration, enabling sorting of query results in authorization checks.
-  - Introduced `skip` and `limit` options for better pagination and control over query results in MongoDB-based authorization.
+  - セレクタフィルター設定でトップレベルの `$orderby` 演算子をサポートし、認可チェックでのクエリ結果のソートが可能になりました。
+  - MongoDB ベースの認可でクエリ結果のページネーションと制御を改善するため、`skip` と `limit` オプションを追加しました。
 
-- [#14570](https://github.com/emqx/emqx/pull/14570) Added support for using placeholders in HTTP Headers for HTTP Authentication and Authorization configurations.
+- [#14570](https://github.com/emqx/emqx/pull/14570) HTTP 認証・認可設定で HTTP ヘッダーにプレースホルダーを使用可能にしました。
 
-- [#14665](https://github.com/emqx/emqx/pull/14665) Added support for client attributes as ACL rule pre-conditions. You can now create ACL rules based on client attributes, allowing more fine-grained control over access.
+- [#14665](https://github.com/emqx/emqx/pull/14665) クライアント属性を ACL ルールの前提条件として使用可能にしました。これによりより細かいアクセス制御が可能です。
 
-  For example, the following rule allows clients with a `"type"` attribute set to `"internal"` to publish or subscribe to all topics:
+  例：
+
+  クライアント属性 `"type"` が `"internal"` の場合、すべてのトピックに対してパブリッシュとサブスクライブを許可：
 
   `{allow, {client_attr, "type", "internal"}, all, ["#"]}.`
 
-  And the rule below denies clients with a `"type"` attribute prefixed with `"external-"` from publishi any messages:
+  クライアント属性 `"type"` が `"external-"` で始まる場合、すべてのメッセージパブリッシュを拒否：
 
   `{deny, {client_attr, "type", {re, "external-.*"}}, publish, ["#"]}.`
 
-#### Rule Engine
+#### ルールエンジン
 
-- [#14627](https://github.com/emqx/emqx/pull/14627) Added two new rule engine events: `$events/sys/alarm_activated` and `$events/sys/alarm_deactivated`. These are triggered when system alarms are activated and deactivated.
+- [#14627](https://github.com/emqx/emqx/pull/14627) 新しいルールエンジンイベント `$events/sys/alarm_activated` と `$events/sys/alarm_deactivated` を追加しました。これらはシステムアラームの発動・解除時にトリガーされます。
 
-#### Data Integration
+#### データ統合
 
-- [#14404](https://github.com/emqx/emqx/pull/14404) Added support for specifying static clientids for MQTT Connector.
+- [#14404](https://github.com/emqx/emqx/pull/14404) MQTT コネクターで静的 clientid 指定をサポートしました。
 
-- [#14450](https://github.com/emqx/emqx/pull/14450) Added support for setting `no-local` flag to MQTT Source. The `no-local` flag can now be configured in MQTT Source settings to prevent messages published by a client from being received by that same client.
+- [#14450](https://github.com/emqx/emqx/pull/14450) MQTT ソースで `no-local` フラグを設定可能にしました。これによりクライアントが自身でパブリッシュしたメッセージを受信しないようにできます。
 
-- [#14507](https://github.com/emqx/emqx/pull/14507) Added two new lightweight HTTP APIs: `GET /actions_summary` and `GET /sources_summary`. These new APIs provide a more concise overview of actions and sources, similar to the existing `GET /actions` and `GET /sources` APIs, but without returning the full configurations of the entities, making them faster and less resource-intensive.
+- [#14507](https://github.com/emqx/emqx/pull/14507) 軽量な HTTP API `GET /actions_summary` と `GET /sources_summary` を追加しました。これらは既存の `GET /actions` と `GET /sources` と似ていますが、エンティティの完全な設定を返さず、より高速かつリソース効率が良い概要情報を提供します。
 
-- [#14524](https://github.com/emqx/emqx/pull/14524) Added more detailed error messages when the Couchbase Connector fails during its health check.
+- [#14524](https://github.com/emqx/emqx/pull/14524) Couchbase コネクターのヘルスチェック失敗時により詳細なエラーメッセージを返すようにしました。
 
-- [#14572](https://github.com/emqx/emqx/pull/14572) The default setting for `parameters.buffer.memory_overload_protection` has been updated to `true` for Kafka, Azure Event Hub, and Confluent Producers.
+- [#14572](https://github.com/emqx/emqx/pull/14572) Kafka、Azure Event Hub、Confluent プロデューサーの `parameters.buffer.memory_overload_protection` のデフォルトを `true` に変更しました。
 
-  This change helps prevent memory overload and mitigates the risk of Out of Memory (OOM) errors in scenarios where the connected Kafka service is down for an extended period (e.g., several hours).
+  これにより、接続先 Kafka サービスが長時間ダウンした場合のメモリ過負荷と OOM エラーのリスクを軽減します。
 
-- [#14626](https://github.com/emqx/emqx/pull/14626) Changed the default per-partition buffer size to 256 MB for the Kafka and Pulsar actions.
+- [#14626](https://github.com/emqx/emqx/pull/14626) Kafka と Pulsar アクションのパーティションごとのバッファサイズのデフォルトを 256 MB に変更しました。
 
-#### Observability
+#### オブザーバビリティ
 
-- [#14437](https://github.com/emqx/emqx/pull/14437) Added two new gauges to Prometheus output: `emqx_vm_mnesia_tm_mailbox_size` and `emqx_vm_broker_pool_max_mailbox_size`. These gauges track the mailbox sizes of internal EMQX processes that can indicate system overload. Additionally, alarms will be raised when mailbox sizes surpass certain high watermarks.
+- [#14437](https://github.com/emqx/emqx/pull/14437) Prometheus 出力に新しいゲージ `emqx_vm_mnesia_tm_mailbox_size` と `emqx_vm_broker_pool_max_mailbox_size` を追加しました。これらはシステム過負荷を示す内部 EMQX プロセスのメールボックスサイズを追跡し、高水準を超えた場合にアラームを発生させます。
 
-- [#14645](https://github.com/emqx/emqx/pull/14645) Added more log messages to help debug fetching Certificate Revocation Lists (CRLs) for the first time (before they are cached and refreshed automatically). Successes and failures are logged at `debug` and `warning` levels, respectively.
+- [#14645](https://github.com/emqx/emqx/pull/14645) 証明書失効リスト（CRL）を初回取得時にキャッシュおよび自動更新前にデバッグしやすいよう、成功と失敗をそれぞれ `debug` と `warning` レベルでログ出力するようにしました。
 
-- [#14656](https://github.com/emqx/emqx/pull/14656) Enhanced Prometheus push to support more metrics and allow the cluster name to be used as a variable name for the Job label.
+- [#14656](https://github.com/emqx/emqx/pull/14656) Prometheus プッシュ機能を強化し、より多くのメトリクスをサポートし、クラスター名をジョブラベルの変数名として使用可能にしました。
 
-- [#14479](https://github.com/emqx/emqx/pull/14479) Added more detailed tracing information for Authentication and Authorization Backends in End-to-End Tracing for Opentelemetry Integration.
+- [#14479](https://github.com/emqx/emqx/pull/14479) OpenTelemetry 統合のエンドツーエンドトレーシングで認証・認可バックエンドの詳細なトレース情報を追加しました。
 
-- [#14644](https://github.com/emqx/emqx/pull/14644) Added support for client-supplied traceparent in End-to-End Tracing for Opentelemetry Integration.
+- [#14644](https://github.com/emqx/emqx/pull/14644) OpenTelemetry 統合のエンドツーエンドトレーシングでクライアント提供の traceparent をサポートしました。
 
-- [#14657](https://github.com/emqx/emqx/pull/14657) Made end-to-end tracing whitelist entries effective for `broker.publish` span. That is, the message delivering span.
+- [#14657](https://github.com/emqx/emqx/pull/14657) エンドツーエンドトレーシングのホワイトリストエントリを `broker.publish` スパン（メッセージ配信スパン）にも適用するようにしました。
 
-  Previously, to trace a subscriber receiving a message, users had to add the message publisher or topic to the whitelist. This approach also traced the message delivery to other subscribers, potentially generating unnecessary spans.
+  以前はサブスクライバーがメッセージを受信するトレースには、パブリッシャーやトピックをホワイトリストに追加する必要があり、他のサブスクライバーへの配信もトレースされていました。
 
-  With this update, whitelist entries now also apply to the message delivery process. Simply adding a subscriber's Client ID to the whitelist will allow tracing of the `broker.publish` span (the message delivery to the specific subscriber).
+  今回の更新でサブスクライバーのクライアントIDをホワイトリストに追加するだけで、特定サブスクライバーへのメッセージ配信がトレースされるようになりました。
 
-- [#14589](https://github.com/emqx/emqx/pull/14589) and [#14689](https://github.com/emqx/emqx/pull/14689) Throttle all log message types for the message transformation and message validation.
-
+- [#14589](https://github.com/emqx/emqx/pull/14589) および [#14689](https://github.com/emqx/emqx/pull/14689) メッセージ変換とメッセージ検証のすべてのログメッセージタイプをスロットルしました。
 
 #### MQTT over QUIC
 
-- [#14583](https://github.com/emqx/emqx/pull/14583) The QUIC listener now supports dumping TLS secrets to the `SSLKEYLOGFILE` environment variable, enabling tools like Wireshark to decrypt live or captured QUIC traffic. This allows for decoding MQTT packets within the QUIC traffic.
+- [#14583](https://github.com/emqx/emqx/pull/14583) QUIC リスナーで TLS シークレットを `SSLKEYLOGFILE` 環境変数にダンプ可能にし、Wireshark などのツールでライブまたはキャプチャした QUIC トラフィックの復号を可能にしました。これにより QUIC トラフィック内の MQTT パケットを解析できます。
 
-  Example configuration:
+  設定例：
   `EMQX_LISTENERS__QUIC__DEFAULT__SSLKEYLOGFILE=/tmp/EMQX_SSLKEYLOGFILE`
 
-  Note: This is a hidden configuration intended for troubleshooting purposes only.
+  ※トラブルシューティング目的の隠し設定です。
 
-- [#14597](https://github.com/emqx/emqx/pull/14597) Asynchronous abort stream read during connection termination.
+- [#14597](https://github.com/emqx/emqx/pull/14597) 接続終了時の非同期ストリーム読み取り中断を実装しました。
 
-  In scenarios where a session is "taken over", "discarded", or "kicked", the previous connection termination process involved a graceful stream shutdown. This could result in blocking delays of up to 3 seconds if the old client was unresponsive.
+  セッションが「テイクオーバー」「破棄」「キック」された際、従来は優雅なストリームシャットダウンを行い、応答しない旧クライアントで最大3秒のブロック遅延が発生していました。
 
-  This issue occurred because graceful shutdown relies on cooperative signaling between both endpoints, ensuring the MQTT.DISCONNECT packet is delivered to the peer before the transport is closed. If the peer was unresponsive, this approach caused unnecessary delays.
+  優雅なシャットダウンは MQTT.DISCONNECT パケットをピアに届けてからトランスポートを閉じる協調シグナリングに依存しますが、ピアが応答しない場合に遅延が生じていました。
 
-  With this improvement, the stream is now half-closed during termination. The read (recv) operation aborted, while the write (send) operation remains open. This adjustment ensures that the MQTT.DISCONNECT packet is still delivered to the peer, properly signaling the shutdown, without unnecessary delays.
+  今回の改善で、終了時にストリームを半閉状態にし、読み取り（recv）操作を中断しつつ書き込み（send）は維持します。これにより MQTT.DISCONNECT パケットは正しく届きつつ、不要な遅延が削減されます。
 
-  **Benefits**:
+  **メリット**：
 
-  - Reduces blocking times when the peer is unreachable or unresponsive.
-  - Maintains proper notification of the termination process to the peer, improving the overall connection shutdown behavior.
-  - Reduces the latency in the session takeover sand the clean-start scenarios (e.g, discard).
+  - ピアが到達不能または応答なしの場合のブロック時間を短縮。
+  - 終了処理の通知を維持し、接続終了動作を改善。
+  - セッションテイクオーバーやクリーンスタート（例：破棄）時のレイテンシを削減。
 
-### Bug Fixes
+### バグ修正
 
-#### Core MQTT Functionalities
+#### コア MQTT 機能
 
-- [#14405](https://github.com/emqx/emqx/pull/14405) Converted `256MB` to `268435455` bytes for `mqtt.max_packet_size`.
+- [#14405](https://github.com/emqx/emqx/pull/14405) `mqtt.max_packet_size` の設定で `256MB` を `268435455` バイトに変換しました。
 
-  EMQX previously allowed setting `256MB` for `mqtt.max_packet_size` config, which is in fact one byte more than what the protocol specification allows. For backward compatibility, `mqtt.max_packet_size=256MB` is still allowed from configurations but will be silently converted to `268435455`.
+  EMQX は以前、プロトコル仕様で許容される最大値より1バイト多い `256MB` の設定を許可していました。後方互換性のため設定は許可し続けますが、内部的に `268435455` に静かに変換します。
 
-- [#14508](https://github.com/emqx/emqx/pull/14508) Improved the EMQX performance when large numbers of clients reconnect.
+- [#14508](https://github.com/emqx/emqx/pull/14508) 大量のクライアントが再接続する際の EMQX パフォーマンスを改善しました。
 
-- [#14608](https://github.com/emqx/emqx/pull/14608) Enforced First-In-First-Out (FIFO) semantics in MQTT session message queue. The MQTT session message queue now strictly follows FIFO semantics when it reaches its capacity. When the queue is full, the oldest message will be dropped first.
+- [#14608](https://github.com/emqx/emqx/pull/14608) MQTTセッションのメッセージキューにおいて、先入れ先出し（FIFO）セマンティクスを強制しました。MQTTセッションのメッセージキューは容量に達した際に厳密にFIFOの順序を守るようになり、キューが満杯の場合は最も古いメッセージから順に削除されます。
 
-- [#14609](https://github.com/emqx/emqx/pull/14609) Corrected high memory threshold for overload protection to use `sysmon.os.sysmem_high_watermark`. The high memory threshold is now properly updated during the boot process or whenever `sysmon.os.sysmem_high_watermark` is changed. This ensures the memory overload protection threshold is dynamic and reflects changes to the system memory settings.
+- [#14609](https://github.com/emqx/emqx/pull/14609) オーバーロード保護のための高メモリ閾値を `sysmon.os.sysmem_high_watermark` を使用するよう修正しました。高メモリ閾値は起動時や `sysmon.os.sysmem_high_watermark` が変更された際に適切に更新されるようになり、メモリのオーバーロード保護閾値が動的にシステムメモリ設定の変更を反映するようになりました。
 
-- [#14654](https://github.com/emqx/emqx/pull/14654) Clients can now reconnect successfully even if the maximum session limit has been reached, as long as their previous sessions remain active (i.e., not expired or cleaned up).
+- [#14654](https://github.com/emqx/emqx/pull/14654) 最大セッション数に達していても、前回のセッションがアクティブ（期限切れやクリーンアップされていない）であればクライアントは正常に再接続できるようになりました。
 
-- [#14588](https://github.com/emqx/emqx/pull/14588) Improved memory usage reporting when EMQX runs in a containerized environment. In containerized environments like Amazon Elastic Kubernetes Service (AWS EKS), the accuracy of memory usage readings can be influenced by factors such as the host kernel version, cgroup version, and how the container management service mounts cgroupfs. This update improves the accuracy of memory usage reporting when EMQX runs in AWS EKS, specifically addressing discrepancies caused by the container environment.
+- [#14588](https://github.com/emqx/emqx/pull/14588) コンテナ環境でのメモリ使用量報告を改善しました。Amazon Elastic Kubernetes Service（AWS EKS）などのコンテナ環境では、ホストカーネルのバージョン、cgroupのバージョン、コンテナ管理サービスのcgroupfsのマウント方法などによりメモリ使用量の計測精度が影響を受けます。このアップデートにより、AWS EKSでEMQXが動作する際のメモリ使用量報告の精度が向上し、コンテナ環境特有のズレを解消しました。
 
-#### License
+#### ライセンス
 
-- [#14568](https://github.com/emqx/emqx/pull/14568) Enhanced License limit to include disconnected sessions. Previously, the EMQX License limit only counted the number of connected sessions. The License limit now applies to both connected and disconnected sessions with "session retained" enabled. When the License limit is reached, new offline retained sessions will be rejected, ensuring better resource management and License compliance.
+- [#14568](https://github.com/emqx/emqx/pull/14568) 切断済みセッションもライセンス制限に含めるよう強化しました。従来は接続中のセッション数のみをカウントしていましたが、セッション保持が有効な接続済みおよび切断済みセッションの両方がライセンス制限の対象となります。ライセンス制限に達した場合、新規のオフライン保持セッションは拒否され、リソース管理とライセンス遵守が強化されます。
 
-#### Authentication
+#### 認証
 
-- [#14585](https://github.com/emqx/emqx/pull/14585) Fixed an issue where password hash comparisons were case-sensitive, which could lead to authentication failures, especially when integrating with external systems that may store passwords with different case conventions. Now, password hashes will be compared in a case-insensitive manner, improving compatibility and reliability when EMQX authenticates users against external sources.
+- [#14585](https://github.com/emqx/emqx/pull/14585) パスワードハッシュの比較が大文字小文字を区別していた問題を修正しました。特に外部システムと連携する際に、異なる大文字小文字の扱いにより認証失敗が発生することがありましたが、現在は大文字小文字を区別しない比較を行い、互換性と信頼性が向上しました。
 
-#### Gateway
+#### ゲートウェイ
 
-- [#14484](https://github.com/emqx/emqx/pull/14484) Fixed an issue where the Exproto gateway did not support using hostname in the server endpoint.
+- [#14484](https://github.com/emqx/emqx/pull/14484) Exprotoゲートウェイでサーバーエンドポイントにホスト名を使用できない問題を修正しました。
 
-- [#14489](https://github.com/emqx/emqx/pull/14489) Fixed issue where accessing the `api/v5/gateways` endpoint resulted in a 500 error if the gateway was not enabled on the node in the cluster. Now, such requests return a more appropriate response, preventing crashes and improving the stability of the API in these scenarios.
+- [#14489](https://github.com/emqx/emqx/pull/14489) クラスター内のノードでゲートウェイが有効化されていない場合に `api/v5/gateways` エンドポイントにアクセスすると500エラーになる問題を修正しました。現在は適切なレスポンスを返し、APIの安定性が向上しています。
 
-- [#14501](https://github.com/emqx/emqx/pull/14501) Fixed issue where the gateway client query HTTP API always returned a keepalive value of `0`. The correct keepalive value is now returned by the HTTP API, and the gateway adheres to the configured idle timeout, properly reflecting the client's heartbeat settings.
+- [#14501](https://github.com/emqx/emqx/pull/14501) ゲートウェイクライアントのクエリHTTP APIが常にキープアライブ値を `0` と返していた問題を修正しました。HTTP APIは正しいキープアライブ値を返し、ゲートウェイは設定されたアイドルタイムアウトを遵守し、クライアントのハートビート設定を正しく反映します。
 
-- [#14503](https://github.com/emqx/emqx/pull/14503) Returns an empty list instead of a 404 error if no listener exists at the gateway. Previously, when accessing the listeners page of a gateway (such as LwM2M) through the API, a 404 error would be returned if no listeners were configured. This fix changes the behavior to return an empty list when no listeners exist.
+- [#14503](https://github.com/emqx/emqx/pull/14503) ゲートウェイにリスナーが存在しない場合、404エラーではなく空のリストを返すようにしました。以前はLwM2MなどのゲートウェイのリスナーページにAPI経由でアクセスすると、リスナー未設定時に404エラーが返されていましたが、この修正によりリスナーが存在しない場合は空リストを返します。
 
-- [#14511](https://github.com/emqx/emqx/pull/14511) Eliminated unnecessary log printing by the Stomp gateway when client authentication fails.
+- [#14511](https://github.com/emqx/emqx/pull/14511) クライアント認証失敗時にStompゲートウェイが不要なログを出力していた問題を解消しました。
 
-- [#14653](https://github.com/emqx/emqx/pull/14653) Fixed stomp gateway keepalive behavior. Previously, the STOMP connection's heartbeat mechanism would fail to keep the connection alive if the heartbeat packet was received slightly after the check timer. This update introduces tolerance for minor delays, ensuring that the connection will stay alive. On average, the connection closure now occurs at approximately 1.5 times the heartbeat interval, providing more reliable keepalive functionality.
+- [#14653](https://github.com/emqx/emqx/pull/14653) Stompゲートウェイのキープアライブ動作を修正しました。従来、ハートビートパケットがチェックタイマーの直後に届くと接続が維持されないことがありましたが、今回の修正でわずかな遅延を許容し、接続が安定して維持されるようになりました。平均的に接続切断はハートビート間隔の約1.5倍のタイミングで行われ、より信頼性の高いキープアライブ機能を提供します。
 
+#### ルールエンジン
 
-#### Rule Engine
+- [#14622](https://github.com/emqx/emqx/pull/14622) 32件を超える変換やバリデーションがトピックにマッチした場合に、メッセージ変換とスキーマ検証の実行順序が任意になっていた問題を修正しました。
 
-- [#14622](https://github.com/emqx/emqx/pull/14622) Fixed an issue where message transformation and schema validations could execute in an arbitrary order when more than 32 transformations or validations matched a topic.
+#### データ統合
 
-#### Data Integration
+- [#14518](https://github.com/emqx/emqx/pull/14518) コネクターの起動をCLIやHTTP API経由の設定読み込み時に非同期化しました。以前はコネクターの起動がハングすると設定インポート全体がタイムアウトする可能性がありました。また、ノードの（再）起動時にもコネクターを非同期で起動するようにし、起動時間を短縮しています。さらに、設定インポート時に対応するコネクターより先にソースが追加される可能性があった問題も修正し、初期化順序の整合性を確保しました。
 
-- [#14518](https://github.com/emqx/emqx/pull/14518) This update ensures that Connectors are now started asynchronously when loading from configuration, whether via CLI or HTTP API. Previously, if a connector hung during startup, it could cause the entire configuration import process to time out.
+- [#14545](https://github.com/emqx/emqx/pull/14545) RabbitMQが応答しなくなった際にRabbitMQアクションを削除できない問題を修正しました。
 
-  Additionally, connectors are now started asynchronously when (re)starting a node, resulting in faster boot-up times. This release also fixes a potential issue where a Source could be added to the configuration before its corresponding Connector, ensuring correct initialization order during configuration import.
+- [#14550](https://github.com/emqx/emqx/pull/14550) MQTTコネクターの接続プール内のMQTTクライアントが一部切断された場合に自動再接続に失敗する問題を修正しました。切断されたクライアントは自動的に再接続されるようになり、接続の信頼性が向上しました。
 
-- [#14545](https://github.com/emqx/emqx/pull/14545) Fixed an issue where RabbitMQ actions could not be removed when RabbitMQ became unresponsive.
+- [#14555](https://github.com/emqx/emqx/pull/14555) MQTTソースで共有トピックがソース削除や更新時に正しくサブスクライブ解除されない問題を修正しました。
 
-- [#14550](https://github.com/emqx/emqx/pull/14550) Fixed an issue where MQTT clients in the connection pool of an MQTT Connector would fail to reconnect automatically if only a few clients were disconnected. The fix ensures clients are automatically reconnected when disconnected, improving connection reliability.
+- [#14650](https://github.com/emqx/emqx/pull/14650) RedisクラスタモードでRedisマスター・スレーブのフェイルオーバー後に `no_connection` エラーから復旧できない問題を修正するため、`eredis_cluster` ライブラリをバージョン `0.8.8` に更新しました。
 
-- [#14555](https://github.com/emqx/emqx/pull/14555) Fixed an issue with MQTT Source where shared topics were not properly unsubscribed from when a source was removed or updated.
+- [#14671](https://github.com/emqx/emqx/pull/14671) MQTTアクションで、MQTTコネクターの接続が閉じられた際にまれに発生するレースコンディションによりメッセージ送信や再試行に失敗する問題を修正しました。TCP接続の切断（`tcp_closed`）やクライアント切断は回復可能なエラーとして扱われるようになりました。
 
-- [#14650](https://github.com/emqx/emqx/pull/14650) Updated the `eredis_cluster` library to version `0.8.8` to fix an issue where EMQX could not recover from a `no_connection` error after a Redis master-slave failover in Redis cluster mode.
+- [#14695](https://github.com/emqx/emqx/pull/14695) コネクターの更新時にバリデーションエラーが発生した場合のHTTP APIのエラーメッセージを改善しました。
 
-- [#14671](https://github.com/emqx/emqx/pull/14671) Fixed an issue in MQTT Action. Before the fix, messages could fail to be sent or retried due to a rare race condition when the MQTT Connector's connection was closed. This update ensures that TCP connection closures (`tcp_closed`) and client disconnections are handled as recoverable errors.
+- [#14697](https://github.com/emqx/emqx/pull/14697) 同じ名前で同じコネクターを使用するソースとアクションが存在し、両者にルール依存関係がある場合に、アクションまたはソースの削除ができない問題を修正しました。
 
-- [#14695](https://github.com/emqx/emqx/pull/14695) Improved HTTP API error messages when attempting to update a Connector and a validation error occurs.
+- [#14427](https://github.com/emqx/emqx/pull/14427) GCP PubSub Producerコネクターのヘルスチェック失敗時により詳細なエラーメッセージを提供するようにしました。
 
-- [#14697](https://github.com/emqx/emqx/pull/14697) Fixed a problem in which, when a Source and an Action shared the same name and used the same connector, one could not delete the Action or Source if there were rule dependencies on the dual Source/Action.
+- [#14451](https://github.com/emqx/emqx/pull/14451) PostgreSQLアクションのタイムスタンプ列に無効な入力があった場合に大規模なクラッシュレポートが発生していた問題を修正し、エラーを適切に処理して簡潔かつ分かりやすいログを出力するようにしました。
 
-- [#14427](https://github.com/emqx/emqx/pull/14427) Provided more informative error messages about health check failures in GCP PubSub Producer connector.
+- [#14552](https://github.com/emqx/emqx/pull/14552) Kafkaサービス停止時にバッファオーバーフローが発生するとKafkaプロデューサーで `unexpected_id` クラッシュが起きる問題を修正しました。このバグはEMQX Enterprise 5.8.1で導入されていました。
 
-- [#14451](https://github.com/emqx/emqx/pull/14451) Fixed handling of invalid input for timestamp columns in PostgreSQL action which caused a large crash report. Now, the system gracefully handles such errors and logs a more succinct and informative error message, improving clarity and ease of troubleshooting.
+- [#14560](https://github.com/emqx/emqx/pull/14560) Oracleアクションで複雑なSQLテンプレートが原因でヘルスチェックに失敗する問題を修正しました。
 
-- [#14552](https://github.com/emqx/emqx/pull/14552) Fixed Kafka producer `unexpected_id` crash after buffer overflow happened while Kafka service is down. This bug was introduced in EMQX Enterprise version 5.8.1.
+- [#14563](https://github.com/emqx/emqx/pull/14563) KafkaおよびPulsarプロデューサーでメッセージがバッファオーバーフローやリクエスト期限切れによりドロップされた場合に、対応するルールの「失敗」カウンターが正しく増加しない問題を修正しました。これによりルールページの統計指標が正確に反映されるようになりました。
 
-- [#14560](https://github.com/emqx/emqx/pull/14560) Fixed an issue where Oracle Action would fail to perform health checks due to issues with complex SQL templates.
+- [#14567](https://github.com/emqx/emqx/pull/14567) S3コネクターを無効化または削除した後にS3 HTTPプールが停止しない問題を修正しました。
 
-- [#14563](https://github.com/emqx/emqx/pull/14563) Fixed "failed" counters for dropped messages in Kafka and Pulsar producers. Previously, when messages were dropped by Kafka and Pulsar producer actions due to buffer overflow or request expiry, the corresponding rule's "failed" counters were not incremented correctly. This fix ensures that the rule metrics are updated accurately, reflecting the dropped messages, and resolving the issue with incorrect statistical indicators on the rule page.
+- [#14631](https://github.com/emqx/emqx/pull/14631) Kafka、Azure Event Hub、Confluentプロデューサーアクションのメモリオーバーロード保護を強化しました。高メモリウォーターマークに達した際にバッファ内のデータをより積極的に破棄し、メモリ不足状態になるリスクを低減します。
 
-- [#14567](https://github.com/emqx/emqx/pull/14567) Fixed an issue where the S3 HTTP pool would not be stopped after disabling or removing the S3 Connector.
+- [#14705](https://github.com/emqx/emqx/pull/14705) Kafkaコネクターの接続性チェックを改善し、認証を正しく処理するようにしました。従来、認証が必要なKafkaで認証情報やヘルスチェック用トピックが設定されていない場合、接続性テストが誤って成功し、アクション作成に失敗する可能性がありました。この修正ではダミーヘルスチェックトピック `emqx-connector-connectivity-probe` を導入し、Kafkaが有効なメタデータまたは `unknown_topic_or_partition` 応答を返した場合のみコネクターを正常と判断します。
 
-- [#14631](https://github.com/emqx/emqx/pull/14631) Enhanced Memory Overload Protection for Kafka, Azure Event Hub, and Confluent Producer Actions. The system now more aggressively drops buffered data when the high memory watermark is reached, reducing the risk of reaching out of memory state.
+#### クラスター
 
-- [#14705](https://github.com/emqx/emqx/pull/14705) Improved the Kafka connector’s connectivity check to handle authentication correctly. Previously, if Kafka required authentication but no credentials or health-check topic were configured, the connectivity test would incorrectly pass, leading to potential action creation failures. This fix introduces a dummy health-check topic, `emqx-connector-connectivity-probe`, ensuring the connector is deemed healthy only if Kafka returns valid metadata or an `unknown_topic_or_partition` response.
+- [#14536](https://github.com/emqx/emqx/pull/14536) クラスター管理操作におけるまれなレースコンディションを修正しました。修正前はこのレースコンディションにより一部のクラスター管理操作がハングし、ノード再起動までクラスター変更が不可能になる問題がありました。`mria:join/1` 操作を保護するグローバルロックを厳格化し、同時参加の干渉を防止しました。
 
-#### Clustering
+- [#14548](https://github.com/emqx/emqx/pull/14548) ノードがダウン中に新しいノードがクラスターに参加すると再起動時に `** FATAL ** Failed to merge schema: {aborted,function_clause}` エラーでクラッシュする問題を修正しました。これによりノードは再参加なしにスムーズに再起動できるようになりました。
 
-- [#14536](https://github.com/emqx/emqx/pull/14536) Fixed rare race condition in cluster management operations. Before the fix, the race condition caused certain cluster management operations to hang, making cluster changes impossible until a node restarts. This issue was addressed by tightening the global lock guarding `mria:join/1` operations. The stricter locking prevents concurrent joins from interfering with each other.
+- [#14662](https://github.com/emqx/emqx/pull/14662) すべてのコアノードの内部データベースが消去されたクラスターに再参加した実行中のレプリカントノードが、一部のRPC呼び出し操作に参加できない問題を修正しました。
 
-- [#14548](https://github.com/emqx/emqx/pull/14548) Fixed an issue where a node would crash during reboot if a new node joined the cluster while it was down, resulting in a `** FATAL ** Failed to merge schema: {aborted,function_clause}` error. This fix ensures that nodes can now restart smoothly without requiring a rejoin to the cluster.
+#### 管理
 
-- [#14662](https://github.com/emqx/emqx/pull/14662) Fixed an issue where a running replicant node, after rejoining a cluster in which all core nodes had their internal databases wiped, would fail to participate in certain Remote Procedure Call (RPC) call operations.
+- [#14543](https://github.com/emqx/emqx/pull/14543) WS、WSS、ゲートウェイリスナー経由で接続されたクライアントに対して特定のExHooksがクラッシュする内部互換性問題を修正しました。
 
-#### Administration
+#### 可観測性
 
-- [#14543](https://github.com/emqx/emqx/pull/14543) Fixed an internal compatibility issue that caused certain ExHooks to crash when clients were connected through WS, WSS, or Gateway listeners.
+- [#14544](https://github.com/emqx/emqx/pull/14544) TCPまたはTLSリスナーを無効化するとPrometheusのメトリクス収集プロセスがクラッシュする問題を修正しました。
 
-#### Observability
+- [#14466](https://github.com/emqx/emqx/pull/14466) トレースイベントのスイッチがトレースサンプリング比率を `100%` に設定しても反映されない問題を修正しました。
 
-- [#14544](https://github.com/emqx/emqx/pull/14544) Fixed an issue where disabling a TCP or TLS listener caused the Prometheus metrics gathering process to crash.
-- [#14466](https://github.com/emqx/emqx/pull/14466) Fixed an issue when tracing event switches would not take effect when the tracing sampling ratio was set to `100%`.
-- [#14666](https://github.com/emqx/emqx/pull/14666) Exposed configuration entry `opentelemetry.traces.max_queue_size` for configuration via the REST API and Dashboard. Previously, it only can be configured by config file or OS environment variable.
+- [#14666](https://github.com/emqx/emqx/pull/14666) 設定項目 `opentelemetry.traces.max_queue_size` をREST APIおよびダッシュボードから設定可能にしました。従来は設定ファイルまたはOS環境変数からのみ設定可能でした。
 
 ## 5.8.4
 
-*Release Date: 2024-12-26*
+*リリース日: 2024-12-26*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.8.4.
+EMQX 5.8.4へアップグレードする前に、破壊的変更と既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化
 
-#### Core MQTT Functionalities
+#### コアMQTT機能
 
-- [#13739](https://github.com/emqx/emqx/pull/13739) Added support for clearing monitor (statistics) data for the whole cluster. You can now send a `DELETE` request to the `api/v5/monitor` endpoint to clear all collected monitoring metrics.
+- [#13739](https://github.com/emqx/emqx/pull/13739) クラスター全体のモニター（統計）データをクリアする機能を追加しました。`api/v5/monitor` エンドポイントに対して `DELETE` リクエストを送信することで、収集されたすべてのモニタリングメトリクスをクリアできます。
 
-- [#14247](https://github.com/emqx/emqx/pull/14247) Log the client attribute `tns` if it exists in the client metadata.
+- [#14247](https://github.com/emqx/emqx/pull/14247) クライアントメタデータに `tns` 属性が存在する場合、その属性をログに記録するようにしました。ただし、クライアントIDがすでに `tns` の値でプレフィックスされている場合は重複を避けるためログに含めません。
 
-  If the `client_attrs.tns` attribute is present, it will now be included in the log metadata. However, if the client ID is already prefixed with the `tns` value, it will not be logged again to avoid duplication.
+- [#14353](https://github.com/emqx/emqx/pull/14353) セッションのリバランスおよびエバキュエーション処理の堅牢性を向上しました。以前は特定のクラスタリングエラー時にセッションエバキュエーション処理がデッドループに陥ることがありました。
 
-- [#14353](https://github.com/emqx/emqx/pull/14353) Improved robustness of session rebalance and evacuation process. Previously, the session evacuation process could enter a dead loop under certain clustering errors.
+#### ルールエンジン
 
-#### Rule Engine
+- [#14369](https://github.com/emqx/emqx/pull/14369) ルールエンジンにサイズ関連の関数を2つ追加しました：
+  - `is_empty` : マップまたは配列が空の場合に `true` を返します。
+  - `map_size` : マップのサイズを返します。
 
-- [#14369](https://github.com/emqx/emqx/pull/14369) Introduced two size-related functions in the rule engine:
-  - `is_empty` : Return `true` if the map or array is empty.
-  - `map_size` : Return the size of a map.
+#### データ統合
 
-#### Data Integration
+- [#14110](https://github.com/emqx/emqx/pull/14110) Pulsarドライバーでメトリクス報告をサポートし、可観測性を向上しました。報告されるメトリクスは以下の通りです：
+  - キューイング中のメッセージ数
+  - 処理中のメッセージ数
+  - ドロップされたメッセージ数
 
-- [#14110](https://github.com/emqx/emqx/pull/14110) Added support for the Pulsar driver to report metrics, improving observability. The following metrics are now reported:
-  - Queuing message count
-  - In-flight message count
-  - Dropped message count
-- [#14410](https://github.com/emqx/emqx/pull/14410) EMQX supports the data integration with [Aliyun Tablestore](https://cn.aliyun.com/product/ots).
-- [#14370](https://github.com/emqx/emqx/pull/14370) Refactored the implementation of IoTDB data integration, now it has better batch performance.
+- [#14410](https://github.com/emqx/emqx/pull/14410) EMQXは[Aliyun Tablestore](https://cn.aliyun.com/product/ots)とのデータ統合をサポートしました。
 
+- [#14370](https://github.com/emqx/emqx/pull/14370) IoTDBデータ統合の実装をリファクタリングし、バッチ処理性能を向上しました。
 
-#### Configuration Files
+#### 設定ファイル
 
-- [#14269](https://github.com/emqx/emqx/pull/14269) Added `etc/base.hocon` config file. In this release, we introduced a new configuration file, `etc/base.hocon`, to enhance configuration management and clarity.
+- [#14269](https://github.com/emqx/emqx/pull/14269) 新しい設定ファイル `etc/base.hocon` を追加しました。本リリースでは設定管理と明確化を目的として `etc/base.hocon` を導入しました。
 
-  Previously, `emqx.conf` was the only place for manually configured settings. However, because it was the top-most layer of the configuration override hierarchy, it caused some confusion. While mutable (not read-only) configurations set in `emqx.conf` could be changed through the UI, API, or CLI and take effect immediately, those changes would not persist after a node restart, leading to inconsistent behavior.
+  従来は手動設定は `emqx.conf` のみでしたが、設定の上書き階層の最上位にあったため混乱を招いていました。`emqx.conf` で設定された可変（読み取り専用でない）設定はUI、API、CLIから変更可能で即時反映されますが、ノード再起動後には永続化されず一貫性がありませんでした。
 
-  To address this, we added `etc/base.hocon` as a foundational configuration layer. The updated configuration precedence order, from top to bottom, is now as follows:
+  これを解決するため、`etc/base.hocon` を基盤となる設定レイヤーとして追加しました。設定の優先順位は上から順に以下の通りです：
 
-  1. Environment variables
+  1. 環境変数
   2. `etc/emqx.conf`
   3. `data/configs/cluster.hocon`
   4. `etc/base.hocon`
 
-  The `etc/base.hocon` file serves as the base layer for configurations. While configurations in this file can still be modified after the node starts, it ensures consistent behavior and proper configuration overriding.
+  `etc/base.hocon` は基底レイヤーとして機能し、ノード起動後も設定変更は可能ですが、一貫した動作と適切な設定上書きを保証します。
 
-#### Observability
+#### 可観測性
 
-- [#14360](https://github.com/emqx/emqx/pull/14360) Added listener shutdown counts labeled by shutdown reason to Prometheus metrics, under the `emqx_client_disconnected_reason` counters. Example output:
+- [#14360](https://github.com/emqx/emqx/pull/14360) リスナーのシャットダウン理由ごとのカウントをPrometheusメトリクスの `emqx_client_disconnected_reason` カウンターに追加しました。例：
 
   ```
   emqx_client_disconnected_reason{node="emqx@127.0.0.1",reason="takenover"} 1
   emqx_client_disconnected_reason{node="emqx@127.0.0.1",reason="kicked"} 1
   ```
 
-  Currently, this feature is limited to TCP and TLS listeners only.
+  現時点ではTCPおよびTLSリスナーのみ対応しています。
 
-### Bug Fixes
+### バグ修正
 
-#### Core MQTT Functionalities
+#### コアMQTT機能
 
-- [#14248](https://github.com/emqx/emqx/pull/14248) Fixed intermittent connectivity issues between cluster nodes that could lead to partial loss of cluster-wide routing table state. This fix ensures better consistency and reliability across the cluster.
-- [#14272](https://github.com/emqx/emqx/pull/14272) Fixed an issue where the `auto_subscribe` configuration loaded via the CLI showed a success message but failed to take effect.
-- [#14424](https://github.com/emqx/emqx/pull/14424) Fixed an issue where membership messages related to exclusive subscriptions were incorrectly logged as `unexpected_info` warnings.
+- [#14248](https://github.com/emqx/emqx/pull/14248) クラスター内ノード間の断続的な接続問題を修正し、クラスター全体のルーティングテーブル状態の部分的な喪失を防止しました。これによりクラスターの整合性と信頼性が向上します。
+
+- [#14272](https://github.com/emqx/emqx/pull/14272) CLI経由で読み込んだ `auto_subscribe` 設定が成功メッセージを表示するものの反映されない問題を修正しました。
+
+- [#14424](https://github.com/emqx/emqx/pull/14424) 排他的サブスクリプションに関連するメンバーシップメッセージが誤って `unexpected_info` 警告としてログに記録されていた問題を修正しました。
 
 #### REST API
 
-- [#14317](https://github.com/emqx/emqx/pull/14317) Fixed an issue where the HTTP API could return an empty page when calculating pagination.
+- [#14317](https://github.com/emqx/emqx/pull/14317) ページネーション計算時にHTTP APIが空のページを返す問題を修正しました。
 
-#### Data Integration
+#### データ統合
 
-- [#14318](https://github.com/emqx/emqx/pull/14318) Fixed an issue with the initialization of the HTTP connector state. This fix resolves crashes related to the `function_clause` error that could occur when an HTTP action processed incoming traffic while its underlying connector was being restarted. Before this fix, the logs would show cryptic error messages like:
+- [#14318](https://github.com/emqx/emqx/pull/14318) HTTPコネクターの状態初期化に関する問題を修正しました。HTTPアクションがトラフィックを処理中にコネクターが再起動されると `function_clause` エラーでクラッシュする問題を解決しました。以前は以下のようなログが出力されていました：
 
   ```
   20:42:36.850 [error] msg: "resource_exception", info: #{error => {error, function_clause}, id => <<"action:http:a:connector:http:a">>, name => call_query, ...
   ```
 
-- [#14319](https://github.com/emqx/emqx/pull/14319) Refactored the internal state machine for resource management, eliminating several race condition bugs. One example is the HTTP action, which, when handling incoming traffic and experiencing health check flapping, could previously result in errors like the following:
+- [#14319](https://github.com/emqx/emqx/pull/14319) リソース管理の内部状態機械をリファクタリングし、複数のレースコンディションバグを解消しました。例として、HTTPアクションがトラフィック処理中にヘルスチェックが不安定な場合に以下のようなエラーが発生していました：
 
   ```
   2024-11-29T14:58:17.994119+00:00 [error] msg: action_not_found, connector: <<"connector:http:a">>, action_id: <<"action:http:a:connector:http:a">
   ```
 
-- [#14362](https://github.com/emqx/emqx/pull/14362) Refactored the resource manager state machine to prevent race conditions that could lead to inconsistent states.
+- [#14362](https://github.com/emqx/emqx/pull/14362) リソースマネージャの状態機械をリファクタリングし、状態不整合を引き起こすレースコンディションを防止しました。
 
-- [#14429](https://github.com/emqx/emqx/pull/14429) Fixed the handling of rule action metrics when the underlying connector is disabled. Previously, the failed counter would increment twice for each message—once under the `unknown` category and once under `out_of_service`. With this fix, only the `out_of_service` counter is incremented, providing more accurate metrics.
+- [#14429](https://github.com/emqx/emqx/pull/14429) 基盤となるコネクターが無効化された場合のルールアクションメトリクス処理を修正しました。以前は失敗カウンターが `unknown` と `out_of_service` の両方で二重に増加していましたが、修正後は `out_of_service` のみが増加し、メトリクスの正確性が向上しました。
 
-- [#14291](https://github.com/emqx/emqx/pull/14291) Upgraded Pulsar producer driver to fix handling of `Redirect` `LookupType` responses when looking up a topic in Pulsar. Before this fix, if the `LookupType` response type was `Redirect` when (re)starting a producer, it would incorrectly attempt to connect to the returned broker and fail to publish any messages. Example logs under such condition:
+- [#14291](https://github.com/emqx/emqx/pull/14291) Pulsarプロデューサードライバーをアップグレードし、Pulsarのトピック検索時に `Redirect` タイプの `LookupType` 応答を正しく処理するようにしました。修正前はプロデューサー起動時に誤って返されたブローカーに接続しようとしてメッセージのパブリッシュに失敗していました。例：
 
   ```
   2024-11-25T20:40:54.140659+00:00 [error] [pulsar-producer][persistent://public/default/p3-partition-0] Response error:'ServiceNotReady', msg:"Namespace bundle for topic (persistent://public/default/p3-partition-0) not served by this instance. Please redo the lookup. Request is denied: namespace=public/default"
   ```
 
-- [#14345](https://github.com/emqx/emqx/pull/14345) Fixed an issue where starting or restarting a node with an existing and enabled Kafka consumer source could result in crash logs. This issue was due to a failure in starting the Kafka consumer supervisor, which is now properly handled. As a result, users will no longer see errors like the following in the logs:
+- [#14345](https://github.com/emqx/emqx/pull/14345) 既存かつ有効なKafkaコンシューマソースがある状態でノードを起動または再起動するとクラッシュログが発生する問題を修正しました。これはKafkaコンシューマスーパーバイザーの起動失敗が原因で、現在は適切に処理されます。ログに以下のような警告が表示されなくなります：
 
   ```
   2024-12-03T17:11:31.861584+00:00 [warning] tag: CONNECTOR/KAFKA_CONSUMER, msg: add_channel_failed, reason: #{reason => {noproc,{gen_server,call,[emqx_bridge_sup,{start_child,#{id => emqx_bridge_kafka_consumer_sup,restart => permanent,shutdown => infinity,start => {emqx_bridge_kafka_consumer_sup,start_link,[]},type => supervisor,modules => [emqx_bridge_kafka_consumer_sup]}},infinity]}},stacktrace => [{gen_server,call,3,[{file,"gen_server.erl"},{line,419}]},{emqx_bridge_kafka_impl_consumer,ensure_consumer_supervisor_started,0,[{file,"src/emqx_bridge_kafka_impl_consumer.erl"},{line,395}]},{emqx_bridge_kafka_impl_consumer,start_consumer,5,[{file,"src/emqx_bridge_kafka_impl_consumer.erl"},{line,427}]},{emqx_bridge_kafka_impl_consumer,on_add_channel,4,[{file,"src/emqx_bridge_kafka_impl_consumer.erl"},{line,254}]},{emqx_resource,call_add_channel,5,[{file,"src/emqx_resource.erl"},{line,565}]},{emqx_resource_manager,add_channels_in_list,2,[{file,"src/emqx_resource_manager.erl"},{line,872}]},{emqx_resource_manager,channels_health_check,2,[{file,"src/emqx_resource_manager.erl"},{line,1304}]},{emqx_resource_manager,continue_resource_health_check_not_connected,2,[{file,"src/emqx_resource_manager.erl"},{line,1235}]},{gen_statem,loop_state_callback,11,[{file,"gen_statem.erl"},{line,1397}]},{proc_lib,init_p_do_apply,3,[{file,"proc_lib.erl"},{line,241}]}],exception => exit}, resource_id: <<"connector:kafka_consumer:a">>, channel_id: <<"source:kafka_consumer:b:connector:kafka_consumer:a">>
   ```
 
-- [#14362](https://github.com/emqx/emqx/pull/14362) Updated the MySQL driver to address crashes and improve recovery from errors. Prior to this fix, users might have encountered issues where the system would fail to recover after a crash, with logs similar to the following:
+- [#14362](https://github.com/emqx/emqx/pull/14362) MySQLドライバーを更新し、クラッシュの修正とエラーからの復旧を改善しました。修正前は以下のようなログが出力され、復旧に失敗することがありました：
 
   ```
   crasher: initial call: mysql_conn:init/1, pid: <0.8940.0>, registered_name: [], exit: {timeout,[{gen_server,init_it,6,[{file,\"gen_server.erl\"},{line,961}]},{proc_lib,init_p_do_apply,3,[{file,\"proc_lib.erl\"},{line,241}]}]} Supervisor: {<0.8938.0>,ecpool_worker_sup}. Context: start_error. Reason: timeout. Offender: id={worker,1},pid=undefined. Generic server <0.23934.0> terminating. Reason: {{case_clause,{error,closed}},[{mysql_protocol,fetch_response,7,[{file,\"mysql_protocol.erl\"},{line,569}]},{mysql_conn,query,4,[{file,\"mysql_conn.erl\"},{line,648}]},{mysql_conn,handle_call,3,[{file,\"mysql_conn.erl\"},{line,316}]},{gen_server,try_handle_call,4,[{file,\"gen_server.erl\"},{line,1131}]},{gen_server,handle_msg,6,[{file,\"gen_server.erl\"},{line,1160}]},{proc_lib,init_p_do_apply,3,[{file,\"proc_lib.erl\"},{line,241}]}]} Supervisor: {<0.23913.0>,ecpool_worker_sup}. Context: shutdown. Reason: reached_max_restart_intensity. Offender: id={worker,8}
   ```
 
-- [#14375](https://github.com/emqx/emqx/pull/14375) Enhanced Kafka Consumer source dry run results by adding more detailed error information. This update helps users better diagnose and debug issues with Kafka brokers during health checks or dry runs.
+- [#14375](https://github.com/emqx/emqx/pull/14375) Kafkaコンシューマソースのドライラン結果に詳細なエラー情報を追加し、Kafkaブローカーの問題診断を支援します。
 
-#### Command Line Interface
+#### コマンドラインインターフェース
 
-- [#14357](https://github.com/emqx/emqx/pull/14357) Fix an issue with `bin/emqx help` command. This fix ensures that the help command now displays the correct usage information. Now, the help command displays the proper details, making it easier for users to understand how to use the command.
+- [#14357](https://github.com/emqx/emqx/pull/14357) `bin/emqx help` コマンドの問題を修正し、正しい使用方法情報を表示するようにしました。
 
-#### Configuration File
+#### 設定ファイル
 
-- [#14371](https://github.com/emqx/emqx/pull/14371) Fixed an issue where client ID override expressions rendered `undefined` or `null` as the literal strings `"undefined"` or `"null"`. Now, these values are correctly displayed as empty strings, providing cleaner and more intuitive outputs when variables are not set or have no value
-- [#14376](https://github.com/emqx/emqx/pull/14376) Enhanced configuration import to handle non-existing log file directories. If the specified log file directory does not exist, the system will now fall back to the default log directory `"${EMQX_LOG_DIR}"`, ensuring smoother operation without errors.
+- [#14371](https://github.com/emqx/emqx/pull/14371) クライアントIDオーバーライド式で `undefined` や `null` が文字列 `"undefined"` や `"null"` として表示されていた問題を修正し、これらを空文字列として正しく表示するようにしました。
 
-#### Observability
+- [#14376](https://github.com/emqx/emqx/pull/14376) 存在しないログファイルディレクトリを指定した場合に、デフォルトのログディレクトリ `"${EMQX_LOG_DIR}"` にフォールバックするよう設定インポートを強化しました。
 
-- [#14267](https://github.com/emqx/emqx/pull/14267) Modified the logging behavior to avoid redacting secrets in logs and HTTP responses when the secret string is a file path (e.g., `file:///path/to/the/secret`).
+#### 可観測性
 
-- Resolve the `function_clause` error that occurs when retrieving the `emqx_license_expiry_at` Prometheus value for a perpetual license.
+- [#14267](https://github.com/emqx/emqx/pull/14267) シークレット文字列がファイルパス（例：`file:///path/to/the/secret`）の場合にログやHTTPレスポンスでマスクしないようにログ出力動作を変更しました。
 
-#### Gateway
+- 永続ライセンスの `emqx_license_expiry_at` Prometheus値取得時に発生する `function_clause` エラーを解決しました。
 
-- [#14445](https://github.com/emqx/emqx/pull/14445) Fixed the JT/T 808 client issue where the connection process would crash if it received an invalid downstream control message.
+#### ゲートウェイ
+
+- [#14445](https://github.com/emqx/emqx/pull/14445) JT/T 808クライアントで無効な下流制御メッセージを受信すると接続処理がクラッシュする問題を修正しました。
 
 ## 5.8.3
 
-*Release Date: 2024-12-05*
+*リリース日: 2024-12-05*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.8.3.
+EMQX 5.8.3へアップグレードする前に、破壊的変更と既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化
 
-#### Core MQTT Functionalities
+#### コアMQTT機能
 
-- [#14219](https://github.com/emqx/emqx/pull/14219) Enhanced Connection Rate Limiter for Improved System Resilience.
+- [#14219](https://github.com/emqx/emqx/pull/14219) 接続レートリミッターを強化し、システムのレジリエンスを向上しました。
 
-  - **Improved system stability and responsiveness under high connection rates**: Previously, when the connection rate limit was exceeded, listener acceptors would ignore new connection attempts, potentially resulting in an unrecoverable state if a large number of clients connected or reconnected frequently within a short period. Listeners now accept pending connections but immediately close them if the rate limit is reached. This reduces resource strain and improves system resilience during peak loads.
+  - **高接続レート時のシステム安定性と応答性の改善**：従来は接続レート制限を超えるとリスナーのアクセプターが新規接続を無視し、大量のクライアントが短時間に接続・再接続すると回復不能な状態になる可能性がありました。現在はリスナーは保留中の接続を受け入れますが、レート制限に達した場合は即座に接続を閉じます。これによりリソース負荷が軽減され、ピーク負荷時のシステムレジリエンスが向上します。
 
-  - **New listener option `nolinger` introduced**: When set to `true`, a TCP-RST is sent immediately upon socket closure, helping to mitigate SYN flood attacks and further enhancing connection-handling efficiency.
-  - **`max_connection` configuration for MQTT listeners now capped by system limits**: The `max_connection` value for MQTT listeners is now constrained by the system's limits (e.g., `ulimit` from the OS and `node.process_limit`). If configured to `infinity` or a value greater than the system limit, it will automatically be adjusted to match the system's maximum limit.
-  - **SSL listeners' `ssl_options` now validated before changes**: Previously, invalid SSL options (such as unsupported TLS versions) could be accepted, causing client connection failures after a listener reconfiguration. With this update:
-    - The node will fail to boot if a listener is configured with invalid SSL options.
-    - Requests to apply invalid SSL options via the Dashboard or config API will now fail with a `400` status code.
+  - **新しいリスナーオプション `nolinger` を導入**：`true` に設定すると、ソケットクローズ時に即座にTCP-RSTを送信し、SYNフラッド攻撃の緩和や接続処理効率の向上に寄与します。
 
+  - **MQTTリスナーの `max_connection` 設定がシステム制限で上限設定されるように**：OSの `ulimit` や `node.process_limit` によるシステム制限を超える値（`infinity` や大きな値）が設定された場合、自動的にシステム最大値に調整されます。
 
-#### Authentication and Authorization
+  - **SSLリスナーの `ssl_options` を変更前に検証**：従来は無効なSSLオプション（サポートされないTLSバージョンなど）を受け入れてしまい、リスナー再設定後にクライアント接続失敗が発生していました。今回の更新により：
+    - 無効なSSLオプション設定があるとノード起動に失敗します。
+    - ダッシュボードや設定API経由で無効なSSLオプションを適用しようとすると `400` ステータスコードで拒否されます。
 
-- [#14147](https://github.com/emqx/emqx/pull/14147) Added support for using `memberOf` syntax in LDAP extensible match filter, for example: `(&(objectClass=class)(memberOf:1.2.840.113556.1.4.1941:=CN=GroupName,OU=emqx,DC=WL,DC=com))`.
+#### 認証・認可
 
-#### Data Integration
+- [#14147](https://github.com/emqx/emqx/pull/14147) LDAPの拡張マッチフィルターで `memberOf` 構文をサポートしました。例：`(&(objectClass=class)(memberOf:1.2.840.113556.1.4.1941:=CN=GroupName,OU=emqx,DC=WL,DC=com))`
 
-- [#14166](https://github.com/emqx/emqx/pull/14166) Added support for configuring `exchange` and `routing_key` as template values in the RabbitMQ producer. This enables dynamic routing based on message payloads. For example, To dynamically set the `routing_key` based on a field in the payload, configure it as `${payload.akey}`.
+#### データ統合
 
-  Note: In batch mode, the `exchange` and `routing_key` template values must remain constant for all messages in the batch. This ensures consistent routing and avoids conflicts during batch processing.
+- [#14166](https://github.com/emqx/emqx/pull/14166) RabbitMQプロデューサーで `exchange` と `routing_key` をテンプレート値として設定可能にしました。これによりメッセージペイロードに基づく動的ルーティングが可能です。例：ペイロードのフィールド `akey` に基づき `routing_key` を `${payload.akey}` と設定。
 
-- [#14176](https://github.com/emqx/emqx/pull/14176) Exposed additional metadata for RabbitMQ source actions in the rule engine, including `queue`, `exchange`, and `routing_key`. This allows users to access these fields directly in their rules for enhanced processing and routing logic.
+  ※バッチモードではバッチ内のすべてのメッセージで `exchange` と `routing_key` のテンプレート値は一定である必要があります。ルーティングの一貫性を保つためです。
 
-  Example:
+- [#14176](https://github.com/emqx/emqx/pull/14176) ルールエンジンのRabbitMQソースアクションで `queue`、`exchange`、`routing_key` のメタデータを追加公開しました。これによりルール内でこれらのフィールドを直接利用可能です。
+
+  例：
 
   ```sql
   select *,
@@ -2430,198 +3412,197 @@ Make sure to check the breaking changes and known issues before upgrading to EMQ
      "$bridges/rabbitmq:test"
   ```
 
-- [#14218](https://github.com/emqx/emqx/pull/14218) Introduced vhost-style bucket access and improved redirect handling for S3-compatible storage providers. These improvements are now available in S3 Bridges and File Transfer backend configurations.
+- [#14218](https://github.com/emqx/emqx/pull/14218) S3互換ストレージプロバイダー向けにvhostスタイルのバケットアクセスとリダイレクト処理を改善しました。これらはS3ブリッジおよびファイル転送バックエンド設定で利用可能です。
 
-#### Configuration
+#### 設定
 
-- [#14195](https://github.com/emqx/emqx/pull/14195) Added support for client ID override.
+- [#14195](https://github.com/emqx/emqx/pull/14195) クライアントIDオーバーライドをサポートしました。
 
-  EMQX now provides greater flexibility by allowing custom client ID overrides using the `mqtt.clientid_override={Expression}` configuration. This introduces a more dynamic approach to client ID management. As part of this update, the `use_userid_as_clientid` and `peer_cert_as_clientid` options are deprecated, though they will remain available for compatibility until version 6.0.
+  EMQXは `mqtt.clientid_override={Expression}` 設定でカスタムクライアントIDオーバーライドを可能にし、より動的なクライアントID管理を実現します。これに伴い、`use_userid_as_clientid` と `peer_cert_as_clientid` オプションは非推奨となりましたが、バージョン6.0までは互換性のため残ります。
 
 #### MQTT over QUIC
 
-- [#14283](https://github.com/emqx/emqx/pull/14283) Improved QUIC transport, upgrade `quicer` to 0.1.9.
-  - Early release of remote stream resources in the abnormal scenarios.
-  - Added more troubleshooting APIs. For more details, see: https://github.com/emqx/quic/compare/0.1.6...0.1.9.
+- [#14283](https://github.com/emqx/emqx/pull/14283) QUICトランスポートを改善し、`quicer` をバージョン0.1.9にアップグレードしました。
+  - 異常シナリオでのリモートストリームリソースの早期解放。
+  - トラブルシューティング用APIを追加。詳細は https://github.com/emqx/quic/compare/0.1.6...0.1.9 を参照してください。
 
-### Bug Fixes
+### バグ修正
 
-#### Core MQTT Functionalities
+#### コアMQTT機能
 
-- [#14201](https://github.com/emqx/emqx/pull/14201) Prevent `check_gc` warning from appearing when a WebSocket connection encounters a rate limit.
+- [#14201](https://github.com/emqx/emqx/pull/14201) WebSocket接続がレートリミットに達した際に `check_gc` 警告が表示される問題を防止しました。
 
-- [#14215](https://github.com/emqx/emqx/pull/14215) Fixed an issue where calls to the retainer (via REST or CLI) would throw an exception if it was disabled.
+- [#14215](https://github.com/emqx/emqx/pull/14215) リテイナーが無効化されている場合にRESTやCLIから呼び出すと例外が発生する問題を修正しました。
 
-- [#14223](https://github.com/emqx/emqx/pull/14223) Ensured the WebSocket close reason is returned as an atom to avoid crashes.
+- [#14223](https://github.com/emqx/emqx/pull/14223) WebSocketのクローズ理由がアトムとして返されるようにし、クラッシュを防止しました。
 
-- [#14260](https://github.com/emqx/emqx/pull/14260) Resolved a rare race condition that could cause the connection process to crash if the CONNECT packet was not fully received before the idle timeout (default 15 seconds) expired.
+- [#14260](https://github.com/emqx/emqx/pull/14260) CONNECTパケットがアイドルタイムアウト（デフォルト15秒）前に完全に受信されなかった場合に接続処理がクラッシュするまれなレースコンディションを解決しました。
 
-- [#14268](https://github.com/emqx/emqx/pull/14268) Fixed another rare race condition that could cause the WebSocket connection process to crash when the CONNECT packet was not fully received before the idle timeout expired.
+- [#14268](https://github.com/emqx/emqx/pull/14268) 同様に、CONNECTパケットが完全に受信される前にアイドルタイムアウトが発生した際のWebSocket接続処理のクラッシュを修正しました。
 
-- [#14266](https://github.com/emqx/emqx/pull/14266) Updated `emqtt` from version 1.13.0 to 1.13.5. For more details, please refer to the [emqtt changelog](https://github.com/emqx/emqtt/blob/1.13.5/changelog.md).
+- [#14266](https://github.com/emqx/emqx/pull/14266) `emqtt` をバージョン1.13.0から1.13.5にアップデートしました。詳細は [emqtt changelog](https://github.com/emqx/emqtt/blob/1.13.5/changelog.md) を参照してください。
 
-#### Durable Sessions
+#### 耐久セッション
 
-- [#14160](https://github.com/emqx/emqx/pull/14160) Ensured that topic matching rules for durable session subscriptions are properly applied to topics starting with the `$` symbol, in accordance with the MQTT specification.
+- [#14160](https://github.com/emqx/emqx/pull/14160) MQTT仕様に準拠し、耐久セッションのサブスクリプションにおける `$` で始まるトピックのマッチングルールを正しく適用するようにしました。
 
-- [#14229](https://github.com/emqx/emqx/pull/14229) Fixed several issues in the Raft/RocksDB backend implementation for Durable Storage, which could have affected the correctness and replica convergence of internal databases used by Durable Shared Subscriptions in certain cases.
+- [#14229](https://github.com/emqx/emqx/pull/14229) Raft/RocksDBバックエンドの耐久ストレージ実装で複数の問題を修正し、耐久共有サブスクリプションの内部データベースの正確性とレプリカ収束を改善しました。
 
-- [#14298](https://github.com/emqx/emqx/pull/14298) Improved fault tolerance for transient remote shard failures in the DS Raft/RocksDB backend, preventing durable session crashes that occurred when polling shards for updates.
+- [#14298](https://github.com/emqx/emqx/pull/14298) DS Raft/RocksDBバックエンドで一時的なリモートシャード障害時のフォールトトレランスを改善し、シャードの更新ポーリング時に発生していた耐久セッションのクラッシュを防止しました。
 
 #### REST API
 
-- [#14117](https://github.com/emqx/emqx/pull/14117) Fixed an issue in the REST API documentation where the `Users` endpoint was incorrectly listed as supporting `Basic` Authentication.
+- [#14117](https://github.com/emqx/emqx/pull/14117) REST APIドキュメントで `Users` エンドポイントが誤って `Basic` 認証対応と記載されていた問題を修正しました。
 
-#### Authentication
+#### 認証
 
-- [#14314](https://github.com/emqx/emqx/pull/14314) Fixed the `scram:http` authentication, which was previously non-functional.
-- [#14305](https://github.com/emqx/emqx/pull/14305) Removed support of hashing algorithms `MD4`, `MD5`, and `RIPEMD-160` from authentication as they are not compliant with [NIST Secure Hash Standard](https://www.nist.gov/publications/secure-hash-standard).
+- [#14314](https://github.com/emqx/emqx/pull/14314) `scram:http` 認証が機能していなかった問題を修正しました。
 
-#### Rule Engine
+- [#14305](https://github.com/emqx/emqx/pull/14305) NISTセキュアハッシュ標準に準拠しないハッシュアルゴリズム `MD4`、`MD5`、`RIPEMD-160` の認証サポートを削除しました。
 
-- [#14217](https://github.com/emqx/emqx/pull/14217) Fixed errors in the example configurations for the schema registry endpoints.
+#### ルールエンジン
 
-#### Data Integration
+- [#14217](https://github.com/emqx/emqx/pull/14217) スキーマレジストリエンドポイントの例示設定に誤りがあった問題を修正しました。
 
-- [#14172](https://github.com/emqx/emqx/pull/14172) Resolved a potential race condition where testing a connector using the HTTP API could leave lingering resources if the HTTP request timed out.
+#### データ統合
 
-- [#14178](https://github.com/emqx/emqx/pull/14178) Fixed an issue where configuration synchronization could become stuck on a particular node due to simultaneous deletion of rules across different nodes in the cluster.
+- [#14172](https://github.com/emqx/emqx/pull/14172) HTTP APIでコネクターをテストする際、HTTPリクエストがタイムアウトするとリソースが残存する可能性があるレースコンディションを解消しました。
 
-- [#14226](https://github.com/emqx/emqx/pull/14226) Mitigated a scenario where, under high load, a node could lose track of resource metrics (e.g., action/source) and fail to recover without a restart. Now, when restarting a resource or resetting its metrics, the system attempts to recreate the lost metrics.
+- [#14178](https://github.com/emqx/emqx/pull/14178) クラスター内の異なるノードで同時にルールを削除すると設定同期が特定ノードで停止する問題を修正しました。
 
-  Additionally, warning logs related to metric failures, such as those for "hot-path" metrics like `matched`, are now throttled to prevent excessive log flooding.
+- [#14226](https://github.com/emqx/emqx/pull/14226) 高負荷時にノードがリソースメトリクス（アクション/ソースなど）を見失い、再起動なしに復旧できなくなる問題を緩和しました。リソース再起動やメトリクスリセット時に失われたメトリクスを再作成するようにし、また「ホットパス」メトリクスの失敗に関する警告ログを抑制してログの過剰出力を防止します。
 
-- [#14265](https://github.com/emqx/emqx/pull/14265) Fixed an issue where a `badkey` error would occur when stopping a connector if the MQTT Source action failed to subscribe successfully.
+- [#14265](https://github.com/emqx/emqx/pull/14265) MQTTソースアクションが正常にサブスクライブできなかった場合にコネクター停止時に `badkey` エラーが発生する問題を修正しました。
 
-- [#14296](https://github.com/emqx/emqx/pull/14296) Prevented `ecpool_sup` from being blocked by a slow-starting `ecpool_worker`.
+- [#14296](https://github.com/emqx/emqx/pull/14296) 遅延起動する `ecpool_worker` により `ecpool_sup` がブロックされる問題を防止しました。
 
-- [#14126](https://github.com/emqx/emqx/pull/14126) Fixed an issue with prepared statements for Oracle integration. Prior to this fix, an invalid prepared statement (e.g., referencing a non-existent table column) could cause the action to apply the oldest prepared statement version, leading to inconsistencies.
+- [#14126](https://github.com/emqx/emqx/pull/14126) Oracle統合のプリペアドステートメントに関する問題を修正しました。無効なプリペアドステートメント（存在しないテーブル列を参照するなど）が古いバージョンのステートメントを適用する原因となっていました。
 
-- [#14181](https://github.com/emqx/emqx/pull/14181) Made Kafka and Pulsar producers more resilient to corrupted COMMIT files. If the COMMIT file is corrupted in disk mode buffers, it will now be ignored. While this may result in some previously sent messages being replayed, the producer will no longer crash.
+- [#14181](https://github.com/emqx/emqx/pull/14181) KafkaおよびPulsarプロデューサーで破損したCOMMITファイルに対する耐性を向上しました。ディスクモードバッファのCOMMITファイルが破損していても無視し、一部のメッセージが再送される可能性はありますがクラッシュしなくなります。
 
-#### Configuration
+#### 設定
 
-- [#14180](https://github.com/emqx/emqx/pull/14180) Fixed an issue with variform expressions returning `'undefined'` when a variable is bound to the value `undefined` or `null`. Now, an empty string is returned instead.
+- [#14180](https://github.com/emqx/emqx/pull/14180) variform式で変数が `undefined` または `null` にバインドされた場合に `'undefined'` と返していた問題を修正し、空文字列を返すようにしました。
 
-- [#14289](https://github.com/emqx/emqx/pull/14289) Resolved a log file path issue when importing configurations from a different environment. The `EMQX_LOG_DIR` environment variable is set to `/opt/emqx/log` in Docker but `/var/log/emqx/` when installed via RPM/DEB packages. Prior to this fix, log file paths (default file handler and audit handler) are environment-variable interpolated when being exported. This could cause crashes when importing configs into a different environment where the directory didn’t exist.
+- [#14289](https://github.com/emqx/emqx/pull/14289) 異なる環境から設定をインポートする際のログファイルパス問題を修正しました。Docker環境では `EMQX_LOG_DIR` が `/opt/emqx/log` に設定され、RPM/DEBパッケージでは `/var/log/emqx/` に設定されます。以前はエクスポート時に環境変数展開されていたため、新環境に存在しないディレクトリを指定するとクラッシュしていました。修正後はエクスポート時に環境変数展開を行わず、古いバージョンの絶対パスは新環境に存在しない場合に環境変数に戻されます。
 
-  With this fix, log file paths are no longer environment-variable interpolated during export. Additionally, absolute log directory paths from older versions are now converted back to environment variables if the path doesn’t exist in the new environment.
+- [#14313](https://github.com/emqx/emqx/pull/14313) レプリカントノードでREST APIのブートストラップAPIキー読み込み時にEMQXが起動停止する問題を修正し、ブートストラップAPIキーはコアノードでのみ読み込むようにしました。
 
-- [#14313](https://github.com/emqx/emqx/pull/14313) Fixed an issue where EMQX could become stuck during startup due to reading the REST API bootstrap API keys file on a replicant node. Now, the bootstrap api keys file is only loaded on core nodes.
+#### ゲートウェイ
 
-#### Gateway
+- [#14276](https://github.com/emqx/emqx/pull/14276) JT/T808メッセージ解析失敗時のエラーログを強化し、トラブルシューティングを容易にしました。
 
-- [#14276](https://github.com/emqx/emqx/pull/14276) Enhanced error logging for failed JT/T808 message parsing, providing more detailed information for troubleshooting.
+#### 拡張機能
 
-#### Extension
-
-- [#14243](https://github.com/emqx/emqx/pull/14243) Fixed an issue where the `client.connect` hook was not being triggered for some gateways.
+- [#14243](https://github.com/emqx/emqx/pull/14243) 一部ゲートウェイで `client.connect` フックがトリガーされない問題を修正しました。
 
 #### MQTT over QUIC
 
-- [#14258](https://github.com/emqx/emqx/pull/14258) Reduced the QUIC connection shutdown timeout. Previously, QUIC connections had a 5-second timeout for graceful shutdown. If the client was unresponsive, EMQX would log warnings like:
+- [#14258](https://github.com/emqx/emqx/pull/14258) QUIC接続のシャットダウンタイムアウトを短縮しました。従来は優雅なシャットダウンに5秒のタイムアウトがありましたが、クライアントが応答しない場合に以下のような警告がログに出力され、ダッシュボードで切断操作がタイムアウトすることがありました：
 
   ```
   [warning] msg: session_stepdown_request_timeout, action: discard,
   ```
 
-  or potentially cause a timeout on the Dashboard when attempting to disconnect the client. The timeout has now been reduced to 1 second for "kick" actions and 3 seconds for other scenarios.
+  現在は「キック」操作で1秒、その他のシナリオで3秒に短縮されています。
 
 ## 5.8.2
 
-*Release Date: 2024-11-12*
+*リリース日: 2024-11-12*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.8.2.
+EMQX 5.8.2へアップグレードする前に、破壊的変更と既知の問題を必ずご確認ください。
 
-### Enhancements
+### 強化
 
-#### Core MQTT Functionalities
+#### コアMQTT機能
 
-- [#14059](https://github.com/emqx/emqx/pull/14059) Added a new configuration option for the retainer to cap message expiry intervals for retained messages. This enables garbage collection to remove messages sooner if storage is running low.
+- [#14059](https://github.com/emqx/emqx/pull/14059) リテイナーに新たな設定オプションを追加し、保持メッセージの有効期限間隔を上限設定できるようにしました。これによりストレージ不足時により早期にガベージコレクションが実行されます。
 
-- [#14072](https://github.com/emqx/emqx/pull/14072) Updated the virtual machine to use Unicode for its printable range. This improvement enhances the readability of certain binary data in messages. For instance, a binary previously displayed as `<<116,101,115,116,228,184,173,230,150,135>>` will now be formatted as `<<"test中文"/utf8>>`, providing clearer representation.
+- [#14072](https://github.com/emqx/emqx/pull/14072) 仮想マシンの印刷可能範囲をUnicodeに更新しました。これにより、例えば以前は `<<116,101,115,116,228,184,173,230,150,135>>` と表示されていたバイナリが `<<"test中文"/utf8>>` のようにより読みやすく表示されます。
 
-#### MQTT Durable Sessions
+#### MQTT耐久セッション
 
-- [#14130](https://github.com/emqx/emqx/pull/14130) Reduced CPU usage for idle durable sessions.
+- [#14130](https://github.com/emqx/emqx/pull/14130) アイドル状態の耐久セッションのCPU使用率を削減しました。
 
-  Previously, idle durable sessions periodically woke up to refresh the list of DS streams. With this change, stream discovery is now event-based, significantly lowering CPU consumption during idle periods. Additionally, the update reduces the delay in notifying sessions of new streams, effectively eliminating the long-tail latency in end-to-end processing.
+  以前はアイドル耐久セッションが定期的にDSストリーム一覧を更新していましたが、イベント駆動に変更しCPU消費を大幅に削減しました。また、セッションへの新しいストリーム通知の遅延を減らし、エンドツーエンド処理の長尾レイテンシを解消しました。
 
 #### REST API
 
-- [#13889](https://github.com/emqx/emqx/pull/13889) Enhanced the performance of the `/api/v5/monitor_current` and `/api/v5/metrics` APIs.
+- [#13889](https://github.com/emqx/emqx/pull/13889) `/api/v5/monitor_current` および `/api/v5/metrics` APIのパフォーマンスを向上しました。
 
-  Previously, these APIs queried clustered nodes sequentially in a loop. Now, the queries are sent in parallel, reducing response time. The latency is now primarily dependent on the slowest node in the cluster.
+  従来はクラスター内ノードを順次ループして問い合わせていましたが、現在は並列で問い合わせるため応答時間が短縮されます。レイテンシはクラスター内で最も遅いノードに依存します。
 
-  Additionally, a `node` parameter was added to the `/api/v5/monitor_current` API, allowing targeted queries to a single node instead of the entire cluster. For instance, using `?aggregate=false&node=emqx@node1.domain.name` will return data exclusively for the specified node.
+  また、`/api/v5/monitor_current` に `node` パラメータを追加し、クラスター全体ではなく単一ノードへの問い合わせが可能になりました。例：`?aggregate=false&node=emqx@node1.domain.name` は指定ノードのデータのみ返します。
 
-#### EMQX Clustering
+#### EMQXクラスター
 
-- [#13903](https://github.com/emqx/emqx/pull/13903) Added logs to inform the user when a replicant node cannot find a core node with the same release version as its own.
+- [#13903](https://github.com/emqx/emqx/pull/13903) レプリカントノードが自身と同じリリースバージョンのコアノードを見つけられない場合にユーザーに通知するログを追加しました。
 
-#### Security
+#### セキュリティ
 
-- [#13923](https://github.com/emqx/emqx/pull/13923) Added `zone` support in authentication, authorization, and mountpoint templates.
+- [#13923](https://github.com/emqx/emqx/pull/13923) 認証、認可、マウントポイントテンプレートで `zone` サポートを追加しました。
 
-  Previously, to reference a client's `zone` in authentication or authorization rules, users needed to access it through `client_attrs`. Now, the `${zone}` placeholder can be used directly in these templates, simplifying rule creation and enabling zone-specific configurations.
+  従来はクライアントの `zone` を認証や認可ルールで参照するには `client_attrs` 経由でアクセスする必要がありましたが、現在は `${zone}` プレースホルダーを直接利用可能です。これによりルール作成が簡素化され、ゾーン別設定が可能になります。
 
-  For example, the following ACL rule uses `${zone}` to dynamically apply permissions based on a client’s assigned zone: `{allow, all, all, ["${zone}/${username}/#"]}`.
+  例：ACLルールで `${zone}` を使いクライアントのゾーンに基づく権限を動的に適用：`{allow, all, all, ["${zone}/${username}/#"]}`。
 
-- [#14102](https://github.com/emqx/emqx/pull/14102) Added support for SSL private key passphrase from a secret file.
+- [#14102](https://github.com/emqx/emqx/pull/14102) 秘密ファイルからのSSL秘密鍵パスフレーズのサポートを追加しました。
 
-  EMQX can now read the passphrase from a secret file if `password` is configured as `...ssl.password = "file://{path-to-secret-file}"`.
+  `password` に `...ssl.password = "file://{path-to-secret-file}"` を設定すると、EMQXは秘密ファイルからパスフレーズを読み取ります。
 
-#### Data Integration
+#### データ統合
 
-- [#14065](https://github.com/emqx/emqx/pull/14065) Added a new `queuing_bytes` metric for data integration. This metric shows the RAM and/or disk resources consumed by buffering for a specific action. Currently, the Pulsar Producer action is the only action that does not support this metric.
+- [#14065](https://github.com/emqx/emqx/pull/14065) データ統合向けに新しいメトリクス `queuing_bytes` を追加しました。このメトリクスは特定アクションのバッファリングに使用されるRAMおよびディスクリソースを示します。現在、Pulsarプロデューサーアクションのみ未対応です。
 
-- [#14044](https://github.com/emqx/emqx/pull/14044) Enhanced the IoTDB Thrift driver to support multiple addresses in the `server` field. If the current connection fails, the driver will attempt to connect to the next address.
+- [#14044](https://github.com/emqx/emqx/pull/14044) IoTDB Thriftドライバーを強化し、`server` フィールドに複数アドレスを指定可能にしました。現在の接続が失敗した場合は次のアドレスに接続を試みます。
 
-- [#14048](https://github.com/emqx/emqx/pull/14048) Improved resilience for Kafka/Confluent/Azure Event Hub Producer actions. Once these actions are successfully created and in a healthy state, they will no longer be marked unhealthy upon detecting an unknown topic. Instead, they will continue queuing messages under such conditions.
+- [#14048](https://github.com/emqx/emqx/pull/14048) Kafka/Confluent/Azure Event Hubプロデューサーアクションのレジリエンスを向上しました。これらのアクションは正常に作成されヘルシー状態の場合、未知のトピック検出時に非ヘルシー状態に遷移せず、メッセージのキューイングを継続します。
 
-- [#14079](https://github.com/emqx/emqx/pull/14079) Added the `max_wait_time` setting option for Kafka Consumer sources, allowing users to configure the maximum duration to wait for a fetch response from the Kafka broker.
+- [#14079](https://github.com/emqx/emqx/pull/14079) Kafkaコンシューマソースの `max_wait_time` 設定オプションを追加し、Kafkaブローカーからのフェッチ応答を待つ最大時間を設定可能にしました。
 
-#### Observability
+#### 可観測性
 
-- [#14096](https://github.com/emqx/emqx/pull/14096) Exposed `emqx_conf_sync_txid` as a Prometheus metric, allowing for monitoring the configuration file synchronization status of each node in the cluster.
+- [#14096](https://github.com/emqx/emqx/pull/14096) `emqx_conf_sync_txid` をPrometheusメトリクスとして公開し、クラスター内各ノードの設定ファイル同期状況を監視可能にしました。
 
 #### MQTT over QUIC
 
-- [#13814](https://github.com/emqx/emqx/pull/13814) Connection Scope Keepalive for MQTT over QUIC Multi-Stream:
+- [#13814](https://github.com/emqx/emqx/pull/13814) MQTT over QUICマルチストリーム向けに接続スコープのキープアライブを導入しました。
 
-  Introduced a new feature to keep MQTT connections alive when data streams remain active, even if the control stream is idle.
+  従来は制御ストリームがアイドル状態の場合、クライアントは `MQTT.PINGREQ` を送信して接続を維持する必要がありましたが、現在は接続ごとにすべてのストリームの活動状態を共有し、接続が生存しているか判定します。これによりヘッドオブライン（HOL）ブロッキングによるキープアライブタイムアウトのリスクが低減されます。
 
-  Previously, clients were required to send `MQTT.PINGREQ` on idle control streams to keep the connection alive. Now, a shared state tracks activity across all streams for each connection. This shared state is used to determine if the connection is still alive, reducing the risk of keepalive timeouts due to Head-of-Line (HOL) blocking.
+- [#13984](https://github.com/emqx/emqx/pull/13984) Quicer NIFライブラリがシステムの `libcrypto` にリンクするようになり、セキュリティ、パフォーマンス、システムOpenSSLアップデートとの互換性が向上しました。
 
-- [#13984](https://github.com/emqx/emqx/pull/13984) The Quicer NIF library now links to the system `libcrypto`, enhancing security, performance, and compatibility with system OpenSSL updates.
+  **注記:** RHEL 7/CentOS 7はOpenSSL 1.0.xを使用し続けるため本変更の対象外です。
 
-  **Note:** This change does not apply to RHEL 7/CentOS 7, as they continue to use OpenSSL 1.0.x.
+- [#14112](https://github.com/emqx/emqx/pull/14112) QUICリスナーで `ssl_options.hibernate_after` をサポートし、QUICトランスポートのメモリフットプリントを削減しました。
 
-- [#14112](https://github.com/emqx/emqx/pull/14112) Added support `ssl_options.hibernate_after` in QUIC listener to reduce memory footprint of QUIC transport.
+### バグ修正
 
-### Bug Fixes
+#### コアMQTT機能
 
-#### Core MQTT Functionality
+- [#13931](https://github.com/emqx/emqx/pull/13931) `gen_rpc` ライブラリをバージョン3.4.1に更新し、クライアントソケット初期化エラーがサーバーノードレベルの障害に発展する問題を修正しました。
 
-- [#13931](https://github.com/emqx/emqx/pull/13931) Updated the `gen_rpc` library to version 3.4.1, which includes a fix to prevent client socket initialization errors from escalating to the node level on the server side.
-- [#13969](https://github.com/emqx/emqx/pull/13969) Optimized the periodic cleanup of expired retained messages to ensure efficient resource usage, particularly in cases with a large volume of expired messages.
-- [#14068](https://github.com/emqx/emqx/pull/14068) Added the `handle_frame_error/2` callback to all gateway implementation modules to handle message parsing errors.
-- [#14037](https://github.com/emqx/emqx/pull/14037) Improved the internal database bootstrap process to better tolerate temporary unavailability of peer nodes, particularly when a new node joins an existing cluster.
-- [#14116](https://github.com/emqx/emqx/pull/14116) Fixed an issue where the default configuration for the retainer was generated incorrectly after joining a cluster.
+- [#13969](https://github.com/emqx/emqx/pull/13969) 期限切れ保持メッセージの定期クリーンアップを最適化し、大量の期限切れメッセージがある場合のリソース使用効率を向上しました。
 
-#### MQTT Durable Sessions
+- [#14068](https://github.com/emqx/emqx/pull/14068) すべてのゲートウェイ実装モジュールに `handle_frame_error/2` コールバックを追加し、メッセージ解析エラーを適切に処理するようにしました。
 
-- [#14042](https://github.com/emqx/emqx/pull/14042) Fix crash in the durable session after updates to subscription parameters (such as QoS, `no_local`, `upgrade_qos`, ...).
-- [#14052](https://github.com/emqx/emqx/pull/14052) Corrected memory usage reporting from cgroups when in use.
-- [#14055](https://github.com/emqx/emqx/pull/14055) Updated the `/clients_v2` API to properly respect all filtering arguments when querying offline clients with durable sessions. Previously, only the `username` filter was applied, while other filtering arguments were ignored.
-- [#14151](https://github.com/emqx/emqx/pull/14151) Fixed handling of the `conn_state` filter in the `/clients_v2` API for offline clients with durable sessions. Previously, these clients could be incorrectly selected with `conn_state=connected`.
-- [#14057](https://github.com/emqx/emqx/pull/14057) Resolved a compatibility issue that prevented the Messages DS database from starting due to a slightly different database configuration schema. This issue occurred when upgrading EMQX from version 5.7.x with session durability enabled.
+- [#14037](https://github.com/emqx/emqx/pull/14037) 新しいノードが既存クラスターに参加する際のピアノード一時的未使用状態に対する内部データベースのブートストラップ処理を改善しました。
+
+- [#14116](https://github.com/emqx/emqx/pull/14116) クラスター参加後にリテイナーのデフォルト設定が誤って生成される問題を修正しました。
+
+#### MQTT耐久セッション
+
+- [#14042](https://github.com/emqx/emqx/pull/14042) サブスクリプションパラメータ（QoS、`no_local`、`upgrade_qos`など）の更新後に発生する耐久セッションでのクラッシュを修正しました。
+- [#14052](https://github.com/emqx/emqx/pull/14052) cgroups使用時のメモリ使用量報告の誤りを修正しました。
+- [#14055](https://github.com/emqx/emqx/pull/14055) `/clients_v2` APIを更新し、耐久セッションを持つオフラインクライアントのクエリ時にすべてのフィルタ引数を正しく反映するようにしました。以前は`username`フィルタのみ適用され、他のフィルタ引数は無視されていました。
+- [#14151](https://github.com/emqx/emqx/pull/14151) `/clients_v2` APIの`conn_state`フィルタ処理を修正し、耐久セッションを持つオフラインクライアントが誤って`conn_state=connected`で選択される問題を解決しました。
+- [#14057](https://github.com/emqx/emqx/pull/14057) データベース構成スキーマのわずかな違いによりMessages DSデータベースが起動しなかった互換性問題を修正しました。この問題は、EMQX 5.7.xから耐久セッションを有効にしてアップグレードした際に発生しました。
 
 #### REST API
 
-- [#14023](https://github.com/emqx/emqx/pull/14023) Fixed an issue with the `GET /monitor` HTTP API where returned values could appear higher than actual values, depending on the requested time window. For data points within a 1-hour window, this distortion is only visual on the Dashboard. However, for data points older than 1 hour, the data distortion is permanent.
+- [#14023](https://github.com/emqx/emqx/pull/14023) `GET /monitor` HTTP APIにおいて、要求された時間ウィンドウにより返される値が実際よりも高く表示される問題を修正しました。1時間以内のデータポイントではダッシュボード上の視覚的な歪みのみですが、1時間を超えるデータポイントでは歪みが恒久的に発生します。
 
-  The affected metrics include:
+  対象メトリクスは以下の通りです：
 
   - `disconnected_durable_sessions`
   - `subscriptions_durable`
@@ -2630,131 +3611,108 @@ Make sure to check the breaking changes and known issues before upgrading to EMQ
   - `connections`
   - `live_connections`
 
-#### EMQX Clustering
+#### EMQX クラスター
 
+- [#13996](https://github.com/emqx/emqx/pull/13996) `emqx conf fix`コマンド使用時に、特にノードの設定キーが欠落している場合に発生する断続的なクラッシュを修正しました。
 
-- [#13996](https://github.com/emqx/emqx/pull/13996) Fixed an intermittent crash occurring when using `emqx conf fix` to resolve configuration discrepancies, particularly if a configuration key was missing on one of the nodes.
+#### セキュリティ
 
-#### Security
+- [#13922](https://github.com/emqx/emqx/pull/13922) CRL（証明書失効リスト）キャッシュを完全なDistribution Point（DP）URLをキャッシュキーとして使用するように更新しました。以前はURLのパス部分のみを使用しており、複数のDPが同じパスを共有する場合に競合が発生していました。
+- [#13924](https://github.com/emqx/emqx/pull/13924) JWT認証失敗時にJWKキーがデバッグログに漏洩する問題を修正しました。
+- [#13998](https://github.com/emqx/emqx/pull/13998) OIDCの設定が無効な場合にSSO機能がクラッシュする問題を修正しました。
 
-- [#13922](https://github.com/emqx/emqx/pull/13922) Updated the CRL (Certificate Revocation List) cache to use the full Distribution Point (DP) URL as the cache key. Previously, only the path part of the URL was used, causing conflicts when multiple DPs shared the same path.
-- [#13924](https://github.com/emqx/emqx/pull/13924) Fixed an issue where JWK keys could leak into debug logs upon JWT authentication failure.
-- [#13998](https://github.com/emqx/emqx/pull/13998) Fixed an issue that caused the SSO feature to crash if OIDC was configured with invalid settings.
+#### データ統合
 
-#### Data Integration
+- [#13916](https://github.com/emqx/emqx/pull/13916) ルールの`failed.no_result`または`failed.exception`メトリクスが更新された際に親メトリクス`failed`がインクリメントされない問題を修正しました。
+- [#14001](https://github.com/emqx/emqx/pull/14001) コネクター、アクション、ソース、認証、認可などのリソースが短時間の切断後に誤って接続済みかつ正常なチャネルと報告するレースコンディションを解決しました。この問題は発生時に過剰な`action_not_found`ログを引き起こす可能性がありました。
+- [#13913](https://github.com/emqx/emqx/pull/13913) アクションおよびソースのHTTP APIで、リソースの更新または削除時にタイムアウトが発生すると500ステータスコードが返される問題を修正しました。
+- [#14101](https://github.com/emqx/emqx/pull/14101) 同じ名前でソースとアクションが作成されている場合にリソース削除が失敗する問題を修正しました。
+- [#13901](https://github.com/emqx/emqx/pull/13901) Postgres統合のプリペアドステートメントを修正しました。無効なプリペアドステートメント使用時に古いステートメントが適用される問題を解決しました。
+- [#14005](https://github.com/emqx/emqx/pull/14005) SSL有効時にIoTDB Thriftドライバーが動作しない問題を修正しました。
+- [#14125](https://github.com/emqx/emqx/pull/14125) IoTDBのThriftドライバーは`async`モードをサポートしていないため、設定で`async`モードが指定された場合にエラーログを出力するようにしました。
+- [#14008](https://github.com/emqx/emqx/pull/14008) 集約モードのアクション（例：S3、Azure Blob Storage、Snowflake）でアップロード時に集約バッチがスキップされる可能性のあるレースコンディションを解決しました。
+- [#14015](https://github.com/emqx/emqx/pull/14015) Kafka/Confluent/Azure Event Hub Producerアクションのディスクバッファリングで、再起動後に新しいメッセージが到着するまでキューイングされたメッセージが送信されない問題を修正しました。固定トピックのアクションに適用されます。また、EMQX 5.7.2以前ではディスクバッファメッセージが異なるディレクトリ構造に保存されていたため、古いディスクバッファディレクトリを検出した際に自動的に現在の構造にリネームし、データ損失を防止します。
+- [#14069](https://github.com/emqx/emqx/pull/14069) Cassandra統合のプリペアドステートメントを修正しました。SQLテンプレート変更時に更新ステートメントが準備できず書き込み失敗が発生していました。
+- [#14079](https://github.com/emqx/emqx/pull/14079) Kafkaで複数パーティションが同じパーティションリーダーを共有する場合のレイテンシ問題を解決しました。Kafkaは接続ごとに1つのフェッチリクエストのみ許可するため、ヘッドオブラインブロッキングが発生していました。この修正により、各パーティションコンシューマーがパーティションリーダーに対して独自のTCP接続を確立し、遅延を防止します。
+- [#14106](https://github.com/emqx/emqx/pull/14106) 単一のKafka Consumerコネクター内で重複するKafkaトピックを持つソースを禁止するバリデーションを追加しました。
+- [#14120](https://github.com/emqx/emqx/pull/14120) Pulsarコネクターのヘルスチェックにおけるタイムアウト処理を改善し、不必要なログノイズを削減しました。以前はタイムアウト時に繰り返しエラーログが生成されていました。
 
-- [#13916](https://github.com/emqx/emqx/pull/13916) Fixed an issue where the parent metric `failed` was not incremented when a rule’s `failed.no_result` or `failed.exception` metrics were updated. - [#14001](https://github.com/emqx/emqx/pull/14001) Resolved a race condition where a resource (such as a connector, action, source, authentication, or authorization) could falsely report a connected, healthy channel after a brief disconnection. This issue could result in excessive `action_not_found` log entries when the race condition occurred.
+#### オブザーバビリティ
 
-- [#13913](https://github.com/emqx/emqx/pull/13913) Fixed an issue with the actions and source HTTP APIs where a 500 status code would be returned if a timeout occurred while attempting to update or delete a resource.
-
-- [#14101](https://github.com/emqx/emqx/pull/14101) Resolved an issue where deleting a resource would fail if a source and an action were both created with the same name.
-
-- [#13901](https://github.com/emqx/emqx/pull/13901) Fixed prepared statements for Postgres integration. Previously, if an invalid prepared statement was used while updating a Postgres integration action (e.g., referencing an unknown table column), it could cause the action to apply an outdated prepared statement from a previous version.
-
-- [#14005](https://github.com/emqx/emqx/pull/14005) Fixed an issue where the IoTDB Thrift driver failed to function with SSL enabled.
-
-- [#14125](https://github.com/emqx/emqx/pull/14125) For IoTDB, as the Thrift driver has never supported `async` mode, an error log will now be generated if `async` mode is specified in the configuration.
-
-- [#14008](https://github.com/emqx/emqx/pull/14008) Resolved a potential race condition in actions with aggregation mode (e.g., S3, Azure Blob Storage, Snowflake) that could result in an aggregated batch being skipped during upload.
-
-- [#14015](https://github.com/emqx/emqx/pull/14015) Fixed an issue where a Kafka/Confluent/Azure Event Hub Producer action with disk buffering would not send queued messages after a restart until a new message arrived. This fix applies to actions with a fixed topic (i.e., without placeholders). Additionally, prior to EMQX 5.7.2, disk-buffered messages for Kafka/Confluent/Azure Event Hub Producer actions were stored in a different directory structure. Now, upon detecting an old disk buffer directory, EMQX will automatically rename it to the current structure to prevent data loss.
-
-- [#14069](https://github.com/emqx/emqx/pull/14069) Fixed prepared statements for Cassandra integration. Previously, when SQL templates in EMQX actions were modified, the updated statements could not be prepared for Cassandra, causing write failures.
-
-- [#14079](https://github.com/emqx/emqx/pull/14079) Resolved a latency issue with Kafka consumers when multiple partitions shared the same partition leader in Kafka. Previously, fetch requests were blocked because Kafka only allows one in-flight fetch request per connection, leading to head-of-line blocking. This fix ensures that each partition consumer establishes its own TCP connection to the partition leader, preventing delays when partitions share the same leader broker.
-
-- [#14106](https://github.com/emqx/emqx/pull/14106) Added a validation that forbids a single Kafka Consumer connector from containing sources with repeated Kafka topics.
-
-- [#14120](https://github.com/emqx/emqx/pull/14120) Improved handling of timeouts during Pulsar Connector health checks to reduce unnecessary log noise. Previously, timeouts could generate repetitive error logs.
-
-#### Observability
-
-- [#13909](https://github.com/emqx/emqx/pull/13909) Fixed log formatting for cases where the payload cannot be displayed as readable UTF-8 Unicode characters.
-
-- [#14061](https://github.com/emqx/emqx/pull/14061) Improved log information when `emqx_cm:request_stepdown/3` fails.
-
-  In scenarios where a client channel needs to terminate another channel with the same ClientID, a race condition may occur if the target channel has already been closed or terminated. In such cases, error logs and stack traces that provide no useful information will no longer be generated.
-
-- [#14070](https://github.com/emqx/emqx/pull/14070) Removed the connector's `state` from error and warning logs due to its potential length. For issue analysis, the connector's state can now be accessed through `emqx_resource:list_instances_verbose/0`. Below is an example of a log entry before this change:
+- [#13909](https://github.com/emqx/emqx/pull/13909) ペイロードが読みやすいUTF-8 Unicode文字として表示できない場合のログフォーマットを修正しました。
+- [#14061](https://github.com/emqx/emqx/pull/14061) `emqx_cm:request_stepdown/3`失敗時のログ情報を改善しました。クライアントチャネルが同じClientIDの別チャネルを終了しようとした際、対象チャネルが既に閉じられている場合に発生するレースコンディションによる無意味なエラーログやスタックトレースの生成を防止します。
+- [#14070](https://github.com/emqx/emqx/pull/14070) コネクターの`state`が非常に長くなる可能性があるため、エラーおよび警告ログから削除しました。問題解析には`emqx_resource:list_instances_verbose/0`で状態を確認できます。変更前のログ例は以下の通りです：
 
   ```
   pid: <0.43914.0>, connector: connector:sqlserver:connector-05a2e105, reason: [Microsoft][ODBC Driver 17 for SQL Server][SQL Server]Argument data type varchar is invalid for argument 2 of dateadd function. SQLSTATE IS: 42000, state: {"resource_opts":{"start_timeout":5000,"start_after_created":true,"health_check_interval":15000},"pool_name":"connector:sqlserver:connector-05a2e105","installed_channels":{"action:sqlserver:action-4b033621:connector:sqlserver:connector-05a2e105":{"sql_templates":{"batch_insert_temp":{"send_message":{"batch_insert_tks":["{str,<<\" ( \">>}","{var,[<<\"messageId\">>]}","{str,<<\", \">>}","{var,[<<\"measurement\">>]}","{str,<<\", \">>}","{var,[<<\"Analog_IN_Fault_1\">>]}","{str,<<\", \">>}","{var,[<<\"Analog_IN_Fault_2\">>]}","{str,<<\", \">>}","{var,[<<\"Analog_IN_Fault_3\">>]}","{str,<<\", \">>}","{var,[<<\"Analog_IN_Fault_4\">>]}","{str,<<\", \">>}","{var,[<<\"Analog_IN_PV_1\">>]}","{str,<<\", \">>}","{var,[<<\"Analog_IN_PV_2\">>]}","{str,<<\", \">>}","{var,[<<\"Analog_IN_PV_3\">>]}","{str,<<\", \">>}","{var,[<<\"Analog_IN_PV_4\">>]}","{str,<<\", DATEADD(MS, \">>}","{var,[<<\"ms_shift\">>]}","{str,<<\", DATEADD(S, \">>}","{var,[<<\"s_shift\">>]}","{str,<<\", '19700101 00:00:00:000') ))\">>}"],"batch_insert_part":"insert into TransactionLog(MessageId, Measurement, Fault1, Fault2, Fault3, Fault4, Value1, Value2, Value3, Value4, DateStamp) \r\n"}}}}}},msg: invalid_request
   ```
 
-- [#14099](https://github.com/emqx/emqx/pull/14099) Removed an error-level log entry that was triggered when validation of UTF-8 strings in MQTT messages failed.
+- [#14099](https://github.com/emqx/emqx/pull/14099) MQTTメッセージのUTF-8文字列検証失敗時に発生するエラーレベルのログを削除しました。
+- [#14091](https://github.com/emqx/emqx/pull/14091) サポートされていない書き込み構文をユーザーが指定した場合に、ログメッセージから`function_clause`を除去する修正を実装しました。
 
-- [#14091](https://github.com/emqx/emqx/pull/14091) Implemented a fix to remove `function_clause` from log messages when users provide unsupported write syntax.
-
-  Example of unsupported syntax:
+  サポートされていない構文の例：
 
   ```bash
   weather,location=us-midwest,season=summer temperature=82 ${timestamp}u
   ```
 
-  Before this fix, the error log would contain the `function_clause` error, as shown:
+  修正前は以下のように`function_clause`エラーがログに含まれていました：
 
   ```
   pid: <0.558392.0>, info: {"stacktrace":["{emqx_bridge_influxdb_connector,parse_timestamp,[[1719350482910000000,<<\"u\">>]],[{file,\"emqx_bridge_influxdb_connector.erl\"},{line,692}]}", ...], ..., "error":"{error,function_clause}"}, tag: ERROR, msg: resource_exception
   ```
 
-  This change improves log clarity by omitting `function_clause` in cases of syntax errors.
+  この変更により、構文エラー時のログがより明確になります。
 
-#### Audit Log
+#### 監査ログ
 
-- [#14152](https://github.com/emqx/emqx/pull/14152) Implemented log truncation to prevent storage of excessively lengthy audit log content.
+- [#14152](https://github.com/emqx/emqx/pull/14152) 監査ログの内容が過度に長くなるのを防ぐため、ログの切り詰めを実装しました。
 
-#### Cluster Linking
+#### クラスターリンク
 
-
-- [#14004](https://github.com/emqx/emqx/pull/14004) Fixed an issue in Cluster Linking where overlapping topic filters in the `topics` configuration caused inconsistent and incomplete cross-cluster message routing. Each topic filter is now handled individually; however, overlapping filters may introduce additional complexity in cross-cluster routing.
-- [#13929](https://github.com/emqx/emqx/pull/13929) Fixed an issue where a cluster link could occasionally become stuck and stop working until a manual restart of the upstream cluster was performed.
+- [#14004](https://github.com/emqx/emqx/pull/14004) クラスターリンクの`topics`設定で重複するトピックフィルターがある場合に、クロスクラスターのメッセージルーティングが不整合かつ不完全になる問題を修正しました。各トピックフィルターは個別に処理されますが、重複フィルターはクロスクラスターのルーティングに追加の複雑さをもたらす可能性があります。
+- [#13929](https://github.com/emqx/emqx/pull/13929) クラスターリンクが時折停止し、アップストリームクラスターの手動再起動まで動作しなくなる問題を修正しました。
 
 ## 5.8.1
 
-*Release Date: 2024-10-14*
+*リリース日: 2024-10-14*
 
-Make sure to check the breaking changes and known issues before upgrading to EMQX 5.8.1.
+EMQX 5.8.1にアップグレードする前に、破壊的変更および既知の問題を必ずご確認ください。
 
-### Important Changes
+### 重要な変更
 
-- [#13956](https://github.com/emqx/emqx/pull/13956) Updated the `gen_rpc` library to version 3.4.1, which includes a node crash issue.
-Previously, if a node is force shutdown down while RPC channels are being established, it may cause a cluster peer node to crash.
+- [#13956](https://github.com/emqx/emqx/pull/13956) `gen_rpc`ライブラリをバージョン3.4.1に更新しました。このバージョンではノードクラッシュ問題が含まれています。以前はRPCチャネル確立中にノードが強制シャットダウンされると、クラスターのピアノードがクラッシュする可能性がありました。
 
-### Enhancements
+### 機能強化
 
-#### Core MQTT Functionalities
+#### コアMQTT機能
 
-- [#13525](https://github.com/emqx/emqx/pull/13525) Added new configuration item `shared_subscription_initial_sticky_pick` to specify the strategy for making the initial pick when `shared_subscription_strategy` is set to `sticky`.
+- [#13525](https://github.com/emqx/emqx/pull/13525) `shared_subscription_strategy`が`sticky`に設定されている場合の初期ピック戦略を指定する新しい設定項目`shared_subscription_initial_sticky_pick`を追加しました。
+- [#13942](https://github.com/emqx/emqx/pull/13942) HTTPクライアントが最新のリクエストの有効期限切れ後10秒間アクティビティがない場合、自動的に再接続するようになりました。以前はサーバー応答を無期限に待機し、サーバーがリクエストを破棄するとタイムアウトが発生していました。
 
-- [#13942](https://github.com/emqx/emqx/pull/13942) The HTTP client now automatically reconnects if no activity is detected for 10 seconds after the latest request has expired.
-  Previously, it would wait indefinitely for a server response, causing timeouts if the server dropped requests.
+  この変更は以下のコンポーネントに影響します：
 
-  This change impacts below components.
+  - HTTP認証
+  - HTTP認可
+  - Webhook（HTTPコネクター）
+  - GCP PubSubコネクター
+  - S3コネクター
+  - InfluxDBコネクター
+  - Couchbaseコネクター
+  - IoTDBコネクター
+  - Snowflakeコネクター
 
-  - HTTP authentication
-  - HTTP authorization
-  - Webhook (HTTP connector)
-  - GCP PubSub connector
-  - S3 connector
-  - InfluxDB connector
-  - Couchbase connector
-  - IoTDB connector
-  - Snowflake connector
+#### 認証と認可
 
-#### Authentication and Authorization
+- [#13863](https://github.com/emqx/emqx/pull/13863) 生のACLルールのトピック名テンプレートで`${cert_common_name}`プレースホルダーをサポートしました。
+- [#13864](https://github.com/emqx/emqx/pull/13864) LDAPクエリフィルターで`memberOf`構文の使用をサポートしました。
+- [#13810](https://github.com/emqx/emqx/pull/13810) クライアント情報認証を追加しました。
 
-- [#13863](https://github.com/emqx/emqx/pull/13863) EMQX now supports `${cert_common_name}` placeholder in topic name templates for raw ACL rules.
+  クライアント情報（タイプ`cinfo`）認証は、クライアントのプロパティや属性をユーザー定義ルールに基づいてチェックする軽量認証機構です。ルールはVariform式を用いてマッチ条件と認証結果を定義します。例えば、ユーザー名なしのクライアントを素早く遮断するには、マッチ条件`str_eq(username, '')`とチェック結果`deny`を設定します。
 
-- [#13864](https://github.com/emqx/emqx/pull/13864) Added support for using `memberOf` syntax in LDAP query filters.
+- [#13792](https://github.com/emqx/emqx/pull/13792) banned-clients APIの`GET /banned`がクエリ文字列のフィルターでルールを検索可能になりました。
 
-- [#13810](https://github.com/emqx/emqx/pull/13810) Added client-info authentication.
-
-  Client-info (of type `cinfo`) authentication is a lightweight authentication mechanism that checks client properties and attributes against user-defined rules.
-  The rules make use of the Variform expression to define match conditions, and the authentication result when match is found. For example, to quickly fence off clients without a username, the match condition can be `str_eq(username, '')` associated with a check result `deny`.
-
-- [#13792](https://github.com/emqx/emqx/pull/13792) The banned-clients API `GET /banned` supports querying the rules using filters in the query string.
-
-  The available filters are:
+  利用可能なフィルター：
 
   - clientid
   - username
@@ -2764,198 +3722,165 @@ Previously, if a node is force shutdown down while RPC channels are being establ
   - like_peerhost
   - like_peerhost_net
 
-  When adding a new banned client entry, the default expiration time for entries without the `until` parameter specified has been changed from 1 year to `infinite`.
+  新規禁止クライアントエントリ追加時、`until`パラメータ未指定のデフォルト有効期限を1年から`infinite`に変更しました。
 
-#### Rule Engine
+#### ルールエンジン
 
-- [#13773](https://github.com/emqx/emqx/pull/13773) Disabled rule actions now do not trigger `out_of_service` warnings.
+- [#13773](https://github.com/emqx/emqx/pull/13773) 無効化されたルールアクションは`out_of_service`警告をトリガーしなくなりました。
 
-  Previously, if an action is disabled, there would be a warning log with `msg: out_of_service`,
-  and the `actions.failed` counter was incremented for the rule.
+  以前はアクションが無効の場合、`msg: out_of_service`の警告ログが出力され、`actions.failed`カウンターが増加していました。
 
-  After this enhancement, disabled action will result in a `debug` level log with `msg: discarded`,
-  and the newly introduced counter `actions.discarded` will be incremented.
+  この強化後は、無効化アクションは`msg: discarded`の`debug`レベルログとなり、新設の`actions.discarded`カウンターが増加します。
 
-- [#13804](https://github.com/emqx/emqx/pull/13804) Added support for using Confluent Schema Registry as an external provider in our Schema Registry.
+- [#13804](https://github.com/emqx/emqx/pull/13804) Confluent Schema Registryを外部プロバイダーとしてスキーマレジストリに統合する機能を追加しました。
 
-#### Data Integrations
+#### データ統合
 
-- [#13716](https://github.com/emqx/emqx/pull/13716) Introduced a Thrift driver for the IoTDB connector.
+- [#13716](https://github.com/emqx/emqx/pull/13716) IoTDBコネクター用のThriftドライバーを導入しました。
+- [#13745](https://github.com/emqx/emqx/pull/13745) EMQXがSnowflakeとのデータ統合をサポートしました。
+- [#13783](https://github.com/emqx/emqx/pull/13783) Kafkaプロデューサーの非同期モード時のバッファRAM使用量を削減しました。
+- [#13861](https://github.com/emqx/emqx/pull/13861) 一部データ統合アクションに`undefined_vars_as_null`設定項目を追加し、SQLテンプレートの未定義変数をデータベース書き込み時に`NULL`として扱うようにしました。
 
+  対象のSinkアクション：
 
-- [#13745](https://github.com/emqx/emqx/pull/13745) EMQX supports the data integration with Snowflake.
-
-- [#13783](https://github.com/emqx/emqx/pull/13783) Lowered Kafka producer buffer RAM usage when running in async mode.
-
-- [#13861](https://github.com/emqx/emqx/pull/13861) Added a new configuration item `undefined_vars_as_null`  to some of the data integration actions, to ensure that undefined variables in the SQL templates are treated as `NULL` when writing data into databases.
-
-  The following Sink actions are added with this configuration item:
-
-    - MySQL
-    - ClickHouse
-    - SQLServer
-    - TDengine
-    - DynamoDB
+  - MySQL
+  - ClickHouse
+  - SQLServer
+  - TDengine
+  - DynamoDB
 
 #### MQTT over QUIC
 
-- [#13814](https://github.com/emqx/emqx/pull/13814) Connection Scope Keepalive for MQTT over QUIC Multi-Stream:
+- [#13814](https://github.com/emqx/emqx/pull/13814) MQTT over QUICマルチストリームの接続スコープキープアライブ機能を追加しました。
 
-  This update introduces a new feature to maintain MQTT connections over QUIC multi-streams, even when the control stream is idle but other data streams are active.
+  これにより、制御ストリームがアイドル状態でも他のデータストリームがアクティブな場合、MQTT接続を維持できます。
 
-  Previously, clients had to send `MQTT.PINGREQ` on idle control streams to keep the connection alive. Now, a shared state is maintained for each connection, monitoring activity across all streams. This shared state helps determine if the connection is still active, reducing the risk of keepalive timeouts caused by Head-of-Line (HOL) blocking and improving overall connection stability.
+  以前はクライアントがアイドル制御ストリームで`MQTT.PINGREQ`を送信する必要がありましたが、現在は接続ごとに全ストリームのアクティビティを監視する共有状態を保持し、キープアライブタイムアウトのリスクを低減し接続安定性を向上させます。
 
-#### Durable Storage
+#### 耐久ストレージ
 
-- [#13788](https://github.com/emqx/emqx/pull/13788) Prevent DS Shared Subscriptions application from running full-fledged startup sequence if respective features are disabled. This includes preventing the initialization of the internal database that could have been created and occupied a lot of disk space otherwise.
+- [#13788](https://github.com/emqx/emqx/pull/13788) DS共有サブスクリプション機能が無効な場合、起動シーケンスの完全な実行を防止し、不要な内部データベースの初期化や大量のディスク使用を回避します。
 
-#### Cluster Linking
+#### クラスターリンク
 
+- [#13835](https://github.com/emqx/emqx/pull/13835) 指定したクラスターリンクのメトリクスをリセットする`PUT /cluster/links/link/:name/metrics/reset` HTTP APIエンドポイントを追加しました。
 
-- [#13835](https://github.com/emqx/emqx/pull/13835) Added a `PUT /cluster/links/link/:name/metrics/reset` HTTP API endpoint that resets metrics for a given cluster link.
+#### ダッシュボード
 
-#### Dashboard
+- [#13873](https://github.com/emqx/emqx/pull/13873) `/api/v5/monitor`エンドポイントのパフォーマンスを改善しました。
 
+  大規模ノード数のクラスターでタイムアウトが多発していた問題を解決します。
 
-- [#13873](https://github.com/emqx/emqx/pull/13873) Improved `/api/v5/monitor` endpoint performance.
+  主な改善点：
 
-  This update enhances the performance of the Dashboard's monitor page, particularly in clusters with a large number of nodes, where timeouts were previously common.
+  - クラスター内のノードからメトリクスを並行RPC呼び出しで取得
+  - クエリ時間範囲に応じたデータダウンサンプリングを導入
+    - 過去1時間：10秒間隔
+    - 過去1日：1分間隔
+    - 過去3日：5分間隔
+    - 過去7日：10分間隔
+  - EMQX停止期間のダミーデータポイントを追加し、ダッシュボード上のタイムラインのギャップを可視化
 
-  Key improvements include:
+#### エンタープライズライセンス
 
-  - Implemented concurrent RPC calls to retrieve metrics from nodes across the cluster.
-  - Introduced data downsampling to reduce the density of data points based on the requested query time span:
-    - `10s` intervals for the last `1h`
-    - `1m` intervals for the last `1d`
-    - `5m` intervals for the last `3d`
-    - `10m` intervals for the last `7d`
-  - Added dummy data points for periods when EMQX was stopped, ensuring visibility of gaps in the timeline on the dashboard.
+- [#13910](https://github.com/emqx/emqx/pull/13910) エンタープライズエディションのライセンスチェック性能を向上させました。
 
-#### Enterprise License
+### バグ修正
 
+#### コアMQTT機能
 
-- [#13910](https://github.com/emqx/emqx/pull/13910) Performance enhancement for Enterprise edition license check.
+- [#13702](https://github.com/emqx/emqx/pull/13702) ノードダウン時に対応する排他サブスクリプションをクリーンアップするようにしました。
+- [#13708](https://github.com/emqx/emqx/pull/13708) 共有サブスクリプションの`sticky`戦略が`random`に劣化する可能性のある問題を修正しました。
+- [#13733](https://github.com/emqx/emqx/pull/13733) `emqx ctl conf load`コマンドでhttpsリスナー設定時に`cacertfile`をオプション化しました。
+- [#13742](https://github.com/emqx/emqx/pull/13742) クライアントが`#`または`+`にサブスクライブした際に、`$`で始まるトピックの保持メッセージを受信する問題を修正しました。
+- [#13754](https://github.com/emqx/emqx/pull/13754) WebSocket接続が自動的に切断される問題を修正しました。
+- [#13756](https://github.com/emqx/emqx/pull/13756) ブローカー割り当てクライアントIDにさらなるランダム性を導入しました。
+- [#13790](https://github.com/emqx/emqx/pull/13790) MQTTコネクターのデフォルトハートビート間隔を300秒から160秒に短縮しました。
 
-### Bug Fixes
+  この変更により、クラウドプロバイダーによるロードバランサーやファイアウォールのアイドルタイムアウト（通常3〜5分）によるTCP接続切断を防止し、接続維持が向上します。
 
-#### Core MQTT Functions
+- [#13832](https://github.com/emqx/emqx/pull/13832) 永続セッション有効時に`/publish` REST API使用で発生する500エラーを修正しました。
+- [#13842](https://github.com/emqx/emqx/pull/13842) UTF-8文字列検証例外を修正しました。
+- [#13956](https://github.com/emqx/emqx/pull/13956) `gen_rpc`ライブラリを3.4.1に更新し、クライアントソケット初期化エラーがサーバー側でノードレベルにエスカレートする問題を防止しました。
 
-- [#13702](https://github.com/emqx/emqx/pull/13702) Clean up the corresponding exclusive subscriptions when a node goes down.
+#### アップグレードとマイグレーション
 
+- [#13731](https://github.com/emqx/emqx/pull/13731) EMQX 5.4.0で動作するクラスターが5.8.0にアップグレードできない問題を修正しました。5.4.0で作成された内部データベーステーブルを新スキーマに合わせて更新するマイグレーション手順を導入しました。
 
-- [#13708](https://github.com/emqx/emqx/pull/13708) Fixed an issue which may cause shared subscription 'sticky' strategy to degrade to 'random'.
+#### 認証
 
-- [#13733](https://github.com/emqx/emqx/pull/13733) Made `cacertfile` optional when configuring https listener from `emqx ctl conf load` command.
+- [#13726](https://github.com/emqx/emqx/pull/13726) Kerberos認証ライブラリをファイルキャッシュからメモリキャッシュに変更しました。これにより認証要求が同時に初期化される場合の失敗を防止します。
 
-- [#13742](https://github.com/emqx/emqx/pull/13742) Fixed an issue when a client would receive retained messages for topic starting with `$` when it subscribed to topic `#` or `+`.
+#### ルールエンジン
 
-- [#13754](https://github.com/emqx/emqx/pull/13754) Fixed an issue when websocket connection would break consistently on its own.
+- [#13735](https://github.com/emqx/emqx/pull/13735) ペイロードのデコードが無効な場合のメッセージ変換エラーメッセージを改善しました。
+- [#13769](https://github.com/emqx/emqx/pull/13769) JSONスキーマ検証（ドラフト3）で`extends`プロパティ使用時に常に検証失敗する問題を修正しました。
 
-- [#13756](https://github.com/emqx/emqx/pull/13756) Introduced more randomness to broker assigned client IDs.
+#### データ統合
 
-- [#13790](https://github.com/emqx/emqx/pull/13790) The default heartbeat interval for the MQTT connector has been reduced from 300 seconds to 160 seconds.
+- [#13851](https://github.com/emqx/emqx/pull/13851) IoTDB Thriftドライバーの`Test connectivity`例外を修正しました。
+- [#13724](https://github.com/emqx/emqx/pull/13724) Azure Blob StorageおよびS3アクションの集約モードで、最大レコード数到達後に集約データ送信を早期にトリガーするようにしました。
+- [#13734](https://github.com/emqx/emqx/pull/13734) Azure Blob Storageコネクターの設定エラーメッセージをより分かりやすくしました。
+- [#13736](https://github.com/emqx/emqx/pull/13736) Kafkaプロデューサーをクライアント再認証対応にアップグレードしました（[kafka_protocol#122](https://github.com/kafka4beam/kafka_protocol/pull/122)参照）。
 
-  This change helps maintain the underlying TCP connection by preventing timeouts due to the idle limits
-  imposed by load balancers or firewalls, which typically range from 3 to 5 minutes depending on the cloud provider.
+  また、以下のマイナー問題も修正しました：
 
+  - [PR#13727](https://github.com/emqx/emqx/pull/13727)および[wolff#74](https://github.com/kafka4beam/wolff/pull/74)での`unexpected_info`エラーログ
+  - [kafka_protocol#124](https://github.com/kafka4beam/kafka_protocol/pull/124)でのレースコンディションによるKafka接続の`einval`クラッシュレポート
 
-- [#13832](https://github.com/emqx/emqx/pull/13832) Fixed 500 error when using `/publish` REST API endpoint with persistent sessions enabled.
+- [#13896](https://github.com/emqx/emqx/pull/13896) Pulsarクライアントを`0.8.3`から`0.8.4`にアップグレードしました（[pulsar#61](https://github.com/emqx/pulsar-client-erl/pull/61)参照）。
 
+  修正前は、プロデューサークライアントが「ソケットエラー」（正常な「ソケットクローズ」ではない）を経験すると、閉じられたソケットにエラーハンドリングなしでデータ送信を続ける可能性がありました。ダッシュボード上では`total`カウンターは増加し続ける一方で、`success`、`failed`、`dropped`カウンターは増加しませんでした。
 
-- [#13842](https://github.com/emqx/emqx/pull/13842) Fixed a UTF-8 string validation exception.
-- [#13956](https://github.com/emqx/emqx/pull/13956) Updated the `gen_rpc` library to version 3.4.1, which includes a fix to prevent client socket initialization errors from escalating to the node level on the server side.
+- [#13897](https://github.com/emqx/emqx/pull/13897) Microsoft SQL ServerコネクターがMicrosoft ODBC 18に対応しました。
+- [#13902](https://github.com/emqx/emqx/pull/13902) MySQL統合のプリペアドステートメント問題を修正しました。
 
-#### Upgrade and Migration
+  無効なプリペアドステートメント使用時（例：未知のテーブルカラム参照）に、最古のプリペアドステートメントに戻る問題を解決しました。
 
+- [#13906](https://github.com/emqx/emqx/pull/13906) PostgreSQL統合のプリペアドステートメント問題を修正しました。
 
-- [#13731](https://github.com/emqx/emqx/pull/13731) Resolved an issue that prevented clusters running on EMQX 5.4.0 from upgrading to EMQX 5.8.0. This fix introduces a migration procedure to update specific internal database tables created in version 5.4.0 to align with the new schema.
+  無効なプリペアドステートメント使用時に、最古のプリペアドステートメントが適用される問題を解決しました。
 
-#### Authentication
+- [#13921](https://github.com/emqx/emqx/pull/13921) Pulsarプロデューサーアクションの`sync_timeout`パラメータ変更がリクエストタイムアウトに反映されない問題を修正しました。
 
+  また、`resource_opts.request_ttl`設定は期待通りにリクエストTTLに影響しないため非推奨とし、混乱防止のため廃止しました（TTLは`retention_period`で管理）。
 
-- [#13726](https://github.com/emqx/emqx/pull/13726) Upgraded Kerberos authentication library to use MEMORY type cache instead of FILE type which sometimes fails when authentication requests are initialized concurrently.
+- [#13959](https://github.com/emqx/emqx/pull/13959) Pulsarクライアントを`0.8.4`から`0.8.5`にアップグレードしました（[pulsar#62](https://github.com/emqx/pulsar-client-erl/pull/62)参照）。特定のレースコンディション下でプロデューサーがクライアントプロセスとの通信に失敗し、クライアントプロセスが予期せず停止して自動再起動しない問題を修正しました。修正前は手動再起動が唯一の対処法でした。
+- [#13965](https://github.com/emqx/emqx/pull/13965) IoTDB Sinkのバッチモード使用時に発生する関数節エラーを修正しました。
+- [#13971](https://github.com/emqx/emqx/pull/13971) EMQX Enterprise 5.8.0で導入されたKafkaプロデューサーの初期化段階でメタデータ取得失敗時にクラッシュするバグを修正しました。
+- [#13973](https://github.com/emqx/emqx/pull/13973) Microsoft SQL Server統合で、サーバー接続停止時に複数のエラーおよび警告がログに記録される問題を修正しました。
 
-#### Rule Engine
+#### 管理と運用
 
+- [#13963](https://github.com/emqx/emqx/pull/13963) 監査ログ機能の以下の問題を修正しました：
+  - 監査ログ機能がSSO機能と非互換で、SSOイベントごとに例外が発生していた問題
+  - 不正アクセス試行（例：POST専用エンドポイントへのGETリクエスト）がログに記録されていなかった問題
 
-- [#13735](https://github.com/emqx/emqx/pull/13735) Improved message transformation error messages when payload to be decoded is invalid.
-- [#13769](https://github.com/emqx/emqx/pull/13769) Fixed an issue where using JSON schema validation (draft 3) with the `extends` property would lead to validation always failing.
+#### クラスターリンク
 
-#### Data Integrations
-
-
-- [#13851](https://github.com/emqx/emqx/pull/13851) Fixed an exception of `Test connectivity` with the IotDB Thrift driver.
-
-
-- [#13724](https://github.com/emqx/emqx/pull/13724) Azure Blob Storage and S3 actions in aggregated mode now trigger sending aggregated data sooner after the maximum number of records is reached.
-
-- [#13734](https://github.com/emqx/emqx/pull/13734) Made Azure Blob Storage connector configuration error messages more friendly.
-
-- [#13736](https://github.com/emqx/emqx/pull/13736) Upgraded Kafka producer to support client re-authentication. See [kafka_protocol#122](https://github.com/kafka4beam/kafka_protocol/pull/122).
-
-  Also fixed below minor issues:
-
-  - `unexpected_info` error log in [PR#13727](https://github.com/emqx/emqx/pull/13727) and [wolff#74](https://github.com/kafka4beam/wolff/pull/74).
-  - `einval` crash report of Kafka connection due to a race condition [kafka_protocol#124](https://github.com/kafka4beam/kafka_protocol/pull/124).
-
-- [#13896](https://github.com/emqx/emqx/pull/13896) Upgraded pulsar client from `0.8.3` to `0.8.4` (see [pulsar#61](https://github.com/emqx/pulsar-client-erl/pull/61).
-
-  Prior to this fix, if the producer client experiences a 'socket error' (but not a normal 'socket close'), it may continue sending data to a closed socket without any error handling.
-  From the EMQX Dashboard, user may observe that the 'total' counter keeps increasing, but the other counters 'success', 'failed' and 'dropped' are not.
-
-- [#13897](https://github.com/emqx/emqx/pull/13897) Microsoft SQL Server connector is now compatible with Microsoft ODBC 18.
-
-- [#13902](https://github.com/emqx/emqx/pull/13902) Fixed an issue with prepared statements in MySQL integration.
-
-  Before this fix, if an invalid prepared statement was used (e.g., referencing an unknown table column) when updating a MySQL integration action, it could cause the action to revert to using the oldest version of a previously prepared statement.
-
-- [#13906](https://github.com/emqx/emqx/pull/13906) Fixed an issue with prepared statements in PostgreSQL integration.
-
-  Before this fix, if an invalid prepared statement was used (e.g., referencing an unknown table column) when updating a Postgres integration action, it could cause the action to apply the oldest version of a previously prepared statement.
-
-- [#13921](https://github.com/emqx/emqx/pull/13921) Fixed an issue where changing the `sync_timeout` parameter for the Pulsar producer action would not have the expected effect on request timeout.
-
-  Additionally, deprecated the `resource_opts.request_ttl` configuration for the Pulsar producer action, as it did not influence the request TTL as expected (this is handled by the `retention_period` setting). This change helps prevent potential confusion for users.
-
-- [#13959](https://github.com/emqx/emqx/pull/13959) Upgraded the Pulsar client from `0.8.4` to `0.8.5` (see [pulsar#62](https://github.com/emqx/pulsar-client-erl/pull/62)). This update fixed an issue where, under certain race conditions, the producer could fail to communicate with the client process. As a result, the client process could stop unexpectedly and not restart automatically. The only solution before this fix was to manually restart the process.
-- [#13965](https://github.com/emqx/emqx/pull/13965) Fixed a function clause error that occurred when using the batch mode as the data writing method in IotDB Sink.
-- [#13971](https://github.com/emqx/emqx/pull/13971) Fixed a Kafka producer bug introduced in EMQX Enterprise 5.8.0, where the producer could crash if it failed to fetch metadata during the initialization stage.
-
-- [#13973](https://github.com/emqx/emqx/pull/13973) Fixed an issue in the Microsoft SQL Server integration where EMQX would log multiple errors and warnings each time the connection to the server was stopped.
-
-#### Management and Operation
-
-- [#13963](https://github.com/emqx/emqx/pull/13963) Fixed the following issues with the Audit Log feature:
-  - The Audit Log feature was incompatible with the Single Sign-On (SSO) feature, causing exceptions for each SSO event.
-  - Illegal access attempts (e.g., `GET` requests to `POST`-only endpoints) were not being logged.
-
-#### Cluster Linking
-
-
-- [#13888](https://github.com/emqx/emqx/pull/13888) Fixed an issue that prevented updating a cluster link without clientid via its HTTP API.
-- [#13927](https://github.com/emqx/emqx/pull/13927) Fixed an issue where Cluster Link bootstrap process could have crashed if the local cluster had one or more very crowded topics.
+- [#13888](https://github.com/emqx/emqx/pull/13888) クラスターリンクのHTTP APIでclientidなしのリンク更新ができない問題を修正しました。
+- [#13927](https://github.com/emqx/emqx/pull/13927) ローカルクラスターに非常に混雑したトピックがある場合にクラスターリンクのブートストラップ処理がクラッシュする問題を修正しました。
 
 ## 5.8.0
 
-*Release Date: 2024-08-28*
+*リリース日: 2024-08-28*
 
-Please read [Known Issues of 5.8](./known-issues-5.8.md) before upgrade.
+アップグレード前に[5.8の既知の問題](./known-issues-5.8.md)を必ずお読みください。
 
-### Enhancements
+### 機能強化
 
-#### Cluster Linking
+#### クラスターリンク
 
-- [#13126](https://github.com/emqx/emqx/pull/13126) Introduced the Cluster Linking feature, which allows multiple, separate EMQX clusters to connect and communicate with each other. This feature enables efficient message exchange between clients across different clusters, even if they are geographically distributed, improving the flexibility and reach of your MQTT deployments.
+- [#13126](https://github.com/emqx/emqx/pull/13126) 複数の独立したEMQXクラスターを接続・通信可能にするクラスターリンク機能を導入しました。この機能により、地理的に分散したクラスター間でもクライアント間の効率的なメッセージ交換が可能となり、MQTT展開の柔軟性と範囲が向上します。
 
-#### Core MQTT Functionality
+#### コアMQTT機能
 
-- [#13009](https://github.com/emqx/emqx/pull/13009) Updated the log level for message receiving pause due to rate limiting from `debug` to `warning`. The log message `socket_receive_paused_by_rate_limit` is throttled to avoid excessive logging.
+- [#13009](https://github.com/emqx/emqx/pull/13009) レート制限によるメッセージ受信一時停止のログレベルを`debug`から`warning`に変更しました。`socket_receive_paused_by_rate_limit`ログは過剰出力を防ぐためスロットリングされます。
 
-#### Authentication and Authorization
+#### 認証と認可
 
-- [#13350](https://github.com/emqx/emqx/pull/13350) Added support for getting the Server Name of the client connected and storing it in the client information as `peersni`.
-
-- [#12418](https://github.com/emqx/emqx/pull/12418) Enhanced JWT authentication to support claims verification using a list of objects:
+- [#13350](https://github.com/emqx/emqx/pull/13350) 接続中クライアントのサーバー名を取得し、クライアント情報の`peersni`として保存する機能を追加しました。
+- [#12418](https://github.com/emqx/emqx/pull/12418) JWT認証で、オブジェクトのリストを用いたクレーム検証をサポートしました：
 
   ```
   [
@@ -2967,38 +3892,29 @@ Please read [Known Issues of 5.8](./known-issues-5.8.md) before upgrade.
   ]
   ```
 
-  Expected values are now treated as templates, consistent with other authenticators, allowing for arbitrary expressions such as `${username}` and `${clientid}`. Previously, only fixed `"${username}"` `"${clientid}"` values were supported for interpolation.
+  期待値は他の認証方式と同様にテンプレートとして扱われ、`${username}`や`${clientid}`など任意の式が使用可能です。従来は固定の`${username}`や`${clientid}`のみ対応していました。
 
-  Improved the documentation for the `verify_claims` parameter.
+  `verify_claims`パラメータのドキュメントも改善しました。
 
-- [#13229](https://github.com/emqx/emqx/pull/13229) Added support for `${cert_pem}` placeholder in authentication templates.
+- [#13229](https://github.com/emqx/emqx/pull/13229) 認証テンプレートで`${cert_pem}`プレースホルダーをサポートしました。
+- [#13324](https://github.com/emqx/emqx/pull/13324) EMQXダッシュボードがOIDCプロトコル対応のIDサービス（例：Okta）と連携し、OIDCベースのSSOを実現できるようになりました。
+- [#13534](https://github.com/emqx/emqx/pull/13534) スーパーユーザーが認可チェックをバイパスした際のトレースログを追加しました。
+- [#13601](https://github.com/emqx/emqx/pull/13601) GSSAPI機構（SASL-GSSAPI with Kerberos V5）を用いたKerberos認証をEMQXに追加しました。これによりMQTTクライアントとサーバーが非セキュアネットワーク上で`GSSAPI-KERBEROS`方式による安全な認証が可能になります。
 
-- [#13324](https://github.com/emqx/emqx/pull/13324) The EMQX Dashboard can now integrate with identity services that support the OIDC protocol, such as [Okta](https://www.okta.com/), to enable OIDC-based Single Sign-On (SSO).
+#### データ統合
 
-- [#13534](https://github.com/emqx/emqx/pull/13534) Added trace logging to indicate when the superuser bypasses the authorization check.
+- [#13144](https://github.com/emqx/emqx/pull/13144) ブリッジバッファオーバーフロー時のログメッセージ`data_bridge_buffer_overflow`のログレベルを`info`から`warning`に変更しスロットリングを追加しました。これによりデフォルトログ設定での視認性が向上します。
+- [#13492](https://github.com/emqx/emqx/pull/13492) `GET /connectors`および`GET /connectors/:id` APIに、特定コネクターに依存するアクションおよびソースのリストを含めるようにしました。また、`GET /actions`、`GET /sources`、`GET /actions/:id`、`GET /sources/:id` APIで特定アクションやソースに関連付けられたルールのリストを返すようにしました。
+- [#13505](https://github.com/emqx/emqx/pull/13505) HTTP APIでデータ統合アクションまたはソースのIDによるルールフィルタリング機能を追加しました。
+- [#13506](https://github.com/emqx/emqx/pull/13506) すべてのルールエンジンイベントに`peerhost`フィールドに加え`peername`フィールド（`IP:PORT`形式の文字列）を追加しました。
+- [#13516](https://github.com/emqx/emqx/pull/13516) `republish`アクションに`direct_dispatch`引数を追加しました。
 
-- [#13601](https://github.com/emqx/emqx/pull/13601) Added support for Kerberos authentication in EMQX using the GSSAPI mechanism (SASL-GSSAPI with Kerberos V5). This enhancement allows MQTT clients and servers to authenticate securely over a non-secure network using the `GSSAPI-KERBEROS` method.
+  `direct_dispatch`が`true`（またはテンプレートで`true`と評価）に設定されている場合、メッセージはサブスクライバーに直接ディスパッチされます。これにより追加のルールトリガーや同一ルールの再帰的発動を防止します。
 
-#### Data Integrations
+- [#13573](https://github.com/emqx/emqx/pull/13573) ルールSQLコンテキストにクライアント属性`client_attrs`を追加しました。これにより、クライアント接続イベントやメッセージ`publish`イベント内でクライアント属性を参照可能になり、例：`SELECT client_attrs.attr1 AS attribute1`やデータ統合アクションで`${attribute1}`として利用できます。
+- [#13640](https://github.com/emqx/emqx/pull/13640) ルール用SQL関数`coalesce/2`および`coalesce_ne/2`を追加しました。
 
-- [#13144](https://github.com/emqx/emqx/pull/13144) Changed the log level to `warning` and added throttling for the log message `data_bridge_buffer_overflow` when bridge buffers overflow and messages are dropped. Previously, these events were logged at the `info` level and were not visible with the default log settings.
-
-- [#13492](https://github.com/emqx/emqx/pull/13492) Enhanced the `GET /connectors` and `GET /connectors/:id` APIs to include lists of actions and sources that depend on a specific connector. Additionally, the `GET /actions`, `GET /sources`, `GET /actions/:id`, and `GET /sources/:id` APIs now return the list of rules associated with a specific action or source.
-
-- [#13505](https://github.com/emqx/emqx/pull/13505) Added the ability to filter rules in the HTTP API based on the IDs of data integration actions or sources used.
-
-- [#13506](https://github.com/emqx/emqx/pull/13506) Introduced the `peername` field to all rule engine events that already include the `peerhost` field. The `peername` field is a string formatted as `IP:PORT`.
-
-- [#13516](https://github.com/emqx/emqx/pull/13516) Added a `direct_dispatch` argument to the `republish` action.
-
-  When `direct_dispatch` is set to `true` (or rendered as `true` from template) the message is dispatched directly to subscribers. This feature helps prevent the triggering of additional rules or the recursive activation of the same rule.
-
-- [#13573](https://github.com/emqx/emqx/pull/13573) Introduced `client_attrs` to the SQL context for client connectivity events and the message `publish` event.
-  Users can now access client attributes within rule SQL statements, such as `SELECT client_attrs.attr1 AS attribute1`, and utilize `${attribute1}` in data integration actions.
-
-- [#13640](https://github.com/emqx/emqx/pull/13640) Added two new SQL functions for rules: `coalesce/2` and `coalesce_ne/2`.
-
-  These functions simplify handling null values in rule SQL expressions. For instance, instead of using:
+  これにより、null値処理が簡素化されます。例えば以下のような冗長な記述：
 
   ```
   SELECT
@@ -3010,18 +3926,15 @@ Please read [Known Issues of 5.8](./known-issues-5.8.md) before upgrade.
     END AS my_value
   ```
 
-  you can now write a more concise expression: `SELECT coalesce(payload.path.to.value, 0) AS my_value`.
+  は、`SELECT coalesce(payload.path.to.value, 0) AS my_value`のように簡潔に書けます。
 
-- [#12959](https://github.com/emqx/emqx/pull/12959) Introduced a new option to configure a dedicated topic for health check purposes in Kafka Producer connectors. This feature enables more precise detection of connection issues with partition leaders, such as incorrect or missing credentials that could prevent establishing the connections.
+- [#12959](https://github.com/emqx/emqx/pull/12959) Kafka Producerコネクターにヘルスチェック用専用トピック設定オプションを追加しました。これにより、パーティションリーダーとの接続問題（認証情報誤りや欠落など）をより正確に検出可能になります。
+- [#12961](https://github.com/emqx/emqx/pull/12961) Kafka ConsumerソースのグループIDを事前にカスタマイズする設定オプションを追加しました。
+- [#13069](https://github.com/emqx/emqx/pull/13069) EMQXがAzure Blob Storageとのデータ統合をサポートしました。
+- [#13199](https://github.com/emqx/emqx/pull/13199) メッセージ変換機能を実装しました。シンプルなvariform構文のみで受信メッセージを変換・拡張でき、ルールエンジンでSQLルールを定義する必要がありません。
 
-- [#12961](https://github.com/emqx/emqx/pull/12961) Added a configuration option to customize group IDs in advance for Kafka Consumer sources.
-
-- [#13069](https://github.com/emqx/emqx/pull/13069) EMQX supports the data integration with Azure Blob Storage.
-
-- [#13199](https://github.com/emqx/emqx/pull/13199) Implemented the Message Transformation feature. This feature allows users to transform and enrich incoming messages just by using simple variform syntax, without the need to define SQL rules in the Rule Engine.
-
-  **Example Use Case:**
-  Suppose you receive a message encoded in Avro format, and you want to decode it into JSON. After decoding, you want to prepend a `tenant` attribute (retrieved from the client attributes of the publishing client) to the topic before processing the message in the Rule Engine. With this new feature, you can achieve this transformation with the following configuration:
+  **利用例：**
+  Avro形式のメッセージをJSONにデコードし、パブリッシュクライアントのクライアント属性から取得した`tenant`属性をトピックに付加してルールエンジンで処理する場合、以下のように設定します：
 
   ```hocon
   message_transformation {
@@ -3039,335 +3952,306 @@ Please read [Known Issues of 5.8](./known-issues-5.8.md) before upgrade.
   }
   ```
 
-  This configuration specifies a transformation named `mytransformation` that:
+- [#13415](https://github.com/emqx/emqx/pull/13415) EMQXがCouchbaseとのデータ統合をサポートしました。
+- [#13463](https://github.com/emqx/emqx/pull/13463) GCP PubSub Producerアクションで、HTTPステータス502（Bad Gateway）または503（Service Unavailable）受信時に自動リトライする機能を追加しました。リトライは成功またはメッセージTTL到達まで継続されます。
+- [#13546](https://github.com/emqx/emqx/pull/13546) Pulsar Producerアクションにクエリモードの設定オプションを追加し、Pulsarサービスへの送信前のデータクエリ方法をカスタマイズ可能にしました。
+- [#13650](https://github.com/emqx/emqx/pull/13650) EMQXがDataLayersとのデータ統合をサポートしました。
 
-  - **Decodes** the message payload from Avro format using a specified schema.
-  - **Encodes** the payload into JSON format.
-  - **Concatenates** the `tenant` attribute from client attributes with the original topic, thereby modifying the topic before further processing.
+#### 運用
 
-- [#13415](https://github.com/emqx/emqx/pull/13415) EMQX now supports data integration with Couchbase.
+- [#13202](https://github.com/emqx/emqx/pull/13202) クラスター設定不整合を解決する`emqx ctl conf cluster_sync fix`コマンドを追加しました。このコマンドは、`tnx_id`が最も高いノードの設定に全ノードを同期します。
+- [#13250](https://github.com/emqx/emqx/pull/13250) `cluster.discovery_strategy`に`singleton`を追加しました。これを選択するとクラスタリングが実質的に無効となり、他ノードとの接続試行を拒否します。
+- [#13370](https://github.com/emqx/emqx/pull/13370) 耐久ストレージに新しい`wildcard_optimized`ストレージレイアウトを追加しました。主な改善点は以下の通りです：
+  - レイテンシが本質的に発生しません。
+  - MQTTメッセージがより省スペースな形式でシリアライズされます。
+- [#13524](https://github.com/emqx/emqx/pull/13524) 排他トピック管理のためのCLIインターフェース`emqx ctl exclusive`を追加しました。管理者が排他トピックのサブスクリプション状態を正確に管理・トラブルシュートでき、予期せぬ失敗を防止します。
+- [#13597](https://github.com/emqx/emqx/pull/13597) プラグインが自身で使用する証明書ファイルを保存・管理する薄いラッパー関数を追加しました。これにより、証明書のガベージコレクションによる誤削除を防止します。
+- [#13626](https://github.com/emqx/emqx/pull/13626) リスナーの有効/無効を切り替える新コマンド`emqx ctl listeners enable <Identifier> <Bool>`を追加しました。
+- [#13493](https://github.com/emqx/emqx/pull/13493) RPCライブラリ`gen_rpc`を3.4.0にアップグレードしました。RPCサーバーのソケットオプションのデフォルトを`true`から`active-100`に変更し、RPCサーバーが高負荷時にピアノードへバックプレッシャーをかけるようにしました。
+- [#13665](https://github.com/emqx/emqx/pull/13665) Prometheusエンドポイントに新メトリクス`emqx_actions_count`を追加しました。これはすべてのルールで追加されたアクション数（RepublishアクションやConsole Outputアクション含む）をカウントします。
+- [#13434](https://github.com/emqx/emqx/pull/13434) `rpc`設定を簡素化しました。新設定`rpc.server_port`を追加し、`rpc.tcp_server_port`と`rpc.ssl_server_port`を置き換えました。
 
-- [#13463](https://github.com/emqx/emqx/pull/13463) Enhanced the GCP PubSub Producer action to automatically retry requests when receiving HTTP status codes 502 (Bad Gateway) or 503 (Service Unavailable) from PubSub. The retries will continue until the request is successful or the message's Time-To-Live (TTL) is reached.
+  また、`rpc.tcp_client_num`はTCPおよびSSLの両方に対応するため`rpc.client_num`に名称変更しました。旧設定名は後方互換のためエイリアスとして残しています。
 
-- [#13546](https://github.com/emqx/emqx/pull/13546) Added a configurable option for the query mode in the Pulsar Producer action, allowing users to customize how data is queried before it is sent to the Pulsar service.
+### バグ修正
 
-- [#13650](https://github.com/emqx/emqx/pull/13650) EMQX now supports data integration with DataLayers.
+#### コアMQTT機能
 
-#### Operations
+- [#12944](https://github.com/emqx/emqx/pull/12944) `strict_mode=false`で非UTF8クライアントIDのクライアントが接続しようとした際に発生するクラッシュを修正しました。
+- [#13006](https://github.com/emqx/emqx/pull/13006) 保持、遅延、引き継ぎセッションメッセージの検証を強化し、正規表現によるクライアントID禁止ルールに準拠するようにしました。以前はネットワーク遅延やセッション引き継ぎによるメッセージが禁止ルールを回避する場合がありました。
 
-- [#13202](https://github.com/emqx/emqx/pull/13202) Introduced the `emqx ctl conf cluster_sync fix` command to address cluster configuration inconsistencies. This command synchronizes the configuration of all nodes with the configuration of the node that has the highest `tnx_id`, ensuring consistency across the cluster.
+#### 認証と認可
 
-- [#13250](https://github.com/emqx/emqx/pull/13250) Added a new value for `cluster.discovery_strategy`: `singleton`.  By choosing this option, there will be effectively no clustering, and the node will reject connection attempts to and from other nodes.
+- [#13024](https://github.com/emqx/emqx/pull/13024) デフォルトACL拒否ルールを追加し、`+/#`トピックパターンへのサブスクライブを拒否するようにしました。EMQXはデフォルトで`#`トピックへのサブスクライブを拒否しているため、整合性を保つための対応です。
+- [#13040](https://github.com/emqx/emqx/pull/13040) HTTP認証を改善しました：
+  - HTTP `Content-Type`ヘッダーが欠落または不明な場合のエラーログを詳細化
+  - 認証HTTPリクエストのクエリパラメータの二重エンコード問題を修正
+  - POSTメソッドでJSONコンテンツタイプ設定時にJSONテンプレートが有効なJSONにレンダリングされない場合のエラーメッセージを改善。例えば`${password}`プレースホルダーに非UTF8パスワードが入力された場合などのデバッグが容易になります。
+- [#13196](https://github.com/emqx/emqx/pull/13196) 組み込み認可データベースでクライアントまたはユーザーごとのACLルール数をデフォルト100に制限しました。
+- [#13584](https://github.com/emqx/emqx/pull/13584) HTTP認可作成時にHTTPヘッダーリストが空の場合に発生するエラーを修正しました。
+- [#13618](https://github.com/emqx/emqx/pull/13618) `authorization/sources`エンドポイントの型定義を改善し、より明確で簡潔なエラーメッセージを提供するようにしました。
+- [#13624](https://github.com/emqx/emqx/pull/13624) 組み込み認可機能でクライアントまたはユーザーのルール更新時に`max_rules`制限を超える問題を修正しました。
+- [#13678](https://github.com/emqx/emqx/pull/13678) チェーン内の認証器削除を冪等操作にし、存在しない認証器の削除でも常に成功するようにしました。
 
-- [#13370](https://github.com/emqx/emqx/pull/13370) Added a new version of `wildcard_optimized` storage layout for durable storage, offering the following improvements:
-  - The new layout does not have an inherent latency.
+#### データ統合
 
-  - MQTT messages are serialized into a more space-efficient format.
+- [#13207](https://github.com/emqx/emqx/pull/13207) `republish`ルールエンジンアクションで、メッセージ配信成功・失敗のメトリクスを正確に反映するように改善しました。以前は配信失敗しても成功メトリクスが増加していました。
+- [#13425](https://github.com/emqx/emqx/pull/13425) MQTTコネクターのエラーログメッセージをより明確かつ詳細に改善しました。
+- [#13589](https://github.com/emqx/emqx/pull/13589) HTTP API経由でIDに文字列`"null"`を指定したルール作成を許可していた問題を修正し、不整合な設定を防止しました。
+- [#13414](https://github.com/emqx/emqx/pull/13414) RabbitMQコネクターのエラーログメッセージをより明確かつ詳細に改善しました。
 
-- [#13524](https://github.com/emqx/emqx/pull/13524) Added the `emqx ctl exclusive` CLI interface to manage exclusive topics more effectively. It allows administrators to better manage and troubleshoot exclusive topic subscriptions, ensuring that subscription states are accurately reflected and preventing unexpected failures.
+#### ファイル転送
 
-- [#13597](https://github.com/emqx/emqx/pull/13597) Added thin wrapper functions for plugins to store and manage the certificate files used by the plugins themselves. This fix prevents plugin certificates from being inadvertently deleted by the certificate garbage collection (GC) function.
+- [#12514](https://github.com/emqx/emqx/pull/12514) ファイル転送コマンド結果の`$file-response/${clientid}`チャネルへの報告問題を修正しました。以前は`assemble`コマンド実行後にチャネルが切断されるとステータスメッセージが失われていましたが、専用プロセスで監視し、切断後も確実にステータスを送信します。
 
-- [#13626](https://github.com/emqx/emqx/pull/13626) Added a new command `emqx ctl listeners enable <Identifier> <Bool>` to enable/disable a listener.
+#### 運用
 
-- [#13493](https://github.com/emqx/emqx/pull/13493) Upgraded the RPC library `gen_rpc` to version 3.4.0. This update changes the default RPC server socket option from `true` to `active-100`, which introduces back-pressure to peer nodes when the RPC server experiences heavy load.
+- [#13078](https://github.com/emqx/emqx/pull/13078) EMQX管理APIでJSONボディを含むリクエストに`Content-Type: application/json`ヘッダーが必須であることを検証し、欠落時に`400 Bad Request`ではなく`415 Unsupported Media Type`を返すように改善しました。
+- [#13225](https://github.com/emqx/emqx/pull/13225) 認証・認可APIでパスワードなどの機密情報をマスクし、`******`に置換することで誤って情報が漏洩するのを防止しました。
 
-- [#13665](https://github.com/emqx/emqx/pull/13665) Added a new metric `emqx_actions_count` to the prometheus endpoint. It contains the number of all actions added by all rules, including Republish actions and Console Output actions.
+#### ゲートウェイ
 
-- [#13434](https://github.com/emqx/emqx/pull/13434) Simplified `rpc` configs. New config `rpc.server_port` is added to replace `rpc.tcp_server_port` and `rpc.ssl_server_port`.
-
-  `rpc.tcp_client_num` is renamed to `rpc.client_num` since this config is for both TCP and SSL. The old config names are kept as aliases for backward compatibility.
-### Bug Fixes
-
-#### Core MQTT Functionality
-
-- [#12944](https://github.com/emqx/emqx/pull/12944) Fixed an issue that caused a crash when clients with non-UTF8 client IDs attempted to connect with `strict_mode=false`.
-
-- [#13006](https://github.com/emqx/emqx/pull/13006) Improved the validation of retained, delayed, and taken-over session messages to ensure they comply with banned client ID rules implemented through regular expression matching. Previously, certain messages, such as those delayed due to network issues or taken over by another session, could bypass the client ID bans set by regular expressions.
-
-#### Authentication and Authorization
-
-- [#13024](https://github.com/emqx/emqx/pull/13024) Added a default ACL deny rule to reject subscriptions to the `+/#` topic pattern. Since EMQX by default rejects subscriptions to `#` topic, for completeness, it should reject `+/#` as well.
-
-- [#13040](https://github.com/emqx/emqx/pull/13040) Improved HTTP authentication:
-  * Improved error logging for cases where the HTTP `Content-Type` header is missing or unrecognized, providing more detailed information.
-  * Fixed an issue causing double encoding of query parameters in authentication HTTP requests
-  * Enhanced error messages when a POST method with a JSON content type is configured for authentication requests but the JSON template fails to render into valid JSON. This can occur, for example, when a template contains a placeholder like `${password}` but receives a non-UTF8 password input, leading to better transparency and easier debugging for such scenarios.
-
-- [#13196](https://github.com/emqx/emqx/pull/13196) Added a limit to the built-in authorization database, restricting the number of Access Control List (ACL) rules per client or user to a default of 100.
-
-- [#13584](https://github.com/emqx/emqx/pull/13584) Fixed an issue with creating HTTP authorization that resulted in errors when the HTTP header list was empty.
-
-- [#13618](https://github.com/emqx/emqx/pull/13618) Improved the type specifications for the `authorization/sources` endpoint to provide clearer and more concise error messages.
-
-- [#13624](https://github.com/emqx/emqx/pull/13624) Fixed an issue in the built-in authorizer where updating rules for a client or user could result in the total number of rules exceeding the `max_rules` limit.
-
-- [#13678](https://github.com/emqx/emqx/pull/13678) Made the deletion of an authenticator in the chain an idempotent operation, ensuring that deleting a non-existing authenticator always succeeds.
-
-#### Data Integrations
-
-- [#13207](https://github.com/emqx/emqx/pull/13207) Improved the `republish` rule engine action to accurately reflect the success and failure of message publishing. Previously, the success metrics were incremented even when the republish action failed to deliver the message to any subscribers. Now, if the action detects that a message fails to reach any subscriber, the failure metrics are correctly incremented.
-
-- [#13425](https://github.com/emqx/emqx/pull/13425) Improved the MQTT connector error log messages to provide clearer and more detailed information.
-
-- [#13589](https://github.com/emqx/emqx/pull/13589) Fixed an issue where creating a rule with a string `"null"` for ID via the HTTP API was allowed, which could lead to an inconsistent configuration.
-
-- [#13414](https://github.com/emqx/emqx/pull/13414) Improved the RabbitMQ connector error log messages to provide clearer and more detailed information.
-
-#### File Transfer
-
-- [#12514](https://github.com/emqx/emqx/pull/12514) Fixed the issue with the file transfer command result reporting to the `$file-response/${clientid}` channel. Previously, if a channel issued an `assemble` command and then disconnected before the assembly process finished, the status message would be lost and not sent to the response topic. Now, the assembly status is monitored by a dedicated process, ensuring the status message is reliably delivered even if the original channel disconnects.
-
-#### Operations
-
-- [#13078](https://github.com/emqx/emqx/pull/13078) Improved validation and error handling in the EMQX Management API to ensure that requests with a JSON body include the `Content-Type: application/json` header. If the header is missing for APIs that expect JSON input, the server now correctly responds with a `415 Unsupported Media Type` status code instead of `400 Bad Request`.
-
-- [#13225](https://github.com/emqx/emqx/pull/13225) Enhanced security in authentication and authorization APIs by redacting sensitive data such as passwords. Previously, the APIs could return the original password values in responses. With this update, sensitive information is replaced with `******` to prevent accidental exposure and protect user credentials.
-
-#### Gateways
-
-- [#13607](https://github.com/emqx/emqx/pull/13607) Fixed an issue where the QoS level for CoAP subscriptions displayed through the API did not match the actual QoS level being used. This discrepancy could cause confusion as successful subscriptions were not accurately reflected on the Dashboard.
+- [#13607](https://github.com/emqx/emqx/pull/13607) API経由で表示されるCoAPサブスクリプションのQoSレベルが実際のQoSレベルと一致しない問題を修正しました。この不一致により、成功したサブスクリプションがダッシュボードに正しく反映されないことがありました。
 
 ## 5.7.2
 
-*Release Date: 2024-08-07*
+*リリース日: 2024-08-07*
 
-### Enhancements
+### 機能強化
 
-- [#13317](https://github.com/emqx/emqx/pull/13317) Added a new per-authorization source metric type: `ignore`.  This metric increments when an authorization source attempts to authorize a request but encounters scenarios where the authorizer is not applicable or encounters an error, resulting in an undecidable outcome.
+- [#13317](https://github.com/emqx/emqx/pull/13317) 新しい認可ソースメトリクスタイプ`ignore`を追加しました。このメトリクスは認可ソースが認可を試みたが適用不可またはエラーにより判定不能となった場合にインクリメントされます。
+- [#13336](https://github.com/emqx/emqx/pull/13336) 空のEMQXノードまたはクラスターの組み込みデータベースにCSVまたはJSON形式のブートストラップファイルを用いて認証データを初期化する機能を追加しました。新設定`bootstrap_file`および`bootstrap_type`が導入されました。
+- [#13348](https://github.com/emqx/emqx/pull/13348) ログ設定に`payload_encode`フィールドを追加し、ログデータ内のペイロードのフォーマットを指定可能にしました。
+- [#13436](https://github.com/emqx/emqx/pull/13436) JWKSリクエストにカスタムリクエストヘッダーを追加するオプションを追加しました。
+- [#13507](https://github.com/emqx/emqx/pull/13507) ルールエンジンおよびvariform式に組み込み関数`getenv`を追加しました。OS環境変数へのアクセスを容易にします。
 
-- [#13336](https://github.com/emqx/emqx/pull/13336) Added functionality to initialize authentication data in the built-in database of an empty EMQX node or cluster using a bootstrap file in CSV or JSON format. This feature introduces new configuration entries, `bootstrap_file` and `bootstrap_type`.
+  - OS環境変数名の前に`EMQXVAR_`プレフィックスを付加して読み取ります。例：`getenv('FOO_BAR')`は`EMQXVAR_FOO_BAR`を読み取ります。
+  - これらの値はOS環境から読み込まれた後は不変です。
 
-- [#13348](https://github.com/emqx/emqx/pull/13348) Added a new field `payload_encode` in the log configuration to determine the format of the payload in the log data.
+- [#13521](https://github.com/emqx/emqx/pull/13521) LDAPクエリのタイムアウトが原因で基盤となる接続が使用不能になり、その後のクエリが古い結果を返す可能性がある問題を解決しました。この修正により、タイムアウト発生時にシステムが自動的に再接続するようになりました。
 
-- [#13436](https://github.com/emqx/emqx/pull/13436) Added the option to add custom request headers to JWKS requests.
+- [#13528](https://github.com/emqx/emqx/pull/13528) データ統合における回復不能なエラー発生時のログスロットリングを適用しました。
 
-- [#13507](https://github.com/emqx/emqx/pull/13507) Introduced a new built-in function `getenv` in the rule engine and variform expression to facilitate access to environment variables. This function adheres to the following constraints:
+- [#13548](https://github.com/emqx/emqx/pull/13548) EMQXはREST API経由でプラグイン設定が更新された際に、オプションで`on_config_changed/2`コールバック関数を呼び出せるようになりました。このコールバック関数は`<PluginName>_app`モジュールでエクスポートされていることが前提です。\
+  例えば、プラグイン名とバージョンが`my_plugin-1.0.0`の場合、コールバック関数は`my_plugin_app:on_config_changed/2`となります。
 
-  - Prefix `EMQXVAR_` is added before reading from OS environment variables. For example, `getenv('FOO_BAR')` is to read `EMQXVAR_FOO_BAR`.
-  - These values are immutable once loaded from the OS environment.
+- [#13386](https://github.com/emqx/emqx/pull/13386) 空のEMQXノードまたはクラスターに対して、CSV形式のブートストラップファイルで禁止クライアントリストを初期化するサポートを追加しました。ファイルパスを指定する対応する設定項目は`banned.bootstrap_file`です。このファイルは`,`区切りのCSVファイルで、1行目はヘッダー行である必要があります。許容されるヘッダーは以下の通りです：
 
-- [#13521](https://github.com/emqx/emqx/pull/13521) Resolved an issue where LDAP query timeouts could cause the underlying connection to become unusable, potentially causing subsequent queries to return outdated results. The fix ensures the system reconnects automatically in case of a timeout.
+  - as :: 必須
+  - who :: 必須
+  - by  :: 任意
+  - reason :: 任意
+  - at :: 任意
+  - until :: 任意
 
-- [#13528](https://github.com/emqx/emqx/pull/13528) Applied log throttling for the event of unrecoverable errors in data integrations.
+  各フィールドの詳細は[設定マニュアル](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)をご参照ください。
 
-- [#13548](https://github.com/emqx/emqx/pull/13548) EMQX now can optionally invoke the `on_config_changed/2` callback function when the plugin configuration is updated via the REST API. This callback function is assumed to be exported by the `<PluginName>_app` module.
-  For example, if the plugin name and version are `my_plugin-1.0.0`, then the callback function is assumed to be `my_plugin_app:on_config_changed/2`.
+  2行目以降はヘッダー行と同じ列数でなければならず、省略された列は`undefined`として扱われます。
 
-- [#13386](https://github.com/emqx/emqx/pull/13386) Added support for initializing a list of banned clients on an empty EMQX node or cluster with a bootstrap file in CSV format. The corresponding config entry to specify the file path is `banned.bootstrap_file`. This file is a CSV file with `,` as its delimiter. The first line of this file must be a header line. All valid headers are listed here:
+- [#13452](https://github.com/emqx/emqx/pull/13518) Kafkaパブリッシャーアクションの`topic`設定でテンプレートがサポートされるようになりました。
 
-  - as :: required
-  - who :: required
-  - by  :: optional
-  - reason :: optional
-  - at :: optional
-  - until :: optional
+  Kafkaでトピックの自動作成が無効の場合、存在しないトピック宛のメッセージは回復不能なエラーで失敗します。また、テンプレートにマッチする情報がメッセージコンテキストに不足している場合も同様に失敗します。例えば、テンプレートが`t-${t}`でメッセージコンテキストに`t`が定義されていない場合です。詳細は[Kafka動的トピックの設定](../develop/data-integration/data-bridge-kafka-reference.md#configure-kafka-dynamic-topics)をご覧ください。
 
-  See the [Configuration Manual](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/) for details on each field.
+  この機能はAzure Event HubsおよびConfluent Platformのパブリッシャー統合でもサポートされています。
 
-  Each row in the rest of this file must contain the same number of columns as the header line, and the column can be omitted then its value is `undefined`.
+- [#13504](https://github.com/emqx/emqx/pull/13504) `scram`認証メカニズム向けにHTTPバックエンドを導入しました。
 
-- [#13452](https://github.com/emqx/emqx/pull/13518) Kafka producer action's `topic` configuration now supports templates.
+  このバックエンドは外部Webリソースを利用して、クライアントの保存キー、サーバーキー、ソルトなどのSCRAM認証データを提供します。また、`is_superuser`、`client_attrs`、`expire_at`、`acl`などの追加認証・認可拡張フィールドもサポートします。
 
-  Ensure that topics are pre-existing in Kafka. If a message is directed to a non-existent topic (given Kafka's disabled topic auto-creation), the message will fail with an unrecoverable error. Additionally, if a message lacks sufficient information to match the configured template, it will also fail with an unrecoverable error. For example, the template is `t-${t}` but the message context lacks a `t` definition. For detailed information, see [Configure Kafka Dynamic Topics](../develop/data-integration/data-bridge-kafka.md#configure-kafka-dynamic-topics).
+  注意：これはRFC 7804（Salted Challenge Response HTTP Authentication Mechanism）の実装ではありません。
 
-  This feature is also supported for Azure Event Hubs and Confluent Platform producer integrations.
+- [#13441](https://github.com/emqx/emqx/pull/13441) CoAPゲートウェイの接続モードを強化しました。UDP接続は常に対応するゲートウェイ接続と`clientid`を通じてバインドされます。
 
-- [#13504](https://github.com/emqx/emqx/pull/13504) Introduced an HTTP backend for the `scram` authentication mechanism.
+### バグ修正
 
-  This backend implementation utilizes an external web resource to provide SCRAM authentication data, including the client's stored key, server key, and salt. It also supports additional authentication and authorization extension fields such as `is_superuser`, `client_attrs`, `expire_at`, and `acl`.
-
-  Note: This is not an implementation of the RFC 7804: Salted Challenge Response HTTP Authentication Mechanism.
-
-- [#13441](https://github.com/emqx/emqx/pull/13441) Enhanced CoAP gateway connection mode. The UDP connection will always be bound to the corresponding gateway connection through the `clientid`.
-
-### Bug Fixes
-
-- [#13222](https://github.com/emqx/emqx/pull/13222) Resolved issues with flags checking and error handling associated with the Will message in the `CONNECT` packet.
-  For detailed specifications, refer to:
+- [#13222](https://github.com/emqx/emqx/pull/13222) `CONNECT`パケットのWillメッセージに関連するフラグチェックおよびエラー処理の問題を解決しました。詳細な仕様は以下を参照してください：
 
   - MQTT-v3.1.1-[MQTT-3.1.2-13], MQTT-v5.0-[MQTT-3.1.2-11]
   - MQTT-v3.1.1-[MQTT-3.1.2-14], MQTT-v5.0-[MQTT-3.1.2-12]
   - MQTT-v3.1.1-[MQTT-3.1.2-15], MQTT-v5.0-[MQTT-3.1.2-13]
 
-- [#13307](https://github.com/emqx/emqx/pull/13307) Updated `ekka` library to version 0.19.5. This version of `ekka` utilizes `mria` 0.8.8, enhancing auto-heal functionality. Previously, the auto-heal worked only when all core nodes were reachable. This update allows to apply auto-heal once the majority of core nodes are alive. For details, refer to the [Mria PR](https://github.com/emqx/mria/pull/180).
+- [#13307](https://github.com/emqx/emqx/pull/13307) `ekka`ライブラリをバージョン0.19.5に更新しました。このバージョンは`mria` 0.8.8を利用し、オートヒール機能を強化しています。以前は全てのコアノードが到達可能な場合のみオートヒールが機能していましたが、今回の更新によりコアノードの過半数が生存していればオートヒールが適用されます。詳細は[Mria PR](https://github.com/emqx/mria/pull/180)をご覧ください。
 
-- [#13334](https://github.com/emqx/emqx/pull/13334) Implemented strict mode checking for the `PasswordFlag` in the MQTT v3.1.1 CONNECT packet to align with protocol specifications.
+- [#13334](https://github.com/emqx/emqx/pull/13334) MQTT v3.1.1のCONNECTパケットにおける`PasswordFlag`の厳格モードチェックを実装し、プロトコル仕様に準拠しました。
 
-  Note: To ensure bug-to-bug compatibility, this check is performed only in strict mode.
+  注意：バグ互換性のため、このチェックは厳格モード時のみ実施されます。
 
-- [#13344](https://github.com/emqx/emqx/pull/13344) Resolved an issue where the `POST /clients/:clientid/subscribe/bulk` API would not function correctly if the node receiving the API request did not maintain the connection to the specified `clientid`.
+- [#13344](https://github.com/emqx/emqx/pull/13344) `POST /clients/:clientid/subscribe/bulk` APIが、APIリクエストを受けたノードが指定された`clientid`への接続を保持していない場合に正しく動作しない問題を修正しました。
 
-- [#13358](https://github.com/emqx/emqx/pull/13358) Fixed an issue when the `reason` in the `authn_complete_event` event was incorrectly displayed.
+- [#13358](https://github.com/emqx/emqx/pull/13358) `authn_complete_event`イベントの`reason`表示が誤っていた問題を修正しました。
 
-- [#13375](https://github.com/emqx/emqx/pull/13375) The value `infinity` has been added as default value to the listener configuration fields `max_conn_rate`, `messages_rate`, and `bytes_rate`.
+- [#13375](https://github.com/emqx/emqx/pull/13375) リスナー設定フィールド`max_conn_rate`、`messages_rate`、`bytes_rate`のデフォルト値として`infinity`を追加しました。
 
-- [#13382](https://github.com/emqx/emqx/pull/13382) Updated the `emqtt` library to version 0.4.14, which resolves an issue preventing `emqtt_pool`s from reusing pools that are in an inconsistent state.
+- [#13382](https://github.com/emqx/emqx/pull/13382) `emqtt`ライブラリをバージョン0.4.14に更新し、不整合状態の`emqtt_pool`の再利用を妨げていた問題を解決しました。
 
-- [#13389](https://github.com/emqx/emqx/pull/13389) Fixed an issue where the `Derived Key Length` for `pbkdf2` could be set to a negative integer.
+- [#13389](https://github.com/emqx/emqx/pull/13389) `pbkdf2`の`Derived Key Length`が負の整数に設定される問題を修正しました。
 
-- [#13389](https://github.com/emqx/emqx/pull/13389) Fixed an issue where topics in the authorization rules might be parsed incorrectly.
+- [#13389](https://github.com/emqx/emqx/pull/13389) 認可ルール内のトピックが誤って解析される問題を修正しました。
 
-- [#13393](https://github.com/emqx/emqx/pull/13393) Fixed an issue where plugin applications failed to restart after a node joined a cluster, resulting in hooks not being properly installed and causing inconsistent states.
+- [#13393](https://github.com/emqx/emqx/pull/13393) ノードがクラスターに参加した後にプラグインアプリケーションが再起動に失敗し、フックが正しくインストールされず状態が不整合になる問題を修正しました。
 
-- [#13398](https://github.com/emqx/emqx/pull/13398) Fixed an issue where ACL rules were incorrectly cleared when reloading the built-in database for authorization using the command line.
+- [#13398](https://github.com/emqx/emqx/pull/13398) コマンドラインで組み込みデータベースをリロードした際にACLルールが誤ってクリアされる問題を修正しました。
 
-- [#13403](https://github.com/emqx/emqx/pull/13403) Addressed a security issue where environment variable configuration overrides were inadvertently logging passwords. This fix ensures that passwords present in environment variables are not logged.
+- [#13403](https://github.com/emqx/emqx/pull/13403) 環境変数による設定上書き時にパスワードがログに出力されてしまうセキュリティ問題を修正し、パスワードがログに記録されないようにしました。
 
-- [#13408](https://github.com/emqx/emqx/pull/13408) Resolved a `function_clause` crash triggered by authentication attempts with invalid salt or password types. This fix enhances error handling to better manage authentication failures involving incorrect salt or password types.
+- [#13408](https://github.com/emqx/emqx/pull/13408) 不正なソルトやパスワードタイプによる認証試行で発生する`function_clause`クラッシュを修正し、エラー処理を強化しました。
 
-- [#13419](https://github.com/emqx/emqx/pull/13419) Resolved an issue where crash log messages from the `/configs` API were displaying garbled hints. This fix ensures that log messages related to API calls are clear and understandable.
+- [#13419](https://github.com/emqx/emqx/pull/13419) `/configs` APIのクラッシュログメッセージに文字化けしたヒントが表示される問題を修正し、ログメッセージの可読性を向上させました。
 
-- [#13422](https://github.com/emqx/emqx/pull/13422) Fixed an issue where the option `force_shutdown.max_heap_size` could not be set to 0 to disable this tuning.
+- [#13422](https://github.com/emqx/emqx/pull/13422) オプション`force_shutdown.max_heap_size`を0に設定してチューニングを無効化できない問題を修正しました。
 
-- [#13442](https://github.com/emqx/emqx/pull/13442) Fixed an issue where the health check interval configuration for actions/sources was not being respected. Previously, EMQX ignored the specified health check interval for actions and used the connector's interval instead. The fix ensures that EMQX now correctly uses the health check interval configured for actions/sources, allowing for independent and accurate health monitoring frequencies.
+- [#13442](https://github.com/emqx/emqx/pull/13442) アクション/ソースのヘルスチェック間隔設定が反映されない問題を修正しました。以前はEMQXがコネクターの間隔を使用していましたが、今回の修正でアクション/ソースごとに設定されたヘルスチェック間隔が正しく適用されます。
 
-- [#13503](https://github.com/emqx/emqx/pull/13503) Fixed an issue where connectors did not adhere to the configured health check interval upon initial startup, requiring an update or restart to apply the correct interval.
+- [#13503](https://github.com/emqx/emqx/pull/13503) コネクター起動時に設定されたヘルスチェック間隔が適用されず、更新や再起動が必要だった問題を修正しました。
 
-- [#13515](https://github.com/emqx/emqx/pull/13515) Fixed an issue where the same client could not subscribe to the same exclusive topic when the node was down for some reason.
+- [#13515](https://github.com/emqx/emqx/pull/13515) ノードがダウンした場合に同一クライアントが同じ排他トピックをサブスクライブできない問題を修正しました。
 
-- [#13527](https://github.com/emqx/emqx/pull/13527) Fixed an issue in the Rule Engine where executing a SQL test for the Message Publish event would consistently return no results when a `$bridges/...` source was included in the `FROM` clause.
+- [#13527](https://github.com/emqx/emqx/pull/13527) ルールエンジンのMessage Publishイベントに対するSQLテストで、`FROM`句に`$bridges/...`ソースが含まれる場合に常に結果が返らない問題を修正しました。
 
-- [#13541](https://github.com/emqx/emqx/pull/13541) Fixed an issue where disabling CRL checks for a listener required a listener restart to take effect.
+- [#13541](https://github.com/emqx/emqx/pull/13541) リスナーのCRLチェック無効化が反映されるためにリスナー再起動が必要だった問題を修正しました。
 
-- [#13305](https://github.com/emqx/emqx/pull/13305) Improved error handling for Redis connectors. Previously, Redis connectors with Redis Mode set as `single` or `sentinel` would always encounter a timeout error during the connector test in the Dashboard if no username or password was provided. This update ensures that users now receive an informative error message in such scenarios. Additionally, more detailed error information has been added for all Redis connector types to enhance diagnostics and troubleshooting.
+- [#13305](https://github.com/emqx/emqx/pull/13305) Redisコネクターのエラー処理を改善しました。`single`または`sentinel`モードでユーザー名やパスワードが未設定の場合、Dashboardのコネクターテストで常にタイムアウトエラーが発生していましたが、今回の修正でユーザーに分かりやすいエラーメッセージが表示されます。また、全てのRedisコネクタータイプで詳細なエラー情報を追加しました。
 
-- [#13327](https://github.com/emqx/emqx/pull/13327) Fixed an issue in Kafka, Confluent, and Azure Event Hubs integrations where multiple actions reusing the same connector and configured with the same topic could interfere with each other when one of the actions was deleted or disabled. For example, data writing of other actions might be affected.
+- [#13327](https://github.com/emqx/emqx/pull/13327) Kafka、Confluent、Azure Event Hubs統合で、同じコネクターを共有し同じトピックを設定した複数のアクションが、一方のアクションが削除または無効化された際に相互に干渉し、他のアクションのデータ書き込みに影響を及ぼす問題を修正しました。
 
-- [#13345](https://github.com/emqx/emqx/pull/13345) Improved error message clarity for Schema Registry to provide clearer feedback when creating a schema with a name exceeds length limits or contains invalid formatting.
+- [#13345](https://github.com/emqx/emqx/pull/13345) スキーマレジストリで、名前が長すぎるか不正なフォーマットのスキーマ作成時により明確なエラーメッセージを表示するよう改善しました。
 
-- [#13420](https://github.com/emqx/emqx/pull/13420) Implemented a validation rule to the Schema Validation configuration to avoid empty topic filter lists in the configuration. Previously, allowing empty lists could create message transformations that lack meaningful functionality, as they wouldn't apply to specific topics.
+- [#13420](https://github.com/emqx/emqx/pull/13420) スキーマ検証設定で空のトピックフィルターリストを許容しないバリデーションルールを追加しました。空リストを許すと特定トピックに適用されない意味のないメッセージ変換が作成されてしまうためです。
 
-- [#13543](https://github.com/emqx/emqx/pull/13543) Fixed an issue where the internal cache for Protobuf schemas in Schema Registry was not properly cleaned up after deleting or updating a schema.
+- [#13543](https://github.com/emqx/emqx/pull/13543) スキーマレジストリのProtobufスキーマ内部キャッシュがスキーマ削除や更新後に適切にクリアされない問題を修正しました。
 
-- [#13332](https://github.com/emqx/emqx/pull/13332) Improve error messages to provide more informative and easy to read details when an Amazon S3 connector is improperly configured.
+- [#13332](https://github.com/emqx/emqx/pull/13332) Amazon S3コネクターの設定不備時により分かりやすく詳細なエラーメッセージを表示するよう改善しました。
 
-- [#13552](https://github.com/emqx/emqx/pull/13552) Added a startup timeout limit for EMQX plugins with a default timeout of 10 seconds. Before this update, problematic plugins could cause runtime errors during startup, leading to potential issues where the main startup process might hang when EMQX is stopped and restarted.
+- [#13552](https://github.com/emqx/emqx/pull/13552) EMQXプラグインの起動タイムアウト制限を追加し、デフォルトで10秒に設定しました。これにより問題のあるプラグインが起動時にランタイムエラーを引き起こし、EMQXの停止・再起動時にメイン起動処理がハングする可能性を軽減します。
 
 ## 5.7.1
 
-*Release Date: 2024-06-26*
+*リリース日: 2024-06-26*
 
-### Enhancements
+### 強化
 
-- [#12983](https://github.com/emqx/emqx/pull/12983) Add new rule engine event `$events/client_check_authn_complete` for authentication completion event.
+- [#12983](https://github.com/emqx/emqx/pull/12983) 認証完了イベント用の新しいルールエンジンイベント`$events/client_check_authn_complete`を追加しました。
 
-- [#13175](https://github.com/emqx/emqx/pull/13175) Added the `disable_prepared_statements` option for Postgres-based connectors.
+- [#13175](https://github.com/emqx/emqx/pull/13175) Postgresベースのコネクター向けに`disable_prepared_statements`オプションを追加しました。
 
-  This option is to be used with endpoints that do not support the prepared statements session feature, such as PGBouncer and Supabase in Transaction mode.
+  これはPGBouncerやSupabaseのトランザクションモードなど、プリペアドステートメントセッション機能をサポートしないエンドポイントで使用します。
 
-- [#13180](https://github.com/emqx/emqx/pull/13180) Improved client message handling performance when EMQX is running on Erlang/OTP 26 and increased message throughput by 10% in fan-in mode.
+- [#13180](https://github.com/emqx/emqx/pull/13180) Erlang/OTP 26上でEMQXを実行した際のクライアントメッセージ処理性能を改善し、ファンインモードでのメッセージスループットを10%向上させました。
 
-- [#13191](https://github.com/emqx/emqx/pull/13191) Upgraded EMQX Docker images to run on Erlang/OTP 26.
+- [#13191](https://github.com/emqx/emqx/pull/13191) EMQXのDockerイメージをErlang/OTP 26で動作するようにアップグレードしました。
 
-  EMQX had been running on Erlang/OTP 26 since v5.5 except for docker images which were on Erlang/OTP 25. Now all releases are on Erlang/OTP 26. This upgrade fixed the following known issue:
+  EMQXはv5.5以降Erlang/OTP 26で動作していましたが、DockerイメージはErlang/OTP 25のままでした。今回のアップグレードにより全てのリリースがErlang/OTP 26となります。このアップグレードにより以下の既知問題が修正されました：
 
-  When an older version of EMQX joins a cluster with newer version nodes, the Schema Registry of the older version node may encounter an issue, emitting logs like the following:
+  古いバージョンのEMQXが新しいバージョンのノードとクラスターを形成すると、古いバージョンのノードのスキーマレジストリで以下のようなログが出力される場合があります：
 
   ```
   Error loading module '$schema_parser___CiYAWBja87PleCyKZ58h__SparkPlug_B_BUILT-IN':,
   This BEAM file was compiled for a later version of the runtime system than the current (Erlang/OTP 25).
   ```
 
-  This issue is fixed in the newer version. However, for older versions, a manual step is required. Execute the following command on one of the clustered nodes before the older version EMQX joins the cluster:
+  この問題は新しいバージョンで修正されていますが、古いバージョンでは手動対応が必要です。古いバージョンのEMQXがクラスターに参加する前に、クラスター内のノードのいずれかで以下のコマンドを実行してください：
 
   ```shell
   emqx eval 'lists:foreach(fun(Key) -> mnesia:dirty_delete(emqx_ee_schema_registry_protobuf_cache_tab, Key) end, mnesia:dirty_all_keys(emqx_ee_schema_registry_protobuf_cache_tab)).'
   ```
 
-  If the older version of EMQX is already in the cluster, execute the above command and restart the affected node.
+  既に古いバージョンがクラスターに参加している場合は、上記コマンドを実行し、該当ノードを再起動してください。
 
-- [#13242](https://github.com/emqx/emqx/pull/13242) Significantly increased the startup speed of EMQX Dashboard listener.
+- [#13242](https://github.com/emqx/emqx/pull/13242) EMQXダッシュボードのリスナー起動速度を大幅に向上させました。
 
-- [#13172](https://github.com/emqx/emqx/pull/13172) Added a rule function `map_to_redis_hset_args` to help preparing redis HSET (or HMSET) multi-fields values.
+- [#13172](https://github.com/emqx/emqx/pull/13172) RedisのHSET（またはHMSET）マルチフィールド値を準備するためのルール関数`map_to_redis_hset_args`を追加しました。
 
-  For example, if `payload.value` is a map of multiple data fields,
-  this rule `SELECT  map_to_redis_hset_args(payload.value) as hset_fields FROM  "t/#"` can prepare `hset_fields`
-  for redis action to render the command template like `HMSET name1 ${hset_fields}`.
+  例えば、`payload.value`が複数のデータフィールドを持つマップの場合、以下のようなルールで`hset_fields`を準備できます：
 
-- [#13210](https://github.com/emqx/emqx/pull/13210) EMQX now validates that referenced schemas and message types exist in the Schema Registry when inserting or updating a Schema Validation.
+  ```
+  SELECT  map_to_redis_hset_args(payload.value) as hset_fields FROM  "t/#"
+  ```
 
-- [#13211](https://github.com/emqx/emqx/pull/13211) Enhanced TLS listener to support more flexible TLS verifications.
+  これによりRedisアクションで`HMSET name1 ${hset_fields}`のようなコマンドテンプレートをレンダリングできます。
 
-  - `partial_chain` support: If the option `partial_chain` is set to `true`, connections with incomplete certificate chains are allowed. Check the [Configuration Manual](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/) for more details.
+- [#13210](https://github.com/emqx/emqx/pull/13210) スキーマ検証の挿入・更新時に、参照されるスキーマやメッセージタイプがスキーマレジストリに存在するかをEMQXが検証するようになりました。
 
-  - Certificate Key Usage validation: Added support for required Extended Key Usage as defined in
-    [rfc5280](https://www.rfc-editor.org/rfc/rfc5280#section-4.2.1.12). A new option (`verify_peer_ext_key_usage`) has been introduced to enforce specific key usages (such as "serverAuth") in peer certificates during the TLS handshake. This enhances security by ensuring certificates are used for their intended purposes, for example, "serverAuth,OID:1.3.6.1.5.5.7.3.2". Check the [Configuration Manual](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/) for more details.
+- [#13211](https://github.com/emqx/emqx/pull/13211) TLSリスナーを強化し、より柔軟なTLS検証をサポートしました。
 
-- [#13274](https://github.com/emqx/emqx/pull/13274) The RocketMQ connector now supports configuring SSL settings.
+  - `partial_chain`サポート：`partial_chain`オプションを`true`に設定すると、不完全な証明書チェーンでも接続を許可します。詳細は[設定マニュアル](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)をご覧ください。
 
-### Bug Fixes
+  - 証明書のキー使用法検証：RFC 5280に定義された拡張キー使用法の検証を追加しました。TLSハンドシェイク時にピア証明書の特定のキー使用（例："serverAuth"）を強制する`verify_peer_ext_key_usage`オプションを導入し、証明書が意図した用途で使用されていることを保証します。詳細は[設定マニュアル](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)をご参照ください。
 
-- [#13156](https://github.com/emqx/emqx/pull/13156) Resolved an issue where the Dashboard Monitoring pages would crash following the update to EMQX v5.7.0.
+- [#13274](https://github.com/emqx/emqx/pull/13274) RocketMQコネクターでSSL設定の構成をサポートしました。
 
-- [#13164](https://github.com/emqx/emqx/pull/13164) Fixed HTTP authorization request body encoding.
+### バグ修正
 
-  Before this fix, the HTTP authorization request body encoding format was taken from the `accept` header. The fix is to respect the `content-type` header instead. Also added `access` templating variable for v4 compatibility. The access code of SUBSCRIBE action is `1` and PUBLISH action is `2`.
+- [#13156](https://github.com/emqx/emqx/pull/13156) EMQX v5.7.0へのアップデート後にダッシュボードのモニタリングページがクラッシュする問題を修正しました。
 
-- [#13238](https://github.com/emqx/emqx/pull/13238) Improved the logged error messages when an HTTP authorization request with an unsupported content-type header is returned.
+- [#13164](https://github.com/emqx/emqx/pull/13164) HTTP認可リクエストのボディエンコーディングを修正しました。
 
-- [#13258](https://github.com/emqx/emqx/pull/13258) Fixed an issue where the MQTT-SN gateway would not restart correctly due to incorrect startup order of gateway dependencies.
+  以前は`accept`ヘッダーからエンコーディング形式を取得していましたが、`content-type`ヘッダーを尊重するように修正しました。また、v4互換のために`access`テンプレート変数を追加しました。SUBSCRIBEアクションのアクセスコードは`1`、PUBLISHアクションは`2`です。
 
-- [#13273](https://github.com/emqx/emqx/pull/13273) Fixed and improved handling of URIs in several configurations. The fix includes the following improvement details:
+- [#13238](https://github.com/emqx/emqx/pull/13238) サポートされていない`content-type`ヘッダーのHTTP認可リクエストで返された際のエラーメッセージを改善しました。
 
-  * Authentication and authorization configurations: Corrected a previous error where valid pathless URIs such as `https://example.com?q=x` were mistakenly rejected. These URIs are now properly recognized as valid.
-  * Connector configurations: Enhanced checks to ensure that URIs with potentially problematic components, such as user info or fragment parts, are no longer erroneously accepted.
+- [#13258](https://github.com/emqx/emqx/pull/13258) MQTT-SNゲートウェイが依存関係の起動順序不正により正しく再起動しない問題を修正しました。
 
-- [#13276](https://github.com/emqx/emqx/pull/13276) Fixed an issue in the durable message storage mechanism where parts of the internal storage state were not correctly persisted during the setup of new storage generations. The concept of "generation" is used internally and is crucial for managing message expiration and cleanup. This could have manifested as messages being lost after a restart of EMQX.
+- [#13273](https://github.com/emqx/emqx/pull/13273) 複数の設定におけるURIの取り扱いを修正・改善しました。詳細は以下の通りです：
 
-- [#13291](https://github.com/emqx/emqx/pull/13291) Fixed an issue where durable storage sites that were down being reported as up.
+  * 認証・認可設定：`https://example.com?q=x`のようなパスなしURIが誤って拒否されていた問題を修正し、正しく有効と認識されるようにしました。
 
-- [#13290](https://github.com/emqx/emqx/pull/13290) Fixed an issue where the command `$ bin/emqx ctl rules show rule_0hyd` would produce no output when used to display rules with a data integration action attached.
+  * コネクター設定：ユーザー情報やフラグメントを含むURIが誤って許容されていた問題を修正しました。
 
-- [#13293](https://github.com/emqx/emqx/pull/13293) Improved the restoration process from data backups by automating the re-indexing of imported retained messages. Previously, re-indexing required manual intervention using the `emqx ctl retainer reindex start` CLI command after importing a data backup file.
+- [#13276](https://github.com/emqx/emqx/pull/13276) 耐久メッセージストレージ機構で、新しいストレージ世代のセットアップ時に内部状態の一部が正しく永続化されない問題を修正しました。世代管理はメッセージの有効期限やクリーンアップに重要であり、この問題によりEMQX再起動後にメッセージが失われる可能性がありました。
 
-  This fix also extended the functionality to allow exporting retained messages to a backup file when the `retainer.backend.storage_type` is configured as `ram`. Previously, only setups with `disc` as the storage type supported exporting retained messages.
+- [#13291](https://github.com/emqx/emqx/pull/13291) ダウンしている耐久ストレージサイトが稼働中と誤って報告される問題を修正しました。
 
-- [#13147](https://github.com/emqx/emqx/pull/13147) Improved the error messages for decoding failures in the rule engine protobuf decode functions by adding clear descriptions to indicate what went wrong when message decoding failed.
+- [#13290](https://github.com/emqx/emqx/pull/13290) データ統合アクションが付与されたルールを`$ bin/emqx ctl rules show rule_0hyd`で表示すると出力が得られない問題を修正しました。
 
-- [#13140](https://github.com/emqx/emqx/pull/13140) Fixed an issue that caused text traces for the republish action to crash and not display correctly.
+- [#13293](https://github.com/emqx/emqx/pull/13293) データバックアップからの復元処理を改善し、インポート後の保持メッセージの再インデックス作業を自動化しました。以前は`emqx ctl retainer reindex start`コマンドを手動で実行する必要がありました。
 
-- [#13148](https://github.com/emqx/emqx/pull/13148) Fixed an issue where a 500 HTTP status code could be returned by `/connectors/:connector-id/start` when there is a timeout waiting for the resource to be connected.
+  また、`retainer.backend.storage_type`が`ram`の場合でも保持メッセージのバックアップファイルへのエクスポートが可能になりました。以前は`disc`のみ対応していました。
 
-- [#13181](https://github.com/emqx/emqx/pull/13181) EMQX now forcefully shut down the connector process when attempting to stop a connector, if such operation times out. This fix also improved the clarity of error messages when disabling an action or source fails due to an unresponsive underlying connector.
+- [#13147](https://github.com/emqx/emqx/pull/13147) ルールエンジンのprotobufデコード関数でデコード失敗時に何が問題か明確に示すエラーメッセージを追加しました。
 
-- [#13216](https://github.com/emqx/emqx/pull/13216) Respect `clientid_prefix` config for MQTT bridges. Since EMQX v5.4.1, the MQTT client IDs are restricted to a maximum of 23 bytes. Previously, the system factored the `clientid_prefix` into the hash of the original, longer client ID, affecting the final shortened ID. The fix includes the following change details:
+- [#13140](https://github.com/emqx/emqx/pull/13140) 再パブリッシュアクションのテキストトレースがクラッシュし正しく表示されない問題を修正しました。
 
-  - Without Prefix: The behavior remains unchanged. EMQX hashes the long client IDs (exceeding 23 bytes) to fit within the 23-byte limit.
-  - With Prefix:
-    - Prefix ≤ 19 bytes: The prefix is retained, and the remaining portion of the client ID is hashed into a 4-byte space, ensuring the total length does not exceed 23 bytes.
-    - Prefix ≥ 20 bytes: EMQX will not attempt to shorten the client ID, fully preserving the configured prefix regardless of length.
+- [#13148](https://github.com/emqx/emqx/pull/13148) `/connectors/:connector-id/start`でリソース接続待ちタイムアウト時に500 HTTPステータスコードを返す問題を修正しました。
 
-- [#13189](https://github.com/emqx/emqx/pull/13189) Fixed an issue where the data integration with Microsoft SQL Server or MySQL could not use SQL templates with substring `values` in table name or column name.
+- [#13181](https://github.com/emqx/emqx/pull/13181) コネクター停止時にタイムアウトした場合、コネクタープロセスを強制終了するようにしました。また、アクションやソースの無効化失敗時に、応答しないコネクターに起因するエラーメッセージの明確化を行いました。
 
-- [#13070](https://github.com/emqx/emqx/pull/13070) Improved Kafka connector error logs to provide more diagnostic information by capturing specific error details, such as unreachable advertised listeners. To manage log verbosity, only the first occurrence of an error is logged, accompanied by the total count of similar errors.
+- [#13216](https://github.com/emqx/emqx/pull/13216) MQTTブリッジの`clientid_prefix`設定を尊重するように修正しました。EMQX v5.4.1以降、クライアントIDは最大23バイトに制限されています。修正内容は以下の通りです：
 
-- [#13093](https://github.com/emqx/emqx/pull/13093) Improved Kafka consumer group stability. Before this change, the Kafka consumer group sometimes needs to rebalance twice after the Kafka group coordinator restarted.
+  - プレフィックスなし：動作は従来通り。23バイト超のクライアントIDはハッシュ化されます。
 
-- [#13277](https://github.com/emqx/emqx/pull/13277) Refined the error handling for Kafka producers when encountering the `message_too_large` error. Previously, Kafka producers would repeatedly attempt to resend oversized message batches, hoping for a server-side adjustment in `max.message.bytes`.
+  - プレフィックスあり：
 
-  Now, oversized messages are automatically split into single-message batches for retry. If a message still exceeds size limits, it will be dropped to maintain data flow.
+    - プレフィックスが19バイト以下：プレフィックスは保持され、残りの部分が4バイトのハッシュに置き換えられ、合計23バイト以内に収まります。
 
-- [#13130](https://github.com/emqx/emqx/pull/13130) Improved the trace message formatting for Redis action batch requests. Spaces are now added between components of commands and semicolons are added between commands to make the trace message easier to read.
+    - プレフィックスが20バイト以上：クライアントIDは短縮されず、設定されたプレフィックスが完全に保持されます。
 
-- [#13136](https://github.com/emqx/emqx/pull/13136) Improved the template-rendered traces for Oracle actions for better readability.
+- [#13189](https://github.com/emqx/emqx/pull/13189) Microsoft SQL ServerやMySQLのデータ統合で、テーブル名やカラム名に`values`を含むSQLテンプレートが使用できない問題を修正しました。
 
-- [#13197](https://github.com/emqx/emqx/pull/13197) Fixed an issue in AWS S3 data integration that prevented automatic saving of TLS certificates and key files to the file system when they are supplied through the Dashboard UI or Connector API.
+- [#13070](https://github.com/emqx/emqx/pull/13070) Kafkaコネクターのエラーログを改善し、到達不能なadvertised listenersなどの詳細な診断情報を取得可能にしました。ログの冗長性を抑えるため、同一エラーの最初の1回のみログ出力し、総発生回数を併記します。
 
-- [#13227](https://github.com/emqx/emqx/pull/13227) Fixed an issue in AWS S3 Sink running in aggregated mode. Before the fix, an invalid key template in the configuration was reported as an error during the Sink setup, but instead caused a storm of hard-to-recover crashes later.
+- [#13093](https://github.com/emqx/emqx/pull/13093) Kafkaコンシューマーグループの安定性を改善しました。以前はKafkaグループコーディネーター再起動後にリバランスが2回必要になることがありました。
 
+- [#13277](https://github.com/emqx/emqx/pull/13277) Kafkaプロデューサーの`message_too_large`エラー処理を改善しました。以前はサイズ超過のメッセージバッチを繰り返し再送し、サーバー側の`max.message.bytes`調整を待っていましたが、現在は自動的に単一メッセージバッチに分割して再試行します。なお、サイズ制限を超えるメッセージはデータフロー維持のため破棄されます。
+
+- [#13130](https://github.com/emqx/emqx/pull/13130) Redisアクションのバッチリクエストのトレースメッセージフォーマットを改善し、コマンド間にスペースやセミコロンを追加して読みやすくしました。
+
+- [#13136](https://github.com/emqx/emqx/pull/13136) Oracleアクションのテンプレートレンダリングトレースを読みやすく改善しました。
+
+- [#13197](https://github.com/emqx/emqx/pull/13197) AWS S3データ統合で、Dashboard UIやコネクターAPI経由で提供されたTLS証明書およびキーの自動保存が行われない問題を修正しました。
+
+- [#13227](https://github.com/emqx/emqx/pull/13227) 集約モードで動作するAWS S3 Sinkにおいて、設定の無効なキー・テンプレートがセットアップ時にエラーとして報告されず、後に回復困難なクラッシュを引き起こす問題を修正しました。
 
 ## 5.7.0
 
-*Release Date: 2024-05-27*
+*リリース日: 2024-05-27*
 
-### Enhancements
+### 強化
 
 #### MQTT
 
-Implemented the Durable Sessions feature, which persists MQTT Persistent Sessions and their messages to disk, and continuously replicates session metadata and MQTT messages among multiple nodes in the EMQX cluster. This achieves effective failover and recovery mechanisms, ensuring service continuity and high availability, thereby enhancing system reliability.
+耐久セッション機能を実装しました。これはMQTTの永続セッションおよびそのメッセージをディスクに永続化し、EMQXクラスター内の複数ノード間でセッションメタデータとMQTTメッセージを継続的にレプリケートします。これにより効果的なフェイルオーバーとリカバリーが実現され、サービス継続性と高可用性が向上し、システムの信頼性が強化されます。
 
-Added metrics related to EMQX durable storage to Prometheus:
+EMQX耐久ストレージに関連するPrometheusメトリクスを追加しました：
 
 - `emqx_ds_egress_batches`
 - `emqx_ds_egress_batches_retry`
@@ -3381,95 +4265,91 @@ Added metrics related to EMQX durable storage to Prometheus:
 - `emqx_ds_storage_bitfield_lts_counter_next`
 - `emqx_ds_storage_bitfield_lts_counter_collision`
 
-Note: these metrics are only visible when session persistence is enabled.
-The number of persisted messages has also been added to the Dashboard.
+注：これらのメトリクスはセッション永続化が有効な場合のみ表示されます。\
+永続化されたメッセージ数もダッシュボードに追加されました。
 
-For more information about the Durable Sessions feature, see [MQTT Durable Sessions](../guides/durability/durability_introduction.md).
+耐久セッション機能の詳細は[MQTT耐久セッション](../guides/durability/durability_introduction.md)をご覧ください。
 
-#### Security
+#### セキュリティ
 
-- [#12947](https://github.com/emqx/emqx/pull/12947) For JWT authentication, support new `disconnect_after_expire` option. When enabled, the client will be disconnected after the JWT token expires.
+- [#12947](https://github.com/emqx/emqx/pull/12947) JWT認証に新しい`disconnect_after_expire`オプションを追加しました。有効にすると、JWTトークンの有効期限切れ後にクライアントが切断されます。
 
-  Note: This is a breaking change. This option is enabled by default, so the default behavior is changed. Previously, the clients with actual JWTs could connect to the broker and stay connected even after the JWT token expired. Now, the client will be disconnected after the JWT token expires. To preserve the previous behavior, set `disconnect_after_expire` to `false`.
+  注意：これは破壊的変更です。このオプションはデフォルトで有効になっており、従来の動作（JWT有効期限切れ後も接続を維持）が変更されました。従来の動作を維持したい場合は、`disconnect_after_expire`を`false`に設定してください。
 
-#### Data Processing and Integration
+#### データ処理および統合
 
-- [#12711](https://github.com/emqx/emqx/pull/12711) Added the Schema Validation feature. With this feature, once validations are configured for certain topic filters, the configured checks are run against published messages. If the checking results are not accepted by validation, the message is dropped and the client may be disconnected, depending on the configuration. For more information about the Schema Validation feature, see [Schema Validation](../develop/data-integration/schema-validation.md).
+- [#12711](https://github.com/emqx/emqx/pull/12711) スキーマ検証機能を追加しました。この機能により、特定のトピックフィルターに対して検証が設定されると、パブリッシュされたメッセージに対して設定されたチェックが実行されます。検証に合格しない場合、メッセージは破棄され、設定に応じてクライアントが切断されることがあります。詳細は[スキーマ検証](../develop/data-integration/schema-validation.md)をご覧ください。
 
-- [#12899](https://github.com/emqx/emqx/pull/12899) For RocketMQ data integration, added support for namespace and key dispatch strategy.
+- [#12899](https://github.com/emqx/emqx/pull/12899) RocketMQデータ統合に名前空間およびキー配信戦略のサポートを追加しました。
 
-- [#12671](https://github.com/emqx/emqx/pull/12671) An `unescape` function has been added to the rule engine SQL language to handle the expansion of escape sequences in strings. This addition has been done because string literals in the SQL language don't support any escape codes (e.g., `\n` and `\t`). This enhancement allows for more flexible string manipulation within SQL expressions.
+- [#12671](https://github.com/emqx/emqx/pull/12671) ルールエンジンSQL言語に`unescape`関数を追加し、文字列内のエスケープシーケンス展開をサポートしました。SQL言語の文字列リテラルは従来`\n`や`\t`などのエスケープコードをサポートしていなかったため、より柔軟な文字列操作が可能になります。
 
-- [#12898](https://github.com/emqx/emqx/pull/12898) IoTDB bridge support for iotdb 1.3.0 and batch insert(batch_size/batch_time) options.
+- [#12898](https://github.com/emqx/emqx/pull/12898) IoTDBブリッジでiotdb 1.3.0およびバッチ挿入（batch_size/batch_time）オプションをサポートしました。
 
-- [#12934](https://github.com/emqx/emqx/pull/12934) Added CSV format file aggregation for AWS S3 action.
+- [#12934](https://github.com/emqx/emqx/pull/12934) AWS S3アクションにCSV形式ファイル集約機能を追加しました。
 
-#### Observability
+#### 可観測性
 
-- [#12827](https://github.com/emqx/emqx/pull/12827) It is now possible to trace rules with a new Rule ID trace filter as well as with the Client ID filter. For testing purposes, it is now also possible to use a new HTTP API endpoint (rules/:id/test) to artificially apply a rule and optionally stop its actions after they have been rendered.
-- [#12863](https://github.com/emqx/emqx/pull/12863) You can now format trace log entries as JSON objects by setting the formatter parameter to "json" when creating the trace pattern.
-- [#12844](https://github.com/emqx/emqx/pull/12844) Fixed an issue where CPU usage and idle statistics values were not retained with the correct precision. These values are now consistently stored with two decimal places. This change affects both Prometheus statistical metrics and OpenTelemetry governance metrics.
+- [#12827](https://github.com/emqx/emqx/pull/12827) ルールIDトレースフィルターを追加し、クライアントIDフィルターと併せてルールのトレースが可能になりました。テスト目的で、新しいHTTP APIエンドポイント（rules/:id/test）を使い、ルールを人工的に適用し、レンダリング後にアクションを停止することも可能です。
 
-#### Extensibility
+- [#12863](https://github.com/emqx/emqx/pull/12863) トレースログエントリをJSONオブジェクト形式でフォーマットできるようになりました。トレースパターン作成時にフォーマッターを`json`に設定してください。
 
-- [#12872](https://github.com/emqx/emqx/pull/12872) Implemented Client Attributes feature. It allows setting additional properties for each client using key-value pairs. Property values can be generated from MQTT client connection information (such as username, client ID, TLS certificate) or set from data accompanying successful authentication returns. Properties can be used in EMQX for authentication, authorization, data integration, and MQTT extension functions. Compared to using static properties like client ID directly, client properties offer greater flexibility in various business scenarios, simplifying the development process and enhancing adaptability and efficiency in development work.
+- [#12844](https://github.com/emqx/emqx/pull/12844) CPU使用率およびアイドル統計値の精度が保持されない問題を修正し、PrometheusおよびOpenTelemetryのメトリクスで常に小数点以下2桁で保存されるようにしました。
 
-  **Initialization of `client_attrs`**
+#### 拡張性
 
-  The `client_attrs` fields can be initially populated from one of the following `clientinfo` fields:
+- [#12872](https://github.com/emqx/emqx/pull/12872) クライアント属性機能を実装しました。これは各クライアントに対してキー・バリュー形式の追加プロパティを設定可能にするもので、MQTTクライアント接続情報（ユーザー名、クライアントID、TLS証明書など）や認証成功時のデータから生成・設定できます。これらのプロパティは認証、認可、データ統合、MQTT拡張機能で利用可能です。静的なクライアントIDより柔軟にビジネスシナリオに対応でき、開発効率と適応性を向上させます。
 
-    - `cn`: The common name from the TLS client's certificate.
-    - `dn`: The distinguished name from the TLS client's certificate, that is, the certificate "Subject".
-    - `clientid`: The MQTT client ID provided by the client.
-    - `username`: The username provided by the client.
-    - `user_property`: Extract a property value from 'User-Property' of the MQTT CONNECT packet.
+  **`client_attrs`の初期化**
 
-  **Extension through Authentication Responses**
+  `client_attrs`フィールドは以下の`clientinfo`フィールドのいずれかから初期化できます：
 
-  Additional attributes may be merged into `client_attrs` from authentication responses. Supported
-  authentication backends include:
+  - `cn`：TLSクライアント証明書の共通名
+  - `dn`：TLSクライアント証明書の識別名（Subject）
+  - `clientid`：クライアントが提供するMQTTクライアントID
+  - `username`：クライアントが提供するユーザー名
+  - `user_property`：MQTT CONNECTパケットのUser-Propertyからプロパティ値を抽出
 
-    - **HTTP**: Attributes can be included in the JSON object of the HTTP response body through a
-      `client_attrs` field.
+  **認証レスポンスによる拡張**
 
-    - **JWT**: Attributes can be included via a `client_attrs` claim within the JWT.
+  認証レスポンスから`client_attrs`に属性をマージ可能です。対応する認証バックエンドは：
 
-  **Usage in Authentication and Authorization**
+  - **HTTP**：HTTPレスポンスボディのJSONオブジェクト内の`client_attrs`フィールド
+  - **JWT**：JWT内の`client_attrs`クレーム
 
-  If `client_attrs` is initialized before authentication, it can be used in external authentication
-  requests. For instance, `${client_attrs.property1}` can be used within request templates
-    directed at an HTTP server for authenticity validation.
+  **認証・認可での利用**
 
-    - The `client_attrs` can be utilized in authorization configurations or request templates, enhancing
-      flexibility and control. Examples include: In `acl.conf`, use `{allow, all, all, ["${client_attrs.namespace}/#"]}` to apply permissions based on the `namespace` attribute.
+  認証前に`client_attrs`が初期化されていれば、外部認証リクエストで利用可能です。例えば、HTTPサーバー向けリクエストテンプレート内で`${client_attrs.property1}`を使用できます。
 
-    - In other authorization backends, `${client_attrs.namespace}` can be used within request templates to dynamically include client attributes.
+  - 認可設定やリクエストテンプレート内で`client_attrs`を利用し、柔軟な制御が可能です。例：`acl.conf`で`{allow, all, all, ["${client_attrs.namespace}/#"]}`と記述し、`namespace`属性に基づく権限付与ができます。
 
-  For more information about the Client Attributes feature, see [Client Attributes](../develop/client-attributes/client-attributes.md).
+  - 他の認可バックエンドでも`${client_attrs.namespace}`をリクエストテンプレート内で使用可能です。
 
-- [#12910](https://github.com/emqx/emqx/pull/12910) Added plugin configuration management and schema validation. It is also possible to annotate the schema with metadata to facilitate UI rendering in the Dashboard. See more details in the [plugin template](https://github.com/emqx/emqx-plugin-template/pull/126) and [plugin documentation](../guides/extensions/plugins.md).
+  詳細は[クライアント属性](../develop/client-attributes/client-attributes.md)をご覧ください。
 
-#### Operations and Management
+- [#12910](https://github.com/emqx/emqx/pull/12910) プラグイン設定管理とスキーマ検証を追加しました。スキーマにメタデータを注釈付けし、ダッシュボードのUIレンダリングを支援することも可能です。詳細は[プラグインテンプレート](https://github.com/emqx/emqx-plugin-template/pull/126)および[プラグインドキュメント](../guides/extensions/plugins.md)をご覧ください。
 
-<!-- This is not ready to GA in 5.7
-- [#12798](https://github.com/emqx/emqx/pull/12798) Added new `GET /api/v5/clients_v2` API that uses cursors instead of page numbers for pagination.  This should be more efficient than the old API endpoint, which currently traverses tables multiple times.
+#### 運用・管理
+
+<!-- 5.7ではGA準備中
+- [#12798](https://github.com/emqx/emqx/pull/12798) ページネーションにページ番号ではなくカーソルを使う新しい`GET /api/v5/clients_v2` APIを追加しました。旧APIより効率的です。
 -->
 
-- [#12923](https://github.com/emqx/emqx/pull/12923) Provided more specific error when importing wrong format into builtin authenticate database.
+- [#12923](https://github.com/emqx/emqx/pull/12923) 組み込み認証データベースに誤ったフォーマットをインポートした際により具体的なエラーを返すようにしました。
 
-- [#12940](https://github.com/emqx/emqx/pull/12940) Added `ignore_readonly` argument to `PUT /configs` API.
+- [#12940](https://github.com/emqx/emqx/pull/12940) `PUT /configs` APIに`ignore_readonly`引数を追加しました。
 
-  Before this change, EMQX would return 400 (BAD_REQUEST) if the raw config included read-only root keys (`cluster`, `rpc`, and `node`).
+  これまでは、読み取り専用のルートキー（`cluster`、`rpc`、`node`）を含む生設定を送信すると400（BAD_REQUEST）が返されていました。
 
-  After this enhancement it can be called as `PUT /configs?ignore_readonly=true`, EMQX will in this case ignore readonly root config keys, and apply the rest. For observability purposes, an info level message is logged if any readonly keys are dropped.
+  今回の改善により、`PUT /configs?ignore_readonly=true`と呼び出すと、読み取り専用のルート設定キーは無視され、それ以外が適用されます。無視されたキーがある場合は情報レベルのログが記録されます。
 
-  Also fixed an exception when config has bad HOCON syntax (returns 500). Now bad syntax will cause the API to return 400 (BAD_REQUEST).
+  また、設定のHOCON構文エラー時に500を返していた問題を修正し、400（BAD_REQUEST）を返すようにしました。
 
-- [#12957](https://github.com/emqx/emqx/pull/12957) Started building packages for macOS 14 (Apple Silicon) and Ubuntu 24.04 Noble Numbat (LTS).
+- [#12957](https://github.com/emqx/emqx/pull/12957) macOS 14（Apple Silicon）およびUbuntu 24.04 Noble Numbat（LTS）向けパッケージのビルドを開始しました。
 
-- [#12883](https://github.com/emqx/emqx/pull/12883) Added REST API endpoints and CLI commands for durable storage management.
+- [#12883](https://github.com/emqx/emqx/pull/12883) 耐久ストレージ管理のREST APIエンドポイントとCLIコマンドを追加しました。
 
-  New REST endpoints:
+  新RESTエンドポイント：
 
   - `/ds/sites`
   - `/ds/sites/:site`
@@ -3478,32 +4358,35 @@ For more information about the Durable Sessions feature, see [MQTT Durable Sessi
   - `/ds/storages/:ds/replicas`
   - `/ds/storages/:ds/replicas/:site`
 
-  New CLI commands:
+  新CLIコマンド：
 
   - `ds set_replicas`
   - `ds join`
   - `ds leave`
 
-### Bug Fixes
+### バグ修正
 
-#### Security
+#### セキュリティ
 
-- [#12887](https://github.com/emqx/emqx/pull/12887) Fixed MQTT enhanced auth with sasl scram.
-- [#12962](https://github.com/emqx/emqx/pull/12962) TLS clients can now verify server hostname against wildcard certificate. For example, if a certificate is issued for host `*.example.com`, TLS clients is able to verify server hostnames like `srv1.example.com`.
+- [#12887](https://github.com/emqx/emqx/pull/12887) SASL SCRAMを用いたMQTT拡張認証を修正しました。
+
+- [#12962](https://github.com/emqx/emqx/pull/12962) TLSクライアントがワイルドカード証明書に対してサーバーホスト名を検証できるようになりました。例えば、`*.example.com`証明書で`srv1.example.com`を検証可能です。
 
 #### MQTT
 
-- [#12996](https://github.com/emqx/emqx/pull/12996) Fixed process leak in `emqx_retainer` application. Previously, client disconnection while receiving retained messages could cause a process leak.
-- [#12855](https://github.com/emqx/emqx/pull/12855) Fixed an issue where system topic messages for client subscription/unsubscription notifications were not serialized correctly when clients subscribed or unsubscribed to a shared topic. Also resolved a format error for the `$queue` shared topics in the `/topics` endpoint.
-- [#12976](https://github.com/emqx/emqx/pull/12976) Fixed the `client.disconnected` event being triggered when taking over a session that the socket has been disconnected before.
+- [#12996](https://github.com/emqx/emqx/pull/12996) `emqx_retainer`アプリケーションのプロセスリークを修正しました。保持メッセージ受信中のクライアント切断で発生していました。
 
-#### Data Processing and Integration
+- [#12855](https://github.com/emqx/emqx/pull/12855) クライアントの共有トピックのサブスクライブ/解除通知のシステムトピックメッセージが正しくシリアライズされない問題を修正しました。また、`/topics`エンドポイントの`$queue`共有トピックのフォーマットエラーも修正しました。
 
-- [#12653](https://github.com/emqx/emqx/pull/12653) The rule engine function `bin2hexstr` now supports bitstring inputs with a bit size that is not divisible by 8. Such bitstrings can be returned by the rule engine function `subbits`.
+- [#12976](https://github.com/emqx/emqx/pull/12976) ソケット切断済みのセッションを引き継ぐ際に`client.disconnected`イベントが誤って発生する問題を修正しました。
 
-- [#12657](https://github.com/emqx/emqx/pull/12657) The rule engine SQL-based language previously did not allow putting any expressions as array elements in array literals (only constants and variable references were allowed). This has now been fixed so that one can use any expressions as array elements.
+#### データ処理および統合
 
-  The following is now permitted, for example:
+- [#12653](https://github.com/emqx/emqx/pull/12653) ルールエンジン関数`bin2hexstr`が8で割り切れないビットサイズのビットストリングをサポートしました。これは`subbits`関数の戻り値として得られます。
+
+- [#12657](https://github.com/emqx/emqx/pull/12657) ルールエンジンSQL言語で、配列リテラル内に定数や変数参照以外の任意の式を要素として指定可能に修正しました。
+
+  例：
 
   ```bash
   select
@@ -3511,160 +4394,156 @@ For more information about the Durable Sessions feature, see [MQTT Durable Sessi
   from "t/#"
   ```
 
-<!-- This is a fix for not new feature in this release
+<!-- これは新機能ではなく修正です
 
-- [#12707](https://github.com/emqx/emqx/pull/12707) Keep IP and port of the durable client sessions in the database.
+- [#12707](https://github.com/emqx/emqx/pull/12707) データベースに耐久クライアントセッションのIPとポートを保持するようにしました。
 -->
 
-- [#12932](https://github.com/emqx/emqx/pull/12932) Previously, if a HTTP action request received a 503 (Service Unavailable) status, it was marked as a failure and the request was not retried. This has now been fixed so that the request is retried a configurable number of times.
+- [#12932](https://github.com/emqx/emqx/pull/12932) HTTPアクションリクエストが503（Service Unavailable）を受け取った場合に失敗とマークされリトライされなかった問題を修正し、設定可能な回数リトライされるようにしました。
 
-- [#12948](https://github.com/emqx/emqx/pull/12948) Fixed an issue where sensitive HTTP header values like `Authorization` would be substituted by `******` after updating a connector.
+- [#12948](https://github.com/emqx/emqx/pull/12948) コネクター更新後に`Authorization`などの機密HTTPヘッダー値が`******`に置換される問題を修正しました。
 
-- [#12895](https://github.com/emqx/emqx/pull/12895) Added some missing config keys for the DynamoDB connector and the action.
+- [#12895](https://github.com/emqx/emqx/pull/12895) DynamoDBコネクターおよびアクションの設定キーの不足を追加しました。
 
-<!-- This is a fix for not new feature in this release
+<!-- これは新機能ではなく修正です
 
-- [#12950](https://github.com/emqx/emqx/pull/12950) Added a validation to prevent duplicated topics when configuring a schema validation.
+- [#12950](https://github.com/emqx/emqx/pull/12950) スキーマ検証設定時に重複トピックを防止するバリデーションを追加しました。
 -->
 
-- [#13018](https://github.com/emqx/emqx/pull/13018) Reduced log spamming when connection goes down in a Postgres/Timescale/Matrix connector.
+- [#13018](https://github.com/emqx/emqx/pull/13018) Postgres/Timescale/Matrixコネクターで接続切断時のログスパムを軽減しました。
 
-- [#13118](https://github.com/emqx/emqx/pull/13118) Fix a performance issue in the rule engine template rendering.
+- [#13118](https://github.com/emqx/emqx/pull/13118) ルールエンジンのテンプレートレンダリング性能を改善しました。
 
-- [#12880](https://github.com/emqx/emqx/pull/12880) Fixed an issue in the InfluxDB action configuration where serialization failed when a tag set value contained a literal integer or float. Tag set values are now correctly treated as strings. For more details on tag sets, refer to the [Line Protocol - Tag Set](https://docs.influxdata.com/influxdb/v2/reference/syntax/line-protocol/#tag-set).
+- [#12880](https://github.com/emqx/emqx/pull/12880) InfluxDBアクション設定で、タグセット値にリテラルの整数や浮動小数点数が含まれる場合にシリアライズが失敗する問題を修正し、タグセット値を正しく文字列として扱うようにしました。タグセットの詳細は[Line Protocol - Tag Set](https://docs.influxdata.com/influxdb/v2/reference/syntax/line-protocol/#tag-set)を参照してください。
 
-#### Observability
+#### 可観測性
 
-- [#12765](https://github.com/emqx/emqx/pull/12765) Make sure stats `subscribers.count` `subscribers.max` contains shared-subscribers. It only contains non-shared subscribers previously.
+- [#12765](https://github.com/emqx/emqx/pull/12765) 統計メトリクス`subscribers.count`および`subscribers.max`に共有サブスクライバーを含めるよう修正しました。以前は非共有サブスクライバーのみをカウントしていました。
 
-#### Operations and Management
+#### 運用・管理
 
-- [#12812](https://github.com/emqx/emqx/pull/12812) Made resource health checks non-blocking operations.  This means that operations such as updating or removing a resource won't be blocked by a lengthy running health check.
+- [#12812](https://github.com/emqx/emqx/pull/12812) リソースのヘルスチェックをノンブロッキングにしました。これにより、リソースの更新や削除操作が長時間のヘルスチェックでブロックされなくなります。
 
-- [#12830](https://github.com/emqx/emqx/pull/12830) Made channel (action/source) health checks non-blocking operations. This means that operations such as updating or removing an action/source data integration won't be blocked by a lengthy running health check.
+- [#12830](https://github.com/emqx/emqx/pull/12830) チャンネル（アクション/ソース）のヘルスチェックをノンブロッキングにしました。これにより、アクション/ソースの更新や削除操作が長時間のヘルスチェックでブロックされなくなります。
 
-<!-- This is a fix for not new feature in this release
+<!-- これは新機能ではなく修正です
 
-- [#12874](https://github.com/emqx/emqx/pull/12874) Ensure consistency of the durable message replay when the subscriptions are modified before session reconnects:
-  - Persistent sessions save inflight packet IDs for the received QoS2 messages.
-  - Ensuring consistent behavior between persistent and non-persistent sessions regarding overlapping subscriptions.
-  - List persistent subscriptions in the REST API.
-  -->
+- [#12874](https://github.com/emqx/emqx/pull/12874) セッション再接続前にサブスクリプションが変更された場合の耐久メッセージ再生の整合性を確保：
+  - 永続セッションは受信済みQoS2メッセージのinflightパケットIDを保存
+  - 永続セッションと非永続セッション間の重複サブスクリプションの一貫性を保証
+  - REST APIで永続サブスクリプションを一覧表示
+-->
 
-- [#12993](https://github.com/emqx/emqx/pull/12993) Fixed listener config update API when handling an unknown zone.
+- [#12993](https://github.com/emqx/emqx/pull/12993) 不明なゾーンを含むリスナー設定更新APIの問題を修正しました。
 
-  Before this fix, when a listener config is updated with an unknown zone, for example `{"zone": "unknown"}`, the change would be accepted, causing all clients to crash when connected.
-  After this fix, updating the listener with an unknown zone name will get a "Bad request" response.
+  修正前は`{"zone": "unknown"}`のような不明ゾーンで更新を受け入れ、接続中の全クライアントがクラッシュしていました。修正後は不明ゾーン名で更新すると「Bad request」応答が返されます。
 
-- [#13012](https://github.com/emqx/emqx/pull/13012) The MQTT listeners config option `access_rules` has been improved in the following ways:
+- [#13012](https://github.com/emqx/emqx/pull/13012) MQTTリスナーの`access_rules`設定を改善しました：
 
-  * The listener no longer crash with an incomprehensible error message if a non-valid access rule is configured. Instead a configuration error is generated.
-  * One can now add several rules in a single string by separating them by comma (for example, "allow 10.0.1.0/24, deny all").
+  * 無効なアクセスルール設定時にリスナーが不明瞭なエラーでクラッシュする問題を修正し、設定エラーとして処理します。
 
-- [#13041](https://github.com/emqx/emqx/pull/13041) Improved HTTP authentication error log message. If HTTP content-type header is missing for POST method, it now emits a meaningful error message instead of a less readable exception with stack trace.
+  * 複数ルールをカンマ区切りで1つの文字列にまとめて記述可能にしました（例："allow 10.0.1.0/24, deny all"）。
 
-- [#13077](https://github.com/emqx/emqx/pull/13077) This fix makes EMQX only read action configurations from the global configuration when the connector starts or restarts, and instead stores the latest configurations for the actions in the connector. Previously, updates to action configurations would sometimes not take effect without disabling and enabling the action. This means that an action could sometimes run with the old (previous) configuration even though it would look like the action configuration has been updated successfully.
+- [#13041](https://github.com/emqx/emqx/pull/13041) HTTP認証でPOSTメソッドの`content-type`ヘッダーが欠落している場合に、スタックトレース付きの読みにくい例外ではなく意味のあるエラーメッセージを出力するようにしました。
 
-- [#13090](https://github.com/emqx/emqx/pull/13090) Attempting to start an action or source whose connector is disabled will no longer attempt to start the connector itself.
+- [#13077](https://github.com/emqx/emqx/pull/13077) EMQXはコネクター起動・再起動時のみグローバル設定からアクション設定を読み込み、コネクター内に最新設定を保持するようにしました。以前はアクション設定の更新が反映されず、アクションを無効化・有効化しなければ旧設定で動作することがありました。
 
-- [#12871](https://github.com/emqx/emqx/pull/12871) Fixed startup process of evacuated node. Previously, if a node was evacuated and stopped without stopping evacuation, it would not start back.
+- [#13090](https://github.com/emqx/emqx/pull/13090) コネクターが無効化されている場合、アクションやソースの起動時にコネクター自体を起動しようとしないようにしました。
 
-- [#12888](https://github.com/emqx/emqx/pull/12888) Fixed License related configuration loss after importing backup data.
+- [#12871](https://github.com/emqx/emqx/pull/12871) 避難中のノードの起動処理を修正しました。以前は避難停止せずに停止したノードが再起動できませんでした。
 
-#### Gateways
+- [#12888](https://github.com/emqx/emqx/pull/12888) バックアップデータインポート後にライセンス関連設定が失われる問題を修正しました。
 
-- [#12902](https://github.com/emqx/emqx/pull/12902) Pass the Content-type of MQTT message to the Stomp message.
+#### ゲートウェイ
 
-- [#12892](https://github.com/emqx/emqx/pull/12892) Fixed an error in OCPP gateway's handling of downstream BootNotification. Also fixed the `gateways/ocpp/listeners` endpoint to return the correct number of current connections.
+- [#12902](https://github.com/emqx/emqx/pull/12902) MQTTメッセージのContent-typeをStompメッセージに渡すようにしました。
 
-- [#12909](https://github.com/emqx/emqx/pull/12909) Fixed UDP listener process handling on errors or closure, The fix ensures the UDP listener is cleanly stopped and restarted as needed if these error conditions occur.
+- [#12892](https://github.com/emqx/emqx/pull/12892) OCPPゲートウェイの下流BootNotification処理のエラーを修正しました。また、`gateways/ocpp/listeners`エンドポイントが現在の接続数を正しく返すように修正しました。
 
-- [#13001](https://github.com/emqx/emqx/pull/13001) Fixed an issue where the syskeeper forwarder would never reconnect when the connection was lost.
+- [#12909](https://github.com/emqx/emqx/pull/12909) UDPリスナープロセスのエラーやクローズ時の処理を修正し、必要に応じてUDPリスナーが正常に停止・再起動されるようにしました。
 
-- [#13010](https://github.com/emqx/emqx/pull/13010) Fixed the issue where the JT/T 808 gateway could not correctly reply to the REGISTER_ACK message when requesting authentication from the registration service failed.
+- [#13001](https://github.com/emqx/emqx/pull/13001) syskeeperフォワーダーが接続喪失時に再接続しない問題を修正しました。
 
+- [#13010](https://github.com/emqx/emqx/pull/13010) JT/T 808ゲートウェイで認証要求が失敗した際にREGISTER_ACKメッセージに正しく応答できない問題を修正しました。
 
 ## 5.6.1
 
-*Release Date: 2024-04-18*
+*リリース日: 2024-04-18*
 
-### Bug Fixes
+### バグ修正
 
-- [#12759](https://github.com/emqx/emqx/pull/12759) EMQX now automatically removes invalid backup files that fail during upload due to schema validation errors. This fix ensures that only valid configuration files are displayed and stored, enhancing system reliability.
+- [#12759](https://github.com/emqx/emqx/pull/12759) スキーマ検証エラーでアップロードに失敗した無効なバックアップファイルをEMQXが自動的に削除するようになりました。これにより有効な設定ファイルのみが表示・保存され、システムの信頼性が向上します。
 
-- [#12766](https://github.com/emqx/emqx/pull/12766) Renamed `message_queue_too_long` error reason to `mailbox_overflow`
+- [#12766](https://github.com/emqx/emqx/pull/12766) エラー理由`message_queue_too_long`を`mailbox_overflow`に名称変更しました。後者は対応する設定パラメータ`force_shutdown.max_mailbox_size`と整合しています。
 
-  `mailbox_overflow`. The latter is consistent with the corresponding config parameter: `force_shutdown.max_mailbox_size`.
+- [#12773](https://github.com/emqx/emqx/pull/12773) HTTPクライアントライブラリをアップグレードしました。
 
-- [#12773](https://github.com/emqx/emqx/pull/12773) Upgraded HTTP client libraries.
+  HTTPクライアントライブラリ（`gun-1.3`）が標準ポート（HTTP:80、HTTPS:443）に対して`Host`ヘッダーに`:portnumber`を誤って付加していたため、AWS LambdaやAlibaba Cloud HTTPゲートウェイなどの厳密な`Host`ヘッダーチェックで`InvalidCustomDomain.NotFound`や「指定されたCustomDomainが存在しない」エラーが発生していました。
 
-  The HTTP client library (`gun-1.3`) incorrectly appended a `:portnumber` suffix to the `Host` header for
-  standard ports (`http` on port 80, `https` on port 443). This could cause compatibility issues with servers or gateways performing strict `Host` header checks (e.g., AWS Lambda, Alibaba Cloud HTTP gateways), leading to errors such as `InvalidCustomDomain.NotFound` or "The specified CustomDomain does not exist."
+- [#12802](https://github.com/emqx/emqx/pull/12802) `emqx ctl cluster leave`コマンドによるクラスターからのノード削除処理を改善しました。以前は`discovery_strategy`が`manual`以外の場合、ノードが停止していなければ誤って同じクラスターに再参加することがありました。今回の更新で`cluster leave`実行時にノードのクラスターディスカバリーが自動的に無効化され、再参加を防止します。再度有効化するには`emqx ctl discovery enable`を実行するかノードを再起動してください。
 
-- [#12802](https://github.com/emqx/emqx/pull/12802) Improved how EMQX handles node removal from clusters via the `emqx ctl cluster leave` command. Previously, nodes could unintentionally rejoin the same cluster (unless it was stopped) if the configured cluster `discovery_strategy` was not `manual`. With the latest update, executing the `cluster leave` command now automatically disables cluster discovery for the node, preventing it from rejoining. To re-enable cluster discovery, use the `emqx ctl discovery enable` command or simply restart the node.
+- [#12814](https://github.com/emqx/emqx/pull/12814) EMQXの`/clients/{clientid}/mqueue_messages`および`/clients/{clientid}/inflight_messages` APIのエラー処理を改善しました：
 
-- [#12814](https://github.com/emqx/emqx/pull/12814) Improved error handling for the `/clients/{clientid}/mqueue_messages` and `/clients/{clientid}/inflight_messages` APIs in EMQX. These updates address:
+  - **内部タイムアウト**：重負荷時にInflightまたはMqueueメッセージの取得がデフォルト5秒タイムアウト内に完了しない場合、APIは500エラーと`{"code":"INTERNAL_ERROR","message":"timeout"}`を返し、追加のログを記録します。
 
-  - **Internal Timeout**: If EMQX fails to retrieve the list of Inflight or Mqueue messages within the default 5-second timeout, likely under heavy system load, the API will return 500 error with the response `{"code":"INTERNAL_ERROR","message":"timeout"}`, and log additional details for troubleshooting.
-  - **Client Shutdown**: Should the client connection be terminated during an API call, the API now returns a 404 error, with the response `{"code": "CLIENT_SHUTDOWN", "message": "Client connection has been shutdown"}`. This ensures clearer feedback when client connections are interrupted.
+  - **クライアントシャットダウン**：API呼び出し中にクライアント接続が切断された場合、APIは404エラーと`{"code": "CLIENT_SHUTDOWN", "message": "Client connection has been shutdown"}`を返します。これによりクライアント接続中断時のフィードバックが明確になります。
 
-- [#12824](https://github.com/emqx/emqx/pull/12824) Updated the statistics metrics `subscribers.count` and `subscribers.max` to include shared subscribers. Previously, these metrics accounted only for non-shared subscribers.
+- [#12824](https://github.com/emqx/emqx/pull/12824) 統計メトリクス`subscribers.count`および`subscribers.max`に共有サブスクライバーを含めるよう修正しました。以前は非共有サブスクライバーのみをカウントしていました。
 
-- [#12826](https://github.com/emqx/emqx/pull/12826) Fixed issues related to the import functionality of source data integrations and retained messages in EMQX. Before this update:
+- [#12826](https://github.com/emqx/emqx/pull/12826) EMQXのソースデータ統合および保持メッセージのインポート機能の問題を修正しました。修正前は：
 
-  - The data integration sources specified in backup files were not being imported. This included configurations under the `sources.mqtt` category with specific connectors and parameters such as QoS and topics.
-  - Importing the `mnesia` table for retained messages was not supported.
+  - バックアップファイルに指定されたデータ統合ソース（`sources.mqtt`カテゴリの特定コネクターやQoS、トピック設定など）がインポートされていませんでした。
 
-- [#12843](https://github.com/emqx/emqx/pull/12843) Fixed `cluster_rpc_commit` transaction ID cleanup procedure on replicator nodes after executing the `emqx ctl cluster leave` command. Previously, failing to properly clear these transaction IDs impeded configuration updates on the core node.
+  - 保持メッセージの`mnesia`テーブルのインポートがサポートされていませんでした。
 
-- [#12882](https://github.com/emqx/emqx/pull/12882) Fixed an issue with the RocketMQ action in EMQX data integration, ensuring that messages are correctly routed to their configured topics. Previously, when multiple actions shared a single RocketMQ connector, all messages were mistakenly sent to the topic configured for the first action. This fix involves starting a distinct set of RocketMQ workers for each topic, preventing cross-topic message delivery errors.
+- [#12843](https://github.com/emqx/emqx/pull/12843) `emqx ctl cluster leave` コマンド実行後のレプリケータノードにおける `cluster_rpc_commit` トランザクションIDのクリーンアップ処理を修正しました。以前はこれらのトランザクションIDが適切にクリアされず、コアノードでの設定更新が妨げられていました。
 
-- [#12885](https://github.com/emqx/emqx/pull/12885) Fixed an issue in EMQX where users were unable to view "Retained Messages" under the "Monitoring" menu in the Dashboard.
+- [#12882](https://github.com/emqx/emqx/pull/12882) EMQXデータ統合のRocketMQアクションにおいて、メッセージが正しく設定されたトピックにルーティングされるよう修正しました。以前は複数のアクションが単一のRocketMQコネクターを共有している場合、すべてのメッセージが最初のアクションで設定されたトピックに誤って送信されていました。この修正により、各トピックごとに異なるRocketMQワーカーセットを起動し、トピック間のメッセージ配送エラーを防止します。
 
-  The "Retained messages" backend API uses the `qlc` library. This problem was due to a permission issue where the `qlc` library's `file_sorter` function tried to use a non-writable directory, `/opt/emqx`, to store temporary files, resulting from recent changes in directory ownership permissions in Docker deployments.
+- [#12885](https://github.com/emqx/emqx/pull/12885) EMQXのダッシュボード「モニタリング」メニュー内の「保持メッセージ」が表示されない問題を修正しました。
 
-  This update modifies the ownership settings of the `/opt/emqx` directory to `emqx:emqx`, ensuring that all necessary operations, including retained messages retrieval, can proceed without access errors.
+  「保持メッセージ」バックエンドAPIは `qlc` ライブラリを使用しています。この問題は、Dockerデプロイにおけるディレクトリ所有権の変更により、`qlc` ライブラリの `file_sorter` 関数が一時ファイル保存に書き込み不可の `/opt/emqx` ディレクトリを使用しようとしたために発生していました。
+
+  本アップデートでは `/opt/emqx` ディレクトリの所有権を `emqx:emqx` に変更し、保持メッセージ取得を含むすべての必要な操作がアクセスエラーなく実行できるようにしました。
 
 ## 5.6.0
 
-*Release Date: 2024-03-28*
+*リリース日: 2024-03-28*
 
-### Enhancements
+### 強化点
 
-- [#12326](https://github.com/emqx/emqx/pull/12326) Enhanced session tracking with registration history. EMQX now has the capability to monitor the history of session registrations, including those that have expired. By configuring `broker.session_history_retain`, EMQX retains records of expired sessions for a specified duration.
+- [#12326](https://github.com/emqx/emqx/pull/12326) セッション追跡機能を拡張し、登録履歴の監視が可能になりました。EMQXは、期限切れとなったセッションも含めてセッション登録の履歴を監視できます。`broker.session_history_retain` を設定することで、期限切れセッションの記録を指定期間保持します。
 
-  - **Session count API**: Use the API `GET /api/v5/sessions_count?since=1705682238` to obtain a count of sessions across the cluster that remained active since the given UNIX epoch timestamp (with seconds precision). This enhancement aids in analyzing session activity over time.
+  - **セッション数API**: API `GET /api/v5/sessions_count?since=1705682238` を使用すると、指定したUNIXエポック秒以降にクラスター内でアクティブだったセッション数を取得できます。この機能はセッション活動の時間的分析に役立ちます。
 
-  - **Metrics expansion with cluster sessions gauge**: A new gauge metric, `cluster_sessions`, is added to better track the number of sessions within the cluster. This metric is also integrated into Prometheus for easy monitoring:
+  - **クラスターセッションゲージによるメトリクス拡張**: 新たに `cluster_sessions` ゲージメトリクスを追加し、クラスター内のセッション数をより正確に追跡可能にしました。このメトリクスはPrometheusにも統合されています。
 
     ```
     # TYPE emqx_cluster_sessions_count gauge
     emqx_cluster_sessions_count 1234
     ```
 
-    NOTE: Please consider this metric as an approximate estimation. Due to the asynchronous nature of data collection and calculation, exact precision may vary.
+    注意：このメトリクスは概算値として扱ってください。データ収集と計算が非同期で行われるため、正確な値とは異なる場合があります。
 
-- [#12398](https://github.com/emqx/emqx/pull/12398) Exposed the `swagger_support` option in the Dashboard configuration, allowing for the enabling or disabling of the Swagger API documentation.
+- [#12398](https://github.com/emqx/emqx/pull/12398) ダッシュボード設定に `swagger_support` オプションを公開し、Swagger APIドキュメントの有効化・無効化が可能になりました。
 
-- [#12467](https://github.com/emqx/emqx/pull/12467) Started supporting cluster discovery using AAAA DNS record type.
+- [#12467](https://github.com/emqx/emqx/pull/12467) クラスター検出にAAAA DNSレコードタイプのサポートを開始しました。
 
-- [#12483](https://github.com/emqx/emqx/pull/12483) Renamed `emqx ctl conf cluster_sync tnxid ID` to `emqx ctl conf cluster_sync inspect ID`.
+- [#12483](https://github.com/emqx/emqx/pull/12483) `emqx ctl conf cluster_sync tnxid ID` コマンドを `emqx ctl conf cluster_sync inspect ID` に名称変更しました。後方互換性のため `tnxid` は残していますが非推奨であり、5.7で削除予定です。
 
-  For backward compatibility, `tnxid` is kept, but considered deprecated and will be removed in 5.7.
+- [#12495](https://github.com/emqx/emqx/pull/12495) 新しいAWS S3コネクターとアクションを導入しました。
 
-- [#12495](https://github.com/emqx/emqx/pull/12495) Introduced new AWS S3 connector and action.
+- [#12499](https://github.com/emqx/emqx/pull/12499) クライアントのバン機能を強化し、以下の拡張ルールを追加しました。
 
-- [#12499](https://github.com/emqx/emqx/pull/12499) Enhanced client banning capabilities with extended rules, including:
+  * `clientid` を指定した正規表現にマッチさせるルール
+  * クライアントの `username` を指定した正規表現にマッチさせるルール
+  * クライアントのピアアドレスをCIDR範囲にマッチさせるルール
 
-  * Matching `clientid` against a specified regular expression.
-  * Matching client's `username` against a specified regular expression.
-  * Matching client's peer address against a CIDR range.
+  **重要**: 個別の `clientid`、`username`、ホストに特化しない広範囲のマッチングルールを大量に適用すると、システム性能に影響を及ぼす可能性があります。最適なシステム効率を維持するため、これらの拡張バンルールは慎重に使用してください。
 
-  **Important Notice**: Implementing a large number of broad matching rules (not specific to an individual clientid, username, or host) may affect system performance. It's advised to use these extended ban rules judiciously to maintain optimal system efficiency.
+- [#12509](https://github.com/emqx/emqx/pull/12509) すべての認証器／認可ソースの順序を再設定するAPIを実装しました。
 
-- [#12509](https://github.com/emqx/emqx/pull/12509) Implemented API to re-order all authenticators / authorization sources.
-
-- [#12517](https://github.com/emqx/emqx/pull/12517) Configuration files have been upgraded to accommodate multi-line string values, preserving indentation for enhanced readability and maintainability. This improvement utilizes `"""~` and `~"""` markers to quote indented lines, offering a structured and clear way to define complex configurations. For example:
+- [#12517](https://github.com/emqx/emqx/pull/12517) 設定ファイルで複数行文字列値をサポートするようにアップグレードしました。インデントを保持しつつ、`"""~` と `~"""` マーカーで囲むことで複雑な設定を構造的かつ明確に記述できます。例：
 
   ```
   rule_xlu4 {
@@ -3676,10 +4555,11 @@ For more information about the Durable Sessions feature, see [MQTT Durable Sessi
     ~"""
   }
   ```
-  See [HOCON 0.42.0](https://github.com/emqx/hocon/releases/tag/0.42.0) release notes for details.
+  詳細は [HOCON 0.42.0](https://github.com/emqx/hocon/releases/tag/0.42.0) のリリースノートを参照してください。
 
-- [#12520](https://github.com/emqx/emqx/pull/12520) Implemented log throttling. The feature reduces the volume of logged events that could potentially flood the system by dropping all but the first occurrence of an event within a configured time window.
-  Log throttling is applied to the following log events that are critical yet prone to repetition:
+- [#12520](https://github.com/emqx/emqx/pull/12520) ログスロットリングを実装しました。この機能は、設定された時間ウィンドウ内でイベントの最初の発生のみを記録し、それ以降の同一イベントを抑制することで、システムへのログ過多を防ぎます。
+
+  ログスロットリングは以下の重要かつ繰り返し発生しやすいログイベントに適用されます。
 
   - `authentication_failure`
   - `authorization_permission_denied`
@@ -3688,40 +4568,40 @@ For more information about the Durable Sessions feature, see [MQTT Durable Sessi
   - `connection_rejected_due_to_license_limit_reached`
   - `dropped_msg_due_to_mqueue_is_full`
 
-- [#12561](https://github.com/emqx/emqx/pull/12561) Implemented HTTP APIs to get the list of client's in-flight and message queue (mqueue) messages. These APIs facilitate detailed insights and effective control over message queues and in-flight messaging, ensuring efficient message handling and monitoring.
+- [#12561](https://github.com/emqx/emqx/pull/12561) クライアントのインフライトおよびメッセージキュー（mqueue）メッセージ一覧を取得するHTTP APIを実装しました。これにより、メッセージキューやインフライトメッセージの詳細な監視と制御が可能になります。
 
-  To get the first chunk of data:
+  最初のデータチャンク取得例:
   - `GET /clients/{clientid}/mqueue_messages?limit=100`
   - `GET /clients/{clientid}/inflight_messages?limit=100`
 
-  Alternatively, for the first chunks without specifying a start position:
+  開始位置指定なしの最初のチャンク取得例:
   - `GET /clients/{clientid}/mqueue_messages?limit=100&position=none`
   - `GET /clients/{clientid}/inflight_messages?limit=100&position=none`
 
-  To get the next chunk of data:
+  次のチャンク取得例:
   - `GET /clients/{clientid}/mqueue_messages?limit=100&position={position}`
   - `GET /clients/{clientid}/inflight_messages?limit=100&position={position}`
 
-  Where `{position}` is a value (opaque string token) of `meta.position` field from the previous response.
+  ここで `{position}` は前回レスポンスの `meta.position` フィールドの不透明な文字列トークンです。
 
-  Ordering and Prioritization:
+  順序付けと優先度:
 
-  - **Mqueue Messages**: These are prioritized and sequenced based on their queue order (FIFO), from higher to lower priority. By default, mqueue messages carry a uniform priority level of 0.
-  - **In-Flight Messages**: Sequenced by the timestamp of their insertion into the in-flight storage, from oldest to newest.
+  - **メッセージキュー（mqueue）メッセージ**: キュー順（FIFO）かつ優先度の高い順に優先付けされます。デフォルトの優先度はすべて0です。
+  - **インフライトメッセージ**: インフライトストレージへの挿入時刻の古い順に並びます。
 
-- [#12590](https://github.com/emqx/emqx/pull/12590) Removed `mfa` meta data from log messages to improve clarity.
+- [#12590](https://github.com/emqx/emqx/pull/12590) ログメッセージから `mfa` メタデータを削除し、ログの明瞭性を向上させました。
 
-- [#12641](https://github.com/emqx/emqx/pull/12641) Improved text log formatter fields order. The new fields order is as follows:
+- [#12641](https://github.com/emqx/emqx/pull/12641) テキストログフォーマッタのフィールド順序を改善しました。新しい順序は以下の通りです。
 
-  `tag` > `clientid` > `msg` > `peername` > `username` > `topic` > [other fields]
+  `tag` > `clientid` > `msg` > `peername` > `username` > `topic` > [その他のフィールド]
 
-- [#12670](https://github.com/emqx/emqx/pull/12670) Added field `shared_subscriptions` to endpoint `/monitor_current` and `/monitor_current/nodes/:node`.
+- [#12670](https://github.com/emqx/emqx/pull/12670) エンドポイント `/monitor_current` および `/monitor_current/nodes/:node` に `shared_subscriptions` フィールドを追加しました。
 
-- [#12679](https://github.com/emqx/emqx/pull/12679) Upgraded docker image base from Debian 11 to Debian 12.
+- [#12679](https://github.com/emqx/emqx/pull/12679) DockerイメージのベースをDebian 11からDebian 12にアップグレードしました。
 
-- [#12700](https://github.com/emqx/emqx/pull/12700) Started supporting "b" and "B" unit in bytesize hocon fields.
+- [#12700](https://github.com/emqx/emqx/pull/12700) bytesizeのhoconフィールドで "b" と "B" 単位のサポートを開始しました。
 
-  For example, all three fields below will have the value of 1024 bytes:
+  例えば、以下の3つのフィールドはいずれも1024バイトの値を持ちます。
 
   ```
   bytesize_field = "1024b"
@@ -3729,122 +4609,113 @@ For more information about the Durable Sessions feature, see [MQTT Durable Sessi
   bytesize_field2 = 1024
   ```
 
-- [#12719](https://github.com/emqx/emqx/pull/12719) The `/clients` API has been upgraded to accommodate queries for multiple `clientid`s and `username`s simultaneously, offering a more flexible and powerful tool for monitoring client connections. Additionally, this update introduces the capability to customize which client information fields are included in the API response, optimizing for specific monitoring needs.
+- [#12719](https://github.com/emqx/emqx/pull/12719) `/clients` APIが複数の `clientid` および `username` の同時クエリに対応し、より柔軟で強力なクライアント接続監視が可能になりました。さらに、APIレスポンスに含めるクライアント情報フィールドのカスタマイズ機能も追加されました。
 
-  Examples of Multi-Client/Username Queries:
+  複数クライアント/ユーザー名クエリ例:
 
-  - To query multiple clients by ID: `/clients?clientid=client1&clientid=client2`
-  - To query multiple users: `/clients?username=user11&username=user2`
-  - To combine multiple client IDs and usernames in one query: `/clients?clientid=client1&clientid=client2&username=user1&username=user2`
+  - 複数クライアントIDのクエリ: `/clients?clientid=client1&clientid=client2`
+  - 複数ユーザー名のクエリ: `/clients?username=user11&username=user2`
+  - 複数クライアントIDとユーザー名の組み合わせ: `/clients?clientid=client1&clientid=client2&username=user1&username=user2`
 
-  Examples of Selecting Fields for the Response:
+  レスポンスフィールド選択例:
 
-  - To include all fields in the response: `/clients?fields=all` (Note: Omitting the `fields` parameter defaults to returning all fields.)
-  - To specify only certain fields: `/clients?fields=clientid,username`
+  - すべてのフィールドを含める: `/clients?fields=all` （`fields` パラメータ省略時も全フィールドが返されます）
+  - 特定のフィールドのみ指定: `/clients?fields=clientid,username`
 
-- [#12330](https://github.com/emqx/emqx/pull/12330) The Cassandra bridge has been split into connector and action components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically.
+- [#12330](https://github.com/emqx/emqx/pull/12330) Cassandraブリッジをコネクターとアクションに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされます。
 
-- [#12353](https://github.com/emqx/emqx/pull/12353) The OpenTSDB bridge has been split into connector and action components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically.
+- [#12353](https://github.com/emqx/emqx/pull/12353) OpenTSDBブリッジをコネクターとアクションに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされます。
 
-- [#12376](https://github.com/emqx/emqx/pull/12376) The Kinesis bridge has been split into connector and action components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically.
+- [#12376](https://github.com/emqx/emqx/pull/12376) Kinesisブリッジをコネクターとアクションに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされます。
 
-- [#12386](https://github.com/emqx/emqx/pull/12386) The GreptimeDB bridge has been split into connector and action components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically.
+- [#12386](https://github.com/emqx/emqx/pull/12386) GreptimeDBブリッジをコネクターとアクションに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされます。
 
-- [#12423](https://github.com/emqx/emqx/pull/12423) The RabbitMQ bridge has been split into connector, action and source components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically.
+- [#12423](https://github.com/emqx/emqx/pull/12423) RabbitMQブリッジをコネクター、アクション、ソースに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされます。
 
-- [#12425](https://github.com/emqx/emqx/pull/12425) The ClickHouse bridge has been split into connector and action components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically.
+- [#12425](https://github.com/emqx/emqx/pull/12425) ClickHouseブリッジをコネクターとアクションに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされます。
 
-- [#12439](https://github.com/emqx/emqx/pull/12439) The Oracle bridge has been split into connector and action components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically.
+- [#12439](https://github.com/emqx/emqx/pull/12439) Oracleブリッジをコネクターとアクションに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされます。
 
-- [#12449](https://github.com/emqx/emqx/pull/12449) The TDEngine bridge has been split into connector and action components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically.
+- [#12449](https://github.com/emqx/emqx/pull/12449) TDEngineブリッジをコネクターとアクションに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされます。
 
-- [#12488](https://github.com/emqx/emqx/pull/12488) The RocketMQ bridge has been split into connector and action components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically.
+- [#12488](https://github.com/emqx/emqx/pull/12488) RocketMQブリッジをコネクターとアクションに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされます。
 
-- [#12512](https://github.com/emqx/emqx/pull/12512) The HStreamDB bridge has been split into connector and action components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically, however, it is recommended to do the upgrade manually as new fields have been added to the configuration.
+- [#12512](https://github.com/emqx/emqx/pull/12512) HStreamDBブリッジをコネクターとアクションに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされますが、設定に新しいフィールドが追加されているため手動アップグレードを推奨します。
 
-- [#12543](https://github.com/emqx/emqx/pull/12543) The DynamoDB bridge has been split into connector and action components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically.
+- [#12543](https://github.com/emqx/emqx/pull/12543) DynamoDBブリッジをコネクターとアクションに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされます。
 
-- [#12595](https://github.com/emqx/emqx/pull/12595) The Kafka Consumer bridge has been split into connector and source components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically.
+- [#12595](https://github.com/emqx/emqx/pull/12595) Kafka Consumerブリッジをコネクターとソースに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされます。
 
-- [#12619](https://github.com/emqx/emqx/pull/12619) The Microsoft SQL Server bridge has been split into connector and action components. They are backwards compatible with the bridge HTTP API. Configuration will be upgraded automatically.
+- [#12619](https://github.com/emqx/emqx/pull/12619) Microsoft SQL Serverブリッジをコネクターとアクションに分割しました。ブリッジHTTP APIとの後方互換性を維持し、設定は自動でアップグレードされます。
 
-- [#12381](https://github.com/emqx/emqx/pull/12381) Added new SQL functions: `map_keys()`, `map_values()`, `map_to_entries()`, `join_to_string()`, `join_to_string()`, `join_to_sql_values_string()`, `is_null_var()`, `is_not_null_var()`.
+- [#12381](https://github.com/emqx/emqx/pull/12381) 新しいSQL関数を追加しました：`map_keys()`, `map_values()`, `map_to_entries()`, `join_to_string()`, `join_to_sql_values_string()`, `is_null_var()`, `is_not_null_var()`。
 
-  For more information on the functions and their usage, refer to [Built-in SQL Functions](../develop/data-integration/rule-sql-builtin-functions.md) the documentation.
+  詳細と使用方法は [組み込みSQL関数](../develop/data-integration/rule-sql-builtin-functions.md) のドキュメントを参照してください。
 
-- [#12427](https://github.com/emqx/emqx/pull/12427) Introduced the capability to specify a limit on the number of Kafka partitions that can be used for Kafka data integration.
+- [#12427](https://github.com/emqx/emqx/pull/12427) Kafkaデータ統合で使用可能なKafkaパーティション数の上限を指定できる機能を導入しました。
 
-- [#12577](https://github.com/emqx/emqx/pull/12577) Updated the `service_account_json` field for both the GCP PubSub Producer and Consumer connectors to accept JSON-encoded strings.   Now, it's possible to set this field to a JSON-encoded string.  Using the previous format (a HOCON map) is still supported but not encouraged.
+- [#12577](https://github.com/emqx/emqx/pull/12577) GCP PubSub ProducerおよびConsumerコネクターの `service_account_json` フィールドをJSONエンコード文字列として設定可能に更新しました。従来のHOCONマップ形式も引き続きサポートされていますが推奨されません。
 
-- [#12581](https://github.com/emqx/emqx/pull/12581) Added JSON schema to schema registry.
+- [#12581](https://github.com/emqx/emqx/pull/12581) スキーマレジストリにJSONスキーマを追加しました。
 
-  JSON Schema supports [Draft 03](http://tools.ietf.org/html/draft-zyp-json-schema-03), [Draft 04](http://tools.ietf.org/html/draft-zyp-json-schema-04) and [Draft 05](https://datatracker.ietf.org/doc/html/draft-wright-json-schema-00).
+  JSONスキーマは [Draft 03](http://tools.ietf.org/html/draft-zyp-json-schema-03)、[Draft 04](http://tools.ietf.org/html/draft-zyp-json-schema-04)、[Draft 05](https://datatracker.ietf.org/doc/html/draft-wright-json-schema-00) をサポートします。
 
-- [#12602](https://github.com/emqx/emqx/pull/12602) Enhanced health checking for IoTDB connector, using its `ping` API instead of just checking for an existing socket connection.
+- [#12602](https://github.com/emqx/emqx/pull/12602) IoTDBコネクターのヘルスチェックを強化し、単なるソケット接続確認ではなく `ping` APIを使用するようにしました。
 
-- [#12336](https://github.com/emqx/emqx/pull/12336) Refined the approach to managing asynchronous tasks by segregating the cleanup of channels into its own dedicated pool. This separation addresses performance issues encountered during channels cleanup under conditions of high network latency, ensuring that such tasks do not impede the efficiency of other asynchronous operations, such as route cleanup.
+- [#12336](https://github.com/emqx/emqx/pull/12336) 非同期タスク管理を改善し、チャネルのクリーンアップ処理を専用プールに分離しました。これにより高レイテンシ環境でのチャネルクリーンアップが他の非同期処理（例：ルートクリーンアップ）の効率を阻害しないようになりました。
 
-- [#12725](https://github.com/emqx/emqx/pull/12725) Implemented REST API to list the available source types.
+- [#12725](https://github.com/emqx/emqx/pull/12725) 利用可能なソースタイプ一覧を取得するREST APIを実装しました。
 
-- [#12746](https://github.com/emqx/emqx/pull/12746) Added `username` log field. If MQTT client is connected with a non-empty username the logs and traces will include `username` field.
+- [#12746](https://github.com/emqx/emqx/pull/12746) `username` ログフィールドを追加しました。MQTTクライアントが空でないユーザー名で接続している場合、ログやトレースに `username` フィールドが含まれます。
 
-- [#12785](https://github.com/emqx/emqx/pull/12785) Added `timestamp_format` configuration option to log handlers. This new option allows for the following settings:
+- [#12785](https://github.com/emqx/emqx/pull/12785) ログハンドラに `timestamp_format` 設定オプションを追加しました。設定可能な値は以下の通りです。
 
-  - `auto`: Automatically determines the timestamp format based on the log formatter being used.
-    Utilizes `rfc3339` format for text formatters, and `epoch` format for JSON formatters.
+  - `auto`: 使用中のログフォーマッタに応じて自動判別。テキストフォーマッタは `rfc3339`、JSONフォーマッタは `epoch` を使用。
+  - `epoch`: マイクロ秒精度のUnixエポック形式。
+  - `rfc3339`: RFC3339準拠の日時文字列形式（例：`2024-03-26T11:52:19.777087+00:00`）。
 
-  - `epoch`: Represents timestamps in microseconds precision Unix epoch format.
+- [#12417](https://github.com/emqx/emqx/pull/12417) MQTTメッセージの有効期限を設定ファイルで指定可能にしました。詳細は `mqtt.conf.example` の `message_expiry_interval` 設定説明を参照してください。
 
-  - `rfc3339`: Uses RFC3339 compliant format for date-time strings. For example, `2024-03-26T11:52:19.777087+00:00`.
+### バグ修正
 
-- [#12417](https://github.com/emqx/emqx/pull/12417) Added support for specifying the expiration time of MQTT messages via configuration file. See the description of the `message_expiry_interval` configuration in the `mqtt.conf.example` file for more details.
+- [#11868](https://github.com/emqx/emqx/pull/11868) セッションテイクオーバー後に遺言メッセージがパブリッシュされない問題を修正しました。
 
-### Bug Fixes
+- [#12347](https://github.com/emqx/emqx/pull/12347) MQTTイグレスデータブリッジのRule SQL処理で、データが不完全またはブリッジ設定のプレースホルダーが欠落している場合でも、メッセージが常に有効な形式でレンダリングされるように修正しました。これにより、以前は無効と判断され破棄されていたメッセージの誤判定を防止します。
 
-- [#11868](https://github.com/emqx/emqx/pull/11868) Fixed a bug where will messages were not published after session takeover.
+  `payload` と `topic` テンプレート内の未定義変数は、文字列 `undefined` の代わりに空文字列としてレンダリングされます。
 
-- [#12347](https://github.com/emqx/emqx/pull/12347) Implemented an update to ensure that messages processed by the Rule SQL for the MQTT egress data bridge are always rendered as valid, even in scenarios where the data is incomplete or lacks certain placeholders defined in the bridge configuration. This adjustment prevents messages from being incorrectly deemed invalid and subsequently discarded by the MQTT egress data bridge, as was the case previously.
+- [#12472](https://github.com/emqx/emqx/pull/12472) ローリングアップグレード中に `/api/v5/actions/` および `/api/v5/sources/` エンドポイントの一部読み取り操作で `500` エラーが発生する問題を修正しました。
 
-  When variables in `payload` and `topic` templates are undefined, they are now rendered as empty strings instead of the literal `undefined` string.
+- [#12492](https://github.com/emqx/emqx/pull/12492) MQTT v5クライアント向けの `CONNACK` メッセージに `Receive-Maximum` プロパティを返すようにしました。クライアントの `Receive-Maximum` 設定とサーバーの `max_inflight` 設定の最小値を、許可される未アックメッセージ数の上限として考慮します。以前は決定値が `CONNACK` に返されていませんでした。
 
-- [#12472](https://github.com/emqx/emqx/pull/12472) Fixed an issue where certain read operations on `/api/v5/actions/` and `/api/v5/sources/` endpoints might result in a `500` error code during the process of rolling upgrades.
+  注意：この強化APIレスポンスでは、切断済みセッションを含むため、クライアント総数が実際より多く報告される既知の問題があります。
 
-- [#12492](https://github.com/emqx/emqx/pull/12492) EMQX now returns the `Receive-Maximum` property in the `CONNACK` message for MQTT v5 clients, aligning with protocol expectations. This implementation considers the minimum value of the client's `Receive-Maximum` setting and the server's `max_inflight` configuration as the limit for the number of inflight (unacknowledged) messages permitted. Previously, the determined value was not sent back to the client in the `CONNACK` message.
+- [#12505](https://github.com/emqx/emqx/pull/12505) Kafkaプロデューサークライアント `wolff` をバージョン1.10.1から1.10.2にアップグレードしました。最新バージョンは各コネクターで長時間持続するメタデータ接続を維持し、アクションおよびコネクターのヘルスチェック時の接続確立頻度を削減し、EMQXの性能を向上させます。
 
+- [#12513](https://github.com/emqx/emqx/pull/12513) 複数のログ洪水イベントのログレベルを `warning` から `info` に変更しました。
 
-  NOTE: A current known issue with these enhanced API responses is that the total client count provided may exceed the actual number of clients due to the inclusion of disconnected sessions.
+- [#12530](https://github.com/emqx/emqx/pull/12530) `frame_too_large` イベントおよび不正な `CONNECT` パケット解析失敗時のエラー報告を改善し、トラブルシューティングに役立つ追加情報を提供するようにしました。
 
-- [#12505](https://github.com/emqx/emqx/pull/12505) Upgraded the Kafka producer client `wolff` from version 1.10.1 to 1.10.2. This latest version maintains a long-lived metadata connection for each connector, optimizing EMQX's performance by reducing the frequency of establishing new connections for action and connector health checks.
+- [#12541](https://github.com/emqx/emqx/pull/12541) DNSレコードによるautoclusterの設定検証を追加し、`node.name` と `cluster.discover_strategy` の互換性を保証しました。特に `dns` 戦略で `a` または `aaaa` レコードタイプを使用する場合、すべてのノードは（静的な）IPアドレスをホスト名として使用する必要があります。
 
-- [#12513](https://github.com/emqx/emqx/pull/12513) Changed the level of several flooding log events from `warning` to `info`.
+- [#12566](https://github.com/emqx/emqx/pull/12566) REST APIキーのブートストラップファイルを改善しました。
 
-- [#12530](https://github.com/emqx/emqx/pull/12530) Improved the error reporting for `frame_too_large` events and malformed `CONNECT` packet parsing failures. These updates now provide additional information, aiding in the troubleshooting process.
+  - ファイル内の空行をスキップし、以前のエラー発生を解消。
+  - ブートストラップファイルで指定されたAPIキーは最高優先度を持ち、既存キーと競合する場合は古いキーを自動削除し、ブートストラップキーが確実に有効になるようにしました。
 
-- [#12541](https://github.com/emqx/emqx/pull/12541) Introduced a new configuration validation step for autocluster by DNS records to ensure compatibility between `node.name` and `cluster.discover_strategy`. Specifically, when utilizing the `dns` strategy with either `a` or `aaaa` record types, it is mandatory for all nodes to use a (static) IP address as the host name.
+- [#12646](https://github.com/emqx/emqx/pull/12646) ルールエンジンの日時文字列パーサーの問題を修正しました。以前は秒単位精度の日時文字列のみタイムゾーン調整が有効でしたが、今回の修正で正しく動作します。
 
+- [#12652](https://github.com/emqx/emqx/pull/12652) ドキュメントには記載されていたが実装されていなかった4および5パラメータの `subbits` 関数を追加しました。
 
-- [#12566](https://github.com/emqx/emqx/pull/12566) Enhanced the bootstrap file for REST API keys:
+- [#12663](https://github.com/emqx/emqx/pull/12663) Prometheusエンドポイント `/prometheus/stats` で取得可能な `emqx_vm_cpu_use` と `emqx_vm_cpu_idle` メトリクスが、OS起動以来の平均CPU使用率を誤って示していた問題を修正しました。現在のCPU使用率とアイドル率を正確に反映します。
 
-  - Empty lines within the file are now skipped, eliminating the previous behavior of generating an error.
+- [#12668](https://github.com/emqx/emqx/pull/12668) SQL関数 `date_to_unix_ts()` を `calendar:datetime_to_gregorian_seconds/1` を用いてリファクタリングし、入力日時フォーマットの検証も追加しました。
 
-  - API keys specified in the bootstrap file are assigned the highest precedence. In cases where a new key from the bootstrap file conflicts with an existing key, the older key will be automatically removed to ensure that the bootstrap keys take effect without issue.
+- [#12672](https://github.com/emqx/emqx/pull/12672) ノード起動時のブート構成生成処理を改良し、`{data_dir}/configs/cluster.hocon` と `etc/emqx.conf` を同時に読み込み、`emqx.conf` の設定を優先するようにしました。これによりダッシュボードでのログ設定変更が遅れて適用される問題を解消し、一部ログセグメントファイルの消失を防ぎます。
 
-- [#12646](https://github.com/emqx/emqx/pull/12646) Fixed an issue with the rule engine's date-time string parser. Previously, time zone adjustments were only effective for date-time strings specified with second-level precision.
+- [#12696](https://github.com/emqx/emqx/pull/12696) アクションまたはソースの再接続試行時に誤ったエラーメッセージがHTTP APIで返される問題を修正しました。
 
-- [#12652](https://github.com/emqx/emqx/pull/12652) Fixed a discrepancy where the subbits functions with 4 and 5 parameters, despite being documented, were missing from the actual implementation. These functions have now been added.
-
-- [#12663](https://github.com/emqx/emqx/pull/12663) Fixed an issue where the `emqx_vm_cpu_use` and `emqx_vm_cpu_idle` metrics, accessible via the Prometheus endpoint `/prometheus/stats`, were inaccurately reflecting the average CPU usage since the operating system boot. This fix ensures that these metrics now accurately represent the current CPU usage and idle, providing more relevant and timely data for monitoring purposes.
-
-- [#12668](https://github.com/emqx/emqx/pull/12668) Refactored the SQL function `date_to_unix_ts()` by using `calendar:datetime_to_gregorian_seconds/1`.
-  This change also added validation for the input date format.
-
-- [#12672](https://github.com/emqx/emqx/pull/12672) Changed the process for generating the node boot configuration by incorporating the loading of `{data_dir}/configs/cluster.hocon`. Previously, changes to logging configurations made via the Dashboard and saved in `{data_dir}/configs/cluster.hocon` were only applied after the initial boot configuration was generated using `etc/emqx.conf`, leading to potential loss of some log segment files due to late reconfiguration.
-
-  Now, both `{data_dir}/configs/cluster.hocon` and `etc/emqx.conf` are loaded concurrently, with settings from `emqx.conf` taking precedence, to create the boot configuration.
-
-- [#12696](https://github.com/emqx/emqx/pull/12696) Fixed an issue where attempting to reconnect an action or source could lead to wrong error messages being returned in the HTTP API.
-
-- [#12714](https://github.com/emqx/emqx/pull/12714) Fixed inaccuracies in several metrics reported by the `/prometheus/stats` endpoint of the Prometheus API. The correction applies to the following metrics:
+- [#12714](https://github.com/emqx/emqx/pull/12714) Prometheus APIの `/prometheus/stats` エンドポイントで報告される複数のメトリクスの不正確さを修正しました。対象メトリクスは以下の通りです。
 
   - `emqx_cluster_sessions_count`
   - `emqx_cluster_sessions_max`
@@ -3853,79 +4724,76 @@ For more information about the Durable Sessions feature, see [MQTT Durable Sessi
   - `emqx_subscriptions_shared_count`
   - `emqx_subscriptions_shared_max`
 
-  Additionally, this fix rectified an issue within the `/stats` endpoint concerning the `subscriptions.shared.count` and `subscriptions.shared.max` fields. Previously, these values failed to update promptly following a client's disconnection or unsubscription from a Shared-Subscription.
+  また、`/stats` エンドポイントの `subscriptions.shared.count` と `subscriptions.shared.max` フィールドが、クライアントの切断やShared-Subscriptionの解除後に即時更新されない問題も修正しました。
 
-- [#12390](https://github.com/emqx/emqx/pull/12390) Fixed an issue where the `/license` API request may crash during cluster joining processes.
+- [#12390](https://github.com/emqx/emqx/pull/12390) クラスター参加処理中に `/license` APIリクエストがクラッシュする問題を修正しました。
 
-- [#12411](https://github.com/emqx/emqx/pull/12411) Fixed a bug where `null` values would be inserted as `1853189228` in `int` columns in Cassandra data integration.
+- [#12411](https://github.com/emqx/emqx/pull/12411) Cassandraデータ統合で `int` カラムに `null` 値が `1853189228` として挿入されるバグを修正しました。
 
-- [#12522](https://github.com/emqx/emqx/pull/12522) Refined the parsing process for Kafka bootstrap hosts to exclude spaces following commas, addressing connection timeouts and DNS resolution failures due to malformed host entries.
+- [#12522](https://github.com/emqx/emqx/pull/12522) Kafkaブートストラップホストの解析処理を改善し、カンマ後のスペースを除外するようにしました。これにより接続タイムアウトやDNS解決失敗の原因となる不正なホストエントリを防ぎます。
 
-- [#12656](https://github.com/emqx/emqx/pull/12656) Implemented a topic verification step for creating GCP PubSub Producer actions, ensuring failure notifications when the topic doesn't exist or provided credentials lack sufficient permissions.
+- [#12656](https://github.com/emqx/emqx/pull/12656) GCP PubSub Producerアクション作成時にトピックの存在確認を行い、トピックが存在しないか権限不足の場合に失敗通知を返すようにしました。
 
-- [#12678](https://github.com/emqx/emqx/pull/12678) Enhanced the DynamoDB connector to clearly report the reason for connection failures, improving upon the previous lack of error insights.
+- [#12678](https://github.com/emqx/emqx/pull/12678) DynamoDBコネクターの接続失敗時に原因を明確に報告するよう改善しました。
 
-- [#12681](https://github.com/emqx/emqx/pull/12681) Fixed a security issue where secrets could be logged at debug level when sending messages to a RocketMQ bridge/action.
+- [#12681](https://github.com/emqx/emqx/pull/12681) RocketMQブリッジ／アクションへのメッセージ送信時に秘密情報がデバッグレベルのログに記録されるセキュリティ問題を修正しました。
 
-- [#12715](https://github.com/emqx/emqx/pull/12715) Fixed a crash that could occur during configuration updates if the connector for the ingress data integration source had active channels.
+- [#12715](https://github.com/emqx/emqx/pull/12715) イングレスデータ統合ソースのコネクターにアクティブなチャネルがある場合、設定更新時に発生するクラッシュを修正しました。
 
+- [#12767](https://github.com/emqx/emqx/pull/12767) 5.0.1から5.5.1へのアップグレード時にKafka Producer設定が原因で失敗する問題を修正しました。Kafka Producer設定をEMQX 5.5.1以降の新しいアクションおよびコネクター設定形式に正しく変換します。
 
-- [#12767](https://github.com/emqx/emqx/pull/12767) Fixed issues encountered during upgrades from 5.0.1 to 5.5.1, specifically related to Kafka Producer configurations that led to upgrade failures. The correction ensures that Kafka Producer configurations are accurately transformed into the new action and connector configuration format required by EMQX version 5.5.1 and beyond.
+- [#12768](https://github.com/emqx/emqx/pull/12768) EMQX 5.4.0以降で、特に5.4.0未満からのローリングアップグレード時に発生する起動失敗問題を修正しました。これはv1およびv2ルーティングテーブルが空の場合のルーティングスキーマ初期化に関連します。
 
-- [#12768](https://github.com/emqx/emqx/pull/12768) Addressed a startup failure issue in EMQX version 5.4.0 and later, particularly noted during rolling upgrades from versions before 5.4.0. The issue was related to the initialization of the routing schema when both v1 and v2 routing tables were empty.
+  起動時にローカルのルーティングテーブルが空の場合、ノードはデフォルトでv2テーブルを使う代わりにクラスター全体で使用中のルーティングスキーマバージョンを取得しようとします。これにより混在バージョンのクラスターでの競合やルーティングストレージスキーマの乖離を軽減します。
 
-  The node now attempts to retrieve the routing schema version in use across the cluster instead of using the v2 routing table by default when local routing tables are found empty at startup. This approach mitigates potential conflicts and reduces the chances of diverging routing storage schemas among cluster nodes, especially in a mixed-version cluster scenario.
+  もし実行中のクラスターで競合が検出された場合、EMQXはログにクリティカルレベルのエラーメッセージとして手動解決手順を記録します。同様のエラーメッセージと手順は標準エラーにも出力され、ログハンドラ未設定時でも見逃されません。
 
-  If conflict is detected in a running cluster, EMQX writes instructions on how to manually resolve it in the log as part of the error message with `critical` severity. The same error message and instructions will also be written on standard error to make sure this message will not get lost even if no log handler is configured.
-
-- [#12786](https://github.com/emqx/emqx/pull/12786) Added a strict check that prevents replicant nodes from connecting to core nodes running with a different version of EMQX application.
-This check ensures that during the rolling upgrades, the replicant nodes can only work when at least one core node is running the same EMQX release version.
+- [#12786](https://github.com/emqx/emqx/pull/12786) レプリカントノードが異なるEMQXアプリケーションバージョンのコアノードに接続することを防ぐ厳格なチェックを追加しました。このチェックにより、ローリングアップグレード中は少なくとも1つのコアノードが同一リリースバージョンで稼働している場合にのみレプリカントノードが動作可能になります。
 
 ## 5.5.1
 
-*Release Date: 2024-03-06*
+*リリース日: 2024-03-06*
 
-### Enhancements
+### 強化点
 
-- [#12497](https://github.com/emqx/emqx/pull/12497) Improved MongoDB connector performance, resulting in more efficient database interactions. This enhancement is supported by improvements in the MongoDB Erlang driver as well ([mongodb-erlang PR](https://github.com/emqx/mongodb-erlang/pull/41)).
+- [#12497](https://github.com/emqx/emqx/pull/12497) MongoDBコネクターの性能を改善し、データベースとのやり取りを効率化しました。この改善はMongoDB Erlangドライバーのアップデート（[mongodb-erlang PR](https://github.com/emqx/mongodb-erlang/pull/41)）にも支えられています。
 
-### Bug Fixes
+### バグ修正
 
-- [#12471](https://github.com/emqx/emqx/pull/12471) Fixed an issue that data integration configurations failed to load correctly during upgrades from EMQX version 5.0.2 to newer releases.
+- [#12471](https://github.com/emqx/emqx/pull/12471) EMQX 5.0.2からのアップグレード時にデータ統合設定が正しく読み込まれない問題を修正しました。
 
-- [#12598](https://github.com/emqx/emqx/pull/12598) Fixed an issue that users were unable to subscribe to or unsubscribe from shared topic filters via HTTP API.
+- [#12598](https://github.com/emqx/emqx/pull/12598) HTTP API経由で共有トピックフィルターのサブスクライブおよびアンサブスクライブができない問題を修正しました。
 
-  The affected APIs include:
+  対象API:
 
   - `/clients/:clientid/subscribe`
   - `/clients/:clientid/subscribe/bulk`
-
   - `/clients/:clientid/unsubscribe`
   - `/clients/:clientid/unsubscribe/bulk`
 
-- [#12601](https://github.com/emqx/emqx/pull/12601) Fixed an issue where logs of the LDAP driver were not being captured. Now, all logs are recorded at the `info` level.
+- [#12601](https://github.com/emqx/emqx/pull/12601) LDAPドライバーのログが記録されない問題を修正し、すべてのログを `info` レベルで記録するようにしました。
 
-- [#12606](https://github.com/emqx/emqx/pull/12606) The Prometheus API experienced crashes when the specified SSL certificate file did not exist in the given path. Now, when an SSL certificate file is missing, the `emqx_cert_expiry_at` metric will report a value of 0, indicating the non-existence of the certificate.
+- [#12606](https://github.com/emqx/emqx/pull/12606) 指定されたSSL証明書ファイルが存在しない場合にPrometheus APIがクラッシュする問題を修正しました。証明書ファイルが存在しない場合、`emqx_cert_expiry_at` メトリクスは0を返します。
 
-- [#12608](https://github.com/emqx/emqx/pull/12608) Fixed a `function_clause` error in the IoTDB action caused by the absence of a `payload` field in query data.
+- [#12608](https://github.com/emqx/emqx/pull/12608) IoTDBアクションでクエリデータに `payload` フィールドがない場合に発生する `function_clause` エラーを修正しました。
 
-- [#12610](https://github.com/emqx/emqx/pull/12610) Fixed an issue where connections to the LDAP connector could unexpectedly disconnect after a certain period of time.
+- [#12610](https://github.com/emqx/emqx/pull/12610) LDAPコネクターへの接続が一定時間後に予期せず切断される問題を修正しました。
 
-- [#12620](https://github.com/emqx/emqx/pull/12620) Redacted sensitive information in HTTP headers to exclude authentication and authorization credentials from `debug` level logs in the HTTP Server connector, mitigating potential security risks.
+- [#12620](https://github.com/emqx/emqx/pull/12620) HTTPサーバーコネクターの `debug` レベルログから認証・認可情報を含むHTTPヘッダーの機密情報をマスクし、セキュリティリスクを軽減しました。
 
-- [#12632](https://github.com/emqx/emqx/pull/12632) Fixed an issue where the rule engine's SQL built-in function `date_to_unix_ts` produced incorrect results for dates starting from March 1st on leap years.
+- [#12632](https://github.com/emqx/emqx/pull/12632) ルールエンジンのSQL組み込み関数 `date_to_unix_ts` がうるう年の3月1日以降の日付で誤った結果を返す問題を修正しました。
 
 ## 5.5.0
 
-*Release Date: 2024-02-01*
+*リリース日: 2024-02-01*
 
-### Enhancements
+### 強化点
 
-- [#12085](https://github.com/emqx/emqx/pull/12085) EMQX has been upgraded to leverage the capabilities of OTP version 26.1.2-2. NOTE: Docker images are still built with OTP 25.3.2.
+- [#12085](https://github.com/emqx/emqx/pull/12085) EMQXをOTPバージョン26.1.2-2に対応させました。注意：Dockerイメージは引き続きOTP 25.3.2でビルドされています。
 
-- [#12189](https://github.com/emqx/emqx/pull/12189) Enhanced the [ACL](../guides/access-control/authn/jwt.md#access-control-list-optional) claim format in EMQX JWT authentication for greater versatility. The updated format now supports an array structure, aligning more closely with the file-based ACL rules.
+- [#12189](https://github.com/emqx/emqx/pull/12189) EMQX JWT認証のACLクレーム形式を拡張し、ファイルベースのACLルールに近い配列構造をサポートしました。
 
-  For example:
+  例:
 
   ```json
   [
@@ -3950,1485 +4818,1443 @@ This check ensures that during the rolling upgrades, the replicant nodes can onl
   ]
   ```
 
-  In this new format, the absence of a matching rule does not result in an automatic denial of the action. The authorization chain can advance to other configured authorizers if a match is not found in the JWT ACL. If no match is found throughout the chain, the final decision defers to the default permission set in `authorization.no_match`.
+  新形式ではマッチしない場合に自動的に拒否されず、認可チェーン内の他の認可器に処理が進みます。チェーン全体でマッチしない場合は `authorization.no_match` のデフォルト許可設定が適用されます。
 
-- [#12267](https://github.com/emqx/emqx/pull/12267) Added a new `timeout` parameter to the `cluster/:node/invite` interface, addressing the issue of default timeouts.
-  The previously set 5-second default timeout often led to HTTP API call timeouts because joining an EMQX cluster usually requires more time.
+- [#12267](https://github.com/emqx/emqx/pull/12267) `cluster/:node/invite` インターフェースに新たに `timeout` パラメータを追加し、デフォルトの5秒タイムアウトによるHTTP API呼び出しタイムアウト問題を解決しました。
 
-  In addition, EMQX added a new API `/cluster/:node/invite_async` to support an asynchronous way to invite nodes to join the cluster and introduced a new `cluster/invitation` API to inspect the join status.
+  また、非同期でノード招待を行う `/cluster/:node/invite_async` APIと、参加状況を確認する `cluster/invitation` APIを追加しました。
 
-- [#12272](https://github.com/emqx/emqx/pull/12272) Introduced updates to the `retain` API in EMQX:
+- [#12272](https://github.com/emqx/emqx/pull/12272) EMQXの `retain` APIを更新しました。
 
-  - Added a new API `DELETE /retainer/messages` to clean all retained messages.
-  - Added an optional topic filter parameter `topic` in the query string for the API `GET /retainer/messages`. For example, using a query string `topic=t/1` filters the retained messages for a specific topic, improving the efficiency of message retrieval.
+  - すべての保持メッセージを削除する新API `DELETE /retainer/messages` を追加。
+  - API `GET /retainer/messages` にオプションのトピックフィルターパラメータ `topic` を追加。例：`topic=t/1` により特定トピックの保持メッセージ取得が効率化。
 
-- [#12277](https://github.com/emqx/emqx/pull/12277) Added `mqtt/delayed/messages/:topic` API to remove delayed messages by topic name.
+- [#12277](https://github.com/emqx/emqx/pull/12277) トピック名による遅延メッセージ削除API `mqtt/delayed/messages/:topic` を追加しました。
 
-- [#12278](https://github.com/emqx/emqx/pull/12278) Adjusted the maximum pagination size for paginated APIs in the REST API from `3000` to `10000`.
+- [#12278](https://github.com/emqx/emqx/pull/12278) REST APIのページネーション最大サイズを `3000` から `10000` に引き上げました。
 
-- [#12289](https://github.com/emqx/emqx/pull/12289) Authorization caching now supports the exclusion of specific topics. For the specified list of topics and topic filters, EMQX will not generate an authorization cache. The list can be set through the `authorization.cache.excludes` configuration item or via the Dashboard. For these specific topics, permission checks will always be conducted in real-time rather than relying on previous cache results, thus ensuring the timeliness of authorization outcomes.
+- [#12289](https://github.com/emqx/emqx/pull/12289) 認可キャッシュで特定トピックを除外可能にしました。指定したトピックやトピックフィルターでは認可キャッシュを生成せず、常にリアルタイムで権限チェックを行います。設定は `authorization.cache.excludes` またはダッシュボードから行えます。
 
-- [#12329](https://github.com/emqx/emqx/pull/12329) Added `broker.routing.batch_sync` configuration item to enable a dedicated process pool that synchronizes subscriptions with the global routing table in batches, thus reducing the frequency of cross-node communication that can be slowed down by network latency. Processing multiple subscription updates collectively, not only accelerates synchronization between replica nodes and core nodes in a cluster but also reduces the load on the broker pool, minimizing the risk of overloading.
+- [#12329](https://github.com/emqx/emqx/pull/12329) `broker.routing.batch_sync` 設定を追加し、グローバルルーティングテーブルへのサブスクリプション同期をバッチ処理専用プールで行うことで、ネットワークレイテンシによる遅延を軽減し、クラスター内のレプリカノードとコアノード間の同期高速化とブローカープール負荷軽減を実現しました。
 
-- [#12333](https://github.com/emqx/emqx/pull/12333) Added a `tags` field for actions and connectors. Similar to the `description` field (which is a free text annotation), `tags` can be used to annotate actions and connectors for filtering and grouping.
+- [#12333](https://github.com/emqx/emqx/pull/12333) アクションとコネクターに `tags` フィールドを追加しました。`description` フィールド同様、フィルタリングやグルーピングのための注釈として利用可能です。
 
-- [#12072](https://github.com/emqx/emqx/pull/12072) GreptimeDB data integration now supports asynchronous data write operations to provide better performance.
+- [#12072](https://github.com/emqx/emqx/pull/12072) GreptimeDBデータ統合で非同期データ書き込みをサポートし、性能を向上させました。
 
-- [#12194](https://github.com/emqx/emqx/pull/12194) Improved Kafka producer performance.
+- [#12194](https://github.com/emqx/emqx/pull/12194) Kafkaプロデューサーの性能を改善しました。
 
-- [#12247](https://github.com/emqx/emqx/pull/12247) The bridges for InfluxDB have been split so they are available via the connectors and actions APIs. They are still backward compatible with the old bridge API.
+- [#12247](https://github.com/emqx/emqx/pull/12247) InfluxDBブリッジをコネクターとアクションAPIで利用可能に分割しました。旧ブリッジAPIとの後方互換性を維持しています。
 
-- [#12299](https://github.com/emqx/emqx/pull/12299) Exposed more metrics to improve observability:
+- [#12299](https://github.com/emqx/emqx/pull/12299) 観測性向上のためメトリクスを拡充しました。
 
-  Monitor API:
-  - Added `retained_msg_count` field to `/api/v5/monitor_current`.
-  - Added `license_quota` field to `/api/v5/monitor_current`
-  - Added `retained_msg_count` and `node_uptime` fields to `/api/v5/monitor_current/nodes/{node}`.
-  - Added `retained_msg_count`, `license_quota` and `node_uptime` fields to `/api/v5/monitor_current/nodes/{node}`.
+  モニターAPI:
+  - `/api/v5/monitor_current` に `retained_msg_count` フィールドを追加。
+  - `/api/v5/monitor_current` に `license_quota` フィールドを追加。
+  - `/api/v5/monitor_current/nodes/{node}` に `retained_msg_count`、`license_quota`、`node_uptime` フィールドを追加。
 
   Prometheus API:
-  - Added `emqx_cert_expiry_at` and `emqx_license_expiry_at` to `/api/v5/prometheus/stats` to display TLS listener certificate expiration time and license expiration time.
-  - Added `/api/v5/prometheus/auth` endpoint to provide metrics such as execution count and running status for all authenticatiors and authorizators.
-  - Added `/api/v5/prometheus/data_integration` endpoint to provide metrics such as execution count and status for all rules, actions, and connectors.
+  - `/api/v5/prometheus/stats` にTLSリスナー証明書期限とライセンス期限を示す `emqx_cert_expiry_at` と `emqx_license_expiry_at` を追加。
+  - `/api/v5/prometheus/auth` エンドポイントを追加し、すべての認証器・認可器の実行回数と稼働状況を提供。
+  - `/api/v5/prometheus/data_integration` エンドポイントを追加し、すべてのルール、アクション、コネクターの実行回数と状態を提供。
 
-  Limitations:
-  Prometheus push gateway only supports the content in `/api/v5/prometheus/stats?mode=node`.
+  制限:
+  Prometheusプッシュゲートウェイは `/api/v5/prometheus/stats?mode=node` の内容のみサポート。
 
-  For more API details and metric type information, please see swagger api docs.
+  詳細はSwagger APIドキュメントを参照してください。
 
-- [#12196](https://github.com/emqx/emqx/pull/12196) Improved network efficiency during routes cleanup.
+- [#12196](https://github.com/emqx/emqx/pull/12196) ルートクリーンアップ時のネットワーク効率を改善しました。
 
-  Previously, when a node was down, a delete operation for each route to that node must be exchanged between all the other live nodes. After this change, only one `match and delete` operation is exchanged between all live nodes, significantly reducing the number of necessary network packets and decreasing the load on the inter-cluster network.
-  This optimization must be especially helpful for geo-distributed EMQX deployments where network latency can be significantly high.
+  以前はノードダウン時に他のすべてのノード間で対象ノードへのルート削除操作が個別に交換されていましたが、変更後は1回の「マッチして削除」操作のみを交換し、ネットワークパケット数とクラスター間ネットワーク負荷を大幅に削減します。
 
-- [#12354](https://github.com/emqx/emqx/pull/12354) The concurrent creation and updates of data integrations are now supported, significantly increasing operation speeds, such as when importing backup files.
+  特にレイテンシが高い地理分散型EMQX環境で効果的です。
 
-- [#12396](https://github.com/emqx/emqx/pull/12396) Enhanced the user import feature in the `authentication/:id/import_users` Interface:
+- [#12354](https://github.com/emqx/emqx/pull/12354) データ統合の同時作成・更新をサポートし、バックアップファイルのインポートなどの操作速度を大幅に向上させました。
 
-  - Added a new parameter `?type=plain` for easier importing of users with plaintext passwords, complementing the existing functionality that supports hashed passwords.
-  - Enhanced support for `content-type: application/json`, allowing HTTP Body submissions in JSON format. This extends the current capability that exclusively supports `multipart/form-data` for CSV files.
+- [#12396](https://github.com/emqx/emqx/pull/12396) `authentication/:id/import_users` インターフェースのユーザーインポート機能を強化しました。
 
-- [#11902](https://github.com/emqx/emqx/pull/11902) Enhanced EMQX's capability to facilitate MQTT message bridging through the one-way Nari SysKeeper 2000 network isolation gateway.
+  - 平文パスワードユーザーの簡易インポート用に新パラメータ `?type=plain` を追加。
+  - HTTP BodyのJSON形式送信をサポートし、従来のCSVファイルの `multipart/form-data` のみ対応から拡張。
 
-- [#12388](https://github.com/emqx/emqx/pull/12388) QUIC listener now shows per listener connection count instead of global one.
+- [#11902](https://github.com/emqx/emqx/pull/11902) 一方向Nari SysKeeper 2000ネットワーク分離ゲートウェイを通じたMQTTメッセージブリッジング機能を強化しました。
 
-- [#12325](https://github.com/emqx/emqx/pull/12325) QUIC listener supports reload the listener binding without disrupting existing connections.
+- [#12388](https://github.com/emqx/emqx/pull/12388) QUICリスナーでグローバル接続数ではなくリスナーごとの接続数を表示するようにしました。
 
-- [#12274](https://github.com/emqx/emqx/pull/12274) Enabled dynamic TLS configuration updates for QUIC MQTT listeners without disrupting existing connections. Implemented a fail-safe mechanism that reverts to the previous TLS configuration in case of update failures.
+- [#12325](https://github.com/emqx/emqx/pull/12325) QUICリスナーが既存接続を切断せずにリスナーのバインディングをリロード可能になりました。
 
-- [#12348](https://github.com/emqx/emqx/pull/12348) Supported data integration with Elasticsearch.
+- [#12274](https://github.com/emqx/emqx/pull/12274) QUIC MQTTリスナーのTLS設定を動的に更新可能にし、更新失敗時は前のTLS設定にロールバックするフェイルセーフ機構を実装しました。
 
-### Bug Fixes
+- [#12348](https://github.com/emqx/emqx/pull/12348) Elasticsearchとのデータ統合をサポートしました。
 
-- [#12232](https://github.com/emqx/emqx/pull/12232) Fixed an issue when cluster commit log table was not deleted after a node was forced to leave a cluster.
-- [#12243](https://github.com/emqx/emqx/pull/12243) Fixed a family of subtle race conditions that could lead to inconsistencies in the global routing state.
-- [#12269](https://github.com/emqx/emqx/pull/12269) Improved error handling in the `/clients` interface; now returns a 400 status with more detailed error messages, instead of a generic 500, for query string validation failures.
-- [#12285](https://github.com/emqx/emqx/pull/12285) Updated the CoAP gateway to support short parameter names for slight savings in datagram size. For example, `clientid=bar` can be written as `c=bar`.
-- [#12303](https://github.com/emqx/emqx/pull/12303) Fixed the message indexing in retainer. Previously, clients with wildcard subscriptions might receive irrelevant retained messages not matching their subscription topics.
-- [#12305](https://github.com/emqx/emqx/pull/12305) Corrected an issue with incomplete client/connection information being passed into `emqx_cm`, which could lead to internal inconsistencies and affect memory usage and operations like node evacuation.
-- [#12306](https://github.com/emqx/emqx/pull/12306) Fixed an issue preventing the connectivity test for the Connector from functioning correctly after updating the password parameter via the HTTP API.
-- [#12359](https://github.com/emqx/emqx/pull/12359) Fixed an issue causing error messages when restarting a node configured with some types of data bridges.  Additionally, these bridges were at risk of entering a failed state upon node restart, requiring a manual restart to restore functionality.
-- [#12404](https://github.com/emqx/emqx/pull/12404) Fixed an issue where restarting a data integration with heavy message flow could lead to a stop in the collection of data integration metrics.
-- [#12282](https://github.com/emqx/emqx/pull/12282) Improved the HTTP API error response for MySQL bridge creation failures. It also resolved a problem with removing MySQL Sinks containing undefined columns in their SQL.
-- [#12291](https://github.com/emqx/emqx/pull/12291) Fixed inconsistencies in EMQX’s handling of configuration updates involving sensitive parameters, which previously led to stray `"******"` strings in cluster configuration files.
-- [#12301](https://github.com/emqx/emqx/pull/12301) Fixed an issue with the line protocol in InfluxDB, where numeric literals were being stored as string types.
-- [#12317](https://github.com/emqx/emqx/pull/12317) Removed the `resource_opts.batch_size` field from the MongoDB Action schema, as it is not yet supported.
+### バグ修正
 
+- [#12232](https://github.com/emqx/emqx/pull/12232) ノード強制クラスタ離脱後にクラスタコミットログテーブルが削除されない問題を修正しました。
+
+- [#12243](https://github.com/emqx/emqx/pull/12243) グローバルルーティング状態の不整合を引き起こす微妙な競合状態を修正しました。
+
+- [#12269](https://github.com/emqx/emqx/pull/12269) `/clients` インターフェースのクエリ文字列検証失敗時に、より詳細なエラーメッセージと400ステータスを返すよう改善し、従来の500エラーを回避しました。
+
+- [#12285](https://github.com/emqx/emqx/pull/12285) CoAPゲートウェイでパラメータ名の短縮をサポートし、データグラムサイズをわずかに削減しました。例：`clientid=bar` を `c=bar` と記述可能。
+
+- [#12303](https://github.com/emqx/emqx/pull/12303) リテーナーのメッセージインデックスを修正し、ワイルドカードサブスクリプションのクライアントが関連しない保持メッセージを受け取る問題を解消しました。
+
+- [#12305](https://github.com/emqx/emqx/pull/12305) `emqx_cm` に不完全なクライアント／接続情報が渡される問題を修正し、内部不整合やメモリ使用量、ノード避難操作への影響を防止しました。
+
+- [#12306](https://github.com/emqx/emqx/pull/12306) HTTP API経由でパスワードパラメータを更新後にコネクターの接続テストが正常に動作しない問題を修正しました。
+
+- [#12359](https://github.com/emqx/emqx/pull/12359) 特定のデータブリッジ設定ノード再起動時にエラーメッセージが発生し、ブリッジが失敗状態になる問題を修正しました。手動再起動が不要になります。
+
+- [#12404](https://github.com/emqx/emqx/pull/12404) 大量メッセージフローのデータ統合再起動時にデータ統合メトリクス収集が停止する問題を修正しました。
+
+- [#12282](https://github.com/emqx/emqx/pull/12282) MySQLブリッジ作成失敗時のHTTP APIエラー応答を改善し、未定義カラムを含むMySQL Sink削除問題も修正しました。
+
+- [#12291](https://github.com/emqx/emqx/pull/12291) 機密パラメータを含む設定更新時にクラスタ設定ファイルに `"******"` の文字列が残る不整合を修正しました。
+
+- [#12301](https://github.com/emqx/emqx/pull/12301) InfluxDBのラインプロトコルで数値リテラルが文字列型として保存される問題を修正しました。
+
+- [#12317](https://github.com/emqx/emqx/pull/12317) MongoDBアクションスキーマから未対応の `resource_opts.batch_size` フィールドを削除しました。
 
 ## 5.4.1
 
-*Release Date: 2024-01-09*
+*リリース日: 2024-01-09*
 
-### Enhancements
+### 強化点
 
-- [#12261](https://github.com/emqx/emqx/pull/12261) The bridges for IoTDB have been split so it is available via the connectors and actions APIs. They are still backwards compatible with the old bridge API.
+- [#12261](https://github.com/emqx/emqx/pull/12261) IoTDBブリッジをコネクターとアクションAPIで利用可能に分割しました。旧ブリッジAPIとの後方互換性を維持しています。
 
-### Bug Fixes
+### バグ修正
 
-- [#12234](https://github.com/emqx/emqx/pull/12234) Resolved compatibility issues with Open Telemetry configurations defined in `emqx.conf` from versions before EMQX 5.4.0, ensuring smooth integration of legacy configurations with the latest EMQX release.
+- [#12234](https://github.com/emqx/emqx/pull/12234) EMQX 5.4.0以前の `emqx.conf` に定義されたOpen Telemetry設定の互換性問題を解消し、最新EMQXリリースとの統合を円滑にしました。
 
-- [#12236](https://github.com/emqx/emqx/pull/12236) Fixed client ID generation in MQTT broker data integration to comply with MQTT 3.1 specification of 23-byte limit. Client ID is now prefixed with user-assigned Connector name, followed by the first 8 bytes of node name's SHA hash and pool member ID. If the resulting ID exceeds 23 bytes, additional SHA hash and truncation for the first 23 characters are applied to ensure compliance.
-- [#12238](https://github.com/emqx/emqx/pull/12238) Resolved compatibility issue with the error format configurations introduced in the HTTP Action feature of EMQX version 5.3.2.
+- [#12236](https://github.com/emqx/emqx/pull/12236) MQTTブローカーデータ統合のクライアントID生成をMQTT 3.1仕様の23バイト制限に準拠させました。クライアントIDはユーザー指定のコネクター名を接頭辞とし、ノード名SHAハッシュの最初の8バイトとプールメンバーIDを続けます。23バイトを超える場合は追加のSHAハッシュと23文字への切り詰めを行います。
 
-- [#12240](https://github.com/emqx/emqx/pull/12240) Modified the `/file_transfer` API to return file transfer configurations in their original raw format. This change prevents the conversion of time units, such as "1h", to seconds, ensuring that callers receive the initially configured values. This modification aligns with other getter APIs, maintaining consistency in data representation.
+- [#12238](https://github.com/emqx/emqx/pull/12238) EMQX 5.3.2のHTTPアクション機能で導入されたエラーフォーマット設定との互換性問題を解決しました。
 
-- [#12241](https://github.com/emqx/emqx/pull/12241) Fixed a bug where configuring additional HTTP headers for S3 API interactions disrupted file transfers using the S3 storage backend, ensuring stable and uninterrupted file transfer operations.
+- [#12240](https://github.com/emqx/emqx/pull/12240) `/file_transfer` APIの応答で時間単位の変換（例：`1h` → 秒）を行わず、元の生の設定値を返すように変更しました。他の取得APIとの整合性を保ちます。
 
-- [#12246](https://github.com/emqx/emqx/pull/12246) Stopped exposing port 11883 by default in Docker and removed it from Helm charts, as this port is no longer in use.
+- [#12241](https://github.com/emqx/emqx/pull/12241) S3 APIの追加HTTPヘッダー設定がS3ストレージバックエンドのファイル転送を妨げるバグを修正しました。
 
-- [#12249](https://github.com/emqx/emqx/pull/12249) Fixed an issue in the `/configs` API where attempting to modify a read-only configuration value resulted in a garbled response message.
+- [#12246](https://github.com/emqx/emqx/pull/12246) Dockerでデフォルト公開されていたポート11883を廃止し、Helmチャートからも削除しました。
 
-- [#12250](https://github.com/emqx/emqx/pull/12250) Resolved an issue where the `file_transfer` configuration's `secret_access_key` value was erroneously being updated to masked stars (`*****`), ensuring that the original key value remains unaltered and secure.
-- [#12256](https://github.com/emqx/emqx/pull/12256) Fixed an issue that prevented establishing connections to MySQL resources without a password.
+- [#12249](https://github.com/emqx/emqx/pull/12249) `/configs` APIで読み取り専用設定値の変更を試みた際に応答メッセージが文字化けする問題を修正しました。
 
-- [#12264](https://github.com/emqx/emqx/pull/12264) Fixed an issue where version 5.4 replica nodes could not join clusters with core nodes running versions earlier than 5.4 during the rolling upgrade process.
+- [#12250](https://github.com/emqx/emqx/pull/12250) `file_transfer` 設定の `secret_access_key` がマスク文字列（`*****`）に誤って更新される問題を修正し、元のキー値を保持します。
+
+- [#12256](https://github.com/emqx/emqx/pull/12256) パスワードなしのMySQLリソース接続確立を妨げる問題を修正しました。
+
+- [#12264](https://github.com/emqx/emqx/pull/12264) EMQX 5.4レプリカノードが5.4未満のコアノードとクラスター結合できない問題をローリングアップグレード時に修正しました。
 
 ## 5.4.0
 
-*Release Date: 2023-12-23*
+*リリース日: 2023-12-23*
 
-### Enhancements
+### 強化点
 
-- [#12114](https://github.com/emqx/emqx/pull/12114) Added the `peerport` field to ClientInfo. Added the `peerport` field to the messages `ClientInfo` and `ConnInfo` in ExHook.
+- [#12114](https://github.com/emqx/emqx/pull/12114) ClientInfoに `peerport` フィールドを追加しました。ExHookのメッセージ `ClientInfo` と `ConnInfo` にも `peerport` フィールドを追加しました。
 
-- [#11884](https://github.com/emqx/emqx/pull/11884) Modified the Prometheus API and configuration to implement the following improvements:
+- [#11884](https://github.com/emqx/emqx/pull/11884) Prometheus APIと設定を改良しました。
 
-  - Restructured configuration sections to group-related settings, improving readability and maintainability.
-  - Introduced `enable_basic_auth` configuration for basic authentication on the scrape API endpoint, enhancing security.
-  - Maintained backward compatibility while refactoring code, avoiding breaking changes.
+  - 関連設定をグループ化して可読性と保守性を向上。
+  - スクレイプAPIエンドポイントのベーシック認証用に `enable_basic_auth` 設定を追加しセキュリティを強化。
+  - 後方互換性を維持しつつコードをリファクタリング。
 
-- [#11896](https://github.com/emqx/emqx/pull/11896) Introduced an enhancement for configuring sensitive authentication fields in bridges, such as passwords, tokens, and secret keys. This improvement allows the use of secrets stored as files in the file system. These secrets can be securely referenced in configuration files using the special `file://` prefix, enhancing the security of sensitive data handling in bridge configurations.
+- [#11896](https://github.com/emqx/emqx/pull/11896) ブリッジのパスワード、トークン、シークレットキーなどの機密認証フィールドをファイルシステムのファイルとして安全に参照可能にする機能を追加しました。設定ファイル内で特別な `file://` プレフィックスを使って参照できます。
 
-- [#11921](https://github.com/emqx/emqx/pull/11921) Introduced Open Telemetry Logs Handler that allows to format log events in alignment with the Open Telemetry log data model. This handler facilitates the exportation of formatted log events to a configured Open Telemetry collector or back-end, thereby enhancing log management and integration capabilities.
+- [#11921](https://github.com/emqx/emqx/pull/11921) Open Telemetryログハンドラーを導入しました。これにより、ログイベントをOpen Telemetryログデータモデルに合わせてフォーマットできるようになりました。このハンドラーは、フォーマット済みのログイベントを設定されたOpen Telemetryコレクターやバックエンドにエクスポートすることを可能にし、ログ管理および統合機能を強化します。
 
-- [#11935](https://github.com/emqx/emqx/pull/11935) Switched to the new `v2` routing store schema by default. The new schema improves both subscription and routing performance, especially in scenarios with concurrent subscriptions to topic filters sharing common wildcard prefixes. However, it does come with a minor increase in memory usage. This schema also eliminates the need for a separate index, thus inconsistencies in the routing state rarely encountered in previous versions should no longer be possible.
+- [#11935](https://github.com/emqx/emqx/pull/11935) デフォルトで新しい`v2`ルーティングストアスキーマに切り替えました。新スキーマは、特に共通のワイルドカードプレフィックスを共有するトピックフィルターへの同時サブスクライブがあるシナリオで、サブスクリプションとルーティングのパフォーマンスを向上させます。ただし、メモリ使用量が若干増加します。このスキーマは別のインデックスを不要にし、以前のバージョンでまれに発生していたルーティング状態の不整合が起こらなくなります。
 
-  If a cluster is rolling upgraded from an older version, the cluster will continue to use `v1` store until a full cluster (non-rolling) restart happens.
+  クラスターを旧バージョンからローリングアップグレードする場合、完全なクラスター（非ローリング）再起動が行われるまで`v1`ストアが継続して使用されます。
 
-  Users can still opt for the previous schema by configuring the `broker.routing.storage_schema` option to `v1`. However, this also requires a complete, non-rolling restart of the cluster to take effect.
+  ユーザーは`broker.routing.storage_schema`オプションを`v1`に設定することで以前のスキーマを選択可能ですが、これもクラスターの完全な非ローリング再起動が必要です。
 
-- [#11984](https://github.com/emqx/emqx/pull/11984) Implemented Open Telemetry distributed tracing feature.
+- [#11984](https://github.com/emqx/emqx/pull/11984) Open Telemetry分散トレーシング機能を実装しました。
 
-- [#12017](https://github.com/emqx/emqx/pull/12017) Implemented a dedicated REST API for the import and export of configuration and user data.
+- [#12017](https://github.com/emqx/emqx/pull/12017) 設定およびユーザーデータのインポート・エクスポート専用のREST APIを実装しました。
 
-- [#12040](https://github.com/emqx/emqx/pull/12040) Upgraded QUIC protocol stack.
+- [#12040](https://github.com/emqx/emqx/pull/12040) QUICプロトコルスタックをアップグレードしました。
 
-- [#12201](https://github.com/emqx/emqx/pull/12201) Added support for hot updates to TCP/SSL/WS/WSS MQTT listener configurations. This feature allows you to modify most configuration parameters without restarting the listener and disconnecting the clients. However, there are some limitations:
+- [#12201](https://github.com/emqx/emqx/pull/12201) TCP/SSL/WS/WSS MQTTリスナー構成のホットアップデートをサポートしました。この機能により、リスナーの再起動やクライアントの切断なしにほとんどの構成パラメータを変更可能です。ただし、以下の制限があります：
 
-  - For TCP/SSL listeners, changes to the following parameters will still require a listener restart and client reconnection:
+  - TCP/SSLリスナーでは、以下のパラメータ変更にはリスナーの再起動とクライアントの再接続が必要です：
 
     - `bind`
     - `tcp_options.backlog`
 
-  - For WS/WSS (WebSocket) listeners, modifying transport-related parameters (listed below) will result in the listening socket being reopened, but established connections will remain uninterrupted.
+  - WS/WSS（WebSocket）リスナーでは、以下のトランスポート関連パラメータを変更するとリスニングソケットが再オープンされますが、確立済みの接続は切断されません。
     - `bind`
     - `tcp_options.*`
-
     - `ssl_options.*`
 
-- [#11608](https://github.com/emqx/emqx/pull/11608) Integrated LDAP bind operation as a new authenticator, providing a more flexible and secure method for user authentication.
+- [#11608](https://github.com/emqx/emqx/pull/11608) LDAPバインド操作を新しい認証方式として統合し、より柔軟かつ安全なユーザー認証を提供しました。
 
-- [#11766](https://github.com/emqx/emqx/pull/11766) Implemented a preliminary Role-Based Access Control for the REST API. In this version, there are three predefined roles:
+- [#11766](https://github.com/emqx/emqx/pull/11766) REST APIの予備的なロールベースアクセス制御（RBAC）を実装しました。このバージョンでは3つの事前定義ロールがあります：
 
-  - Administrator: This role can access all resources.
+  - 管理者（Administrator）：すべてのリソースにアクセス可能。
 
-  - Viewer: This role can only view resources and data, corresponding to all GET requests in the REST API.
+  - ビューアー（Viewer）：リソースおよびデータの閲覧のみ可能で、REST APIのすべてのGETリクエストに対応。
 
-  - Publisher: Specifically tailored for MQTT message publishing, this role is confined to accessing endpoints related to message publication.
+  - パブリッシャー（Publisher）：MQTTメッセージのパブリッシュに特化し、メッセージパブリッシュ関連のエンドポイントのみアクセス可能。
 
-- [#11773](https://github.com/emqx/emqx/pull/11773) Implemented Dashboard support for audit log management. Users can utilize this page to view all change operations performed on EMQX devices and data, such as kicking out devices, creating/deleting rules, etc.
+- [#11773](https://github.com/emqx/emqx/pull/11773) 監査ログ管理のためのダッシュボードサポートを実装しました。ユーザーはこのページで、デバイスのキックアウト、ルールの作成・削除などEMQXデバイスやデータに対するすべての変更操作を確認できます。
 
-- [#11778](https://github.com/emqx/emqx/pull/11778) Integrated Microsoft Entra Identity (formerly known as Azure Active Directory) support into the SAML single sign-on (SSO) process.
+- [#11778](https://github.com/emqx/emqx/pull/11778) Microsoft Entra Identity（旧Azure Active Directory）をSAMLシングルサインオン（SSO）プロセスに統合しました。
 
+- [#11811](https://github.com/emqx/emqx/pull/11811) REST APIキーのブートストラップファイルのフォーマットを改善し、ロール付きのキー初期化をサポートしました。
 
-- [#11811](https://github.com/emqx/emqx/pull/11811) Improved the format for the REST API key bootstrap file to support initializing key with a role.
+  新しい形式は`api_key:api_secret:role`です。
 
-  The new form is:`api_key:api_secret:role`.
+  `role`は省略可能で、デフォルトは`administrator`です。
 
-  `role` is optional and its default value is `administrator`.
+- [#11852](https://github.com/emqx/emqx/pull/11852) GB/T 32960ゲートウェイを導入し、車両がGBT32960車載ネットワークプロトコルを介してEMQXに接続可能になりました。
 
-- [#11852](https://github.com/emqx/emqx/pull/11852) Introduced a new GB/T 32960 gateway, enabling vehicles to connect with EMQX via the GBT32960 vehicular networking protocol.
+- [#11883](https://github.com/emqx/emqx/pull/11883) JT/T808ゲートウェイを導入し、車両がJT/T 808車載ネットワークプロトコルを介してEMQXに接続可能になりました。
 
-- [#11883](https://github.com/emqx/emqx/pull/11883) Introduced a new JT/T808 gateway, enabling vehicles to connect with EMQX via the JT/T 808 vehicular networking protocol.
+- [#11885](https://github.com/emqx/emqx/pull/11885) 電気自動車（EV）充電ステーション向けのOCPPゲートウェイを導入し、OCPP（Open Charge Point Protocol）を通じてEMQXにアクセス可能になりました。
 
-- [#11885](https://github.com/emqx/emqx/pull/11885) Introduced a new OCPP gateway for Electric vehicle (EV) charging stations to access EMQX through the OCPP (Open Charge Point Protocol).
+- [#11971](https://github.com/emqx/emqx/pull/11971) `/api/v5/load_rebalance/availability_check`をパブリック化し、認証不要にしました。これによりロードバランサーの設定が簡素化されます。
 
-- [#11971](https://github.com/emqx/emqx/pull/11971) Made `/api/v5/load_rebalance/availability_check` public, meaning it no longer requires authentication. This change simplifies the setup of load balancers.
+  また、待機ヘルスチェックフェーズ中のリバランス／避難プロセスの優雅性を向上させました。このフェーズ中は、退避対象ノードへの接続が禁止されなくなりました。
+  このフェーズでは、ロードバランサーがすべてのノードを不健康とマークしているか不明なため、接続禁止は複数回の再接続失敗を引き起こす可能性がありました。
 
-  It improved the gracefulness of the rebalance/evacuation process during the wait health check phase. The connections to nodes marked for eviction are now not prohibited during this phase.
-  During this phase it is unknown whether these nodes are all marked unhealthy by the load balancer, so prohibiting connections to them may cause multiple unsuccessful reconnection attempts.
+- [#12013](https://github.com/emqx/emqx/pull/12013) データブリッジ設計をコネクターとアクション（シンク）に分割しました。コネクターは外部システムとの統合管理に使用され、複数のアクションで再利用可能です。アクションはデータ処理方法の設定に用いられます。この設計により柔軟性とスケーラビリティが向上し、データ統合の設定と管理が明確になります。
 
-- [#12013](https://github.com/emqx/emqx/pull/12013) The data bridging design has been adjusted to split it into connectors and actions (Sinks). Connectors are used to manage the integration of data with external systems and can be reused across multiple actions, while actions are used to configure how data is processed. This design provides greater flexibility and scalability, resulting in clearer data integration configuration and management.
+  調整されたデータブリッジにはPostgreSQL、Timescale、Matrixが含まれ、コネクターとアクションAPIに分割されましたが、旧データブリッジAPIとの互換性は維持されています。
 
-  The adjusted data bridges includes PostgreSQL, Timescale, and Matrix, which have now been split into connectors and actions APIs, but they remain backward compatible with the old data bridge API.
+- [#12016](https://github.com/emqx/emqx/pull/12016) ライセンスキー管理を強化しました。
 
-- [#12016](https://github.com/emqx/emqx/pull/12016) Enhanced license key management.
+  EMQXは指定ファイルからライセンスキーを読み込めるようになりました。`license.key`設定に`"file://"`で始まるファイルパスを指定します。
+  また、`license.key = default`を設定することでデフォルトのトライアルライセンスに戻す機能を追加しました。これによりトライアルライセンスへの復帰が簡単になります。
 
-  EMQX can now load the license key from a specified file. This is enabled by setting the `license.key` configuration to a file path, which should be prefixed with `"file://"`.
-  Also added the ability to revert to the default trial license by setting `license.key = default`. This option simplifies the process of returning to the trial license if needed.
+- [#12129](https://github.com/emqx/emqx/pull/12129) デフォルトライセンスを更新し、2023年1月発行の旧ライセンスを置き換えました。同時にライセンス容量を100同時接続から25同時接続に調整しました。
 
-- [#12129](https://github.com/emqx/emqx/pull/12129) Renewed the default license, replacing the old license issued in January 2023.  At the same time, the license capacity has been adjusted from 100 concurrent connections to 25 concurrent connections.
+### バグ修正
 
-### Bug Fixes
+- [#10976](https://github.com/emqx/emqx/pull/10976) 共有サブスクリプションにおけるトピックフィルターの重複処理を修正しました。以前の実装ではサブスクリプションオプションのストレージ方法が共有サブスクリプションを十分にサポートしておらず、特定の順序とトピックでの「サブスクライブ-アンサブスクライブ」処理時にメッセージルーティングの失敗やノード間のルーティングテーブル漏洩が発生していました。
 
-- [#10976](https://github.com/emqx/emqx/pull/10976) Fixed topic-filter overlapping handling in shared subscription.
-  In the previous implementation, the storage method for subscription options did not provide adequate support for shared subscriptions. This resulted in message routing failures and leakage of routing tables between nodes during the "subscribe-unsubscribe" process with specific order and topics.
+- [#12048](https://github.com/emqx/emqx/pull/12048) COAPゲートウェイのサブスクリプションオプション無視バグを修正しました。
 
-- [#12048](https://github.com/emqx/emqx/pull/12048) Fixed COAP gateway bug that caused it to ignore subscription options.
+- [#12078](https://github.com/emqx/emqx/pull/12078) grpc-erlを0.6.12にアップグレードしました。この更新はgrpcクライアントが依存アプリを遅延起動する際のデッドロック問題を解決します。
 
-- [#12078](https://github.com/emqx/emqx/pull/12078) Upgraded grpc-erl to 0.6.12. This update addresses a potential deadlock issue where the grpc client started dependent apps lazily.
+- [#12081](https://github.com/emqx/emqx/pull/12081) `gen_rpc`ライブラリを3.3.1に更新しました。新バージョンでは以下のパフォーマンス改善が含まれます：
 
-- [#12081](https://github.com/emqx/emqx/pull/12081) Updated `gen_rpc` library to version 3.3.1. The new version includes several performance improvements:
+  - パケット送信前の余分なメモリ割り当てを回避。
 
-  - Avoiding allocating extra memory for the packets before they are sent to the wire in some cases.
+  - ローカル呼び出し時のネットワーク回避。
 
-  - Bypassing network for the local calls.
+  - デバッグログでの機密データ漏洩防止 [#12202](https://github.com/emqx/emqx/pull/12202)
 
-  - Avoid sensitive data leaking in debug logs [#12202](https://github.com/emqx/emqx/pull/12202)
+- [#12111](https://github.com/emqx/emqx/pull/12111) ログイン直後にAPIトークンが利用できないことがあるレースコンディションを修正しました。
 
-- [#12111](https://github.com/emqx/emqx/pull/12111) Fixed an issue when API tokens were sometimes unavailable immediately after login due to race condition.
+- [#12121](https://github.com/emqx/emqx/pull/12121) クラスター内で異なるノードが同時に設定を更新した際に古いビューを返す問題を修正しました。
 
-- [#12121](https://github.com/emqx/emqx/pull/12121) Fixed an issue where nodes in the cluster would occasionally return a stale view when updating configurations on different nodes concurrently.
+- [#12158](https://github.com/emqx/emqx/pull/12158) ルールエンジンがUpstashホストのRedisに接続できない問題を修正しました。
 
-- [#12158](https://github.com/emqx/emqx/pull/12158) Fixed an issue when the rule engine cannot connect to Redis hosted by Upstash.
+  修正前は、RedisサービスとのTCP接続確立後、EMQXのRedisドライバーがAUTHおよびSELECTコマンドを[Inline Commands](https://redis.io/docs/reference/protocol-spec/#inline-commands)で送信していましたが、`upstash` RedisサービスはInline Commandsをサポートしていませんでした。
+  修正後は、AUTHおよびSELECTコマンドをRESP（REdis Serialization Protocol）で送信するようにしました。
 
-  Before the fix, after establishing a TCP connection with the Redis service, the Redis driver of EMQX used [Inline Commands](https://redis.io/docs/reference/protocol-spec/#inline-commands) to send AUTH and SELECT commands. However, the `upstash` Redis service does not support Inline Commands, which causes the rule engine to fail to connect to the `upstash` Redis service.
-  After the fix, the Redis driver of EMQX uses RESP (REdis Serialization Protocol) to send AUTH and SELECT commands.
+- [#12176](https://github.com/emqx/emqx/pull/12176) MQTT-SNクライアントからの`DISCONNECT`パケットは、接続確立の成否に関わらず常にアック（ACK）を返すようにしました。
 
-- [#12176](https://github.com/emqx/emqx/pull/12176) Always acknowledge `DISCONNECT` packet to MQTT-SN client regardless of whether the connection has been successfully established before.
+- [#12180](https://github.com/emqx/emqx/pull/12180) DTLS有効のMQTT-SNゲートウェイが起動できない問題を修正しました。これはデフォルトリスナー設定とDTLS実装の非互換が原因でした。
 
-- [#12180](https://github.com/emqx/emqx/pull/12180) Fixed an issue where DTLS enabled MQTT-SN gateways could not be started, caused by incompatibility of default listener configuration with the DTLS implementation.
+- [#12219](https://github.com/emqx/emqx/pull/12219) ダッシュボードからの設定更新時に発生するファイル転送S3設定のシークレット復号化問題を修正しました。
 
-- [#12219](https://github.com/emqx/emqx/pull/12219) Fixed file transfer S3 config secret deobfuscation issue while performing config updates from dashboard.
+- [#12141](https://github.com/emqx/emqx/pull/12141) APIエンドポイント`/v5/topics`で無効なトピックフィルターに対しHTTPステータス500の`InternalError`を返す問題を修正しました。
 
-- [#12141](https://github.com/emqx/emqx/pull/12141) Fixed API endpoint `/v5/topics` to return `InternalError` with HTTP status 500 by invalid topic filter.
-
-- [#12059](https://github.com/emqx/emqx/pull/12059) Use `multi-time-warp` as default time warp mode. See also: [time_correction_#multi-time-warp-mode](https://www.erlang.org/doc/apps/erts/time_correction#multi-time-warp-mode).
+- [#12059](https://github.com/emqx/emqx/pull/12059) デフォルトのタイムワープモードを`multi-time-warp`に変更しました。詳細は[time_correction_#multi-time-warp-mode](https://www.erlang.org/doc/apps/erts/time_correction#multi-time-warp-mode)を参照してください。
 
 ## 5.3.2
 
-*Release Date: 2023-12-01*
+*リリース日: 2023-12-01*
 
-### Enhancements
+### 強化機能
 
-- [#11752](https://github.com/emqx/emqx/pull/11752) Changed default RPC driver from `gen_rpc` to `rpc` for core-replica database synchronization.
+- [#11752](https://github.com/emqx/emqx/pull/11752) コア-レプリカ間のデータベース同期におけるRPCドライバーのデフォルトを`gen_rpc`から`rpc`に変更しました。
 
-  This improves core-replica data replication latency.
+  これによりコア-レプリカ間のデータレプリケーションのレイテンシが改善されます。
 
-- [#11785](https://github.com/emqx/emqx/pull/11785) Allowed users with the "Viewer" role to change their own passwords. However, those with the "Viewer" role do not have permission to change the passwords of other users.
-- [#11787](https://github.com/emqx/emqx/pull/11787) Improved the performance of the `emqx` command.
+- [#11785](https://github.com/emqx/emqx/pull/11785) 「Viewer」ロールのユーザーが自身のパスワードを変更可能にしました。ただし、他ユーザーのパスワード変更権限はありません。
 
-- [#11790](https://github.com/emqx/emqx/pull/11790) Added validation to Redis commands in Redis authorization source.
-  Additionally, this improvement refines the parsing of Redis commands during authentication and authorization processes.  The parsing now aligns with `redis-cli` compatibility standards and supports quoted arguments.
+- [#11787](https://github.com/emqx/emqx/pull/11787) `emqx`コマンドのパフォーマンスを改善しました。
 
-- [#11541](https://github.com/emqx/emqx/pull/11541) Enhanced file transfer capabilities. Now, clients can use an asynchronous method for file transfer by sending commands to the `$file-async/...` topic and subscribing to command execution results on the `$file-response/{clientId}` topic. This improvement simplifies the use of the file transfer feature, particularly suitable for clients using MQTT v3.1/v3.1.1 or those employing MQTT bridging. For more details, please refer to [EIP-0021](https://github.com/emqx/eip).
+- [#11790](https://github.com/emqx/emqx/pull/11790) Redis認可ソースのRedisコマンドに対するバリデーションを追加しました。
+  また、認証・認可処理中のRedisコマンド解析を改善し、`redis-cli`互換のクオート付き引数をサポートしました。
 
-### Bug Fixes
+- [#11541](https://github.com/emqx/emqx/pull/11541) ファイル転送機能を強化し、クライアントが`$file-async/...`トピックにコマンドを送信し、`$file-response/{clientId}`トピックで実行結果をサブスクライブする非同期方式をサポートしました。この改善により、特にMQTT v3.1/v3.1.1やMQTTブリッジを使用するクライアントでのファイル転送利用が容易になります。詳細は[EIP-0021](https://github.com/emqx/eip)を参照してください。
 
-- [#11757](https://github.com/emqx/emqx/pull/11757) Fixed the error response code when downloading non-existent trace files. Now the response returns `404` instead of `500`.
+### バグ修正
 
-- [#11762](https://github.com/emqx/emqx/pull/11762) Fixed an issue in EMQX's `built_in_database` authorization source. With this update, all Access Control List (ACL) records are completely removed when an authorization source is deleted. This resolves the issue of residual records remaining in the database when re-creating authorization sources.
+- [#11757](https://github.com/emqx/emqx/pull/11757) 存在しないトレースファイルのダウンロード時のエラー応答コードを修正し、`500`ではなく`404`を返すようにしました。
 
-- [#11771](https://github.com/emqx/emqx/pull/11771) Fixed validation of Bcrypt salt rounds in authentication management through the API/Dashboard.
+- [#11762](https://github.com/emqx/emqx/pull/11762) EMQXの`built_in_database`認可ソースにおいて、認可ソース削除時にすべてのACLレコードが完全に削除されるよう修正しました。これにより認可ソース再作成時の残存レコード問題を解決しました。
 
-- [#11780](https://github.com/emqx/emqx/pull/11780) Fixed validation of the `iterations` field of the `pbkdf2` password hashing algorithm. Now, `iterations` must be strictly positive. Previously, it could be set to 0, which led to a nonfunctional authenticator.
+- [#11771](https://github.com/emqx/emqx/pull/11771) API/Dashboard経由の認証管理におけるBcryptソルトラウンドのバリデーションを修正しました。
 
-- [#11791](https://github.com/emqx/emqx/pull/11791) Fixed an issue in the EMQX CoAP Gateway where heartbeats were not effectively maintaining the connection's active status. This fix ensures that the heartbeat mechanism properly sustains the liveliness of CoAP Gateway connections.
+- [#11780](https://github.com/emqx/emqx/pull/11780) `pbkdf2`パスワードハッシュアルゴリズムの`iterations`フィールドのバリデーションを修正し、`iterations`は正の整数でなければならないようにしました。以前は0も設定可能で認証器が機能しませんでした。
 
-- [#11797](https://github.com/emqx/emqx/pull/11797) Modified HTTP API behavior for APIs managing the `built_in_database` authorization source. They will now return a `404` status code if `built_in_database` is not set as the authorization source, replacing the former `20X` response.
+- [#11791](https://github.com/emqx/emqx/pull/11791) EMQX CoAPゲートウェイでハートビートが接続のアクティブ状態を維持できていなかった問題を修正しました。
 
-- [#11965](https://github.com/emqx/emqx/pull/11965) Improved the termination of EMQX services to ensure a graceful stop even in the presence of an unavailable MongoDB resource.
+- [#11797](https://github.com/emqx/emqx/pull/11797) `built_in_database`認可ソース管理APIのHTTPレスポンス動作を修正し、`built_in_database`が設定されていない場合は`404`を返すように変更しました。
 
-- [#11975](https://github.com/emqx/emqx/pull/11975) This fix addresses an issue where redundant error logs were generated due to a race condition during simultaneous socket closure by a peer and the server. Previously, concurrent socket close events triggered by the operating system and EMQX resulted in unnecessary error logging. The implemented fix improves event handling to eliminate unnecessary error messages.
+- [#11965](https://github.com/emqx/emqx/pull/11965) MongoDBリソースが利用不可の場合でもEMQXサービスを優雅に停止できるよう終了処理を改善しました。
 
-- [#11987](https://github.com/emqx/emqx/pull/11987) Fixed a bug where attempting to set the `active_n` option on a TCP/SSL socket could lead to a connection crash.
+- [#11975](https://github.com/emqx/emqx/pull/11975) ピアとサーバーの同時ソケットクローズによるレースコンディションで冗長なエラーログが発生する問題を修正しました。OSとEMQXによる同時イベント処理を改善し不要なエラーメッセージを排除しました。
 
-  The problem occurred if the socket had already been closed by the time the connection process attempted to apply the `active_n` setting, resulting in a `case_clause` crash.
+- [#11987](https://github.com/emqx/emqx/pull/11987) TCP/SSLソケットの`active_n`オプション設定時に接続がクラッシュするバグを修正しました。
 
-- [#11731](https://github.com/emqx/emqx/pull/11731) Added hot configuration support for the file transfer feature.
+  ソケットが既に閉じられている場合に`active_n`設定処理で`case_clause`クラッシュが発生していました。
 
-- [#11754](https://github.com/emqx/emqx/pull/11754) Improved the log formatting specifically for the Postgres bridge in EMQX. It addresses issues related to Unicode characters in error messages returned by the driver.
+- [#11731](https://github.com/emqx/emqx/pull/11731) ファイル転送機能のホット設定変更を追加しました。
 
+- [#11754](https://github.com/emqx/emqx/pull/11754) EMQXのPostgresブリッジのログフォーマットを改善し、ドライバーから返されるエラーメッセージのUnicode文字に関する問題を修正しました。
 
 ## 5.3.1
 
-*Release Date: 2023-11-14*
+*リリース日: 2023-11-14*
 
-### Enhancements
+### 強化機能
 
-- [#11637](https://github.com/emqx/emqx/pull/11637) Added extra diagnostic checks to help debug issues when mnesia is stuck waiting for tables. Library Updates: `ekka` has been upgraded to version 0.15.15, and `mria` to version 0.6.4.
-- [#11581](https://github.com/emqx/emqx/pull/11581) Feature Preview: Planned for EMQX v5.4.0, introducing the concepts of *Connector* and *Action* base on data bridge. The existing data bridge will be gradually migrated to Connector and Action. Connector are designed to manage the integration with external systems, while Actions are solely used to configure the data processing methods. Connector can be reused across multiple Actions, providing greater flexibility and scalability. Currently, the migration has been completed for Kafka producer and Azure Event Hub producer.
-- The Dashboard now supports MQTT 5.0 publish attribute settings for the rule engine's message republish action, allowing users more flexibility in publishing messages.
+- [#11637](https://github.com/emqx/emqx/pull/11637) mnesiaがテーブル待機でスタックする問題のデバッグ支援のため、追加の診断チェックを実装しました。ライブラリ更新：`ekka`を0.15.15に、`mria`を0.6.4にアップグレード。
 
-### Bug Fixes
+- [#11581](https://github.com/emqx/emqx/pull/11581) 機能プレビュー：EMQX v5.4.0で予定されているデータブリッジの*コネクター*と*アクション*の概念を導入しました。既存のデータブリッジは段階的にコネクターとアクションに移行されます。コネクターは外部システムとの統合管理用、アクションはデータ処理方法の設定用で、コネクターは複数のアクションで再利用可能です。現在、KafkaプロデューサーとAzure Event Hubプロデューサーの移行が完了しています。
 
-- [#11565](https://github.com/emqx/emqx/pull/11565) Upgraded jq library from v0.3.10 to v0.3.11. In this version, jq_port programs are initiated on-demand and will not appear in users' processes unless the jq function in EMQX is used. Additionally, idle jq_port programs will auto-terminate after a set period. Note: Most EMQX users are running jq in NIF mode and will not be affected by this update.
+- ダッシュボードはルールエンジンのメッセージ再パブリッシュアクションに対し、MQTT 5.0のパブリッシュ属性設定をサポートし、メッセージパブリッシュの柔軟性を向上させました。
 
-- [#11676](https://github.com/emqx/emqx/pull/11676) Hid a few pieces of sensitive information from debug-level logs.
+### バグ修正
 
-- [#11697](https://github.com/emqx/emqx/pull/11697) Disabled outdated TLS versions and cipher suites in the EMQX backplane network (`gen_rpc`). Added support for tlsv1.3 on the backplane and introduced new configuration parameters: `EMQX_RPC__TLS_VERSIONS` and `EMQX_RPC__CIPHERS`.
+- [#11565](https://github.com/emqx/emqx/pull/11565) jqライブラリをv0.3.10からv0.3.11にアップグレード。jq_portプログラムはオンデマンド起動となり、EMQXでjq関数を使用しない限りユーザープロセスに現れません。アイドル状態のjq_portは一定期間後に自動終了します。注：ほとんどのEMQXユーザーはNIFモードでjqを使用しており影響はありません。
 
-  The corresponding `gen_rpc` PR: https://github.com/emqx/gen_rpc/pull/36
+- [#11676](https://github.com/emqx/emqx/pull/11676) デバッグレベルログから一部の機密情報を非表示にしました。
 
-- [#11734](https://github.com/emqx/emqx/pull/11734) Fixed clustering in IPv6 network. Added new configurations `rpc.listen_address` and `rpc.ipv6_only` to allow EMQX cluster RPC server and client to use IPv6.
+- [#11697](https://github.com/emqx/emqx/pull/11697) EMQXバックプレーンネットワーク（`gen_rpc`）で古いTLSバージョンと暗号スイートを無効化し、tlsv1.3をサポートしました。新しい設定パラメータ`EMQX_RPC__TLS_VERSIONS`と`EMQX_RPC__CIPHERS`を追加。
 
-- [#11747](https://github.com/emqx/emqx/pull/11747) Updated QUIC stack to msquic 2.2.3.
+  対応する`gen_rpc` PR：https://github.com/emqx/gen_rpc/pull/36
 
+- [#11734](https://github.com/emqx/emqx/pull/11734) IPv6ネットワークでのクラスタリングを修正し、`rpc.listen_address`と`rpc.ipv6_only`設定を追加してEMQXクラスタRPCサーバーとクライアントのIPv6対応を可能にしました。
 
-- [#11796](https://github.com/emqx/emqx/pull/11796) Fixed rpc schema to ensure that client/server uses same transport driver.
+- [#11747](https://github.com/emqx/emqx/pull/11747) QUICスタックをmsquic 2.2.3にアップデートしました。
 
+- [#11796](https://github.com/emqx/emqx/pull/11796) RPCスキーマを修正し、クライアントとサーバーが同じトランスポートドライバーを使用するようにしました。
 
-- [#11798](https://github.com/emqx/emqx/pull/11798) Fixed the issue where the node could not start after executing `./bin/emqx data import [FILE]`.
+- [#11798](https://github.com/emqx/emqx/pull/11798) `./bin/emqx data import [FILE]`実行後にノードが起動できない問題を修正しました。
 
-  The connection between `apikey_key` and `apikey_name` is also enhanced for better consistency and unique identification.
-  - `apikey_key`: When generating an API key via the dashboard, `apikey_key` will now create a unique value derived from the provided human-readable `apikey_name`.
-  - `apikey_name` Conversely, when using a bootstrap file to generate an API key, `apikey_name` will be generated as a unique value based on the associated `apikey_key`.
+  `apikey_key`と`apikey_name`の連携も強化し、一貫性と一意性を向上させました。
+  - `apikey_key`：ダッシュボードでAPIキー生成時に、指定された人間可読の`apikey_name`から一意の値を生成。
+  - `apikey_name`：ブートストラップファイルでAPIキー生成時に、関連する`apikey_key`から一意の値を生成。
 
-- [#11813](https://github.com/emqx/emqx/pull/11813) Fixed the schema to ensure that RPC client SSL port aligns with the configured server port. This fix also guarantees that the RPC ports are correctly opened in the Helm chart.
+- [#11813](https://github.com/emqx/emqx/pull/11813) RPCクライアントのSSLポートが設定されたサーバーポートと一致するようスキーマを修正し、HelmチャートでRPCポートが正しく開放されることを保証しました。
 
-- [#11819](https://github.com/emqx/emqx/pull/11819) Upgraded opentelemetry library to v1.3.1-emqx. This opentelemetry release fixes invalid metrics timestamps in the exported metrics.
+- [#11819](https://github.com/emqx/emqx/pull/11819) opentelemetryライブラリをv1.3.1-emqxにアップグレードしました。このリリースはエクスポートされるメトリクスの無効なタイムスタンプを修正しています。
 
-- [#11861](https://github.com/emqx/emqx/pull/11861) Fixed excessive warning message printed in remote console shell.
+- [#11861](https://github.com/emqx/emqx/pull/11861) リモートコンソールシェルでの過剰な警告メッセージを修正しました。
 
-- [#11722](https://github.com/emqx/emqx/pull/11722) Fixed an issue where a Kafka Producer bridge with `sync` query mode would not buffer messages when in the `connecting` state.
-- [#11724](https://github.com/emqx/emqx/pull/11724) Fixed a metrics-related issue where messages sent to Kafka would be counted as failed even when they were successfully transmitted afterward due to internal buffering.
-- [#11728](https://github.com/emqx/emqx/pull/11728) Enhanced the LDAP filter string parser with the following improvements:
-  - Automatic escaping of special characters within filter strings.
-  - Fixed a bug that previously prevented the use of `dn` as a filter value.
-- [#11733](https://github.com/emqx/emqx/pull/11733) Resolved an incompatibility issue that caused crashes during session takeover or channel eviction when the session was located on a remote node running EMQX v5.2.x or an earlier version.
-- [#11750](https://github.com/emqx/emqx/pull/11750) Eliminated logging and tracing of HTTP request bodies in HTTP authentification and HTTP bridges.
-- [#11760](https://github.com/emqx/emqx/pull/11760) Simplified the CQL query used for the Cassandra bridge health check, which was previously generating warnings in the Cassandra server logs.
+- [#11722](https://github.com/emqx/emqx/pull/11722) `sync`クエリモードのKafkaプロデューサーブリッジが`connecting`状態でメッセージをバッファしなかった問題を修正しました。
 
-- [#11886](https://github.com/emqx/emqx/pull/11886) Fixed backward plugin compatibility.
+- [#11724](https://github.com/emqx/emqx/pull/11724) Kafkaに送信されたメッセージが内部バッファリングにより成功しても失敗としてカウントされていたメトリクス関連の問題を修正しました。
 
-  Currently, EMQX validates hook point names, and invalid hook points cannot be used for hook registration. However, some older versions of plugin templates used misspelled hook points, and actual plugins in use may also have this issue. To maintain compatibility with these older plugins, we allow the use of the old hook points for hook registration, but we issue deprecated warnings for them. As before, these hooks will not be called.
+- [#11728](https://github.com/emqx/emqx/pull/11728) LDAPフィルター文字列パーサーを強化しました：
 
-- [#11897](https://github.com/emqx/emqx/pull/11897) Fixed the issue of waiting for a loop race condition during node configuration synchronization when cluster nodes are started approximately at the same time.
+  - フィルター文字列内の特殊文字の自動エスケープ。
+
+  - 以前は`dn`をフィルター値として使用できなかったバグを修正。
+
+- [#11733](https://github.com/emqx/emqx/pull/11733) セッションテイクオーバーやチャネル強制退避時に、セッションがEMQX v5.2.x以前のリモートノードにある場合に発生していたクラッシュの非互換問題を解決しました。
+
+- [#11750](https://github.com/emqx/emqx/pull/11750) HTTP認証およびHTTPブリッジでのHTTPリクエストボディのログ記録とトレースを廃止しました。
+
+- [#11760](https://github.com/emqx/emqx/pull/11760) CassandraブリッジのヘルスチェックでCassandraサーバーログに警告を生成していたCQLクエリを簡素化しました。
+
+- [#11886](https://github.com/emqx/emqx/pull/11886) 旧プラグインとの互換性を修正しました。
+
+  現在EMQXはフックポイント名を検証し、無効なフックポイントは登録不可ですが、旧バージョンのプラグインテンプレートや実際に使用されているプラグインに誤記されたフックポイントが存在します。これら旧フックポイントの使用を許可しつつ、非推奨警告を発行します。これらのフックは呼び出されません。
+
+- [#11897](https://github.com/emqx/emqx/pull/11897) クラスターのノードがほぼ同時に起動した際の設定同期中のループレースコンディション問題を修正しました。
 
 ## 5.3.0
 
-*Release Date: 2023-09-29*
+*リリース日: 2023-09-29*
 
-### Enhancements
+### 強化機能
 
-- [#11597](https://github.com/emqx/emqx/pull/11597) Upgraded ekka to 0.15.13, which incorporates the following changes:
-  - Upgraded Mria to 0.6.2.
-  - Introduced the ability to configure the bootstrap data sync batch size, as detailed in [Mria PR](https://github.com/emqx/mria/pull/159).
-  - Enhanced the reliability of mria_membership processes, as described in [Mria PR](https://github.com/emqx/mria/pull/156).
-  - Fix log message formatting error.
-  - Added `node.default_bootstrap_batch_size` option to EMQX configuration.
-  Increasing the value of this option can greatly reduce a replicant node startup time, especially when the EMQX cluster interconnect network latency is high and the EMQX built-in database holds a large amount of data, e.g. when the number of subscriptions is high.
-- [#11620](https://github.com/emqx/emqx/pull/11620) Added a new rule-engine SQL function `bytesize` to get the size of a byte-string. e.g. `SELECT * FROM "t/#" WHERE bytesize(payload) > 10`.
-- [#11642](https://github.com/emqx/emqx/pull/11642) Updated to quicer version 0.0.200 in preparation for enabling openssl3 support for QUIC transport.
+- [#11597](https://github.com/emqx/emqx/pull/11597) ekkaを0.15.13にアップグレードし、以下を含みます：
+  - Mriaを0.6.2にアップグレード。
+  - ブートストラップデータ同期のバッチサイズ設定機能を追加（詳細は[Mria PR](https://github.com/emqx/mria/pull/159)）。
+  - mria_membershipプロセスの信頼性向上（詳細は[Mria PR](https://github.com/emqx/mria/pull/156)）。
+  - ログメッセージフォーマットエラー修正。
+  - EMQX設定に`node.default_bootstrap_batch_size`オプション追加。
+  この値を増やすと、特にクラスタ間ネットワークレイテンシが高く、EMQX組み込みデータベースに大量データ（例：サブスクリプション数が多い）がある場合にレプリカノードの起動時間が大幅に短縮されます。
 
-- [#11610](https://github.com/emqx/emqx/pull/11610) Implemented a preliminary Role-Based Access Control for the Dashboard.
+- [#11620](https://github.com/emqx/emqx/pull/11620) ルールエンジンSQL関数`bytesize`を追加し、バイト列のサイズを取得可能にしました。例：`SELECT * FROM "t/#" WHERE bytesize(payload) > 10`。
 
-  In this version, there are two predefined roles:
-  - Administrator: This role could access all resources.
+- [#11642](https://github.com/emqx/emqx/pull/11642) QUICトランスポートのopenssl3サポート準備としてquicerを0.0.200に更新。
 
-  - Viewer: This role can only view resources and data, corresponding to all GET requests in the REST API.
+- [#11610](https://github.com/emqx/emqx/pull/11610) ダッシュボードの予備的ロールベースアクセス制御を実装しました。
 
-- [#11631](https://github.com/emqx/emqx/pull/11631) Added Single Sign-On (SSO) feature and integrated with LDAP.
+  このバージョンでは2つの事前定義ロールがあります：
+  - 管理者（Administrator）：すべてのリソースにアクセス可能。
+  - ビューアー（Viewer）：リソースおよびデータの閲覧のみ可能で、REST APIのすべてのGETリクエストに対応。
 
-- [#11656](https://github.com/emqx/emqx/pull/11656) Integrated the SAML 2.0 Support for SSO.
+- [#11631](https://github.com/emqx/emqx/pull/11631) シングルサインオン（SSO）機能を追加し、LDAPと統合しました。
 
-- [#11599](https://github.com/emqx/emqx/pull/11599) Supported audit logs to record operations from CLI, REST API, and Dashboard in separate log files.
+- [#11656](https://github.com/emqx/emqx/pull/11656) SAML 2.0サポートをSSOに統合しました。
 
-### Bug Fixes
+- [#11599](https://github.com/emqx/emqx/pull/11599) CLI、REST API、ダッシュボードからの操作を別ログファイルに記録する監査ログをサポートしました。
 
-- [#11682](https://github.com/emqx/emqx/pull/11682) Fixed an issue where logging would stop if "Rotation Size" would be set to `infinity` on file log handlers.
-- [#11567](https://github.com/emqx/emqx/pull/11567) Improve EMQX graceful shutdown (`emqx stop` command):
-  - Increase timeout from 1 to 2 minutes.
-  - Printed an error message if EMQX can't stop gracefully within the configured timeout.
-  - Print periodic status messages while EMQX is shutting down.
-- [#11584](https://github.com/emqx/emqx/pull/11584) Fixed telemetry reporting error on Windows when os_mon module is unavailable.
-- [#11605](https://github.com/emqx/emqx/pull/11605) Lowered CMD_overridden log severity from warning to info.
-- [#11622](https://github.com/emqx/emqx/pull/11622) Upgraded rpc library gen_rpc from 2.8.1 to 3.1.0.
-- [#11623](https://github.com/emqx/emqx/pull/11623) Upgraded library `esockd` from 5.9.6 to 5.9.7. This upgrade included:
-  * Enhancements regarding proxy protocol error and timeout. [esockd pr#178](https://github.com/emqx/esockd/pull/178)
-  * Lowered `ssl_error` exceptions to info-level logging. [esockd pr#180](https://github.com/emqx/esockd/pull/180)
-  * Malformed MQTT packet parsing exception log level is lowered from `error` to `info`.
-  * In command `emqx ctl listeners` output, the `shutdown_count` counter is incremented
-  when TLS handshake failure (`ssl_error`) or Malformed packet (`frame_error`) happens.
-- [#11661](https://github.com/emqx/emqx/pull/11661) Fixed log formatter when log.HANDLER.formatter is set to 'json'. The bug was introduced in v5.0.4 where the log line was no longer a valid JSON, but prefixed with timestamp string and level name.
-- [#11627](https://github.com/emqx/emqx/pull/11627) Fixed resources cleanup in HStreamDB bridge. Prior to this fix, HStreamDB bridge might report errors during bridge configuration updates, since hstreamdb client/producer were not stopped properly.
+### バグ修正
+
+- [#11682](https://github.com/emqx/emqx/pull/11682) ファイルログハンドラーで「ローテーションサイズ」を`infinity`に設定するとログ記録が停止する問題を修正しました。
+
+- [#11567](https://github.com/emqx/emqx/pull/11567) EMQXの優雅なシャットダウン（`emqx stop`コマンド）を改善しました：
+  - タイムアウトを1分から2分に延長。
+  - 設定タイムアウト内に停止できない場合にエラーメッセージを表示。
+  - シャットダウン中に定期的にステータスメッセージを表示。
+
+- [#11584](https://github.com/emqx/emqx/pull/11584) Windowsでos_monモジュールが利用不可の場合のテレメトリ報告エラーを修正。
+
+- [#11605](https://github.com/emqx/emqx/pull/11605) CMD_overriddenログの重大度を警告から情報に下げました。
+
+- [#11622](https://github.com/emqx/emqx/pull/11622) rpcライブラリgen_rpcを2.8.1から3.1.0にアップグレード。
+
+- [#11623](https://github.com/emqx/emqx/pull/11623) ライブラリ`esockd`を5.9.6から5.9.7にアップグレード。以下を含みます：
+  * プロキシプロトコルのエラーとタイムアウトに関する改善。[esockd pr#178](https://github.com/emqx/esockd/pull/178)
+  * `ssl_error`例外のログレベルを情報に下げる。[esockd pr#180](https://github.com/emqx/esockd/pull/180)
+  * 不正なMQTTパケット解析例外のログレベルをエラーから情報に下げる。
+  * `emqx ctl listeners`コマンド出力でTLSハンドシェイク失敗（`ssl_error`）や不正パケット（`frame_error`）発生時に`shutdown_count`カウンターを増加。
+
+- [#11661](https://github.com/emqx/emqx/pull/11661) ログフォーマッターのバグを修正しました。`log.HANDLER.formatter`が`json`設定時に、v5.0.4でログ行が有効なJSONでなくなっていた問題を修正。
+
+- [#11627](https://github.com/emqx/emqx/pull/11627) HStreamDBブリッジのリソースクリーンアップを修正しました。修正前はhstreamdbクライアント/プロデューサーが適切に停止されず、ブリッジ設定更新時にエラーが発生していました。
 
 ## 5.2.1
 
-*Release Date: 2023-09-20*
+*リリース日: 2023-09-20*
 
-### Enhancements
+### 強化機能
 
-- [#11487](https://github.com/emqx/emqx/pull/11487) The bcrypt work factor is limited to the range 5-10, because higher values consume too much CPU resources.
-  Bcrypt library is updated to allow parallel hash evaluation.
+- [#11487](https://github.com/emqx/emqx/pull/11487) bcryptのワークファクターを5〜10に制限しました。高い値はCPUリソースを過剰消費するためです。bcryptライブラリは並列ハッシュ評価を許可するよう更新されました。
 
-- [#11568](https://github.com/emqx/emqx/pull/11568) Added support for defining templates for MQTT 5.0 publish properties and user properties in Republish rule action.
+- [#11568](https://github.com/emqx/emqx/pull/11568) ルールアクションの再パブリッシュでMQTT 5.0のパブリッシュプロパティおよびユーザープロパティのテンプレート定義をサポートしました。
 
-- [#11612](https://github.com/emqx/emqx/pull/11612) During node evacuation, evacuate all disconnected sessions, not only those started with `clean_start` set to `false`.
+- [#11612](https://github.com/emqx/emqx/pull/11612) ノード避難時に`clean_start`が`false`のセッションだけでなく、切断済みのすべてのセッションを避難対象にしました。
 
-- [#11532](https://github.com/emqx/emqx/pull/11532) Improved error messaging for better clarity when parsing invalid packets.
+- [#11532](https://github.com/emqx/emqx/pull/11532) 無効なパケット解析時のエラーメッセージを改善しました。
 
-### Bug Fixes
+### バグ修正
 
-- [#11493](https://github.com/emqx/emqx/pull/11493) Fixed response examples for `/api/v5/publish` bad request in RESP API documentation. Previously the documentation example said that the bad request response could return a list in the body which was not actually the case.
+- [#11493](https://github.com/emqx/emqx/pull/11493) `/api/v5/publish`の不正リクエストに対するRESP APIドキュメントのレスポンス例を修正しました。以前の例はボディにリストを返すと誤記されていましたが実際はそうではありません。
 
-- [#11499](https://github.com/emqx/emqx/pull/11499) Upgraded Erlang/OTP to version 25.3.2-2, which now excludes sensitive data from mnesia_hook log messages.
+- [#11499](https://github.com/emqx/emqx/pull/11499) Erlang/OTPを25.3.2-2にアップグレードし、mnesia_hookログメッセージから機密データを除外しました。
 
-- [#11506](https://github.com/emqx/emqx/pull/11506) Previously, attempting to download a non-existent trace log file would result in downloading an empty file. After implementing this fix, when attempting to download an empty trace log file using the GET request `/api/v5/trace/clientempty/download`, the server will now respond with a 404 status code and the following JSON message: `{"code":"NOT_FOUND","message":"Trace is empty"}`. This response will be triggered if no events matching the trace condition are found in the log file.
+- [#11506](https://github.com/emqx/emqx/pull/11506) 存在しないトレースログファイルのダウンロード時に空ファイルがダウンロードされていた問題を修正し、`/api/v5/trace/clientempty/download`のGETリクエストでトレース条件に合致するイベントがない場合は`404`ステータスと`{"code":"NOT_FOUND","message":"Trace is empty"}`を返すようにしました。
 
-- [#11522](https://github.com/emqx/emqx/pull/11522) Improved rule engine schema registry error message when schema name exceeds the permissible length.
+- [#11522](https://github.com/emqx/emqx/pull/11522) スキーマ名が許容長を超えた場合のルールエンジンスキーマレジストリエラーメッセージを改善しました。
 
-- [#11531](https://github.com/emqx/emqx/pull/11531) Fixed an issue where authorization cache cleaning CLI was not working properly for specific client ID.
+- [#11531](https://github.com/emqx/emqx/pull/11531) 特定クライアントIDの認可キャッシュクリーニングCLIが正しく動作しなかった問題を修正しました。
 
-- [#11564](https://github.com/emqx/emqx/pull/11564) Fixed cluster partition autoheal functionality. Implemented autohealing for the clusters that split into multiple partitions.
+- [#11564](https://github.com/emqx/emqx/pull/11564) クラスター分割時の自動修復機能を修正し、複数パーティションに分割されたクラスターの自動修復を実装しました。
 
-- [#11568](https://github.com/emqx/emqx/pull/11568) Fixed an issue where an ill-defined built-in rule action config could be interpreted as a custom user function.
+- [#11568](https://github.com/emqx/emqx/pull/11568) 不適切に定義された組み込みルールアクション設定がカスタムユーザーファンクションと誤認される問題を修正しました。
 
-- [#11394](https://github.com/emqx/emqx/pull/11394) Upgraded Kafka producer client `wolff` from 1.7.6 to 1.7.7. This fixed a potential race condition that might cause all Kafka producers to crash if some failed to initialize.
+- [#11394](https://github.com/emqx/emqx/pull/11394) Kafkaプロデューサークライアント`wolff`を1.7.6から1.7.7にアップグレードし、初期化失敗時にすべてのKafkaプロデューサーがクラッシュする可能性のあるレースコンディションを修正しました。
 
-- [#11401](https://github.com/emqx/emqx/pull/11401) Fixed the behavior of the rule SQL `mongo_date` function in SQL statement testing in the EMQX Dashboard. The rule SQL `mongo_date` function now returns a string with the format `ISODate(*)`, where * is an ISO date string when running rules in test mode. This format aligns with how MongoDB stores dates.
+- [#11401](https://github.com/emqx/emqx/pull/11401) EMQXダッシュボードのルールSQLの`mongo_date`関数の動作を修正し、テストモードでISO日付文字列を含む`ISODate(*)`形式の文字列を返すようにしました。これはMongoDBの日付保存形式に合わせています。
 
-- [#11547](https://github.com/emqx/emqx/pull/11547) Fixed several emqx_bridge issues:
-  - Fixed Cassandra bridge connect error occurring when the bridge is configured without username/password
-  (Cassandra doesn't require user credentials when it is configured with `authenticator: AllowAllAuthenticator`.)
-  - Fixed SQL Server bridge connect error caused by an empty password.
-  - Made `username` a required field in Oracle bridge.
-  - Fixed IoTDB bridge error caused by setting base URL without a scheme (e.g. `<host>:<port>`).
+- [#11547](https://github.com/emqx/emqx/pull/11547) 複数のemqx_bridgeの問題を修正しました：
+  - Cassandraブリッジで`authenticator: AllowAllAuthenticator`設定時にユーザー名/パスワードなしで接続エラーが発生していた問題。
+  - SQL Serverブリッジで空パスワードによる接続エラーを修正。
+  - Oracleブリッジで`username`を必須フィールドに設定。
+  - IoTDBブリッジでスキームなしのベースURL（例：`<host>:<port>`）設定によるエラーを修正。
 
-- [#11630](https://github.com/emqx/emqx/pull/11630) Fixed an issue where the core node could get stuck in the `mria_schema:bootstrap/0` state, preventing new nodes from joining the cluster.
+- [#11630](https://github.com/emqx/emqx/pull/11630) コアノードが`mria_schema:bootstrap/0`状態でスタックし、新規ノードがクラスターに参加できなくなる問題を修正しました。
 
 ## 5.2.0
 
-*Release Date: 2023-09-07*
+*リリース日: 2023-09-07*
 
-### Enhancements
+### 強化機能
 
-- [#10697](https://github.com/emqx/emqx/pull/10697) This enhancement enables the configuration of the `minReadySeconds` for the StatefulSet. This feature allows for the introduction of a time gap between the restarts of individual pods triggered by upgrade or restart commands.
+- [#10697](https://github.com/emqx/emqx/pull/10697) StatefulSetの`minReadySeconds`設定を可能にし、アップグレードや再起動コマンドで個別Podの再起動間に時間差を設けられるようにしました。
 
-- [#11124](https://github.com/emqx/emqx/pull/11124) Released packages for Amazon Linux 2023.
+- [#11124](https://github.com/emqx/emqx/pull/11124) Amazon Linux 2023向けパッケージをリリースしました。
 
-- [#11289](https://github.com/emqx/emqx/pull/11289) Released packages for Debian 12.
+- [#11289](https://github.com/emqx/emqx/pull/11289) Debian 12向けパッケージをリリースしました。
 
-- [#11290](https://github.com/emqx/emqx/pull/11290) Updated the `jq` dependency to version 0.3.10, which includes an update to the `oniguruma` library to version 6.9.8 with a few minor security fixes.
+- [#11290](https://github.com/emqx/emqx/pull/11290) `jq`依存関係を0.3.10に更新し、`oniguruma`ライブラリを6.9.8にアップデート（軽微なセキュリティ修正含む）。
 
-- [#11291](https://github.com/emqx/emqx/pull/11291) Updated RocksDB version to 1.8.0-emqx-1 via ekka update to 0.15.6.
+- [#11291](https://github.com/emqx/emqx/pull/11291) RocksDBを1.8.0-emqx-1に更新（ekka 0.15.6経由）。
 
-- [#11390](https://github.com/emqx/emqx/pull/11390) Added `node.broker_pool_size`, `node.generic_pool_size`, `node.channel_cleanup_batch_size` options to EMQX configuration. Tuning these options can significantly improve the performance if cluster interconnect network latency is high.
+- [#11390](https://github.com/emqx/emqx/pull/11390) EMQX設定に`node.broker_pool_size`、`node.generic_pool_size`、`node.channel_cleanup_batch_size`オプションを追加。これらの調整でクラスタ間ネットワークレイテンシが高い場合のパフォーマンスが大幅に向上。
 
-- [#11429](https://github.com/emqx/emqx/pull/11429) Added an option to configure detection of the legacy protocol in MondoDB connectors and bridges.
+- [#11429](https://github.com/emqx/emqx/pull/11429) MongoDBコネクターおよびブリッジでレガシープロトコル検出設定を追加。
 
-- [#11436](https://github.com/emqx/emqx/pull/11436) Added a new API endpoint `DELETE/banned` for clearing all `banned` data.
+- [#11436](https://github.com/emqx/emqx/pull/11436) すべての`banned`データをクリアする`DELETE/banned`新APIエンドポイントを追加。
 
-- [#11438](https://github.com/emqx/emqx/pull/11438) Changed the type of the `mqtt.max_packet_size` from string to byteSize for a better representation of the valid numeric range. Strings will still be accepted for backward compatibility.
+- [#11438](https://github.com/emqx/emqx/pull/11438) `mqtt.max_packet_size`の型を文字列からbyteSizeに変更し、有効な数値範囲をより適切に表現。互換性のため文字列も引き続き受け入れ。
 
-- [#11469](https://github.com/emqx/emqx/pull/11469) Added support for specifying username in Redis authentication.
+- [#11469](https://github.com/emqx/emqx/pull/11469) Redis認証でユーザー名指定をサポート。
 
-- [#11496](https://github.com/emqx/emqx/pull/11496) Disabled the Erlang VM Prometheus exporter by default to improve performance and security.
+- [#11496](https://github.com/emqx/emqx/pull/11496) Erlang VMのPrometheusエクスポーターをデフォルトで無効化し、パフォーマンスとセキュリティを向上。
 
-- [#11497](https://github.com/emqx/emqx/pull/11497) Enhanced broker metrics collection and export by adding new metrics for messages, overload protection, authorization, authentication, and improving naming consistency for OpenTelemetry.
+- [#11497](https://github.com/emqx/emqx/pull/11497) ブローカーのメトリクス収集とエクスポートを強化し、メッセージ、過負荷保護、認可、認証の新メトリクスを追加。OpenTelemetryの命名一貫性も改善。
 
-- [#10647](https://github.com/emqx/emqx/pull/10647) Implemented [GreptimeDB](https://github.com/GreptimeTeam/greptimedb) data integration.
+- [#10647](https://github.com/emqx/emqx/pull/10647) [GreptimeDB](https://github.com/GreptimeTeam/greptimedb)データ統合を実装。
 
-- [#11261](https://github.com/emqx/emqx/pull/11261) Implemented Amazon Kinesis Data Streams producer data integration.
+- [#11261](https://github.com/emqx/emqx/pull/11261) Amazon Kinesis Data Streamsプロデューサーデータ統合を実装。
 
-- [#11329](https://github.com/emqx/emqx/pull/11329) Implemented Azure Event Hub Producer data integration.
+- [#11329](https://github.com/emqx/emqx/pull/11329) Azure Event Hubプロデューサーデータ統合を実装。
 
-- [#11363](https://github.com/emqx/emqx/pull/11363) Added TLS connection support to the RabbitMQ bridge.
+- [#11363](https://github.com/emqx/emqx/pull/11363) RabbitMQブリッジにTLS接続サポートを追加。
 
-- [#11367](https://github.com/emqx/emqx/pull/11367) Ported GCP IoT Hub authentication support from EMQX 4.4.
+- [#11367](https://github.com/emqx/emqx/pull/11367) EMQX 4.4からGCP IoT Hub認証サポートを移植。
 
-- [#11386](https://github.com/emqx/emqx/pull/11386) Integrated LDAP as a new authenticator.
+- [#11386](https://github.com/emqx/emqx/pull/11386) LDAPを新しい認証方式として統合。
 
-- [#11392](https://github.com/emqx/emqx/pull/11392) Integrated LDAP as an authorization source.
+- [#11392](https://github.com/emqx/emqx/pull/11392) LDAPを認可ソースとして統合。
 
-- [#11402](https://github.com/emqx/emqx/pull/11402) Added support for using placeholders to define MQTT Topic in Kafka Consumer bridge topic mappings. This allows dynamically setting the MQTT Topic.
+- [#11402](https://github.com/emqx/emqx/pull/11402) KafkaコンシューマーブリッジのトピックマッピングでMQTTトピックをプレースホルダーで定義可能にし、動的設定を可能にしました。
 
-- [#11403](https://github.com/emqx/emqx/pull/11403) Added support for defining message attributes and ordering key templates for GCP PubSub Producer bridge.
+- [#11403](https://github.com/emqx/emqx/pull/11403) GCP PubSubプロデューサーブリッジでメッセージ属性およびオーダーキーのテンプレート定義をサポート。
 
-  Also updated our HOCON library to fix an issue where objects in an array were concatenated even if they were laid on different lines.
+  また、HOCONライブラリを更新し、配列内のオブジェクトが異なる行にあっても連結される問題を修正。
 
-- [#11459](https://github.com/emqx/emqx/pull/11459) Added the option to configure health check interval for Kafka bridges.
+- [#11459](https://github.com/emqx/emqx/pull/11459) Kafkaブリッジのヘルスチェック間隔設定オプションを追加。
 
-- [#11478](https://github.com/emqx/emqx/pull/11478) Added HStreamDB bridge support (both TCP and TLS connection allowed), adapted to the HStreamDB `v0.16.1`.
+- [#11478](https://github.com/emqx/emqx/pull/11478) HStreamDBブリッジ（TCPおよびTLS接続対応）を追加し、HStreamDB `v0.16.1`に対応。
 
-  Updated driver to `0.4.5+v0.16.1` in [PR#11530](https://github.com/emqx/emqx/pull/11530).
+  ドライバーは[PR#11530](https://github.com/emqx/emqx/pull/11530)で`0.4.5+v0.16.1`に更新。
 
-- [#11389](https://github.com/emqx/emqx/pull/11389) Improved retained message publishing latency by consolidating multiple index update operations into a single Mnesia activity, leveraging the new APIs introduced in Mria 0.6.0.
+- [#11389](https://github.com/emqx/emqx/pull/11389) 保持メッセージのパブリッシュレイテンシを改善。複数のインデックス更新操作を単一のMnesiaアクティビティに統合し、Mria 0.6.0で導入された新APIを活用。
 
-- [#11396](https://github.com/emqx/emqx/pull/11396) Introduced topic index for the rule engine runtime to speed up matching messages' topics to topic filters configured in rule definitions by avoiding full scan of the rule set, significantly improving EMQX's performance when handling a substantial number of rules.
+- [#11396](https://github.com/emqx/emqx/pull/11396) ルールエンジンのランタイムにトピックインデックスを導入し、ルール定義のトピックフィルターとのマッチングを高速化。ルールセットの全走査を回避し、大量ルール処理時のEMQX性能を大幅に向上。
 
-- [#11399](https://github.com/emqx/emqx/pull/11399) Improved the placeholder syntax in the rule engine. The republishing actions support placeholder syntax to
-  dynamically fill in the content of strings in the payload variable. The format of the placeholder syntax is `\${key}`.
-  Before this improvement, the `key` in `\${key}` could only contain letters, numbers, and underscores. Now the `key` supports any UTF8 characters.
+- [#11399](https://github.com/emqx/emqx/pull/11399) ルールエンジンのプレースホルダー構文を改善。再パブリッシュアクションはペイロード変数内の文字列を動的に埋めるために`\${key}`形式のプレースホルダー構文をサポート。以前は`key`に英数字とアンダースコアのみ許可されていましたが、UTF8文字全般をサポートするようになりました。
 
-- [#11405](https://github.com/emqx/emqx/pull/11405) Made the error message for `date_to_unix_ts` function more understandable.
+- [#11405](https://github.com/emqx/emqx/pull/11405) `date_to_unix_ts`関数のエラーメッセージをより理解しやすく改善。
 
-- [#11490](https://github.com/emqx/emqx/pull/11490) Added fast error handling for undefined passwords in various authentication backends. This improves the consistency and user-friendliness of the authentication process.
+- [#11490](https://github.com/emqx/emqx/pull/11490) 各種認証バックエンドでパスワード未定義時の高速エラーハンドリングを追加し、認証処理の一貫性とユーザーフレンドリーさを向上。
 
-### Bug Fixes
+### バグ修正
 
-- [#11065](https://github.com/emqx/emqx/pull/11065) Silenced irrelevant error messages during EMQX shutdown.
+- [#11065](https://github.com/emqx/emqx/pull/11065) EMQXシャットダウン時の不要なエラーメッセージを抑制。
 
-- [#11279](https://github.com/emqx/emqx/pull/11279) Fixed an issue where clients could not send messages with large payloads when debug/trace logging was enabled in EMQX.
+- [#11279](https://github.com/emqx/emqx/pull/11279) EMQXでデバッグ／トレースログ有効時に大きなペイロードのメッセージ送信ができなかった問題を修正。
 
-- [#11296](https://github.com/emqx/emqx/pull/11296) Added support for importing additional configurations from EMQX backup file using the `emqx ctl import` command):
+- [#11296](https://github.com/emqx/emqx/pull/11296) `emqx ctl import`コマンドでEMQXバックアップファイルから追加設定をインポート可能にしました：
 
-  - rule_engine (previously not imported due to the bug)
-  - topic_metrics (previously not implemented)
-  - slow_subs (previously not implemented)
+  - rule_engine（以前はバグによりインポートされていませんでした）
+  - topic_metrics（以前は未実装）
+  - slow_subs（以前は未実装）
 
-- [#11327](https://github.com/emqx/emqx/pull/11327) Updated ekka to version 0.15.8, mria to version 0.15.8, and optvar to 1.0.5. This fixes occasional assertion failures.
+- [#11327](https://github.com/emqx/emqx/pull/11327) ekkaを0.15.8、mriaを0.15.8、optvarを1.0.5に更新し、断続的なアサーション失敗を修正。
 
-- [#11346](https://github.com/emqx/emqx/pull/11346) Updated ekka to version 0.15.9. This fixes dangling etcd locks that occurred when acquiring the lock failed with a timeout.
+- [#11346](https://github.com/emqx/emqx/pull/11346) ekkaを0.15.9に更新し、ロック取得失敗時のタイムアウトによるetcDロックのデッドロック問題を修正。
 
-- [#11347](https://github.com/emqx/emqx/pull/11347) Ensured that OCSP request path is properly URL encoded.
+- [#11347](https://github.com/emqx/emqx/pull/11347) OCSPリクエストパスのURLエンコードを正しく行うよう修正。
 
-- [#11352](https://github.com/emqx/emqx/pull/11352) Fixed a [crash issue](https://github.com/emqx/emqx/issues/11345) that occurred when starting on Windows or any other platform without RocksDB support.
+- [#11352](https://github.com/emqx/emqx/pull/11352) RocksDB非対応環境（Windows等）での起動時クラッシュ問題を修正。
 
+- [#11388](https://github.com/emqx/emqx/pull/11388) `emqx_router_sup`の再起動強度を上げ、通常条件下での断続的なクラッシュに対する耐性を向上。これにより、コアノードの停止・再起動・未準備状態時にレプリカノードからの書き込み・削除呼び出し失敗による全EMQXアプリケーション停止を防止。
 
-- [#11388](https://github.com/emqx/emqx/pull/11388) Increased `emqx_router_sup` restart intensity to improve tolerance for occasional crashes that can occur under normal conditions, without necessitating the shutdown of the entire EMQX application.
-  For example, mria write/delete call delegated from a replicant to a core node by `emqx_router_helper` may fail,
-  if the core node undergoes stopping, restarting, or is in an unready state. The modified restart intensity ensures that the system remains stable and operational.
+  これは5.1.3からのアップグレード時に設定ファイルやEMQX Operator設定に残存していたオプションの問題を修正。
 
+- [#11424](https://github.com/emqx/emqx/pull/11424) APIでのタイムスタンプ最大値チェックを追加し、有効なUnixタイムスタンプか検証。
 
-  This fixes issues found when trying to upgrade from 5.1.3 where that option was set in the configuration files or persisted in EMQX Operator settings.
+- [#11445](https://github.com/emqx/emqx/pull/11445) Windowsプラットフォームでのos_monアプリケーション監視を廃止し、VMクラッシュを防止。非Windowsプラットフォームでは機能継続。
 
-- [#11424](https://github.com/emqx/emqx/pull/11424) Added a check for the maximum value of the timestamp in the API to ensure it is a valid Unix timestamp.
+- [#11454](https://github.com/emqx/emqx/pull/11454) 大きなペイロードでのデバッグ／トレース時のクラッシュを修正（[#11279](https://github.com/emqx/emqx/pull/11279)で導入された問題）。
 
-- [#11445](https://github.com/emqx/emqx/pull/11445) Removed os_mon application monitor support on Windows platforms to prevent VM crashes. Functionality remains on non-Windows platforms.
+- [#11456](https://github.com/emqx/emqx/pull/11456) CA証明書ファイルのPEMが空でも許容するよう検証を削除。
 
-- [#11454](https://github.com/emqx/emqx/pull/11454) Fixed crashing when debugging/tracing with large payloads (introduced in [#11279](https://github.com/emqx/emqx/pull/11279)).
+- [#11466](https://github.com/emqx/emqx/pull/11466) `ssl_options.ciphers`設定を空文字列にした際のクラッシュを修正。
 
-- [#11456](https://github.com/emqx/emqx/pull/11456) Removed validation that enforced non-empty PEM for the CA cert file, allowing the CA certificate file PEM to be empty.
+- [#11480](https://github.com/emqx/emqx/pull/11480) ルールエンジンのSQL関数で不正な引数を受け取った場合のエラーハンドリングとテストを改善。
 
-- [#11466](https://github.com/emqx/emqx/pull/11466) Fixed a crash that occurred when setting the `ssl_options.ciphers` configuration option to an empty string ("").
+- [#11520](https://github.com/emqx/emqx/pull/11520) CONNACKパケット送信時に`ack_flag`が非ゼロでも`packets_connack_sent`メトリクスが増加しなかった問題を修正。
 
-- [#11480](https://github.com/emqx/emqx/pull/11480) Improves the error handling and testing of SQL functions in the rule engine when rule functions receive bad arguments.
+- [#11523](https://github.com/emqx/emqx/pull/11523) `/configs` APIで無効な証明書／キーを指定した際の誤解を招くプロンプトを修正。
 
-- [#11520](https://github.com/emqx/emqx/pull/11520) Fixed issue where `packets_connack_sent` metric was not incremented on CONNACK packets sent with non-zero `ack_flag`.
+- [#11534](https://github.com/emqx/emqx/pull/11534) ブリッジが非正常時にデータブリッジ統計の増分が正しくなかった問題を修正。非正常ブリッジに送信されたメッセージはドロップとしてカウントされます。
 
-- [#11523](https://github.com/emqx/emqx/pull/11523) Corrected a misleading prompt when specifying invalid certificates/keys for the `/configs` API.
+- [#11540](https://github.com/emqx/emqx/pull/11540) 無効な名前でブリッジ作成を試みた際のHTTPレスポンスを改善。
 
-- [#11534](https://github.com/emqx/emqx/pull/11534) Fixed the increment on data bridge statistics when the bridge is unhealthy. Now, messages sent to unhealthy bridges are counted as dropped messages.
+- [#11548](https://github.com/emqx/emqx/pull/11548) クラスター全体でプラグインの順序が更新されない問題を修正。
 
-- [#11540](https://github.com/emqx/emqx/pull/11540) Improved HTTP response when attempting to create a bridge with an invalid name.
+- [#11366](https://github.com/emqx/emqx/pull/11366) EMQX Operatorの`bootstrapConfig`で一部ブリッジ設定が指定されている場合にPodが起動しない問題を修正。
 
-- [#11548](https://github.com/emqx/emqx/pull/11548) Fixed an issue that prevented the plugin order from being updated across the entire cluster.
+- [#11453](https://github.com/emqx/emqx/pull/11453) InfluxDBブリッジの接続テストで誤検知が発生する問題を修正。
 
-- [#11366](https://github.com/emqx/emqx/pull/11366) Fixed an issue that could prevent a pod from starting if some bridge configurations were specified in `bootstrapConfig` using EMQX Operator.
+- [#11461](https://github.com/emqx/emqx/pull/11461) ブリッジ接続テストのタイムアウトを設定されたヘルスチェックタイムアウトにより近づけるよう調整。
 
-- [#11453](https://github.com/emqx/emqx/pull/11453) Fixed an issue that would yield false negatives when testing the connectivity of InfluxDB bridges.
+- [#11492](https://github.com/emqx/emqx/pull/11492) GreptimeDBブリッジの接続テストで誤検知が発生する問題を修正。
 
-- [#11461](https://github.com/emqx/emqx/pull/11461) Aligned the timeout for testing bridge connectivity more closely with the configured health check timeout.
+- [#11508](https://github.com/emqx/emqx/pull/11508) Kafkaブリッジでヘッダーが無効な値に変換された際のエラーハンドリングを修正。
 
-- [#11492](https://github.com/emqx/emqx/pull/11492) Fixed an issue that would yield false negatives when testing the connectivity of GreptimeDB bridges.
+- [#11513](https://github.com/emqx/emqx/pull/11513) Kafkaプロデューサーブリッジが`timestamp`フィールドに正しいテンプレートを使用しなかったバグを修正。
 
-
-- [#11508](https://github.com/emqx/emqx/pull/11508) Fixed error handling in Kafka bridge when headers are translated to an invalid value.
-
-- [#11513](https://github.com/emqx/emqx/pull/11513) Fixed a bug that prevented the Kafka Producer bridge from using the correct template for the `timestamp` field.
-
-- [#11527](https://github.com/emqx/emqx/pull/11527) Fixed an issue related to Kafka header template handling. The issue occurs when placeholders are resolved into an array of key-value pairs (e.g.: `[{"key": "foo", "value": "bar"}]`).
+- [#11527](https://github.com/emqx/emqx/pull/11527) Kafkaヘッダーテンプレート処理に関する問題を修正。プレースホルダーがキー・バリューの配列（例：`[{"key": "foo", "value": "bar"}]`）に解決される場合に発生。
 
 ## 5.1.1
 
-*Release Date: 2023-07-27*
+*リリース日: 2023-07-27*
 
-### Enhancements
+### 強化機能
 
-- [#10667](https://github.com/emqx/emqx/pull/10667) The MongoDB connector and bridge have been refactored into a separate app to improve the code structure.
+- [#10667](https://github.com/emqx/emqx/pull/10667) MongoDBコネクターおよびブリッジを別アプリにリファクタリングし、コード構造を改善。
 
-- [#11115](https://github.com/emqx/emqx/pull/11115) Added info logs to indicate when buffered messages are dropped due to time-to-live (TTL) expiration.
+- [#11115](https://github.com/emqx/emqx/pull/11115) TTL期限切れでバッファからメッセージが破棄された際に情報ログを追加。
 
-- [#11133](https://github.com/emqx/emqx/pull/11133) Renamed `deliver_rate` to `delivery_rate` in the configuration of `retainer`, while being compatible with the previous `deliver_rate`.
+- [#11133](https://github.com/emqx/emqx/pull/11133) `retainer`設定の`deliver_rate`を`delivery_rate`に名称変更し、旧`deliver_rate`との互換性を保持。
 
-- [#11137](https://github.com/emqx/emqx/pull/11137) Refactored the Dashboard listener configuration to use a nested `ssl_options` field for SSL settings.
+- [#11137](https://github.com/emqx/emqx/pull/11137) ダッシュボードのリスナー設定をSSL設定用のネストされた`ssl_options`フィールドにリファクタリング。
 
-- [#11138](https://github.com/emqx/emqx/pull/11138) Changed the default value of k8s `api_server` from `http://127.0.0.1:9091` to `https://kubernetes.default.svc:443`.
+- [#11138](https://github.com/emqx/emqx/pull/11138) k8sの`api_server`のデフォルト値を`http://127.0.0.1:9091`から`https://kubernetes.default.svc:443`に変更。
 
-  - `emqx_ctl conf show cluster` no longer displays irrelevant configuration items when `discovery_strategy=static`.
-  Configuration information related to `etcd/k8s/dns` will not be shown.
-  - Removed `zones `(deprecated config key) from `emqx_ctl conf show_keys`.
+  - `emqx_ctl conf show cluster`は`discovery_strategy=static`時に関連しない設定項目（`etcd/k8s/dns`関連）を表示しなくなりました。
+  - `emqx_ctl conf show_keys`から非推奨の`zones`キーを削除。
 
-- [#11165](https://github.com/emqx/emqx/pull/11165) Removed the `/configs/limiter` API from `swagger.json`. Only the API documentation was removed,
-  and the `/configs/limiter` API functionalities remain unchanged.
+- [#11165](https://github.com/emqx/emqx/pull/11165) `swagger.json`から`/configs/limiter` APIドキュメントを削除。API機能自体は変更なし。
 
-- [#11166](https://github.com/emqx/emqx/pull/11166) Added 3 random SQL functions to the rule engine:
+- [#11166](https://github.com/emqx/emqx/pull/11166) ルールエンジンに3つのランダムSQL関数を追加：
 
-  - `random()`: Generates a random number between 0 and 1 (0.0 =< X < 1.0).
-  - `uuid_v4()`: Generates a random UUID (version 4) string.
-  - `uuid_v4_no_hyphen()`: Generates a random UUID (version 4) string without hyphens.
+  - `random()`：0以上1未満の乱数を生成。
 
-- [#11180](https://github.com/emqx/emqx/pull/11180) Added a new configuration API `/configs` (GET/PUT) that supports reloading the HOCON format configuration file.
+  - `uuid_v4()`：ランダムUUID（バージョン4）文字列を生成。
 
-- [#11226](https://github.com/emqx/emqx/pull/11226) Unified the listener switch to `enable`, while being compatible with the previous `enabled`.
+  - `uuid_v4_no_hyphen()`：ハイフンなしのランダムUUID（バージョン4）文字列を生成。
 
-- [#11249](https://github.com/emqx/emqx/pull/11249) Added `/license/setting` REST API endpoint to read and update licensed connections usage alarm watermark.
+- [#11180](https://github.com/emqx/emqx/pull/11180) HOCON形式設定ファイルのリロードをサポートする新設定API`/configs`（GET/PUT）を追加。
 
-- [#11251](https://github.com/emqx/emqx/pull/11251) Added the `/cluster/topology` REST API endpoint:
+- [#11226](https://github.com/emqx/emqx/pull/11226) リスナースイッチを`enable`に統一し、旧`enabled`との互換性を保持。
 
-  A `GET` request to this endpoint returns the cluster topology, showing connections between RLOG core and replicant nodes.
+- [#11249](https://github.com/emqx/emqx/pull/11249) ライセンス接続使用量アラームの閾値を読み書きするREST APIエンドポイント`/license/setting`を追加。
 
-- [#11253](https://github.com/emqx/emqx/pull/11253) The Webhook/HTTP bridge has been refactored into its own Erlang application. This allows for more flexibility in the future and allows the bridge to be run as a standalone application.
+- [#11251](https://github.com/emqx/emqx/pull/11251) クラスターのトポロジーを返すREST APIエンドポイント`/cluster/topology`を追加。
 
-- [#11079](https://github.com/emqx/emqx/pull/11079) Added support for custom headers in messages for Kafka bridge producer mode.
+  このエンドポイントへの`GET`リクエストは、RLOGコアノードとレプリカノード間の接続を示すクラスターのトポロジーを返します。
 
-- [#11132](https://github.com/emqx/emqx/pull/11132) Added support for MQTT action authorization based on QoS level and Retain flag values.
-  Now, EMQX can verify whether clients have the permission to publish/subscribe using specific QoS levels, and whether they have the permission to publish retained messages.
+- [#11253](https://github.com/emqx/emqx/pull/11253) Webhook/HTTPブリッジを独立したErlangアプリケーションにリファクタリングし、将来的な柔軟性と単独実行を可能に。
 
-- [#11207](https://github.com/emqx/emqx/pull/11207) Updated the driver versions of multiple data bridges to enhance security and ensure that sensitive data will not be leaked. This includes:
+- [#11079](https://github.com/emqx/emqx/pull/11079) Kafkaブリッジのプロデューサーモードでカスタムヘッダーをサポート。
+
+- [#11132](https://github.com/emqx/emqx/pull/11132) QoSレベルおよびRetainフラグ値に基づくMQTTアクション認可をサポート。これにより、クライアントが特定のQoSレベルでパブリッシュ／サブスクライブする権限や保持メッセージのパブリッシュ権限を検証可能に。
+
+- [#11207](https://github.com/emqx/emqx/pull/11207) セキュリティ強化と機密データ漏洩防止のため、複数データブリッジのドライバーを更新：
 
   - TDengine
+
   - MongoDB
+
   - MySQL
+
   - Clickhouse
 
-- [#11241](https://github.com/emqx/emqx/pull/11241) Schema Registry has been refactored into its own Erlang application. This allows for more flexibility in the future.
+- [#11241](https://github.com/emqx/emqx/pull/11241) スキーマレジストリが独立したErlangアプリケーションとしてリファクタリングされました。これにより将来的な柔軟性が向上します。
 
-- [#11020](https://github.com/emqx/emqx/pull/11020) Upgraded emqtt dependency to prevent sensitive data leakage in the debug log.
+- [#11020](https://github.com/emqx/emqx/pull/11020) emqtt依存関係をアップグレードし、デバッグログにおける機密データの漏洩を防止しました。
 
-- [#11135](https://github.com/emqx/emqx/pull/11135) Improved time offset parser in rule engine and return uniform error codes.
+- [#11135](https://github.com/emqx/emqx/pull/11135) ルールエンジンの時間オフセットパーサーを改善し、統一されたエラーコードを返すようにしました。
 
-- [#11236](https://github.com/emqx/emqx/pull/11236) Improved the speed of clients querying in REST API `/clients` endpoint with default parameters.
+- [#11236](https://github.com/emqx/emqx/pull/11236) REST APIの`/clients`エンドポイントにおけるデフォルトパラメータでのクライアントクエリ速度を改善しました。
 
-### Bug Fixes
+### バグ修正
 
-- [#11004](https://github.com/emqx/emqx/pull/11004) Wildcards are no longer allowed for the destination topic in topic rewrite.
+- [#11004](https://github.com/emqx/emqx/pull/11004) トピックリライトの宛先トピックでワイルドカードの使用を禁止しました。
 
-- [#11026](https://github.com/emqx/emqx/pull/11026) Addressed an inconsistency in the usage of `div` and `mod` operations within the rule engine. Previously, the `div'` operation could only be used as an infix operation, and `mod` could only be applied through a function call. Now, both `div` and `mod` can be used via function call syntax and infix syntax.
+- [#11026](https://github.com/emqx/emqx/pull/11026) ルールエンジン内の`div`および`mod`演算の使用における不整合を修正しました。以前は`div`は中置演算子としてのみ使用可能で、`mod`は関数呼び出しでのみ使用可能でしたが、現在は両方とも関数呼び出し構文と中置構文の両方で使用可能です。
 
-- [#11037](https://github.com/emqx/emqx/pull/11037) When starting an HTTP connector, EMQX now returns a descriptive error in case the system is unable to connect to the remote target system.
+- [#11037](https://github.com/emqx/emqx/pull/11037) HTTPコネクター起動時に、リモートターゲットシステムへの接続ができない場合に詳細なエラーを返すようにしました。
 
-- [#11039](https://github.com/emqx/emqx/pull/11039) Fixed database number validation for Redis connector. Previously, negative numbers were accepted as valid database numbers.
+- [#11039](https://github.com/emqx/emqx/pull/11039) Redisコネクターのデータベース番号の検証を修正しました。以前は負の数も有効なデータベース番号として受け入れていました。
 
-- [#11074](https://github.com/emqx/emqx/pull/11074) Fixed a bug to adhere to Protocol spec MQTT-5.0 [MQTT-3.8.3-4].
+- [#11074](https://github.com/emqx/emqx/pull/11074) MQTT-5.0のプロトコル仕様[MQTT-3.8.3-4]に準拠するようバグを修正しました。
 
-- [#11077](https://github.com/emqx/emqx/pull/11077) Fixed a crash when updating listener binding with a non-integer port.
+- [#11077](https://github.com/emqx/emqx/pull/11077) 非整数ポートでリスナーのバインディングを更新した際のクラッシュを修正しました。
 
-- [#11094](https://github.com/emqx/emqx/pull/11094) Fixed an issue where connection errors in Kafka Producer would not be reported when reconnecting the bridge.
+- [#11094](https://github.com/emqx/emqx/pull/11094) Kafkaパブリッシャーブリッジの再接続時に接続エラーが報告されない問題を修正しました。
 
-- [#11103](https://github.com/emqx/emqx/pull/11103) Updated `erlcloud` dependency.
+- [#11103](https://github.com/emqx/emqx/pull/11103) `erlcloud`依存関係を更新しました。
 
-- [#11106](https://github.com/emqx/emqx/pull/11106) Added validation for the maximum number of `worker_pool_size` of a bridge resource.
+- [#11106](https://github.com/emqx/emqx/pull/11106) ブリッジリソースの`worker_pool_size`の最大値検証を追加しました。
 
-  Now the maximum amount is 1024 to avoid large memory consumption from an unreasonable number of workers.
+  不合理な数のワーカーによる大きなメモリ消費を避けるため、最大値は1024に制限されています。
 
-- [#11118](https://github.com/emqx/emqx/pull/11118) Ensured that validation errors in REST API responses are slightly less confusing. Now, if there are out-of-range errors, they will be presented as `{"value": 42, "reason": {"expected": "1..10"}, ...}`, replacing the previous usage of `expected_type` with `expected`.
+- [#11118](https://github.com/emqx/emqx/pull/11118) REST APIレスポンスの検証エラーをわかりやすくしました。範囲外エラーは`{"value": 42, "reason": {"expected": "1..10"}, ...}`の形式で表示され、以前の`expected_type`は`expected`に置き換えられました。
 
-- [#11126](https://github.com/emqx/emqx/pull/11126) Rule metrics for async mode bridges will set failure counters correctly now.
+- [#11126](https://github.com/emqx/emqx/pull/11126) 非同期モードのブリッジにおけるルールメトリクスの失敗カウンターが正しく設定されるようになりました。
 
-- [#11134](https://github.com/emqx/emqx/pull/11134) Fixed the value of the uppercase `authorization` header not being obfuscated in the log.
+- [#11134](https://github.com/emqx/emqx/pull/11134) ログ内で大文字の`authorization`ヘッダーの値がマスクされていなかった問題を修正しました。
 
-- [#11139](https://github.com/emqx/emqx/pull/11139) The Redis connector has been refactored into its own Erlang application to improve the code structure.
+- [#11139](https://github.com/emqx/emqx/pull/11139) Redisコネクターが独立したErlangアプリケーションとしてリファクタリングされ、コード構造が改善されました。
 
-- [#11145](https://github.com/emqx/emqx/pull/11145) Added several fixes and improvements in Ekka and Mria.
+- [#11145](https://github.com/emqx/emqx/pull/11145) EkkaおよびMriaに複数の修正と改善を追加しました。
 
   Ekka:
-  - Improved cluster discovery log messages to consistently describe actual events.
+  - クラスター検出ログメッセージを実際のイベントに即して一貫して記述するよう改善。
   [Ekka PR](https://github.com/emqx/ekka/pull/204)
-  - Removed deprecated cluster auto-clean configuration parameter (it has been moved to Mria).
+  - 廃止予定のクラスター自動クリーン設定パラメータを削除（Mriaに移動）。
   [Ekka PR](https://github.com/emqx/ekka/pull/203)
 
   Mria:
-  - Ping now only runs on replicant nodes. Previously, `mria_lb` was trying to ping both stopped and running
-  replicant nodes, which could result in timeout errors.
+  - Pingはレプリカントノードのみで実行されるように変更。以前は停止中と稼働中の両方のレプリカントノードにPingを試みており、タイムアウトエラーが発生する可能性がありました。
   [Mria PR](https://github.com/emqx/mria/pull/146)
-  - Used `null_copies` storage when copying `$mria_rlog_sync` table.
-  This fix has no effect on EMQX for now, as `$mria_rlog_sync` is only used in `mria:sync_transaction/2,3,4`,
-  which is not utilized by EMQX.
+  - `$mria_rlog_sync`テーブルのコピー時に`null_copies`ストレージを使用。この修正は現時点でEMQXには影響しません。`$mria_rlog_sync`は`mria:sync_transaction/2,3,4`でのみ使用されており、EMQXでは利用されていません。
   [Mria PR](https://github.com/emqx/mria/pull/144)
 
-- [#11148](https://github.com/emqx/emqx/pull/11148) Fixed an issue when nodes tried to synchronize configuration update operations to a node which has already left the cluster.
+- [#11148](https://github.com/emqx/emqx/pull/11148) クラスターから離脱済みのノードに設定更新操作の同期を試みる問題を修正しました。
 
-- [#11150](https://github.com/emqx/emqx/pull/11150) Wait for Mria table when emqx_psk app is being started to ensure that PSK data is synced to replicant nodes even if they don't have init PSK file.
+- [#11150](https://github.com/emqx/emqx/pull/11150) emqx_pskアプリ起動時にMriaテーブルの準備を待機し、初期PSKファイルがなくてもPSKデータがレプリカントノードに同期されるようにしました。
 
-- [#11151](https://github.com/emqx/emqx/pull/11151) The MySQL connector has been refactored into its own Erlang application to improve the code structure.
+- [#11151](https://github.com/emqx/emqx/pull/11151) MySQLコネクターが独立したErlangアプリケーションとしてリファクタリングされ、コード構造が改善されました。
 
-- [#11158](https://github.com/emqx/emqx/pull/11158) Wait for Mria table when the mnesia backend of retainer starts to avoid a possible error of the retainer when joining a cluster.
+- [#11158](https://github.com/emqx/emqx/pull/11158) リテイナーのmnesiaバックエンド起動時にMriaテーブルの準備を待機し、クラスター参加時のリテイナーのエラーを回避しました。
 
-- [#11162](https://github.com/emqx/emqx/pull/11162) Fixed an issue in webhook bridge where, in async query mode, HTTP status codes like 4XX and 5XX would be treated as successes in the bridge metrics.
+- [#11162](https://github.com/emqx/emqx/pull/11162) Webhookブリッジの非同期クエリモードで、HTTPステータスコード4XXや5XXがブリッジメトリクスで成功として扱われる問題を修正しました。
 
-- [#11164](https://github.com/emqx/emqx/pull/11164) Reintroduced support for nested (i.e.: `${payload.a.b.c}`) placeholders for extracting data from rule action messages without the need for calling `json_decode(payload)` first.
+- [#11164](https://github.com/emqx/emqx/pull/11164) ルールアクションメッセージからのデータ抽出において、`json_decode(payload)`を呼び出さずにネストされたプレースホルダー（例：`${payload.a.b.c}`）をサポートする機能を再導入しました。
 
-- [#11172](https://github.com/emqx/emqx/pull/11172) Fixed the `payload` field in rule engine SQL being duplicated in the below situations:
+- [#11172](https://github.com/emqx/emqx/pull/11172) ルールエンジンSQLにおける`payload`フィールドの重複を以下の状況で修正しました：
 
-  - When using a `foreach` sentence without the `as` sub-expression and selecting all fields (using the `*` or omitting the `do` sub-expression).
+  - `foreach`文で`as`サブ式なしかつすべてのフィールドを選択（`*`または`do`サブ式省略）した場合。
 
-  For example:
+  例：
 
   `FOREACH payload.sensors FROM "t/#"`
-  - When selecting the `payload` field and all fields.
 
-  For example:
+  - `payload`フィールドとすべてのフィールドを同時に選択した場合。
+
+  例：
 
   `SELECT payload.sensors, * FROM "t/#"`
 
-- [#11174](https://github.com/emqx/emqx/pull/11174) Fixed the encoding of the `server` key coming from an ingress MQTT bridge.
+- [#11174](https://github.com/emqx/emqx/pull/11174) Ingress MQTTブリッジからの`server`キーのエンコードを修正しました。
 
-  Before the fix, it was encoded as a list of integers corresponding to the ASCII characters of the server string.
+  修正前は、サーバー文字列のASCIIコードの整数リストとしてエンコードされていました。
 
-- [#11184](https://github.com/emqx/emqx/pull/11184) Config value for `mqtt.max_packet_size` now has a max value of 256MB as defined by the protocol.
+- [#11184](https://github.com/emqx/emqx/pull/11184) `mqtt.max_packet_size`の設定値の最大値をプロトコル定義に従い256MBに変更しました。
 
-- [#11192](https://github.com/emqx/emqx/pull/11192) Fixed an issue with producing invalid HOCON file when an atom type was used. Also removed unnecessary `"` around keys and latin1 strings from HOCON file.
+- [#11192](https://github.com/emqx/emqx/pull/11192) atom型使用時に無効なHOCONファイルが生成される問題を修正し、HOCONファイル内のキーやlatin1文字列の不要な`"`を削除しました。
 
-- [#11195](https://github.com/emqx/emqx/pull/11195) Fixed an issue where the REST API could create duplicate subscriptions for specified clients of the Stomp gateway.
+- [#11195](https://github.com/emqx/emqx/pull/11195) REST APIでStompゲートウェイの指定クライアントに対して重複したサブスクリプションが作成される問題を修正しました。
 
-- [#11206](https://github.com/emqx/emqx/pull/11206) Made the `username` and `password` params of CoAP client optional in connection mode.
+- [#11206](https://github.com/emqx/emqx/pull/11206) CoAPクライアントの接続モードにおける`username`および`password`パラメータをオプション化しました。
 
-- [#11208](https://github.com/emqx/emqx/pull/11208) Fixed the issue of abnormal data statistics for LwM2M clients.
+- [#11208](https://github.com/emqx/emqx/pull/11208) LwM2Mクライアントの異常なデータ統計問題を修正しました。
 
-- [#11211](https://github.com/emqx/emqx/pull/11211) HTTP API `DELETE` operations on non-existent resources now consistently returns `404`.
+- [#11211](https://github.com/emqx/emqx/pull/11211) 存在しないリソースに対するHTTP APIの`DELETE`操作が一貫して`404`を返すようにしました。
 
-- [#11214](https://github.com/emqx/emqx/pull/11214) Fixed a bug where node configuration may fail to synchronize correctly when the node joins the cluster.
+- [#11214](https://github.com/emqx/emqx/pull/11214) ノードがクラスターに参加する際にノード設定の同期が正しく行われないバグを修正しました。
 
-- [#11229](https://github.com/emqx/emqx/pull/11229) Fixed an issue that prevented plugins from starting/stopping after changing configuration via `emqx ctl conf load`.
+- [#11229](https://github.com/emqx/emqx/pull/11229) `emqx ctl conf load`による設定変更後にプラグインの起動/停止ができなくなる問題を修正しました。
 
-- [#11237](https://github.com/emqx/emqx/pull/11237) The `headers` default value in /prometheus API should be a map instead of a list.
+- [#11237](https://github.com/emqx/emqx/pull/11237) `/prometheus` APIの`headers`のデフォルト値をリストからマップに修正しました。
 
-- [#11250](https://github.com/emqx/emqx/pull/11250) Fixed a bug when the order of MQTT packets within a WebSocket packet will be reversed.
+- [#11250](https://github.com/emqx/emqx/pull/11250) WebSocketパケット内のMQTTパケットの順序が逆転するバグを修正しました。
 
+- [#11271](https://github.com/emqx/emqx/pull/11271) REST APIおよび設定におけるパーセンテージ型設定の範囲を0%から100%に統一しました。例：`sysom.os.sysmem_high_watermark=101%`は無効です。
 
-- [#11271](https://github.com/emqx/emqx/pull/11271) Ensured that the range of all percentage type configurations is from 0% to 100% in the REST API and configuration. For example, `sysom.os.sysmem_high_watermark=101%` is invalid now.
+- [#11272](https://github.com/emqx/emqx/pull/11272) ログ内で異常な`PUBREL`パケットが誤って`pubrec`と記載されていた誤字を修正しました。
 
-- [#11272](https://github.com/emqx/emqx/pull/11272) Fixed a typo in the log, where an abnormal `PUBREL` packet was mistakenly referred to as `pubrec`.
+- [#11281](https://github.com/emqx/emqx/pull/11281) 特殊な共有サブスクリプショントピックプレフィックス`$queue/`のサポートを復元しました。
 
-- [#11281](https://github.com/emqx/emqx/pull/11281) Restored support for the special `$queue/` shared subscription topic prefix.
+- [#11294](https://github.com/emqx/emqx/pull/11294) `emqx ctl cluster join`、`leave`、`status`コマンドを修正しました。
 
-- [#11294](https://github.com/emqx/emqx/pull/11294) Fixed `emqx ctl cluster join`, `leave`, and `status` commands.
+- [#11306](https://github.com/emqx/emqx/pull/11306) ルールアクションメトリクスでドロップされたリクエストがカウントされない不整合を修正しました。
 
-- [#11306](https://github.com/emqx/emqx/pull/11306) Fixed rule action metrics inconsistency where dropped requests were not accounted for.
+- [#11309](https://github.com/emqx/emqx/pull/11309) EMQXアプリケーションの起動順序を改善し、ビルドスクリプトを簡素化、コードの再利用性を向上させました。
 
-- [#11309](https://github.com/emqx/emqx/pull/11309) Improved startup order of EMQX applications. Simplified build scripts and improved code reuse.
+- [#11322](https://github.com/emqx/emqx/pull/11322) EMQXバックアップファイルからの追加設定インポートをサポートしました（`emqx ctl import`コマンド）：
 
-- [#11322](https://github.com/emqx/emqx/pull/11322) Added support for importing additional configurations from EMQX backup file (`emqx ctl import` command):
+  - rule_engine（以前はバグによりインポートされていませんでした）
+  - topic_metrics（以前は未実装）
+  - slow_subs（以前は未実装）
 
-  - rule_engine (previously not imported due to the bug)
-  - topic_metrics (previously not implemented)
-  - slow_subs (previously not implemented).
+- [#10645](https://github.com/emqx/emqx/pull/10645) Oracle Database、PostgreSQL、MySQL、Kafka Producerデータブリッジのヘルスチェックを変更し、対象テーブル/トピックの存在を確認するようにしました。
 
-- [#10645](https://github.com/emqx/emqx/pull/10645) Changed health check for Oracle Database, PostgreSQL, MySQL and Kafka Producer data bridges to ensure target table/topic exists.
+- [#11107](https://github.com/emqx/emqx/pull/11107) MongoDBブリッジのヘルスチェックで失敗理由を返すようにしました。
 
-- [#11107](https://github.com/emqx/emqx/pull/11107) MongoDB bridge health check now returns the failure reason.
+- [#11139](https://github.com/emqx/emqx/pull/11139) Redisブリッジが独立したErlangアプリケーションとしてリファクタリングされ、コード構造が改善され、保守が容易になりました。
 
-- [#11139](https://github.com/emqx/emqx/pull/11139) The Redis bridge has been refactored into its own Erlang application to improve the code structure and to make it easier to maintain.
+- [#11151](https://github.com/emqx/emqx/pull/11151) MySQLブリッジが独立したErlangアプリケーションとしてリファクタリングされ、コード構造が改善され、保守が容易になりました。
 
-- [#11151](https://github.com/emqx/emqx/pull/11151) The MySQL bridge has been refactored into its own Erlang application to improve the code structure and to make it easier to maintain.
+- [#11163](https://github.com/emqx/emqx/pull/11163) MongoDBブリッジの`topology.pool_size`を非表示にし、混乱を避けるために1に固定しました。
 
-- [#11163](https://github.com/emqx/emqx/pull/11163) Hid `topology.pool_size` in MondoDB bridges and fixed it to 1 to avoid confusion.
+- [#11175](https://github.com/emqx/emqx/pull/11175) MySQL接続時に存在しないホスト名を使用した場合、REST APIで503ではなく400エラーを返すようにしました。
 
-- [#11175](https://github.com/emqx/emqx/pull/11175) Now when using a nonexistent hostname for connecting to MySQL, a 400 error is returned rather than 503 in the REST API.
+- [#11198](https://github.com/emqx/emqx/pull/11198) レプリカントノードでのグローバルリバランス状態評価を修正しました。以前はレプリカントノードが処理すると`/api/v5/load_rebalance/global_status` APIが不完全な結果を返すことがありました。
 
-- [#11198](https://github.com/emqx/emqx/pull/11198) Fixed global rebalance status evaluation on replicant nodes. Previously, `/api/v5/load_rebalance/global_status` API method could return incomplete results if handled by a replicant node.
+- [#11223](https://github.com/emqx/emqx/pull/11223) InfluxDBブリッジでフィールドに小数と整数を混在させるとInflux Line Protocolのシリアライズに失敗し、書き込みできなくなる問題を修正しました（小数点以下が0の場合、InfluxDBが誤って整数と解釈するため）。
 
-- [#11223](https://github.com/emqx/emqx/pull/11223) In InfluxDB bridging, mixing decimals and integers in a field may lead to serialization failure in the Influx Line Protocol, resulting in the inability to write to the InfluxDB bridge (when the decimal point is 0, InfluxDB mistakenly interprets it as an integer).
+  参照：[InfluxDB v2.7 Line-Protocol](https://docs.influxdata.com/influxdb/v2.7/reference/syntax/line-protocol/#float)
 
-  See also: [InfluxDB v2.7 Line-Protocol](https://docs.influxdata.com/influxdb/v2.7/reference/syntax/line-protocol/#float).
+- [#11225](https://github.com/emqx/emqx/pull/11225) PostgreSQL/Timescale/MatrixDBブリッジ設定の`username`フィールドを必須にしました。
 
-- [#11225](https://github.com/emqx/emqx/pull/11225) The `username` field in PostgreSQL/Timescale/MatrixDB bridges configuration is now a required one.
+- [#11242](https://github.com/emqx/emqx/pull/11242) ノードがクラスターに参加した際にemqx_ee_schema_registryを再起動するようにしました。emqx_ee_schema_registryはMriaテーブルを使用しているため、関連するMriaシャードプロセスを起動し、Core/Replicantモードで正しく動作させるために必要です。
 
-- [#11242](https://github.com/emqx/emqx/pull/11242) Restarted emqx_ee_schema_registry when a node joins a cluster. As emqx_ee_schema_registry uses Mria tables, a node joining a cluster needs to restart this application in order to start relevant Mria shard processes, ensuring a correct behaviour in Core/Replicant mode.
+- [#11266](https://github.com/emqx/emqx/pull/11266) TDengineの`insert`構文のサポートを修正・改善しました：
 
-- [#11266](https://github.com/emqx/emqx/pull/11266) Fixed and improved support for TDengine `insert` syntax:
+  1. テンプレートで複数テーブルへの挿入をサポート。
 
-  1. Added support for inserting into multi-table in the template.
-
-     For example:
+     例：
 
      `insert into table_1 values (${ts}, '${id}', '${topic}')
      table_2 values (${ts}, '${id}', '${topic}')`
 
-  2. Added support for mixing prefixes/suffixes and placeholders in the template.
+  2. テンプレート内でプレフィックス/サフィックスとプレースホルダーの混在をサポート。
 
-     For example:
+     例：
 
      `insert into table_${topic} values (${ts}, '${id}', '${topic}')`
 
-     Note: This is a breaking change. Previously, the values of string type were quoted automatically, but now they must be quoted explicitly.
+     注意：これは破壊的変更です。以前は文字列型の値は自動的に引用符で囲まれていましたが、現在は明示的に引用符で囲む必要があります。
 
-     For example:
+     例：
 
      `insert into table values (${ts}, '${a_string}')`
 
-- [#11307](https://github.com/emqx/emqx/pull/11307) Fixed check for table existence to return a more friendly message in the Oracle bridge.
+- [#11307](https://github.com/emqx/emqx/pull/11307) Oracleブリッジのテーブル存在チェックでよりわかりやすいメッセージを返すように修正しました。
 
-- [#11316](https://github.com/emqx/emqx/pull/11316) Fixed Pool Size value not being considered in Oracle Bridge.
+- [#11316](https://github.com/emqx/emqx/pull/11316) OracleブリッジでPool Size値が考慮されない問題を修正しました。
 
-- [#11326](https://github.com/emqx/emqx/pull/11326) Fixed return error checking on table validation in the Oracle bridge.
+- [#11326](https://github.com/emqx/emqx/pull/11326) Oracleブリッジのテーブル検証時のエラー返却チェックを修正しました。
 
 
 ## 5.1.0
 
-*Release Date: 2023-06-21*
+*リリース日: 2023-06-21*
 
-### Enhancements
+### 強化
 
--   [#11035](https://github.com/emqx/emqx/pull/11035) Upgraded Cassandra driver to avoid username and password leakage in data bridge logs.
--   [#10584](https://github.com/emqx/emqx/pull/10584) Added log level configuration to SSL communication
--   [#10678](https://github.com/emqx/emqx/pull/10678) Optimized counter increment calls to avoid work if increment is zero.
--   [#10690](https://github.com/emqx/emqx/pull/10690) Added a retry mechanism to webhook bridge that attempts to improve throughput.
-    This optimization retries request failures without blocking the buffering layer, which can improve throughput in situations of high messaging rate.
--   [#10702](https://github.com/emqx/emqx/pull/10702) Introduced a more straightforward configuration option `keepalive_multiplier` and deprecate the old `keepalive_backoff` configuration. After this enhancement, EMQX checks the client's keepalive timeout status period by multiplying the "Client Requested Keepalive Interval" with `keepalive_multiplier`.
--   [#10698](https://github.com/emqx/emqx/pull/10698) Optimized memory usage when accessing the configuration during runtime.
--   [#10778](https://github.com/emqx/emqx/pull/10778) Refactored Pulsar Producer bridge to avoid leaking resources in case bridge crashed during initialization phase.
--   [#10813](https://github.com/emqx/emqx/pull/10813) Refactored Kafka Producer and Consumer bridges to avoid leaking resources in case bridge crashed during initialization phase.
--   [#10858](https://github.com/emqx/emqx/pull/10858) A new utility function timezone_to_offset_seconds/1 has been added to the rule engine SQL language. This function converts a timezone string (for example, "+02:00", "Z" and "local") to the corresponding offset in seconds.
--   [#10841](https://github.com/emqx/emqx/pull/10841) Added a schema validation to ensure message key is not empty when "key_dispatch" strategy is selected in Kafka and Pulsar Producer bridges.
--   [#10754](https://github.com/emqx/emqx/pull/10754) The MQTT bridge has been enhanced to utilize connection pooling and leverage available parallelism, substantially improving throughput.
-    As a consequence, single MQTT bridge now uses a pool of `clientid`s to connect to the remote broker.
--   [#10782](https://github.com/emqx/emqx/pull/10782) Added a new `deliver_rate` option to the retainer configuration, which can limit the maximum delivery rate per session in the retainer.
--   [#10877](https://github.com/emqx/emqx/pull/10877) Upgraded RocketMQ driver to enhance security for sensitive data.
--   [#10598](https://github.com/emqx/emqx/pull/10598) Provided a callback method of Unary type in ExProto to avoid possible message disorder issues.
--   [#10895](https://github.com/emqx/emqx/pull/10895) Refactored most of the bridges to avoid resource leaks in case bridge crashed during initialization phase.
--   [#10790](https://github.com/emqx/emqx/pull/10790) Optimized access to configuration in runtime by reducing overhead of reading configuration per zone.
--   [#10892](https://github.com/emqx/emqx/pull/10892) Added the requirement for setting SID or Service Name in Oracle Database bridge creation.
--   [#10910](https://github.com/emqx/emqx/pull/10910) The data bridge resource option `auto_restart_interval` was deprecated in favor of `health_check_interval`, and `request_timeout` was renamed to `request_ttl`. Also, the default `request_ttl` value went from 15 seconds to 45 seconds.
-    The previous existence of both `auto_restart_interval` and `health_check_interval` was a source of confusion, as both parameters influenced the recovery of data bridges under failures. An inconsistent configuration of those two parameters could lead to messages being expired without a chance to retry. Now, `health_check_interval` is used both to control the interval of health checks that may transition the data bridge into `disconnected` or `connecting` states, as well as recovering from `disconnected`.
--   [#10929](https://github.com/emqx/emqx/pull/10929) Upgraded Erlang/OTP to 25.3.2-1.
--   [#10909](https://github.com/emqx/emqx/pull/10909) Removed the deprecated HTTP APIs for gateways.
--   [#10908](https://github.com/emqx/emqx/pull/10908) Refactored the RocketMQ bridge to avoid resources leaks in case bridge crashed during initialization phase.
--   [#10924](https://github.com/emqx/emqx/pull/10924) Refactored Influxdb bridge connector to avoid resource leaks in case bridge crashed during initialization phase.
--   [#10944](https://github.com/emqx/emqx/pull/10944) Improved the GCP PubSub bridge to avoid a potential issue that the bridge could fail to send messages after node restart.
--   [#10933](https://github.com/emqx/emqx/pull/10933) Added support for configuring TCP keep-alive in MQTT/TCP and MQTT/SSL listeners.
--   [#10948](https://github.com/emqx/emqx/pull/10948) Added `live_connections` field for some HTTP APIs, i.e:
-    -   `/monitor_current`, `/monitor_current/nodes/{node}`
-    -   `/monitor/nodes/{node}`, `/monitor`
-    -   `/node/{node}`, `/nodes`
--   [#10941](https://github.com/emqx/emqx/pull/10941) Improved the collection speed of Prometheus metrics when setting `prometheus.vm_dist_collector=disabled` and metric `erlang_vm_statistics_run_queues_length_total` is renamed to `erlang_vm_statistics_run_queues_length`
--   [#10985](https://github.com/emqx/emqx/pull/10985) Renamed `emqx ctl` command `cluster_call` to `conf cluster_sync`. The old command `cluster_call` is still a valid command, but not included in usage info.
--   [#10988](https://github.com/emqx/emqx/pull/10988) Improved log security when data bridge creation fails to ensure sensitive data is always obfuscated.
--   [#10926](https://github.com/emqx/emqx/pull/10926) Allowed `enable` as well as `enabled` as the state flag for listeners.
-    Prior to this change, listener can be enable/disabled by setting the `true` or `false` on the `enabled` config. This is slightly different naming comparing to other state flags in the system. Now the `enable` flag is added as an alias in listener config.
--   [#10970](https://github.com/emqx/emqx/pull/10970) A query_mode parameter has been added to the Kafka producer bridge. This parameter allows you to specify if the bridge should use the asynchronous or synchronous mode when sending data to Kafka. The default is asynchronous mode.
--   [#10676](https://github.com/emqx/emqx/pull/10676) Added CLI commands `emqx ctl export` and `emqx ctl import` for importing/exporting configuration and user data. This allows exporting configurations and built-in database data from a running EMQX cluster and importing them into the same or another running EMQX cluster.
--   [#11003](https://github.com/emqx/emqx/pull/11003) Added an option to configure TCP keepalive in Kafka bridge.
--   [#10961](https://github.com/emqx/emqx/pull/10961) Added support for unlimited max connections for gateway listeners by allowing infinity as a valid value for the `max_connections` field in the configuration and HTTP API.
--   [#11019](https://github.com/emqx/emqx/pull/11019) Improved log security for JWT, now it will be obfuscated before print.
--   [#11024](https://github.com/emqx/emqx/pull/11024) Added a small improvement to reduce the chance of seeing the `connecting` state when creating/updating a Pulsar Producer bridge.
--   [#11034](https://github.com/emqx/emqx/pull/11034) Hid the broker config and changed the `broker.shared_subscription_strategy` to `mqtt.shared_subscription_strategy` as it belongs to `mqtt`.
--   [#11045](https://github.com/emqx/emqx/pull/11045) The listener's authentication and zone related apis have been officially removed in version `5.1.0`.
--   [#11062](https://github.com/emqx/emqx/pull/11062) Renamed config `log.file.to` to `log.file.path`.
+- [#11035](https://github.com/emqx/emqx/pull/11035) Cassandraドライバーをアップグレードし、データブリッジログでのユーザー名とパスワードの漏洩を防止しました。
+- [#10584](https://github.com/emqx/emqx/pull/10584) SSL通信のログレベル設定を追加しました。
+- [#10678](https://github.com/emqx/emqx/pull/10678) カウンターインクリメント呼び出しを最適化し、インクリメントがゼロの場合は処理を回避するようにしました。
+- [#10690](https://github.com/emqx/emqx/pull/10690) Webhookブリッジにリトライ機構を追加し、スループットの向上を試みました。リトライはバッファリング層をブロックせずに失敗リクエストを再試行するため、高メッセージレート時のスループット改善が期待できます。
+- [#10702](https://github.com/emqx/emqx/pull/10702) より直感的な設定オプション`keepalive_multiplier`を導入し、旧設定`keepalive_backoff`を非推奨にしました。これにより、EMQXはクライアント要求のキープアライブ間隔に`keepalive_multiplier`を乗じた期間でタイムアウト状態をチェックします。
+- [#10698](https://github.com/emqx/emqx/pull/10698) ランタイム中の設定アクセス時のメモリ使用を最適化しました。
+- [#10778](https://github.com/emqx/emqx/pull/10778) Pulsarパブリッシャーブリッジをリファクタリングし、初期化フェーズでのクラッシュ時のリソースリークを防止しました。
+- [#10813](https://github.com/emqx/emqx/pull/10813) Kafkaパブリッシャーおよびコンシューマーブリッジをリファクタリングし、初期化フェーズでのクラッシュ時のリソースリークを防止しました。
+- [#10858](https://github.com/emqx/emqx/pull/10858) ルールエンジンSQL言語に新しいユーティリティ関数`timezone_to_offset_seconds/1`を追加しました。この関数はタイムゾーン文字列（例："+02:00"、"Z"、"local"）を対応する秒数のオフセットに変換します。
+- [#10841](https://github.com/emqx/emqx/pull/10841) KafkaおよびPulsarパブリッシャーブリッジで"key_dispatch"戦略選択時にメッセージキーが空でないことを検証するスキーマバリデーションを追加しました。
+- [#10754](https://github.com/emqx/emqx/pull/10754) MQTTブリッジを強化し、接続プーリングと並列処理を活用してスループットを大幅に向上させました。これにより、単一のMQTTブリッジはリモートブローカーへの接続に複数の`clientid`プールを使用します。
+- [#10782](https://github.com/emqx/emqx/pull/10782) リテイナー設定に新しい`deliver_rate`オプションを追加し、セッションごとの最大配信レートを制限可能にしました。
+- [#10877](https://github.com/emqx/emqx/pull/10877) RocketMQドライバーをアップグレードし、機密データのセキュリティを強化しました。
+- [#10598](https://github.com/emqx/emqx/pull/10598) ExProtoにUnary型のコールバックメソッドを追加し、メッセージの順序乱れ問題を回避しました。
+- [#10895](https://github.com/emqx/emqx/pull/10895) 多くのブリッジをリファクタリングし、初期化フェーズでのクラッシュ時のリソースリークを防止しました。
+- [#10790](https://github.com/emqx/emqx/pull/10790) ゾーンごとの設定読み取りのオーバーヘッドを削減し、ランタイムでの設定アクセスを最適化しました。
+- [#10892](https://github.com/emqx/emqx/pull/10892) Oracle Databaseブリッジ作成時にSIDまたはサービス名の設定を必須化しました。
+- [#10910](https://github.com/emqx/emqx/pull/10910) データブリッジリソースオプション`auto_restart_interval`を非推奨にし、代わりに`health_check_interval`を使用するように変更しました。また、`request_timeout`を`request_ttl`に名称変更し、デフォルト値を15秒から45秒に延長しました。これにより、障害時のデータブリッジ回復に関する設定の混乱を解消しました。
+- [#10929](https://github.com/emqx/emqx/pull/10929) Erlang/OTPを25.3.2-1にアップグレードしました。
+- [#10909](https://github.com/emqx/emqx/pull/10909) ゲートウェイ向けの廃止予定HTTP APIを削除しました。
+- [#10908](https://github.com/emqx/emqx/pull/10908) RocketMQブリッジをリファクタリングし、初期化フェーズでのクラッシュ時のリソースリークを防止しました。
+- [#10924](https://github.com/emqx/emqx/pull/10924) InfluxDBブリッジコネクターをリファクタリングし、初期化フェーズでのクラッシュ時のリソースリークを防止しました。
+- [#10944](https://github.com/emqx/emqx/pull/10944) GCP PubSubブリッジを改善し、ノード再起動後にメッセージ送信に失敗する可能性を回避しました。
+- [#10933](https://github.com/emqx/emqx/pull/10933) MQTT/TCPおよびMQTT/SSLリスナーでTCPキープアライブの設定をサポートしました。
+- [#10948](https://github.com/emqx/emqx/pull/10948) 一部HTTP APIに`live_connections`フィールドを追加しました。対象API例：
+    - `/monitor_current`、`/monitor_current/nodes/{node}`
+    - `/monitor/nodes/{node}`、`/monitor`
+    - `/node/{node}`、`/nodes`
+- [#10941](https://github.com/emqx/emqx/pull/10941) `prometheus.vm_dist_collector=disabled`設定時のPrometheusメトリクス収集速度を改善し、メトリクス`erlang_vm_statistics_run_queues_length_total`を`erlang_vm_statistics_run_queues_length`に名称変更しました。
+- [#10985](https://github.com/emqx/emqx/pull/10985) `emqx ctl`コマンドの`cluster_call`を`conf cluster_sync`に改名しました。旧コマンドは引き続き有効ですが、使用情報には含まれません。
+- [#10988](https://github.com/emqx/emqx/pull/10988) データブリッジ作成失敗時のログセキュリティを改善し、機密データを常にマスクするようにしました。
+- [#10926](https://github.com/emqx/emqx/pull/10926) リスナーの状態フラグに`enable`を追加し、`enabled`と同様に扱えるようにしました。以前は`enabled`に`true`/`false`を設定して有効/無効を切り替えていましたが、他の状態フラグと命名が異なっていました。
+- [#10970](https://github.com/emqx/emqx/pull/10970) Kafkaパブリッシャーブリッジに`query_mode`パラメータを追加しました。これにより、非同期モードまたは同期モードを選択可能です。デフォルトは非同期モードです。
+- [#10676](https://github.com/emqx/emqx/pull/10676) CLIコマンド`emqx ctl export`および`emqx ctl import`を追加し、設定およびユーザーデータのインポート/エクスポートを可能にしました。これにより、稼働中のEMQXクラスターから設定や組み込みデータベースのデータをエクスポートし、同一または別の稼働中クラスターにインポートできます。
+- [#11003](https://github.com/emqx/emqx/pull/11003) KafkaブリッジでTCPキープアライブの設定オプションを追加しました。
+- [#10961](https://github.com/emqx/emqx/pull/10961) ゲートウェイリスナーで`max_connections`に無制限（infinity）を設定可能にし、無制限の最大接続数をサポートしました。
+- [#11019](https://github.com/emqx/emqx/pull/11019) JWTのログセキュリティを改善し、ログ出力前にマスクするようにしました。
+- [#11024](https://github.com/emqx/emqx/pull/11024) Pulsarパブリッシャーブリッジ作成/更新時に`connecting`状態が表示される可能性を減らす小さな改善を追加しました。
+- [#11034](https://github.com/emqx/emqx/pull/11034) ブローカー設定を非表示にし、`broker.shared_subscription_strategy`を`mqtt.shared_subscription_strategy`に変更しました。これは`mqtt`に属するためです。
+- [#11045](https://github.com/emqx/emqx/pull/11045) リスナーの認証およびゾーン関連APIをバージョン`5.1.0`で正式に削除しました。
+- [#11062](https://github.com/emqx/emqx/pull/11062) 設定`log.file.to`を`log.file.path`に改名しました。
 
-### Bug Fixes
+### バグ修正
 
--   [#11018](https://github.com/emqx/emqx/pull/11018) Fixed multiple issues with the Stomp gateway, including:
-    -   Fixed an issue where `is_superuser` was not working correctly.
-    -   Fixed an issue where the mountpoint was not being removed in message delivery.
-    -   After a message or subscription request fails, the Stomp client should be disconnected
-        immediately after replying with an ERROR message.
--   [#11051](https://github.com/emqx/emqx/pull/11051) Added validation to ensure that certificate `depth` (listener SSL option) is a non negative integer.
--   [#10563](https://github.com/emqx/emqx/pull/10563) Corrected an issue where the no_local flag was not functioning correctly in subscription.
--   [#10653](https://github.com/emqx/emqx/pull/10653) Stored gateway authentication TLS certificates and keys in the data directory to fix the problem of memory leakage.
--   [#10682](https://github.com/emqx/emqx/pull/10682) Fixed the timestamp for the will message is incorrectly assigned at the session creation time, now this timestamp is the disconnected time of the session.
--   [#10701](https://github.com/emqx/emqx/pull/10701) RPM package for Amazon Linux 2 did not support TLS v1.3 as it was assembled with Erlang/OTP built with openssl 1.0.
--   [#10677](https://github.com/emqx/emqx/pull/10677) Fixed an issue in the Rule API where attempting to delete a non-existent rule resulted in a 404 HTTP error code response.
--   [#10715](https://github.com/emqx/emqx/pull/10715) Support for getting the client certificate in the client.connected hook. Previously, this data was removed after the connection was established to reduce memory usage.
--   [#10737](https://github.com/emqx/emqx/pull/10737) Fixed the issue where the HTTP API interface of Gateway cannot handle ClientIDs with special characters, such as: `!@#$%^&*()_+{}:"<>?/`.
--   [#10809](https://github.com/emqx/emqx/pull/10809) Addressed `** ERROR ** Mnesia post_commit hook failed: error:badarg` error messages happening during node shutdown or restart. Mria pull request: [https://github.com/emqx/mria/pull/142](https://github.com/emqx/mria/pull/142)
--   [#10807](https://github.com/emqx/emqx/pull/10807) The debug-level logs related to license checks will no longer be printed. These logs were generated too frequently and could interfere with log recording.
--   [#10818](https://github.com/emqx/emqx/pull/10818) Fixed `emqx_ctl traces` command error where the `traces start` command in the `emqx_mgmt_cli` module was not working properly with some filters.
--   [#10600](https://github.com/emqx/emqx/pull/10600) Deleted emqx_statsd application.
--   [#10820](https://github.com/emqx/emqx/pull/10820) Fixed the issue where newly added nodes in the cluster would not apply the new license after a cluster license update and would continue to use the old license.
-    Sometimes the new node must start with a outdated license. e.g. use emqx-operator deployed and needed to scale up after license expired. At the time the cluster's license key already updated by API/CLI, but the new node won't use it.
--   [#10851](https://github.com/emqx/emqx/pull/10851) Obfuscated sensitive data in the bad API logging.
--   [#10884](https://github.com/emqx/emqx/pull/10884) Fixed an issue where trying to get rule info or metrics could result in a crash when a node is joining a cluster.
--   [#10887](https://github.com/emqx/emqx/pull/10887) Fixed a potential issue where requests to bridges might take a long time to be retried.
-    This only affected low throughput scenarios, where the buffering layer could take a long time to detect connectivity and driver problems.
--   [#10878](https://github.com/emqx/emqx/pull/10878) Fixed a vulnerability in the RabbitMQ bridge, which could potentially expose passwords to log files.
--   [#10871](https://github.com/emqx/emqx/pull/10871) Fixed an issue where the Dashboard shows that the connection still exists after a CoAP connection is disconnected, but deletion and message posting requests do not take effect.
--   [#10880](https://github.com/emqx/emqx/pull/10880) Added a new REST API `POST /clients/kickout/bulk` for kicking out multiple clients in bulk.
--   [#10913](https://github.com/emqx/emqx/pull/10913) Fixed an issue where the plugin status REST API of a node would still include the cluster node status after the node left the cluster.
--   [#10923](https://github.com/emqx/emqx/pull/10923) Fixed a race-condition in channel info registration.
-    Prior to this fix, when system is under heavy load, it might happen that a client is disconnected (or has its session expired) but still can be found in the clients page in dashboard. One of the possible reasons is a race condition fixed in this PR: the connection is killed in the middle of channel data registration.
--   [#10930](https://github.com/emqx/emqx/pull/10930) Added a schema validation for duration data type to avoid invalid values.
-    Before this fix, it was possible to use absurd values in the schema that would exceed the system limit, causing a crash.
--   [#10952](https://github.com/emqx/emqx/pull/10952) Disallow enabling `fail_if_no_peer_cert` in listener SSL options if `verify = verify_none` is set.
-    Setting `fail_if_no_peer_cert = true` and `verify = verify_none` caused connection errors due to incompatible options. This fix validates the options when creating or updating a listener to avoid these errors.
-
-    Note: any old listener configuration with `fail_if_no_peer_cert = true` and `verify = verify_none` that was previously allowed will fail to load after applying this fix and must be manually fixed.
--   [#10951](https://github.com/emqx/emqx/pull/10951) Fixed the issue in MQTT-SN gateway when the `mountpoint` did not take effect on message publishing.
--   [#10943](https://github.com/emqx/emqx/pull/10943) Deprecated UDP mcast mechanism for cluster discovery.
-    This feature has been planed for deprecation since 5.0 mainly due to the lack of actual production use. This feature code is not yet removed in 5.1, but the document interface is demoted.
--   [#10902](https://github.com/emqx/emqx/pull/10902) Avoid syncing cluster.hocon file from the nodes running a newer version than the self-node.
-    During cluster rolling upgrade, if an older version node has to restart due to whatever reason, if it copies the `cluster.hocon` file from a newer version node, it may fail to start. After this fix, the older version node will not copy the `cluster.hocon` file from a newer, so it will use its own `cluster.hocon` file to start.
--   [#10967](https://github.com/emqx/emqx/pull/10967) Fixed error message formatting in rebalance API: previously they could be displayed as unclear dumps of internal Erlang structures.
-    Added `wait_health_check` option to node evacuation CLI and API. This is a time interval when the node reports "unhealthy status" without beginning actual evacuation. We need this to allow a Load Balancer (if any) to remove the evacuated node from balancing and not forward (re)connecting clients to the evacuated node.
--   [#10911](https://github.com/emqx/emqx/pull/10911) The error message and log entry that appear when one tries to create a bridge with a name the exceeds 255 bytes is now easier to understand.
--   [#10983](https://github.com/emqx/emqx/pull/10983) Fixed the issue when mqtt clients could not connect over TLS if the listener was configured to use TLS v1.3 only.
-    The problem was that TLS connection was trying to use options incompatible with TLS v1.3.
--   [#10977](https://github.com/emqx/emqx/pull/10977) Fixed the delay in updating subscription count metric and corrected configuration issues in Stomp gateway.
--   [#10950](https://github.com/emqx/emqx/pull/10950) Fixed the issue where the `enable_qos` option does not take effect in the MQTT-SN gateway.
--   [#10999](https://github.com/emqx/emqx/pull/10999) Changed schema validation for Kafka fields 'Partition Count Refresh Interval' and 'Offset Commit Interval' to avoid accepting values larger then maximum allowed.
--   [#10997](https://github.com/emqx/emqx/pull/10997) The ClickHouse bridge had a problem that could cause messages to be dropped when the ClickHouse server is closed while sending messages even when the request_ttl is set to infinity. This has been fixed by treating errors due to a closed connection as recoverable errors.
--   [#10994](https://github.com/emqx/emqx/pull/10994) Redacted `proxy-authorization` headers as used by HTTP connector to avoid leaking secrets into log files.
--   [#10996](https://github.com/emqx/emqx/pull/10996) For any unknown HTTP/API request, the default response is a 404 error rather than the dashboard's index.html.
--   [#11005](https://github.com/emqx/emqx/pull/11005) Fixed the issue where the `method` field cannot be correctly printed in the trace logs of AuthN HTTP.
--   [#11006](https://github.com/emqx/emqx/pull/11006) Fixed QUIC listeners's default cert file paths.
-    Prior to this change, the default cert file paths are prefixed with environment variable `${EMQX_ETC_DIR}` which were not interpolated before used in QUIC listeners.
--   [#10998](https://github.com/emqx/emqx/pull/10998) Do not allow `batch_size` option for MongoDB bridge resource. MongoDB connector currently does not support batching, the `batch_size` config value is forced to be 1 if provided.
--   [#10955](https://github.com/emqx/emqx/pull/10955) Fixed the issue in MQTT-SN gateway where deleting Predefined Topics configuration does not work.
--   [#11025](https://github.com/emqx/emqx/pull/11025) Fixed a `case_clause` error that could arise in race conditions in Pulsar Producer bridge.
--   [#11030](https://github.com/emqx/emqx/pull/11030) Improved error messages when a validation error occurs while using the Listeners HTTP API.
--   [#11033](https://github.com/emqx/emqx/pull/11033) Deprecated the `mountpoint` field in `AuthenticateRequest` in ExProto gateway.
-    This field was introduced in e4.x, but in fact, in e5.0 we have provided
-    `gateway.exproto.mountpoint` for configuration, so there is no need to override
-    it through the Authenticate request.
-
-    Additionally, updates the default value of `subscriptions_max`, `inflight_max`,
-    `mqueue_max` to `infinity`.
--   [#11040](https://github.com/emqx/emqx/pull/11040) Fixed a health check issue for Kafka Producer that could lead to loss of messages when the connection to Kafka's brokers were down.
--   [#11038](https://github.com/emqx/emqx/pull/11038) Fixed a health check issue for Pulsar Producer that could lead to loss of messages when the connection to Pulsar's brokers were down.
--   [#11042](https://github.com/emqx/emqx/pull/11042) Fixed crash on REST API `GET /listeners` when listener's `max_connections` is set to a string.
--   [#11028](https://github.com/emqx/emqx/pull/11028) Disallowed using multiple TLS versions in the listener config that include tlsv1.3 but exclude tlsv1.2.
-    Using TLS configuration with such version gap caused connection errors.
-    Additionally, drop and log TLS options that are incompatible with the selected TLS version(s).
-
-    Note: any old listener configuration with the version gap described above will fail to load
-    after applying this fix and must be manually fixed.
--   [#11031](https://github.com/emqx/emqx/pull/11031) Fixed credential validation when creating bridge and checking status for InfluxDB Bridges.
--   [#11056](https://github.com/emqx/emqx/pull/11056) Fixed the issue where newly created listeners sometimes do not start properly.
-    When you delete a system default listener and add a new one named 'default', it will not start correctly.
-    -   Fixed the bug where configuration failure on certain nodes can cause Dashboard unavailability.
--   [#11070](https://github.com/emqx/emqx/pull/11070) Fixed the problem that the `cluster.autoclean` configuration item does not take effect.
--   [#11092](https://github.com/emqx/emqx/pull/11092) and [#11100](https://github.com/emqx/emqx/pull/11100) Fixed problem when replicat nodes were unable to connect to the core node due to timeout in `mria_lb:core_nodes()` call.
-    Relevant mria pull request: [https://github.com/emqx/mria/pull/143](https://github.com/emqx/mria/pull/143)
-
-
+- [#11018](https://github.com/emqx/emqx/pull/11018) Stompゲートウェイの複数の問題を修正しました：
+    - `is_superuser`が正しく動作しない問題を修正。
+    - メッセージ配信時にマウントポイントが削除されない問題を修正。
+    - メッセージまたはサブスクリプション要求が失敗した場合、ERRORメッセージ返信後にStompクライアントを即時切断するように修正。
+- [#11051](https://github.com/emqx/emqx/pull/11051) 証明書`depth`（リスナーSSLオプション）が非負整数であることを検証するバリデーションを追加しました。
+- [#10563](https://github.com/emqx/emqx/pull/10563) サブスクリプションの`no_local`フラグが正しく機能しない問題を修正しました。
+- [#10653](https://github.com/emqx/emqx/pull/10653) ゲートウェイ認証TLS証明書およびキーをデータディレクトリに保存し、メモリリーク問題を修正しました。
+- [#10682](https://github.com/emqx/emqx/pull/10682) セッション作成時に遺言メッセージのタイムスタンプが誤って割り当てられていた問題を修正し、現在はセッション切断時刻を使用します。
+- [#10701](https://github.com/emqx/emqx/pull/10701) Amazon Linux 2向けRPMパッケージがOpenSSL 1.0でビルドされたErlang/OTPを使用していたためTLS v1.3をサポートしていなかった問題を修正しました。
+- [#10677](https://github.com/emqx/emqx/pull/10677) ルールAPIで存在しないルール削除時に404 HTTPエラーコードを返す問題を修正しました。
+- [#10715](https://github.com/emqx/emqx/pull/10715) `client.connected`フックでクライアント証明書を取得できるようにサポートしました。以前は接続確立後にメモリ削減のため削除されていました。
+- [#10737](https://github.com/emqx/emqx/pull/10737) ゲートウェイのHTTP APIインターフェースで、`!@#$%^&*()_+{}:"<>?/`などの特殊文字を含むClientIDを処理できない問題を修正しました。
+- [#10809](https://github.com/emqx/emqx/pull/10809) ノードシャットダウンや再起動時に発生する`** ERROR ** Mnesia post_commit hook failed: error:badarg`エラーを修正しました。関連Mria PR: [https://github.com/emqx/mria/pull/142](https://github.com/emqx/mria/pull/142)
+- [#10807](https://github.com/emqx/emqx/pull/10807) ライセンスチェックに関連するデバッグレベルのログが頻繁に出力される問題を修正し、ログ記録の妨げにならないようにしました。
+- [#10818](https://github.com/emqx/emqx/pull/10818) `emqx_ctl traces`コマンドの`traces start`が一部フィルターで正しく動作しない問題を修正しました。
+- [#10600](https://github.com/emqx/emqx/pull/10600) emqx_statsdアプリケーションを削除しました。
+- [#10820](https://github.com/emqx/emqx/pull/10820) クラスターライセンス更新後に新規追加ノードが古いライセンスを使用し続ける問題を修正しました。新ノードはAPI/CLIで更新済みのライセンスを使用するようになります。
+- [#10851](https://github.com/emqx/emqx/pull/10851) 不正なAPIログにおける機密データをマスクしました。
+- [#10884](https://github.com/emqx/emqx/pull/10884) ノードがクラスター参加中にルール情報やメトリクス取得でクラッシュする問題を修正しました。
+- [#10887](https://github.com/emqx/emqx/pull/10887) ブリッジへのリクエストが長時間リトライされない可能性がある問題を修正しました。これは低スループット環境でバッファリング層が接続やドライバー問題を検知するのに時間がかかっていたためです。
+- [#10878](https://github.com/emqx/emqx/pull/10878) RabbitMQブリッジの脆弱性を修正し、パスワードがログファイルに露出する問題を防止しました。
+- [#10871](https://github.com/emqx/emqx/pull/10871) CoAP接続切断後もダッシュボードに接続が残って表示され、削除やメッセージ投稿が反映されない問題を修正しました。
+- [#10880](https://github.com/emqx/emqx/pull/10880) 複数クライアントを一括でキックアウトするREST API `POST /clients/kickout/bulk`を追加しました。
+- [#10913](https://github.com/emqx/emqx/pull/10913) ノードがクラスターから離脱後もプラグインステータスREST APIにクラスターのノードステータスが含まれる問題を修正しました。
+- [#10923](https://github.com/emqx/emqx/pull/10923) チャンネル情報登録のレースコンディションを修正しました。これにより高負荷時にダッシュボードのクライアントページに切断済みクライアントが表示される問題を解消しました。
+- [#10930](https://github.com/emqx/emqx/pull/10930) 継続時間データ型のスキーマバリデーションを追加し、不正な値の使用によるクラッシュを防止しました。
+- [#10952](https://github.com/emqx/emqx/pull/10952) リスナーSSLオプションで`verify = verify_none`設定時に`fail_if_no_peer_cert`を有効化できないようにしました。これらのオプションの組み合わせは接続エラーを引き起こしていました。既存の該当設定は修正が必要です。
+- [#10951](https://github.com/emqx/emqx/pull/10951) MQTT-SNゲートウェイで`mountpoint`がメッセージパブリッシュに反映されない問題を修正しました。
+- [#10943](https://github.com/emqx/emqx/pull/10943) クラスター検出のUDPマルチキャスト機能を非推奨にしました。5.0以降廃止予定であり、実運用での利用がほとんどないためです。コードはまだ削除されていませんが、ドキュメント上のインターフェースは格下げされました。
+- [#10902](https://github.com/emqx/emqx/pull/10902) クラスターのローリングアップグレード時に、自己ノードより新しいバージョンのノードから`cluster.hocon`を同期しないようにしました。これにより古いバージョンのノードが起動失敗する問題を回避します。
+- [#10967](https://github.com/emqx/emqx/pull/10967) リバランスAPIのエラーメッセージフォーマットを改善し、内部Erlang構造の不明瞭なダンプ表示を修正しました。ノード退避CLIおよびAPIに`wait_health_check`オプションを追加し、ノードが実際の退避を開始せずに「非正常状態」を報告する時間間隔を設定可能にしました。これによりロードバランサーが退避ノードへの接続を停止できます。
+- [#10911](https://github.com/emqx/emqx/pull/10911) ブリッジ名が255バイトを超える場合のエラーメッセージとログをわかりやすくしました。
+- [#10983](https://github.com/emqx/emqx/pull/10983) リスナーがTLS v1.3のみを使用する設定の場合にMQTTクライアントが接続できない問題を修正しました。TLS接続でTLS v1.3と互換性のないオプションが使用されていました。
+- [#10977](https://github.com/emqx/emqx/pull/10977) サブスクリプション数メトリクスの更新遅延とStompゲートウェイの設定問題を修正しました。
+- [#10950](https://github.com/emqx/emqx/pull/10950) MQTT-SNゲートウェイで`enable_qos`オプションが反映されない問題を修正しました。
+- [#10999](https://github.com/emqx/emqx/pull/10999) Kafkaの`Partition Count Refresh Interval`および`Offset Commit Interval`フィールドのスキーマバリデーションを修正し、許容最大値を超える値を受け付けないようにしました。
+- [#10997](https://github.com/emqx/emqx/pull/10997) ClickHouseブリッジで、ClickHouseサーバーが閉じられた際にメッセージがドロップされる問題を修正しました。`request_ttl`が無限の場合でも、閉じられた接続によるエラーを回復可能なエラーとして扱うようにしました。
+- [#10994](https://github.com/emqx/emqx/pull/10994) HTTPコネクターで使用される`proxy-authorization`ヘッダーをマスクし、秘密情報のログ漏洩を防止しました。
+- [#10996](https://github.com/emqx/emqx/pull/10996) 不明なHTTP/APIリクエストに対しては、ダッシュボードのindex.htmlではなく404エラーを返すようにしました。
+- [#11005](https://github.com/emqx/emqx/pull/11005) AuthN HTTPのトレースログで`method`フィールドが正しく出力されない問題を修正しました。
+- [#11006](https://github.com/emqx/emqx/pull/11006) QUICリスナーのデフォルト証明書ファイルパスを修正しました。以前は環境変数`${EMQX_ETC_DIR}`が展開されずに使用されていました。
+- [#10998](https://github.com/emqx/emqx/pull/10998) MongoDBブリッジリソースで`batch_size`オプションを禁止しました。MongoDBコネクターは現在バッチ処理をサポートしておらず、`batch_size`が指定された場合は強制的に1に設定されます。
+- [#10955](https://github.com/emqx/emqx/pull/10955) MQTT-SNゲートウェイで事前定義トピック設定の削除が機能しない問題を修正しました。
+- [#11025](https://github.com/emqx/emqx/pull/11025) Pulsarパブリッシャーブリッジでレースコンディションにより発生する`case_clause`エラーを修正しました。
+- [#11030](https://github.com/emqx/emqx/pull/11030) リスナーHTTP API利用時の検証エラーのエラーメッセージを改善しました。
+- [#11033](https://github.com/emqx/emqx/pull/11033) ExProtoゲートウェイの`AuthenticateRequest`内の`mountpoint`フィールドを非推奨にしました。e4.xで導入されましたが、e5.0では`gateway.exproto.mountpoint`設定があるため、Authenticateリクエストでの上書きは不要です。また、`subscriptions_max`、`inflight_max`、`mqueue_max`のデフォルト値を`infinity`に更新しました。
+- [#11040](https://github.com/emqx/emqx/pull/11040) Kafkaパブリッシャーのヘルスチェック問題を修正し、Kafkaブローカー接続ダウン時のメッセージ損失を防止しました。
+- [#11038](https://github.com/emqx/emqx/pull/11038) Pulsarパブリッシャーのヘルスチェック問題を修正し、Pulsarブローカー接続ダウン時のメッセージ損失を防止しました。
+- [#11042](https://github.com/emqx/emqx/pull/11042) リスナーの`max_connections`が文字列設定の場合にREST APIの`GET /listeners`がクラッシュする問題を修正しました。
+- [#11028](https://github.com/emqx/emqx/pull/11028) TLS v1.3を含みTLS v1.2を除外する複数TLSバージョンのリスナー設定を禁止しました。このようなバージョンギャップは接続エラーを引き起こしていました。また、選択されたTLSバージョンと互換性のないTLSオプションは破棄しログに記録します。既存の該当設定は修正が必要です。
+- [#11031](https://github.com/emqx/emqx/pull/11031) InfluxDBブリッジのブリッジ作成時および状態確認時の認証情報検証を修正しました。
+- [#11056](https://github.com/emqx/emqx/pull/11056) 新規作成リスナーが正しく起動しない問題を修正しました。システムデフォルトリスナーを削除し、名前が'default'の新規リスナーを追加した場合に起動しない問題も修正しました。また、特定ノードでの設定失敗がダッシュボードの利用不可を引き起こすバグも修正しました。
+- [#11070](https://github.com/emqx/emqx/pull/11070) `cluster.autoclean`設定が反映されない問題を修正しました。
+- [#11092](https://github.com/emqx/emqx/pull/11092) および [#11100](https://github.com/emqx/emqx/pull/11100) レプリカントノードが`mria_lb:core_nodes()`呼び出しのタイムアウトによりコアノードに接続できない問題を修正しました。関連Mria PR: [https://github.com/emqx/mria/pull/143](https://github.com/emqx/mria/pull/143)
 
 
 ## 5.0.4
 
-_Release Date: 2023-05-26_
+_リリース日: 2023-05-26_
 
-### Enhancements
+### 強化
 
-- [#10389](https://github.com/emqx/emqx/pull/10389) Unified the configuration formats for `cluster.core_nodes` and `cluster.statics.seeds`. Now they both support formats in array `["emqx1@127.0.0.1", "emqx2@127.0.0.1"]` and the comma-separated string `"emqx1@127.0.0.1,emqx2@127.0.0.1"`.
+- [#10389](https://github.com/emqx/emqx/pull/10389) `cluster.core_nodes`と`cluster.statics.seeds`の設定フォーマットを統一しました。両方とも配列形式`["emqx1@127.0.0.1", "emqx2@127.0.0.1"]`とカンマ区切り文字列`"emqx1@127.0.0.1,emqx2@127.0.0.1"`の両方をサポートします。
 
-- [#10392](https://github.com/emqx/emqx/pull/10392) Introduced a new function to convert a formatted date to an integer timestamp: date_to_unix_ts/3.
+- [#10392](https://github.com/emqx/emqx/pull/10392) フォーマット済み日付を整数タイムスタンプに変換する新関数`date_to_unix_ts/3`を追加しました。
 
   `date_to_unix_ts(TimeUnit, FormatString, InputDateTimeString)`
 
-- [#10426](https://github.com/emqx/emqx/pull/10426) Optimized the configuration priority mechanism to fix the issue where the configuration changes made to `etc/emqx.conf` do not take effect after restarting EMQX.
+- [#10426](https://github.com/emqx/emqx/pull/10426) 設定優先度機構を最適化し、`etc/emqx.conf`の設定変更がEMQX再起動後に反映されない問題を修正しました。
 
-  More information about the new mechanism: [Configure Override Rules](https://docs.emqx.com/en/enterprise/v5.0/configuration/configuration.html#configure-override-rules)
+  詳細は[Configure Override Rules](https://docs.emqx.com/en/enterprise/v5.0/configuration/configuration.html#configure-override-rules)を参照してください。
 
-- [#10457](https://github.com/emqx/emqx/pull/10457) Deprecated the integration with StatsD.
+- [#10457](https://github.com/emqx/emqx/pull/10457) StatsDとの統合を非推奨にしました。
 
-- [#10458](https://github.com/emqx/emqx/pull/10458) Set the level of plugin configuration options to low, users usually manage the plugins through the dashboard, rarely modify them manually, so we lowered the level.
+- [#10458](https://github.com/emqx/emqx/pull/10458) プラグイン設定オプションのレベルを低く設定しました。ユーザーは通常ダッシュボードでプラグインを管理し、手動での変更は稀なためです。
 
-- [#10491](https://github.com/emqx/emqx/pull/10491) Renamed `etcd.ssl` to `etcd.ssl_options` to keep all SSL options consistent in the configuration file.
+- [#10491](https://github.com/emqx/emqx/pull/10491) 設定ファイル内の`etcd.ssl`を`etcd.ssl_options`に改名し、SSLオプションの命名を統一しました。
 
-- [#10512](https://github.com/emqx/emqx/pull/10512) Improved the storage format of Unicode characters in data files, Now we can store Unicode characters. For example: `SELECT * FROM "t/1" WHERE clientid = "-测试专用-"`.
+- [#10512](https://github.com/emqx/emqx/pull/10512) データファイル内のUnicode文字の格納形式を改善し、Unicode文字を保存可能にしました。例：`SELECT * FROM "t/1" WHERE clientid = "-测试专用-"`。
 
-- [#10568](https://github.com/emqx/emqx/pull/10568) Added `shutdown_count` printout to `emqx ctl listeners` command.
+- [#10568](https://github.com/emqx/emqx/pull/10568) `emqx ctl listeners`コマンドに`shutdown_count`の表示を追加しました。
 
-- [#10588](https://github.com/emqx/emqx/pull/10588) Increased the time precision of trace logs from second to microsecond. For example, change from `2023-05-02T08:43:50+00:00` to `2023-05-02T08:43:50.237945+00:00`.
+- [#10588](https://github.com/emqx/emqx/pull/10588) トレースログの時間精度を秒からマイクロ秒に向上しました。例：`2023-05-02T08:43:50+00:00`から`2023-05-02T08:43:50.237945+00:00`へ。
 
-- [#10623](https://github.com/emqx/emqx/pull/10623) Renamed `max_message_queue_len` to `max_mailbox_size` in the `force_shutdown` configuration. The old name is kept as an alias, so this change is backward compatible.
+- [#10623](https://github.com/emqx/emqx/pull/10623) `force_shutdown`設定の`max_message_queue_len`を`max_mailbox_size`に改名しました。旧名はエイリアスとして残し後方互換性を維持しています。
 
-- [#10713](https://github.com/emqx/emqx/pull/10713) Hide the `resource_option.request_timeout` of the webhook and it will use the value of `http` `request_timeout`.
+- [#10713](https://github.com/emqx/emqx/pull/10713) Webhookの`resource_option.request_timeout`を非表示にし、`http`の`request_timeout`値を使用するようにしました。
 
-- [#10075](https://github.com/emqx/emqx/pull/10075) Added node rebalance/node evacuation functionality. See also: [EIP doc](https://github.com/emqx/eip/blob/main/active/0020-node-rebalance.md)
+- [#10075](https://github.com/emqx/emqx/pull/10075) ノードリバランス/ノード退避機能を追加しました。詳細は[EIP doc](https://github.com/emqx/eip/blob/main/implemented/0020-node-rebalance.md)を参照してください。
 
-- [#10378](https://github.com/emqx/emqx/pull/10378) Implemented Pulsar Producer Bridge and only producer role is supported now.
+- [#10378](https://github.com/emqx/emqx/pull/10378) Pulsarパブリッシャーブリッジを実装し、現在はパブリッシャーのみサポートしています。
 
-- [#10408](https://github.com/emqx/emqx/pull/10408) Introduced 3 built-in functions in the rule engine SQL-like language for creating values of the MongoDB date type.
+- [#10408](https://github.com/emqx/emqx/pull/10408) ルールエンジンSQLライク言語にMongoDB日付型値作成用の組み込み関数3つを追加しました。
 
-- [#10409](https://github.com/emqx/emqx/pull/10409) [#10337](#10337) Supported [Protocol Buffers](https://protobuf.dev/) and [Apache Avro](https://avro.apache.org/) schemas in Schema Registry.
+- [#10409](https://github.com/emqx/emqx/pull/10409) [#10337](https://github.com/emqx/emqx/pull/10337) スキーマレジストリで[Protocol Buffers](https://protobuf.dev/)および[Apache Avro](https://avro.apache.org/)スキーマをサポートしました。
 
-- [#10425](https://github.com/emqx/emqx/pull/10425) Implemented OpenTSDB data bridge.
+- [#10425](https://github.com/emqx/emqx/pull/10425) OpenTSDBデータブリッジを実装しました。
 
-- [#10498](https://github.com/emqx/emqx/pull/10498) Implemented Oracle Database Bridge.
+- [#10498](https://github.com/emqx/emqx/pull/10498) Oracle Databaseブリッジを実装しました。
 
-- [#10560](https://github.com/emqx/emqx/pull/10560) Added enterprise data bridge for Apache IoTDB.
+- [#10560](https://github.com/emqx/emqx/pull/10560) Apache IoTDB向けエンタープライズデータブリッジを追加しました。
 
-- [#10417](https://github.com/emqx/emqx/pull/10417) Improved get config items performance by eliminating temporary references.
+- [#10417](https://github.com/emqx/emqx/pull/10417) 一時参照を排除し、設定取得性能を改善しました。
 
-- [#10430](https://github.com/emqx/emqx/pull/10430) Simplified the configuration of the `retainer` feature. Marked `flow_control` as a non-importance field.
+- [#10430](https://github.com/emqx/emqx/pull/10430) `retainer`機能の設定を簡素化し、`flow_control`を重要度の低いフィールドに指定しました。
 
-- [#10511](https://github.com/emqx/emqx/pull/10511) Improved the security and privacy of some resource logs by masking sensitive information in the log.
+- [#10511](https://github.com/emqx/emqx/pull/10511) 一部リソースログの機密情報をマスクし、セキュリティとプライバシーを向上しました。
 
-- [#10525](https://github.com/emqx/emqx/pull/10525) Reduced resource usage per MQTT packet handling.
+- [#10525](https://github.com/emqx/emqx/pull/10525) MQTTパケット処理ごとのリソース使用量を削減しました。
 
-- [#10528](https://github.com/emqx/emqx/pull/10528) Reduced memory footprint in hot code path. The hot path includes the code that is frequently executed in core functionalities such as message handling, connection management, authentication, and authorization.
+- [#10528](https://github.com/emqx/emqx/pull/10528) ホットコードパスのメモリフットプリントを削減しました。ホットパスとはメッセージ処理、接続管理、認証、認可など頻繁に実行されるコア機能のコードです。
 
-- [#10591](https://github.com/emqx/emqx/pull/10591) [#10625](https://github.com/emqx/emqx/pull/10625) Improved the configuration of the limiter.
+- [#10591](https://github.com/emqx/emqx/pull/10591) [#10625](https://github.com/emqx/emqx/pull/10625) リミッター設定を改善しました。
 
-  - Reduced the complexity of the limiter's configuration.
+  - リミッター設定の複雑さを削減。
 
-  - Updated the `configs/limiter` API to suit this refactor.
+  - `configs/limiter` APIをリファクタリングに合わせて更新。
 
-  - Reduced the memory usage of the limiter configuration.
+  - リミッター設定のメモリ使用量を削減。
 
-- [#10487](https://github.com/emqx/emqx/pull/10487) Optimized the instance of limiter for whose rate is `infinity` to reduce memory and CPU usage.
+- [#10487](https://github.com/emqx/emqx/pull/10487) レートが`infinity`のリミッターインスタンスを最適化し、メモリとCPU使用量を削減しました。
 
-- [#10490](https://github.com/emqx/emqx/pull/10490) Removed the default limit of connect rate which used to be `1000/s`.
+- [#10490](https://github.com/emqx/emqx/pull/10490) 以前のデフォルト接続レート制限`1000/s`を削除しました。
 
-- [#10077](https://github.com/emqx/emqx/pull/10077) Added support for QUIC TLS password-protected certificate file.
+- [#10077](https://github.com/emqx/emqx/pull/10077) QUIC TLSのパスワード保護証明書ファイルをサポートしました。
 
-### Bug Fixes
+### バグ修正
 
-- [#10340](https://github.com/emqx/emqx/pull/10340) Fixed the issue that could lead to crash logs being printed when stopping EMQX via `systemd`.
+- [#10340](https://github.com/emqx/emqx/pull/10340) `systemd`経由でEMQXを停止した際にクラッシュログが出力される問題を修正しました。
 
-- [#10369](https://github.com/emqx/emqx/pull/10369) Fixed error in `/api/v5/monitor_current` API endpoint that happens when some EMQX nodes are down.
+- [#10369](https://github.com/emqx/emqx/pull/10369) 一部EMQXノードがダウンしている場合に`/api/v5/monitor_current` APIで発生するエラーを修正しました。
 
-  Prior to this fix, sometimes the request returned HTTP code 500 and the following message:
+  修正前はHTTPコード500と以下のメッセージが返されることがありました：
 
   `{"code":"INTERNAL_ERROR","message":"error, badarg, [{erlang,'++',[{error,nodedown},[{node,'emqx@10.42.0.150'}]], ...`
 
-- [#10407](https://github.com/emqx/emqx/pull/10407) Fixed the crash issue of the alarm system.
+- [#10407](https://github.com/emqx/emqx/pull/10407) アラームシステムのクラッシュ問題を修正しました。
 
-  - Leverage Mnesia dirty operations and circumvent extraneous calls to enhance 'emqx_alarm' performance.
+  - Mnesiaのダーティ操作を活用し、余計な呼び出しを回避して`emqx_alarm`の性能を向上。
 
-  - Use 'emqx_resource_manager' for reactivating alarms that have already been triggered.
+  - 既にトリガーされたアラームの再活性化に`emqx_resource_manager`を使用。
 
-  - Implement the newly developed, fail-safe 'emqx_alarm' API to control the activation and deactivation of alarms, thus preventing 'emqx_resource_manager' from crashing due to alarm timeouts.
+  - 新規のフェイルセーフな`emqx_alarm` APIを実装し、アラームの有効化/無効化を制御。これによりアラームタイムアウトによる`emqx_resource_manager`のクラッシュを防止。
 
-  - The alarm system is susceptible to crashing under these concurrent conditions:
+  - アラームシステムは以下の同時発生条件でクラッシュしやすい：
 
-    - A significant number of resources fail, such as when bridges continuously attempt to trigger alarms due to recurring errors.
+    - ブリッジが繰り返しエラーでアラームを連続トリガーするなど、多数のリソースが失敗。
 
-    - The system is under an extremely high load.
+    - システムが非常に高負荷。
 
-- [#10420](https://github.com/emqx/emqx/pull/10420) Fixed HTTP path handling when composing the URL for the HTTP requests in authentication and authorization modules.
+- [#10420](https://github.com/emqx/emqx/pull/10420) 認証・認可モジュールのHTTPリクエストURL作成時のパス処理を修正しました。
 
-  - Avoid unnecessary URL normalization since we cannot assume that external servers treat original and normalized URLs equally. This led to bugs like [#10411](https://github.com/emqx/emqx/issues/10411).
+  - 外部サーバーが元のURLと正規化URLを同等に扱うとは限らないため、不必要なURL正規化を回避。これにより[#10411](https://github.com/emqx/emqx/issues/10411)のようなバグを防止。
 
-  - Fixed the issue that path segments could be HTTP encoded twice.
+  - パスセグメントが二重にHTTPエンコードされる問題を修正。
 
-- [#10422](https://github.com/emqx/emqx/pull/10422) Fixed a bug where external plugins could not be configured via environment variables in a lone-node cluster.
+- [#10422](https://github.com/emqx/emqx/pull/10422) 単一ノードクラスターで外部プラグインが環境変数経由で設定できない問題を修正しました。
 
-- [#10448](https://github.com/emqx/emqx/pull/10448) Fixed a compatibility issue of limiter configuration introduced by e5.0.3 which broke the upgrade from previous versions if the `capacity` is `infinity`.
+- [#10448](https://github.com/emqx/emqx/pull/10448) e5.0.3で導入されたリミッター設定の互換性問題を修正し、`capacity = infinity`設定を自動的に`burst = 0`に変換するようにしました。
 
-  In e5.0.3 we have replaced `capacity` with `burst`. After this fix, a `capacity = infinity` config will be automatically converted to equivalent `burst = 0`.
+- [#10462](https://github.com/emqx/emqx/pull/10462) 設定`broker.shared_dispatch_ack_enabled`を非推奨にしました。この設定はクライアント切断済みの共有サブスクリプションセッションへのメッセージ配送を防ぐ目的でしたが、e5.0.0以降は期限切れセッションの共有サブスクリプションメッセージがグループ内の他セッションに再配送されるため無効となりました。詳細は<https://github.com/emqx/emqx/pull/9104>を参照。
 
-- [#10462](https://github.com/emqx/emqx/pull/10462) Deprecated config `broker.shared_dispatch_ack_enabled`. This was designed to avoid dispatching messages to a shared-subscription session that has the client disconnected. However, since e5.0.0, this feature is no longer helpful because the shared-subscription messages in an expired session will be redispatched to other sessions in the group. See also: <https://github.com/emqx/emqx/pull/9104> .
+- [#10463](https://github.com/emqx/emqx/pull/10463) ブリッジAPIのエラーハンドリングを改善し、WebhookブリッジのURLが無効な場合は`400`エラーを返すようにしました（以前は`500`）。
 
-- [#10463](https://github.com/emqx/emqx/pull/10463) Improved bridges API error handling. If Webhook bridge URL is not valid, the bridges API will return '400' error instead of '500'.
+- [#10484](https://github.com/emqx/emqx/pull/10484) ローリングアップグレード時に設定の優先度が反映されない問題を修正しました。例：e5.0.2で認可を変更し、e5.0.3にアップグレードすると認可がデフォルトに戻ってしまう問題。
 
-- [#10484](https://github.com/emqx/emqx/pull/10484) Fixed the issue that the priority of the configuration cannot be set during the rolling upgrade. For example, when authorization is modified in e5.0.2 and then upgraded e5.0.3 through the rolling upgrade, the authorization will be restored to the default.
+- [#10495](https://github.com/emqx/emqx/pull/10495) 誤って削除されたリミッターAPI `/configs/limiter`を復活させました。
 
-- [#10495](https://github.com/emqx/emqx/pull/10495) Added the limiter API `/configs/limiter` which was deleted by mistake back.
+- [#10500](https://github.com/emqx/emqx/pull/10500) Mriaにおける複数の修正、強化、機能追加を行いました。
 
-- [#10500](https://github.com/emqx/emqx/pull/10500) Added several fixes, enhancements, and features in Mria:
+- `mria:join/1,2` をグローバルロックで保護し、2つのノードが同時に互いにジョインしようとする際の競合を防止しました [Mria PR](https://github.com/emqx/mria/pull/137)
 
-  - Protect `mria:join/1,2` with a global lock to prevent conflicts between two nodes trying to join each other simultaneously [Mria PR](https://github.com/emqx/mria/pull/137)
+- 新しい関数 `mria:sync_transaction/4,3,2` を実装しました。これは、トランザクションがローカルノードにインポートされるまで呼び出し元をブロックします（ローカルノードがレプリカントの場合）。それ以外の場合は `mria:transaction/3,2` と同様に動作します [Mria PR](https://github.com/emqx/mria/pull/136)
 
-  - Implement new function `mria:sync_transaction/4,3,2`, which blocks the caller until a transaction is imported to the local node (if the local node is a replicant, otherwise, it behaves exactly the same as `mria:transaction/3,2`) [Mria PR](https://github.com/emqx/mria/pull/136)
+- `mria:running_nodes/0` を最適化しました [Mria PR](https://github.com/emqx/mria/pull/135)
 
-  - Optimize `mria:running_nodes/0` [Mria PR](https://github.com/emqx/mria/pull/135)
+- レプリカントノードで呼び出された際の `mria:ro_transaction/2` を最適化しました [Mria PR](https://github.com/emqx/mria/pull/134)
 
-  - Optimize `mria:ro_transaction/2` when called on a replicant node [Mria PR](https://github.com/emqx/mria/pull/134).
+- [#10518](https://github.com/emqx/emqx/pull/10518) Mria に以下の修正と機能追加を行いました：
 
-- [#10518](https://github.com/emqx/emqx/pull/10518) Added the following fixes and features in Mria:
+  - mria_membership 内で `mria_rlog:role/1` を安全に呼び出すようにし、他ノードへのRPCが失敗しても mria_membership の gen_server がクラッシュしないようにしました [Mria PR](https://github.com/emqx/mria/pull/139)
 
-  - Call `mria_rlog:role/1` safely in mria_membership to ensure that mria_membership gen_server won't crash if RPC to another node fails [Mria PR](https://github.com/emqx/mria/pull/139)
+  - 将来的な機能拡張を容易にするため、`?rlog_sync` テーブルに追加フィールドを加えました [Mria PR](https://github.com/emqx/mria/pull/138)
 
-  - Add an extra field to `?rlog_sync` table to facilitate extending this functionality in future [Mria PR](https://github.com/emqx/mria/pull/138).
+- [#10556](https://github.com/emqx/emqx/pull/10556) `emqx_connector_http` において、初期化時に `Authorization` ヘッダーが渡されている場合、潜在的に機微なデータをラップするようにしました。
 
-- [#10556](https://github.com/emqx/emqx/pull/10556) Wrapped potentially sensitive data in `emqx_connector_http` if `Authorization` headers are being passed at initialization.
+- [#10571](https://github.com/emqx/emqx/pull/10571) EMQX 停止時に不要なクラッシュレポートが出力されるのを停止しました。
 
-- [#10571](https://github.com/emqx/emqx/pull/10571) Stopped emitting useless crash report when EMQX stops.
+- [#10659](https://github.com/emqx/emqx/pull/10659) `sysmon.os.mem_check_interval` が無効化されている場合に EMQX が起動できない問題を修正しました。
 
-- [#10659](https://github.com/emqx/emqx/pull/10659) Fixed the issue where EMQX cannot start when `sysmon.os.mem_check_interval` is disabled.
+- [#10717](https://github.com/emqx/emqx/pull/10717) インフライトウィンドウが満杯の際にバッファリングレイヤープロセスが大量のCPUを使用する問題を修正しました。
 
-- [#10717](https://github.com/emqx/emqx/pull/10717) Fixed an issue where the buffering layer processes could use a lot of CPU when inflight window is full.
+- [#10724](https://github.com/emqx/emqx/pull/10724) HTTP API ドキュメントの全エンドポイントにサマリーを追加しました（`http://<emqx_host_name>:18083/api-docs` でアクセス可能）。
 
-- [#10724](https://github.com/emqx/emqx/pull/10724) A summary has been added for all endpoints in the HTTP API documentation (accessible at "http://<emqx_host_name\>:18083/api-docs").
+- [#10726](https://github.com/emqx/emqx/pull/10726) ヘルスチェック間隔および自動再起動間隔の設定が1msから1時間までの範囲をサポートするようになりました。
 
-- [#10726](https://github.com/emqx/emqx/pull/10726) Health Check Interval and Auto Restart Interval now support the range from 1ms to 1 hour.
+- [#10728](https://github.com/emqx/emqx/pull/10728) ルールエンジンで `FOREACH` - `DO` 節によりエクスポートされた変数にアクセスできない問題を修正しました。
 
-- [#10728](https://github.com/emqx/emqx/pull/10728) Fixed an issue where the rule engine was unable to access variables exported by `FOREACH` - `DO` clause.
-
-  Given a payload: `{"date": "2023-05-06", "array": ["a"]}`, as well as the following SQL statement:
+  例として、ペイロード：`{"date": "2023-05-06", "array": ["a"]}` と以下のSQL文：
 
   `FOREACH   payload.date as date, payload.array as elem DO   date, elem FROM "t/#"  -- {"date": "2023-05-06", "array": ["a"]}`
 
-  Prior to the fix, the `date` variable exported by `FOREACH` could not be accessed in the `DO` clause of the above SQL, resulting in the following output for the SQL statement: `[{"elem": "a","date": "undefined"}]`.
+  修正前は `FOREACH` によってエクスポートされた `date` 変数が `DO` 節で参照できず、SQLの出力は `[{"elem": "a","date": "undefined"}]` となっていました。
 
-- [#10742](https://github.com/emqx/emqx/pull/10742) Correctness check of the rules is enforced before saving the authorization file source. Previously, Saving wrong rules could lead to EMQX restart failure.
+- [#10742](https://github.com/emqx/emqx/pull/10742) 認可ファイルのソース保存前にルールの正当性チェックを強制するようにしました。誤ったルールの保存により EMQX の再起動が失敗する問題を防止します。
 
-- [#10743](https://github.com/emqx/emqx/pull/10743) Fixed an issue where trying to get bridge info or metrics could result in a crash when a node is joining a cluster.
+- [#10743](https://github.com/emqx/emqx/pull/10743) ノードがクラスターに参加中にブリッジ情報やメトリクスを取得しようとするとクラッシュする問題を修正しました。
 
-- [#10755](https://github.com/emqx/emqx/pull/10755) Fixed data bridge resource update race condition.
+- [#10755](https://github.com/emqx/emqx/pull/10755) データブリッジのリソース更新における競合状態を修正しました。
 
-  In the 'delete + create' process for EMQX resource updates, long bridge creation times could cause dashboard request timeouts. If a bridge resource update was initiated before completion of its creation, it led to an erroneous deletion from the runtime, despite being present in the config file.
+  EMQX リソースの「削除＋作成」処理において、ブリッジ作成に時間がかかるとダッシュボードのリクエストがタイムアウトすることがありました。作成完了前にリソース更新が開始されると、設定ファイルに存在しているにもかかわらずランタイムから誤って削除されてしまう問題がありました。
 
-  This fix addresses the race condition in bridge resource updates, ensuring the accurate identification and addition of new resources, and maintaining consistency between runtime and configuration file statuses.
+  本修正により、ブリッジリソース更新時の競合状態を解消し、新規リソースの正確な識別と追加を保証、ランタイムと設定ファイルの状態の整合性を維持します。
 
-- [#10761](https://github.com/emqx/emqx/pull/10761) Fixed the issue where the default value of SSL certificate for Dashboard Listener was not correctly interpolated, which caused HTTPS to be inaccessible when `verify_peer` and `cacertfile` were using the default configuration.
+- [#10761](https://github.com/emqx/emqx/pull/10761) ダッシュボードリスナーの SSL 証明書のデフォルト値が正しく補間されず、`verify_peer` と `cacertfile` がデフォルト設定の場合に HTTPS にアクセスできない問題を修正しました。
 
-- [#10672](https://github.com/emqx/emqx/pull/10672) Fixed the issue where the lack of a default value for `ssl_options` in listeners results in startup failure. For example, such command(`EMQX_LISTENERS__WSS__DEFAULT__BIND='0.0.0.0:8089' ./bin/emqx console`) would have caused a crash before.
+- [#10672](https://github.com/emqx/emqx/pull/10672) リスナーの `ssl_options` にデフォルト値がない場合に起動失敗する問題を修正しました。例として、`EMQX_LISTENERS__WSS__DEFAULT__BIND='0.0.0.0:8089' ./bin/emqx console` のようなコマンドでクラッシュしていました。
 
-- [#10738](https://github.com/emqx/emqx/pull/10738) TDEngine data bridge now supports "Supertable" and "Create Tables Automatically". Before this fix, an insert with a supertable in the template will fail, like this:
+- [#10738](https://github.com/emqx/emqx/pull/10738) TDengine データブリッジで「スーパーテーブル」と「テーブルの自動作成」をサポートしました。修正前はスーパーテーブルをテンプレートに含む挿入が失敗していました。
 
-  - `insert into ${clientid} using msg TAGS (${clientid}) values (${ts},${msg})`.
+  例：`insert into ${clientid} using msg TAGS (${clientid}) values (${ts},${msg})`
 
-- [#10746](https://github.com/emqx/emqx/pull/10746) Add missing support of the event `$events/delivery_dropped` into the rule engine test API `rule_test`.
+- [#10746](https://github.com/emqx/emqx/pull/10746) ルールエンジンのテストAPI `rule_test` にイベント `$events/delivery_dropped` のサポートを追加しました。
 
-- [#10747](https://github.com/emqx/emqx/pull/10747) Ported some time formatting fixes in Rule-Engine functions from version 4.4.
+- [#10747](https://github.com/emqx/emqx/pull/10747) ルールエンジン関数の時刻フォーマットに関する修正をバージョン4.4から移植しました。
 
-- [#10760](https://github.com/emqx/emqx/pull/10760) Fix "internal error 500" when getting bridge statistics page while a node is joining the cluster.
+- [#10760](https://github.com/emqx/emqx/pull/10760) ノードがクラスターに参加中にブリッジ統計ページを取得すると発生する「internal error 500」を修正しました。
 
-- [#10801](https://github.com/emqx/emqx/pull/10801) Avoid double percent-decode for topic name in API `/topics/{topic}` and `/topics`.
+- [#10801](https://github.com/emqx/emqx/pull/10801) API `/topics/{topic}` および `/topics` におけるトピック名の二重パーセントデコードを回避しました。
 
-- [#10817](https://github.com/emqx/emqx/pull/10817) Fix a config value handling for bridge resource option `auto_restart_interval`, now it can be set to `infinity`.
+- [#10817](https://github.com/emqx/emqx/pull/10817) ブリッジリソースオプション `auto_restart_interval` の設定値処理を修正し、`infinity` の設定を可能にしました。
 
 ## 5.0.3
 
-_Release Date: 2023-05-08_
+_リリース日: 2023-05-08_
 
-### Enhancements
+### 機能強化
 
-- [#10128](https://github.com/emqx/emqx/pull/10128) Add support for OCSP stapling for SSL MQTT listeners.
+- [#10128](https://github.com/emqx/emqx/pull/10128) SSL MQTT リスナー向けに OCSP ステープリングをサポートしました。
 
-- [#10156](https://github.com/emqx/emqx/pull/10156) Change the configuration overlay order:
+- [#10156](https://github.com/emqx/emqx/pull/10156) 設定のオーバーレイ順序を変更しました：
 
-  If it is a new installation of EMQX, `emqx.conf` + Environment variables overlays on top of API Updated Configs (`cluster.hocon`)
+  新規インストールの場合、`emqx.conf` と環境変数が API 更新済み設定（`cluster.hocon`）の上にオーバーレイされます。
 
-  If EMQX is upgraded from an older version (i.e., the `cluster-override.conf` file still exists in EMQX's `data` directory), then it’s the same as before, that is `cluster-override.conf` overlays on top of `emqx.conf` + Environment variables.
+  旧バージョンからアップグレードした場合（`data` ディレクトリに `cluster-override.conf` が存在する場合）は従来通り、`cluster-override.conf` が `emqx.conf` と環境変数の上にオーバーレイされます。
 
-  Please note that `data/configs/cluster-override.conf` is considered deprecated. After upgrade, you are encouraged to update `emqx.conf` to delete configs which are overridden by `cluster-override.conf` and move the configs in `cluster-override.conf` to `cluster.hocon`.
-  After upgrade, EMQX will continue to read `local-override.conf` (if it exists) as before, but you are encouraged to merge the configs to `emqx.conf`.
+  `data/configs/cluster-override.conf` は非推奨とみなされます。アップグレード後は、`emqx.conf` を更新して `cluster-override.conf` で上書きされている設定を削除し、`cluster-override.conf` の設定を `cluster.hocon` に移行することを推奨します。
 
-- [#10164](https://github.com/emqx/emqx/pull/10164) Add CRL check support for TLS MQTT listeners.
+  アップグレード後も `local-override.conf`（存在する場合）は従来通り読み込まれますが、設定を `emqx.conf` に統合することを推奨します。
 
-- [#10207](https://github.com/emqx/emqx/pull/10207) Improve OpenAPI (swagger) document readability. Prior to this change, there were a few `summary` docs which are lengthy and lack of translation, now it makes use of the more concise `label` field from schema i18n database instead.
+- [#10164](https://github.com/emqx/emqx/pull/10164) TLS MQTT リスナー向けに CRL チェックをサポートしました。
 
-- [#10210](https://github.com/emqx/emqx/pull/10210) Eliminated a few harmless error level logs.
-  Prior to this change, there might be some Mnesia callback (hook) failures occasionally occurring when stopping/restarting Mria.
-  Now the callbacks (hooks) are unregistered prior to stop. See also [Mria PR](https://github.com/emqx/mria/pull/133).
+- [#10207](https://github.com/emqx/emqx/pull/10207) OpenAPI（swagger）ドキュメントの可読性を向上しました。以前は長文かつ翻訳されていない `summary` ドキュメントがありましたが、スキーマの i18n データベースの簡潔な `label` フィールドを利用するようにしました。
 
-- [#10224](https://github.com/emqx/emqx/pull/10224) Add the option to customize `clusterIP` in Helm chart, so that a user may set it to a fixed IP.
+- [#10210](https://github.com/emqx/emqx/pull/10210) 無害なエラーレベルログを削減しました。以前は Mria の停止・再起動時に Mnesia コールバック（フック）失敗が時折発生していましたが、停止前にコールバックを解除するようにしました。[Mria PR](https://github.com/emqx/mria/pull/133) も参照してください。
 
-- [#10263](https://github.com/emqx/emqx/pull/10263) Add command `eval-ex` for Elixir expression evaluation.
+- [#10224](https://github.com/emqx/emqx/pull/10224) Helm チャートに `clusterIP` をカスタマイズするオプションを追加し、固定IPを設定可能にしました。
 
-- [#10278](https://github.com/emqx/emqx/pull/10278) Refactor the directory structure of all gateways.
+- [#10263](https://github.com/emqx/emqx/pull/10263) Elixir 式評価用のコマンド `eval-ex` を追加しました。
 
-- [#10206](https://github.com/emqx/emqx/pull/10206) Support async query mode for all data bridges.
+- [#10278](https://github.com/emqx/emqx/pull/10278) すべてのゲートウェイのディレクトリ構造をリファクタリングしました。
 
-  Prior to this change, setting the query mode of a resource such as a bridge to sync would force the buffer to call the underlying connector in a synchronous way, even if it supports async calls.
+- [#10206](https://github.com/emqx/emqx/pull/10206) すべてのデータブリッジで非同期クエリモードをサポートしました。
 
-- [#10306](https://github.com/emqx/emqx/pull/10306) Add support for async query mode for most bridges.
+  以前はリソース（ブリッジなど）のクエリモードを同期に設定すると、非同期呼び出しをサポートしていてもバッファが同期的にコネクターを呼び出していました。
 
-  This is a follow-up change after [#10206](https://github.com/emqx/emqx/pull/10206). Before this change, some bridges (Cassandra, MongoDB, MySQL, Postgres, Redis, RocketMQ, TDengine) were only allowed to be created with a sync query mode. Now async mode is also supported.
+- [#10306](https://github.com/emqx/emqx/pull/10306) ほとんどのブリッジで非同期クエリモードをサポートしました。
 
-- [#10318](https://github.com/emqx/emqx/pull/10318) Prior to this enhancement, only double quotes (") were allowed in rule engine SQL language's FROM clause. Now it also supports single quotes (').
+  これは [#10206](https://github.com/emqx/emqx/pull/10206) の追従変更です。以前は一部のブリッジ（Cassandra、MongoDB、MySQL、Postgres、Redis、RocketMQ、TDengine）が同期クエリモードのみ作成可能でしたが、非同期モードも対応しました。
 
-- [#10336](https://github.com/emqx/emqx/pull/10336) Add `/rule_engine` API endpoint to manage configuration of rule engine.
+- [#10318](https://github.com/emqx/emqx/pull/10318) ルールエンジンのSQL言語のFROM句で、これまでダブルクォート（"）のみ許可されていたものを、シングルクォート（'）もサポートしました。
 
-- [#10354](https://github.com/emqx/emqx/pull/10354) More specific error messages when configure with `bad max_heap_size` value. Log current value and the max value when the `message_queue_too_long` error is thrown.
+- [#10336](https://github.com/emqx/emqx/pull/10336) ルールエンジンの設定管理用に `/rule_engine` API エンドポイントを追加しました。
 
-- [#10358](https://github.com/emqx/emqx/pull/10358) Hide `flapping_detect/conn_congestion/stats` configuration. Deprecate `flapping_detect.enable`.
+- [#10354](https://github.com/emqx/emqx/pull/10354) `bad max_heap_size` 設定時のエラーメッセージをより具体的にし、`message_queue_too_long` エラー発生時に現在値と最大値をログに記録するようにしました。
 
-- [#10359](https://github.com/emqx/emqx/pull/10359) Metrics now are not implicitly collected in places where API handlers don't make any use of them. Instead, a separate backplane RPC gathers cluster-wide metrics.
+- [#10358](https://github.com/emqx/emqx/pull/10358) `flapping_detect/conn_congestion/stats` 設定を非表示にし、`flapping_detect.enable` を非推奨にしました。
 
-- [#10373](https://github.com/emqx/emqx/pull/10373) Deprecate the `trace.payload_encode` configuration. Add `payload_encode=[text,hidden,hex]` option when creating a trace via HTTP API.
+- [#10359](https://github.com/emqx/emqx/pull/10359) API ハンドラーで使用されない場所でのメトリクスの暗黙的収集を停止し、代わりにクラスタ全体のメトリクスを収集する別のバックプレーンRPCを導入しました。
 
-- [#10381](https://github.com/emqx/emqx/pull/10381) Hide the `auto_subscribe` configuration items so that they can be modified later only through the HTTP API.
+- [#10373](https://github.com/emqx/emqx/pull/10373) トレース作成時に HTTP API で `payload_encode=[text,hidden,hex]` オプションを追加し、`trace.payload_encode` 設定を非推奨にしました。
 
-- [#10391](https://github.com/emqx/emqx/pull/10391) Hide a large number of advanced options to simplify the configuration file.
+- [#10381](https://github.com/emqx/emqx/pull/10381) `auto_subscribe` 設定項目を非表示にし、HTTP API 経由でのみ変更可能にしました。
 
-  That includes `rewrite`, `topic_metric`, `persistent_session_store`, `overload_protection`,
-  `flapping_detect`, `conn_congestion`, `stats,auto_subscribe`, `broker_perf`,
-  `shared_subscription_group`, `slow_subs`, `ssl_options.user_lookup_fun` and some advance items
-  in `node` and `dashboard` section, [#10358](https://github.com/emqx/emqx/pull/10358),
-  [#10381](https://github.com/emqx/emqx/pull/10381), [#10385](https://github.com/emqx/emqx/pull/10385).
+- [#10391](https://github.com/emqx/emqx/pull/10391) 設定ファイルを簡素化するため、多数の高度なオプションを非表示にしました。
 
-- [#10404](https://github.com/emqx/emqx/pull/10404) Change the default queue mode for buffer workers to `memory_only`. Before this change, the default queue mode was `volatile_offload`. When under high message rate pressure and when the resource is not keeping up with such rate, the buffer performance degraded a lot due to the constant disk operations.
+  対象には `rewrite`、`topic_metric`、`persistent_session_store`、`overload_protection`、`flapping_detect`、`conn_congestion`、`stats`、`auto_subscribe`、`broker_perf`、`shared_subscription_group`、`slow_subs`、`ssl_options.user_lookup_fun`、および `node` と `dashboard` セクションの一部高度項目が含まれます。[#10358](https://github.com/emqx/emqx/pull/10358)、[#10381](https://github.com/emqx/emqx/pull/10381)、[#10385](https://github.com/emqx/emqx/pull/10385) も参照してください。
 
-- [#10140](https://github.com/emqx/emqx/pull/10140) Integrate Cassandra into bridges as a new backend. At the current stage only support Cassandra version 3.x, not yet 4.x.
+- [#10404](https://github.com/emqx/emqx/pull/10404) バッファワーカーのデフォルトキューモードを `memory_only` に変更しました。以前は `volatile_offload` でしたが、高負荷時にディスク操作が頻発しパフォーマンスが大幅に低下していました。
 
-- [#10143](https://github.com/emqx/emqx/pull/10143) Add RocketMQ data integration bridge.
+- [#10140](https://github.com/emqx/emqx/pull/10140) Cassandra を新バックエンドとしてブリッジに統合しました。現時点では Cassandra 3.x のみサポートし、4.x は未対応です。
 
-- [#10165](https://github.com/emqx/emqx/pull/10165) Support escaped special characters in InfluxDB data bridge `write_syntax`. This update allows to use escaped special characters in string elements in accordance with InfluxDB line protocol.
+- [#10143](https://github.com/emqx/emqx/pull/10143) RocketMQ データ統合ブリッジを追加しました。
 
-- [#10211](https://github.com/emqx/emqx/pull/10211) Hide `broker.broker_perf` config and API documents. The two configs `route_lock_type` and `trie_compaction` are rarely used and requires a full cluster restart to take effect. They are not suitable for being exposed to users. Detailed changes can be found here: <https://gist.github.com/zmstone/01ad5754b9beaeaf3f5b86d14d49a0b7/revisions>.
+- [#10165](https://github.com/emqx/emqx/pull/10165) InfluxDB データブリッジの `write_syntax` でエスケープされた特殊文字をサポートしました。InfluxDB ラインプロトコルに準拠した文字列要素の使用が可能です。
 
-- [#10294](https://github.com/emqx/emqx/pull/10294) When configuring a MongoDB bridge, you can now use the `${field}` syntax to reference fields in the message. This enables you to select the collection to insert data into dynamically.
+- [#10211](https://github.com/emqx/emqx/pull/10211) `broker.broker_perf` 設定およびAPIドキュメントを非表示にしました。`route_lock_type` と `trie_compaction` は使用頻度が低く、クラスタ全体の再起動が必要なためユーザー公開に適しません。詳細は <https://gist.github.com/zmstone/01ad5754b9beaeaf3f5b86d14d49a0b7/revisions> を参照してください。
 
-- [#10363](https://github.com/emqx/emqx/pull/10363) Implement Microsoft SQL Server bridge.
+- [#10294](https://github.com/emqx/emqx/pull/10294) MongoDB ブリッジ設定で `${field}` 構文を使い、メッセージ内のフィールドを参照して挿入先コレクションを動的に選択可能にしました。
 
-- [#10573](https://github.com/emqx/emqx/pull/10573) Improved performance of Webhook bridge when using synchronous query mode. This also should improve the performance of other bridges when they are configured with no batching.
+- [#10363](https://github.com/emqx/emqx/pull/10363) Microsoft SQL Server ブリッジを実装しました。
 
-### Bug Fixes
+- [#10573](https://github.com/emqx/emqx/pull/10573) 同期クエリモード使用時の Webhook ブリッジのパフォーマンスを改善しました。バッチなし設定の他ブリッジでもパフォーマンス向上が期待されます。
 
-- [#10145](https://github.com/emqx/emqx/pull/10145) Add field `status_reason` to `GET /bridges/:id` response in case this bridge is in status `disconnected` if internal health-check reports an error condition. Include this same error condition in message when creating an alarm for a failing bridge.
+### バグ修正
 
-- [#10172](https://github.com/emqx/emqx/pull/10172) Fix the incorrect regular expression in default ACL rule to allow specify username(dashboard) to subscribe `$SYS/#`.
+- [#10145](https://github.com/emqx/emqx/pull/10145) 内部ヘルスチェックでエラーが報告された場合、`GET /bridges/:id` のレスポンスに `status_reason` フィールドを追加し、ブリッジが `disconnected` 状態の場合にエラー理由を含めるようにしました。障害ブリッジのアラーム作成時にも同様のエラー情報を含めます。
 
-- [#10174](https://github.com/emqx/emqx/pull/10174) Upgrade library `esockd` from 5.9.4 to 5.9.6. Fix an unnecessary error level logging when a connection is closed before proxy protocol header is sent by the proxy.
+- [#10172](https://github.com/emqx/emqx/pull/10172) デフォルトACLルールの正規表現を修正し、ユーザー名（dashboard）で `$SYS/#` のサブスクライブが可能になりました。
 
-- [#10195](https://github.com/emqx/emqx/pull/10195) Add labels to API schemas where description contains raw HTML, which would break formatting of generated documentation otherwise.
+- [#10174](https://github.com/emqx/emqx/pull/10174) ライブラリ `esockd` を 5.9.4 から 5.9.6 にアップグレードし、プロキシプロトコルヘッダー送信前の接続切断時の不要なエラーログを修正しました。
 
-- [#10196](https://github.com/emqx/emqx/pull/10196) Use lower-case for schema summaries and descriptions to be used in menu of generated online documentation.
+- [#10195](https://github.com/emqx/emqx/pull/10195) API スキーマの説明に生のHTMLが含まれていた箇所にラベルを追加し、生成ドキュメントのフォーマット崩れを防止しました。
 
-- [#10209](https://github.com/emqx/emqx/pull/10209) Fix bug where a last will testament (LWT) message could be published when kicking out a banned client.
+- [#10196](https://github.com/emqx/emqx/pull/10196) 生成されるオンラインドキュメントのメニュー用にスキーマのサマリーと説明を小文字化しました。
 
-- [#10225](https://github.com/emqx/emqx/pull/10225) Allow installing a plugin if its name matches the beginning of another (already installed) plugin name. For example: if plugin `emqx_plugin_template_a` is installed, it must not block installing plugin `emqx_plugin_template`.
+- [#10209](https://github.com/emqx/emqx/pull/10209) バンされたクライアントをキックアウトする際に遺言メッセージ（LWT）がパブリッシュされるバグを修正しました。
 
-- [#10226](https://github.com/emqx/emqx/pull/10226) Handle validation error in `/bridges` API and return `400` instead of `500`.
+- [#10225](https://github.com/emqx/emqx/pull/10225) プラグイン名が既存のプラグイン名の先頭と一致してもインストール可能にしました。例：`emqx_plugin_template_a` がインストール済みでも `emqx_plugin_template` のインストールを妨げません。
 
-- [#10242](https://github.com/emqx/emqx/pull/10242) Fixed a log data field name clash. Prior to this fix, some debug logs may report a wrong Erlang PID which may affect troubleshooting session takeover issues.
+- [#10226](https://github.com/emqx/emqx/pull/10226) `/bridges` API のバリデーションエラー時に `400` を返すようにし、`500` を返す問題を修正しました。
 
-- [#10257](https://github.com/emqx/emqx/pull/10257) Fixed the issue where `auto_observe` was not working in LwM2M Gateway.
+- [#10242](https://github.com/emqx/emqx/pull/10242) ログデータのフィールド名衝突を修正し、一部デバッグログで誤った Erlang PID が報告される問題を解消しました。これによりセッションテイクオーバーのトラブルシューティングが改善されます。
 
-  Before the fix, `OBSERVE` requests were sent without a token, causing failures that LwM2M clients could not handle.
+- [#10257](https://github.com/emqx/emqx/pull/10257) LwM2M ゲートウェイで `auto_observe` が機能しない問題を修正しました。
 
-  After the fix, LwM2M Gateway can correctly observe the resource list carried by client, furthermore, unknown resources will be ignored and printing the following warning log:
+  修正前は `OBSERVE` リクエストがトークンなしで送信され、LwM2M クライアントが対応できず失敗していました。
+
+  修正後はクライアントが保持するリソースリストを正しくオブザーブでき、未知のリソースは無視され、以下の警告ログが出力されます：
 
   ```
   2023-03-28T18:50:27.771123+08:00 [warning] msg: ignore_observer_resource, mfa: emqx_lwm2m_session:observe_object_list/3, line: 522, peername: 127.0.0.1:56830, clientid: testlwm2mclient, object_id: 31024, reason: no_xml_definition
   ```
 
-- [#10286](https://github.com/emqx/emqx/pull/10286) Enhance logging behaviour during boot failure. When EMQX fails to start due to corrupted configuration files, excessive logging is eliminated and no crash dump file is generated.
+- [#10286](https://github.com/emqx/emqx/pull/10286) 起動失敗時のログ動作を改善しました。設定ファイル破損による起動失敗時に過剰なログ出力を抑制し、クラッシュダンプファイルの生成を防止します。
 
-- [#10297](https://github.com/emqx/emqx/pull/10297) Keeps `eval` command backward compatible with v4 by evaluating only Erlang expressions, even on Elixir node. For Elixir expressions, use `eval-ex` command.
+- [#10297](https://github.com/emqx/emqx/pull/10297) `eval` コマンドを Erlang 式のみ評価することで v4 との後方互換性を維持しました。Elixir 式は `eval-ex` コマンドを使用してください。
 
-- [#10300](https://github.com/emqx/emqx/pull/10300) Fixed issue with Elixir builds that prevented plugins from being configured via environment variables.
+- [#10300](https://github.com/emqx/emqx/pull/10300) Elixir ビルドで環境変数経由のプラグイン設定ができない問題を修正しました。
 
-- [#10315](https://github.com/emqx/emqx/pull/10315) Fix crash checking `limit` and `page` parameters in `/mqtt/delayed/messages` API call.
+- [#10315](https://github.com/emqx/emqx/pull/10315) `/mqtt/delayed/messages` API 呼び出し時の `limit` と `page` パラメータチェックでのクラッシュを修正しました。
 
-- [#10317](https://github.com/emqx/emqx/pull/10317) Do not expose listener level authentications before extensive verification.
+- [#10317](https://github.com/emqx/emqx/pull/10317) 十分な検証前にリスナー単位の認証情報を公開しないようにしました。
 
-- [#10323](https://github.com/emqx/emqx/pull/10323) For security reasons, the value of the password field in the API examples is replaced with `******`.
+- [#10323](https://github.com/emqx/emqx/pull/10323) セキュリティ上の理由から、API例のパスワードフィールドの値を `******` に置き換えました。
 
-- [#10410](https://github.com/emqx/emqx/pull/10410) Fix config check failed when gateways are configured in emqx.conf.
-  This issue was first introduced in v5.0.22 via [#10278](https://github.com/emqx/emqx/pull/10278), the boot-time config check was missing.
+- [#10410](https://github.com/emqx/emqx/pull/10410) emqx.conf にゲートウェイを設定した際の設定チェック失敗を修正しました。この問題は v5.0.22 の [#10278](https://github.com/emqx/emqx/pull/10278) で導入されました。
 
-- [#10533](https://github.com/emqx/emqx/pull/10533) Fixed an issue that could cause (otherwise harmless) noise in the logs.
+- [#10533](https://github.com/emqx/emqx/pull/10533) ログに無害なノイズが発生する問題を修正しました。
 
-  During some particularly slow synchronous calls to bridges, some late replies could be sent to connections processes that were no longer expecting a reply, and then emit an error log like:
+  特に同期呼び出しが遅いブリッジで、返信を期待していない接続プロセスに遅延返信が送られ、以下のようなエラーログが出力されていました：
 
   ```
   2023-04-19T18:24:35.350233+00:00 [error] msg: unexpected_info, mfa: emqx_channel:handle_info/2, line: 1278, peername: 172.22.0.1:36384, clientid: caribdis_bench_sub_1137967633_4788, info: {#Ref<0.408802983.1941504010.189402>,{ok,200,[{<<"cache-control">>,<<"max-age=0, ...">>}}
   ```
 
-  Those logs are harmless, but they could flood and worry the users without need.
+  これらのログは無害ですが、ユーザーに不必要な不安を与える可能性がありました。
 
-- [#10449](https://github.com/emqx/emqx/pull/10449) Validate the `ssl_options` and `header` configurations when creating authentication http (`authn_http`). Prior to this, incorrect `ssl` configuration could result in successful creation but the entire authn being unusable.
+- [#10449](https://github.com/emqx/emqx/pull/10449) 認証 HTTP (`authn_http`) 作成時に `ssl_options` と `header` 設定の検証を追加しました。以前は誤った SSL 設定でも作成に成功し、認証全体が使用不能になる問題がありました。
 
-- [#10548](https://github.com/emqx/emqx/pull/10548) Fixed a race condition in the HTTP driver that would result in an error rather than a retry of the request.
-  Related fix in the driver: [emqx/ehttpc#45](https://github.com/emqx/ehttpc/pull/45)
+- [#10548](https://github.com/emqx/emqx/pull/10548) HTTP ドライバーの競合状態を修正し、リクエストの再試行ではなくエラーとなっていた問題を解消しました。
 
-- [#10201](https://github.com/emqx/emqx/pull/10201) In TDengine data bridge, removed the redundant database name from the SQL template.
+  関連修正：[emqx/ehttpc#45](https://github.com/emqx/ehttpc/pull/45)
 
-- [#10270](https://github.com/emqx/emqx/pull/10270) ClickHouse data bridge has got a fix that makes the error message better when users click the test button in the settings dialog.
+- [#10201](https://github.com/emqx/emqx/pull/10201) TDengine データブリッジの SQL テンプレートから冗長なデータベース名を削除しました。
 
-- [#10324](https://github.com/emqx/emqx/pull/10324) Previously, when attempting to reconnect to a misconfigured ClickHouse bridge through the dashboard, users would not receive an error message. This issue is now resolved, and error messages will now be displayed.
+- [#10270](https://github.com/emqx/emqx/pull/10270) ClickHouse データブリッジの設定ダイアログのテストボタン押下時のエラーメッセージを改善しました。
 
-- [#10438](https://github.com/emqx/emqx/pull/10438) Fix some configuration item terminology errors in the DynamoDB data bridge:
+- [#10324](https://github.com/emqx/emqx/pull/10324) ダッシュボード経由で誤設定された ClickHouse ブリッジに再接続しようとした際にエラーメッセージが表示されなかった問題を修正しました。
 
-  - Changed `database` to `table`
-  - Changed `username` to `aws_access_key_id`
-  - Changed `password` to `aws_secret_access_key`
+- [#10438](https://github.com/emqx/emqx/pull/10438) DynamoDB データブリッジの設定用語の誤りを修正しました：
+
+  - `database` を `table` に変更
+  - `username` を `aws_access_key_id` に変更
+  - `password` を `aws_secret_access_key` に変更
 
 ## 5.0.2
 
-_Release Date: 2023-04-12_
+_リリース日: 2023-04-12_
 
-### Enhancements
+### 機能強化
 
-- [#10022](https://github.com/emqx/emqx/pull/10022) Release installation packages for Rocky Linux 9 (compatible with Red Hat Enterprise Linux 9) and macOS 12 for Intel platform.
+- [#10022](https://github.com/emqx/emqx/pull/10022) Rocky Linux 9（Red Hat Enterprise Linux 9 互換）および Intel プラットフォーム向け macOS 12 のインストールパッケージをリリースしました。
 
-- [#10139](https://github.com/emqx/emqx/pull/10139) Add `extraVolumeMounts` to EMQX Helm Chart, you can mount user's own files to EMQX instance, such as ACL rule files mentioned in [#9052](https://github.com/emqx/emqx/issues/9052).
+- [#10139](https://github.com/emqx/emqx/pull/10139) EMQX Helm チャートに `extraVolumeMounts` を追加し、ユーザー独自のファイル（例：ACLルールファイル）を EMQX インスタンスにマウント可能にしました。[#9052](https://github.com/emqx/emqx/issues/9052) も参照。
 
-- [#9893](https://github.com/emqx/emqx/pull/9893) When connecting with the flag `clean_start=false`, EMQX will filter out messages that published by clients banned by the blacklist feature in the session.
-  Previously, messages sent by clients banned by the blacklist feature could still be delivered to subscribers in this case.
+- [#9893](https://github.com/emqx/emqx/pull/9893) `clean_start=false` で接続した場合、ブラックリスト機能で禁止されたクライアントがパブリッシュしたメッセージをセッション内でフィルタリングするようにしました。以前は禁止クライアントのメッセージがサブスクライバーに配信されていました。
 
-- [#9986](https://github.com/emqx/emqx/pull/9986) Add MQTT ingress to helm charts and remove obsolete mgmt references.
+- [#9986](https://github.com/emqx/emqx/pull/9986) Helm チャートに MQTT イングレスを追加し、古い mgmt 参照を削除しました。
 
-- [#9564](https://github.com/emqx/emqx/pull/9564) Implement Kafka Consumer Bridge, which supports consuming messages from Kafka and publishing them to MQTT topics.
+- [#9564](https://github.com/emqx/emqx/pull/9564) Kafka コンシューマーブリッジを実装し、Kafka からメッセージを消費して MQTT トピックにパブリッシュ可能にしました。
 
-- [#9881](https://github.com/emqx/emqx/pull/9881) Improve error logging related to health checks for InfluxDB connections.
+- [#9881](https://github.com/emqx/emqx/pull/9881) InfluxDB 接続のヘルスチェックに関するエラーログを改善しました。
 
-- [#9985](https://github.com/emqx/emqx/pull/9985) Implement ClickHouse Data Bridge
+- [#9985](https://github.com/emqx/emqx/pull/9985) ClickHouse データブリッジを実装しました。
 
-- [#10123](https://github.com/emqx/emqx/pull/10123) Improve the performance of `/bridges` API.
-  Earlier, when the number of nodes in the cluster was large or the node was busy, the API may had a request timeout.
+- [#10123](https://github.com/emqx/emqx/pull/10123) `/bridges` API のパフォーマンスを改善しました。クラスターのノード数が多いかノードが多忙な場合にリクエストタイムアウトが発生することがありました。
 
-- [#9998](https://github.com/emqx/emqx/pull/9998) Obfuscate request body in error log when using HTTP service for client authentication for security reasons.
+- [#9998](https://github.com/emqx/emqx/pull/9998) クライアント認証用 HTTP サービス利用時のエラーログでリクエストボディを秘匿化しました。
 
-- [#10026](https://github.com/emqx/emqx/pull/10026) Metrics are now only exposed via the `/bridges/:id/metrics` endpoint, and no longer returned in other API operations.
+- [#10026](https://github.com/emqx/emqx/pull/10026) メトリクスは `/bridges/:id/metrics` エンドポイントでのみ公開し、他の API 操作では返さないようにしました。
 
-- [#10052](https://github.com/emqx/emqx/pull/10052) Improve startup failure logs in daemon mode.
+- [#10052](https://github.com/emqx/emqx/pull/10052) デーモンモードの起動失敗ログを改善しました。
 
-### Bug Fixes
+### バグ修正
 
-- [#10013](https://github.com/emqx/emqx/pull/10013) Fix return type structure for error case in API schema for `/gateways/:name/clients`.
+- [#10013](https://github.com/emqx/emqx/pull/10013) `/gateways/:name/clients` API のエラーケースの戻り値構造を修正しました。
 
-- [#10014](https://github.com/emqx/emqx/pull/10014) Ensure Monitor API `/monitor(_current)/nodes/:node` returns `404` instead of `400` if node does not exist.
+- [#10014](https://github.com/emqx/emqx/pull/10014) Monitor API `/monitor(_current)/nodes/:node` でノードが存在しない場合に `400` ではなく `404` を返すようにしました。
 
-- [#10027](https://github.com/emqx/emqx/pull/10027) Allow setting node name via environment variable `EMQX_NODE__NAME` in Docker.
+- [#10027](https://github.com/emqx/emqx/pull/10027) Docker 環境で環境変数 `EMQX_NODE__NAME` によるノード名設定を可能にしました。
 
-- [#10050](https://github.com/emqx/emqx/pull/10050) Ensure Bridge API returns `404` status code consistently for resources that don't exist.
+- [#10050](https://github.com/emqx/emqx/pull/10050) Bridge API で存在しないリソースに対して一貫して `404` ステータスコードを返すようにしました。
 
-- [#10055](https://github.com/emqx/emqx/pull/10055) The configuration parameter `mqtt.max_awaiting_rel` was not functional and has now been corrected.
+- [#10055](https://github.com/emqx/emqx/pull/10055) 設定パラメータ `mqtt.max_awaiting_rel` が機能していなかった問題を修正しました。
 
-- [#10056](https://github.com/emqx/emqx/pull/10056) Fix `/bridges` API status code.
-  Return `400` instead of `403` in case of removing a data bridge that is dependent on an active rule.
-  Return `400` instead of `403` in case of calling operations (start|stop|restart) when Data-Bridging is not enabled.
+- [#10056](https://github.com/emqx/emqx/pull/10056) `/bridges` API のステータスコードを修正しました。
 
-- [#10066](https://github.com/emqx/emqx/pull/10066) Improve error messages for `/briges_probe` and `[/node/:node]/bridges/:id/:operation` API calls to make them more readable. And set HTTP status code to `400` instead of `500`.
+  依存中のルールがあるデータブリッジ削除時は `403` ではなく `400` を返します。
 
-- [#10074](https://github.com/emqx/emqx/pull/10074) Check if type in `PUT /authorization/sources/:type` matches `type` given in the request body.
+  データブリッジが有効でない状態での操作（開始・停止・再起動）呼び出し時も `403` ではなく `400` を返します。
 
-- [#10079](https://github.com/emqx/emqx/pull/10079) Fix wrong description about `shared_subscription_strategy`.
+- [#10066](https://github.com/emqx/emqx/pull/10066) `/bridges_probe` および `[/node/:node]/bridges/:id/:operation` API 呼び出しのエラーメッセージを読みやすく改善し、HTTP ステータスコードを `500` から `400` に変更しました。
 
-- [#10085](https://github.com/emqx/emqx/pull/10085) Consistently return `404` for all requests on non-existent source in `/authorization/sources/:source[/*]`.
+- [#10074](https://github.com/emqx/emqx/pull/10074) `PUT /authorization/sources/:type` でリクエストボディの `type` と URL の `type` が一致するかチェックするようにしました。
 
-- [#10098](https://github.com/emqx/emqx/pull/10098) Fix an issue where the MongoDB connector crashed when MongoDB authorization was configured.
+- [#10079](https://github.com/emqx/emqx/pull/10079) `shared_subscription_strategy` の説明誤りを修正しました。
 
-- [#10100](https://github.com/emqx/emqx/pull/10100) Fix channel crash for slow clients with enhanced authentication.
-  Previously, when the client was using enhanced authentication, but the Auth message was sent slowly or the Auth message was lost, the client process would crash.
+- [#10085](https://github.com/emqx/emqx/pull/10085) `/authorization/sources/:source[/*]` で存在しないソースへのリクエストに一貫して `404` を返すようにしました。
 
-- [#10107](https://github.com/emqx/emqx/pull/10107) For operations on Bridges API if `bridge-id` is unknown we now return `404` instead of `400`.
+- [#10098](https://github.com/emqx/emqx/pull/10098) MongoDB 認可設定時に MongoDB コネクターがクラッシュする問題を修正しました。
 
-- [#10117](https://github.com/emqx/emqx/pull/10117) Fix an error occurring when a joining node doesn't have plugins that are installed on other nodes in the cluster.
-  After this fix, the joining node will copy all the necessary plugins from other nodes.
+- [#10100](https://github.com/emqx/emqx/pull/10100) 強化認証利用時にクライアントが遅延または失われた Auth メッセージによりクラッシュする問題を修正しました。
 
-- [#10118](https://github.com/emqx/emqx/pull/10118) Fix problems related to manual joining of EMQX replicant nodes to the cluster.
+- [#10107](https://github.com/emqx/emqx/pull/10107) ブリッジ API の操作で未知の `bridge-id` に対し `400` ではなく `404` を返すようにしました。
 
-- [#10119](https://github.com/emqx/emqx/pull/10119) Fix crash when `statsd.server` is set to an empty string.
+- [#10117](https://github.com/emqx/emqx/pull/10117) クラスター参加中のノードに他ノードでインストール済みのプラグインがない場合のエラーを修正しました。参加ノードが必要なプラグインを他ノードからコピーします。
 
-- [#10124](https://github.com/emqx/emqx/pull/10124) The default heartbeat period for MongoDB has been increased to reduce the risk of too excessive logging to the MongoDB log file.
+- [#10118](https://github.com/emqx/emqx/pull/10118) EMQX レプリカントノードの手動クラスター参加に関する問題を修正しました。
 
-- [#10130](https://github.com/emqx/emqx/pull/10130) Fix garbled config display in dashboard when the value is originally from environment variables.
+- [#10119](https://github.com/emqx/emqx/pull/10119) `statsd.server` が空文字列設定時のクラッシュを修正しました。
 
-- [#10132](https://github.com/emqx/emqx/pull/10132) Fix some error logs generated by `systemctl stop emqx` command.
-  Prior to the fix, the command was not stopping `jq` and `os_mon` applications properly.
+- [#10124](https://github.com/emqx/emqx/pull/10124) MongoDB のデフォルトハートビート間隔を延長し、MongoDB ログファイルへの過剰なログ記録リスクを低減しました。
 
-- [#10144](https://github.com/emqx/emqx/pull/10144) Fix an issue where emqx cli failed to set the Erlang cookie when the emqx directory was read-only.
+- [#10130](https://github.com/emqx/emqx/pull/10130) ダッシュボードで環境変数由来の値が文字化け表示される問題を修正しました。
 
-- [#10154](https://github.com/emqx/emqx/pull/10154) Change the default `resume_interval` for bridges and connectors to be the minimum of `health_check_interval` and `request_timeout / 3` to resolve issue of request timeout.
+- [#10132](https://github.com/emqx/emqx/pull/10132) `systemctl stop emqx` 実行時に発生する一部エラーログを修正しました。以前は `jq` と `os_mon` アプリケーションが適切に停止されていませんでした。
 
-- [#10157](https://github.com/emqx/emqx/pull/10157) Fix default rate limit configuration not being applied correctly when creating a new listener.
+- [#10144](https://github.com/emqx/emqx/pull/10144) emqx CLI が emqx ディレクトリが読み取り専用の場合に Erlang cookie を設定できない問題を修正しました。
 
-- [#10237](https://github.com/emqx/emqx/pull/10237) Ensure we return `404` status code for unknown node names in `/nodes/:node[/metrics|/stats]` API.
+- [#10154](https://github.com/emqx/emqx/pull/10154) ブリッジおよびコネクターのデフォルト `resume_interval` を `health_check_interval` と `request_timeout / 3` の最小値に変更し、リクエストタイムアウト問題を解決しました。
 
-- [#10251](https://github.com/emqx/emqx/pull/10251) Fix an issue where rule dependencies were not prompted when deleting an ingress-type bridge in use.
+- [#10157](https://github.com/emqx/emqx/pull/10157) 新規リスナー作成時にデフォルトレート制限設定が正しく適用されない問題を修正しました。
 
-- [#10313](https://github.com/emqx/emqx/pull/10313) Ensure that when the core or replicant node starting, the `cluster-override.conf` file is only copied from the core node.
+- [#10237](https://github.com/emqx/emqx/pull/10237) `/nodes/:node[/metrics|/stats]` API で未知のノード名に対し `404` を返すようにしました。
 
-- [#10327](https://github.com/emqx/emqx/pull/10327) Don't increase “actions.failed.unknown” rule metrics counter upon receiving unrecoverable data bridge errors.
+- [#10251](https://github.com/emqx/emqx/pull/10251) 使用中のイングレス型ブリッジ削除時にルール依存関係の警告が表示されない問題を修正しました。
 
-- [#10095](https://github.com/emqx/emqx/pull/10095) Fix an issue where when the MySQL connector was in batch mode, clients would keep querying the server with unnecessary `PREPARE` statements on each batch, possibly causing server resource exhaustion.
-  Footer
+- [#10313](https://github.com/emqx/emqx/pull/10313) コアまたはレプリカントノード起動時に `cluster-override.conf` ファイルをコアノードからのみコピーするようにしました。
+
+- [#10327](https://github.com/emqx/emqx/pull/10327) 回復不能なデータブリッジエラー受信時に「actions.failed.unknown」ルールメトリクスカウンターを増加させないようにしました。
+
+- [#10095](https://github.com/emqx/emqx/pull/10095) MySQL コネクターのバッチモードで、クライアントが不要な `PREPARE` ステートメントを繰り返し送信しサーバーリソースを枯渇させる問題を修正しました。
 
 ## 5.0.1
 
-_Release Date: 2023-03-10_
+_リリース日: 2023-03-10_
 
-### Enhancements
+### 機能強化
 
-- [#10019](https://github.com/emqx/emqx/pull/10019) Add low-level tuning settings for QUIC listeners.
-- [#10059](https://github.com/emqx/emqx/pull/10059) Errors returned by rule engine API are formatted in a more human-readable way rather than dumping the raw error including the stack trace.
-- [#9213](https://github.com/emqx/emqx/pull/9213) Add pod disruption budget to helm chart
-- [#9949](https://github.com/emqx/emqx/pull/9949) QUIC transport Multistreams support and QUIC TLS ca-cert support.
-- [#9932](https://github.com/emqx/emqx/pull/9932) Integrate `TDengine` into `bridges` as a new backend.
-- [#9967](https://github.com/emqx/emqx/pull/9967) New common TLS option 'hibernate_after' to reduce memory footprint per idle connection, default: 5s.
+- [#10019](https://github.com/emqx/emqx/pull/10019) QUICリスナーの低レベルチューニング設定を追加しました。
+- [#10059](https://github.com/emqx/emqx/pull/10059) ルールエンジンAPIから返されるエラーを、スタックトレースを含む生のエラーをダンプするのではなく、より人間に読みやすい形式に整形しました。
+- [#9213](https://github.com/emqx/emqx/pull/9213) HelmチャートにPod Disruption Budgetを追加しました。
+- [#9949](https://github.com/emqx/emqx/pull/9949) QUICトランスポートのマルチストリーム対応およびQUIC TLSのca-cert対応を追加しました。
+- [#9932](https://github.com/emqx/emqx/pull/9932) `bridges`に新しいバックエンドとして`TDengine`を統合しました。
+- [#9967](https://github.com/emqx/emqx/pull/9967) 新しい共通TLSオプション 'hibernate_after' を追加し、アイドル接続ごとのメモリフットプリントを削減します。デフォルトは5秒です。
 
-### Bug Fixes
+### バグ修正
 
-- [#10009](https://github.com/emqx/emqx/pull/10009) Validate `bytes` param to `GET /trace/:name/log` to not exceed signed 32bit integer.
+- [#10009](https://github.com/emqx/emqx/pull/10009) `GET /trace/:name/log` の `bytes` パラメータが符号付き32ビット整数を超えないように検証を追加しました。
 
-- [#10015](https://github.com/emqx/emqx/pull/10015) To prevent errors caused by an incorrect EMQX node cookie provided from an environment variable,
-  we have implemented a fail-fast mechanism.
-  Previously, when an incorrect cookie was provided, the command would still attempt to ping the node,
-  leading to the error message 'Node xxx not responding to pings'.
-  With the new implementation, if a mismatched cookie is detected,
-  a message will be logged to indicate that the cookie is incorrect,
-  and the command will terminate with an error code of 1 without trying to ping the node.
+- [#10015](https://github.com/emqx/emqx/pull/10015) 環境変数から提供された誤ったEMQXノードクッキーによるエラーを防止するため、フェイルファスト機構を実装しました。\
+  以前は誤ったクッキーが提供されてもコマンドはノードへのpingを試み、「Node xxx not responding to pings」というエラーメッセージが表示されていました。\
+  新しい実装では、クッキーの不一致が検出されると、クッキーが誤っている旨のメッセージをログに記録し、pingを試みずにエラーコード1でコマンドを終了します。
 
-- [#10020](https://github.com/emqx/emqx/pull/10020) Fix bridge metrics when running in async mode with batching enabled (`batch_size` > 1).
+- [#10020](https://github.com/emqx/emqx/pull/10020) バッチ処理有効時（`batch_size` > 1）の非同期モードでのブリッジメトリクスの問題を修正しました。
 
-- [#10021](https://github.com/emqx/emqx/pull/10021) Fix error message when the target node of `emqx_ctl cluster join` command is not running.
+- [#10021](https://github.com/emqx/emqx/pull/10021) `emqx_ctl cluster join` コマンドのターゲットノードが起動していない場合のエラーメッセージを修正しました。
 
-- [#10032](https://github.com/emqx/emqx/pull/10032) When resources on some nodes in the cluster are still in the 'initializing/connecting' state, the `bridges/` API will crash due to missing Metrics information for those resources. This fix will ignore resources that do not have Metrics information.
+- [#10032](https://github.com/emqx/emqx/pull/10032) クラスター内の一部ノードのリソースがまだ「initializing/connecting」状態の場合、`bridges/` APIがリソースのメトリクス情報欠如によりクラッシュする問題を修正しました。メトリクス情報のないリソースは無視されます。
 
-- [#10041](https://github.com/emqx/emqx/pull/10041) For InfluxDB bridge, added integer value placeholder annotation hint to `write_syntax` documentation.
-  Also supported setting a constant value for the `timestamp` field.
+- [#10041](https://github.com/emqx/emqx/pull/10041) InfluxDBブリッジにおいて、`write_syntax` ドキュメントに整数値プレースホルダー注釈を追加し、`timestamp` フィールドに定数値を設定可能にしました。
 
-- [#10042](https://github.com/emqx/emqx/pull/10042) Improve behavior of the `replicant` nodes when the `core` cluster becomes partitioned (for example when a core node leaves the cluster).
-  Previously, the replicant nodes were unable to rebalance connections to the core nodes, until the core cluster became whole again.
-  This was indicated by the error messages: `[error] line: 182, mfa: mria_lb:list_core_nodes/1, msg: mria_lb_core_discovery divergent cluster`.
+- [#10042](https://github.com/emqx/emqx/pull/10042) `core` クラスターがパーティション化された際（例：coreノードがクラスターを離脱した場合）の `replicant` ノードの挙動を改善しました。\
+  以前はcoreクラスターが完全に復旧するまでreplicantノードがcoreノードへの接続をリバランスできず、`[error] line: 182, mfa: mria_lb:list_core_nodes/1, msg: mria_lb_core_discovery divergent cluster` というエラーメッセージが表示されていました。
 
-- [#10054](https://github.com/emqx/emqx/pull/10054) Fix the problem that the obfuscated password is used when using the `/bridges_probe` API to test the connection in Data-Bridge.
+- [#10054](https://github.com/emqx/emqx/pull/10054) Data-Bridgeの `/bridges_probe` APIで接続テスト時にパスワードが難読化されたまま使用される問題を修正しました。
 
-- [#10058](https://github.com/emqx/emqx/pull/10058) Deprecate unused QUIC TLS options.
-  Only following TLS options are kept for the QUIC listeners:
+- [#10058](https://github.com/emqx/emqx/pull/10058) 未使用のQUIC TLSオプションを非推奨化しました。QUICリスナーで使用されるTLSオプションは以下のみです：
 
   - cacertfile
   - certfile
   - keyfile
   - verify
 
-- [#10076](https://github.com/emqx/emqx/pull/10076) Fix webhook bridge error handling: connection timeout should be a retriable error.
-  Prior to this fix, connection timeout was classified as unrecoverable error and led to the request being dropped.
+- [#10076](https://github.com/emqx/emqx/pull/10076) Webhookブリッジのエラー処理を修正し、接続タイムアウトを再試行可能なエラーとして扱うようにしました。\
+  修正前は接続タイムアウトが回復不能なエラーとして扱われ、リクエストが破棄されていました。
 
-- [#10078](https://github.com/emqx/emqx/pull/10078) Fix an issue that invalid QUIC listener setting could cause a segfault.
+- [#10078](https://github.com/emqx/emqx/pull/10078) 無効なQUICリスナー設定がセグメンテーションフォルトを引き起こす問題を修正しました。
 
-- [#10084](https://github.com/emqx/emqx/pull/10084) Fix the problem when joining core nodes running different EMQX versions into a cluster.
+- [#10084](https://github.com/emqx/emqx/pull/10084) 異なるEMQXバージョンのcoreノードをクラスターに参加させる際の問題を修正しました。
 
   [Mria PR](https://github.com/emqx/mria/pull/127)
 
-- [#10086](https://github.com/emqx/emqx/pull/10086) Upgrade HTTP client ehttpc to `0.4.7`.
-  Prior to this upgrade, HTTP clients for authentication, authorization, and webhook may crash
-  if `body` is empty but content-type HTTP header is set.
-  For more details see [ehttpc PR#44](https://github.com/emqx/ehttpc/pull/44).
+- [#10086](https://github.com/emqx/emqx/pull/10086) HTTPクライアントehttpcを `0.4.7` にアップグレードしました。\
+  これ以前のバージョンでは、認証・認可・WebhookのHTTPクライアントが、`body`が空であってもContent-Typeヘッダーが設定されている場合にクラッシュする可能性がありました。\
+  詳細は [ehttpc PR#44](https://github.com/emqx/ehttpc/pull/44) をご参照ください。
 
-- [#9939](https://github.com/emqx/emqx/pull/9939) Allow 'emqx ctl cluster' command to be issued before Mnesia starts.
-  Prior to this change, EMQX `replicant` could not use `manual` discovery strategy.
-  Now it's possible to join cluster using 'manual' strategy.
+- [#9939](https://github.com/emqx/emqx/pull/9939) Mnesia起動前でも `emqx ctl cluster` コマンドを実行可能にしました。\
+  これにより、EMQXの `replicant` ノードで `manual` ディスカバリーストラテジーが利用可能になりました。
 
-- [#9958](https://github.com/emqx/emqx/pull/9958) Fix the error code and error message returned by the `clients` API when the Client ID does not exist.
+- [#9958](https://github.com/emqx/emqx/pull/9958) Client IDが存在しない場合に `clients` APIが返すエラーコードとエラーメッセージを修正しました。
 
-- [#9961](https://github.com/emqx/emqx/pull/9961) Avoid parsing config files for node name and cookie when executing non-boot commands in bin/emqx.
+- [#9961](https://github.com/emqx/emqx/pull/9961) `bin/emqx` で非ブートコマンド実行時にノード名やクッキーの設定ファイル解析を回避するようにしました。
 
-- [#9974](https://github.com/emqx/emqx/pull/9974) Report memory usage to statsd and Prometheus using the same data source as dashboard.
-  Prior to this fix, the memory usage data source was collected from an outdated source which did not work well in containers.
+- [#9974](https://github.com/emqx/emqx/pull/9974) メモリ使用量をダッシュボードと同じデータソースからstatsdおよびPrometheusに報告するように修正しました。\
+  修正前はコンテナ環境で適切に動作しない古いデータソースを使用していました。
 
-- [#9997](https://github.com/emqx/emqx/pull/9997) Fix Swagger API schema generation. `deprecated` metadata field is now always boolean, as [Swagger specification](https://swagger.io/specification/) suggests.
+- [#9997](https://github.com/emqx/emqx/pull/9997) Swagger APIスキーマ生成を修正しました。`deprecated` メタデータフィールドはSwagger仕様に従い常にboolean型となります。
 
-- [#10007](https://github.com/emqx/emqx/pull/10007) Change Kafka bridge's config `memory_overload_protection` default value from `true` to `false`.
-  EMQX logs case when messages get dropped due to overload protection, and this is also reflected in counters.
-  However, since there is by default no alerting based on the logs and counters,
-  setting it to `true` may cause messages being dropped without notice.
-  At the time being, the better option is to let sysadmin set it explicitly so they are fully aware of the benefits and risks.
+- [#10007](https://github.com/emqx/emqx/pull/10007) Kafkaブリッジの設定 `memory_overload_protection` のデフォルト値を `true` から `false` に変更しました。\
+  EMQXは過負荷保護によりメッセージがドロップされた場合にログとカウンターで記録しますが、デフォルトではこれらに基づくアラートがなく、`true` のままだと通知なしにメッセージが失われる可能性があります。\
+  現状では管理者がリスクと利点を理解した上で明示的に設定することを推奨します。
 
-- [#10087](https://github.com/emqx/emqx/pull/10087) Use default template `${timestamp}` if the `timestamp` config is empty (undefined) when inserting data in InfluxDB.
-  Prior to this change, InfluxDB bridge inserted a wrong timestamp when template is not provided.
+- [#10087](https://github.com/emqx/emqx/pull/10087) InfluxDBへのデータ挿入時に `timestamp` 設定が空（未定義）の場合、デフォルトテンプレート `${timestamp}` を使用するようにしました。\
+  これ以前はテンプレート未指定時に誤ったタイムスタンプが挿入されていました。
 
 ## 5.0.0
 
-_Release Date: 2023-02-03_
+_リリース日: 2023-02-03_
 
-EMQX Enterprise 5.0 is a completely new release. In this version, we have implemented a new cluster architecture and refined the main features, as well as introduced many new features.
+EMQX Enterprise 5.0は完全に新しいリリースです。本バージョンでは新しいクラスターアーキテクチャを実装し、主要機能を洗練させ、多数の新機能を導入しました。
 
-### **New Core + Replica clustering architecture**
+### **新しいCore + Replicaクラスタリングアーキテクチャ**
 
-EMQX Enterprise 5.0 adopts a brand-new Core + Replica clustering architecture, offering better scalability and reliability.
+EMQX Enterprise 5.0は全く新しいCore + Replicaクラスタリングアーキテクチャを採用し、より優れたスケーラビリティとレジリエンスを提供します。
 
-- A single cluster can now support up to 23 nodes and 100+ million MQTT connections, a [10x increase](https://www.emqx.com/en/blog/how-emqx-5-0-achieves-100-million-mqtt-connections) compared with EMQX Enterprise 4.x.
-- The stateless nature of Replicant nodes ensures a stable cluster performance during dynamic scaling.
-- Reduce the risk of split-brain under large-scale deployment and minimize the impact of split-brain on business.
+- 単一クラスターで最大23ノード、1億以上のMQTT接続をサポート可能となり、EMQX Enterprise 4.xと比べて[10倍の増加](https://www.emqx.com/en/blog/how-emqx-5-0-achieves-100-million-mqtt-connections)を実現しました。
+- Replicantノードはステートレスであるため、動的スケーリング時もクラスターのパフォーマンスが安定します。
+- 大規模展開時のスプリットブレインのリスクを低減し、ビジネスへの影響を最小化します。
 
-The [EMQX Kubernetes Operator](https://www.emqx.com/en/emqx-kubernetes-operator) has been adapted for this new clustering architecture so that you can deploy a scalable and stateless MQTT service with EMQX effortlessly.
+[EMQX Kubernetes Operator](https://www.emqx.com/en/emqx-kubernetes-operator)はこの新しいクラスタリングアーキテクチャに対応しており、EMQXでスケーラブルかつステートレスなMQTTサービスを簡単にデプロイ可能です。
 
-### Support MQTT over QUIC
+### MQTT over QUICのサポート
 
-By adopting QUIC as a transport layer, EMQX Enterprise 5.0 now supports the MQTT over QUIC transmission protocol.
+トランスポート層にQUICを採用することで、EMQX Enterprise 5.0はMQTT over QUIC伝送プロトコルをサポートします。
 
-MQTT over QUIC (Quick UDP Internet Connections) is a new transport protocol that aims to provide low-latency, reliable, and secure data communication in IoT (Internet of Things) networks. As demonstrated from some performance tests, MQTT over QUIC can overcome some of the challenges of traditional networking protocols, such as slow and unreliable data transmission, high latency, and security vulnerabilities. Therefore, it is said that MQTT over QUIC has the potential to revolutionize the way how data is collected in the Internet of Vehicles (IoV) and mobile data acquisition scenarios.
+MQTT over QUIC（Quick UDP Internet Connections）は、IoTネットワークにおいて低レイテンシで信頼性が高く安全なデータ通信を提供することを目的とした新しいトランスポートプロトコルです。性能テストの結果から、MQTT over QUICは従来のネットワークプロトコルが抱える遅延や信頼性の問題、高レイテンシやセキュリティの脆弱性を克服できることが示されています。そのため、MQTT over QUICはIoV（Internet of Vehicles）やモバイルデータ収集シナリオにおけるデータ収集方法を革新する可能性があると言われています。
 
-With EMQX Enterprise 5.0, users can now create an MQTT over QUIC listener and use the EMQ SDK to connect to IoT devices. EMQ is submitting a draft to the MQTT protocol as a member of OASIS.
+EMQX Enterprise 5.0では、MQTT over QUICリスナーを作成し、EMQ SDKを使ってIoTデバイスと接続できます。EMQはOASISのメンバーとしてMQTTプロトコルのドラフトを提出しています。
 
-For more information, please refer to [MQTT over QUIC: Next-Generation IoT Standard Protocol](https://www.emqx.com/en/blog/getting-started-with-mqtt-over-quic-from-scratch).
+詳細は[MQTT over QUIC: Next-Generation IoT Standard Protocol](https://www.emqx.com/en/blog/getting-started-with-mqtt-over-quic-from-scratch)をご参照ください。
 
-### Visualized **rules orchestration and bidirectional data integration**
+### 視覚化された**ルールオーケストレーションと双方向データ統合**
 
-EMQX Enterprise 5.0 offers real-time processing capability for IoT data and supports integration with third-party data systems in a more flexible and low-code way.
+EMQX Enterprise 5.0はIoTデータのリアルタイム処理機能を提供し、より柔軟でローコードな方法でサードパーティデータシステムとの統合をサポートします。
 
-**Visualized orchestration rules with Flows editor**
+**Flowデザイナーによる視覚的オーケストレーションルール**
 
-EMQX Enterprise 5.0 has added a visualized Flows page in EMQX Dashboard to facilitate the management of rules. In the Flows editor, users can now easily view and monitor the data filtering, processing, and bridging flow. With this Flow editor to visualize the connection between the IoT hardware and data flow, developers can now focus on works with business significance.
+EMQX Enterprise 5.0はEMQXダッシュボードに視覚的なFlowsページを追加し、ルール管理を容易にしました。Flowsエディターでは、データのフィルタリング、処理、ブリッジのフローを簡単に閲覧・監視できます。IoTハードウェアとデータフローの接続を視覚化することで、開発者はビジネスに意味のある作業に集中できます。
 
-EMQX plans to support rules orchestration and data bridge creation by drag and drop in future releases.
+将来的にはドラッグ＆ドロップによるルールオーケストレーションとデータブリッジ作成をサポートする予定です。
 
-**More flexible bidirectional data integration**
+**より柔軟な双方向データ統合**
 
-Besides bridging device data to external systems, EMQX Enterprise 5.0 also supports bridging data from external data systems to specific clients after rule processing, for example, other MQTT services and Kafka.
+デバイスから外部システムへのデータブリッジに加え、EMQX Enterprise 5.0はルール処理後に外部データシステムから特定クライアントへのデータブリッジもサポートします。例えば他のMQTTサービスやKafkaなどです。
 
-Bidirectional data integration is suitable for sending messages from the cloud to the device, with our support for real-time processing and delivering under large-scale messages, EMQX 5.0 offers more possibilities for IoT service application scenarios.
+双方向データ統合はクラウドからデバイスへのメッセージ送信に適しており、大規模メッセージのリアルタイム処理と配信をサポートするEMQX 5.0はIoTサービスの応用シナリオに多くの可能性を提供します。
 
-**Disk-based buffer queue**
+**ディスクベースのバッファキュー**
 
-EMQX Enterprise 5.0 also provides a buffer queue feature to better support our data bridging services. With this buffer queue feature, messages generated under abnormal connections can be cached for the moment and continue to be sent after the connection is resumed.
+EMQX Enterprise 5.0はデータブリッジサービスをより良くサポートするためにバッファキュー機能を提供します。この機能により、異常接続時に生成されたメッセージを一時的にキャッシュし、接続復旧後に送信を継続できます。
 
-This buffer queue feature helps to ensure excellent reliability for data integration and greatly improves business availability.
+このバッファキュー機能はデータ統合の信頼性を確保し、ビジネスの可用性を大幅に向上させます。
 
-**Supported data integrations**
+**対応データ統合**
 
-EMQX Enterprise 5.0 currently supports integration with the following data systems:
+EMQX Enterprise 5.0は現在、以下のデータシステムとの統合をサポートしています：
 
 1. Webhook
 2. MQTT
@@ -5439,53 +6265,53 @@ EMQX Enterprise 5.0 currently supports integration with the following data syste
 7. GCP Pub/Sub
 8. MongoDB
 
-We plan to add support to more data systems, please stay tuned.
+今後さらに多くのデータシステムをサポート予定です。ご期待ください。
 
-### **Improved security management**
+### **強化されたセキュリティ管理**
 
-**More flexible access control**
+**より柔軟なアクセス制御**
 
-EMQX Enterprise 5.0 provides authentication options such as password-based authentication, LDAP, JWT, PSK, and X.509 certificates. It also provides authorization checking for message publishing and subscriptions.
+EMQX Enterprise 5.0はパスワード認証、LDAP、JWT、PSK、X.509証明書などの認証オプションを提供し、メッセージのパブリッシュおよびサブスクライブに対する認可チェックも行います。
 
-Besides the configuration files, users can also configure their access control with EMQX Dashboard, a more flexible and user-friendly method. With this Dashboard configuration option, you can enable access control for EMQX clusters without rebooting.
+設定ファイルに加え、EMQXダッシュボードからもアクセス制御を設定可能で、より柔軟かつユーザーフレンドリーな方法です。このダッシュボード設定により、EMQXクラスターのアクセス制御を再起動なしで有効化できます。
 
-EMQX also offers statistical metrics at both cluster and node levels to help our users better monitor access control running status, including:
+また、クラスターおよびノードレベルでの統計メトリクスを提供し、アクセス制御の稼働状況を監視しやすくしています。主な指標は以下の通りです：
 
-- Allow: Number of authentication/authorization passed
-- Deny: Number of authentication/authorization failed
-- No match: Number of client authentication/authorization data not found
-- Rate: Rate of request
+- Allow: 認証／認可成功数
+- Deny: 認証／認可失敗数
+- No match: クライアント認証／認可データ未検出数
+- Rate: リクエスト率
 
-**Overload protection with Limiter**
+**Limiterによる過負荷保護**
 
-EMQX introduces the overload protection mechanism and a new Limiter feature. This Limiter delivers a more accurate and layered rate control and ensures that the system operates under the expected workload, because it supports limiting client behavior at the client, listener, or node levels.
+EMQXは過負荷保護機構と新しいLimiter機能を導入しました。Limiterはより正確かつ階層的なレート制御を提供し、クライアント、リスナー、ノードレベルでのクライアント動作制限をサポートします。
 
-The combination of these 2 features prevents the clients from becoming too busy or receiving excessive request traffic and ensures stable system operation.
+これら2つの機能の組み合わせにより、クライアントの過負荷や過剰なリクエストトラフィックを防ぎ、システムの安定稼働を保証します。
 
-### User-friendly EMQX Dashboard with better observability
+### 使いやすく観測性が向上したEMQXダッシュボード
 
-In EMQX Enterprise 5.0, we have redesigned the EMQX Dashboard with a new UI design style, enhancing the visual experience and supporting more powerful and user-friendly features. Users can manage client connections, authenticate/authorize various subscribe/publish requests, and integrate with different data systems via data bridges and rule engine with our brand-new EMQX Dashboard.
+EMQX Enterprise 5.0ではEMQXダッシュボードを新しいUIデザインスタイルで再設計し、視覚的な体験を向上させ、より強力で使いやすい機能をサポートします。ユーザーはクライアント接続の管理、各種サブスクライブ／パブリッシュリクエストの認証・認可、データブリッジやルールエンジンを通じた異なるデータシステムとの統合を新しいEMQXダッシュボードで行えます。
 
-**The main improvements are as follows：**
+**主な改善点は以下の通りです：**
 
-- Access control management
-- Introduce the Flows editor to visualize the data integration
-- More powerful hot configuration
-- More diagnostic tools, such as slow subscriptions and log trace
-- Powerful data managing capability: users can manage retained messages or postpone the publishing schedules with Dashboard
+- アクセス制御管理
+- Flowsエディターによるデータ統合の視覚化
+- より強力なホットコンフィグレーション
+- スロウサブスクリプションやログトレースなどの診断ツールの充実
+- 保持メッセージ管理やパブリッシュスケジュールの延期など強力なデータ管理機能
 
-### More flexible extensions
+### より柔軟な拡張性
 
-With EMQX Enterprise 5.0, users can now compile, distribute, and install extension plugins with standalone plugin packages. You can upload these packages via the Dashboard to finish the configuration with no need to reboot the EMQX cluster.
+EMQX Enterprise 5.0では、スタンドアロンのプラグインパッケージで拡張プラグインをコンパイル、配布、インストールできるようになりました。これらのパッケージはダッシュボード経由でアップロードし、EMQXクラスターを再起動せずに設定を完了できます。
 
-A standard plugin will come with complete documentation and a website URL, so users can easily follow the instructions to use the plugins and communicate with the developers.
+標準プラグインには完全なドキュメントとウェブサイトURLが付属し、ユーザーは簡単に利用方法を理解し、開発者とコミュニケーションを取れます。
 
-**Easy-to-use ExHook/gRPC**
+**使いやすいExHook/gRPC**
 
-Users can create multiple ExHooks at the same time. With the relevant metrics, users can view the detailed usage statics and hooks (and their arguments) registered under each Exhook, so they can better understand the load of the ExHook extensions.
+ユーザーは複数のExHookを同時に作成可能です。関連メトリクスにより、各ExHookに登録されたフック（およびその引数）の詳細な使用統計を確認でき、ExHook拡張の負荷を把握しやすくなっています。
 
-**More "native" multi-protocol connectivity**
+**より“ネイティブ”なマルチプロトコル接続**
 
-The gateway is re-implemented in a unified design layer. EMQX Enterprise 5.0 provides unique client management pages and security authentication configurations for each protocol feature, so users can manage the access in a more protocol-native manner.
+ゲートウェイは統一設計レイヤーで再実装されました。EMQX Enterprise 5.0は各プロトコル機能ごとに独自のクライアント管理ページとセキュリティ認証設定を提供し、よりプロトコルネイティブなアクセス管理を可能にします。
 
-As each gateway can be configured with its authentication methods, the authentication credentials of different gateway devices can now be isolated from each other to meet advanced security requirements.
+各ゲートウェイは独自の認証方式を設定できるため、異なるゲートウェイデバイスの認証情報を相互に分離し、高度なセキュリティ要件に対応できます。

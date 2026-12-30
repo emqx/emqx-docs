@@ -171,7 +171,7 @@ API 经历了重大变化，其中一些 API 已经兼容。以下是常用 API 
 
 - 集群创建的 `mcast` 发现策略已经被弃用，并且正在等待删除。
 - 服务发现的配置已经更改：`cluster.discovery` 改为 **cluster.discovery_strategy**。
-- 新功能：[集群调用设置](https://docs.emqx.com/zh/enterprise/v5.0/configuration/configuration-manual.md#%E9%9B%86%E7%BE%A4%E8%B0%83%E7%94%A8%E8%AE%BE%E7%BD%AE)。
+- 新功能：[集群调用设置](https://docs.emqx.com/zh/enterprise/v5.0/configuration/configuration-manual.html#%E9%9B%86%E7%BE%A4%E8%B0%83%E7%94%A8%E8%AE%BE%E7%BD%AE)。
 - 内部数据库中添加了可选的[最终一致性](https://docs.emqx.com/en/enterprise/v5.1/design/clustering.html#data-consistency)。
 
 ## MQTT
@@ -209,8 +209,8 @@ Auth 被称为 **Authentication** and ACL 也被称为 **Authorization**。
 
 有关支持的占位符，请参考：
 
-- [Authentication Placeholders](../guides/access-control/authn/authn.md#authentication-placeholders)
-- [Authorization Placeholders](../guides/access-control/authz/authz.md#placeholders-in-data-queries)
+- [Authentication Placeholders](../guides/access-control/authn/authn.md#认证占位符)
+- [Authorization Placeholders](../guides/access-control/authz/authz.md#数据查询占位符)
 
 ::: details 使用示例
 
@@ -238,7 +238,7 @@ authentication = [
 - 移除了超级用户查询。应该返回具有散列凭据和 `is_superuser` 标志的单个查询。
 - HTTP 认证
   - 在 EMQX 4.x 中，只使用 HTTP 状态码，而且 body 被丢弃（例如 `200` 表示 `allow`，`403`表示 `deny`）。
-  - 在 EMQX 5.x 中，HTTP 认证经过重新设计，使用 HTTP body。更多详细信息请参阅 [HTTP 服务认证](../guides/access-control/authn/http.md#http-request-and-response)。
+  - 在 EMQX 5.x 中，HTTP 认证经过重新设计，使用 HTTP body。更多详细信息请参阅 [HTTP 服务认证](../guides/access-control/authn/http.md#请求格式与返回结果)。
 - SCRAM 认证
   - 不再支持 SHA1 哈希模式（版本 4.4 中唯一支持的模式）。现在使用 SHA256/SHA512 哈希。
 - 内置数据库
@@ -260,7 +260,7 @@ authentication = [
 - HTTP
 
   - 在 EMQX 4.x 中，使用 HTTP 状态码，但 body 被丢弃（除了 “ignore” 案例）。例如，`200`表示 `allow`，`403`表示 `deny`。
-  - 在 EMQX 5.0 中，HTTP 授权经过重新设计，使用 HTTP body。有关更多信息，请参阅 [HTTP 请求格式与返回结果](../guides/access-control/authz/http.md#http-request-and-response)。
+  - 在 EMQX 5.0 中，HTTP 授权经过重新设计，使用 HTTP body。有关更多信息，请参阅 [HTTP 请求格式与返回结果](../guides/access-control/authz/http.md#请求格式与返回结果)。
 
 - MySQL, PostgreSQL
 

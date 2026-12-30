@@ -1,65 +1,33 @@
-# LindormへのMQTT取り込み
+---
+description: "MySQL 互換エンドポイントを使用して MQTT デバイスの測定値を Lindorm の demo_sensor テーブルに送信します。"
+---
 
-[Alibaba Cloud Lindorm](https://cn.aliyun.com/product/apsaradb/lindorm?from_alibabacloud=)は、高スループット、高圧縮率、スケーラビリティを備えたクラウドネイティブのマルチモデルデータベースです。時系列（TSDB）、ワイドテーブル、ベクターデータモデルをサポートし、IoTテレメトリ、産業モニタリング、コネクテッドカーなどのシナリオで広く利用されています。
+# MQTT データを Lindorm に送信する
 
-EMQXは専用のLindorm Sinkを提供していませんが、LindormはMySQL互換のインターフェースを備えています。ユーザーはEMQXのデータ統合機能にあるMySQL Sinkを利用して、デバイスデータをLindormに書き込むことが可能です。本ページでは、EMQXのデータ統合とLindormを用いてMQTTデータを抽出・変換・格納し、安定かつ効率的なIoTデータパイプラインを構築する方法を説明します。
+MySQL 互換エンドポイントを使用して MQTT デバイスの測定値を Lindorm の `demo_sensor` テーブルに送信します。
 
-## Lindorm
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして、対象システムで確認します。
 
-Lindormのバックエンドは複数のデータエンジンをサポートしています。その中でもTSDBノードは時系列データに最適化されており、高圧縮、高同時実行、効率的なクエリを実現しています。MQTTメッセージングプラットフォームであるEMQXは、ルールエンジンとデータ統合機能を活用して、複雑なコーディングなしにMQTTメッセージを効率的にLindorm（通常はTSDBノード）に書き込むことができます。これにより、デバイスのテレメトリデータを構造化して収集・処理・保存できます。
+<a id="before-you-begin"></a>
 
-![lindorm_architecture](./assets/lindorm_architecture.png)
+## 前提条件
 
-ワークフローは以下の通りです：
+- 稼働中の EMQX Enterprise と、コネクター、ルール、およびアクション（Sink）を作成できるダッシュボードアカウント。
+- **すべての EMQX ノード**から対象システムにネットワークアクセスできること。ポート、認証、TLS の要件を満たしてください。`127.0.0.1` は現在のプロセスまたはコンテナを指します。異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有している場合のみです。
+- MQTTX CLI などの MQTT クライアントと、以下で使用するトピックへのパブリッシュ権限。CLI の例ではポート `1883` のローカルの平文リスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLS のオプションを変更してください。
+- 専用のテスト用システム、または既存のシステムにテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成してから、コネクターにはアプリケーションアカウントを使用してください。
 
-- **デバイスがEMQXに接続**：IoTデバイスがEMQXにMQTT接続を確立します。
-- **デバイスメッセージのパブリッシュと受信**：デバイスは特定のトピックにテレメトリやステータスデータをパブリッシュし、EMQXのルールエンジンが受信・マッチングします。
-- **ルールエンジンによるメッセージ処理**：ルールはトピックに基づいてメッセージをマッチングし、データ変換、フィルタリング、コンテキスト付加などのアクションを実行します。
-- **Lindormへの書き込み**：トリガーされたルールはMySQL Sinkを使い、LindormのMySQL互換インターフェースを呼び出します。
-- **Lindormバックエンドの保存・最適化**：Lindormはスキーマ定義に基づき時系列またはワイドテーブル形式でデータを整理し、圧縮、インデックス、集約を行います。
-- **外部アプリケーションによるクエリ・分析**：業務システムや可視化ツール（QuickBI、DataVなど）がSQLクエリを通じてデバイス状態監視、指標追跡、傾向分析を行います。
+<a id="1-prepare-the-destination"></a>
 
-## 特長と利点
+<a id="prepare-the-destination"></a>
 
-LindormとEMQXの統合により、以下のメリットがあります：
+## 対象システムを準備する
 
-- **高同時書き込み性能**：LindormのTSDBノードは高同時実行シナリオ向けに設計されており、大量のデバイステレメトリ取り込みをサポートします。産業モニタリングやスマートシティなどに最適です。
-- **メッセージ変換**：EMQXのルールでメッセージを処理・変換してからLindormに書き込むため、保存や利用が簡素化されます。
-- **柔軟なフィールドマッピングとルール処理**：EMQXルールエンジンはメッセージフィールドの動的抽出・変換を可能にし、カスタマイズ可能なSQLテンプレートで精密なデータ構造制御が行えます。
-- **効率的な圧縮と永続化ストレージ**：Lindormは時系列および構造化データの保存を最適化し、高頻度書き込み時のストレージコストを効果的に削減しつつ、長期保存をサポートします。
-- **ランタイムメトリクス**：各Sinkの総メッセージ数、成功・失敗数、現在の処理レートなどのランタイムメトリクスを確認できます。
+SQL エンドポイントを有効にした Lindorm インスタンスを使用します。インスタンスのアクセスホワイトリストに各 EMQX ノードを追加します。アクセス可能な Alibaba Cloud VPC では内部エンドポイントを使用してください。パブリックエンドポイントは、その経路でアクセスするように設定している場合に限り使用してください。
 
-EMQXの豊富なメッセージ変換機能とLindormの保存・クエリ機能を組み合わせることで、多様なビジネスニーズに応える信頼性とスケーラビリティの高いIoTデータパイプラインを構築できます。
-
-## はじめに
-
-このセクションでは、EMQXでLindormデータ統合を作成する前に必要な準備（Lindormインスタンス作成、接続設定、テーブル作成）について説明します。
-
-### 前提条件
-
-- [ルール](./rules.md)の理解
-- [データ統合](./data-bridges.md)の理解
-
-### Lindormインスタンスの作成と接続
-
-統合前に、Lindormインスタンスを作成しネットワークアクセスを設定してください：
-
-1. Alibaba Cloudコンソールにログインし、[Lindormインスタンスを作成](https://www.alibabacloud.com/help/en/lindorm/getting-started/create-an-instance)します。
-2. EMQXホストIPのアクセスを許可するために、[ホワイトリストを設定](https://www.alibabacloud.com/help/en/lindorm/getting-started/configure-a-whitelist)します。
-3. EMQXのデプロイ方法に応じて、適切なLindorm接続方法を選択してください：
-   - EMQXがAlibaba Cloud ECSやVPC上にデプロイされている場合は、Lindormの内部VPCアクセスアドレスを使用し、安定性と低レイテンシを確保します。
-   - EMQXがローカルデータセンターや他クラウドにデプロイされている場合：
-     - Lindormのパブリックアクセスを有効化します。
-     - パブリックSQLエンドポイント（通常ポート`33060`）を使用します。
-     - EMQXホストのパブリックIPをLindormのホワイトリストに追加します。
-
-詳細は[公式接続ガイド](https://www.alibabacloud.com/help/en/lindorm/getting-started/connect-to-an-instance)および[TSDBエンジンのJDBC接続](https://www.alibabacloud.com/help/en/lindorm/user-guide/use-the-jdbc-driver-for-lindorm-to-connect-to-and-use-lindormtsdb)を参照してください。
-
-### データベースとテーブルの作成
+SQL クライアントでデータベース `emqx_data` を作成して選択し、次を作成します。
 
 ```sql
-CREATE DATABASE emqx_data;
-
 CREATE TABLE demo_sensor (
   device_id VARCHAR(255) COMMENT 'TAG',
   time BIGINT,
@@ -68,71 +36,41 @@ CREATE TABLE demo_sensor (
 );
 ```
 
-このテーブル構造は時系列データに適しており、`device_id`をタグ、`time`をタイムスタンプ、`msg`を業務データとして使用します。
+<a id="2-create-the-connector"></a>
 
-## コネクターの作成
+<a id="create-the-connector"></a>
 
-MySQLプロトコル経由でLindorm Sinkを作成する前に、EMQXでMySQLコネクターを作成し、Lindormとの接続を確立する必要があります。
+## コネクターを作成する
 
-1. ダッシュボードの **Integration** -> **Connectors** に移動し、**Create** をクリックします。
+1. EMQX ダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **MySQL** を選択し、コネクター名を `docs_lindorm` に設定します。
+3. 接続設定を行います。
 
-2. コネクタータイプとして **MySQL** を選択し、**Next** をクリックします。
+   | フィールド | このタスクで使用する値 |
+   | --- | --- |
+   | Server Host | Lindorm の MySQL 互換 SQL エンドポイントとポート |
+   | Database Name | `emqx_data` |
+   | Username / Password | Lindorm のデータベースアカウント |
 
-3. 以下を設定します：
-   - **Connector Name**：英数字で例：`my_lindorm`
-   - **Server Host**：
-     
-     - EMQXがAlibaba Cloud VPCネットワーク内（ECSインスタンスなど）にデプロイされている場合は、Lindormインスタンスの内部SQLアドレスを入力します。通常、Lindormが提供する内部ドメイン形式で例：`ld-xxxx-proxy-sql-lindorm.lindorm.rds.aliyuncs.com:33060`
-     - EMQXがローカルデータセンターやAlibaba Cloud外の環境にデプロイされている場合は、Lindormコンソールでパブリックアクセスを有効化し、割り当てられたパブリックSQLアドレスを入力します。通常の形式は：`ld-xxxx-proxy-sql-public.lindorm.rds.aliyuncs.com:33060`
-     
-     EMQXがデプロイされているホストのIPがLindormのアクセスホワイトリストに追加されていることを確認してください。
-     
-   - **Database Name**：`emqx_data`
-   - **Username**：`root`
-   - **Password**：`public`
+4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テストの失敗をトラブルシューティングする](connector.md#troubleshoot-a-failed-connection-test) の手順に従って再試行します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-4. 詳細設定（任意）：[高度な設定](#advanced-configurations)を参照してください。
+<a id="3-create-the-rule-and-sink"></a>
 
-5. **Create**をクリックする前に、**Test Connectivity**を押してコネクターがLindormに接続できるかテストできます。
+<a id="create-the-rule-and-sink"></a>
 
-6. 画面下部の**Create**ボタンをクリックしてコネクター作成を完了します。ポップアップで**Back to Connector List**または**Create Rule**を選択し、Sink付きのルール作成に進めます。
+## ルールと Sink を作成する
 
-## Lindorm Sinkルールの作成
-
-このセクションでは、トピック`#`のMQTTメッセージを処理し、Lindormの`demo_sensor`テーブルに書き込むルールの作成方法を示します。
-
-1. ダッシュボードの **Integration** -> **Rules** に移動します。
-
-2. **Create**をクリックし、ルールIDに`my_rule`を入力します。
-
-3. ルールID`my_rule`を入力し、SQLエディターにルールを記述します。この例ではトピック`#`のMQTTメッセージをLindormに保存します。**SELECT**句で指定するフィールドはSQLテンプレートで使用する変数をすべて含める必要があります。ルールSQLは以下の通りです：
+1. **Integration -> Rules -> Create** に移動し、ルール ID に `docs_lindorm_send` を指定します。
+2. 次のルール SQL を入力します。
 
    ```sql
-   SELECT
-     clientid AS device_id,
-     timestamp AS time,
-     payload.msg AS msg
-   FROM
-     "#"
+   SELECT clientid AS device_id, timestamp AS time, payload.msg AS msg
+   FROM "sensor/#"
    ```
 
-   ::: tip
-
-   初心者の方は**SQL Examples**をクリックし、**Enable Test**でSQLルールの学習とテストが可能です。
-
-   :::
-
-4. + **Add Action**ボタンをクリックし、ルールでトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをLindormに送信します。
-
-5. **Type of Action**のドロップダウンリストから`MySQL`を選択します。**Action**はデフォルトの`Create Action`のままにします。既に作成済みのSinkがあれば選択も可能です。本例では新規Sinkを作成します。
-
-6. Sinkの名前を入力します。名前は英数字の組み合わせで指定してください。
-
-7. **Connector**ドロップダウンから先ほど作成した`my_lindorm`を選択します。隣のボタンから新規コネクター作成も可能です。設定パラメータは[コネクター作成](#コネクターの作成)を参照してください。
-
-8. 利用する機能に応じて**SQL Template**を設定します：
-
-   注意：これは事前処理されたSQLのため、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
+3. **Add Action** をクリックし、**MySQL** を選択して新しいアクション（Sink）を作成します。名前を `docs_lindorm_sink` に設定し、先ほど作成したコネクターを選択します。
+4. アクションタイプとして **MySQL** を選択し、次の SQL テンプレートを設定します。ルールの出力名 `device_id`、`time`、`msg` をテンプレートのプレースホルダーと一致させてください。
 
    ```sql
    INSERT INTO demo_sensor(device_id, time, msg) VALUES (
@@ -142,59 +80,54 @@ MySQLプロトコル経由でLindorm Sinkを作成する前に、EMQXでMySQLコ
    )
    ```
 
-   SQLテンプレート内でプレースホルダー変数が未定義の場合、**SQL template**上部の**Undefined Vars as Null**スイッチでルールエンジンの動作を切り替えられます：
+5. Sink を作成してルールを保存します。ルールの Action Outputs に Sink が表示されている必要があります。基本的な書き込みが成功するまで、オプションのフォールバック設定やチューニング設定は変更しないでください。
 
-   - **無効**（デフォルト）：ルールエンジンは`undefined`文字列をデータベースに挿入します。
-   - **有効**：変数が未定義の場合、`NULL`を挿入します。
+<a id="4-publish-and-verify"></a>
 
-     ::: tip
+<a id="publish-and-verify"></a>
 
-     可能な限りこのオプションは有効にしてください。無効化は後方互換性確保のためのみ推奨されます。
+## パブリッシュして検証する
 
-     :::
-
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。プライマリSinkがメッセージ処理に失敗した際にトリガーされます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
-
-10. 詳細設定（任意）：[高度な設定](#advanced-configurations)を参照してください。
-
-11. **Create**ボタンをクリックし、Sink設定を完了します。新しいSinkが**Action Outputs**に追加されます。
-
-12. **Create Rule**ページに戻り、設定内容を確認後、**Create**ボタンをクリックしてルールを生成します。
-
-これでルールの作成が完了しました。**Integration** -> **Rules**ページで新規作成したルールを確認できます。**Actions(Sink)**タブをクリックすると、新しいMySQL Sinkが表示されます。
-
-また、**Integration** -> **Flow Designer**をクリックするとトポロジーが表示され、トピック`#`のメッセージがMySQLに送信・保存されていることが確認できます。
-
-## ルールのテスト
-
-MQTTXを使い、`sensor/1`トピックにメッセージをパブリッシュします：
+MQTT クライアントのマシンから次を実行します。`MQTT_HOST` にアクセス可能なブローカーのアドレスを設定し、必要に応じてリスナーの認証や TLS のオプションを追加してください。
 
 ```bash
-mqttx pub -i emqx_test -t sensor/1 -m '{ "msg": "hello lindorm" }'
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-lindorm-001 -t sensor/1 -m '{"msg":"docs-lindorm-001"}'
 ```
 
-Sinkの稼働状況を確認すると、1件の新規受信メッセージと1件の新規送信メッセージがあるはずです。
+データベースクライアントで次を実行します。
 
-APIを使ってLindormにデータが正常に書き込まれたかをクエリします：
-
-```bash
-curl -X POST http://${LINDORM_SERVER}:8242/api/v2/sql?database=emqx_data \
-  -H "Content-Type: text/plain" \
-  -d 'SELECT * FROM demo_sensor'
+```sql
+SELECT * FROM demo_sensor WHERE device_id = 'docs-lindorm-001';
 ```
 
-## 高度な設定
+行の `msg` に `docs-lindorm-001` が含まれていることを確認します。
 
-MySQLコネクターおよびSink（Lindorm）向けの高度な設定オプションの詳細説明：
+テストを繰り返すときは異なるサンプルマーカーやテスト値を使用し、以前の結果を新しい書き込みと誤認しないようにしてください。EMQX のルールと Sink の統計は障害箇所の特定に役立ちますが、完了は対象システムでの結果によって確認します。
 
-| 項目                      | 説明                                                         | デフォルト |
-| ------------------------- | ------------------------------------------------------------ | ---------- |
-| **Connection Pool Size**  | MySQLサービス通信においてプールで維持する同時接続数。システムリソースや負荷に応じて調整。 | `8`        |
-| **Start Timeout**         | 作成後のリソース準備完了までの最大待機時間（秒）。Lindorm接続の健全性を保証。 | `5s`       |
-| **Buffer Pool Size**      | Lindorm送信前にデータフローを管理するワーカープロセス数。Ingressのみの場合は`0`に設定。 | `16`       |
-| **Request TTL**           | バッファリングされたリクエストのTTL（秒）。超過したリクエストは期限切れと見なされる。 | `45s`      |
-| **Health Check Interval** | Lindorm接続の自動健全性チェック間隔（秒）。                     | `15s`      |
-| **Max Buffer Queue Size** | バッファワーカーがLindormにフラッシュする前に保持可能な最大バイト数。 | `256MB`    |
-| **Max Batch Size**        | Lindormに送信するバッチあたりの最大レコード数。単一レコード転送の場合は`1`に設定。 | `1`        |
-| **Query Mode**            | `sync`または`async`モードを選択。非同期モードはMQTTメッセージパブリッシュのブロックを回避するが、厳密な順序性に影響する可能性あり。 | `async`    |
-| **In-flight Window**      | 応答待ちのインフライトリクエスト最大数。同一クライアントからの厳密なメッセージ順序が必要な場合は`1`に設定。 | `100`      |
+<a id="if-the-data-is-missing"></a>
+
+## データが見つからない場合
+
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQX ノードからの到達性をテストし、エンドポイント、認証情報、TLS 証明書、必要なドライバーやクライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに届いていること、ルールが有効であること、トピックフィルターとネームスペースにこのクライアントが含まれることを確認します。 |
+| ルールはマッチするが書き込みに失敗する | Sink のエラーを調べ、選択した SQL フィールドとテンプレート変数、対象オブジェクト名、フィールド型、およびアカウントの権限を比較します。 |
+| Lindorm 固有の確認 | Lindorm のアクセスホワイトリストに各 EMQX ノードが含まれること、MySQL 互換 SQL エンドポイントを使用していることを確認します。 |
+
+<a id="clean-up"></a>
+
+## クリーンアップ
+
+テストパブリッシャーを停止します。テストルールが不要になったら無効化します。Sink を削除する前に保留中のリクエストと配信結果を確認し、他のアクションや Source が使用していない場合に限りコネクターを削除します。対象システムのレコードやオブジェクトは、このテスト用に作成され、不要になった場合に限り削除してください。ルールを削除しても対象システムに書き込み済みのデータは削除されません。
+
+<a id="options-and-behavior"></a>
+
+## オプションと動作
+
+コネクターとアクションの両方で **MySQL** を選択します。Lindorm には MySQL 互換 SQL エンドポイントを介してアクセスします。Lindorm の実際のエンドポイントポート、データベース、認証情報を使用してください。サンプルルートは `sensor/#` に限定されているため、無関係な MQTT トラフィックはこのテーブルに書き込まれません。
+
+確認応答の境界、リトライ、重複、バッファ、およびフォールバック動作については、[配信と障害処理](delivery.md) を参照してください。サンプルの成功を配信保証と見なさず、計測した要件に基づいて本番設定を選択してください。
+
+ルール値が欠落している場合に SQL の `NULL` として書き込むには **Undefined Vars as Null** を使用します。このオプションを無効にすると、欠落している値が文字列 `undefined` として書き込まれる可能性があります。対象カラムがその結果を受け入れられることを確認してください。

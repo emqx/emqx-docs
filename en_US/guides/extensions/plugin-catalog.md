@@ -34,6 +34,10 @@ This plugin forwards local MQTT messages to another MQTT broker, buffering them 
 
 This plugin provides named mapping tables for Rule SQL, allowing rules to replace long `CASE WHEN` expressions with table lookups.
 
+[Rule SQL User-Defined Functions (UDF)](./plugin-catalog/6.3/emqx-rule-udf.md)
+
+This plugin lets Rule SQL call user-defined functions that run on an external function server.
+
 ## Message Persistence
 
 [Offline Messages](./plugin-catalog/6.3/emqx-offline-messages.md)
@@ -41,6 +45,10 @@ This plugin provides named mapping tables for Rule SQL, allowing rules to replac
 This plugin persists MQTT messages to MySQL or Redis so that subscribers can retrieve them after they reconnect, beyond what standard MQTT session persistence provides.
 
 ## Messaging
+
+[Device Message Broadcasting (Bcast)](./plugin-catalog/6.3/emqx-bcast.md)
+
+This plugin broadcasts messages to all online subscribers to the delivery topic within a product or sends QoS 0/1 messages to a specified device list, with optional offline replay and payload reuse.
 
 [Sync Request](./plugin-catalog/6.3/emqx-sync-request.md)
 

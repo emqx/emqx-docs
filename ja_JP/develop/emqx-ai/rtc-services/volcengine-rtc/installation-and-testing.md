@@ -1,399 +1,261 @@
-# インストールとテスト
+---
+title: インストールとテスト
+---
 
-本ドキュメントでは、Volcano Engineの音声サービスを統合し、基本的なテストを完了する方法を説明します。Volcano Engineは複数プラットフォーム向けのSDKを提供しており、本ガイドではWeb SDK（`@volcengine/rtc`）を例に統合手順を解説します。
+<span id="installation-and-testing"></span><span id="インストールとテスト"></span>
 
-## 前提条件
+# Volcengine RTC クライアントのインストールとテスト
 
-統合を開始する前に、必要なVolcano Engineサービスが有効化され、認証情報が設定されていることを確認してください。詳細な手順は[クイックスタート – Volcano Engine認証情報](./quick-start.md#4-volcano-engine-credentials)を参照してください。
+コンパニオンデモの RTC プロキシに Web クライアントを接続します。設定したルームに参加し、マイク音声をパブリッシュして音声タスクを開始します。応答が実際に聞こえることを確認してからデバイスツールを追加してください。
 
-必要な認証情報：
+**対象範囲**：`@volcengine/rtc` 4.67.8 と[バージョンを固定したコンパニオンデモ](quick-start.md)です。以下のプロキシエンドポイントはこのアプリケーション固有のもので、EMQX Management API には含まれません。ネイティブ環境や組み込み環境については、後述の SDK 一覧を参照してください。
 
-| 認証情報                                   | 用途                                   |
-| -------------------------------------------- | ---------------------------------------- |
-| `AppId` / `AppKey`                           | RTCルーム接続およびトークン生成           |
-| `AccessKeyId` / `SecretKey`                  | OpenAPIリクエスト署名                     |
-| `ASR AppId`                                  | 音声認識サービス                         |
-| `TTS AppId` / `TTS Token` / `TTS ResourceId` | 音声合成サービス                         |
+<span id="prerequisites"></span><span id="前提条件"></span><span id="install-the-sdk"></span><span id="sdkのインストール"></span>
 
-## 認証プロキシサービス
+## サーバーとブラウザの準備
 
-クライアントはRTCルームに参加するためにトークンが必要であり、そのトークンは`AppKey`を用いて生成されます。音声セッションの開始には`StartVoiceChat` APIの呼び出しが必要で、こちらは`AccessKey`で署名しなければなりません。これらの認証情報はクライアントに公開してはならないため、認証プロキシサービスを用意します。
+[プロバイダーの認証情報とコールバックの設定](quick-start.md#before-you-begin)を完了します。デモでは単一の共有シーンに対してテストクライアントを 1 つ実行します。複数ユーザー対応のアプリケーションでは、セッションごとにルーム、ユーザー、タスクの識別情報を個別に割り当て、認可する必要があります。
 
-プロキシサービスの役割：
+| サーバー側の機密情報 | 用途 |
+| --- | --- |
+| RTC `AppKey` | 選択したアプリケーション、ルーム、ユーザーのルームトークンに署名 |
+| `AccessKeyId` / `SecretKey` | プロバイダーへの開始、停止、更新リクエストに署名 |
+| ASR/TTS のアプリケーション設定とトークン | 音声サービスの選択と利用の認可 |
+| CustomLLM コールバックキー | プロバイダーからエージェントへのコールバックを認証 |
 
-- `AppKey`を用いたRTCトークンの生成
-- `AccessKey`を用いたVolcano Engine OpenAPIの呼び出し
-- クライアントへの`Token`およびルーム情報の返却
+これらの機密情報をブラウザに送信しないでください。デモのプロキシは RTC トークンとルームのメタデータを返します。ローカルテスト以外で使用する前に、このエンドポイントを保護してください。
 
-### RTCトークンの生成
-
-`Token`はHMAC-SHA256アルゴリズムを用いて`AppKey`から生成されます。
-
-| 言語          | 参照実装                                                         |
-| ------------- | ------------------------------------------------------------ |
-| Node.js / Bun | [token.ts](https://github.com/emqx/mcp-ai-companion-demo/tree/volcengine/rtc/volc-server/src/lib/token.ts) |
-
-```typescript
-import { AccessToken, Privileges } from './rtctoken'
-
-const token = new AccessToken(appId, appKey, roomId, userId)
-token.addPrivilege(Privileges.PrivPublishStream, expireTime)
-const tokenString = token.serialize()  // クライアントへ返却
-```
-
-### Volcano Engine OpenAPIの呼び出し
-
-`StartVoiceChat`や`StopVoiceChat`などのAPIは、`AccessKeyId`と`SecretKey`を用いたV4署名が必要です。公式OpenAPI SDKには署名用の`Signer`クラスが提供されています。
+ブラウザからメディアにアクセスするには HTTPS または localhost を使用します。JavaScript バンドラーを使用する既存のブラウザアプリケーションに SDK をインストールします。
 
 ```bash
-# Node.js / Bun
-npm install @volcengine/openapi
-
-# Python
-pip install volcengine-python-sdk
-
-# Go
-go get github.com/volcengine/volc-sdk-golang
+npm install @volcengine/rtc@4.67.8
 ```
 
-```typescript
-// Node.js例
-import { Signer } from '@volcengine/openapi'
+<span id="authentication-proxy-service"></span><span id="認証プロキシサービス"></span><span id="example-api-design"></span><span id="api設計例"></span><span id="_1-get-scene-configuration"></span><span id="_1-シーン設定の取得"></span>
 
-const body = { AppId: appId, RoomId: roomId, /* ... */ }
+## プロキシに実装されたルートの使用
 
-// リクエストデータの構築
-const openApiRequestData = {
-  region: 'cn-north-1',
-  method: 'POST',
-  params: {
-    Action: 'StartVoiceChat',
-    Version: '2024-12-01',
-  },
-  headers: {
-    Host: 'rtc.volcengineapi.com',
-    'Content-Type': 'application/json',
-  },
-  body,
-}
+| リクエスト | ボディ | 結果 |
+| --- | --- | --- |
+| `POST /getScenes` | `{}` | `Result.scenes[]`。各要素に `scene` と `rtc` を含む |
+| `POST /proxy?Action=StartVoiceChat&Version=2024-12-01` | `{"SceneID":"...","LLMCustom":{"device_id":"..."}}` | プロバイダーのレスポンス全体。HTTP ステータスと `ResponseMetadata.Error` を確認 |
+| `POST /proxy?Action=StopVoiceChat&Version=2024-12-01` | `{"SceneID":"..."}` | プロバイダーのレスポンス全体 |
 
-// Signerを作成し認証ヘッダーを追加
-const signer = new Signer(openApiRequestData, 'rtc')
-signer.addAuthorization({
-  accessKeyId: process.env.ACCESS_KEY_ID,
-  secretKey: process.env.SECRET_KEY,
-})
+`rtc` には `AppId`、`RoomId`、`UserId`、`Token` が含まれます。`scene.id` はサーバー側のシーンを識別します。`LLMCustom` は任意で、JSON エンコードされてプロバイダーの `LLMConfig.Custom` に設定されます。デバイスツールを使う場合は、認可済みのアプリケーションセッションから実際の MCP デバイス ID を渡します。
 
-// リクエスト送信（ヘッダーに署名が含まれる）
-const response = await fetch(
-  'https://rtc.volcengineapi.com?Action=StartVoiceChat&Version=2024-12-01',
-  {
-    method: 'POST',
-    headers: openApiRequestData.headers,
-    body: JSON.stringify(body),
+デモには `/api/scenes`、`/api/voice/start`、`/api/voice/stop` が実装されていません。また、`UpdateVoiceChat` も転送しません。この API が必要な割り込みや音声通知には、アクセス制御を備えた処理をサーバー側に追加してください。
+
+<span id="web-integration"></span><span id="web統合"></span><span id="basic-integration-flow"></span><span id="基本的な統合フロー"></span><span id="_2-create-the-rtc-engine"></span><span id="_2-rtcエンジンの作成"></span><span id="_3-register-event-listeners"></span><span id="_3-イベントリスナーの登録"></span><span id="_4-join-the-room"></span><span id="_4-ルームに参加"></span><span id="_5-start-the-microphone-and-publish-audio"></span><span id="_5-マイクを開始し音声をパブリッシュ"></span><span id="_6-start-voice-session"></span><span id="_6-音声セッションの開始"></span><span id="receiving-remote-audio-streams"></span><span id="リモート音声ストリームの受信"></span>
+
+## 接続、パブリッシュ、音声タスクの開始
+
+[呼び出しの流れ](https://lf3-static.bytednsdoc.com/obj/eden-cn/UJjvKJ%5BY/ljhwZthlaukjlkulzlp/1310560_plantuml_diagram2.png) · [Web 統合](https://www.volcengine.com/docs/6348/1310560)
+
+以下の関数をブラウザアプリケーションに追加します。ユーザー操作を契機に、既存の `<audio controls autoplay>` 要素を渡して呼び出します。返されたクリーンアップ関数は停止ボタンで使うために保存します。
+
+```javascript
+import VERTC, { MediaType, RoomProfileType, StreamIndex } from '@volcengine/rtc';
+
+export async function connectVoice(audioElement, deviceId) {
+  const proxy = 'http://localhost:3002';
+  let engine;
+  let sceneId;
+  let startAttempted = false;
+
+  async function post(path, body = {}) {
+    const response = await fetch(proxy + path, {
+      method: 'POST',
+      signal: AbortSignal.timeout(15000),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json();
+    if (!response.ok || data.ResponseMetadata?.Error) {
+      throw new Error(data.ResponseMetadata?.Error?.Message || `HTTP ${response.status}`);
+    }
+    return data;
   }
-)
-```
 
-署名ルールの詳細は[Volcano Engine V4署名アルゴリズム](https://www.volcengine.com/docs/6369/67269)を参照してください。
-
-### API設計例
-
-プロキシサービスはクライアント用に以下のAPIを公開します。
-
-```typescript
-// シーン設定取得 – Tokenとルーム情報を返す
-GET /api/scenes
-Response: {
-  scenes: [{
-    id: string,
-    rtcConfig: { appId: string, roomId: string, userId: string, token: string }
-  }]
-}
-
-// 音声セッション開始
-POST /api/voice/start
-Request:  { sceneId: string }
-Response: { success: boolean }
-
-// 音声セッション停止
-POST /api/voice/stop
-Request:  { sceneId: string }
-Response: { success: boolean }
-```
-
-サーバー側実装のポイント：
-
-- **シーン設定**：サーバーは初期化時に各シーンごとに`roomId`（UUID）と`userId`を生成し、`AppKey`で対応するRTCトークン（有効期限24時間）を生成します。クライアントは`/api/scenes`経由でこれらの情報を取得し、RTCルームに参加します。
-- **トークン利用**：クライアントはRTC SDKの`joinRoom`メソッドにトークンを渡して認証します。
-- **音声セッションの開始/停止**：サーバーは`sceneId`でシーン設定を検索し、`roomId`などのパラメータを取得後、Volcano Engine OpenAPIの`StartVoiceChat`や`StopVoiceChat`を呼び出します。
-
-## Web統合
-
-Volcano EngineはWeb統合用に`@volcengine/rtc` SDKを提供しています。クライアントとサーバー間のやり取りの流れは以下の通りです。
-
-![通話フロー](https://lf3-static.bytednsdoc.com/obj/eden-cn/UJjvKJ%5BY/ljhwZthlaukjlkulzlp/1310560_plantuml_diagram2.png)
-
-### SDKのインストール
-
-```bash
-npm install @volcengine/rtc
-```
-
-AIノイズリダクションには`@volcengine/rtc/extension-ainr`拡張機能が含まれています。
-
-### 基本的な統合フロー
-
-#### 1. シーン設定の取得
-
-RTC SDKを使用する前に、サーバーAPIを呼び出してシーン設定（Tokenやルーム情報）を取得します。
-
-```typescript
-// サーバーAPIを呼び出してシーン設定を取得
-const response = await fetch('/api/scenes')
-const { scenes } = await response.json()
-
-// 対象シーンを選択
-const scene = scenes.find(s => s.id === 'your-scene-id') || scenes[0]
-const { appId, roomId, token, userId } = scene.rtcConfig
-```
-
-#### 2. RTCエンジンの作成
-
-```typescript
-import VERTC, { RoomProfileType, MediaType } from '@volcengine/rtc'
-
-// サーバーから取得したappIdを使ってエンジンを作成
-const engine = VERTC.createEngine(appId)
-```
-
-#### 3. イベントリスナーの登録
-
-```typescript
-// エラーを監視
-engine.on(VERTC.events.onError, (event) => {
-  console.error('RTCエラー:', event.errorCode)
-})
-
-// リモートユーザーのストリーム公開を監視（AI音声応答）
-engine.on(VERTC.events.onUserPublishStream, async (event) => {
-  const { userId, mediaType } = event
-  // リモートの音声ストリームをサブスクライブ
-  await engine.subscribeStream(userId, mediaType)
-})
-
-// バイナリメッセージ（字幕、ステータスなど）を受信
-engine.on(VERTC.events.onRoomBinaryMessageReceived, (event) => {
-  const { message } = event
-  // messageはTLV形式のArrayBuffer
-  // ASR結果、TTSテキスト、エージェントステータスなどを含む
-})
-```
-
-#### 4. ルームに参加
-
-```typescript
-// ステップ1で取得したtoken、roomId、userIdを使ってルームに参加
-await engine.joinRoom(
-  token,
-  roomId,
-  {
-    userId: userId,
-    extraInfo: JSON.stringify({
-      call_scene: 'RTC-AIGC',
-      user_name: userId,
-    }),
-  },
-  {
-    isAutoPublish: false,
-    isAutoSubscribeAudio: false,
-    roomProfileType: RoomProfileType.chat,
+  async function stop() {
+    let providerError;
+    if (startAttempted) {
+      try {
+        await post('/proxy?Action=StopVoiceChat&Version=2024-12-01', { SceneID: sceneId });
+        startAttempted = false;
+      } catch (error) {
+        providerError = error;
+      }
+    }
+    if (engine) {
+      try { await engine.unpublishStream(MediaType.AUDIO); } catch {}
+      try { await engine.stopAudioCapture(); } catch {}
+      try { await engine.leaveRoom(); } catch {}
+      VERTC.destroyEngine(engine);
+      engine = undefined;
+    }
+    audioElement.srcObject = null;
+    if (providerError) throw providerError;
   }
-)
-```
 
-#### 5. マイクを開始し音声をパブリッシュ
-
-```typescript
-// マイクキャプチャを開始
-await engine.startAudioCapture()
-
-// 音声ストリームをルームにパブリッシュ
-await engine.publishStream(MediaType.AUDIO)
-```
-
-#### 6. 音声セッションの開始
-
-音声ストリームをパブリッシュした後、サーバーAPIを呼び出してAI音声セッションを開始します。
-
-```typescript
-// 音声セッション開始
-await fetch('/api/voice/start', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ sceneId: scene.id }),
-})
-```
-
-ここで音声対話が開始されます。ユーザーの発話はASRで認識され、LLMで処理され、TTSで再生されます。
-
-#### 7. ルームから退出
-
-```typescript
-// パブリッシュ停止
-await engine.unpublishStream(MediaType.AUDIO)
-
-// キャプチャ停止
-await engine.stopAudioCapture()
-
-// ルーム退出
-await engine.leaveRoom()
-
-// エンジン破棄
-VERTC.destroyEngine(engine)
-
-// サーバーAPIを呼び出して音声セッション停止
-await fetch('/api/voice/stop', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ sceneId: scene.id }),
-})
-```
-
-### AIノイズリダクション（任意）
-
-Volcano Engine RTC SDKには環境ノイズを効果的に除去するAIノイズリダクション拡張が含まれています。
-
-```typescript
-import RTCAIAnsExtension, { AnsMode } from '@volcengine/rtc/extension-ainr'
-
-// 拡張機能を作成して登録
-const aiAnsExtension = new RTCAIAnsExtension()
-engine.registerExtension(aiAnsExtension)
-
-// サポート確認
-const supported = await aiAnsExtension.isSupported()
-if (supported) {
-  // ノイズリダクションモード設定：LOW / MEDIUM / HIGH
-  await aiAnsExtension.setAnsMode(AnsMode.MEDIUM)
-  // ノイズリダクション有効化
-  aiAnsExtension.enable()
+  try {
+    const data = await post('/getScenes');
+    const selected = data.Result?.scenes?.[0];
+    if (!selected) throw new Error('No RTC scene is available');
+    sceneId = selected.scene.id;
+    const { AppId, RoomId, UserId, Token } = selected.rtc;
+    engine = VERTC.createEngine(AppId);
+    engine.on(VERTC.events.onError, event => console.error('RTC error', event.errorCode));
+    engine.on(VERTC.events.onRoomBinaryMessageReceived, event => {
+      // Decode event.message with the provider/demo TLV parser for subtitles/status.
+      console.debug('RTC binary message received', event.message.byteLength);
+    });
+    engine.on(VERTC.events.onUserPublishStream, async event => {
+      try {
+        await engine.subscribeStream(event.userId, event.mediaType);
+        const track = engine.getRemoteStreamTrack(
+          event.userId, StreamIndex.STREAM_INDEX_MAIN, 'audio'
+        );
+        if (track) {
+          audioElement.srcObject = new MediaStream([track]);
+          await audioElement.play();
+        }
+      } catch (error) {
+        console.error('Remote audio subscription/playback failed', error);
+      }
+    });
+    await engine.joinRoom(Token, RoomId, { userId: UserId }, {
+      isAutoPublish: false,
+      isAutoSubscribeAudio: false,
+      roomProfileType: RoomProfileType.chat,
+    });
+    await engine.startAudioCapture();
+    await engine.publishStream(MediaType.AUDIO);
+    const request = { SceneID: sceneId };
+    if (deviceId) request.LLMCustom = { device_id: deviceId };
+    startAttempted = true;
+    await post('/proxy?Action=StartVoiceChat&Version=2024-12-01', request);
+    return stop;
+  } catch (error) {
+    try { await stop(); } catch (cleanupError) {
+      throw Object.assign(new Error('Start failed and cleanup needs retry', { cause: error }), {
+        cleanupError, sceneId, retryStop: stop,
+      });
+    }
+    throw error;
+  }
 }
 ```
 
-### リモート音声ストリームの受信
+HTTPS アプリケーションではプロキシのアドレスを認証付きの HTTPS アプリケーションエンドポイントに置き換えます。音声の `play()` が拒否された場合は再生ボタンを表示します。RTC のバイナリメッセージをそのまま JSON として扱わないでください。デモには字幕とステータス用の TLV パーサーが含まれています。
 
-リモートストリームをサブスクライブした後、`MediaStream`を取得して再生できます。
+上記の例でログに記録するのはメッセージサイズだけです。字幕を表示するには、`event.message` を `parseAigcBinaryMessage`（`web/src/utils/aigcMessages.ts` 内）に渡します。型が `subv` のメッセージでは `text` フィールド（`payload.data` 内）を表示します。パーサーは `web/src/utils/tlv.ts` を使用します。
+
+同時に複数の開始処理が走らないようにし、返されたクリーンアップ関数を保存します。この例では各プロキシリクエストが 15 秒でタイムアウトします。開始リクエストがタイムアウトしても、タスクが作成されている場合があります。自動クリーンアップも失敗した場合は、エラーに含まれる `sceneId` と `retryStop` を保存します。プロキシでシーンが元のルームとタスクに引き続き紐付いていることを確認し、次のセッションを開始する前に `await error.retryStop()` を呼び出します。
+
+<span id="generating-an-rtc-token"></span><span id="rtcトークンの生成"></span><span id="calling-volcano-engine-openapi"></span><span id="volcano-engine-openapiの呼び出し"></span>
+
+<span id="generate-room-tokens-and-sign-calls"></span>
+
+## ルームトークンの生成と API 呼び出しへの署名
+
+デモのサーバー側の `AccessToken` ヘルパーは次のように使用します。
 
 ```typescript
-import { StreamIndex } from '@volcengine/rtc'
+import { AccessToken } from './lib/token';
 
-// リモートユーザーの音声トラックを取得
-const audioTrack = engine.getRemoteStreamTrack(userId, StreamIndex.STREAM_INDEX_MAIN, 'audio')
+const token = new AccessToken(appId, appKey, roomId, userId);
+const expiresAt = Math.floor(Date.now() / 1000) + 24 * 3600;
+token.addPrivilege('PrivPublishStream', expiresAt);
+token.addPrivilege('PrivSubscribeStream', expiresAt);
+token.expireTime(expiresAt);
+const serializedToken = token.serialize();
+```
 
-// MediaStreamを作成し再生
-const stream = new MediaStream()
-if (audioTrack) {
-  stream.addTrack(audioTrack)
+これはデモのサーバー用の統合コードの一部です。変数はアプリケーションセッションとサーバー設定から取得します。デモでは有効期間を 24 時間に設定し、シーンの準備時にトークンを更新します。この有効期間はプロバイダー共通のデフォルト値ではありません。トークンの AppId、RoomId、UserId を SDK の参加リクエストと一致させ、用途に合った有効期間を選んでください。
+
+`@volcengine/openapi` の `Signer` を使用し、サービス `rtc`、リージョン `cn-north-1`、選択した API バージョンを指定してサーバー側でプロバイダーへのリクエストに署名します。デモの `handlers.ts` は実際に送信する JSON ボディに署名します。ブラウザの認証情報を使ってプロバイダーの署名処理を再現しないでください。[API 仕様](api.md)と[プロバイダーの署名方法](https://www.volcengine.com/docs/6369/67269)を参照してください。
+
+<span id="ai-noise-reduction-optional"></span><span id="aiノイズリダクション-オプション"></span>
+
+## ノイズ抑制の追加（任意）
+
+Web SDK には `@volcengine/rtc/extension-ainr` が含まれます。クライアント側で拡張機能を登録し、対応状況をテストしてから有効にします。
+
+```javascript
+import RTCAIAnsExtension, { AnsMode } from '@volcengine/rtc/extension-ainr';
+
+const extension = new RTCAIAnsExtension();
+engine.registerExtension(extension);
+if (await extension.isSupported()) {
+  await extension.setAnsMode(AnsMode.MEDIUM);
+  extension.enable();
 }
-
-// audio要素にバインドして再生
-const audioElement = document.querySelector('audio')
-audioElement.srcObject = stream
 ```
 
-## 他プラットフォーム向けSDK
+ここで `engine` はアプリケーションが作成した RTC インスタンスです。クライアントの拡張機能とサーバー側の `AgentConfig.AnsMode` はメディア経路の異なる箇所で動作するため、実際の音声環境に合わせて調整してください。声紋処理とノイズ抑制を併用する場合は、プロバイダーの制限を確認します。
 
-Volcano Engine RTC SDKはソフトウェアアプリケーションとハードウェアデバイスの両方をサポートしています。
+<span id="testing-and-validation"></span><span id="テストと検証"></span><span id="verify-rtc-connection"></span><span id="rtc接続の確認"></span><span id="verify-speech-recognition"></span><span id="音声認識の確認"></span><span id="verify-speech-synthesis"></span><span id="音声合成の確認"></span>
 
-### ソフトウェアアプリケーション
+## 経路全体の検証
 
-参照：[リアルタイム会話型AI統合（ソフトウェアアプリケーション）](https://www.volcengine.com/docs/6348/1310560)
+| 確認箇所 | 確認内容 |
+| --- | --- |
+| シーンの取得 | 想定したアプリケーション、ルーム、ユーザーが返り、レスポンスにアプリケーションや署名の機密情報が含まれない |
+| RTC への入室 | 同じ識別情報でルームへの参加が完了する |
+| マイク | ブラウザでアクセスが許可され、音声がパブリッシュされる |
+| ASR | デコードした字幕に発話したフレーズが表示される |
+| モデル | 認可されたコールバックがエージェントに届き、テキストがストリーミングで返る |
+| TTS と再生 | リモート音声をサブスクライブし、想定した応答が聞こえる |
+| デバイス制御（有効な場合） | 想定したツールの結果とデバイスの状態変化。[音声制御](scenarios/voice-control-hardware.md)を参照 |
 
-| プラットフォーム | SDK               | ドキュメント                                                |
-| -------- | ----------------- | ------------------------------------------------------------ |
-| Web      | `@volcengine/rtc` | [Web SDKドキュメント](https://www.volcengine.com/docs/6348/104398)  |
-| iOS      | VolcEngineRTC     | [iOS SDKドキュメント](https://www.volcengine.com/docs/6348/70080)   |
-| Android  | VolcEngineRTC     | [Android SDKドキュメント](https://www.volcengine.com/docs/6348/70082) |
-| Windows  | VolcEngineRTC     | [Windows SDKドキュメント](https://www.volcengine.com/docs/6348/70084) |
-| macOS    | VolcEngineRTC     | [macOS SDKドキュメント](https://www.volcengine.com/docs/6348/70086) |
-| Linux    | VolcEngineRTC     | [Linux SDKドキュメント](https://www.volcengine.com/docs/6348/113623) |
-| Flutter  | volc_engine_rtc   | [Flutter SDKドキュメント](https://www.volcengine.com/docs/6348/113661) |
-| Electron | @volcengine/rtc   | [Electron SDKドキュメント](https://www.volcengine.com/docs/6348/112063) |
+マイクへのアクセスを拒否した場合と、無効または期限切れのトークンを使用した場合もテストします。UI が失敗箇所を示し、取得済みのリソースを解放することを確認します。どちらの場合もモデル障害として報告しないでください。
 
-### ハードウェアデバイス
+<span id="_7-leave-the-room"></span><span id="_7-ルームから退出"></span>
 
-参照：[リアルタイム会話型AI統合（組み込みハードウェア）](https://www.volcengine.com/docs/6348/1438400)
+<span id="stop-and-release-resources"></span>
 
-Embedded Linux、RTOS、Androidなどのハードウェアプラットフォームに対応しています。ハードウェアSDKはVolcano Engineの技術サポートに問い合わせて入手してください。
+## 停止とリソースの解放
 
-## テストと検証
+停止ボタンからクリーンアップ関数を呼び出します。この関数は StopVoiceChat を試み、プロバイダー側の停止が失敗した場合でもローカルでのパブリッシュと音声取得を停止し、ルームから退出してエンジンのリソースを解放します。停止の失敗を表示し、同じタスク識別情報で再試行してください。ローカルで音声が止まっただけでは、プロバイダーのタスクが終了したことは確認できません。
 
-### RTC接続の確認
+本番アプリケーションではプロバイダーのタスク ID をサーバー側で追跡し、切断されたクライアントのクリーンアップと状態の照合に上限を設けて実装します。ブラウザのアンロード時のコールバックだけに依存しないでください。
 
-ルーム参加成功後、以下のイベントで確認できます。
+<span id="sdks-for-other-platforms"></span><span id="他プラットフォーム向けsdk"></span><span id="software-applications"></span><span id="ソフトウェアアプリケーション"></span><span id="hardware-devices"></span><span id="ハードウェアデバイス"></span><span id="related-resources"></span><span id="関連リソース"></span>
 
-```typescript
-engine.on(VERTC.events.onUserJoined, (event) => {
-  console.log('ユーザーが参加しました:', event.userInfo.userId)
-})
-```
+## その他のプラットフォームの選択
 
-### 音声認識の確認
+| プラットフォーム | プロバイダーの SDK |
+| --- | --- |
+| Web | [Web RTC SDK](https://www.volcengine.com/docs/6348/104398) |
+| iOS | [iOS RTC SDK](https://www.volcengine.com/docs/6348/70080) |
+| Android | [Android RTC SDK](https://www.volcengine.com/docs/6348/70082) |
+| Windows | [Windows RTC SDK](https://www.volcengine.com/docs/6348/70084) |
+| macOS | [macOS RTC SDK](https://www.volcengine.com/docs/6348/70086) |
+| Linux | [Linux RTC SDK](https://www.volcengine.com/docs/6348/113623) |
+| Flutter | [Flutter RTC SDK](https://www.volcengine.com/docs/6348/113661) |
+| Electron | [Electron RTC SDK](https://www.volcengine.com/docs/6348/112063) |
+| 組み込みハードウェア | [ハードウェア統合](https://www.volcengine.com/docs/6348/1438400)。適切なハードウェア SDK と要件をプロバイダーから入手 |
 
-マイクに向かって話し、`onRoomBinaryMessageReceived`でバイナリメッセージを受信します。メッセージはTLVエンコードされており、以下を含みます。
+プラットフォーム固有のメディア API、SDK バージョン、サポート状況をプロバイダーに確認します。Web のメソッド名はネイティブ API にはそのまま使えません。
 
-- 字幕メッセージ：ASR結果およびLLM応答テキスト
-- ステータスメッセージ：エージェント状態（リスニング／思考中／発話中）
-- 関数呼び出し：ツール呼び出しリクエスト
+[RTC SDK のダウンロード](https://www.volcengine.com/docs/6348/75707) · [Volcengine デモ](https://github.com/volcengine/rtc-aigc-demo)
 
-### 音声合成の確認
+<span id="common-issues"></span><span id="よくある問題"></span><span id="connection-and-authentication"></span><span id="接続と認証"></span><span id="agent-startup"></span><span id="エージェント起動"></span><span id="devices-and-media"></span><span id="デバイスとメディア"></span><span id="model-configuration"></span><span id="モデル設定"></span>
 
-AI応答はリモート音声ストリームで再生されます。以下を確認してください。
+<span id="troubleshoot-by-checkpoint"></span>
 
-1. `onUserPublishStream`が処理されている
-2. `subscribeStream`が呼ばれている
-3. 音声トラックが`<audio>`要素にバインドされている
+## 確認箇所別のトラブルシューティング
 
-### よくある問題
+| 症状 | 次に確認する項目 |
+| --- | --- |
+| トークンが無効、またはルームへの参加に失敗する | 有効期限、AppId、RoomId、UserId の完全一致、ネットワーク経路、SDK エラー |
+| 認可または署名が無効 | サーバーの AK/SK、システム時刻、署名対象のサービス、リージョン、バージョン、ボディ |
+| サービス間連携に失敗する | RTC のサービス間連携ロールと ASR/TTS のアカウント権限 |
+| タスクが開始済み | 既存タスクを特定し、必要に応じて停止してから 1 回だけ開始する。状態を確認せずに開始を繰り返さない |
+| 準備中のまま進まない | プロバイダーのレスポンスエラー、クォータ、同時実行数、選択した声とリソース、コールバックへの到達性 |
+| マイクやカメラが使えない | セキュアコンテキスト、ブラウザの権限、選択した入力デバイス。[プロバイダーのメディア関連トラブルシューティング](https://www.volcengine.com/docs/6348/1169947) |
+| ASR 出力がない | 音声の取得とパブリッシュ、音声サービスの設定 |
+| 音声応答がない | コールバックのストリーム、TTS 設定、サブスクリプション、リモートトラック、自動再生の許可 |
+| アバターや特定モデルの障害 | 個別に有効化するサービス、リソース、クォータ。最小構成のクライアントにはアバターの設定がない |
 
-#### 接続と認証
-
-| 問題                             | 考えられる原因                         | 対処方法                                                     |
-| -------------------------------- | ------------------------------------ | ------------------------------------------------------------ |
-| 無効なトークン（`token_error`） | トークンの有効期限切れまたはパラメータ不一致 | トークン生成時のUserIdとRoomIdが参加時と一致しているか確認、またはトークンを再生成 |
-| ルームに参加できない             | ネットワーク障害またはAppId誤り       | ネットワーク接続を確認し、AppIdを正しく設定しているか確認     |
-| `Invalid 'Authorization' header` | AK/SK設定誤り                       | サーバーのAccessKeyIdとSecretKeyを検証                       |
-| クロスサービス呼び出し失敗       | クロスサービス認可未設定             | RTCコンソールでクロスサービス認可を完了させる                 |
-
-#### エージェント起動
-
-| 問題                                   | 考えられる原因                                               | 対処方法                                                     |
-| --------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| StartVoiceChat失敗                      | 署名エラーまたはパラメータ不足                              | API署名と必須パラメータを検証                                 |
-| `The task has been started`エラー       | 固定のRoomId/UserIdで繰り返し呼び出し                        | 先にStopVoiceChatを呼び出し、その後StartVoiceChatを再度呼び出す |
-| 「AI準備中」で停止                      | 権限不足／パラメータエラー／残高不足                         | 1) コンソールの権限確認 2) パラメータの型・大文字小文字確認 3) サービス有効化と残高確認 |
-| デジタルアバターが準備中のまま         | 同時接続数制限または設定エラー                               | アバターのAppId/Tokenを検証し、同時接続数制限を超えていないか確認 |
-
-#### デバイスとメディア
-
-| 問題                          | 考えられる原因                         | 対処方法                                                     |
-| ------------------------------ | ------------------------------------ | ------------------------------------------------------------ |
-| マイク／カメラが起動しない     | セキュアでないコンテキスト             | ページが`localhost`または`https`でアクセスされているか確認   |
-| デバイス権限拒否               | ブラウザの許可がない                   | [Webデバイス権限トラブルシューティング](https://www.volcengine.com/docs/6348/1169947)を参照 |
-| ASR結果がない                  | マイク許可なしまたはASR未有効         | ブラウザのマイク許可を確認し、ASRサービスが有効か確認         |
-| TTS音声が出ない                | リモート音声をサブスクライブしていない | リモート音声ストリームに対して`subscribeStream`を呼んでいるか確認 |
-
-#### モデル設定
-
-| 問題                                | 対処方法                                                     |
-| ------------------------------------ | ------------------------------------------------------------ |
-| サードパーティモデルやCoze Botを使用 | `LLMConfig`でモデルパラメータを設定し、`Mode`を`CustomLLM`にしてコールバックURLを指定 |
-| 会話で応答がない                    | LLM設定を検証し、CustomLLMコールバックサービスが稼働しているか確認 |
-
-## 関連リソース
-
-- [Volcano Engine RTCクイックスタート](https://www.volcengine.com/docs/6348/1310553)
-- [Volcano Engine OpenAPI署名仕様](https://www.volcengine.com/docs/6369/67269)
-- [RTC SDKダウンロード](https://www.volcengine.com/docs/6348/75707)
-- [公式Volcano Engineリアルタイム会話型AIデモ](https://github.com/volcengine/rtc-aigc-demo)
+プロバイダーのリクエスト ID、SDK エラーコード、タスク識別情報、失敗箇所を記録します。ログを共有する前に、ルームトークン、認証情報、文字起こし、メディアをマスクしてください。

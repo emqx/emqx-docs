@@ -10,10 +10,15 @@ The release notes page for EMQX Enterprise provides a comprehensive, detailed re
 
 ## v6.3
 
+- [6.3.4](./changes-ee-v6.md#_6-3-4): 2026-12-25
+- [6.3.3](./changes-ee-v6.md#_6-3-3): 2026-11-11
+- [6.3.2](./changes-ee-v6.md#_6-3-2): 2026-10-16
+- [6.3.1](./changes-ee-v6.md#_6-3-1): 2026-09-17
 - [6.3.0](./changes-ee-v6.md#_6-3-0): 2026-09-03
 
 ## v6.2
 
+- [6.2.4](./changes-ee-v6.md#_6-2-4): 2026-12-11
 - [6.2.3](./changes-ee-v6.md#_6-2-3): 2026-08-21
 - [6.2.2](./changes-ee-v6.md#_6-2-2): 2026-07-02
 - [6.2.1](./changes-ee-v6.md#_6-2-1): 2026-06-11
@@ -21,6 +26,8 @@ The release notes page for EMQX Enterprise provides a comprehensive, detailed re
 
 ## v6.1
 
+- [6.1.6](./changes-ee-v6.md#_6-1-6): 2026-12-11
+- [6.1.5](./changes-ee-v6.md#_6-1-5): 2026-09-30
 - [6.1.4](./changes-ee-v6.md#_6-1-4): 2026-08-03
 - [6.1.3](./changes-ee-v6.md#_6-1-3): 2026-07-01
 - [6.1.2](./changes-ee-v6.md#_6-1-2): 2026-06-09
@@ -29,6 +36,8 @@ The release notes page for EMQX Enterprise provides a comprehensive, detailed re
 
 ## v6.0
 
+- [6.0.5](./changes-ee-v6.md#_6-0-5): 2026-12-04
+- [6.0.4](./changes-ee-v6.md#_6-0-4): 2026-09-30
 - [6.0.3](./changes-ee-v6.md#_6-0-3): 2026-06-17
 - [6.0.2](./changes-ee-v6.md#_6-0-2): 2026-01-16
 - [6.0.1](./changes-ee-v6.md#_6-0-1): 2025-11-11
@@ -110,6 +119,7 @@ The release notes page for EMQX Enterprise provides a comprehensive, detailed re
 
 ## v4.4
 
+- [4.4.39](./changes-ee-v4.md#e4-4-39): 2026-11-30
 - [4.4.38](./changes-ee-v4.md#_4-4-38): 2026-09-01
 - [4.4.37](./changes-ee-v4.md#_4-4-37): 2026-07-31
 - [4.4.36](./changes-ee-v4.md#_4-4-36): 2026-05-22

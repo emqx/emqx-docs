@@ -1,149 +1,82 @@
-# Apache IoTDBへのMQTTデータ取り込み
+---
+description: "IoTDB の Tree Model に温度測定値を 1 件書き込み、その時系列データをクエリします。"
+---
 
-[Apache IoTDB](https://iotdb.apache.org/)は、多種多様なIoTデバイスやシステムから生成される大量の時系列データを効率的に処理するために設計された、高性能かつスケーラブルな時系列データベースです。
+# MQTT データを Apache IoTDB に送信する
 
-EMQXはApache IoTDBとのシームレスなデータ統合を提供しており、EMQXでリアルタイムに受信したMQTTメッセージを[REST API V2](https://iotdb.apache.org/UserGuide/latest/API/RestServiceV2.html)を通じてIoTDBに転送できます。この統合は一方向のデータフローをサポートし、MQTTデータをIoTDBに書き込むことで効率的な時系列データの保存と分析を可能にします。
+IoTDB の Tree Model に温度測定値を 1 件書き込み、その時系列データをクエリします。
 
-本ページでは、EMQXとApache IoTDBの統合方法を紹介し、統合の作成および検証手順をステップバイステップで説明します。
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-## 動作概要
+<a id="before-you-begin"></a>
 
-Apache IoTDBデータ統合は、追加のコーディングなしでMQTTベースの時系列データをApache IoTDBに取り込むことを可能にするEMQXの組み込み機能です。EMQXの組み込み[ルールエンジン](./rules.md)を活用することで、データのフィルタリング、変換、転送を簡素化し、IoTDBでの効率的な保存とクエリを実現します。
+## 前提条件
 
-以下の図は、EMQXとIoTDB間の典型的なデータ統合アーキテクチャを示しています。<!-- この画像はIoTDB専用に修正が必要です -->
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
-<img src="./assets/IoTDB_bridge_architecture.png" alt="IoTDB_bridge_architecture" style="zoom:67%;" />
+<a id="1-prepare-the-destination"></a>
 
-データ統合のワークフローは以下の通りです：
+<a id="prepare-the-destination"></a>
 
-1. **メッセージのパブリッシュと受信**：デバイスはMQTT経由でEMQXに接続し、テレメトリデータ、ステータス更新、イベント情報を含むメッセージをパブリッシュします。ルールエンジンが受信メッセージを評価します。
-2. **ルールベースの処理**：定義されたルールにマッチしたメッセージが選択され、必要に応じてフィールドのフィルタリング、データ形式の変換、ペイロードの強化などの変換が適用されます。
-3. **データバッファリング**：信頼性向上のため、IoTDBが一時的に利用不可の場合、EMQXはメッセージをメモリにバッファします。必要に応じてメモリ圧迫を避けるためにディスクにオフロード可能です。統合やEMQXノードの再起動時にはバッファデータは保持されません。
-4. **IoTDBへのデータ取り込み**：マッチしたルールに対して、EMQXはIoTDB Sinkをトリガーし、処理済みデータを転送して時系列データとしてIoTDBに書き込みます。
-5. **データの保存と活用**：IoTDBに保存されたデータは、デバイス監視、資産追跡、予知保全、運用最適化などの下流アプリケーションでクエリや分析に利用できます。
+## 送信先の準備
 
-## 特長と利点
-
-IoTDBとのデータ統合は、効果的なデータ処理と保存を実現するために以下の特長と利点を提供します：
-
-- **ノーコードIoTデータパイプライン**
-
-  EMQXの組み込みルールとSinkを使い、カスタムコードや外部サービスなしでMQTTから時系列データへの完全なパイプラインを構築可能です。
-
-- **MQTTからIoTDBモデルへの柔軟なマッピング**
-
-  TreeモデルとTableモデルの両方をサポートし、デバイスモデリングやクエリ要件に合わせた構造でMQTTデータをIoTDBに書き込めます。
-
-- **取り込みと保存の分離**
-
-  EMQXはバースト的で高頻度なMQTTトラフィックを吸収し、IoTDBは耐久性のある時系列保存に専念することで、システムの安定性とレジリエンスを向上させます。
-
-- **本番対応のスケーラビリティ**
-
-  デバイス数やデータ量に応じて水平スケール可能で、大規模なIoT、IIoT、エネルギー分野に適しています。
-
-- **分析対応の時系列データ**
-
-  IoTDBに書き込まれたデータは直接クエリ、集計、分析可能であり、ビッグデータエンジンと連携した高度な分析や長期的なインサイト取得にも活用できます。
-
-## はじめる前に
-
-このセクションでは、EMQXダッシュボードでApache IoTDBデータ統合を作成する前に必要な準備について説明します。
-
-### 前提条件
-
-- EMQXデータ統合の[ルール](./rules.md)の知識
-- [データ統合](./data-bridges.md)の知識
-
-### Apache IoTDBサーバーの起動
-
-ここでは[Docker](https://www.docker.com/)を使ったApache IoTDBサーバーの起動方法を紹介します。IoTDBの設定で`enable_rest_service=true`が有効になっていることを確認してください。
-
-以下のコマンドを実行して、RESTインターフェースを有効にしたApache IoTDBサーバーを起動します：
+REST を有効にしたローカルの IoTDB 2.0.5 テストサーバーを起動するには、以下のコマンドを実行します。
 
 ```bash
-docker run -d --name iotdb-service \
-              --hostname iotdb-service \
-              -p 6667:6667 \
-              -p 18080:18080 \
-              -e enable_rest_service=true \
-              -e cn_internal_address=iotdb-service \
-              -e cn_target_config_node_list=iotdb-service:10710 \
-              -e cn_internal_port=10710 \
-              -e cn_consensus_port=10720 \
-              -e dn_rpc_address=iotdb-service \
-              -e dn_internal_address=iotdb-service \
-              -e dn_target_config_node_list=iotdb-service:10710 \
-              -e dn_mpp_data_exchange_port=10740 \
-              -e dn_schema_region_consensus_port=10750 \
-              -e dn_data_region_consensus_port=10760 \
-              -e dn_rpc_port=6667 \
-              apache/iotdb:2.0.5-standalone
+docker run -d --name docs-iotdb --hostname docs-iotdb \
+  -p 127.0.0.1:18080:18080 -p 127.0.0.1:6667:6667 \
+  -e enable_rest_service=true \
+  -e cn_internal_address=docs-iotdb \
+  -e cn_internal_port=10710 \
+  -e cn_consensus_port=10720 \
+  -e cn_seed_config_node=docs-iotdb:10710 \
+  -e dn_rpc_address=docs-iotdb \
+  -e dn_internal_address=docs-iotdb \
+  -e dn_rpc_port=6667 \
+  -e dn_mpp_data_exchange_port=10740 \
+  -e dn_schema_region_consensus_port=10750 \
+  -e dn_data_region_consensus_port=10760 \
+  -e dn_seed_config_node=docs-iotdb:10710 \
+  apache/iotdb:2.0.5-standalone
 ```
 
-詳細は[Docker HubのIoTDB実行方法](https://hub.docker.com/r/apache/iotdb)をご参照ください。
+ポート `18080` は REST ポートです。`curl -fsS http://127.0.0.1:18080/ping` を実行し、`"code": 200` を含むレスポンスを待ちます。ポート `6667` は IoTDB の RPC ポートで、CLI ではこのポートを使用してテスト用データベースを作成できます。EMQX が別のコンテナで実行されている場合は、両方のコンテナを同じ Docker ネットワークに配置し、REST エンドポイントとして `http://docs-iotdb:18080` を使用します。
 
-### データベースの作成
+REST サービスが有効な IoTDB サーバー (`enable_rest_service=true`) を使用します。この手順では **REST API** と **Tree Model** を使用します。[IoTDB Tree Model のデータベース作成手順](https://iotdb.apache.org/UserGuide/latest/Basic-Concept/Operate-Metadata_apache.html#_1-1-create-database)に従って `root.sg27` データベースを作成します。コネクターと Sink の SQL 方言は **Tree Model** に設定したままにします。両方のプロセスがホストネットワークを共有する場合の REST エンドポイントの例は `http://127.0.0.1:18080` です。
 
-IoTDBはTreeモデルとTableモデルの2つのデータモデルをサポートしています。データベース作成前に、ConnectorおよびSinkで使用する**SQL Dialect**（TreeまたはTable）を確認し、それに応じてデータベースを作成してください。
+<a id="2-create-the-connector"></a>
 
-- **Treeモデル**の場合はデータベースのみ作成すればよいです。
-- **Tableモデル**の場合は、データベース作成後にテーブルを作成する必要があります。
+<a id="create-the-connector"></a>
 
-詳細な手順はIoTDBユーザーガイドをご参照ください：
+## コネクターの作成
 
-- [Treeモデル用のデータベース作成](https://iotdb.apache.org/UserGuide/latest/Basic-Concept/Operate-Metadata_apache.html#_1-1-create-database)
-- [Tableモデル用のデータベース作成](https://iotdb.apache.org/UserGuide/latest-Table/Basic-Concept/Database-Management_apache.html#_1-1-create-a-database)
-- [Tableモデル用のテーブル作成](https://iotdb.apache.org/UserGuide/latest-Table/Basic-Concept/Table-Management_apache.html#_1-1-create-a-table)
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **Apache IoTDB** を選択し、コネクター名を `docs_iotdb` に設定します。
+3. 接続設定を入力します。
 
-## IoTDBコネクターの作成
+   | フィールド | この手順での値 |
+   | --- | --- |
+   | Driver | `REST API` |
+   | IoTDB REST Service Base URL | REST エンドポイント。ローカルの例は `http://127.0.0.1:18080` |
+   | SQL Dialect | `Tree Model` |
+   | IoTDB Version | インストールした IoTDB のバージョン |
+   | Username / Password | IoTDB の認証情報 |
+   | TLS | エンドポイントの TLS 設定に合わせます |
 
-Apache IoTDBデータ統合を作成するには、Apache IoTDB SinkとApache IoTDBサーバーを接続するためのコネクターを作成する必要があります。
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-EMQXはREST APIまたはThriftプロトコルを介してIoTDBと通信をサポートしています。
+<a id="3-create-the-rule-and-sink"></a>
 
-1. EMQXダッシュボードで **Integrations** -> **Connectors** に移動します。
+<a id="create-the-rule-and-sink"></a>
 
-2. 右上の **Create** をクリックします。
+## ルールとSinkの作成
 
-3. **Create Connector** ページで **Apache IoTDB** を選択します。
-
-4. コネクターを設定します：
-
-   - **Connector Name**：コネクターの一意な名前を入力します。大文字・小文字の英数字の組み合わせを使用してください。例：`my_iotdb`
-   - **Description**：（任意）コネクターの簡単な説明
-   - **Driver**：IoTDB接続に使用するプロトコルを選択します。
-     - `REST API`：IoTDB RESTサービスのエンドポイント（例：`http://localhost:18080`）を**IoTDB REST Service Base URL**に入力します。
-     - `Thrift Protocol`：IoTDB Thriftサーバーのアドレスを**Server Host**に入力します。
-
-   - **SQL Dialect**：EMQXがIoTDBにデバイスデータを書き込む際のデータモデルを選択します。
-     - `Tree Model`：階層的な時系列パスとしてデータを書き込み、パスベースのデバイス・計測管理に適しています。
-     - `Table Model`：リレーショナルテーブルにデータを書き込み、デバイスタイプやカテゴリ別の管理に適しています。
-   - **Database Name**：**SQL Dialect**が`Table Model`の場合、接続するデータベース名を指定します。
-   - **Username** と **Password**：EMQXがApache IoTDBサーバーに認証するための資格情報を入力します。
-   - **IoTDB Version**：Apache IoTDBのバージョンを選択します。
-   - **Enable TLS**：Apache IoTDBサーバーへの暗号化接続を有効にします。詳細は[外部リソースアクセスのTLS](../../guides/network/overview.md#tls-for-external-resource-access)を参照してください。
-   - 任意のチューニングは[高度な設定](#advanced-configurations)の**Advanced Settings**をご覧ください。
-
-5. （任意）**Test Connectivity**をクリックして、コネクターがApache IoTDBサーバーに正常に接続できるか確認します。
-
-6. **Create**をクリックしてコネクターの作成を完了します。
-
-   表示されるダイアログで、**Back to Connector List** または **Create Rule** を選択して、ルールとApache IoTDB Sinkの設定を続けられます。詳細は[ルールとApache IoTDB Sinkの作成](#create-a-rule-and-apache-iotdb-sink)をご覧ください。
-
-## Apache IoTDB Sinkを用いたルールの作成
-
-このセクションでは、EMQXでMQTTのソーストピック`root/#`からメッセージを処理し、処理結果を設定済みのApache IoTDB Sink経由でApache IoTDBに時系列データとして保存するルールの作成方法を説明します。
-
-### SQLを定義したルールの作成
-
-1. EMQXダッシュボードで **Integration** -> **Rules** に移動します。
-
-2. ページ右上の **Create** をクリックします。
-
-3. ルールIDを入力します。例：`my_rule`
-
-4. **SQL editor**に以下のステートメントを入力します。これはトピックパターン`root/#`にマッチするMQTTメッセージを転送します：
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_iotdb_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -152,224 +85,63 @@ EMQXはREST APIまたはThriftプロトコルを介してIoTDBと通信をサポ
      "root/#"
    ```
 
-   ::: tip
+3. **Add Action** をクリックして **Apache IoTDB** を選択し、新しいアクション (Sink) を作成します。名前を `docs_iotdb_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **SQL Dialect** を **Tree Model**、**Device ID** を `root.sg27` に設定します。**Write Data** に 1 行追加し、**Timestamp** を `now`、**Measurement** を `temp`、**Data Type** を `float`、**Value** を `${payload.value}` に設定します。この例では **Align Timeseries** を無効のままにします。
 
-   初心者の方は、**SQL Examples**や**Enable Test**をクリックしてSQLルールの学習やテストが可能です。
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
-   :::
+<a id="4-publish-and-verify"></a>
 
-5. 処理結果をIoTDBに書き込むためにApache IoTDB Sinkをルールに追加します。詳細は[Apache IoTDB Sinkの追加](#add-an-apache-iotdb-sink)をご覧ください。
+<a id="publish-and-verify"></a>
 
-6. **Create Rule**ページで設定内容を確認し、**Save**をクリックしてルールを作成します。
+## パブリッシュと検証
 
-ルール作成後、**Rules**一覧に表示されます。**Actions (Sink)**タブをクリックすると、このルールに紐づくIoTDB Sinkを確認できます。
+MQTTクライアントが稼働するマシンから次のコマンドを実行します。`MQTT_HOST` にアクセス可能なブローカーアドレスを設定し、必要に応じてリスナーの認証やTLSオプションを追加してください。
 
-また、**Integrations** -> **Flow Designer**に移動すると、トポロジーグラフが表示され、トピック`root/#`のメッセージが`my_rule`ルールで処理されIoTDBに書き込まれている様子を確認できます。
+```bash
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-iotdb-001 -t root/sg27 -m '{"value":"37.61","device_id":"root.sg27"}'
+```
 
-### Apache IoTDB Sinkの追加
+サーバーに接続した IoTDB CLI で以下を実行します。
 
-1. ルールの右側にある**Add Action**ボタンをクリックし、ルールにマッチした際にトリガーされるアクションを定義します。このアクションは処理済みデータをIoTDBに転送します。
+```sql
+SELECT * FROM root.sg27;
+```
 
-2. **Type of Action**ドロップダウンから`Apache IoTDB`を選択し、**Action**はデフォルトの`Create Action`のままにします。既存のIoTDB Sinkを選択することも可能ですが、この例では新規作成を想定しています。
+値が `37.61` の新しい `root.sg27.temp` の測定値を探します。タイムスタンプを今回のパブリッシュと照合します。繰り返しテストする場合は毎回異なる値を使用してください。
 
-3. Sinkの名前と説明を入力します。
+テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
 
-4. **Connector**ドロップダウンから先ほど作成したコネクター`my_iotdb`を選択します。利用可能なコネクターがない場合は隣のボタンから作成できます。詳細は[IoTDBコネクターの作成](#create-an-iotdb-connector)を参照してください。
+<a id="if-the-data-is-missing"></a>
 
-5. Sinkの設定を行います：
+## データが見つからない場合
 
-   * **SQL Dialect**：Apache IoTDB SinkがIoTDBにデータを書き込む方法を選択します。Connectorで選択したSQL Dialectと一致させる必要があります。
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラーを確認し、SQLで選択したフィールドをテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限と照合します。 |
+| 送信先固有の確認事項 | 両方の設定で Tree Model が使用され、Device ID が `root.sg27` になっていることを確認します。REST サービスと payload.value のマッピングを確認します。 |
 
-     * `Tree Model`：IoTDBの時系列パスとしてデータを書き込みます。各Sinkレコードはデバイスパスに挿入され、計測はそのデバイス下の個別時系列として書き込まれます。このモデル選択時は**Device ID**フィールドを指定可能です。
-     * `Table Model`：IoTDBのリレーショナルテーブルにデータを書き込みます。各Sinkレコードは指定テーブルの行として挿入され、フィールドはテーブルの列にマッピングされます。このモデル選択時は**Table**フィールドの指定が必須です。
+<a id="clean-up"></a>
 
-   * **Device ID**（任意）：IoTDBインスタンスに時系列データを転送・挿入する際のデバイス名として使用する特定のデバイスIDを入力します。
+## クリーンアップ
 
-     :::tip
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
 
-     空欄の場合でも、パブリッシュされたメッセージ内やルール内でデバイスIDを指定可能です。例えば、JSONエンコードされたメッセージに`device_id`フィールドがあれば、その値が出力デバイスIDになります。ルールエンジンで抽出する場合は以下のようなSQLを使えます：
+<a id="options-and-behavior"></a>
 
-     ```sql
-     SELECT
-      payload,
-      `my_device` as payload.device_id
-     ```
+## オプションと動作
 
-     ただし、このフィールドに設定した固定のデバイスIDが優先されます。
+この例では **REST API** を使用し、REST サービスのベース URL を指定します。デプロイメントで **Thrift Protocol** を使用している場合は、**Server Host** に Thrift サービスのアドレスを入力します。インストールした IoTDB のバージョンを選択します。
 
-     :::
+**Table Model** の場合は、先にデータベースとテーブルを作成し、コネクターと Sink で同じ SQL 方言を選択して、**Database Name** と **Table** を指定します。**Tree Model** の場合、固定の **Device ID** はメッセージやルールから提供される値を上書きします。**Align Timeseries** はデフォルトで無効です。有効にすると、整列された時系列データのグループで 1 つのタイムスタンプ列を共有できます。
 
-   - **Table**：データを書き込むIoTDBのテーブル名を指定します。
+<a id="import-write-data-from-csv"></a>
 
-   - **Align Timeseries**：デフォルトは無効です。有効にすると、グループ化されたアラインド時系列のタイムスタンプ列がIoTDBに一度だけ保存され、個々の時系列で重複保存されません。詳細は[Aligned timeseries](https://iotdb.apache.org/UserGuide/V1.1.x/Data-Concept/Data-Model-and-Terminology.html#aligned-timeseries)を参照してください。
+### CSV から書き込みデータをインポートする
 
-   - **Write Data**の設定で、MQTTメッセージからIoTDBデータを生成する方法を指定します。
+**Write Data** で **Batch Setting** を開き、選択したモデルのテンプレートをダウンロードします。**Measurement**、**Data Type**、**Value** を入力します。サポートされる型は `boolean`、`int32`、`int64`、`float`、`double`、`text` です。Table Model では **Column Category** を `tag`、`field`、`attribute` のいずれかに設定します。タグは文字列である必要があります。**Timestamp** はプレースホルダーと、ミリ秒の `now` または `now_ms`、マイクロ秒の `now_us`、ナノ秒の `now_ns` をサポートします。タイムスタンプが空の場合は現在時刻をミリ秒単位で使用します。CSV は 1 MB 未満とし、データ行は最大 2000 行にしてください。インポート時に **Remarks** はスキップされます。ファイルをアップロードして **Import** をクリックし、**Write Data** 内の行を確認します。
 
-     **Write Data**セクションでは必要な数だけ項目を含むテンプレートを定義でき、各行に必要なコンテキスト情報を指定します。このテンプレートを用いてMQTTメッセージからIoTDBデータが生成されます。書き込みテンプレートはCSVファイルによる一括設定もサポートしています。詳細は[バッチ設定](#batch-setting)をご覧ください。
-
-     例として以下のテンプレートを考えます：
-
-     ::: tip 注意
-
-     **Column Category**はSQL Dialectで`Table Model`を選択した場合のみ表示されます。
-
-     :::
-
-     | Column Category | Timestamp | Measurement | Data Type | Value    |
-     | --------------- | --------- | ----------- | --------- | -------- |
-     | field           |           | index       | INT32     | ${index} |
-     |                 |           | temperature | FLOAT     | ${temp}  |
-
-     `Timestamp`と`Value`はプレースホルダー構文をサポートし、変数で埋められます。`Timestamp`が省略された場合は現在のシステム時刻（ミリ秒）が自動入力されます。
-
-     その場合、MQTTメッセージは以下のような構造になります：
-
-     ```json
-     {
-       "index": "42",
-       "temp": "32.67"
-     }
-     ```
-
-6. **Fallback Actions**：（任意）メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。これらはプライマリSinkがメッセージ処理に失敗した場合にトリガーされます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
-
-7. **Advanced settings**：（任意）[高度な設定](#advanced-configurations)をご覧ください。
-
-8. （任意）**Test Connectivity**をクリックしてSinkがApache IoTDBサーバーに接続できるかテストします。
-
-### バッチ設定
-
-Apache IoTDBでは、ダッシュボード上で数百件のデータを同時に書き込む設定は困難な場合があります。これに対応するため、EMQXはデータ書き込みのバッチ設定機能を提供しています。
-
-**Write Data**の設定時に、CSVファイルから挿入操作用のフィールドを一括インポートできます。
-
-1. **Write Data**テーブルの**Batch Setting**ボタンをクリックし、**Import Batch Setting**ポップアップを開きます。
-
-2. 指示に従いバッチ設定テンプレートファイルをダウンロードし、テンプレートに書き込み設定を記入します。デフォルトのテンプレート内容は以下の通りです：
-
-   ::: tip 注意
-
-   以下は`Table Model`用のデフォルトテンプレートです。`Tree Model`では**Column Category**列はありません。
-
-   :::
-
-   | Column Category | Timestamp | Measurement | Data Type | Value             | 備考（任意）                                               |
-   | --------------- | --------- | ----------- | --------- | ----------------- | ---------------------------------------------------------- |
-   | tag             | now       | clientid    | text      | ${clientid}       |                                                            |
-   | field           | now       | temp        | float     | ${payload.temp}   | フィールド、値、データ型は必須。データ型はboolean, int32, int64, float, double, textが利用可能 |
-   | attribute       | now       | hum         | text      | ${payload.hum}    |                                                            |
-   | attribute       | now       | status      | text      | ${payload.status} |                                                            |
-
-   - **Column Category**：列のデータモデル。`tag`、`field`、`attribute`がサポートされます。`tag`は文字列である必要があり、`field`または`attribute`が推奨されます。
-   - **Timestamp**：${var}形式のプレースホルダーをサポートし、タイムスタンプ形式が必要です。以下の特殊文字でシステム時刻を挿入可能です：
-     - now：現在のミリ秒タイムスタンプ
-     - now_ms：現在のミリ秒タイムスタンプ
-     - now_us：現在のマイクロ秒タイムスタンプ
-     - now_ns：現在のナノ秒タイムスタンプ
-   - **Measurement**：フィールド名
-   - **Data Type**：データ型。boolean, int32, int64, float, double, textが選択可能
-   - **Value**：書き込むデータ値。定数または${var}形式のプレースホルダーをサポートし、データ型と一致する必要があります。
-   - **備考**：CSVファイル内のメモ用で、EMQXへのインポートには使用されません。
-
-   1MB以下かつ2000行以内のCSVファイルのみサポートされます。
-
-3. 記入済みテンプレートファイルを保存し、**Import Batch Setting**ポップアップにアップロードして**Import**をクリックし、バッチ設定を完了します。
-
-4. インポート後、**Write Data**テーブルでさらにデータを調整可能です。
-
-## ルールのテスト
-
-EMQXダッシュボード内蔵のWebSocketクライアントを使って、Apache IoTDB Sinkとルールの動作をテストできます。
-
-1. ダッシュボード左のメニューで **Diagnose** -> **WebSocket Client** をクリックします。
-
-2. 現在のEMQXインスタンスの接続情報を入力します。
-
-   - ローカルでEMQXを実行している場合はデフォルト値を使用可能です。
-   - 認証設定を変更している場合は、ユーザー名やパスワードを入力してください。
-
-3. **Connect**をクリックしてクライアントをEMQXに接続します。
-
-4. 下にスクロールしてパブリッシュエリアに移動し、メッセージ内にデバイスIDを指定して以下を入力します：
-
-   - **Topic**：`root/sg27`
-
-     :::tip
-
-     トピックが`root`で始まらない場合、自動的に`root.`がプレフィックスされます。例えば`test/sg27`にメッセージをパブリッシュすると、デバイス名は`root.test.sg27`になります。ルールとトピックの設定を正しく行い、そのトピックのメッセージがSinkに転送されるようにしてください。
-
-     :::
-
-   - **Payload**：
-
-     ```json
-     {
-       "value": "37.6",
-       "device_id": "root.sg27"
-     }
-     ```
-
-     ::: tip
-
-     `Write Data`テンプレートは以下の通りです：
-
-     ```
-     now, "temp", float, "${payload.value}"
-     ```
-
-     :::
-
-   - **QoS**：`2`
-
-7. **Publish**をクリックしてメッセージを送信します。
-
-   Sinkとルールが正常に作成されていれば、メッセージは指定したApache IoTDBの時系列テーブルにパブリッシュされているはずです。
-
-8. IoTDBのコマンドラインインターフェースを使ってメッセージを確認します。上記のDocker環境を使っている場合は、以下のコマンドでサーバーに接続できます：
-
-   ```shell
-   $ docker exec -ti iotdb-service /iotdb/sbin/start-cli.sh -h iotdb-service
-   ```
-
-9. コンソールで以下を入力します：
-
-   ```sql
-   IoTDB> select * from root.sg27
-   ```
-
-   以下のようにデータが表示されるはずです：
-
-   ```
-   +------------------------+--------------+
-   |                    Time|root.sg27.temp|
-   +------------------------+--------------+
-   |2023-05-05T14:26:44.743Z|          37.6|
-   +------------------------+--------------+
-   ```
-
-## 高度な設定
-
-このセクションでは、コネクターのパフォーマンスを最適化し、特定のシナリオに応じた動作をカスタマイズするための高度な設定オプションを説明します。コネクター作成時に**Advanced Settings**を展開し、ビジネスニーズに応じて以下の設定を行えます。
-
-| 項目                     | 説明                                                         | 推奨値             |
-| ------------------------ | ------------------------------------------------------------ | ------------------ |
-| HTTP Pipelining          | サーバーに対して応答を待たずに連続して送信できるHTTPリクエストの最大数を指定します。正の整数値で設定します。<br />`1`の場合は従来のリクエスト-レスポンスモデルとなり、各リクエスト送信後に応答を待ちます。値を大きくすると複数リクエストをバッチ送信でき、ネットワークリソースの効率的利用とラウンドトリップ時間の短縮が可能です。 | `100`              |
-| Pool Type                | EMQXとApache IoTDB間の接続管理・分配に使用するアルゴリズム戦略を定義します。<br />`random`の場合、利用可能な接続プールからランダムに接続を選択し、シンプルでバランスの良い分配を行います。<br />`hash`の場合、ハッシュアルゴリズムでリクエストを一貫してプール内の接続にマッピングします。クライアントIDやトピック名に基づくロードバランシングなど、決定的な分配が必要な場合に適しています。<br />**注意**：適切なプールタイプはユースケースや求める分配特性によります。 | `random`           |
-| Connection Pool Size     | Apache IoTDBサービスとの接続プールで維持可能な同時接続数を指定します。システムのスケーラビリティとパフォーマンス管理に役立ちます。<br />**注意**：適切なサイズはシステムリソース、ネットワークレイテンシ、ワークロードに依存します。大きすぎるとリソース枯渇、小さすぎるとスループット制限の原因となります。 | `8`                |
-| Connect Timeout          | EMQXがApache IoTDB HTTPサーバーへの接続確立を試みる際の最大待機時間（秒）を指定します。<br />**注意**：適切なタイムアウト設定はシステムパフォーマンスとリソース利用のバランスに重要です。様々なネットワーク条件でテストし最適値を見つけてください。 | `15`               |
-| HTTP Request Max Retries | EMQXとApache IoTDB間の通信でHTTPリクエストが失敗した場合に再試行する最大回数を指定します。 | `2`                |
-| Start Timeout            | 自動起動されたリソースが正常状態になるまで待機する最大時間（秒）を指定します。リソース作成リクエストに対する応答前に、接続先リソース（例：Apache IoTDBのデータベースインスタンス）が完全に稼働していることを確認するための設定です。 | `5`                |
-| Buffer Pool Size         | EMQXとApache IoTDB間のイーグレス型ブリッジでデータフロー管理に割り当てるバッファワーカープロセス数を指定します。これらのワーカーは送信前のデータを一時的に保持・処理します。イーグレス（送信）専用のブリッジに関連し、イングレス（受信）専用の場合は`0`に設定可能です。 | `18`               |
-| Request TTL              | バッファに入ったリクエストが有効とみなされる最大期間（秒）を指定します。バッファリング開始時からカウントし、TTLを超えたリクエストや送信後にタイムリーな応答・アックが得られないリクエストは期限切れとみなされます。 | `45`               |
-| Health Check Interval    | Apache IoTDBとの接続に対して自動ヘルスチェックを行う間隔（秒）を指定します。 | `15`               |
-| Max Buffer Queue Size    | Apache IoTDBデータ統合における各バッファワーカーがバッファ可能な最大バイト数を指定します。バッファワーカーはデータ送信前に一時保持し、データフローの効率化に寄与します。システム性能やデータ転送要件に応じて調整してください。 | `265`              |
-| Query Mode               | メッセージ送信の要件に応じて`asynchronous`（非同期）または`synchronous`（同期）クエリモードを選択します。非同期モードではIoTDBへの書き込みがMQTTメッセージのパブリッシュ処理をブロックしませんが、クライアントがIoTDBへの到達前にメッセージを受信する可能性があります。 | `Async`            |
-| Inflight Window          | 「インフライトクエリ」とは開始済みで応答・アック未受領のクエリを指します。ConnectorがApache IoTDBと通信する際に同時に存在可能なインフライトクエリの最大数を制御します。<br />`query_mode`が`async`の場合、このパラメータは特に重要です。同一MQTTクライアントからのメッセージを厳密に順序処理したい場合は`1`に設定してください。 | `100`              |
-
-## さらに詳しく
-
-EMQXはApache IoTDBとのデータ統合に関する豊富な学習リソースを提供しています。以下のリンクから詳細を学べます：
-
-**ブログ：**
-
-[IoT向け時系列データベース（TSDB）：欠けていたピース](https://www.emqx.com/en/blog/time-series-database-for-iot-the-missing-piece)
+アックの境界、再試行、重複、バッファー、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。サンプル手順が成功したからといって配信が保証されるわけではありません。本番環境の設定は測定した要件に基づいて選択してください。

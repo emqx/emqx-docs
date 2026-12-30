@@ -1,21 +1,19 @@
 # LwM2M ゲートウェイ
 
-[LwM2M (Lightweight Machine-to-Machine)](https://lwm2m.openmobilealliance.org/) は、IoTデバイスおよびマシン間通信向けに設計されたプロトコルです。
-処理能力やメモリが限られたデバイスをサポートする軽量なプロトコルです。
+[LwM2M (Lightweight Machine-to-Machine)](https://lwm2m.openmobilealliance.org/) は、IoTデバイスおよびマシン間通信向けに設計されたプロトコルです。処理能力やメモリが限られたデバイスをサポートする軽量プロトコルです。
 
-EMQX の **LwM2M ゲートウェイ** は、LwM2M クライアントからのイベントやメッセージを受け入れ、それらを MQTT のパブリッシュメッセージに変換します。
+EMQXの**LwM2Mゲートウェイ**は、LwM2Mクライアントを受け入れ、そのイベントやメッセージをMQTTのパブリッシュメッセージに変換します。
 
-現在の実装には以下の制限があります：
-- UDP/DTLS ベースのトランスポートのみ対応。
-- バージョン v1.0.2 のみ対応。v1.1.x および v1.2.x は未対応。
-- LwM2M ブートストラップサービスは含まれていません。
-
+現時点の実装には以下の制限があります：
+- UDP/DTLSベースのトランスポート。
+- v1.0.2のみサポート。v1.1.xおよびv1.2.xは未対応。
+- LwM2Mブートストラップサービスは含まれていません。
 
 ## クイックスタート
 
-EMQX 5.0 では、LwM2M ゲートウェイはダッシュボードから設定および有効化できます。
+EMQX 5.0では、LwM2Mゲートウェイはダッシュボードから設定および有効化できます。
 
-また、REST API や設定ファイルからも有効化可能です：
+REST APIや設定ファイルからも有効化可能です：
 
 :::: tabs type:card
 
@@ -92,20 +90,17 @@ gateway.lwm2m {
 
 
 ::: tip
-`base.hocon` でゲートウェイを設定するとノードごとの変更が必要ですが、ダッシュボードや REST API で設定するとクラスター全体に反映されます。
+`base.hocon`でゲートウェイを設定する場合はノードごとに変更が必要ですが、ダッシュボードやREST APIで設定するとクラスター全体に反映されます。
 :::
 
-LwM2M ゲートウェイは UDP および DTLS タイプのリスナーのみをサポートしています。  
-設定可能なパラメータの完全なリストは以下を参照してください：  
-[Gateway Configuration - Listeners](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/#V-gateway-S-gateway-lwm2m-S-lwm2m-listeners)
-
+LwM2MゲートウェイはUDPおよびDTLSタイプのリスナーのみをサポートしています。設定可能なパラメータの完全な一覧は以下を参照してください：[Gateway Configuration - Listeners](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/#V-gateway-S-gateway-lwm2m-S-lwm2m-listeners)
 
 ## 認証
 
-LwM2M プロトコルはクライアントのエンドポイント名のみを提供し、ユーザー名やパスワードはありません。  
-そのため、LwM2M ゲートウェイは [HTTP サーバー認証](../../guides/access-control/authn/http.md) のみをサポートしています。
+LwM2Mプロトコルはクライアントのエンドポイント名のみを提供し、ユーザー名やパスワードはありません。
+そのため、LwM2Mゲートウェイは[HTTPサーバ認証](../../guides/access-control/authn/http.md)のみをサポートしています。
 
-例えば、REST API または設定ファイルを使って LwM2M ゲートウェイの HTTP 認証を作成する例：
+例えば、REST APIや設定ファイルでLwM2MゲートウェイのHTTP認証を作成する例：
 
 :::: tabs type:card
 
@@ -167,22 +162,21 @@ gateway.lwm2m {
 ::::
 
 
+<a id="message-format"></a>
+
 ## メッセージフォーマット
 
-LwM2M プロトコルのメッセージモデルは [リソースモデルと操作](https://technical.openmobilealliance.org/OMNA/LwM2M/LwM2MRegistry.html)に基づいており、  
-MQTT プロトコルのパブリッシュ／サブスクライブモデルとは全く異なります。  
-そのため、LwM2M ゲートウェイではこれらのメッセージモデルを互換させるためのメッセージフォーマットが必要です。
+LwM2Mプロトコルのメッセージモデルは[リソースモデルと操作](https://technical.openmobilealliance.org/OMNA/LwM2M/LwM2MRegistry.html)に基づいており、MQTTのパブリッシュ/サブスクライブモデルとは全く異なります。そのため、LwM2Mゲートウェイではこれらのメッセージモデルを互換させるためのメッセージフォーマットを作成しています。
 
 ### クライアント登録インターフェース
 
 #### Register（登録）
 
-**Register** メッセージは、LwM2M クライアントがサーバーに自身を登録するために送信します。  
-クライアントの情報やエンドポイント名、ライフタイム、LwM2M バージョン、オブジェクト、オブジェクトインスタンスなどの能力情報を含みます。
+**Register**メッセージはLwM2MクライアントがLwM2Mサーバに自身を登録するために送信します。クライアントの情報や機能（エンドポイント名、ライフタイム、LwM2Mバージョン、オブジェクト、オブジェクトインスタンスなど）が含まれます。
 
-Register メッセージは、クライアントがサーバーとの通信を開始するために送る最初のメッセージです。
+Registerメッセージはクライアントがサーバとの通信を開始する最初のメッセージです。
 
-**Register** メッセージは LwM2M ゲートウェイによって以下の MQTT メッセージに変換されます。
+**Register**メッセージはLwM2Mゲートウェイによって以下のMQTTメッセージに変換されます。
 
 **トピック**の形式は以下の通りです：
 ```
@@ -190,13 +184,10 @@ Register メッセージは、クライアントがサーバーとの通信を�
 ```
 
 変数：
-- `{?mountpoint}` は LwM2M ゲートウェイ設定の `mountpoint` オプションの値です。
-- `{?translators.register.topic}` は LwM2M ゲートウェイ設定の `translators.register.topic` オプションの値です。
+- `{?mountpoint}` はLwM2Mゲートウェイ設定の `mountpoint` オプションの値です。
+- `{?translators.register.topic}` はLwM2Mゲートウェイ設定の `translators.register.topic` オプションの値です。
 
-例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定されており、  
-`translators.register.topic` が `up/register` の場合、レスポンスメッセージのトピックは  
-`lwm2m/<実際のクライアントのエンドポイント名>/up/register` となります。
-
+例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定され、`translators.register.topic` が `up/register` の場合、レスポンスメッセージのトピックは `lwm2m/<実際のクライアントエンドポイント名>/up/register` となります。
 
 **ペイロード**の形式は以下の通りです：
 ```json
@@ -213,15 +204,15 @@ Register メッセージは、クライアントがサーバーとの通信を�
 ```
 
 変数：
-- `{?EndpointName}`: 文字列、LwM2M クライアントのエンドポイント名。
-- `{?Version}`: 文字列、LwM2M クライアントのプロトコルバージョン。
-- `{?LifeTime}`: 数値、LwM2M クライアントが要求したライフタイム。
-- `{?Binding}`: 列挙型、クライアントがサーバーとの通信に対応するバインディングタイプ。以下のいずれか：
+- `{?EndpointName}`: 文字列、LwM2Mクライアントのエンドポイント名。
+- `{?Version}`: 文字列、LwM2Mクライアントのプロトコルバージョン。
+- `{?LifeTime}`: 数値、LwM2Mクライアントが要求したライフタイム。
+- `{?Binding}`: 列挙型、クライアントがサーバと通信するためにサポートするバインディングタイプ。以下のいずれか：
   * `"U"`: UDP
-  * `"UQ"`: データキューイング付き UDP
-- `{?ObjectList}`: 配列、LwM2M クライアントがサポートするオブジェクトおよびオブジェクトインスタンスのリスト。
+  * `"UQ"`: データキューイング付きUDP
+- `{?ObjectList}`: 配列、LwM2Mクライアントがサポートするオブジェクトおよび利用可能なオブジェクトインスタンスのリスト。
 
-例として、Register メッセージの完全な MQTT ペイロードは以下のようになります：
+例として、Registerメッセージの完全なMQTTペイロードは以下のようになります：
 ```json
 {
   "msgType": "register",
@@ -237,27 +228,21 @@ Register メッセージは、クライアントがサーバーとの通信を�
 
 #### Update（更新）
 
-**Update** メッセージは、LwM2M クライアントがサーバーに登録情報を更新するために送信します。  
-Register メッセージに似ていますが、初回登録後に送信されます。  
-Update メッセージは、IPアドレスの変更や LwM2M オブジェクトでモデル化されたデータの更新など、クライアントの状態や能力の変更を含みます。  
-また、登録期間を延長する役割もあり、クライアントがまだ利用可能かつアクティブであることをサーバーに知らせます。
+**Update**メッセージはLwM2MクライアントがLwM2Mサーバに登録情報を更新するために送信します。Registerメッセージに似ていますが、初期登録後に送信されます。Updateメッセージはクライアントの機能や状態の変更（IPアドレスの変更やLwM2Mオブジェクトでモデル化されたデータの更新など）を含みます。Updateメッセージはクライアントの登録期間を延長し、クライアントがまだ利用可能でアクティブであることをサーバに知らせる手段です。
 
-Update メッセージの送信頻度は Register メッセージで指定されたライフタイム値によって決まります。
+Updateメッセージの送信頻度はRegisterメッセージで指定されたライフタイム値によって決まります。
 
-**Update** メッセージは LwM2M ゲートウェイによって以下の MQTT メッセージに変換されます。
+**Update**メッセージはLwM2Mゲートウェイによって以下のMQTTメッセージに変換されます。
 
 **トピック**の形式は以下の通りです：
 ```
 {?mountpoint}{?translators.update.topic}
 ```
 変数：
-- `{?mountpoint}` は LwM2M ゲートウェイ設定の `mountpoint` オプションの値です。
-- `{?translators.update.topic}` は LwM2M ゲートウェイ設定の `translators.update.topic` オプションの値です。
+- `{?mountpoint}` はLwM2Mゲートウェイ設定の `mountpoint` オプションの値です。
+- `{?translators.update.topic}` はLwM2Mゲートウェイ設定の `translators.update.topic` オプションの値です。
 
-例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定されており、  
-`translators.update.topic` が `up/update` の場合、メッセージのトピックは  
-`lwm2m/<実際のクライアントのエンドポイント名>/up/update` となります。
-
+例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定され、`translators.update.topic` が `up/update` の場合、メッセージのトピックは `lwm2m/<実際のクライアントエンドポイント名>/up/update` となります。
 
 **ペイロード**の形式は以下の通りです：
 ```json
@@ -273,9 +258,9 @@ Update メッセージの送信頻度は Register メッセージで指定され
 }
 ```
 
-変数は Register メッセージと同じです。
+変数はRegisterメッセージと同じです。
 
-例として、Update メッセージの完全な MQTT ペイロードは以下のようになります：
+例として、Updateメッセージの完全なMQTTペイロードは以下のようになります：
 ```json
 {
   "msgType": "update",
@@ -289,32 +274,27 @@ Update メッセージの送信頻度は Register メッセージで指定され
 }
 ```
 
-### LwM2M デバイス管理およびサービス有効化インターフェース
+### LwM2Mデバイス管理およびサービス有効化インターフェース
 
-このインターフェースは、LwM2M サーバーが登録済みの LwM2M クライアントのオブジェクトインスタンスやリソースにアクセスするために使用します。
+このインターフェースはLwM2Mサーバが登録済みLwM2Mクライアントのオブジェクトインスタンスおよびリソースにアクセスするために使用します。
 
-"Create"、"Read"、"Write"、"Delete"、"Execute"、"Write-Attributes"、"Discover" の各操作を通じてアクセスを提供します。
+「作成(Create)」「読み取り(Read)」「書き込み(Write)」「削除(Delete)」「実行(Execute)」「属性書き込み(Write-Attributes)」「探索(Discover)」の操作を通じてアクセスを提供します。
 
-リソースがサポートする操作はオブジェクト定義のオブジェクトテンプレートファイルで定義されています。
+リソースがサポートする操作はオブジェクトテンプレートファイルで定義されています。
 
-LwM2M クライアントにコマンドを送信するには、EMQX に対して決まった形式の MQTT メッセージを送信します。  
-これらのメッセージは LwM2M ゲートウェイによって正しい LwM2M メッセージに変換され、クライアントに送信されます。
+LwM2Mクライアントにコマンドを送信するには、決まった形式のMQTTメッセージをEMQXに送信します。これらのメッセージはLwM2Mゲートウェイによって正しいLwM2Mメッセージに変換され、クライアントに送信されます。
 
-
-コマンドリクエストの **トピック** は以下の通りです：
+**コマンド要求のトピック**は以下の通りです：
 ```
 {?mountpoint}{?translators.command.topic}
 ```
 変数：
-- `{?mountpoint}` は LwM2M ゲートウェイ設定の `mountpoint` オプションの値です。
-- `{?translators.command.topic}` は LwM2M ゲートウェイ設定の `translators.command.topic` オプションの値です。
+- `{?mountpoint}` はLwM2Mゲートウェイ設定の `mountpoint` オプションの値です。
+- `{?translators.command.topic}` はLwM2Mゲートウェイ設定の `translators.command.topic` オプションの値です。
 
-例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定されており、  
-`translators.command.topic` が `dn/cmd` の場合、メッセージのトピックは  
-`lwm2m/<実際のクライアントのエンドポイント名>/dn/cmd` となります。
+例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定され、`translators.command.topic` が `dn/cmd` の場合、メッセージのトピックは `lwm2m/<実際のクライアントエンドポイント名>/dn/cmd` となります。
 
-
-コマンドリクエストの **ペイロード** は以下の通りです：
+**コマンド要求のペイロード**の形式は以下の通りです：
 ```json
 {
   "reqID": {?ReqID},
@@ -323,31 +303,28 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
 }
 ```
 変数：
-- `{?ReqID}`: 整数、リクエストID。レスポンスとの照合に使用。
+- `{?ReqID}`: 整数、リクエストID。レスポンスとの紐付けに使用。
 - `{?MsgType}`: 文字列、以下のいずれか：
-  - `"read"`: LwM2M Read
-  - `"discover"`: LwM2M Discover
-  - `"write"`: LwM2M Write
-  - `"write-attr"`: LwM2M Write Attributes
-  - `"execute"`: LwM2M Execute
-  - `"create"`: LwM2M Create
-  - `"delete"`: LwM2M Delete
-- `{?RequestData}`: JSON オブジェクト、`{?MsgType}` によって内容が異なり、以下で説明します。
+  - `"read"`: LwM2M読み取り
+  - `"discover"`: LwM2M探索
+  - `"write"`: LwM2M書き込み
+  - `"write-attr"`: LwM2M属性書き込み
+  - `"execute"`: LwM2M実行
+  - `"create"`: LwM2M作成
+  - `"delete"`: LwM2M削除
+- `{?RequestData}`: JSONオブジェクト、`{?MsgType}`に応じた内容（後述）
 
-コマンドレスポンスの **トピック** は以下の通りです：
+**コマンド応答のトピック**は以下の通りです：
 ```
 {?mountpoint}{?translators.response.topic}
 ```
 変数：
-- `{?mountpoint}` は LwM2M ゲートウェイ設定の `mountpoint` オプションの値です。
-- `{?translators.response.topic}` は LwM2M ゲートウェイ設定の `translators.response.topic` オプションの値です。
+- `{?mountpoint}` はLwM2Mゲートウェイ設定の `mountpoint` オプションの値です。
+- `{?translators.response.topic}` はLwM2Mゲートウェイ設定の `translators.response.topic` オプションの値です。
 
-例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定されており、  
-`translators.response.topic` が `up/resp` の場合、メッセージのトピックは  
-`lwm2m/<実際のクライアントのエンドポイント名>/up/resp` となります。
+例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定され、`translators.response.topic` が `up/resp` の場合、メッセージのトピックは `lwm2m/<実際のクライアントエンドポイント名>/up/resp` となります。
 
-
-コマンドレスポンスの **ペイロード** は以下の通りです：
+**コマンド応答のペイロード**の形式は以下の通りです：
 ```json
 {
   "reqID": {?ReqID},
@@ -356,16 +333,25 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
 }
 ```
 変数：
-- `{?ReqID}`: 整数、リクエストID。リクエストとの照合に使用。
-- `{?MsgType}`: 文字列、リクエストコマンドと同じ MsgType。
-- `{?ResponseData}`: JSON オブジェクト、コマンドレスポンスの内容。
+- `{?ReqID}`: 整数、リクエストID。リクエストとの紐付けに使用。
+- `{?MsgType}`: 文字列、リクエストコマンドと同じMsgType。
+- `{?ResponseData}`: JSONオブジェクト、コマンド応答の内容。
 
+#### 保留中のダウンリンクコマンドキュー制限 <Badge type="tip" text="6.3.3+" />
+
+各LwM2Mクライアントセッションは最大1,000件の保留中ダウンリンクコマンドを保持できます。この制限は固定で設定変更できません。EMQXは受け入れたコマンドを先入れ先出し（FIFO）でキューイングします。すでに送信中のコマンドは保留制限にカウントされません。
+
+保留キューが1,000件に達すると、新規コマンドは拒否され、`translators.response.topic`にコード`4.29`のレスポンスがパブリッシュされます。また、`delivery.dropped`メトリクスがインクリメントされます。期限切れのコマンドがキューから削除されると、その分保留制限のカウントから除外されます。
+
+この制限は保留中コマンド数を制御し、ペイロードの合計サイズではありません。Block-Wise容量が一時的に不足しても、受け入れたコマンドは保留キューに残ります。容量が利用可能になると、FIFO順に送信が再開されます。
+
+セッション統計の`mqueue_len`は保留中コマンド数を、`mqueue_max`は固定制限の`1000`を報告します。
 
 #### Read（読み取り）
 
-"Read" 操作は、リソース、リソースインスタンスの配列、オブジェクトインスタンス、またはオブジェクトのすべてのオブジェクトインスタンスの値にアクセスするために使用します。
+"Read"操作はリソース、リソースインスタンスの配列、オブジェクトインスタンス、またはオブジェクトのすべてのオブジェクトインスタンスの値にアクセスするために使用します。
 
-リクエストコマンドで **MsgType** が `"read"` の場合、**RequestData** の構造は以下の通りです：
+リクエストコマンドで**MsgType**が`"read"`の場合、**RequestData**の構造は以下の通りです：
 
 ```json
 {
@@ -374,11 +360,11 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
 ```
 変数：
 - `{?ResourcePath}`: 文字列、要求されたリソースパス。以下の3つのシナリオがあります：
-  * オブジェクトIDのみ、例：`/3`。該当オブジェクトのすべてのインスタンスとリソースの値を読み取る。
-  * オブジェクトID/インスタンスID、例：`/3/0`。該当オブジェクトインスタンスのすべてのリソースの値を読み取る。
-  * フルパス `{ObjectID}/{InstanceID}/{ResourceID}`、例：`/3/0/1`。特定のリソースの値を読み取る。
+  * オブジェクトIDのみ、例：`/3`。該当オブジェクトの全インスタンスとリソースの値を読み取る。
+  * オブジェクトID/インスタンスID、例：`/3/0`。該当オブジェクトインスタンスの全リソースの値を読み取る。
+  * フルパス（`{ObjectID}/{InstanceID}/{ResourceID}`）、例：`/3/0/1`。特定リソースの値を読み取る。
 
-例として、Read コマンドの完全な MQTT ペイロードは以下の通りです：
+例として、Readコマンドの完全なMQTTペイロードは以下の通りです：
 ```json
 {
   "reqID": 1,
@@ -389,7 +375,7 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
 }
 ```
 
-レスポンスでは、**ResponseData** の構造は以下の通りです：
+レスポンスでは、**ResponseData**の構造は以下の通りです：
 ```json
 {
   "reqPath": {?ResourcePath},
@@ -399,12 +385,12 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
 }
 ```
 変数：
-- `{?ResourcePath}`: 文字列、リクエストの `path` フィールドと同じ。
-- `{?ResponseCode}`: 文字列、LwM2M ステータスコード、例："2.01"、"4.00" など。
-- `{?ResponseMsg}`: 文字列、LwM2M レスポンスメッセージ、例："content"、"bad_request"。
-- `{?ReadResponseData}`: JSON オブジェクト、リクエストに対する値の結果。リソース値の配列。
+- `{?ResourcePath}`: 文字列、リクエストの`path`フィールドと同じ。
+- `{?ResponseCode}`: 文字列、LwM2Mステータスコード（例："2.01", "4.00"など）。
+- `{?ResponseMsg}`: 文字列、LwM2Mレスポンスメッセージ（例："content", "bad_request"など）。
+- `{?ReadResponseData}`: JSONオブジェクト、リクエストに対する値の結果。リソース値の配列。
 
-例として、Read レスポンスの完全な MQTT ペイロードは以下の通りです：
+例として、Readレスポンスの完全なMQTTペイロードは以下の通りです：
 ```json
 {
   "reqID": 1,
@@ -425,11 +411,9 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
 
 #### Discover（探索）
 
-"Discover" 操作は、オブジェクト、オブジェクトインスタンス、リソースに付随する LwM2M 属性を探索するために使用します。  
-この操作は、指定されたオブジェクトインスタンスにどのリソースが存在するかを探索するために使われます。  
-返されるペイロードは、対象のオブジェクト、オブジェクトインスタンス、リソースごとのアプリケーション／リンク形式の CoRE リンク [RFC6690] のリストです。
+"Discover"操作はオブジェクト、オブジェクトインスタンス、リソースに付随するLwM2M属性を探索するために使用します。この操作は特定のオブジェクトインスタンスにインスタンス化されているリソースを探索するために利用されます。返されるペイロードは対象のオブジェクト、オブジェクトインスタンス、リソースごとのアプリケーション/リンク形式のCoREリンク[RFC6690]のリストです。
 
-リクエストコマンドで **MsgType** が `"discover"` の場合、**RequestData** の構造は以下の通りです：
+リクエストコマンドで**MsgType**が`"discover"`の場合、**RequestData**の構造は以下の通りです：
 
 ```json
 {
@@ -437,12 +421,12 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
 }
 ```
 
-形式は **Read** メッセージと同じです：
-* オブジェクトIDのみ、例：`/3`。該当オブジェクトのすべてのインスタンス、リソース、属性を探索。
-* オブジェクトID/インスタンスID、例：`/3/0`。該当オブジェクトインスタンスのすべてのリソース、属性を探索。
-* フルパス `{ObjectID}/{InstanceID}/{ResourceID}`、例：`/3/0/1`。特定リソースのすべての属性を探索。
+フォーマットは**Read**メッセージと同じです：
+* オブジェクトIDのみ、例：`/3`。該当オブジェクトの全インスタンス、リソース、属性を探索。
+* オブジェクトID/インスタンスID、例：`/3/0`。該当オブジェクトインスタンスの全リソース、属性を探索。
+* フルパス（`{ObjectID}/{InstanceID}/{ResourceID}`）、例：`/3/0/1`。特定リソースの全属性を探索。
 
-例として、Discover コマンドの完全な MQTT ペイロードは以下の通りです：
+例として、Discoverコマンドの完全なMQTTペイロードは以下の通りです：
 ```json
 {
   "reqID": 2,
@@ -453,7 +437,7 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
 }
 ```
 
-レスポンスでは、**ResponseData** の構造は以下の通りです：
+レスポンスでは、**ResponseData**の構造は以下の通りです：
 ```json
 {
   "reqPath": {?ResourcePath},
@@ -462,9 +446,9 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
   "content": {?DiscoverResponseData}
 }
 ```
-変数は **Read** レスポンスと同じですが、`content` フィールドはリソースと属性の配列です。
+**Read**レスポンスと同じ変数ですが、`content`フィールドはリソースと属性の配列です。
 
-例として、Discover レスポンスの完全な MQTT ペイロードは以下の通りです：
+例として、Discoverレスポンスの完全なMQTTペイロードは以下の通りです：
 ```json
 {
   "reqID": 123,
@@ -485,9 +469,9 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
 
 #### Write（書き込み）
 
-"Write" 操作は、リソースの値、リソースインスタンスの配列の値、またはオブジェクトインスタンスの複数リソースの値を変更するために使用します。
+"Write"操作はリソースの値、リソースインスタンスの配列の値、またはオブジェクトインスタンスの複数リソースの値を変更するために使用します。
 
-リクエストコマンドで **MsgType** が `"write"` の場合、**RequestData** は2つの構造が考えられます。
+リクエストコマンドで**MsgType**が`"write"`の場合、**RequestData**は2つの構造が考えられます。
 
 単一リソースに値を書き込む場合：
 ```json
@@ -497,11 +481,11 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
     "value": {?Value}
 }
 ```
-- `{?ResourcePath}`: 文字列、完全なリソースパス、例：`31024/11/1`。
-- `{?ValueType}`: 文字列、"Time"、"String"、"Integer"、"Float"、"Boolean"、"Opaque"、"Objlnk" のいずれか。
-- `{?Value}`: リソースの値で、`type` に依存。
+- `{?ResourcePath}`: 文字列、完全なリソースパス（例：`31024/11/1`）。
+- `{?ValueType}`: 文字列、"Time", "String", "Integer", "Float", "Boolean", "Opaque", "Objlnk" のいずれか。
+- `{?Value}`: リソースの値。`type`に依存。
 
-例として、Write コマンドの完全な MQTT ペイロードは以下の通りです：
+例として、Writeコマンドの完全なMQTTペイロードは以下の通りです：
 ```json
 {
   "reqID": 3,
@@ -527,9 +511,9 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
   ]
 }
 ```
-完全なパスは `{?BasePath}` と `"{ResourcePath}` の連結です。
+完全パスは `{?BasePath}` と `"{ResourcePath}"` の連結です。
 
-例として、Write コマンドの完全な MQTT ペイロードは以下の通りです：
+例として、Writeコマンドの完全なMQTTペイロードは以下の通りです：
 ```json
 {
   "reqID": 3,
@@ -554,11 +538,11 @@ LwM2M クライアントにコマンドを送信するには、EMQX に対して
 
 #### Write-Attributes（属性書き込み）
 
-LwM2M 1.0 では、"Write-Attributes" 操作で変更可能なのは `<NOTIFICATION>` クラスの属性のみです。
+LwM2M 1.0では、`<NOTIFICATION>`クラスの属性のみが"Write-Attributes"操作で変更可能です。
 
-この操作では複数の属性を同時に変更できます。
+この操作は複数の属性を同時に変更できます。
 
-リクエストコマンドで **MsgType** が `"write-attr"` の場合、**RequestData** の構造は以下の通りです：
+リクエストコマンドで**MsgType**が`"write-attr"`の場合、**RequestData**の構造は以下の通りです：
 
 ```json
 {
@@ -573,15 +557,15 @@ LwM2M 1.0 では、"Write-Attributes" 操作で変更可能なのは `<NOTIFICAT
 変数：
 - `{?PeriodMin}`: 数値、通知の最小周期。
 - `{?PeriodMax}`: 数値、通知の最大周期。
-- `{?GreaterThan}`: 数値、リソース値がこの値より大きい場合に通知。
-- `{?LessThan}`: 数値、リソース値がこの値より小さい場合に通知。
-- `{?Step}`: 数値、リソース値の変化がこの値を超えた場合に通知。
+- `{?GreaterThan}`: 数値、リソース値がこの値を超えたときに通知。
+- `{?LessThan}`: 数値、リソース値がこの値を下回ったときに通知。
+- `{?Step}`: 数値、リソース値の変化がこの値を超えたときに通知。
 
 #### Execute（実行）
 
-"Execute" 操作は LwM2M サーバーが特定のアクションを開始するために使用し、個別のリソースに対してのみ実行可能です。
+"Execute"操作はLwM2Mサーバが特定のリソースに対してアクションを開始するために使用します。
 
-リクエストコマンドで **MsgType** が `"execute"` の場合、**RequestData** の構造は以下の通りです：
+リクエストコマンドで**MsgType**が`"execute"`の場合、**RequestData**の構造は以下の通りです：
 ```json
 {
   "path": {?ResourcePath},
@@ -589,14 +573,13 @@ LwM2M 1.0 では、"Write-Attributes" 操作で変更可能なのは `<NOTIFICAT
 }
 ```
 変数：
-- `{?Arguments}`: 文字列、LwM2M Execute の引数。
+- `{?Arguments}`: 文字列、LwM2M実行引数。
 
 #### Create（作成）
 
-"Create" 操作は LwM2M サーバーが LwM2M クライアント内にオブジェクトインスタンスを作成するために使用します。  
-"Create" 操作はオブジェクトを対象としなければなりません。
+"Create"操作はLwM2MサーバがLwM2Mクライアント内にオブジェクトインスタンスを作成するために使用します。"Create"操作はオブジェクトを対象としなければなりません。
 
-リクエストコマンドで **MsgType** が `"create"` の場合、**RequestData** の構造は以下の通りです：
+リクエストコマンドで**MsgType**が`"create"`の場合、**RequestData**の構造は以下の通りです：
 
 ```json
 {
@@ -611,43 +594,38 @@ LwM2M 1.0 では、"Write-Attributes" 操作で変更可能なのは `<NOTIFICAT
 }
 ```
 変数：
-- `{?ObjectID}`: 整数、LwM2M オブジェクトID。
+- `{?ObjectID}`: 整数、LwM2MオブジェクトID。
 
 #### Delete（削除）
 
-"Delete" 操作は LwM2M サーバーが LwM2M クライアント内のオブジェクトインスタンスを削除するために使用します。
+"Delete"操作はLwM2MサーバがLwM2Mクライアント内のオブジェクトインスタンスを削除するために使用します。
 
-リクエストコマンドで **MsgType** が `"delete"` の場合、**RequestData** の構造は以下の通りです：
+リクエストコマンドで**MsgType**が`"create"`の場合、**RequestData**の構造は以下の通りです：
 ```json
 {
   "path": "{?ObjectID}/{?InstanceID}"
 }
 ```
 変数：
-- `{?InstanceID}`: 整数、LwM2M オブジェクトインスタンスID。
+- `{?InstanceID}`: 整数、LwM2MオブジェクトインスタンスID。
 
 ### 情報報告インターフェース
 
-このインターフェースは、LwM2M サーバーが登録済み LwM2M クライアントのリソースの変化を監視し、値が更新されると通知を受け取るために使用します。  
-監視関係は、オブジェクト、オブジェクトインスタンス、リソースに対して "Observe" 操作を送信することで開始されます。  
-監視は "Cancel Observation" 操作で終了します。
+このインターフェースはLwM2Mサーバが登録済みLwM2Mクライアントのリソースの変化を監視し、新しい値が利用可能になると通知を受け取るために使用します。この監視関係はオブザーブ操作をLwM2Mクライアントに送信することで開始されます。監視はキャンセルオブザーブ操作で終了します。
 
-#### Observe（監視）および Cancel Observation（監視解除）
+#### Observe（監視）および Cancel Observation（監視キャンセル）
 
-監視および監視解除リクエストの **トピック** は以下の通りです：
+監視および監視キャンセル要求の**トピック**は以下の通りです：
 ```
 {?mountpoint}{?translators.command.topic}
 ```
 変数：
-- `{?mountpoint}` は LwM2M ゲートウェイ設定の `mountpoint` オプションの値です。
-- `{?translators.command.topic}` は LwM2M ゲートウェイ設定の `translators.command.topic` オプションの値です。
+- `{?mountpoint}` はLwM2Mゲートウェイ設定の `mountpoint` オプションの値です。
+- `{?translators.command.topic}` はLwM2Mゲートウェイ設定の `translators.command.topic` オプションの値です。
 
-例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定されており、  
-`translators.command.topic` が `dn/cmd` の場合、メッセージのトピックは  
-`lwm2m/<実際のクライアントのエンドポイント名>/dn/cmd` となります。
+例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定され、`translators.command.topic` が `dn/cmd` の場合、メッセージのトピックは `lwm2m/<実際のクライアントエンドポイント名>/dn/cmd` となります。
 
-
-監視および監視解除リクエストの **ペイロード** は以下の通りです：
+監視および監視キャンセル要求の**ペイロード**の形式は以下の通りです：
 ```json
 {
   "reqID": {?ReqID},
@@ -661,11 +639,11 @@ LwM2M 1.0 では、"Write-Attributes" 操作で変更可能なのは `<NOTIFICAT
 変数：
 - `{?ReqID}`: 整数、リクエストID。
 - `{?MsgType}`: 文字列、以下のいずれか：
-  * `"observe"`: LwM2M Observe
-  * `"cancel-observe"`: LwM2M Cancel Observe
-- `{?ResourcePath}`: 文字列、監視／監視解除対象の LwM2M リソース。完全なリソースパスのみサポート、例：`/3/0/1`。
+  * `"observe"`: LwM2M監視
+  * `"cancel-observe"`: LwM2M監視キャンセル
+- `{?ResourcePath}`: 文字列、監視/監視キャンセル対象のLwM2Mリソース。完全なリソースパスのみサポート（例：`/3/0/1`）。
 
-例として、Observe コマンドの完全な MQTT ペイロードは以下の通りです：
+例として、Observeコマンドの完全なMQTTペイロードは以下の通りです：
 ```json
 {
   "reqID": 10,
@@ -676,20 +654,17 @@ LwM2M 1.0 では、"Write-Attributes" 操作で変更可能なのは `<NOTIFICAT
 }
 ```
 
-Observe レスポンスの **トピック** は以下の通りです：
+Observeレスポンスの**トピック**は以下の通りです：
 ```
 {?mountpoint}{?translators.response.topic}
 ```
 変数：
-- `{?mountpoint}` は LwM2M ゲートウェイ設定の `mountpoint` オプションの値です。
-- `{?translators.response.topic}` は LwM2M ゲートウェイ設定の `translators.response.topic` オプションの値です。
+- `{?mountpoint}` はLwM2Mゲートウェイ設定の `mountpoint` オプションの値です。
+- `{?translators.response.topic}` はLwM2Mゲートウェイ設定の `translators.response.topic` オプションの値です。
 
-例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定されており、  
-`translators.response.topic` が `up/resp` の場合、メッセージのトピックは  
-`lwm2m/<実際のクライアントのエンドポイント名>/up/resp` となります。
+例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定され、`translators.response.topic` が `up/resp` の場合、メッセージのトピックは `lwm2m/<実際のクライアントエンドポイント名>/up/resp` となります。
 
-
-Observe レスポンスの **ペイロード** は以下の通りです：
+Observeレスポンスの**ペイロード**の形式は以下の通りです：
 ```json
 {
   "reqID": {?ReqID},
@@ -708,33 +683,31 @@ Observe レスポンスの **ペイロード** は以下の通りです：
 }
 ```
 変数：
-- `{?ReqID}`: 整数、リクエストID。リクエストとの照合に使用。
-- `{?MsgType}`: 文字列、リクエストコマンドと同じ MsgType。
-- `{?RequestPath}`: 文字列、リクエストの `path` フィールドと同じ。
-- `{?ResponseCode}`: 文字列、LwM2M ステータスコード、例："2.01"、"4.00" など。
-- `{?ResponseMsg}`: 文字列、LwM2M レスポンスメッセージ、例："content"、"bad_request"。
-- `{?ResourcePath}`: 文字列、完全なリソースパス、例：`31024/11/1`。
-- `{?Value}`: 現在監視中のリソースの値。
+- `{?ReqID}`: 整数、リクエストID。リクエストとの紐付けに使用。
+- `{?MsgType}`: 文字列、リクエストコマンドと同じMsgType。
+- `{?RequestPath}`: 文字列、リクエストの`path`フィールドと同じ。
+- `{?ResponseCode}`: 文字列、LwM2Mステータスコード（例："2.01", "4.00"など）。
+- `{?ResponseMsg}`: 文字列、LwM2Mレスポンスメッセージ（例："content", "bad_request"など）。
+- `{?ResourcePath}`: 文字列、要求された完全なリソースパス（例：`31024/11/1`）。
+- `{?Value}`: 監視対象リソースの現在の値。
 
 #### Notify（通知）
 
-"Notify" 操作は、LwM2M クライアントが有効な監視中にオブジェクトインスタンスまたはリソースの新しい値を LwM2M サーバーに送信するために使用します。  
-通知は MQTT メッセージに変換されます。
+"Notify"操作はLwM2MクライアントからLwM2Mサーバに対し、有効な監視中にオブジェクトインスタンスまたはリソースの新しい値を送信するために使われます。
 
-通知メッセージの **トピック** は以下の通りです：
-```
+LwM2Mクライアントからの通知はMQTTメッセージに変換されます。
+
+通知メッセージの**トピック**は以下の通りです：
+```json
 {?mountpoint}{?translators.notify.topic}
 ```
 変数：
-- `{?mountpoint}` は LwM2M ゲートウェイ設定の `mountpoint` オプションの値です。
-- `{?translators.notify.topic}` は LwM2M ゲートウェイ設定の `translators.notify.topic` オプションの値です。
+- `{?mountpoint}` はLwM2Mゲートウェイ設定の `mountpoint` オプションの値です。
+- `{?translators.notify.topic}` はLwM2Mゲートウェイ設定の `translators.notify.topic` オプションの値です。
 
-例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定されており、  
-`translators.notify.topic` が `up/notify` の場合、メッセージのトピックは  
-`lwm2m/<実際のクライアントのエンドポイント名>/up/notify` となります。
+例えば、`mountpoint` が `lwm2m/${endpoint_name}/` に設定され、`translators.notify.topic` が `up/notify` の場合、メッセージのトピックは `lwm2m/<実際のクライアントエンドポイント名>/up/notify` となります。
 
-
-通知メッセージの **ペイロード** は以下の通りです：
+通知メッセージの**ペイロード**の形式は以下の通りです：
 
 ```json
 {
@@ -755,46 +728,37 @@ Observe レスポンスの **ペイロード** は以下の通りです：
 }
 ```
 変数：
-- `{?ReqID}`: 整数、リクエストID。リクエストとの照合に使用。
-- `{?ObserveSeqNum}`: 数値、CoAP メッセージの "Observe" オプションの値。
-- `{?ResponseCode}`: 文字列、LwM2M ステータスコード、例："2.01"、"4.00" など。
-- `{?ResponseMsg}`: 文字列、LwM2M レスポンスメッセージ、例："content"、"bad_request"。
-- `{?RequestPath}`: 文字列、リクエストの `path` フィールドと同じ。
-- `{?ResourcePath}`: 文字列、完全なリソースパス、例：`31024/11/1`。
-- `{?Value}`: 最新のリソース値。
+- `{?ReqID}`: 整数、リクエストID。リクエストとの紐付けに使用。
+- `{?ObserveSeqNum}`: 数値、CoAPメッセージの"Observe"オプションの値。
+- `{?ResponseCode}`: 文字列、LwM2Mステータスコード（例："2.01", "4.00"など）。
+- `{?ResponseMsg}`: 文字列、LwM2Mレスポンスメッセージ（例："content", "bad_request"など）。
+- `{?RequestPath}`: 文字列、リクエストの`path`フィールドと同じ。
+- `{?ResourcePath}`: 文字列、要求された完全なリソースパス（例：`31024/11/1`）。
+- `{?Value}`: リソースの最新値。
 
-## ブロック転送（Block-Wise Transfer）
+## ブロック単位転送（Block-Wise Transfer）
 
-LwM2M プロトコルはトランスポート層に CoAP を使用します。  
-CoAP は UDP 上で動作するため、単一のデータグラムサイズはネットワーク MTU（通常約1500バイト）に制限されます。  
-転送するデータがこの制限を超える場合、単一の CoAP パケットでの送信ができません。  
-例えば、数百KBから数MBに及ぶファームウェアパッケージのプッシュや、多数のリソースを含むオブジェクトの読み取り時に発生します。
+LwM2Mプロトコルはトランスポート層にCoAPを使用します。CoAPはUDP上で動作するため、単一のデータグラムサイズはネットワークMTU（通常約1500バイト）に制限されます。送信データがこの制限を超える場合、単一のCoAPパケットで送信できません。例えば、数百KB〜数MBのファームウェアパッケージをデバイスにプッシュする場合や、多数のリソースを含むオブジェクトを読み取る場合などです。
 
-この制限に対応するため、CoAP は [RFC 7959](https://datatracker.ietf.org/doc/html/rfc7959) でブロック転送機構を定義しています。  
-この機構は大きなペイロードを固定サイズのブロックに分割し、複数のリクエスト／レスポンス交換で転送します。  
-受信側はこれらのブロックを再構成して完全なペイロードを得ます。
+この制限に対応するため、CoAPは[RFC 7959](https://datatracker.ietf.org/doc/html/rfc7959)でブロック単位転送機構を定義しています。この機構は大きなペイロードを固定サイズのブロックに分割し、複数のリクエスト/レスポンス交換で転送します。受信側はこれらのブロックを再構成して完全なペイロードを復元します。
 
-EMQX の LwM2M ゲートウェイはブロック転送を完全にサポートしています。  
-有効化すると、ゲートウェイは自動的にブロックの分割と再構成を処理します。  
-MQTT 側には完全なペイロードが透過的に配信され、ブロック単位の処理は内部で行われます。
+EMQXのLwM2Mゲートウェイはブロック単位転送を完全にサポートしています。有効化すると、ゲートウェイは自動的にブロックの分割と再構成を処理します。MQTT側には完全なペイロードが透過的に配信され、ブロック単位の処理は内部で行われます。ピアが`blockwise.max_block_size`より大きいブロックサイズを提案した場合、EMQXは設定された最大値まで交渉します。
 
 ### 転送方向
 
-ブロック転送は以下の2方向をサポートします：
+ブロック単位転送は以下の2方向をサポートします：
 
-- **Block1 (サーバー -> デバイス)**
+- **Block1 (サーバ -> デバイス)**
 
-  サーバーがデバイスに大きなデータを書き込む際（例：ファームウェア更新）、EMQX はペイロードを複数の Block1 セグメントに分割し順次デバイスに送信します。  
-  例えば、256バイトのファームウェアペイロードを16バイトのブロックサイズで分割すると、16個のブロックに分けて送信します。
+  サーバが大きなデータを書き込む際（例：ファームウェア更新）、EMQXはペイロードを複数のBlock1セグメントに分割し、順次デバイスに送信します。例えば、256バイトのファームウェアペイロードを16バイトのブロックサイズで分割すると、16個のブロックに分かれて順次送信されます。
 
-- **Block2 (デバイス -> サーバー)**
+- **Block2 (デバイス -> サーバ)**
 
-  デバイスが単一パケットサイズを超えるレスポンスを生成する際（例：デバイスオブジェクト `/3/0` の読み取り）、デバイスは複数の Block2 セグメントでレスポンスを送信します。  
-  EMQX はすべてのブロックを自動的に再構成し、完全なメッセージとして MQTT に転送します。
+  デバイスが単一パケットサイズ制限を超えるレスポンスを生成する場合（例：デバイスオブジェクト`/3/0`の読み取り）、デバイスは複数のBlock2セグメントでレスポンスを送信します。EMQXはすべてのブロックを自動的に再構成し、MQTTに完全なメッセージを転送します。
 
-### ブロック転送の設定
+### ブロック単位転送の設定
 
-ブロック転送は REST API または設定ファイルで有効化および設定できます。
+ブロック単位転送はREST APIまたは設定ファイルで有効化および設定できます。
 
 :::: tabs type:card
 
@@ -810,6 +774,8 @@ curl -X 'PUT' 'http://127.0.0.1:18083/api/v5/gateways/lwm2m' \
     "enable": true,
     "max_block_size": 1024,
     "max_body_size": "4MB",
+    "max_concurrent_exchanges": 16,
+    "max_total_size": "16MB",
     "exchange_lifetime": "247s"
   }
 }'
@@ -819,12 +785,14 @@ curl -X 'PUT' 'http://127.0.0.1:18083/api/v5/gateways/lwm2m' \
 
 ::: tab Configuration
 
-```properties
+```hocon
 gateway.lwm2m {
   blockwise {
     enable = true
     max_block_size = 1024
     max_body_size = "4MB"
+    max_concurrent_exchanges = 16
+    max_total_size = "16MB"
     exchange_lifetime = "247s"
   }
 }
@@ -834,21 +802,25 @@ gateway.lwm2m {
 
 ::::
 
-ブロック転送関連の設定項目は以下の通りです：
+以下の表はブロック単位転送の設定項目を説明しています。EMQX 6.3.3以降、`blockwise.max_concurrent_exchanges`および`blockwise.max_total_size`は各クライアントセッションが保持するブロック単位状態の制限となります。
 
-| 設定項目                      | 型         | デフォルト | 説明                                                        |
-| ----------------------------- | ---------- | --------- | ----------------------------------------------------------- |
-| `blockwise.enable`            | Boolean    | `true`    | ブロック転送を有効にするかどうか。                         |
-| `blockwise.max_block_size`    | ブロックサイズ | `1024`    | ブロック転送で使用する最大ブロックサイズ。利用可能な値：`16`, `32`, `64`, `128`, `256`, `512`, `1024`。 |
-| `blockwise.max_body_size`     | バイトサイズ | `"4MB"`   | 再構成されたメッセージボディの最大サイズ。                 |
-| `blockwise.exchange_lifetime` | Duration   | `"247s"`  | ブロック転送交換状態の有効期間。                            |
+| 設定項目 | 型 | デフォルト | 説明 |
+| --- | --- | --- | --- |
+| `blockwise.enable` | ブール値 | `true` | ブロック単位転送を有効にするかどうか。 |
+| `blockwise.max_block_size` | ブロックサイズ | `1024` | 最大ブロックサイズ（バイト単位）。利用可能な値：`16`, `32`, `64`, `128`, `256`, `512`, `1024`。 |
+| `blockwise.max_body_size` | バイトサイズ | `"4MB"` | 再構成後のペイロードの最大サイズ。0より大きい必要があります。これを超えるペイロードはEMQXにより拒否されます。 |
+| `blockwise.max_concurrent_exchanges` | 整数 | `16` | 1クライアントセッションが保持できるブロック単位交換の最大数。0より大きい必要があります。制限に達すると新規Block1アップロードは`4.29 Too Many Requests`を受け、ダウンリンクコマンドはセッションキューで待機します。 |
+| `blockwise.max_total_size` | バイトサイズ | `"16MB"` | 1クライアントセッションが保持できるブロック単位交換の合計ペイロードサイズの最大値。0より大きい必要があります。制限に達すると新規Block1アップロードは`4.13 Request Entity Too Large`を受けます。容量が空くまでダウンリンクコマンドはキューイングされます。 |
+| `blockwise.exchange_lifetime` | 期間 | `"247s"` | EMQXが一時的なブロック単位交換状態を保持する期間。0より大きい必要があります。状態が期限切れになると、対応するセッション容量が解放されます。 |
 
-適切に設定すると、UDP 上での大容量ペイロードの信頼性の高い転送が可能となり、MQTT アプリケーションには完全に透過的に動作します。
+交換数および保持ペイロード制限は各クライアントセッションごとに独立して適用されます。リスナー全体で共有される制限ではありません。Block-Wise容量が一時的に不足しても、ダウンリンクコマンドはキューに残ります。容量が利用可能になると送信が再開されます。アクティブなダウンリンクが期限切れになると、EMQXはタイムアウトを報告し、トランスポートトランザクションをキャンセルして次のキューコマンドを送信します。`blockwise.max_total_size`より大きいペイロードのダウンリンクコマンドは無期限にキューに残ることなく失敗します。
+
+EMQX 6.3.3以降、`blockwise.max_body_size`、`blockwise.max_total_size`、`blockwise.exchange_lifetime`は0より大きい必要があります。REST APIは非正の値を拒否し、保存済みのゲートウェイ設定を変更しません。
 
 ## ユーザーインターフェース
 
-- 詳細な設定オプション：[Gateway configuration - lwm2m (Opensource)](https://docs.emqx.com/en/emqx/v@CE_VERSION@/hocon/) および [Gateway configuration - lwm2m (Enterprise)](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)。
-- 詳細な HTTP API 説明：[REST API - Gateway](../../guides/api.md)
+- 詳細な設定オプション：[Gateway configuration - lwm2m (Opensource)](https://docs.emqx.com/en/emqx/v@CE_VERSION@/hocon/) および [Gateway configuration - lwm2m (Enterprise)](https://docs.emqx.com/en/enterprise/v@EE_VERSION@/hocon/)
+- 詳細なHTTP API説明：[REST API - Gateway](../../guides/api.md)
 
 ## クライアントライブラリ
 

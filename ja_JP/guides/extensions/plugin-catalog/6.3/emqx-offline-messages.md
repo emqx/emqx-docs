@@ -1,6 +1,6 @@
 # オフラインメッセージ
 
-このプラグインは、サブスクライバーがオンラインでない場合に選択されたQoS 1/2のメッセージをパーシステンスし、後で該当するサブスクライバーがオンラインになった際にそれらを再生します。
+このプラグインは、サブスクライバーがオンラインでない場合に選択されたQoS 1/2のメッセージを永続化し、後で該当するサブスクライバーがオンラインになった際にそれらを再生します。
 
 対応バックエンド：
 
@@ -15,7 +15,7 @@
 
 スキーマは`priv/config.hocon`に定義されており、RedisおよびMySQLのバックエンド固有の設定を含みます。
 
-プラグインは以下の場合にのみメッセージをパーシステンスします：
+プラグインがメッセージをパーシステンスするのは以下の場合のみです：
 
 - パブリッシュのQoSが`0`より大きい場合
 - トピックが設定された`message.topic_filter`のいずれかにマッチする場合
@@ -70,16 +70,20 @@ Redisは`mqtt:sub:*`および`mqtt:msg:*`キー空間の下でハッシュとソ
 
 - サブスクリプション状態はクライアントIDをキーとしたハッシュに保存されます。
 - メッセージのペイロードはメッセージIDをキーとしたハッシュに保存されます。
-- トピックのインデックスはトピックをキーとしたソート済みセットに保存されます。
+- トピックインデックスはトピックをキーとしたソート済みセットに保存されます。
 
 <!-- PLUGIN-DOWNLOADS:BEGIN (auto-generated, do not edit) -->
 
 ## ダウンロード
 
-各EMQXリリースのtarball：
+各EMQXリリース用のtarball：
 
 | EMQXバージョン | プラグインバージョン | パッケージ |
 |---|---|---|
 | 6.3.0 | 2.0.1 | [emqx_offline_messages-2.0.1.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.0/emqx_offline_messages-2.0.1.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.0/emqx_offline_messages-2.0.1.sha256)) |
+| 6.3.1 | 2.0.1 | [emqx_offline_messages-2.0.1.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.1/emqx_offline_messages-2.0.1.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.1/emqx_offline_messages-2.0.1.sha256)) |
+| 6.3.2 | 2.0.1 | [emqx_offline_messages-2.0.1.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.2/emqx_offline_messages-2.0.1.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.2/emqx_offline_messages-2.0.1.sha256)) |
+| 6.3.3 | 2.0.2 | [emqx_offline_messages-2.0.2.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.3/emqx_offline_messages-2.0.2.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.3/emqx_offline_messages-2.0.2.sha256)) |
+| 6.3.4 | 2.0.3 | [emqx_offline_messages-2.0.3.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_offline_messages-2.0.3.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.3.4/emqx_offline_messages-2.0.3.sha256)) |
 
 <!-- PLUGIN-DOWNLOADS:END -->

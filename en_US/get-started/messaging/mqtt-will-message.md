@@ -4,10 +4,16 @@ EMQX implements the will message feature of MQTT. If a will message is set for a
 
 You can use client tools to try this messaging service in EMQX. This section introduces how to use the [MQTTX Desktop](https://mqttx.app/) and [MQTTX CLI](https://mqttx.app/cli) to simulate clients and see how a will message is published and received.
 
+## Will Delay Interval and Will Message Publication
+
+In MQTT 5.0, a pending Will Message is not published if the client reconnects and resumes the same session before the Will Delay Interval expires. To resume that session, use the same Client ID and set Clean Start to false. The session must still exist when the client reconnects.
+
+If the session ends before the Will Delay Interval expires, the server publishes the pending Will Message when the session ends. For example, with a 10-second Will Delay Interval and a 5-second Session Expiry Interval, the Will is published when the session expires after 5 seconds if the client has not resumed it.
+
 :::tip Prerequisites
 
 - Knowledge about MQTT [Will Message](./mqtt-concepts.md#will-message)
-- Basic publishing and subscribing operations using [MQTTX](./publish-and-subscribe.md)
+- Basic publishing and subscribing operations using [MQTTX](../../develop/clients/test-clients.md)
 
 :::
 
@@ -21,7 +27,7 @@ You can use client tools to try this messaging service in EMQX. This section int
 
    ::: tip
 
-   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](./publish-and-subscribe.md#mqttx-desktop).
+   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop).
 
    :::
 

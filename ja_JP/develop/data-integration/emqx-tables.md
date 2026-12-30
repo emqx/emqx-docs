@@ -1,89 +1,58 @@
-# EMQX TablesへのMQTTデータ取り込み
+---
+description: "セルフマネージドのEMQX Enterpriseから温度と湿度の測定値をEMQX Tablesに書き込みます。"
+---
 
-EMQX Tablesは、[EMQX Cloud](https://docs.emqx.com/en/cloud/latest/)に組み込まれたネイティブでフルマネージドの時系列データストレージサービスです。高スループットかつ低レイテンシでのMQTTデータの取り込みと分析に最適化されており、IoTユースケースに理想的です。
+# MQTTデータをEMQX Tablesに送信する
 
-GreptimeDBを基盤とするEMQX Tablesは、EMQXブローカーとシームレスに統合され、InfluxDB Line Protocolをサポートしているため、テレメトリーデータの効率的な保存、クエリ、および可視化が可能です。詳細は[EMQX Tablesの概要](https://docs.emqx.com/en/cloud/latest/emqx_tables/emqx_tables_overview.html)をご覧ください。
+セルフマネージドのEMQX Enterpriseから温度と湿度の測定値をEMQX Tablesに書き込みます。
 
-EMQX Enterprise 6.1以降では、EMQX TablesコネクターとSinkが提供されており、オンプレミスのEMQX Enterprise環境からEMQX Cloud上のEMQX TablesへMQTTデータを安全に書き込み、集中クエリおよび処理を行うことができます。
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-![enterprise_tables_integration](./assets/enterprise_tables_integration.png)
-
-本ページでは、EMQX EnterpriseからEMQX CloudのEMQX TablesへMQTTデータを取り込む手順を以下の流れで説明します。
-
-- EMQX EnterpriseとEMQX Tables間のネットワーク接続の確立
-- EMQX Tablesコネクターの作成
-- EMQX Tablesアクションを含むルールの作成
-- データ取り込みとクエリ結果のテスト
+<a id="before-you-begin"></a>
 
 ## 前提条件
 
-開始前に以下の条件を満たしていることを確認してください。
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
-- EMQX Enterpriseバージョン6.1以降がオンプレミスまたはプライベート環境にデプロイされていること。
+<a id="1-prepare-the-destination"></a>
 
-- [EMQX Cloudコンソール](https://accounts.emqx.com/signin?continue=https://cloud-intl.emqx.com/console/)でEMQX Tablesのデプロイメントが作成され稼働していること。
+<a id="prepare-the-destination"></a>
 
-  - EMQX Tablesの作成方法は[EMQX Tablesデプロイメントの作成](https://docs.emqx.com/en/cloud/latest/emqx_tables/emqx_tables_create_deployment.html)を参照してください。
-  - **Deployment Overview**ページで接続情報を取得してください。
+## 送信先の準備
 
-  ![emqx_tables_connection_info](./assets/emqx_tables_connection_info.png)
+**EMQX Enterprise 6.1以降** と稼働中の[EMQX Tablesデプロイメント](https://docs.emqx.com/en/cloud/latest/emqx_tables/emqx_tables_create_deployment.html)を使用します。Deployment Overviewからホスト、ポート、データベース、ユーザー名、パスワードをコピーしてください。EMQXからエンドポイントにアクセスできることを確認します。これはEMQX Enterpriseのデータ統合であり、送信先はEMQX Cloudで管理されます。
 
-- EMQX EnterpriseのデプロイメントからEMQX Tablesのエンドポイントへネットワーク経由で到達可能であること（パブリックエンドポイントまたはプライベート接続環境により異なります）。
+<a id="2-create-the-connector"></a>
 
-- 以下の内容に習熟していること：
-  - [EMQXルール](./rules.md)
-  - [データ統合](./data-bridges.md)
-  - [InfluxDB Line Protocol](https://docs.influxdata.com/influxdb/v2.5/reference/syntax/line-protocol/)
+<a id="create-the-connector"></a>
 
-## EMQX Tablesコネクターの作成
+## コネクターの作成
 
-データを書き込む前に、EMQX Enterprise側でEMQX Tablesへのコネクターを作成します。
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **EMQX Tables** を選択し、コネクター名を `docs_emqx_tables` に設定します。
+3. 接続設定を入力します。
 
-1. EMQX Enterpriseダッシュボードで、**データ統合** -> **コネクター**に移動します。
+   | フィールド | この手順での値 |
+   | --- | --- |
+   | Server Host | TablesのDeployment Overviewのホストとポート |
+   | Database | デプロイメントのデータベース（例：`public`） |
+   | Username / Password | デプロイメントの認証情報 |
+   | Enable TLS | デプロイメントの要件に合わせます。 |
 
-2. **+ 新規コネクター**をクリックし、**EMQX Tables**を選択します。
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-3. **コネクター作成**ページで以下の設定を行います。
+<a id="3-create-the-rule-and-sink"></a>
 
-   - **コネクター名**：コネクターの一意な名前を入力します。
-   
-   - **説明**（任意）：識別用の簡単な説明を追加します。
-   
-   - **サーバーホスト**：`<host>:<port>`形式でEMQX Tablesサービスのアドレスを入力します。例：`tables.example.emqx.com:4001`
-   
-   - **データベース**：EMQX Tables内の対象データベース名を指定します。例：`public`
-   
-     ::: tip
-     
-     EMQX Tablesデプロイメント作成時にデフォルトで`public`データベースが作成されます。カスタムデータベースを作成したい場合は[カスタムデータベースの作成](https://docs.emqx.com/en/cloud/latest/emqx_tables/emqx_tables_quick_start.html#create-a-custom-database)を参照してください。
-   
-     :::
-   
-   - **ユーザー名**：EMQX Tablesデプロイメントで提供されたユーザー名を入力します。
-   
-   - **パスワード**：対応するパスワードを入力します。
-   
-   - **TLSを有効化**：EMQX Tablesへの接続時にTLS暗号化を使用する場合は有効にします。本番環境ではTLSの使用を推奨します。
-   
-   - **詳細設定**（任意）：接続プールサイズ、タイムアウト、リトライ動作などの詳細オプションを必要に応じて設定します。
-   
-4. **接続テスト**をクリックし、接続可能か検証します。EMQX Tablesサービスに接続できれば成功メッセージが表示されます。
+<a id="create-the-rule-and-sink"></a>
 
-5. **作成**をクリックしてコネクターを作成完了します。
+## ルールとSinkの作成
 
-このコネクターはルールやアクション定義時に利用可能です。
-
-## EMQX Tablesへのデータ取り込み用ルールの作成
-
-次に、どのMQTTメッセージをEMQX Tablesに書き込むか、またどのように保存するかを指定するルールを作成します。
-
-### SQLルールの定義
-
-1. **データ統合** -> **ルール**に移動します。
-
-2. **+ 作成**をクリックします。
-
-3. **SQLエディター**でルールロジックを定義します。例として、クライアントが`temp_hum/emqx`トピックに温度と湿度データをパブリッシュした際にトリガーされるルールは以下の通りです。
+1. **Integration -> Rules -> Create** に移動し、ルールIDに `docs_emqx_tables_send` を使用します。
+2. 次のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -94,123 +63,61 @@ EMQX Enterprise 6.1以降では、EMQX TablesコネクターとSinkが提供さ�
    FROM "temp_hum/emqx"
    ```
 
-   ::: tip
+3. **Add Action** をクリックし、**EMQX Tables** を選択して新しいアクション（Sink）を作成します。名前を `docs_emqx_tables_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **Write Syntax** を以下のLine Protocolテンプレートに設定し、**Time Precision** を `millisecond` に設定します。
 
-   EMQXルールが初めての場合は、**Try It Out**をクリックしてSQLルールをインタラクティブに学習・テストできます。
-
-   :::
-
-4. **+ アクション追加**をクリックしてルールにアクションを追加します。
-
-### EMQX Tablesアクションの追加
-
-SQLルールを定義した後、ルールがトリガーされた際に選択されたデータをEMQX Tablesに書き込むアクションを追加します。
-
-1. **アクションタイプ**で**EMQX Tables**を選択します。
-
-2. **アクション**は**アクションを作成**のままにします。
-
-3. 以下の項目を設定します。
-
-   - **名前**：アクションの名前を入力します。
-
-   - **コネクター**：先ほど作成したEMQX Tablesコネクターを選択します。
-
-   - **説明**（任意）：このアクションの説明を追加します。
-
-   - **書き込み構文**：EMQX Tablesにデータを書き込むためのInfluxDB Line Protocol形式を定義します。
-
-     書き込み構文内のプレースホルダー（例：`${location}`, `${temp}`）はSQLルールで選択したフィールド名に対応している必要があります。ルールがトリガーされると、EMQXはこれらのプレースホルダーをSQLクエリの結果で置換します。
-
-     行プロトコルの先頭にあるmeasurementがテーブル名となります。データが初めて正常に書き込まれると自動的にテーブルが作成されます。
-
-     例：
-
-     ```pgsql
-     temp_hum,location=${location} temp=${temp},hum=${hum} ${timestamp}
-     ```
-
-     この例では：
-
-     - `temp_hum`がmeasurementでテーブル名として使用されます。
-     - `location`はタグとして書き込まれます。
-     - `temp`と`hum`はフィールドとして書き込まれます。
-     - `${timestamp}`はルールエンジンによって生成されたタイムスタンプを提供します。
-
-     > 注意：
-     >
-     > - 符号付き整数値を書き込む場合は、プレースホルダーの後に`i`を付けます（例：`${payload.int}i`）。
-     > - 符号なし整数値の場合は`u`を付けます（例：`${payload.int}u`）。
-     > - サフィックスを付けない場合、整数値はデフォルトで符号付き整数として解釈され、小数点を含む値は浮動小数点数として解釈されます。
-     > - 値が負の可能性がある場合や符号付き整数として保存する必要がある場合は`i`を使用し、非負の値で符号なし整数として保存したい場合は`u`を使用してください（例：カウンター、ID、単調増加メトリクスなど）。
-
-   - **時間精度**：タイムスタンプの時間精度を選択します。デフォルトは`millisecond`です。
-
-   - **フォールバックアクション**（任意）：このアクションが失敗した場合に実行するフォールバックアクションを設定できます。デフォルトでは設定されていません。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
-
-   - **詳細設定**（任意）：バッチ処理やリトライポリシーなどの高度な動作を必要に応じて設定します。
-
-   ![emqx_tables_action](./assets/emqx_tables_action.png)
-
-4. **作成**をクリックしてアクションを保存します。
-
-5. **ルール作成**ページで**保存**をクリックし、ルールを保存します。
-
-## ルールのテストとデータのクエリ
-
-[MQTTX](https://mqttx.app/)などのクライアントツールを使って温度・湿度データの送信をシミュレートすることを推奨します。簡単なデモとしては、ダッシュボード内の組み込み診断ツールを利用することも可能です。
-
-### Websocketクライアントでテストデータをパブリッシュ
-
-1. EMQX Enterpriseダッシュボードの左メニューから**診断ツール** -> **Websocketクライアント**をクリックします。
-
-2. ユーザー名/パスワード認証または自動生成認証でシミュレートクライアントとして接続します。
-
-3. **パブリッシュ**セクションで以下の設定でメッセージをパブリッシュします。
-
-   - **トピック**：`temp_hum/emqx`
-   
-   - **ペイロード**：
-   
-     ```json
-     {
-       "temp": 27.5,
-       "hum": 41.8,
-       "location": "Prague"
-     }
-     ```
-   
-
-![emqx_tables_publish](./assets/emqx_tables_publish.png)
-
-このメッセージによりルールがトリガーされ、EMQX Tablesに書き込まれます。
-
-### EMQX Tablesでデータをクエリ
-
-1. EMQX Cloudコンソールにログインします。
-
-2. EMQX Tablesのデプロイメントに移動します。
-
-3. **データエクスプローラー**をクリックします。
-
-4. 以下のSQLクエリを実行します。
-
-   ```sql
-   SELECT * FROM "temp_hum"
+   ```text
+   temp_hum,location=${location} temp=${temp},hum=${hum} ${timestamp}
    ```
 
-クエリ結果に新しく取り込まれたレコードが表示されるはずです。
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
-![emqx_tables_query](./assets/emqx_tables_query.png)
+<a id="4-publish-and-verify"></a>
 
-## ルール統計の確認
+<a id="publish-and-verify"></a>
 
-実行時の動作やパフォーマンスを確認するには：
+## パブリッシュと検証
 
-1. EMQX Enterpriseダッシュボードに戻ります。
-2. **データ統合** -> **ルール**に移動します。
-3. 作成したルールIDをクリックします。
+MQTTクライアントが稼働するマシンから次のコマンドを実行します。`MQTT_HOST` にアクセス可能なブローカーアドレスを設定し、必要に応じてリスナーの認証やTLSオプションを追加してください。
 
-ルールおよび関連するEMQX Tablesアクションの成功・失敗回数などの実行統計を確認できます。
+```bash
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-emqx-tables-001 -t temp_hum/emqx -m '{"temp":27.5,"hum":41.8,"location":"docs-emqx-tables-001"}'
+```
 
-![emqx_tables_statistics](./assets/emqx_tables_statistics.png)
+EMQX CloudコンソールでTablesのデプロイメントを開き、**Data Explorer** に移動します。次を実行してください。
+
+```sql
+SELECT * FROM "temp_hum" WHERE location = 'docs-emqx-tables-001';
+```
+
+`temp=27.5` と `hum=41.8` を含む新しい行を確認します。
+
+テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
+
+<a id="if-the-data-is-missing"></a>
+
+## データが見つからない場合
+
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラーを確認し、SQLで選択したフィールドをテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限と照合します。 |
+| 送信先固有の確認事項 | 同じTablesデータベースと現在の時間範囲を選択し、`location` とミリ秒精度を確認します。 |
+
+<a id="clean-up"></a>
+
+## クリーンアップ
+
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
+
+<a id="options-and-behavior"></a>
+
+## オプションと動作
+
+**Write Syntax** のプレースホルダーはルールで選択されたフィールドと一致している必要があります。Line Protocolのmeasurementによって、送信先のテーブル名が決まります。EMQX Tablesはテーブルが存在しない場合、最初の書き込み成功時にテーブルを作成できます。
+
+**Time Precision** のデフォルトはミリ秒（`ms`）で、この例で使用するEMQXの `timestamp` と一致します。整数型のサフィックスが付いていない数値フィールドは、入力が整数の場合でも浮動小数点値として書き込まれます。符号付き整数には `i`、符号なし整数には `u` を付加してください。
+
+アックの境界、再試行、重複、バッファー、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。サンプル手順が成功したからといって配信が保証されるわけではありません。本番環境の設定は測定した要件に基づいて選択してください。

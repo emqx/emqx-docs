@@ -1,145 +1,75 @@
-# AlloyDB に MQTT データを取り込む
+---
+description: "各 MQTT メッセージを emqx_data.t_mqtt_msg に書き込み、保存されたペイロードを確認します。"
+---
 
-[AlloyDB for PostgreSQL](https://cloud.google.com/products/alloydb?hl=en) は、Google Cloud が提供する完全マネージドの PostgreSQL 互換データベースサービスで、要求の厳しいエンタープライズワークロード向けに設計されています。EMQX は AlloyDB とのシームレスな統合をサポートしており、IoT デバイスからの MQTT データをリアルタイムで取り込み、保存することが可能です。EMQX の効率的なメッセージルーティングと AlloyDB の高スループットなトランザクション処理能力、および HTAP（ハイブリッドトランザクショナル／アナリティカルプロセッシング）エンジンによるリアルタイム分析を活用することで、デバイスの状態取得、イベントログ記録、洞察に富んだ分析を実現する強力なパイプラインを構築できます。
+# MQTT データを AlloyDB に送信する
 
-本ページでは、EMQX と AlloyDB 間のデータ統合について包括的に紹介し、データ統合の作成および検証に関する実践的な手順を提供します。
+各 MQTT メッセージを `emqx_data.t_mqtt_msg` に書き込み、保存されたペイロードを確認します。
 
-## 動作概要
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして、対象システムで確認します。
 
-EMQX における AlloyDB データ統合は組み込み機能であり、MQTT ベースの IoT データストリームを AlloyDB の高性能な PostgreSQL 互換データベースに直接取り込みます。組み込みの[ルールエンジン](./rules.md)コンポーネントを利用することで、EMQX から AlloyDB へのデータ取り込みと分析が簡素化され、複雑なコーディングを不要にします。AlloyDB シンクを通じて、MQTT メッセージやクライアントイベントを AlloyDB に保存可能です。また、イベントにより AlloyDB 内のデータの更新や削除操作をトリガーでき、デバイスのオンライン状態や接続履歴などの情報を記録できます。
+<a id="before-you-begin"></a>
 
-以下の図は、EMQX と AlloyDB 間のデータ統合の典型的なアーキテクチャを示しています。
+## 前提条件
 
+- 稼働中の EMQX Enterprise と、コネクター、ルール、およびアクション（Sink）を作成できるダッシュボードアカウント。
+- **すべての EMQX ノード**から対象システムにネットワークアクセスできること。ポート、認証、TLS の要件を満たしてください。`127.0.0.1` は現在のプロセスまたはコンテナを指します。異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有している場合のみです。
+- MQTTX CLI などの MQTT クライアントと、以下で使用するトピックへのパブリッシュ権限。CLI の例ではポート `1883` のローカルの平文リスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLS のオプションを変更してください。
+- 専用のテスト用システム、または既存のシステムにテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成してから、コネクターにはアプリケーションアカウントを使用してください。
 
+<a id="1-prepare-the-destination"></a>
 
-![EMQX Integration AlloyDB](./assets/alloydb_architecture.png)
+<a id="prepare-the-destination"></a>
 
-AlloyDB への MQTT データ取り込みは以下のように動作します。
+## 対象システムを準備する
 
-1. **IoT デバイスが EMQX に接続**：IoT デバイスが MQTT プロトコルを介して正常に接続されると、オンラインイベントがトリガーされます。イベントにはデバイスID、送信元IPアドレス、その他属性情報が含まれます。
-2. **メッセージのパブリッシュと受信**：デバイスは特定のトピックにテレメトリや状態データをパブリッシュします。EMQX がこれらのメッセージを受信すると、ルールエンジン内でマッチング処理が開始されます。
-3. **ルールエンジンによるメッセージ処理**：EMQX のルールエンジンは、トピックやメッセージ内容に基づいて定義されたルールとイベントやメッセージをマッチングし処理します。処理内容には、データ変換（例：JSON から SQL 用フォーマットへの変換）、フィルタリング、コンテキスト情報によるデータ強化などが含まれ、データベース挿入前に行われます。
-4. **AlloyDB への書き込み**：マッチしたルールにより AlloyDB に対して SQL が実行されます。SQL テンプレートを使用して、処理済みデータのフィールドを AlloyDB のテーブルやカラムにマッピングできます。AlloyDB は並列クエリ実行と組み込みのカラムナーエンジンによる最適化ストレージをサポートしているため、高速にデータを挿入しつつ即座に分析可能です。
+新しい環境を構築する場合は、[Google Cloud AlloyDB クイックスタート](https://cloud.google.com/alloydb/docs/quickstart/create-and-connect)に従ってインスタンスをプロビジョニングし、アクセス可能なネットワークから接続してください。データベースアカウントはプロビジョニング時に作成するか、後から Google Cloud コンソール、`gcloud` CLI、または SQL を使用して作成します。
 
-イベントおよびメッセージデータが AlloyDB に書き込まれた後は、AlloyDB に接続して柔軟なアプリケーション開発が可能です。例として：
+稼働中の AlloyDB 環境を使用します。データベース `emqx_data` と、このデータベースへのアクセス権限がある SQL ユーザー `emqx_user` を作成します。データベース管理者として以下のテーブルを作成してください。コネクターのアカウントにはテーブルへの書き込み権限が必要です。PostgreSQL 互換の SQL クライアントを `emqx_data` に接続します。
 
-- Grafana などの可視化ツールに接続し、データに基づくチャートを生成してデータ変化を表示
-- AlloyDB とデバイス管理システムや分析モデルを統合し、デバイスの健全性監視、異常検知、アラート発動
-- AlloyDB の HTAP 機能を活用し、ライブの IoT データに対して集計、結合、時系列クエリなどの複雑な分析を実行しつつ、新しいデバイステレメトリをリアルタイムで処理
+```sql
+CREATE TABLE t_mqtt_msg (
+  id SERIAL primary key,
+  msgid character varying(64),
+  sender character varying(64),
+  topic character varying(255),
+  qos integer,
+  retain integer,
+  payload text,
+  arrived timestamp without time zone
+);
+```
 
-## 特長とメリット
+<a id="2-create-the-connector"></a>
 
-AlloyDB とのデータ統合により、以下の特長と利点をビジネスにもたらします。
+<a id="create-the-connector"></a>
 
-- **柔軟なイベント処理**：EMQX のルールエンジンを用いることで、デバイスのライフサイクルイベント（接続、切断、状態変化）を低レイテンシで AlloyDB に保存・処理可能です。AlloyDB の並列クエリ実行と独立スケーリングと組み合わせることで、リアルタイムにイベントデータを分析し、デバイス障害や異常、利用傾向を検出できます。
-- **メッセージ変換**：EMQX ルールでメッセージを高度に処理・変換してから AlloyDB に書き込むため、保存や利用がより便利になります。
-- **SQL テンプレートによる柔軟なデータ操作**：EMQX の SQL テンプレートマッピングを通じて、構造化された IoT データを AlloyDB のテーブル・カラムに挿入または更新できます。AlloyDB の PostgreSQL 互換性により標準 SQL、JSONB ストレージ、インデックスが利用可能で、AI によるインデックス自動最適化でクエリ性能がワークロードの変化に応じて向上します。
-- **業務プロセス統合**：AlloyDB の PostgreSQL エコシステムとの互換性により、Google Cloud 上またはオンプレミスの ERP、CRM、GIS、カスタム業務システムと直接統合可能です。EMQX と組み合わせることで、複雑なデータパイプラインなしにイベント駆動の自動化や業務プロセスオーケストレーションを実現できます。
-- **高度な地理空間機能**：PostGIS などの PostgreSQL 拡張機能を通じて、AlloyDB は地理空間データの保存、インデックス、クエリをサポートし、ジオフェンシング、ルート追跡、位置情報分析を可能にします。EMQX の信頼性の高い MQTT 取り込みと組み合わせることで、車両追跡、資産監視、リアルタイム IoT-GIS ソリューションの構築が可能です。
-- **組み込みのメトリクスと監視**：EMQX は各 AlloyDB シンクのランタイムメトリクスを提供し、AlloyDB は Cloud Monitoring と統合してクエリ性能、ストレージ利用率、レプリカの健全性を監視し、エンドツーエンドの可観測性を確保します。
+## コネクターを作成する
 
-## はじめる前に
+1. EMQX ダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **AlloyDB** を選択し、コネクター名を `docs_alloydb` に設定します。
+3. 接続設定を行います。
 
-本セクションでは、AlloyDB 統合の作成を開始する前に必要な準備、すなわち AlloyDB インスタンスの作成やデータベースおよびデータテーブルの作成方法について説明します。
+   | フィールド | このタスクで使用する値 |
+   | --- | --- |
+   | Server Host | AlloyDB の SQL エンドポイント |
+   | Database Name | `emqx_data` |
+   | Username / Password | `emqx_user` とそのパスワード |
+   | TLS | サービスの暗号化および CA 要件に合わせます |
 
-### 前提条件
+   コネクター名は英数字で始めてください。英数字、ハイフン、アンダースコアを使用できます。TLS を有効にする場合は、[アウトバウンド TLS の設定](connector.md#configure-outbound-tls)に従って証明書検証を設定します。必要に応じて **Advanced Settings** で接続プールサイズ、アイドルタイムアウト、リクエストタイムアウトを調整してください。
 
-- EMQX データ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
+4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テストの失敗をトラブルシューティングする](connector.md#troubleshoot-a-failed-connection-test)の手順に従って再試行します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-### AlloyDB でのデータベースとテーブルの作成
+<a id="3-create-the-rule-and-sink"></a>
 
-EMQX で AlloyDB コネクターを作成する前に、AlloyDB インスタンスが利用可能であり、IoT データを保存するためのデータベースおよびテーブルが作成されていることを確認してください。
+<a id="create-the-rule-and-sink"></a>
 
-[公式 AlloyDB クイックスタートガイド](https://cloud.google.com/alloydb/docs/quickstart/create-and-connect) に従って以下を実施します。
+## ルールと Sink を作成する
 
-1. AlloyDB インスタンスを作成します。
-
-   - このセットアップ時に、以下のようにデータベースユーザーの認証情報を定義します。
-
-     - **ユーザー名**：`emqx_user`（接続、挿入、更新、選択の権限を持つ必要があります）
-
-     - **パスワード**：`your_password_here`
-
-   - このユーザーはインスタンスのプロビジョニング時に作成するか、後から SQL、Google Cloud コンソール、または `gcloud` CLI で作成可能です。
-
-2. インスタンス内にデータベースを作成します。例としてデータベース名は `emqx_data` とします。
-
-3. 上記の認証情報を使い、`psql` などの PostgreSQL 互換クライアントでデータベースに接続します。
-
-4. MQTT メッセージとクライアントイベントデータを保存するために、`emqx_data` データベース内に2つのテーブルを作成します。
-
-   - 以下の SQL 文で、クライアントID、トピック、QoS、ペイロード、到着時間などのメタデータを含む MQTT メッセージを保存する `t_mqtt_msg` テーブルを作成します。
-
-     ```sql
-     CREATE TABLE t_mqtt_msg (
-       id SERIAL primary key,
-       msgid character varying(64),
-       sender character varying(64),
-       topic character varying(255),
-       qos integer,
-       retain integer,
-       payload text,
-       arrived timestamp without time zone
-     );
-     ```
-
-   - 以下の SQL 文で、クライアントのオンライン／オフラインイベントをタイムスタンプ付きで保存する `emqx_client_events` テーブルを作成します。
-
-     ```sql
-     CREATE TABLE emqx_client_events (
-       id SERIAL primary key,
-       clientid VARCHAR(255),
-       event VARCHAR(255),
-       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-     );
-     ```
-
-## AlloyDB コネクターの作成
-
-AlloyDB シンクを追加する前に、EMQX で AlloyDB コネクターを作成します。コネクターは EMQX が Google Cloud 上の AlloyDB インスタンスに接続する方法を定義します。
-
-1. EMQX ダッシュボードで、**Integration** -> **Connector** に移動します。
-
-2. ページ右上の **Create** をクリックします。
-
-3. **Create Connector** ページで **AlloyDB** を選択し、**Next** をクリックします。
-
-4. コネクター名を入力します。名前は英数字で始まり、英数字、ハイフン、アンダースコアを含めることができます。例：`my_alloydb`
-
-5. 接続情報を入力します。
-
-   - **Server Host**：Google Cloud 上の AlloyDB インスタンスのホスト名または IP アドレス
-   - **Database Name**：EMQX がデータを書き込む AlloyDB の対象データベース名。例：`emqx_data`
-   - **Username**：認証および識別に使用する AlloyDB のデータベースユーザー名。例：`emqx_user`
-   - **Password**：`emqx_user` のパスワード
-   - **Enable TLS**：暗号化接続を確立する場合はトグルをオンにします。TLS 接続の詳細は [TLS for External Resource Access](../../guides/network/overview.md#tls-for-external-resource-access) を参照してください。
-
-6. 詳細設定（任意）：接続プールサイズ、アイドルタイムアウト、リクエストタイムアウトなどの追加接続プロパティを設定できます。
-
-7. **Test Connectivity** をクリックして、EMQX が指定した設定で AlloyDB インスタンスに正常に接続できるか検証します。
-
-8. **Create** をクリックしてコネクターを保存します。
-
-9. 作成後は以下のいずれかを選択できます。
-
-   - **Back to Connector List** をクリックして全コネクターを表示
-   - **Create Rule** をクリックして、このコネクターを使った AlloyDB へのデータ転送ルールをすぐに作成
-
-   詳細な例は以下を参照してください。
-
-   - [メッセージ保存用 AlloyDB シンクを使ったルールの作成](#create-a-rule-with-alloydb-sink-for-message-storage)
-   - [イベント記録用 AlloyDB シンクを使ったルールの作成](#create-a-rule-with-alloydb-sink-for-events-recording)
-
-## メッセージ保存用 AlloyDB シンクを使ったルールの作成
-
-このセクションでは、ソース MQTT トピック `t/#` からのメッセージを処理し、処理済みデータを設定済み AlloyDB テーブル `t_mqtt_msg` に保存するルールをダッシュボードで作成する方法を示します。
-
-1. ダッシュボードの **Integration** -> **Rules** ページに移動します。
-
-2. ページ右上の **Create** をクリックします。
-
-3. ルール ID に `my_rule` を入力し、SQL エディターにルールを記述します。ここではトピック `t/#` の MQTT メッセージを AlloyDB に保存するため、ルールの SELECT 部分で SQL テンプレートで使用するすべての変数を含むフィールドを選択してください。ルール SQL は以下の通りです。
+1. **Integration -> Rules -> Create** に移動し、ルール ID に `docs_alloydb_send` を指定します。
+2. 次のルール SQL を入力します。
 
    ```sql
    SELECT
@@ -148,23 +78,8 @@ AlloyDB シンクを追加する前に、EMQX で AlloyDB コネクターを作�
    "t/#"
    ```
 
-   ::: tip
-
-   初心者の方は **SQL Examples** をクリックし、**Enable Test** を有効にして SQL ルールの学習とテストを行うことができます。
-
-   :::
-
-4. + **Add Action** ボタンをクリックし、ルールによってトリガーされるアクションを定義します。このアクションにより、EMQX はルールで処理したデータを AlloyDB に送信します。
-
-5. **Type of Action** ドロップダウンから AlloyDB を選択し、**Action** ドロップダウンはデフォルトの `Create Action` のままにするか、既存の AlloyDB アクションを選択できます。本例では新規シンクを作成しルールに追加します。
-
-6. シンクの名前と説明をフォームに入力します。
-
-7. **Connector** ドロップダウンから、前に作成した `my_alloydb` を選択します。新規コネクターはドロップダウン横のボタンから作成可能です。設定パラメーターは[AlloyDB コネクターの作成](#create-an-alloydb-connector)を参照してください。
-
-8. **SQL Template** を設定します。以下の SQL 文を使ってデータを挿入します。
-
-   注意：これは[プリプロセス済み SQL](./data-bridges.md#prepared-statement)ですので、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
+3. **Add Action** をクリックし、**AlloyDB** を選択して新しいアクション（Sink）を作成します。名前を `docs_alloydb_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **SQL Template** に次の INSERT 文を設定します。このコネクターはプリペアドステートメントを使用するため、プレースホルダーを引用符で囲まないでください。末尾にセミコロンを追加しないでください。
 
    ```sql
    INSERT INTO t_mqtt_msg(msgid, sender, topic, qos, payload, arrived) VALUES(
@@ -177,38 +92,81 @@ AlloyDB シンクを追加する前に、EMQX で AlloyDB コネクターを作�
    )
    ```
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+5. Sink を作成してルールを保存します。ルールの Action Outputs に Sink が表示されている必要があります。基本的な書き込みが成功するまで、オプションのフォールバック設定やチューニング設定は変更しないでください。
 
-10. **詳細設定（任意）**：詳細は[シンクの機能](./data-bridges.md#features-of-sink)を参照してください。
+<a id="4-publish-and-verify"></a>
 
-11. **Create** をクリックする前に、**Test Connectivity** をクリックしてシンクが AlloyDB インスタンスに接続できるかテストできます。
+<a id="publish-and-verify"></a>
 
-12. **Create** ボタンをクリックしてシンク設定を完了します。新しいシンクが **Action Outputs** に追加されます。
+## パブリッシュして検証する
 
-13. **Create Rule** ページで設定内容を確認し、**Save** ボタンをクリックしてルールを生成します。
+MQTT クライアントのマシンから次を実行します。`MQTT_HOST` にアクセス可能なブローカーのアドレスを設定し、必要に応じてリスナーの認証や TLS のオプションを追加してください。
 
-これでルールが正常に作成されました。**Integration** -> **Rules** ページで新規ルールを確認でき、**Action (Sink)** タブで新規 AlloyDB シンクも確認できます。
+```bash
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-alloydb-001 -t t/1 -m '{"sample_id":"docs-alloydb-001","msg":"hello AlloyDB"}'
+```
 
-また、**Integration** -> **Flow Designer** でトポロジーを確認でき、トピック `t/#` のメッセージがルール `my_rule` によって解析され AlloyDB に書き込まれている様子を可視化できます。
+データベースクライアントで次を実行します。
 
-## イベント記録用 AlloyDB シンクを使ったルールの作成
+```sql
+SELECT topic, payload, arrived FROM t_mqtt_msg WHERE topic = 't/1' ORDER BY arrived DESC;
+```
 
-このセクションでは、クライアントのオンライン／オフライン状態を記録し、イベントデータを設定済み AlloyDB テーブル `emqx_client_events` に保存するルールの作成方法を示します。
+ペイロードに `docs-alloydb-001` が含まれる行を探します。生成されたメッセージ ID やタイムスタンプではなく、ペイロードを比較してください。
 
-手順は[メッセージ保存用 AlloyDB シンクを使ったルールの作成](#create-a-rule-with-alloydb-sink-for-message-storage)とほぼ同様で、SQL テンプレートと SQL ルールのみ異なります。
+テストを繰り返すときは異なるサンプルマーカーやテスト値を使用し、以前の結果を新しい書き込みと誤認しないようにしてください。EMQX のルールと Sink の統計は障害箇所の特定に役立ちますが、完了は対象システムでの結果によって確認します。
 
-オンライン／オフライン状態記録用の SQL ルールは以下の通りです。
+<a id="if-the-data-is-missing"></a>
+
+## データが見つからない場合
+
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQX ノードからの到達性をテストした後、エンドポイント、認証情報、TLS 証明書、必要なドライバーやクライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを対象としていることを確認します。 |
+| ルールがマッチするが書き込みが失敗する | Sink のエラーを確認し、SQL で選択したフィールドとテンプレート変数、対象オブジェクト名、フィールド型、アカウント権限を照合します。 |
+| 書き込みは成功するがクエリ結果が空である | データベース、テーブル、バケット、インデックス、クエリの時間範囲、読み取り権限、サンプルマーカーを確認します。インデックスを使用するシステムでは、インデックスの更新が反映されるまで待機します。 |
+
+<a id="clean-up"></a>
+
+## クリーンアップ
+
+テストパブリッシャーを停止します。テストルールが不要になったら無効化します。Sink を削除する前に保留中のリクエストと配信結果を確認し、他のアクションや Source が使用していない場合に限りコネクターを削除します。対象システムのレコードやオブジェクトは、このテスト用に作成され、不要になった場合に限り削除してください。ルールを削除しても対象システムに書き込み済みのデータは削除されません。
+
+<a id="options-and-behavior"></a>
+
+## 設定オプションと動作
+
+確認応答の境界、リトライ、重複、バッファ、およびフォールバック動作については、[配信と障害処理](delivery.md) を参照してください。サンプルの成功を配信保証と見なさず、計測した要件に基づいて本番設定を選択してください。
+
+SQL テンプレートを変更して行の更新や削除を行う場合は、アプリケーションアカウントに対応する権限を付与してください。
+
+<a id="record-client-events"></a>
+
+### クライアントイベントを記録する
+
+このオプションの手順では別のルールと Sink を使用します。同じデータベースにイベントテーブルを作成して、コネクターを再利用します。
+
+```sql
+CREATE TABLE emqx_client_events (
+  id SERIAL primary key,
+  clientid VARCHAR(255),
+  event VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+次のルール SQL を使用します。
 
 ```sql
 SELECT
   *
 FROM
-  "$events/client_connected", "$events/client_disconnected"
+  "$events/client/connected", "$events/client/disconnected"
 ```
 
-イベント記録用の SQL テンプレートは以下の通りです。
-
-注意：これは[プリプロセス済み SQL](./data-bridges.md#prepared-statement)ですので、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
+次の Sink SQL テンプレートを使用します。
 
 ```sql
 INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
@@ -218,36 +176,10 @@ INSERT INTO emqx_client_events(clientid, event, created_at) VALUES (
 )
 ```
 
-## ルールのテスト
+イベントルールを保存した後、テスト用 MQTT クライアントを接続し、切断します。イベントテーブルをクエリし、該当するクライアント ID と新しいイベントのタイムスタンプを照合します。
 
-MQTTX を使ってトピック `t/1` にメッセージを送信し、オンライン／オフラインイベントをトリガーします。
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello AlloyDB" }'
+```sql
+SELECT * FROM emqx_client_events WHERE clientid = 'docs-alloydb-001';
 ```
 
-2つのシンクの稼働状況を確認します。メッセージ保存用シンクでは新規の受信メッセージと送信メッセージがそれぞれ1件ずつあるはずです。イベント記録用シンクでは2件のイベントレコードが存在します。
-
-`t_mqtt_msg` データテーブルにデータが書き込まれているか確認します。
-
-```bash
-emqx_data=# select * from t_mqtt_msg;
- id |              msgid               | sender | topic | qos | retain |            payload
-        |       arrived
-----+----------------------------------+--------+-------+-----+--------+-------------------------------+---------------------
-  1 | 0005F298A0F0AEE2F443000012DC0002 | emqx_c | t/1   |   0 |        | { "msg": "hello AlloyDB" } | 2023-01-19 07:10:32
-(1 row)
-
-```
-
-`emqx_client_events` テーブルにデータが書き込まれているか確認します。
-
-```bash
-emqx_data=# select * from emqx_client_events;
- id | clientid |        event        |     created_at
-----+----------+---------------------+---------------------
-  3 | emqx_c   | client.connected    | 2023-01-19 07:10:32
-  4 | emqx_c   | client.disconnected | 2023-01-19 07:10:32
-(2 rows)
-
-```
+対応する `client.connected` および `client.disconnected` イベントを確認できます。以前使用したクライアント ID を再利用すると、過去のイベントも返される場合があります。現在のイベントトピック名ではスラッシュを使用しています。互換性のため、以前のアンダースコア付きのエイリアスも引き続きサポートされています。

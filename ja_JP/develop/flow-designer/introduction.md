@@ -1,170 +1,110 @@
-# Flowデザイナー
+---
+description: "EMQX Flow Designer で MQTT の温度アラートを作成してテストします。"
+---
 
-Flowデザイナーは、従来のビジュアルツールであるFlowsの機能を拡張し、データ処理ワークフロー（Flows）の作成および編集機能を追加した強力なビジュアルツールです。この拡張により、データ処理および統合の設定が簡素化され、効率化されます。EMQX v5.8.0以降では、作成したデータ処理ワークフローのテストも可能です。
+# データフローを視覚的に作成する
 
-Data IntegrationとFlowデザイナーで作成されたルールは相互運用可能です。つまり、Flowデザイナーでルールを作成すると、そのSQLや関連設定をData Integrationで確認でき、またData IntegrationのSQLエディターでルールを作成すると、そのデータフロープロセスの設定をFlowデザイナーで確認できます。
+センサーから報告された温度が **40°C 以上**の場合にアラートを再パブリッシュするフローを構築します。実際のトラフィックでフローを使用する前に、条件にマッチするメッセージとマッチしないメッセージの両方をテストします。
 
-![flow-designer](./assets/flow-designer.png)
+Flow Designer と Rules ページは同じルールを 2 つのビューで表示します。フローを保存したら、**Integration** → **Rules** で対応するルールを開き、生成された SQL とアクションを確認できます。[SQL エディターでルールを作成](../data-integration/rule-get-started.md)した後は、**Integration** → **Flow Designer** を開いてグラフを確認できます。
 
-## 主な機能
+<a id="before-you-begin"></a>
 
-EMQXダッシュボードのFlowsページにアクセスするには、左メニューの**Integrations** -> **Flow Designer**をクリックします。既にルールやデータ統合を作成している場合は、複数のノードで構成された有向非巡回グラフが表示されます。各ノードは、トピックやイベント、[Source](../data-integration/data-bridges.md#source)からのデータ読み取り、ルールによるデータ変換、アクションや[Sinks](../data-integration/data-bridges.md#source)を使ったデータ転送などのデータ処理ステップを表します。
+## 前提条件
 
-Flowsページには、Rules、Webhook、Flowデザイナーで作成されたすべてのデータ処理ワークフローが表示されます。Flowsを通じて、デバイスやクライアントからルール処理を経て外部データシステムへ、またはその逆に外部データシステムからルール処理を経てデバイスへとデータがどのように流れるかを可視化できます。ページを更新すると、ルールやデータ統合の最新の変更が反映されます。
+データ統合を管理する権限を持つ EMQX ダッシュボードアカウントを使用します。`sensor/temperature` にパブリッシュし、`alert` をサブスクライブできる MQTT クライアントを設定します。他のルールやクライアントがこれらのサンプルトピックにパブリッシュしないテスト環境を使用してください。
 
-**Create Flow**ボタンをクリックすると、Flow作成ページに入り、ビジュアル設定が可能です。各ステップに必要なノードをドラッグ＆ドロップで選択し、それらを接続してワークフローを実装できます。
+<a id="build-the-alert-flow"></a>
 
-![drag_node](./assets/drag_node.png)
+## アラートフローを構築する
 
-### Source
+1. EMQX ダッシュボードで **Integration** → **Flow Designer** → **Create Flow** を開きます。
+2. **Source** から **Messages** ノードをキャンバスにドラッグします。トピックを `sensor/temperature` に設定し、ノードを保存します。
+3. **Processing** から **Data Processing** ノードをドラッグします。`payload.device_id` と `payload.temperature` を選択し、別名をそれぞれ `device_id` と `temperature` に設定します。行を追加し、**Field** に `timestamp` を入力、**Transform** で `format_date` を選択、**Alias** に `date` を入力します。関数のパラメーターを以下のように設定します。
 
-データ入力は、メッセージ、イベント、または外部データシステムから流れるメッセージをサポートします。Flowには少なくとも1つのSourceノードが必要で、複数のデータ入力ノードを同時にサポート可能です。現在サポートされているSourceは以下の通りです。
+   | フィールド | 値 |
+   | --- | --- |
+   | Time Unit | `millisecond` |
+   | Time Offset | `+00:00` |
+   | Date Format | `%Y-%m-%d %H:%M:%S.%6N%z` |
+   | Timestamp | `timestamp` |
 
-- **Messages:** クライアントがパブリッシュするメッセージのトピックおよびトピックワイルドカードで指定。
-- **Event:** EMQX内のすべてのクライアントイベントをサポート。詳細は[Client Events](../data-integration/rule-sql-events-and-fields.md#mqtt-events)を参照。
-- **外部データシステム**:
-  - [MQTT Service](../data-integration/data-bridge-mqtt.md)
-  - [Kafka Consumer](../data-integration/data-bridge-kafka.md)
-  - [GCP PubSub Consumer](../data-integration/data-bridge-gcp-pubsub.md)
-  - [RabbitMQ](../data-integration/data-bridge-rabbitmq.md)
+   ノードを保存します。EMQX はメッセージイベントのタイムスタンプとして `timestamp` を提供します。他のタイムゾーンや形式については[ルール SQL 関数](../data-integration/rule-sql-builtin-functions.md)を参照してください。
 
-### Processing
+4. **Processing** から **Filter** ノードをドラッグします。フィールドを `payload.temperature`、演算子を `>=`、数値を `40` とする条件を追加し、ノードを保存します。
+5. **Sink** から **Republish** ノードをドラッグします。トピックを `alert` に設定し、**Retain** は無効のままにして、ペイロードに以下のテンプレートを設定します。
 
-データ処理およびフィルタリングには、関数ノードとフィルタノードを使用します。このステップは任意であり、Flowは最大で1つの関数ノードと1つのフィルタノードをサポートします。
-
-- **データ処理:** ルールエンジンのすべての[SQL組み込み関数](../data-integration/rule-sql-builtin-functions.md)をサポート。
-- **フィルタ:** Sourceからのデータフィールドに対する比較フィルタリングをサポート。サポートされる比較演算子は`>, <, <=, >=, <>, !=, =, =~`です。
-
-ビジュアルフォーム編集に加え、Processingノードは式モードに切り替えてRule SQL構文で編集することも可能です。フィルタノードは関数ノードの後にのみ接続できるため、データはまず処理され、その後フィルタリングされます。
-
-### Sink
-
-データソースおよび処理結果を特定のノードや外部データシステムに出力します。Flowには少なくとも1つのSinkノードが必要で、サポートされるSinkノードは以下の通りです。
-
-- **Republish:** ローカルの指定されたMQTTトピックにメッセージをパブリッシュ。
-- **Console Output:** デバッグ用にメッセージをログに出力。
-- **外部データシステム:** MySQLやKafkaなど40種類以上のデータシステムをサポート。詳細は[Data Integration](../data-integration/data-bridges.md)を参照。
-
-### Flowの編集とテスト
-
-Flow作成時、システムは自動的にIDを生成します。IDの横にある編集アイコンをクリックすると、Flowの名前や説明を変更できます。
-
-Flow内のノードを削除するには、ノードにカーソルを合わせて右上の削除アイコンをクリックします。ノードをクリックすると編集モードに入り、設定内容を変更して保存できます。全体のFlowは**Save**をクリックして保存します。**Start Test**ボタンをクリックすると、シミュレーションデータの入力や実際のクライアントを使ったテストが可能で、正しく実行されるか検証できます。
-
-## 利点
-
-Flowデザイナーは機能豊富で使いやすいツールであり、ユーザーがより効率的にデータ処理と統合を行い、ビジネスのイノベーションを促進し、データ管理の可視化と制御を向上させることを支援します。主な特徴と利点は以下の通りです。
-
-- **直感的なビジュアルインターフェース:** ユーザーはドラッグ＆ドロップの簡単な操作でデータ処理ワークフローを作成・調整・カスタマイズでき、プログラミング経験がなくても複雑なデータ統合ロジックを扱えます。
-- **高速なリアルタイム処理:** Flowデザイナーにより、メッセージやイベントのリアルタイム処理ワークフローを数分で構築可能。これにより、ビジネスは新たなデータやイベントに迅速に対応でき、リアルタイムのビジネスニーズを支援します。
-- **幅広い統合機能:** 40種類以上のデータシステムとシームレスに統合し、柔軟なデータ接続と交換を実現します。
-- **統合管理と監視:** ユーザーは統一ビューでデータ統合プロセス全体を明確に管理でき、各処理ノードの状態とパフォーマンスを把握可能。これによりリアルタイムの監視とトラッキングが可能となり、高い信頼性とデータの完全性を確保します。
-- **EMQXのデータ処理能力:** EMQXのルールSQLおよびSink/Source機能を活用し、堅牢なデータ処理とパフォーマンスの利点を継承。UIとSQLエディターを切り替えながら、SQL編集の柔軟性とより簡単かつ高速なユーザー体験を両立し、EMQXルールSQL構文の深い知識なしにビジネスのイノベーションとデータ駆動型意思決定を促進します。
-
-## クイックスタート
-
-このセクションでは、サンプルユースケースを通じてFlowデザイナーでのFlowの迅速な作成とテスト方法を説明します。
-
-このデモでは、高温アラートを処理するデータ処理ワークフローの作成方法を紹介します。ワークフローはMQTTトピック経由で温度・湿度センサーからデータを受信し、データのフィルタリングと変換ルールを設定し、温度が40℃を超えた場合にアラートメッセージを新しいトピック`alert`にパブリッシュします。また、テストを通じてルールの有効性とデータ処理結果の検証方法も示します。
-
-### シナリオ説明
-
-デバイスに温度・湿度センサーが搭載されており、5秒ごとにMQTTトピック`sensor/temperature`にデータを送信すると仮定します。EMQXルールエンジンはこのデータを処理し、以下のステップを含みます。
-
-1. **データフィルタリング:** 温度が40℃を超えるデータのみ処理。
-2. **データ変換**:
-   - デバイスIDを抽出。
-   - 温度情報を抽出。
-   - ペイロード内のタイムスタンプを組み込み関数で読みやすい日付形式に変換。
-3. **メッセージ再パブリッシュ:** 処理済みデータをアラートメッセージに整形し、新しいトピック`alert`にパブリッシュ。
-
-再パブリッシュされるサンプルデータ:
-
-```json
-{
-  "device_id": "device123",
-  "temperature": 22.5,
-  "humidity": 60
-}
-```
-
-### Flowの作成
-
-1. Flowsページで**Create Flow**ボタンをクリックします。
-
-2. **Source**セクションから**Messages**ノードをキャンバスにドラッグし、メッセージソースのトピック（例：`sensor/temperature`）を設定して**Save**をクリックします。これはクライアントがパブリッシュするメッセージのソースを指定するステップです。
-
-   ![messages_node](./assets/messages_node.png)
-
-3. **Processing**セクションから**Data Processing**ノードをキャンバスにドラッグし、メッセージから以下のフィールドを抽出するデータ処理ルールを設定します。
-
-   - `payload.device_id`: `device_id`としてエイリアス。
-   - `payload.temperature`: `temperature`としてエイリアス。
-   - `timestamp`: `format_date`関数を使い、メッセージのタイムスタンプを読みやすい日時形式に変換し、`date`としてエイリアス。
-     - `Time Unit`: `millisecond`を選択。
-     - `Time Offset`: `+08:00`を入力。
-     - `Data Format`: `%Y-%m-%d %H:%M:%S.%6N%z`を入力。詳細は[日時変換関数](../data-integration/rule-sql-builtin-functions.md#format-date-unit-string-offset-string-integer-formatstring-string-time-integer-string)を参照。
-     - `Timestamp`: `timestamp`を入力。
-
-   設定完了後、**Save**をクリックします。
-
-   ![data_processing_node](./assets/data_processing_node.png)
-
-4. **Processing**から**Filter**ノードを選択し、データフィルタリングルールを設定します。フィルタ項目を追加し、`payload.temperature`を入力、演算子に`>=`を選択、値に`40`を入力して**Save**をクリックします。
-
-   ![filter_rule](./assets/filter_rule.png)
-
-5. **Sink**から**Republish**ノードを選択し、メッセージ転送先のトピックを`alert`に設定します。処理・変換済みデータを以下のペイロード形式でアラートメッセージに整形します。
-
-   ```bash
+   ```text
    ${device_id} device reported a high temperature of ${temperature}°C at ${date}.
    ```
 
-   **Save**をクリックします。
+   ノードを保存します。
 
-   ![republish_node](./assets/republish_node.png)
+6. **Messages → Data Processing → Filter → Republish** の順に接続します。各接続は上流ノードの右側の接続ポイントから下流ノードの左側の接続ポイントにドラッグします。右上の **Save** をクリックしてフロー全体を保存します。
 
-6. 新たに作成されたFlowがページに表示されます。右上の**Save**をクリックしてFlowを保存します。
+   ![Messages、Data Processing、Filter、Republish の各ノードを順番に接続した Flow Designer のキャンバス](./assets/flow_created.png)
 
-   ![flow_created](./assets/flow_created.png)
-   
-   Flowとフォームルールは相互運用可能です。以前に作成したルールのSQLや関連設定はルールページでも確認できます。
-   
-   ![rule_in_sql_editor](./assets/rule_in_sql_editor.png)
+<a id="test-the-flow"></a>
 
-### Flowのテスト
+## フローをテストする
 
-1. Flowデザイナーで任意のFlowノードをクリックし、編集パネルを開きます。パネル下部の**Edit Flow**ボタンをクリックします。
+[MQTTX](https://mqttx.app/) またはダッシュボードの **Diagnostic Tools → WebSocket Client** を使用します。リスナーに設定されているトランスポート、ホスト、ポート、認証情報を使用して接続します。WebSocket クライアントの場合は MQTT over WebSocket リスナーを使用します。
 
-2. **Save**ボタンの隣にある**Start Test**をクリックすると、下部にポップアップが表示されます。
+1. MQTT クライアントで `alert` をサブスクライブし、サブスクリプションが成功するまで待ちます。
+2. フローを保存した直後でまだエディターにいる場合は、**Save** の隣の **Start Test** をクリックします。**Flows** ページから開始する場合は保存したフロー内のノードを選択し、ノードパネルの下部にある **Edit** をクリックします。その後、エディターで **Start Test** をクリックします。メッセージのパブリッシュ中はテストパネルを開いたままにします。
 
-   ポップアップ内の**Input Simulated Data**をクリックしてシミュレーションデータを入力するか、実際のクライアントからメッセージをパブリッシュして結果を確認できます。このデモでは[MQTTX](https://mqttx.app)を使って実データをパブリッシュします。
+   ![Input Simulated Data と Stop Test のコントロールを含む Flow Designer のテストパネル](./assets/start_test.png)
 
-   ![start_test](./assets/start_test.png)
+3. 以下の JSON ペイロードを `sensor/temperature` にパブリッシュします。
 
-3. [MQTTX Web](https://mqttx.app/web-client#/recent_connections)を開き、**New Connection**をクリックしてパブリッシャーとしてクライアント接続を作成します。以下の項目を設定します。
+   ```json
+   {"device_id":"docs-temperature-001","temperature":39,"humidity":60}
+   ```
 
-   - **Name**: `device1`と入力。
-   - **Host**: EMQXサーバーの接続アドレスを入力。
-   - **Port**: `8084`を入力。
-   - **Username**および**Password**: **Access Control** -> **Authentication**ページで設定した認証情報を入力。
+   テストパネルに入力の **Message Publish** イベントが記録されます。温度はしきい値未満であるため、サブスクライバーは `docs-temperature-001` のアラートを受信しません。
 
-   他の設定はデフォルトのままにして**Connect**をクリック。
+4. 同じトピックに 2 つ目のペイロードをパブリッシュします。
 
-4. 新規サブスクリプションを作成し、トピックを`alert`に設定。
+   ```json
+   {"device_id":"docs-temperature-002","temperature":40,"humidity":60}
+   ```
 
-5. 温度が40℃未満のメッセージをパブリッシュします。条件を満たさないため、ルールSQLは実行されません。
+   フィルターは `>=` を使用しているため、ちょうど `40°C` のメッセージも通過します。テストパネルに成功した **Message Publish** エントリーが表示されるはずです。これを選択し、**Rule Execution and Output** と **Republish** を展開して実行の詳細を確認します。サブスクライバーは `alert` で `docs-temperature-002`、`40°C`、フォーマットされたタイムスタンプを含むアラートを受信します。
 
-   ![message_publish_1](./assets/message_publish_1.png)
+シミュレートした入力でテストするには、テストパネルで **Input Simulated Data** を選択し、トピックとペイロードを同じ値に設定します。アクションを実行するテストでは実際の送信先にパブリッシュされる場合があります。テスト用トピックと下流システムを使用してください。
 
-6. 温度が40℃以上のメッセージをパブリッシュします。`alert`トピックでアラートメッセージを受信できます。
+<a id="understand-and-edit-the-graph"></a>
 
-   ![message_publish_2](./assets/message_publish_2.png)
+## グラフの確認と編集
 
-7. テストページに戻り、テスト成功の結果を確認します。
+| コンポーネント | 用途 |
+|---|---|
+| Messages ソース | トピックまたはワイルドカードフィルターで選択された MQTT パブリッシュ |
+| Event ソース | ブローカーやクライアントのイベント。[ルール SQL のイベントとフィールド](../data-integration/rule-sql-events-and-fields.md)を参照 |
+| 外部ソース | サポートされる MQTT、Kafka、GCP Pub/Sub、RabbitMQ との連携による受信データ。[データ統合の選択](../data-integration/data-bridges.md#choose-an-integration)を参照 |
+| Data Processing | フィールドの選択と[ルール SQL 関数](../data-integration/rule-sql-builtin-functions.md)。SQL 式を使用する場合は式モードに切り替えます |
+| Filter | `>`、`<`、`<=`、`>=`、`<>`、`!=`、`=`、`=~` などの条件。処理ノードの後に配置します |
+| AI 処理 | 外部モデル呼び出し。[LLM ノードの選択](llm-based-data-processing.md)を参照 |
+| Republish | 選択された出力を EMQX 上の MQTT トピックにパブリッシュします |
+| Console Output | 開発時にログで出力を確認します。機密性の高いペイロードのログ出力は避けてください |
+| 外部 Sink | 選択された出力を設定済みのデータ統合に送信します |
 
-   ![test_success](./assets/test_success.png)
+フローには少なくとも 1 つの入力ノードと 1 つの出力ノードが必要です。データの選択、変換、フィルタリングが必要な場合は処理ノードを追加します。複数の入力をフローに接続できます。ビジュアルエディターでは通常の処理経路に Data Processing ノードと Filter ノードをそれぞれ 1 つ使用できます。AI ノードによってその経路にモデル処理を追加できます。エディターの接続検証に従ってください。
 
-   テストが失敗した場合は、エラーメッセージが表示されます。
+Flows ページには Webhook で作成したワークフローも表示されます。別のページでルールを編集した後はページを更新してください。
 
-   ![test_fail](./assets/test_fail.png)
+ノードをクリックして設定を変更します。ノードを削除するには、ノードにカーソルを合わせて削除アイコンをクリックします。生成されたフロー ID の隣にある編集アイコンで名前と説明を設定できます。編集後はフロー全体を保存します。ノードの **Overview** タブで利用可能な統計を確認し、テストパネルで選択した入力の実行詳細を確認します。
+
+<a id="troubleshoot-and-clean-up"></a>
+
+## トラブルシューティングとクリーンアップ
+
+| 症状 | 確認事項 |
+|---|---|
+| ルールがマッチしない | 正確なトピック、ルールの有効化、有効な JSON、大文字と小文字を区別するフィールド名 |
+| 40°C の入力が通過しない | 演算子が `>=` で、比較値が数値であることを確認します |
+| 出力のフィールドが欠落する | 選択したフィールドの別名と `${...}` の参照を確認します |
+| ルールは通過するがサブスクライバーがアラートを受信しない | 出力トピック、サブスクライバーの認可、有効なサブスクリプション、アクションエラー |
+| 予期しない出力の繰り返し | 重複するルールを確認し、出力トピックが入力フィルターに再びマッチしないことを確認します |
+
+テスト後に **Stop Test** をクリックして MQTT クライアントを切断します。不要になったサンプルフローを削除します。共有コネクターを削除する前に、他のルールやアクションが使用していないことを確認してください。

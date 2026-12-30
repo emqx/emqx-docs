@@ -6,12 +6,12 @@ Modify the log level in the EMQX cluster.
 
 ## Configure EMQX Cluster
 
-EMQX CRD `apps.emqx.io/v2` supports configuring the log level of the EMQX cluster through `.spec.config.data`. Refer to the [Configuration Manual](https://docs.emqx.com/en/enterprise/v6.0.0/hocon/) for a complete configuration reference.
+The `apps.emqx.io/v3beta1` EMQX CRD supports configuring the log level through `.spec.config.roots.log`. Refer to the [Configuration Manual](https://docs.emqx.com/en/enterprise/v6.2.0/hocon/) for a complete configuration reference.
 
 1. Save the following content as a YAML file and deploy it using `kubectl apply`:
 
    ```yaml
-   apiVersion: apps.emqx.io/v2
+   apiVersion: apps.emqx.io/v3beta1
    kind: EMQX
    metadata:
      name: emqx
@@ -19,11 +19,12 @@ EMQX CRD `apps.emqx.io/v2` supports configuring the log level of the EMQX cluste
      image: emqx/emqx:@EE_VERSION@
      config:
        # Enable debug logging:
-       data: |
-         log.console.level = debug
-         license {
-           key = "..."
-         }
+       roots:
+         log:
+           console:
+             level: debug
+         license:
+           key: "..."
      dashboardServiceTemplate:
        spec:
          type: LoadBalancer
@@ -65,6 +66,6 @@ EMQX CRD `apps.emqx.io/v2` supports configuring the log level of the EMQX cluste
    ```bash
    $ kubectl logs emqx-core-0 -c emqx
    ...
-   2023-04-17T09:11:35.993031+00:00 [debug] msg: mqtt_packet_received, mfa: emqx_channel:handle_in/2, line: 360, peername: 218.190.230.144:59457, clientid: mqttx_322680d9, packet: CONNECT(Q0, R0, D0, ClientId=mqttx_322680d9, ProtoName=MQTT, ProtoVsn=5, CleanStart=true, KeepAlive=30, Username=undefined, Password=), tag: MQTT
+   2023-04-17T09:11:35.993031+00:00 [debug] msg: mqtt_packet_received, mfa: emqx_channel:handle_in/2, line: 360, peername: 218.190.230.144:59457, clientid: mqttx_322680d9, packet: CONNECT(Q0, R0, D0, ClientId=mqttx_322680d9, ProtoName=MQTT, ProtoVsn=5, CleanStart=true, KeepAlive=30, Username=undefined, Password=undefined), tag: MQTT
    2023-04-17T09:11:35.997066+00:00 [debug] msg: mqtt_packet_sent, mfa: emqx_connection:serialize_and_inc_stats_fun/1, line: 872, peername: 218.190.230.144:59457, clientid: mqttx_322680d9, packet: CONNACK(Q0, R0, D0, AckFlags=0, ReasonCode=0), tag: MQTT
    ```

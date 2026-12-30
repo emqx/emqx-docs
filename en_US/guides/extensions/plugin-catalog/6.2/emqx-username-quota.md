@@ -30,6 +30,8 @@ The plugin exposes runtime APIs through plugin API gateway.
 
 Base path: `/api/v5/plugin_api/emqx_username_quota`
 
+Starting from EMQX 6.2.4, the Dashboard user or API key calling these endpoints must have the `plugin_api` or `system` scope. The caller's role and namespace permissions must also allow the requested HTTP method. Use the restricted `plugin_api` scope unless the caller also needs the administrator-equivalent `system` scope.
+
 ### Session Queries
 
 - `GET /quota/usernames`: List all usernames with active sessions.
@@ -219,5 +221,6 @@ Tarballs for each EMQX release:
 | 6.2.1 | 1.2.1 | [emqx_username_quota-1.2.1.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.2.1/emqx_username_quota-1.2.1.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.2.1/emqx_username_quota-1.2.1.sha256)) |
 | 6.2.2 | 1.2.2 | [emqx_username_quota-1.2.2.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.2.2/emqx_username_quota-1.2.2.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.2.2/emqx_username_quota-1.2.2.sha256)) |
 | 6.2.3 | 1.2.2 | [emqx_username_quota-1.2.2.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.2.3/emqx_username_quota-1.2.2.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.2.3/emqx_username_quota-1.2.2.sha256)) |
+| 6.2.4 | 1.2.3 | [emqx_username_quota-1.2.3.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.2.4/emqx_username_quota-1.2.3.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.2.4/emqx_username_quota-1.2.3.sha256)) |
 
 <!-- PLUGIN-DOWNLOADS:END -->

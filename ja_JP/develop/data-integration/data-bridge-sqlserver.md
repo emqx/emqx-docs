@@ -1,268 +1,76 @@
-# Microsoft SQL Server への MQTT データ取り込み
+---
+description: "ODBC を利用できる EMQX デプロイメントを使用し、MQTT ペイロードを SQL Server に書き込みます。"
+---
 
-[SQL Server](https://www.microsoft.com/en-us/sql-server/)は、企業や組織の規模や種類を問わず広く利用されている主要なリレーショナル商用データベースソリューションの一つです。EMQXはSQL Serverとの連携をサポートしており、MQTTメッセージやクライアントイベントをSQL Serverに保存できます。これにより、複雑なデータパイプラインや分析処理を構築し、データ管理・分析やデバイス接続管理、ERP、CRM、BIなどの他の企業システムとの統合が可能になります。
+# MQTT データを Microsoft SQL Server に送信する
 
-本ページでは、EMQXとMicrosoft SQL Server間のデータ統合について詳細に解説し、データ統合の作成および検証手順を実践的に説明します。
+ODBC を利用できる EMQX デプロイメントを使用し、MQTT ペイロードを SQL Server に書き込みます。
 
-::: tip
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-Microsoft SQL Server とのデータ統合は EMQX Enterprise 5.0.3 以降でサポートされています。
+EMQX Enterprise 6.3.1 が対象です。メッセージの書き込み、クライアントイベント、以下の Unicode の例は FreeTDS 1.3.17 と SQL Server 2022 CU15 で検証済みです。テストではネイティブ ARM64 の EMQX とエミュレーション環境上の x86 SQL Server コンテナを使用しました。これらの例の動作は確認済みですが、Microsoft はそのようなエミュレーション環境でのデータベースの本番運用をサポートしていません。
 
-:::
+<a id="before-you-begin"></a>
 
-## 動作概要
+## 前提条件
 
-Microsoft SQL Serverとのデータ統合はEMQXの標準機能であり、EMQXのデバイス接続およびメッセージ送受信機能とMicrosoft SQL Serverの強力なデータ保存機能を組み合わせています。組み込みの[ルールエンジン](./rules.md)コンポーネントとSinkを利用して、MQTTメッセージやクライアントイベントをMicrosoft SQL Serverに保存できます。さらに、イベントによりMicrosoft SQL Server内のデータの更新や削除をトリガーし、デバイスのオンライン状態や接続履歴などの情報を記録可能です。この統合により、EMQXからSQL Serverへのデータ取り込みが簡素化され、複雑なコーディングを必要としません。
+- 稼働中のEMQX Enterprise環境と、コネクター、ルール、アクション（Sink）を作成できるダッシュボードアカウント。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
-以下の図は、EMQXとSQL Server間の典型的なデータ統合アーキテクチャを示しています。
+<a id="1-prepare-the-destination"></a>
 
-![EMQX Integration SQL Server](./assets/emqx-integration-sql_server.png)
+<a id="prepare-the-destination"></a>
 
-Microsoft SQL ServerへのMQTTデータ取り込みは以下のように動作します。
+## 送信先の準備
 
-1. **メッセージのパブリッシュと受信**：産業用IoTデバイスはMQTTプロトコルでEMQXに正常に接続し、機械、センサー、製造ラインの稼働状態や計測値、トリガーイベントに基づくリアルタイムMQTTデータをEMQXにパブリッシュします。EMQXはこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。
-2. **メッセージデータの処理**：メッセージが到着するとルールエンジンを通過し、EMQXに定義されたルールで処理されます。ルールは事前定義された条件に基づき、どのメッセージをMicrosoft SQL Serverにルーティングするかを判断します。ペイロード変換が指定されている場合は、データ形式の変換、特定情報のフィルタリング、追加コンテキストによるペイロードの強化などの変換が適用されます。
-3. **SQL Serverへのデータ取り込み**：ルールはメッセージをMicrosoft SQL Serverに書き込む処理をトリガーします。SQLテンプレートを用いて、ルール処理結果からデータを抽出しSQLを構築してSQL Serverに送信し、メッセージの特定フィールドを対応するデータベースのテーブルやカラムに書き込んだり更新したりします。
-4. **データ保存と活用**：データがMicrosoft SQL Serverに保存されることで、企業はそのクエリ機能を活用し、多様なユースケースに対応できます。
+SQL Server のデプロイメントと、テスト用テーブルへのアクセス権を持つデータベースユーザーを用意します。Microsoft ODBC Driver 18 または FreeTDS を **各ノードの EMQX 実行環境内**にインストールします。コンテナデプロイメントの場合はイメージ内にインストールしてください。`odbcinst.ini` に大文字と小文字を区別する名前 `ms-sql` でドライバーを登録するか、任意の名前を一貫して使用します。EMQX イメージには Microsoft ODBC Driver 18 が含まれていません。ドライバーのライセンスと [Microsoft のインストール手順](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server)を確認してください。
 
-## 特長と利点
+Microsoft がサポートしている SQL Server ホストを選択してください。Linux コンテナには Intel または AMD x86-64 Linux ホストが必要であり、[Microsoft は Rosetta、QEMU などのエミュレーション環境をサポートしていません](https://learn.microsoft.com/en-us/sql/linux/sql-server-linux-docker-container-deployment)。EMQX のクライアントドライバーは EMQX プロセスのアーキテクチャに適合する必要があります。データベースサーバーのアーキテクチャとは異なる場合があります。
 
-Microsoft SQL Serverとのデータ統合は、効率的なデータ送信、保存、活用を実現するために以下の特長と利点を備えています。
+公式の EMQX 6.3.1 コンテナを拡張する場合は、まずベースイメージを確認してください。セキュリティを強化した Debian の実行環境にはパッケージマネージャーや `root` ユーザーのエントリーがありません。互換性のあるビルドステージを使用して ODBC ドライバーと依存関係を用意するか、サポートされるパッケージデプロイメントとともにドライバーをインストールします。従来の `USER root` / `apt-get` を使用する Dockerfile はそのまま適用できません。
 
-- **リアルタイムデータストリーミング**：EMQXはリアルタイムデータストリーム処理に最適化されており、ソースシステムからMicrosoft SQL Serverへの効率的かつ信頼性の高いデータ送信を実現します。リアルタイムのデータ取得と分析が可能で、即時の洞察やアクションが必要なユースケースに適しています。
-- **高いパフォーマンスとスケーラビリティ**：EMQXとMicrosoft SQL Serverはともに拡張性と信頼性を備え、大規模なIoTデータ処理に対応可能です。需要の増加に応じて水平・垂直の拡張が途切れることなく行え、IoTアプリケーションの継続性と信頼性を保証します。
-- **柔軟なデータ変換**：EMQXは強力なSQLベースのルールエンジンを提供し、Microsoft SQL Serverに保存する前にデータを前処理できます。フィルタリング、ルーティング、集約、エンリッチメントなど多様なデータ変換機構をサポートし、組織のニーズに応じてデータを整形可能です。
-- **高度な分析機能**：Microsoft SQL ServerはAnalysis Servicesによる多次元データモデル構築など強力な分析機能を提供し、複雑なデータ分析やデータマイニングを支援します。また、Reporting Servicesを通じてIoTデータの洞察や分析結果をレポートとして作成・公開し、関係者に提示できます。
+テスト用データベースに接続した SQL Server クライアントで、メッセージ用テーブルを作成します。
 
-## はじめる前に
-
-本節では、Microsoft SQL Serverデータ統合の作成を始める前に必要な準備について説明します。ODBCドライバーのインストールと設定、Microsoft SQL Serverのインストールと接続、データベースおよびデータテーブルの作成方法を解説します。
-
-### 前提条件
-
-- EMQX データ統合の[ルール](./rules.md)に関する知識
-- [データ統合](./data-bridges.md)に関する知識
-
-### ODBC ドライバーのインストールと設定
-
-Microsoft SQL ServerデータベースにアクセスするためにODBCドライバーを設定する必要があります。ODBCドライバーとしては、FreeTDSまたはMicrosoftが提供するmsodbcsql18ドライバーのいずれかを使用できます。
-
-EMQXは`odbcinst.ini`設定に指定されたDSN名を使ってドライバーの動的ライブラリのパスを判別します。以下の例ではDSN名を`ms-sql`としています。詳細は[接続プロパティ](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/connection-string-keywords-and-data-source-names-dsns?view=sql-server-ver16#connection-properties)を参照してください。
-
-::: tip 補足
-
-DSN 名は任意に設定可能ですが、英字のみの使用を推奨します。また、DSN 名は大文字・小文字を区別します。
-
-:::
-
-#### msodbcsql18ドライバーをODBCドライバーとしてインストール・設定する方法
-
-<!-- TODO: コマンドやDockerfileのタグバージョンを更新 -->
-
-msodbcsql18ドライバーを使用する場合は、Microsoftの公式手順を参照してください。
-
-- [Microsoft ODBCドライバーのインストール（Linux）](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/installing-the-microsoft-odbc-driver-for-sql-server?view=sql-server-ver16&tabs=alpine18-install%2Calpine17-install%2Cdebian8-install%2Credhat7-13-install%2Crhel7-offline)
-- [Microsoft ODBCドライバーのインストール（macOS）](https://learn.microsoft.com/en-us/sql/connect/odbc/linux-mac/install-microsoft-odbc-driver-sql-server-macos?view=sql-server-ver16)
-
-MicrosoftのEULA条項により、EMQXが提供するDockerイメージにはmsodbcsql18ドライバーは含まれていません。DockerやKubernetesで使用する場合は、[EMQX Enterprise](https://hub.docker.com/r/emqx/emqx-enterprise)のイメージをベースにODBCドライバーをインストールした新しいイメージを作成する必要があります。新しいイメージを使用することは、[Microsoft SQL Server EULA](https://go.microsoft.com/fwlink/?linkid=857698)に同意することを意味します。
-
-以下の手順で新しいイメージをビルドしてください。
-
-1. 以下のDockerfileを用いて新しいイメージをビルドします。
-
-   例のベースイメージバージョンは`emqx/emqx-enterprise:5.8.1`です。必要なEMQX Enterpriseバージョンに応じてビルドするか、最新の`emqx/emqx-enterprise:latest`を使用してください。
-
-```dockerfile
-FROM emqx/emqx-enterprise:5.8.1
-
-USER root
-
-RUN apt-get -qq update && apt-get install -yqq curl gpg && \
-    . /etc/os-release && \
-    curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg && \
-    curl -fsSL "https://packages.microsoft.com/config/${ID}/${VERSION_ID}/prod.list" > /etc/apt/sources.list.d/mssql-release.list && \
-    apt-get -qq update && \
-    ACCEPT_EULA=Y apt-get install -yqq msodbcsql18 unixodbc-dev && \
-    sed -i 's/ODBC Driver 18 for SQL Server/ms-sql/g' /etc/odbcinst.ini && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/*
-
-USER emqx
+```sql
+CREATE TABLE dbo.t_mqtt_msg (id int PRIMARY KEY IDENTITY(1000000001,1) NOT NULL,
+                             msgid   VARCHAR(64) NULL,
+                             topic   VARCHAR(100) NULL,
+                             qos     tinyint NOT NULL DEFAULT 0,
+                             payload VARCHAR(100) NULL,
+                             arrived DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
+GO
 ```
 
-2. `docker build -t emqx/emqx-enterprise:5.8.1-msodbc`コマンドでイメージをビルドします。
+<a id="2-create-the-connector"></a>
 
-3. ビルド後、`docker image ls`でローカルイメージ一覧を確認できます。必要に応じてイメージをアップロードまたは保存してください。
-
-::: tip 補足
-
-この例でmsodbcsql18ドライバーをインストールした場合、`odbcinst.ini`のDSN名は`ms-sql`になっていることを確認してください。必要に応じてDSN名を変更可能です。
-
-:::
-
-#### FreeTDSをODBCドライバーとしてインストール・設定する方法
-
-ここでは主要なディストリビューションでのFreeTDSのインストールと設定例を示します。
-
-MacOSでのFreeTDS ODBCドライバーのインストールと設定例：
-
-```bash
-$ brew install unixodbc freetds
-$ vim /usr/local/etc/odbcinst.ini
-# 以下の内容を追加
-[ms-sql]
-Description = ODBC for FreeTDS
-Driver      = /usr/local/lib/libtdsodbc.so
-Setup       = /usr/local/lib/libtdsodbc.so
-FileUsage   = 1
-```
-
-CentOSでのFreeTDS ODBCドライバーのインストールと設定例：
-
-```bash
-$ yum install unixODBC unixODBC-devel freetds freetds-devel perl-DBD-ODBC perl-local-lib
-$ vim /etc/odbcinst.ini
-# 以下の内容を追加
-[ms-sql]
-Description = ODBC for FreeTDS
-Driver      = /usr/lib64/libtdsodbc.so
-Setup       = /usr/lib64/libtdsS.so.2
-Driver64    = /usr/lib64/libtdsodbc.so
-Setup64     = /usr/lib64/libtdsS.so.2
-FileUsage   = 1
-```
-
-UbuntuでのFreeTDS ODBCドライバーのインストールと設定例（Ubuntu20.04の場合。他バージョンは公式ODBCドキュメントを参照）：
-
-```bash
-$ apt-get install unixodbc unixodbc-dev tdsodbc freetds-bin freetds-common freetds-dev libdbd-odbc-perl liblocal-lib-perl
-$ vim /etc/odbcinst.ini
-# 以下の内容を追加
-[ms-sql]
-Description = ODBC for FreeTDS
-Driver      = /usr/lib/x86_64-linux-gnu/odbc/libtdsodbc.so
-Setup       = /usr/lib/x86_64-linux-gnu/odbc/libtdsS.so
-FileUsage   = 1
-```
-
-### Microsoft SQL Server のインストールと接続
-
-本節では、Dockerイメージを用いてLinux/MacOS上でMicrosoft SQL Server 2019を起動し、`sqlcmd`で接続する方法を説明します。その他のインストール方法は[Microsoft SQL Serverインストールガイド](https://learn.microsoft.com/en-us/sql/database-engine/install-windows/install-sql-server?view=sql-server-ver16)を参照してください。
-
-1. DockerでMicrosoft SQL Serverをインストールし、以下のコマンドで起動します。パスワードは`mqtt_public1`を使用します。Microsoft SQL Serverのパスワードポリシーは[パスワードの複雑さ](https://learn.microsoft.com/en-us/sql/relational-databases/security/password-policy?view=sql-server-ver16#password-complexity)を参照してください。
-
-   注意：環境変数`ACCEPT_EULA=Y`を指定してDockerコンテナを起動することで、MicrosoftのEULAに同意したことになります。詳細は[エンドユーザー使用許諾契約](https://go.microsoft.com/fwlink/?linkid=857698)を参照してください。
-
-   ```bash
-   # Microsoft SQL Server Docker イメージを起動し、パスワードを `mqtt_public1` に設定
-   $ docker run --name sqlserver -p 1433:1433 -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=mqtt_public1 -d mcr.microsoft.com/mssql/server:2022-CU15-ubuntu-22.04
-   ```
-
-2. コンテナにアクセスします。
-
-   ```bash
-   docker exec -it sqlserver bash
-   ```
-
-3. コンテナ内で設定したパスワードを使ってサーバーに接続します。パスワード入力時は文字が表示されません。入力後はEnterを押してください。
-
-   ```bash
-   $ /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P mqtt_public1 -N -C
-   1>
-   ```
-
-   ::: tip
-
-   Microsoftが提供するMicrosoft SQL Serverコンテナには`mssql-tools18`パッケージがインストールされていますが、実行ファイルは`$PATH`に含まれていません。そのため、`sqlcmd`を使用する際は実行ファイルのパスを指定する必要があります。今回のDocker環境では`/opt`配下にあります。
-
-   `mssql-tools18`の使い方の詳細は[sqlcmdユーティリティ](https://learn.microsoft.com/en-us/sql/tools/sqlcmd/sqlcmd-utility?view=sql-server-ver16)を参照してください。
-
-   :::
-
-これでMicrosoft SQL Server 2022インスタンスのデプロイと接続が完了しました。
-
-### データベースとデータテーブルの作成
-
-前節で作成した接続を用いて、以下のSQL文でデータテーブルを作成します。
-
-::: tip
-
-ODBCインターフェースの制約により、CJK文字やEmojiなどのUnicode文字を書き込む場合は、挿入前にバイナリ形式に変換する関数を使用する必要があります。テーブル作成時はUnicode文字を格納するカラムの型を`NVARCHAR`に設定してください。
-
-:::
-
-- MQTTメッセージを保存するためのデータテーブルを作成します。メッセージID、トピック、QoS、ペイロード、パブリッシュ時間を含みます。
-
-  ```sql
-  CREATE TABLE dbo.t_mqtt_msg (id int PRIMARY KEY IDENTITY(1000000001,1) NOT NULL,
-                               msgid   VARCHAR(64) NULL,
-                               topic   VARCHAR(100) NULL,
-                               qos     tinyint NOT NULL DEFAULT 0,
-                               payload VARCHAR(100) NULL,
-                               arrived DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
-  GO
-  ```
-
-- クライアントのオンライン/オフライン状態を記録するデータテーブルを作成します。
-
-  ```sql
-  CREATE TABLE dbo.t_mqtt_events (id int PRIMARY KEY IDENTITY(1000000001,1) NOT NULL,
-                                  clientid VARCHAR(255) NULL,
-                                  event_type VARCHAR(255) NULL,
-                                  event_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
-  GO
-  ```
+<a id="create-the-connector"></a>
 
 ## コネクターの作成
 
-本節では、SinkをMicrosoft SQL Serverに接続するためのコネクターの作成方法を説明します。
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **Microsoft SQL Server** を選択し、コネクター名を `docs_sqlserver` に設定します。
+3. 接続設定を入力します。
 
-以下の手順は、EMQXとMicrosoft SQL Serverの両方をローカルマシンで実行していることを前提としています。リモートで実行している場合は設定を適宜調整してください。
+   | フィールド | この手順での値 |
+   | --- | --- |
+   | Server Host | SQL Server のホスト名と明示的なポート (名前付きインスタンスも含む) |
+   | Database Name | `dbo.t_mqtt_msg` を含むデータベース |
+   | Username / Password | SQL Server のアプリケーションアカウント |
+   | SQL Server Driver Name | インストールしたドライバーの登録名と一致する `ms-sql` |
 
-1. EMQX ダッシュボードに入り、**Integration** -> **Connectors** をクリックします。
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-2. ページ右上の **Create** をクリックします。
+<a id="3-create-the-rule-and-sink"></a>
 
-3. **Create Connector** ページで **Microsoft SQL Server** を選択し、**Next** をクリックします。
+<a id="create-the-rule-and-sink"></a>
 
-4. **Configuration**ステップで以下の情報を設定します：
-   - **Connector name**：コネクター名を入力します。英大文字・小文字と数字の組み合わせが望ましく、例：`my_sqlserver`
-   
-   - **Server Host**：`127.0.0.1:1433`を入力、またはMicrosoft SQL Serverがリモートの場合はそのURLを入力します。
-   
-     ::: tip
-   
-     Named Instanceを使用している場合は、インスタンスが動作するポート番号を明示的に指定する必要があります。ドライバーは指定ポートでインスタンスに接続し、ヘルスチェック時にEMQXがインスタンス名を推測します。
-   
-     Server Host欄にインスタンス名のみ（例：`MYSERVER\SQL2022`）を指定しても正しいインスタンスに接続できる保証はありません。ポート設定を必ず確認してください。
-   
-     :::
-   
-   - **Database Name**：`master` を入力します。
-   
-   - **Username**：`sa` を入力します。
-   
-   - **Password**：事前設定したパスワード`mqtt_public1`を入力、または実際のパスワードを使用します。
-   
-   - **SQL Server Driver Name**：`ms-sql` を入力します。これは `odbcinst.ini` で設定した DSN 名です。
-   
-5. 詳細設定（任意）：詳細は[Sinkの機能](./data-bridges.md#features-of-sink)を参照してください。
+## ルールとSinkの作成
 
-6. **Create**をクリックする前に、**Test Connectivity**をクリックしてコネクターがMicrosoft SQL Serverに接続できるか確認できます。
-
-7. ページ下部の**Create**をクリックしてコネクター作成を完了します。ポップアップダイアログで**Back to Connector List**をクリックするか、**Create Rule**をクリックしてSink付きルールの作成を続行できます。ルール作成の詳細は[メッセージ保存用Microsoft SQL Server Sink付きルールの作成](#create-a-rule-with-microsoft-sql-server-sink-for-message-storage)および[イベント記録用Microsoft SQL Server Sink付きルールの作成](#create-a-rule-with-microsoft-sql-server-sink-for-events-recording)を参照してください。
-
-## メッセージ保存用Microsoft SQL Server Sink付きルールの作成
-
-本節では、ソースMQTTトピック`t/#`からのメッセージを処理し、処理済みデータを設定済みSink経由でMicrosoft SQL Serverのテーブル`dbo.t_mqtt_msg`に保存するルールの作成方法をダッシュボードで説明します。
-
-1. EMQX Dashboard で **Integration** -> **Rules** をクリックします。
-
-2. ページ右上の **Create** をクリックします。
-
-3. ルールIDに`my_rule`を入力します。メッセージ保存用ルールを作成するため、**SQL Editor**に以下の文を入力します。これはトピック`t/#`配下のMQTTメッセージをMicrosoft SQL Serverに保存することを意味します。
-
-   注意：独自のSQL構文を指定する場合は、Sinkが必要とするすべてのフィールドを`SELECT`句に含めてください。
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_sqlserver_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -271,138 +79,158 @@ ODBCインターフェースの制約により、CJK文字やEmojiなどのUnico
      "t/#"
    ```
 
-   ::: tip
-
-   ODBCインターフェースの制約により、CJK文字やEmojiなどのUnicode文字を書き込む場合は、挿入前にバイナリ形式に変換する関数を使用する必要があります。
-
-   ルール作成時に組み込み関数を使って文字列をUTF-16リトルエンディアンエンコードのバイナリ文字列に変換可能です。例：
+3. **Add Action** をクリックし、**Microsoft SQL Server** を選択して新しいアクション (Sink) を作成します。名前を `docs_sqlserver_sink` に設定し、先ほど作成したコネクターを選択します。
+4. **SQL Template** に以下の INSERT 文を設定します。この例では通常のテキストを使用します。異なる形式に合わせてスキーマとルールを変更する前に、Unicode の処理に関するリファレンスを確認してください。
 
    ```sql
-   SELECT
-     sqlserver_bin2hexstr(str_utf16_le(payload)) as payload,
-     *
-   FROM
-     "t/#"
+   INSERT INTO dbo.t_mqtt_msg(msgid, topic, qos, payload)
+   VALUES (${id}, ${topic}, ${qos}, ${payload})
    ```
 
-   :::
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
-   ::: tip
+<a id="sql-template-compatibility"></a>
 
-   初心者の方は**SQL Examples**をクリックし、**Enable Test**を有効にしてSQLルールを学習・テストできます。
+### SQL テンプレートの互換性
 
-   :::
+EMQX 6.3.1 以降、EMQX は Sink の作成時に SQL テンプレートを解析し、SQL のコンテキストに応じてプレースホルダーの値をエスケープし、サポートされていない構文を拒否します。テンプレートは、1 行分の値が設定された単一の Microsoft SQL Server `INSERT INTO ... VALUES` 文である必要があります。プレースホルダーは値の位置と文字列リテラル内で使用できます。SQL コメント、追加の文、複数行分の値、識別子でのプレースホルダーはサポートされません。
 
-4. + **Add Action**ボタンをクリックし、ルールによってトリガーされるアクションを定義します。このアクションにより、EMQXはルールで処理したデータをMicrosoft SQL Serverに送信します。
+この検証によって、以前のバージョンで受け入れられていたテンプレートが拒否される場合があります。アップグレード前に互換性のないテンプレートを修正してください。
 
-5. **Type of Action**ドロップダウンリストから`Microsoft SQL Server`を選択します。**Action**ドロップダウンはデフォルトの`Create Action`のままにします。既に作成済みのMicrosoft SQL Server Sinkを選択することも可能ですが、本例では新規Sinkを作成します。
+<a id="4-publish-and-verify"></a>
 
-6. Sink の名前を入力します。名前は英大文字・小文字と数字の組み合わせとしてください。
+<a id="publish-and-verify"></a>
 
-7. **Connector**ドロップダウンから前に作成した`my_sqlserver`を選択します。新規コネクターを作成する場合はドロップダウン横のボタンをクリックしてください。設定パラメーターは[コネクターの作成](#create-a-connector)を参照してください。
+## パブリッシュと検証
 
-8. メッセージ保存用の **SQL Template** を以下の SQL 文で設定します。
+MQTTクライアントが稼働するマシンから次のコマンドを実行します。`MQTT_HOST` にアクセス可能なブローカーアドレスを設定し、必要に応じてリスナーの認証やTLSオプションを追加してください。
 
-   注意：これは前処理済みSQLのため、フィールドは引用符で囲まず、文末にセミコロンを付けないでください。
+```bash
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-sqlserver-001 -t t/1 -m '{"sample_id":"docs-sqlserver-001","msg":"hello Microsoft SQL Server"}'
+```
 
-   ```sql
-   insert into dbo.t_mqtt_msg(msgid, topic, qos, payload) values ( ${id}, ${topic}, ${qos}, ${payload} )
-   ```
+設定したデータベースに接続した `sqlcmd` で以下を実行します。
 
-   ::: tip
+```sql
+SELECT topic, payload FROM dbo.t_mqtt_msg WHERE topic = 't/1';
+GO
+```
 
-   ODBCインターフェースの制約により、CJK文字やEmojiなどのUnicode文字を書き込む場合は、挿入前にバイナリ形式に変換する関数を使用する必要があります。
+`docs-sqlserver-001` を含む正確なペイロードを探します。
 
-   SQL テンプレート内で `CONVERT` 関数を使い、Microsoft SQL Server 側で対応するバイナリデータを文字列に変換可能です。
+テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
 
-   ```sql
-   insert into dbo.t_mqtt_msg(msgid, topic, qos, payload) values ( ${id}, ${topic}, ${qos}, CONVERT(NVARCHAR(100), ${payload}) )
-   ```
+<a id="if-the-data-is-missing"></a>
 
-   :::
+## データが見つからない場合
 
-   SQLテンプレート内でプレースホルダー変数が未定義の場合、**SQL template**上部の**Undefined Vars as Null**スイッチでルールエンジンの動作を切り替えられます：
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラーを確認し、SQLで選択したフィールドをテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限と照合します。 |
+| 送信先固有の確認事項 | ODBC ドライバーがすべてのノードの EMQX 実行環境にインストールされ、`ms-sql` が大文字と小文字を区別する登録名に一致していることを確認します。 |
 
-   - **Disabled**（デフォルト）：ルールエンジンは文字列`undefined`をデータベースに挿入します。
+<a id="clean-up"></a>
 
-   - **Enabled**：変数が未定義の場合、`NULL`を挿入します。
+## クリーンアップ
 
-     ::: tip
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
 
-     可能な限りこのオプションは有効にしてください。無効にするのは後方互換性を保つ場合のみです。
+<a id="options-and-behavior"></a>
 
-     :::
+## オプションと動作
 
-9. **フォールバックアクション（任意）**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義できます。詳細は[フォールバックアクション](./data-bridges.md#fallback-actions)を参照してください。
+SQL Server の名前付きインスタンスの場合、**Server Host** にポートを明示します。FreeTDS の場合は、EMQX 実行環境のアーキテクチャに対応する unixODBC と FreeTDS ODBC ドライバーをインストールします。`odbcinst.ini` の `[ms-sql]` セクションで、`Driver` をインストール済みの `libtdsodbc.so` のパスに設定します。ディストリビューションが別個のセットアップライブラリを提供する場合は、`Setup` をそのライブラリに設定します。セクション名は大文字と小文字を区別し、コネクターの設定と一致する必要があります。
 
-10. 詳細設定（任意）：詳細は[Sinkの機能](./data-bridges.md#features-of-sink)を参照してください。
+アックの境界、再試行、重複、バッファー、フォールバック動作については[配信と障害処理](delivery.md)を参照してください。サンプル手順が成功したからといって配信が保証されるわけではありません。本番環境の設定は測定した要件に基づいて選択してください。
 
-11. **Create**をクリックする前に、**Test Connectivity**をクリックしてSinkがMicrosoft SQL Serverに接続できるか確認できます。
+<a id="record-client-events"></a>
 
-12. **Create**をクリックしてSink設定を完了します。新しいSinkが**Action Outputs**に追加されます。
+### クライアントイベントの記録
 
-13. **Create Rule**ページに戻り、設定内容を確認して**Create**をクリックしルールを生成します。
+このオプションでは、別のルールと Sink を使用します。同じデータベースにイベント用テーブルを作成し、コネクターを再利用します。
 
-これでMicrosoft SQL Server Sink付きルールの作成が完了しました。**Integration** -> **Rules**ページで新規ルールを確認できます。**Actions(Sink)**タブをクリックすると新しいMicrosoft SQL Server Sinkが表示されます。
+```sql
+CREATE TABLE dbo.t_mqtt_events (id int PRIMARY KEY IDENTITY(1000000001,1) NOT NULL,
+                                clientid VARCHAR(255) NULL,
+                                event_type VARCHAR(255) NULL,
+                                event_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP);
+GO
+```
 
-また、**Integration** -> **Flow Designer**をクリックするとトポロジーが表示され、トピック`t/#`配下のメッセージがルール`my_rule`で解析されMicrosoft SQL Serverに送信・保存されていることが確認できます。
-
-## イベント記録用Microsoft SQL Server Sink付きルールの作成
-
-本節では、クライアントのオンライン/オフライン状態を記録し、イベントデータを設定済みSink経由でMicrosoft SQL Serverのテーブル`dbo.t_mqtt_events`に保存するルールの作成方法を説明します。
-
-手順は[メッセージ保存用Microsoft SQL Server Sink付きルールの作成](#create-a-rule-with-microsoft-sql-server-sink-for-message-storage)とほぼ同様ですが、SQLテンプレートとSQLルール文が異なります。
-
-オンライン／オフライン状態記録用のルール SQL 文は以下の通りです。
+次のルール SQL を使用します。
 
 ```sql
 SELECT
   *,
   floor(timestamp / 1000) as s_shift,
-  timestamp div 1000 as ms_shift
+  timestamp mod 1000 as ms_shift
 FROM
-  "$events/client_connected", "$events/client_disconnected"
+  "$events/client/connected", "$events/client/disconnected"
 ```
 
-イベント記録用の SQL テンプレートは以下の通りです。
+次の Sink SQL テンプレートを使用します。
 
 ```sql
 insert into dbo.t_mqtt_events(clientid, event_type, event_time) values ( ${clientid}, ${event}, DATEADD(MS, ${ms_shift}, DATEADD(S, ${s_shift}, '19700101 00:00:00:000') ) )
 ```
 
-## ルールのテスト
+イベントルールを保存した後、テスト用 MQTT クライアントを接続して切断します。イベント用テーブルをクエリし、クライアント ID と新しいイベントのタイムスタンプを照合します。
 
-MQTT Xを使ってトピック`t/1`にメッセージを送信し、オンライン/オフラインイベントをトリガーします。
-
-```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "msg": "hello SQL Server" }'
+```sql
+SELECT * FROM dbo.t_mqtt_events WHERE clientid = 'docs-sqlserver-001';
 ```
 
-Microsoft SQL Server Sinkの稼働状況を確認します。
+対応する `client.connected` イベントと `client.disconnected` イベントが確認できるはずです。以前のクライアント ID を再利用すると、過去のイベントも返されることがあります。現在のイベントトピック名にはスラッシュを使用します。互換性のため、従来のアンダースコアを使用した別名も引き続きサポートされています。
 
-- メッセージ保存用Sinkでは、新たに1件のマッチングと1件の送信メッセージがあるはずです。`dbo.t_mqtt_msg`データテーブルにデータが書き込まれているか確認してください。
+<a id="store-unicode-payloads"></a>
 
-```bash
-1> SELECT * from dbo.t_mqtt_msg
-2> GO
-id          msgid                                                            topic                                                                                                qos payload                                                                                              arrived
------------ ---------------------------------------------------------------- ---------------------------------------------------------------------------------------------------- --- ---------------------------------------------------------------------------------------------------- -----------------------
- 1000000001 0005F995096D9466F442000010520002                                 t/1                                                                                                    0 { "msg": "Hello SQL Server" }                                                                        2023-04-18 04:49:47.170
+### Unicode ペイロードを保存する
 
-(1 rows affected)
-1>
+CJK 文字や絵文字の場合は、`NVARCHAR` 列を使用し、ルール内で MQTT ペイロードを UTF-16 リトルエンディアンのバイト列に変換します。この別の例では、メインルールの `t/#` フィルターに含まれないトピックを使用します。
+
+同じデータベースに以下を作成します。
+
+```sql
+CREATE TABLE dbo.t_mqtt_unicode (
+  id int IDENTITY PRIMARY KEY,
+  payload NVARCHAR(100)
+);
+GO
 ```
 
-- オンライン/オフライン状態記録用Sinkでは、新たに2件のイベント（クライアント接続・切断）が記録されているはずです。`dbo.t_mqtt_events`データテーブルに状態記録が書き込まれているか確認してください。
+以下の SQL で別のルールを作成し、既存のコネクターを使用する新しい SQL Server Sink を追加します。
+
+```sql
+SELECT sqlserver_bin2hexstr(str_utf16_le(payload)) AS payload
+FROM "docs/sqlserver/unicode"
+```
+
+以下の Sink テンプレートを使用します。SQL Server がバイナリデータを受信できるよう、16 進数の値のプレースホルダーは引用符で囲まないでください。
+
+```sql
+INSERT INTO dbo.t_mqtt_unicode(payload)
+VALUES (CONVERT(NVARCHAR(100), ${payload}))
+```
+
+メインタスクと同じブローカー設定を使用して、MQTT クライアントマシンからパブリッシュします。
 
 ```bash
-1> SELECT * from dbo.t_mqtt_events
-2> GO
-id          clientid                                                         event_type                                                                                                                                                                                                    event_time
------------ ---------------------------------------------------------------- ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- -----------------------
- 1000000001 emqx_c                                                           client.connected                                                                                                                                                                                              2023-04-18 04:49:47.140
- 1000000002 emqx_c                                                           client.disconnected                                                                                                                                                                                           2023-04-18 04:49:47.180
-
-(2 rows affected)
-1>
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-sqlserver-unicode-001 \
+  -t docs/sqlserver/unicode -m '温度🌡️'
 ```
+
+SQL Server の最新の行をクエリします。
+
+```sql
+SELECT TOP (1) payload,
+  CONVERT(VARCHAR(MAX), CONVERT(VARBINARY(MAX), payload), 2) AS utf16_hex
+FROM dbo.t_mqtt_unicode
+ORDER BY id DESC;
+GO
+```
+
+`payload` が `温度🌡️`、`utf16_hex` が `296EA65E3CD821DF0FFE` であることを確認します。ターミナルで文字を表示できない場合でも、16 進数で確認できます。より長いアプリケーションペイロードを扱う場合は、列と変換の長さを合わせて増やしてください。完了したらこの例のルールと Sink を削除します。

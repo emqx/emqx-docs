@@ -72,5 +72,6 @@ emqx ctl backup_sync status
 |---|---|---|
 | 6.2.2 | 0.1.0 | [emqx_backup_sync-0.1.0.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.2.2/emqx_backup_sync-0.1.0.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.2.2/emqx_backup_sync-0.1.0.sha256)) |
 | 6.2.3 | 0.1.2 | [emqx_backup_sync-0.1.2.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.2.3/emqx_backup_sync-0.1.2.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.2.3/emqx_backup_sync-0.1.2.sha256)) |
+| 6.2.4 | 0.1.3 | [emqx_backup_sync-0.1.3.tar.gz](https://www.emqx.com/downloads/emqx-plugins/6.2.4/emqx_backup_sync-0.1.3.tar.gz) ([sha256](https://www.emqx.com/downloads/emqx-plugins/6.2.4/emqx_backup_sync-0.1.3.sha256)) |
 
 <!-- PLUGIN-DOWNLOADS:END -->

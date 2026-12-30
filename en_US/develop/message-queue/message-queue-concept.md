@@ -103,7 +103,7 @@ Message Queue extends the MQTT protocol in EMQX. It allows messages to be persis
 
 - **Queue Deletion**
 
-   The removal of a queue along with all its stored messages and associated state.
+   The removal of a queue along with all its stored messages and associated state. Starting from EMQX 6.3.3, a deletion request marks the queue for deletion and starts removing its data in the background. Once marked for deletion, the queue no longer accepts or dispatches messages.
 
 - **Queue Properties**
 
@@ -234,6 +234,10 @@ When queue auto-creation is enabled, the subscribing client determines the new q
 For example, a client allowed to subscribe to `$queue/+/#` can subscribe to `$queue/orders/#`. If the `orders` queue does not exist, EMQX creates it with `#` as its topic filter. The queue then stores messages published to all non-`$` topics. The client might therefore receive messages from topics that it is not authorized to subscribe to directly.
 
 Auto-creation is enabled by default for last-value queues and disabled for regular queues, but it takes effect only while the Message Queue feature is active. With the default `mq.enable = auto`, EMQX activates Message Queue only after at least one queue exists, so a subscription cannot create the first queue. On deployments that accept untrusted clients, allow access only to specific pre-created queues, such as `$queue/orders`, and deny all other subscriptions that match `$queue/#` or `$q/#`. Alternatively, disable auto-creation and create queues from the Dashboard or the REST API. See [Automatically Create Queues via Dashboard](./message-queue-task.md#automatically-create-queues-via-dashboard).
+
+### Namespace Topic Isolation Is Separate
+
+A namespace does not partition the topic space on its own. Topic isolation requires a mountpoint. Without one, clients in different namespaces share a single topic space, and a queue created in one namespace captures messages published in another. For more information, see [Namespace Overview](../../guides/multi-tenancy/namespace-overview.md).
 
 ## Compatibility Notes
 

@@ -1,88 +1,158 @@
-# 消息转换
+---
+description: "在规则处理和订阅投递之前修改 MQTT 消息正文、主题、QoS、Retain 标志或用户属性。"
+---
 
-消息转换允许您根据用户定义的规则修改和格式化消息，然后再进一步处理或发送给订阅者。该功能高度可定制，支持多种编码格式和高级转换。
+# 在路由前转换消息
 
-## 工作流程
+消息转换可以在规则处理和订阅投递之前修改传入消息的正文、主题、QoS、Retain 标志和用户属性。本例把 JSON 正文中的一个字段复制到新字段，并在订阅端验证修改后的消息。
 
-当一条消息发布时，它会经历以下工作流程：
+如果只需调整规则动作的输出，请使用[规则 SQL](rule-get-started.md)。
 
-1. **Schema 验证**：当消息发布并通过授权后，首先会进行 [Schema 验证](./schema-validation.md)。如果消息通过验证，则进入下一步。
+## 前提条件
 
-2. **消息转换管道**：
+准备 EMQX 企业版测试部署、可管理 **Smart Data Hub** 的 Dashboard 账号，以及 [MQTTX CLI](https://mqttx.app/zh/cli)。示例使用 `127.0.0.1:1883`，请按实际部署调整连接和安全参数。
 
-   - **转换匹配**：根据消息的主题，将其与用户定义的转换规则列表进行匹配。可以为不同的主题或主题过滤器设置多个转换。
-   - **转换执行**：匹配到的转换将按照用户配置的顺序依次执行。管道支持多种编码器和解码器，如 JSON、Protobuf 和 Avro，并允许使用 [Variform 表达式](../../guides/configuration/configuration.md#variform-表达式)来丰富或修改消息。
-   - **转换后处理**：消息成功通过转换管道后，将继续进行下一步处理，如触发规则引擎或将消息分发给订阅者。
+使用测试主题 `emqx/transform/temperature`，并确认已有的验证和转换不会干扰本例。
 
-3. **故障处理**：如果转换失败，将执行用户配置的操作：
+<a id="1-configure-a-json-transformation"></a>
 
-   - **丢弃消息**：终止发布并丢弃消息，对于 QoS 1 和 QoS 2 消息，通过 PUBACK 返回特定的原因代码（131 - 实现特定错误）。
-   - **断开连接并丢弃消息**：丢弃消息并断开发布客户端的连接。
-   - **忽略**：不执行任何额外操作。
+## 配置 JSON 转换
 
-   无论配置了何种操作，转换失败时都可以生成日志记录。用户可以配置日志的输出级别，默认级别为 `warning`。此外，转换失败还可以触发规则引擎事件（`$events/message_transformation/failed`），允许用户进行自定义处理，例如将错误的消息重新发布到其他主题或发送到 Kafka 进行进一步分析。
+本例保留设备上报的 `temp` 字段，并新增供下游应用使用的 `temperature_c` 字段。消息正文 `{"temp":23}` 会变为 `{"temp":23,"temperature_c":23}`。
 
-## 配置和使用消息转换
+进入 **Smart Data Hub** -> **消息转换** -> **创建**，填写以下字段。
 
-本节演示如何配置消息转换功能以及如何测试您的设置。
+| 字段 | 值 | 说明 |
+| --- | --- | --- |
+| **名称** | `copy_temperature` | 在 Dashboard 列表中标识此转换。 |
+| **消息源主题** | `emqx/transform/temperature` | 对发布到此主题的消息应用转换。 |
+| **源格式** | **JSON** | 解码传入的 JSON 正文，以便读取和修改字段。 |
+| **目标格式** | **JSON** | 将修改后的正文编码为 JSON。 |
+| **属性** | `payload.temperature_c` | 要写入的字段。 |
+| **目标值** | `payload.temp` | 要写入的值，取自原始正文的 `temp`。 |
+| **失败后的操作** | **丢弃消息** | 转换失败时丢弃原始消息。 |
+| **输出日志** | 启用 | 转换失败时记录日志。 |
+| **日志级别** | `warning` | 失败日志的级别。 |
 
-### 在 Dashboard 中配置消息转换
+一个转换可以匹配多个主题或主题过滤器。本例只配置 `emqx/transform/temperature`。
 
-本节演示如何在 Dashboard 中创建和配置消息转换。
+<a id="2-preview-with-sample-data"></a>
 
-1. 进入 Dashboard，点击左侧导航菜单中的**数据智能中心** -> **消息转换**。
+## 使用示例数据预览
 
-2. 在**消息转换**页面右上角点击**创建**。
+点击**预览**。在输入消息的上下文中，将**主题**设为 `emqx/transform/temperature`，**QoS** 设为 `0`，**Retain** 设为 `false`。填入以下消息正文：
 
-3. 在创建消息转换页面，配置以下信息：
-   - **名称**：输入转换的名称。
-
-   - **消息来源主题**：设置需要转换消息的主题。可以设置多个主题或主题过滤器。
-
-   - **备注**（可选）：输入任何备注信息。
-
-   - **消息格式转换**：
-     - **源格式**：指定进入转换管道时应用的有效 payload 解码格式。可选项包括:
-
-       - `None`（不解码）
-       - `JSON`
-       - `Avro`
-       - `Protobuf`
-       - `自定义（外部 HTTP）`
-
-       这些解码格式会将二进制输入 payload 转换为结构化映射。如果选择 `Avro`，`Protobuf` 或 `自定义（外部 HTTP）`，须确保该解码格式已经在 [Schema Registry ](./schema-registry.md)中创建。
-
-       在具有多个转换的管道中，无需在每一步都进行解码。例如，如果转换 `T1` 已经解码了 payload，则后续的转换 `T2` 可以跳过解码，直接使用已正确格式化的 payload。
-
-     - **目标格式**：指定当转换管道结束时，将最终的消息 payload 编码为二进制值的编码格式。编码格式选项与**源格式**相同。
-
-       只有管道中的最后一个转换需要确保 payload 被编码为二进制值，中间的转换不需要处理二进制编码。
-
-   - **消息属性转换**：
-     - **属性**：指定转换后的值（由表达式生成）的写入目标位置。有效目标包括 `payload`、`topic`、`qos`、`retain`（设置相应的标志）以及 `user_property`（用于 `User-Property` MQTT 属性）。使用 `user_property` 时，必须指定一个具体的键（例如：`user_property.my_custom_prop`）。`payload` 可以按原样使用，覆盖整个消息 payload，或者指定一个嵌套键路径，将 payload 视为嵌套的 JSON 对象（例如：`payload.x.y`）。
-     - **目标值**：定义将写入配置的属性的值。此值可以从其他字段复制，如 `qos`、`retain`、`topic`、`payload` 和 `payload.x.y`，也可以通过 [Variform表达式](../../guides/configuration/configuration.md#variform-表达式)生成。
-
-   - **转换失败后的操作**：
-     - **失败操作**：选择在转换失败时执行的操作：
-       - **丢弃消息**：终止发布过程并丢弃消息，通过 PUBACK 返回 QoS 1 和 QoS 2 消息的特定原因代码。
-       - **断开连接并丢弃消息**：丢弃消息并断开发布客户端的连接。
-       - **忽略**：不执行任何额外操作。
-
-   - **输出日志**：选择是否在转换失败时生成日志条目；日志记录默认启用。
-
-   - **日志级别**：设置日志的输出级别，默认级别为 `warning`。
-
-4. 点击**创建**完成设置。
-
-您可以在创建转换前通过点击**预览**来测试您的转换。这将打开一个新窗口，您可以在其中输入传入消息的上下文信息，例如 QoS、payload、是否设置了保留标志、发布者的用户名和客户端 ID 等。提供必要的详细信息后，点击**运行转换**以指定的上下文运行转换，并查看结果输出。
-
-创建转换后，它将默认启用并显示在消息转换页面的列表中。您可以根据需要禁用它，或通过点击**操作**列中的**设置**来更新转换设置。要删除转换或更改其位置，请点击**更多**。
-
-### 在配置文件中配置消息转换
-
-假设您收到一条 Avro 格式编码的消息，您希望将其解码为 JSON 格式。解码后，您想在将消息发送到规则引擎处理之前，将一个 `tenant` 属性（从发布客户端的客户端属性中检索）添加到主题前面。您可以使用以下配置来实现此转换：
-
+```json
+{"id":"transform-001","temp":23}
 ```
+
+如果表达式引用了发布者信息，还需在预览中填写用户名或客户端 ID。
+
+点击**执行转换**。确认输出正文包含：
+
+```json
+{"id":"transform-001","temp":23,"temperature_c":23}
+```
+
+![消息转换预览显示输入 JSON 和 temperature_c 为 23 的结果，截图为英文界面](./assets/message-transform-preview.jpg)
+
+创建并启用转换。预览只使用提供的上下文，接下来请通过实际发布验证。
+
+<a id="3-verify-delivery"></a>
+
+## 验证投递
+
+在终端 A 订阅并等待确认：
+
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i transform-sub -t emqx/transform/temperature
+```
+
+在终端 B 发布输入消息：
+
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i transform-pub -t emqx/transform/temperature -m '{"id":"transform-001","temp":23}'
+```
+
+确认终端 A 收到 `transform-001`，其中 `temp` 和 `temperature_c` 均为 `23`。JSON 字段顺序可能不同。
+
+要测试 JSON 解码失败的情况，发布无效的 JSON：
+
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i transform-pub -t emqx/transform/temperature -m 'not-json-transform-002'
+```
+
+配置**丢弃消息**后，订阅者应收不到此消息。确认转换的**失败**计数增加，且日志中记录了该错误。再发布一条有效消息，确认订阅者仍在线：
+
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -i transform-pub -t emqx/transform/temperature -m '{"id":"transform-003","temp":23}'
+```
+
+终端 A 应收到 `transform-003`，其中 `temp` 和 `temperature_c` 均为 `23`。
+
+## 多个转换如何执行
+
+EMQX 按配置顺序执行匹配到的多个转换。
+
+1. 检查发布权限，执行匹配的 [Schema 验证](schema-validation.md)。
+2. 执行匹配的转换。
+3. 对转换后的消息执行规则处理并投递给订阅者。
+
+配置多个转换时，请注意以下行为。
+
+- **按原始主题匹配一次。** EMQX 根据传入主题选出要执行的转换。例如，消息发布到 `t`，某个转换将主题改为 `acme/t` 后，为 `t` 选出的其余转换仍会执行，并处理已更新的消息，包括新主题。只匹配 `acme/t` 的转换不会加入此次处理。
+- **后续转换可以复用解码后的数据。** 前一个转换解码正文后，后续转换可直接读取或修改字段。后续转换的**源格式**使用 **None**，避免再次解码。如果还需将解码后的数据传给下一个转换，则将**目标格式**也设为 **None**。最后一个转换应使用 **JSON** 等编码器生成可发送给订阅者的字节序列。正文已是字节序列时，可省略最后的编码。
+
+## 支持的消息正文格式
+
+通过**源格式**选择如何解码输入，通过**目标格式**选择如何编码结果。
+
+| 源格式或目标格式 | 要求 |
+| --- | --- |
+| None | 由其他步骤完成对应的解码或编码。 |
+| JSON | 使用 JSON 解码或编码。 |
+| Avro | 需要已注册的 Avro Schema。 |
+| Protobuf | 需要已注册的 Protobuf Schema 和消息类型。 |
+| 自定义（外部 HTTP） | 需要已注册的自定义 HTTP 编解码器和可访问的服务。 |
+
+参见 [Schema Registry](schema-registry.md)了解如何创建编解码器。
+
+## 属性操作
+
+每项操作都会为一项消息属性写入值。通过**属性**指定写入位置，通过**目标值**指定写入的值或表达式。
+
+| 写入位置 | 行为 |
+| --- | --- |
+| `payload` | 替换整个消息正文。 |
+| `payload.x.y` | 设置结构化正文中的嵌套字段。 |
+| `topic` | 更改后续处理使用的 MQTT 主题。 |
+| `qos` | 设置消息 QoS。 |
+| `retain` | 设置 Retain 标志。 |
+| `user_property.key` | 设置一项 MQTT 用户属性，`user_property` 后只填写一个键。 |
+
+目标值可以复制 `payload.temp`、`topic`、`qos` 或 `retain` 等字段，也可对 [Variform 表达式](../../guides/configuration/configuration.md#variform-表达式)求值。Variform 和规则 SQL 使用不同的表达式语法，请按转换目标值支持的语法填写。
+
+## 失败处理
+
+解码、属性操作或编码失败时，EMQX 根据**失败后的操作**决定是否继续处理消息。
+
+| 失败后的操作 | 效果 |
+| --- | --- |
+| **丢弃消息** | 停止处理并丢弃消息。 |
+| **断开连接并丢弃消息** | 丢弃消息并断开发布者的连接。 |
+| **忽略** | 保留失败转换执行前的消息，再执行下一个匹配的转换。之前成功的转换结果仍有效。 |
+
+对于 MQTT 5.0，被拒绝的 QoS 1 发布可能在 PUBACK 中返回原因码 131（`Implementation Specific Error`），QoS 2 使用 PUBREC。QoS 0 没有发布确认。请结合订阅端和日志验证结果。
+
+失败日志默认开启，级别为 `warning`。如需自定义失败处理，可使用 `$events/message_transformation/failed` 事件。
+
+## 通过配置文件配置转换
+
+本例将 Avro 正文转换为 JSON，并在主题中加入发布客户端的租户信息。使用前先注册名为 `myschema` 的 Avro Schema，并为发布客户端配置 `tenant` 客户端属性。
+
+启动 EMQX 前，将以下配置加入 `etc/base.hocon`。该转换应用于发布到 `t` 的消息，并从 `client_attrs.tenant` 读取租户值。
+
+```hocon
 message_transformation {
   transformations = [
     {
@@ -99,36 +169,18 @@ message_transformation {
 }
 ```
 
-此配置指定了一个名为 `mytransformation` 的转换，其中：
+例如，客户端属性为 `tenant = acme` 时，EMQX 将消息主题从 `t` 改为 `acme/t`。订阅 `acme/t` 的客户端将收到编码为 JSON 的正文。
 
-- 使用指定的 schema 将消息 payload 从 Avro 格式**解码**。
-- 将 payload **编码**为 JSON 格式。
-- 将客户端属性中的 `tenant` 属性与原始主题**连接**，从而在进一步处理之前修改主题。
+配置文件的位置和优先级请参见[配置文件](../../guides/configuration/configuration.md)。如需通过 `/api/v5/message_transformations` 管理转换，请打开 EMQX Dashboard 监听器上的 `/api-spec.html`，查阅消息转换操作。有关认证和访问方法，请参见 [REST API](../../guides/api.md)。
 
-更多关于消息转换的配置详情，请参见[配置手册](https://docs.emqx.com/zh/enterprise/v@EE_VERSION@/hocon/)。
+## 排查和监控
 
-### REST API
+如果输出未变化，请检查启用状态、主题匹配、输入输出格式和写入位置。如果处理失败，查看日志中的表达式或编解码错误。存在多个匹配的转换时，检查执行顺序以及各步骤要求的正文类型。
 
-有关通过 REST API 使用消息转换的详细信息，请参见 [EMQX 企业版 API](https://docs.emqx.com/zh/enterprise/v@EE_MINOR_VERSION@/admin/api-docs.html)。
+点击转换名称可查看**总数**、**成功**、**失败**、当前速率、五分钟速率和历史最大速率。计数可重置，也可从 Prometheus 端点 `/prometheus/message_transformation` 获取。
 
-### 创建解码/编码模式
+## 管理和清理
 
-有关如何创建解码和编码模式的更多信息，请参阅 [Schema Registry](./schema-registry.md) 部分。
+通过**设置**编辑转换，可用启用开关暂停转换，也可在**更多**中调整顺序或删除。
 
-## 统计与指标
-
-启用后，消息转换功能将在 Dashboard 上显示统计数据和指标。您可以点击消息转换页面中的转换名称，查看以下内容：
-
-**统计数据**：
-
-- **总计**：系统启动以来的触发总次数。
-- **成功**：成功的数据转换次数。
-- **失败**：失败的数据转换次数。
-
-**速率指标**：
-
-- 当前转换速度
-- 最近 5 分钟的速度
-- 历史最高速度
-
-统计数据可以重置，并通过 `/prometheus/message_transformation` 路径在 Prometheus 中获取。
+验证完成后，停止 MQTT 订阅者。在 **Smart Data Hub** -> **消息转换**中找到示例转换 `copy_temperature`。如果要留作后用，关闭该行的启用开关。如果不再需要，通过**更多** -> **删除**移除。请保留仍在使用的转换。

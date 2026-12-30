@@ -1,184 +1,161 @@
-# AWS Timestream for InfluxDB への MQTT データ取り込み
+---
+description: "MQTT の温度と湿度の測定値を Timestream for InfluxDB のバケットに書き込みます。"
+---
 
-[AWS Timestream for InfluxDB](https://docs.aws.amazon.com/timestream/latest/developerguide/timestream-for-influxdb.html) は、InfluxDB 2.x ワークロードを AWS 上で実行できるフルマネージドの時系列データベースサービスであり、データ取り込みの簡素化とリアルタイム分析を可能にします。EMQX 6.1 以降、EMQX は既存の InfluxDB Cloud、InfluxDB OSS、InfluxDB Enterprise のサポートに加え、Amazon Timestream for InfluxDB とのネイティブ統合をサポートしています。
+# MQTT データを Amazon Timestream for InfluxDB に送信する
 
-本ページでは、EMQX と Amazon Timestream for InfluxDB 間のデータ統合について包括的に紹介し、設定およびデータフローの検証方法を実践的に解説します。
+MQTT の温度と湿度の測定値を Timestream for InfluxDB のバケットに書き込みます。
 
-## 動作概要
+コネクターとルールを作成し、サンプルメッセージをパブリッシュして送信先で確認します。
 
-Amazon Timestream for InfluxDB 統合は、EMQX のリアルタイムデータ処理およびルーティング機能と、Timestream のフルマネージドで高性能な InfluxDB エンジンを組み合わせています。
+<a id="before-you-begin"></a>
 
-組み込みの[ルールエンジン](./rules.md)と Timestream for InfluxDB Sink を通じて、EMQX は MQTT メッセージを変換し、カスタムアプリケーションコードなしで直接 Timestream for InfluxDB の DB インスタンスに書き込みます。
+## 前提条件
 
-以下の図は、エネルギー貯蔵シナリオにおける EMQX と Amazon Timestream for InfluxDB 間の典型的なデータ統合アーキテクチャを示しています。
+- 既存の EMQX Enterprise デプロイメントと、コネクター、ルール、アクション (Sink) を作成できるダッシュボードアカウント。このデータ統合は EMQX 6.1 以降でサポートされています。
+- **すべてのEMQXノード**から送信先へのネットワークアクセスが可能で、ポート、認証、TLSの要件を満たしていること。`127.0.0.1` は現在のプロセスまたはコンテナを指し、異なるコンテナにアクセスできるのは、同じネットワークネームスペースを共有する場合に限られます。
+- MQTTX CLIなどのMQTTクライアントと、以下で使用するトピックにパブリッシュする権限。CLIの例ではポート `1883` の平文ローカルリスナーを使用します。ブローカーに合わせてホスト、ポート、認証、TLSオプションを調整してください。
+- テスト専用の送信先、または既存の送信先にテストデータを追加する権限。管理者アカウントでデータベースオブジェクトを作成し、コネクターにはアプリケーションアカウントを使用します。
 
-![timestream_for_influxdb](./assets/timestream_for_influxdb.png)
+<a id="1-prepare-the-destination"></a>
 
-この統合は、リアルタイムのエネルギーモニタリングと分析のためのスケーラブルな IoT データパイプラインを提供します。EMQX は IoT メッセージング層としてデバイス接続とデータルーティングを担い、Timestream for InfluxDB はマネージドな時系列ストレージとクエリ機能を提供します。ワークフローは以下の通りです：
+<a id="prepare-the-destination"></a>
 
-1. **メッセージのパブリッシュと受信**：デバイスは MQTT 経由で EMQX に接続し、テレメトリ（例：電力使用量、充放電指標）をパブリッシュします。EMQX はこれらのメッセージを受信すると、ルールエンジン内でマッチング処理を開始します。  
-2. **メッセージ処理**：ルールエンジンはトピックをマッチングし、フィルタリングやフィールド抽出、データ強化などの変換を適用し、ペイロードを Timestream for InfluxDB の対象バケットへの取り込み用に整形します。
-3. **Timestream へのデータ取り込み**：ルールが Amazon Timestream Sink をトリガーすると、EMQX は InfluxDB Line Protocol を用いてデータを書き込みます。テンプレートにより MQTT フィールドが計測値、タグ、フィールドにマッピングされます。
+## 送信先の準備
 
-Timestream for InfluxDB に格納後は、Flux/InfluxQL クエリ、InfluxUI、Grafana などのツールを使って電力指標の可視化や業務システムとの連携による監視・アラートが可能です。
+プロビジョニング済みの Amazon Timestream for InfluxDB **v2** インスタンスを使用します。エンドポイント、ポート、組織、バケット、そのバケットに書き込めるトークンを取得します。インスタンスのセキュリティグループで EMQX からのアクセスを許可します。プライベートインスタンスには VPC 経由でアクセスする必要があります。HTTPS エンドポイントに対して TLS を設定します。
 
-## 特長と利点
-
-Amazon Timestream for InfluxDB 統合は以下の特長と利点を提供します：
-
-- **効率的なデータ処理**：EMQX は大規模な IoT 接続と高スループットの MQTT データを処理し、Timestream for InfluxDB は高速な取り込みとミリ秒単位のクエリ性能でリアルタイム分析を実現します。
-- **メッセージ変換**：EMQX ルールは柔軟なフィルタリング、抽出、変換を提供し、MQTT メッセージを構造化 JSON マッピングまたはカスタム InfluxDB Line Protocol テンプレートとしてフォーマットしてから Timestream に書き込みます。
-- **マネージドスケーラビリティ**：EMQX は大規模 IoT 展開向けの水平クラスタリングをサポートし、Timestream for InfluxDB はマネージドインスタンスのスケール、自動バックアップ、シームレスなバージョンアップデートを提供します。
-- **豊富なクエリ機能**：Timestream for InfluxDB は Flux と InfluxQL を含む InfluxDB 2.x のクエリエコシステムを完全サポートし、強力な時系列分析と下流ツールとの統合を可能にします。
-- **最適化されたストレージ**：Timestream for InfluxDB は AWS 管理のストレージを使用し、事前構成された IOPS とスループット階層により、時系列データワークロードに対して効率的かつコスト最適化されたパフォーマンスを提供します。
-
-## はじめる前に
-
-このセクションでは、データ統合作成前の準備として、Amazon Timestream for InfluxDB 環境のセットアップと必要な接続パラメータの取得方法を説明します。
-
-### 前提条件
-
-統合設定前に以下を確認してください：
-
-- EMQX が Timestream for InfluxDB への書き込みに使用する [InfluxDB line protocol](https://docs.influxdata.com/influxdb/v2.5/reference/syntax/line-protocol/) の理解。
-- EMQX データ統合の[ルール](./rules.md)とルールエンジンによる MQTT メッセージの変換・ルーティングの理解。
-- EMQX の[データ統合](./data-bridges.md)の基本知識、特に Sink の設定とトリガー方法の理解。
+<a id="prepare-amazon-timestream-for-influxdb"></a>
 
 ### Amazon Timestream for InfluxDB の準備
 
-EMQX から Timestream for InfluxDB インスタンスへデータ送信を可能にするため、AWS 上で以下の準備を行います。
+EMQX が Timestream for InfluxDB インスタンスにデータを送信できるように、AWS で以下の準備手順を実行します。
 
 ::: tip 前提条件
 
-Timestream for InfluxDB リソースの作成・管理権限を持つ AWS アカウントを用意してください。
+Timestream for InfluxDB のリソースを作成および管理する権限を持つ AWS アカウントを用意してください。
 
 :::
 
-#### Timestream for InfluxDB DB インスタンスの作成
+<a id="create-a-timestream-for-influxdb-db-instance"></a>
 
-1. AWS マネジメントコンソールにサインインし、[Amazon Timestream for InfluxDB コンソール](https://console.aws.amazon.com/timestream/)を開きます。
+#### Timestream for InfluxDB の DB インスタンスを作成する
 
-2. 右上のリージョン選択で DB インスタンスを作成する AWS リージョンを選択します。
+1. AWS Management Console にサインインし、[Amazon Timestream for InfluxDB コンソール](https://console.aws.amazon.com/timestream/)を開きます。
+
+2. 右上で DB インスタンスを作成する AWS リージョンを選択します。
 
 3. ナビゲーションペインで **InfluxDB Databases** を選択します。
 
 4. **Create InfluxDB database** をクリックします。
 
-5. **Engine settings** でデプロイする InfluxDB エンジンのバージョンを選択します。
+5. **Engine settings** でデプロイメントに使用する InfluxDB エンジンのバージョンを選択します。
 
-   ::: tip 注意
+   ::: tip 注
 
-   エンジンバージョンは後述の EMQX コネクター用認証情報の取得方法に影響します。ワークロードと統合要件に合ったバージョンを選択してください。
+   エンジンのバージョンによって、後で EMQX コネクターに必要な認証情報を取得する方法が異なります。ワークロードとデータ統合の要件に適合するバージョンを選択してください。
 
    :::
 
-   <img src="./assets/timestream_engine_settings.png" alt="timestream_engine_settings" style="zoom:67%;" />
 
-6. 残りの設定（デプロイ設定、ストレージオプション、ネットワーキング、ログ設定など）を要件に応じて完了します。各オプションの詳細は以下を参照してください：[Create an InfluxDB DB Instance](https://docs.aws.amazon.com/timestream/latest/developerguide/timestream-for-influx-getting-started-creating-db-instance.html#timestream-for-influx-getting-started-creating-db-instance-step2)。
 
-7. データベース作成後、インスタンス詳細ページを開き、AWS が生成したエンドポイント（例：`c5vasdqn0b-3ksj4dla5nfjhi.timestream-influxdb.us-east-1.on.aws`）を取得します。EMQX コネクター設定時にこのエンドポイントが必要です。
+6. 要件に応じて残りの設定 (デプロイメント設定、ストレージオプション、ネットワーク、ログなど) を完了します。各オプションの詳細については [InfluxDB DB インスタンスの作成](https://docs.aws.amazon.com/timestream/latest/developerguide/timestream-for-influx-getting-started-creating-db-instance.html#timestream-for-influx-getting-started-creating-db-instance-step2)を参照してください。
 
-#### ネットワークおよびセキュリティグループの設定
+7. データベースの作成後、インスタンスの詳細ページを開いて、AWS が生成したエンドポイント (例: `c5vasdqn0b-3ksj4dla5nfjhi.timestream-influxdb.us-east-1.on.aws`) を取得します。このエンドポイントは EMQX コネクターの設定に必要です。
 
-EMQX が Timestream for InfluxDB インスタンスに接続できるよう、インスタンスの VPC セキュリティグループで TCP ポート 8086 への着信を許可します。設定例は以下の通りです：
+<a id="configure-network-and-security-groups"></a>
 
-- **プロトコル**：TCP
-- **ポート**：8086（Timestream for InfluxDB が使用する InfluxDB API ポート）
-- **送信元**：EMQX がデプロイされているネットワークの IP アドレス範囲またはセキュリティグループ
+#### ネットワークとセキュリティグループを設定する
 
-EMQX が Timestream for InfluxDB と同じ VPC 内にある場合は、VPC 内のプライベートネットワーク経路を通じて接続可能です。EMQX が AWS 外部で稼働する場合は、セキュリティグループが EMQX の外部ネットワークからの接続を許可していることを確認してください。また、EMQX から Timestream エンドポイントへの HTTPS/TCP 8086 トラフィックをブロックするアウトバウンドファイアウォールルールがないことも確認してください。
+EMQX が Timestream for InfluxDB インスタンスに接続できるように、インスタンスの VPC セキュリティグループを設定し、EMQX がデプロイされているネットワークからポート 8086 への TCP のインバウンド接続を許可します。以下の設定を使用します。
 
-接続要件やセキュリティ考慮事項の詳細は AWS ドキュメントを参照してください：[Connecting to an Amazon Timestream for InfluxDB DB instance](https://docs.aws.amazon.com/timestream/latest/developerguide/timestream-for-influx-db-connecting.html)。
+- **Protocol**: TCP
+- **Port**: 8086 (Timestream for InfluxDB が使用する InfluxDB API ポート)
+- **Source**: EMQX のデプロイメント環境に対応する IP アドレス範囲またはセキュリティグループ。
 
-#### InfluxDB トークン、Organization、Bucket の取得
+EMQX が Timestream for InfluxDB インスタンスと同じ VPC にデプロイされている場合は、VPC 内で定義されたプライベートネットワーク経路を使用して接続できます。EMQX が AWS の外部で動作する場合は、セキュリティグループが EMQX の外部ネットワークからの接続を許可していることを確認します。また、EMQX から Timestream エンドポイントへの HTTPS/TCP 8086 トラフィックを環境のアウトバウンドファイアウォールルールがブロックしていないことを確認してください。
 
-トークンおよび認証情報の取得方法は、Timestream for InfluxDB インスタンス作成時に選択した **InfluxDB エンジンバージョン** によって異なります。
+接続要件とセキュリティ上の考慮事項の詳細は、AWS ドキュメントの [Amazon Timestream for InfluxDB DB インスタンスへの接続](https://docs.aws.amazon.com/timestream/latest/developerguide/timestream-for-influx-db-connecting.html)を参照してください。
 
-##### InfluxDB v2 DB インスタンスの Influx UI へのアクセス
+<a id="obtain-influxdb-token-organization-and-bucket"></a>
 
-1. DB インスタンスのエンドポイントを使って **Influx UI** にアクセスします：
+#### InfluxDB のトークン、組織、バケットを取得する
+
+トークンと認証情報の取得方法は、Timestream for InfluxDB インスタンスの作成時に選択した **InfluxDB エンジンのバージョン**によって異なります。
+
+<a id="access-influx-ui-for-influxdb-v2-db-instance"></a>
+
+##### InfluxDB v2 DB インスタンスの Influx UI にアクセスする
+
+1. DB インスタンスのエンドポイントを使用して **Influx UI** を開きます。
 
    ```
    https://<endpoint>:8086
    ```
 
-   > DB インスタンスがパブリックアクセス不可の場合、同一 VPC 内のホスト（バスチオンホストや SSM ポートフォワーディングなど）からアクセスする必要があります。詳細は [AWS ドキュメント](https://docs.aws.amazon.com/timestream/latest/developerguide/timestream-for-influx-getting-started-creating-db-instance.html) を参照してください。
+   > DB インスタンスがパブリックアクセス可能でない場合は、同じ VPC 内のホストから InfluxUI にアクセスする必要があります (踏み台ホストや SSM ポートフォワーディングなど)。詳細は [AWS ドキュメント](https://docs.aws.amazon.com/timestream/latest/developerguide/timestream-for-influx-getting-started-creating-db-instance.html)を参照してください。
 
-2. DB インスタンス作成時に作成したマスターユーザーの認証情報でログインします。
+2. DB インスタンスとともに作成されたマスターユーザーの認証情報を使用してログインします。
 
 3. 対象バケットへの書き込み権限を持つパーソナルアクセストークンを生成または取得します。
 
-   これが EMQX が Timestream for InfluxDB に認証するために使用するトークンです。
+   このトークンを EMQX が Timestream for InfluxDB との認証に使用します。
 
-   ::: tip 注意
+   ::: tip 注
 
-   新規作成したトークンは一度しか表示されません。必ずコピーして保存してください。
+   新しく作成したトークンは 1 回のみ表示されます。必ずコピーして保存してください。
 
    :::
 
-4. インスタンスで設定された **Organization** と **Bucket** の値を確認します。これらは EMQX 設定時に正確に一致させる必要があります。
+4. インスタンスに設定された **Organization** と **Bucket** の値を確認します。EMQX の設定時にはこれらの値が完全に一致する必要があります。
 
-詳細は AWS 公式ドキュメントを参照してください：[Access the InfluxDB UI](https://docs.aws.amazon.com/timestream/latest/developerguide/timestream-for-influx-getting-started-creating-db-instance.html#timestream-for-influx-getting-started-creating-db-instance-step-3)。
+詳細な手順は AWS 公式ドキュメントの [InfluxDB UI へのアクセス](https://docs.aws.amazon.com/timestream/latest/developerguide/timestream-for-influx-getting-started-creating-db-instance.html#timestream-for-influx-getting-started-creating-db-instance-step-3)を参照してください。
 
-##### **InfluxDB v3** DB インスタンスの認証トークン取得
+<a id="retrieve-authentication-token-for-influxdb-v3-db-instances"></a>
 
-InfluxDB v3 は InfluxDB UI で API トークンを発行しません。代わりに、DB インスタンス作成時に認証パラメータ（API トークンを含む）が **AWS Secrets Manager** に保存されます。
+##### **InfluxDB v3** DB インスタンスの認証トークンを取得する
 
-1. Timestream コンソールの DB クラスター詳細ページを開き、**Authentication properties Secret manager ARN** フィールドを確認します。
+InfluxDB v3 は InfluxDB UI から API トークンを発行しません。代わりに、DB インスタンスが作成されると、AWS は API トークンを含む認証パラメーターを **AWS Secrets Manager** に保存します。
 
-   ![timestream_secret_arn](./assets/timestream_secret_arn.png)
+1. Timestream コンソールで DB クラスターの詳細ページを開き、**Authentication properties Secret manager ARN** というフィールドを探します。
 
-   この ARN が EMQX が使用する認証情報を含む Secrets Manager エントリを指します。
+   この ARN は EMQX が使用する認証情報を含む Secrets Manager エントリーを指します。
 
-2. **AWS Secrets Manager** -> **Secrets** で該当のシークレット名（例：`READONLY-InfluxDB-auth-parameters-<cluster-id>`）を検索します。
+2. **AWS Secrets Manager** -> **Secrets** に移動し、表示されているシークレット名 (例: `READONLY-InfluxDB-auth-parameters-<cluster-id>`) を検索します。
 
-3. シークレットを開き、**Plaintext** 表示に切り替えてシークレット内容を取得します。
+3. シークレットを開き、**Plaintext** ビューに切り替えて内容を取得します。
 
-   ![timestream_secret_value](./assets/timestream_secret_value.png)
 
-### 必須接続パラメータ
+<a id="2-create-the-connector"></a>
 
-EMQX の Amazon Timestream for InfluxDB コネクター設定時に、Timestream インスタンスの InfluxDB エンジンバージョンに応じて以下のパラメータを指定します：
-
-| パラメータ           | 説明                                                         |
-| -------------------- | ------------------------------------------------------------ |
-| **Endpoint**         | InfluxDB インスタンスの AWS が生成したエンドポイント。例：`xxxxxxx-yyyyyyyy.timestream-influxdb.<region>.on.aws` |
-| **Port**             | 常に **8086**。InfluxDB API エンドポイントのポート番号。       |
-| **Database Name**    | （**InfluxDB v3**）v3 DB インスタンス作成時に指定したデータベース名。 |
-| **Organization**     | （**InfluxDB v2**）InfluxDB UI で設定された Organization 名。 |
-| **Bucket**           | （**InfluxDB v2**）EMQX がテレメトリデータを書き込む Bucket 名。 |
-| **Token**            | EMQX が認証に使用するトークン：<br />**InfluxDB v2:** InfluxDB UI で作成したパーソナルアクセストークン<br />**InfluxDB v3:** AWS Secrets Manager から取得したトークン（`token` フィールド） |
+<a id="create-the-connector"></a>
 
 ## コネクターの作成
 
-このセクションでは、Sink を AWS Timestream for InfluxDB DB インスタンスに接続するコネクターの作成方法を説明します。
+1. EMQXダッシュボードで **Integration -> Connectors -> Create** に移動します。
+2. **Amazon Timestream** を選択し、コネクター名を `docs_timestream_influxdb` に設定します。
+3. 接続設定を入力します。
 
-1. EMQX ダッシュボードに入り、**Integration** -> **Connectors** をクリックします。
-2. ページ右上の **Create** をクリックします。
-3. **Create Connector** ページで、**Data Persistence** タイプから **Amazon Timestream** を選択し、**Next** をクリックします。
-4. **Configuration** ステップで以下の項目を設定します：
-   - **Connector Name**：英数字で始まる名前。英数字、ハイフン、アンダースコアが使用可能。例：`my_timestream`
-   - **Server Host**：Timestream for InfluxDB インスタンスのエンドポイントとポート。例：`<instance-endpoint>:8086`
-   - **Version of InfluxDB**：Timestream インスタンスの設定に合致するバージョンを選択：
-     - `v2`（デフォルト）：[InfluxDB トークン、Organization、Bucket の取得](#influxdb-トークン-organization-バケットの取得)で収集したパーソナルアクセストークン、Organization 名、Bucket 名を入力。設定値は InfluxDB 側と完全に一致させる必要があります。
-     - `v3`：DB インスタンス作成時に指定したデータベース名と、[InfluxDB v3 DB インスタンスのシークレット値取得](#influxdb-v3-db-インスタンスの認証トークン取得)で取得したシークレット値を入力。
-   - **TLS**（任意）：Timestream for InfluxDB エンドポイントが HTTPS を要求する場合は TLS を有効化（推奨）。TLS 接続オプションの詳細は [TLS for External Resource Access](../../guides/network/overview.md#enabling-tls-for-external-resource-access) を参照してください。
-5. **Create** をクリックする前に、**Test Connectivity** を押してコネクターが Timestream InfluxDB DB インスタンスに接続可能かテストできます。
-6. ページ下部の **Create** ボタンを押してコネクター作成を完了します。ポップアップダイアログで **Back to Connector List** または **Create Rule** を選択し、ルールと Sink の作成に進めます。詳細は [Amazon Timestream Sink を使ったルール作成](#create-a-rule-with-amazon-timestream-sink) を参照してください。
+   | フィールド | この手順での値 |
+   | --- | --- |
+   | Server Host | Timestream for InfluxDB のエンドポイントとポート。例: `<endpoint>:8086` |
+   | Version of InfluxDB | この例では `v2` を選択します。`v3` の場合は v3 のトークンとインスタンス作成時に指定したデータベース名を入力します。 |
+   | Token | v2 の場合は対象バケットへの書き込み権限を持つトークンを使用します。v3 の場合は AWS Secrets Manager の `token` 値を使用します。 |
+   | Organization / Bucket | v2 のみ。インスタンスの値と完全に一致する値を使用します。 |
+   | Database Name | v3 のみ。インスタンス作成時に指定したデータベース名を使用します。 |
+   | TLS | HTTPS エンドポイントの場合は有効にします |
 
-## Amazon Timestream Sink を使ったルール作成
+4. **Test Connectivity** をクリックします。テストが失敗した場合は[接続テストが失敗した場合のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)に従って再試行します。
+5. テストに成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。
 
-このセクションでは、EMQX でソース MQTT トピック `t/#` のメッセージを処理し、設定済み Sink を通じて AWS Timestream for InfluxDB に送信するルールの作成方法を説明します。
+<a id="3-create-the-rule-and-sink"></a>
 
-### ルール SQL の定義
+<a id="create-the-rule-and-sink"></a>
 
-1. EMQX ダッシュボードで左ナビゲーションメニューから **Integration** -> **Rules** をクリックします。
+## ルールとSinkの作成
 
-2. ページ右上の **Create** をクリックします。
-
-3. **Create Rule** ページで、ルール ID に `my_rule` と入力します。
-
-4. **SQL Editor** にて、トピック `t/#` 以下のすべてのメッセージを転送するため、以下の SQL 文を設定します。
+1. **Integration -> Rules -> Create** に移動し、ルール ID を `docs_timestream_influxdb_send` に設定します。
+2. 次のルールSQLを入力します。
 
    ```sql
    SELECT
@@ -187,221 +164,200 @@ EMQX の Amazon Timestream for InfluxDB コネクター設定時に、Timestream
      "t/#"
    ```
 
-   ::: tip
+3. **Add Action** をクリックし、**Amazon Timestream** を選択して新しいアクション (Sink) を作成します。名前を `docs_timestream_influxdb_sink` に設定し、先ほど作成したコネクターを選択します。
+4. データ形式に **Line Protocol** を選択し、**Time Precision** を `millisecond` に設定して以下のテンプレートを入力します。サフィックス `i` は `precip` を整数として保存します。書き込みテンプレートの他の定義方法については[データ形式の設定](#configure-data-format)を参照してください。
 
-   カスタム SQL を記述する場合、`SELECT` 句に Sink のデータフォーマットで参照するすべての変数を含めるよう注意してください。
+   ```text
+   sensor_data,device=${clientid},region=us-east temp=${payload.temp},hum=${payload.hum},precip=${payload.precip}i ${timestamp}
+   ```
 
-   :::
+5. Sinkを作成し、ルールを保存します。ルールのAction OutputsにSinkが表示されていることを確認してください。基本的な書き込みが成功するまでは、任意のフォールバック設定やチューニング設定を変更しないでください。
 
-   > 初心者の方は **SQL Examples** と **Enable Test** をクリックして、SQL ルールの学習とテストを行うことができます。
+<a id="4-publish-and-verify"></a>
 
-### ルールにアクション（Sink）を追加
+<a id="publish-and-verify"></a>
 
-ルール SQL 定義後、Amazon Timestream Sink アクションを作成し、ルールがトリガーした際に EMQX が処理済みデータを Timestream for InfluxDB に送信できるようにします。
+## パブリッシュと検証
 
-#### 基本設定の構成
-
-1. **Create Rule** ページで + **Add Action** をクリックし、ルールの出力を定義します。
-
-2. **Type of Action** ドロップダウンから `Amazon Timestream` を選択します。
-
-   **Action** ドロップダウンはデフォルトの `Create Action` のままにします。
-
-   > 既存の Sink を選択することも可能ですが、本例では新規作成します。
-
-3. **Name** と任意で **Description** を入力します。
-
-4. **Connector** ドロップダウンから、前に作成した `my_timestream` を選択します。必要に応じて新規コネクター作成も可能です。詳細は [コネクターの作成](#コネクターの作成) を参照してください。
-
-5. **Time Precision** を指定します（デフォルトは `millisecond`）。
-
-#### データフォーマットの設定
-
-EMQX が Timestream for InfluxDB に書き込む前にデータをシリアライズする方法として、**Data Format** に `JSON` または `Line Protocol` を選択します。
-
-##### JSON フォーマット
-
-構造化された設定フィールドを好む場合は **JSON** フォーマットを使用します。EMQX が自動的に InfluxDB line protocol に変換します。
-
-- **Measurement**：計測名を指定します。例：`sensor_data`
-
-  プレースホルダーもサポートします。例：
-
-  - `${topic}`
-  - `${payload.measurement}`
-
-- **Timestamp**：（任意）数値またはプレースホルダー形式のタイムスタンプ。省略時は EMQX のサーバー時刻を使用します。
-
-  例：
-
-  - `${timestamp}`
-  - `${payload.ts}`
-
-- **Fields**：各フィールドはキーと値のペアです。すべてのキー値は変数やプレースホルダーで指定可能で、[InfluxDB line protocol](https://docs.influxdata.com/influxdb/v2.5/reference/syntax/line-protocol/) に従って設定できます。
-
-  例：
-
-  | キー    | 値                   |
-  | ------- | -------------------- |
-  | temp    | `${payload.temp}`     |
-  | hum     | `${payload.hum}`      |
-  | count   | `${payload.count}i`   |
-
-  > **バッチ設定：**
-  > 数百のフィールドがある場合は CSV から一括インポート可能です。詳細は [バッチ設定](#batch-setting) を参照してください。
-
-- **Tags**：タグは常に文字列で、インデックス付けや高速クエリに使われます。
-
-  例：
-
-  | キー     | 値               |
-  | -------- | ---------------- |
-  | device   | `${clientid}`    |
-  | region   | `us-east`        |
-
-##### Line Protocol
-
-最終的な書き込み構文を完全に制御したい場合は Line Protocol を使用します。**Write Syntax** ボックスに [InfluxDB line protocol](https://docs.influxdata.com/influxdb/v2.3/reference/syntax/line-protocol/) の構文でテンプレートを入力します：
-
-```
-<measurement>[,<tag-key>=<tag-value>...] <field-key>=<field-value>[,<field-key>=<field-value>...] <timestamp>
-```
-
-例：
+MQTTクライアントが稼働するマシンから次のコマンドを実行します。`MQTT_HOST` にアクセス可能なブローカーアドレスを設定し、必要に応じてリスナーの認証やTLSオプションを追加してください。
 
 ```bash
-sensor_data,device=${clientid},region=us-east temp=${payload.temp},hum=${payload.hum},precip=${payload.precip}i ${timestamp}
+MQTT_HOST=127.0.0.1
+mqttx pub -h "$MQTT_HOST" -p 1883 -i docs-timestream-influxdb-001 -t t/1 -m '{"temp":"36.5","hum":"70","precip":"12"}'
 ```
 
-**この例の説明：**
+<a id="verify-writes-to-influxdb-v2"></a>
 
-- `sensor_data` は計測名
-- `device` と `region` はタグ
-- `temp`、`hum`、`precip` はフィールド
-- `${timestamp}` はタイムスタンプで、実行時に置換されます
+### InfluxDB v2 への書き込みを確認する
 
-::: tip
+InfluxDB v2 の UI で **Data Explorer** を開きます。コネクターに設定したバケット、メジャーメント `sensor_data`、`device=docs-timestream-influxdb-001` を選択します。今回のテストを含む時間範囲を使用します。フィールド `temp=36.5`、`hum=70`、`precip=12` を確認してください。
 
-- InfluxDB 1.x または 2.x に符号付き整数値を書き込む場合、プレースホルダーの後に `i` を付けます（例：`${payload.int}i`）。詳細は [InfluxDB 1.8 書き込み整数値](https://docs.influxdata.com/influxdb/v1.8/write_protocols/line_protocol_reference/#write-the-field-value-1-as-an-integer-to-influxdb) を参照してください。
-- 符号なし整数値の場合は `u` を付けます（例：`${payload.int}u`）。詳細は同上を参照してください。
+テストを繰り返す場合は、新しい書き込みを以前の結果と取り違えないように異なるサンプルマーカーやテスト値を使用してください。EMQXのルールとSinkの統計は障害箇所の特定に役立ちますが、完了の確認は送信先の結果に基づいて行います。
 
-:::
+<a id="verify-writes-to-influxdb-v3"></a>
 
-##### バッチ設定
+### InfluxDB v3 への書き込みを確認する
 
-InfluxDB では通常、データエントリに数百のフィールドが含まれるため、データフォーマット設定が複雑になります。これを解決するため、EMQX はフィールドのバッチ設定機能を提供しています。
+InfluxDB v3 ではデータの閲覧に UI を使用しません。InfluxDB v3 の SQL Query API を使用して取り込まれたデータを確認します。
 
-JSON フォーマット設定時に、CSV ファイルからフィールドのキー・値ペアを一括インポートできます。
-
-1. **Fields** テーブルの **Batch Setting** ボタンをクリックし、**Import Batch Setting** ポップアップを開きます。
-
-2. 指示に従い、まずバッチ設定テンプレートファイルをダウンロードし、テンプレート内にフィールドのキー・値ペアを記入します。デフォルトテンプレートの内容例：
-
-   | Field  | Value              | 備考（任意）                                               |
-   | ------ | ------------------ | ---------------------------------------------------------- |
-   | temp   | ${payload.temp}    |                                                            |
-   | hum    | ${payload.hum}     |                                                            |
-   | precip | ${payload.precip}i | フィールド値に `i` を付けて整数として InfluxDB に保存する指定 |
-
-   - **Field**：フィールドキー。定数または `${var}` プレースホルダー形式をサポート。
-   - **Value**：フィールド値。定数またはプレースホルダーをサポートし、line protocol に従い型識別子を付加可能。
-   - **備考**：CSV 内のメモ用で、EMQX へのインポートには含まれません。
-
-   CSV ファイルの行数は 2048 行を超えないようにしてください。
-
-3. 記入済みテンプレートを保存し、**Import Batch Setting** ポップアップにアップロードして **Import** をクリックし、一括設定を完了します。
-
-4. インポート後、**Fields** 設定テーブルでキー・値ペアをさらに調整可能です。
-
-#### アクション作成の完了
-
-1. **Fallback Actions** と **Advanced Settings**（任意）を設定します：
-   - **Fallback Actions**：メッセージ配信失敗時の信頼性向上のため、1つ以上のフォールバックアクションを定義可能です。詳細は [Fallback Actions](./data-bridges.md#fallback-actions) を参照してください。
-   - **Advanced settings**：詳細は [高度な設定](#advanced-configurations) を参照してください。
-2. **Add Action** ペイン下部の **Test Connectivity** をクリックし、Sink が Timestream for InfluxDB インスタンスに接続可能かテストします。
-3. **Create** をクリックしてアクション作成を完了します。保存後、ルールページの **Action Outputs** に Sink が表示されます。
-
-### ルール作成の完了
-
-**Create Rule** ページで設定内容を確認し、**Create** ボタンをクリックしてルールを生成します。
-
-これでルール作成が完了し、**Rule** ページに新規ルールが表示されます。**Actions(Sink)** タブをクリックすると、新規の Amazon Timestream Sink が確認できます。
-
-また、**Integration** -> **Flow Designer** をクリックするとトポロジーを確認でき、トピック `t/#` のメッセージがルール `my_rule` によって解析され、Amazon Timestream に送信・保存されていることがわかります。
-
-## ルールのテスト
-
-統合作成後、EMQX が MQTT メッセージを Timestream for InfluxDB インスタンスに正常に転送しているか検証できます。
-
-### テスト MQTT メッセージのパブリッシュ
-
-[MQTTX](https://mqttx.app/)（または任意の MQTT クライアント）を使い、ルールにマッチするトピック `t/1` にメッセージをパブリッシュします：
+インスタンスの v3 クエリエンドポイントのホストとポートを使用します。プライベート CA を使用している場合は、`--cacert` で証明書を指定します。
 
 ```bash
-mqttx pub -i emqx_c -t t/1 -m '{ "temp": "36.5", "hum": "70", "precip": "12" }'
-```
-
-このメッセージによりルールがトリガーされ、設定済みの Timestream for InfluxDB Sink に送信されます。
-
-### EMQX で Sink 配信状況の確認
-
-EMQX ダッシュボードでルール名をクリックし、ルール詳細ページを開きます。受信メッセージ数が 1、正常に配信された送信メッセージ数が 1 であることを確認してください。
-
-### Timestream for InfluxDB でのデータ確認
-
-#### InfluxDB v2 インスタンスの場合
-
-InfluxDB UI を使用します：
-
-1. `https://<endpoint>:8086` の InfluxDB UI を開きます。
-
-2. **Data Explorer** に移動します。
-
-3. EMQX Sink で設定した **Bucket** を選択します。
-
-4. 最近のデータポイントをクエリまたは参照します。
-
-   選択した計測に以下のフィールドを含む新しいポイントが表示されるはずです。
-
-   - `temp`
-   - `hum`
-   - `precip`
-
-#### InfluxDB v3 インスタンスの場合
-
-InfluxDB v3 は UI でのデータ閲覧を提供しません。InfluxDB v3 SQL Query API を使って取り込んだデータを検証します。
-
-例：
-
-```bash
-curl -G -k "https://<endpoint>:8181/api/v3/query_sql" \
+curl -G "https://<v3-query-host>:<port>/api/v3/query_sql" \
   --header "Authorization: Bearer <your-token>" \
   --data-urlencode "db=<your-database-name>" \
   --data-urlencode "q=SELECT * FROM sensor_data" \
   --data-urlencode "format=jsonl"
 ```
 
-期待される出力例：
+期待される出力には以下が含まれます。
 
 ```json
-{"temp":36.5,"hum":70,"precip":12,"device":"myclient","region":"us-east", ... }
+{"temp":36.5,"hum":70,"precip":12,"device":"docs-timestream-influxdb-001","region":"us-east"}
 ```
 
-正常な応答は挿入されたデータを **JSONL** 形式で返します。
+正常なレスポンスでは挿入されたデータが **JSONL** 形式で返されます。
 
-詳細なクエリ例は InfluxDB の [API ドキュメント](https://docs.influxdata.com/influxdb3/core/api/v3/#tag/Quick-start) を参照してください。
+その他のクエリ例は InfluxDB の [API ドキュメント](https://docs.influxdata.com/influxdb3/core/api/v3/#tag/Quick-start)を参照してください。
 
-## 高度な設定
+<a id="if-the-data-is-missing"></a>
 
-このセクションでは、Amazon Timestream コネクターおよび Sink の高度な設定オプションについて説明します。ダッシュボードでコネクターや Sink を設定する際、**Advanced Settings** にて以下のパラメータを調整し、要件に合わせた最適化が可能です。
+## データが見つからない場合
 
-| **項目**               | **説明**                                                                                     | **推奨値** |
-| ---------------------- | -------------------------------------------------------------------------------------------- | ---------- |
-| Start Timeout          | コネクター起動時にターゲットリソース（例：Timestream for InfluxDB インスタンス）が正常になるまで待機する最大時間（秒）。時間内に準備できない場合、作成リクエストは失敗します。 | `5`        |
-| Buffer Pool Size       | Timestream for InfluxDB へ送信前にデータを処理するバッファワーカープロセス数。書き込み負荷が高い場合にスループット向上が期待できます。イングレス専用シナリオでは `0` に設定可能。 | `4`        |
-| Request TTL            | 書き込みリクエストがバッファ内に留まる最大時間（秒）。この期間内に送信またはアックされないリクエストは期限切れとして破棄されます。 | `45`       |
-| Health Check Interval  | Sink が Timestream for InfluxDB エンドポイントの接続性と正常性をチェックする間隔（秒）。 | `15`       |
-| Max Buffer Queue Size  | バッファワーカーが送信待ちに保持可能な最大データ量（バイト）。データバーストによる一時的なバックプレッシャー対策に増加可能。 | `1`        |
-| Max Batch Size         | 1 回の書き込みリクエストで送信する最大レコード数。大きいほどスループット向上が期待できますがレイテンシが増加する可能性があります。`1` に設定するとバッチ処理を無効化し、個別送信になります。 | `100`      |
-| Query Mode             | 書き込み処理を非同期または同期で行うか制御します。`Async` モードでは Timestream への書き込みが MQTT メッセージのパブリッシュ処理をブロックしませんが、クライアントが Timestream への到達前にメッセージを受信する可能性があります。 | `Async`    |
-| Inflight Window        | 同時に進行可能な書き込みリクエストの最大数。**Query Mode** が `Async` の場合の並行度制御に使います。同一 MQTT クライアントからのメッセージの厳密な順序保証が必要な場合は `1` に設定してください。 | `100`      |
+| 症状 | 確認事項 |
+| --- | --- |
+| コネクターが切断されている | EMQXノードからの到達性をテストし、エンドポイント、認証情報、TLS証明書、必要なドライバー／クライアントライブラリを確認します。 |
+| ルールがマッチしない | パブリッシュがこのブローカーに到達したこと、ルールが有効であること、トピックフィルターとネームスペースがこのクライアントを含むことを確認します。 |
+| ルールはマッチするが書き込みが失敗する | Sinkのエラーを確認し、SQLで選択したフィールドをテンプレート変数、送信先オブジェクト名、フィールド型、アカウント権限と照合します。 |
+| 送信先固有の確認事項 | v2 であること、組織名とバケット名が完全に一致すること、トークンの権限、Data Explorer の時間範囲を確認します。 |
+
+<a id="clean-up"></a>
+
+## クリーンアップ
+
+テスト用パブリッシャーを停止します。不要になったテストルールを無効化します。Sinkを削除する前に処理待ちリクエストと配信結果を確認し、他のアクションまたはSourceが使用していない場合に限りコネクターを削除してください。送信先のレコードやオブジェクトは、このテストで作成したもので、不要になった場合にのみ削除します。ルールを削除しても、送信先に既に書き込まれたデータは削除されません。
+
+
+<a id="configure-data-format"></a>
+
+## データ形式を設定する
+
+Timestream for InfluxDB インスタンスへ書き込む前の EMQX のデータシリアライズ方法として、**Data Format** に `JSON` または `Line Protocol` を選択します。
+
+<a id="json-format"></a>
+
+### JSON 形式
+
+構造化された設定フィールドを使用したい場合は **JSON** 形式を使用します。EMQX が InfluxDB のラインプロトコルに自動変換する構造化フィールドを定義する必要があります。
+
+- **Measurement**: メジャーメント名を指定します。例: `sensor_data`。
+
+  以下のようなプレースホルダーもサポートされます。
+
+  - `${topic}`
+  - `${payload.measurement}`
+
+- **Timestamp**: (任意) 数値またはプレースホルダーのタイムスタンプ。省略すると EMQX はサーバー時刻を使用します。
+
+  例:
+
+  - `${timestamp}`
+  - `${payload.ts}`
+
+- **Fields**: 各フィールドはキーと値のペアです。すべてのキーと値に変数やプレースホルダーを使用できます。また、[InfluxDB ラインプロトコル](https://docs.influxdata.com/influxdb/v2.5/reference/syntax/line-protocol/)に従って設定することもできます。
+
+  例:
+
+  | キー | 値 |
+  | ----- | ------------------- |
+  | temp  | `${payload.temp}`   |
+  | hum   | `${payload.hum}`    |
+  | count | `${payload.count}i` |
+
+  > **一括設定:**
+  > フィールドが数百個あるような場合は CSV からインポートできます。[一括設定](#batch-setting)を参照してください。
+
+- **Tags**: タグは常に文字列であり、インデックス作成や高速クエリに使用されます。
+
+  例:
+
+  | キー | 値 |
+  | ------ | ------------- |
+  | device | `${clientid}` |
+  | region | `us-east`     |
+
+<a id="line-protocol"></a>
+
+### ラインプロトコル
+
+最終的な書き込み構文を完全に制御したい場合はラインプロトコルを使用します。[InfluxDB ラインプロトコル](https://docs.influxdata.com/influxdb/v2.3/reference/syntax/line-protocol/)の構文に従い、**Write Syntax** ボックスにテンプレートを入力します。
+
+```
+<measurement>[,<tag-key>=<tag-value>...] <field-key>=<field-value>[,<field-key>=<field-value>...] <timestamp>
+```
+
+例:
+
+```bash
+sensor_data,device=${clientid},region=us-east temp=${payload.temp},hum=${payload.hum},precip=${payload.precip}i ${timestamp}
+```
+
+**この例では以下のようになります。**
+
+- `sensor_data` はメジャーメントを表します。
+- `device` と `region` はタグを表します。
+- `temp`、`hum`、`precip` はフィールドを表します。
+- `${timestamp}` はタイムスタンプを表し、実行時に置き換えられます。
+
+::: tip
+
+- InfluxDB 1.x または 2.x に符号付き整数型の値を書き込むには、`${payload.int}i` のように、プレースホルダーの後に型識別子 `i` を追加します。[InfluxDB 1.8 への整数値の書き込み](https://docs.influxdata.com/influxdb/v1.8/write_protocols/line_protocol_reference/#write-the-field-value-1-as-an-integer-to-influxdb)も参照してください。
+- InfluxDB 1.x または 2.x に符号なし整数型の値を書き込むには、`${payload.int}u` のように、プレースホルダーの後に型識別子 `u` を追加します。[InfluxDB 1.8 への整数値の書き込み](https://docs.influxdata.com/influxdb/v1.8/write_protocols/line_protocol_reference/#write-the-field-value-1-as-an-integer-to-influxdb)も参照してください。
+
+:::
+
+<a id="batch-setting"></a>
+
+### 一括設定
+
+InfluxDB のデータエントリーには一般的に数百のフィールドが含まれるため、データ形式の設定は困難になることがあります。このため、EMQX はフィールドの一括設定機能を提供しています。
+
+JSON を使用してデータ形式を設定する場合、一括設定機能により CSV ファイルからフィールドのキーと値のペアをインポートできます。
+
+1. **Fields** テーブルの **Batch Setting** ボタンをクリックして **Import Batch Setting** ポップアップを開きます。
+
+2. 指示に従って、まず一括設定テンプレートファイルをダウンロードし、テンプレートファイルに Fields のキーと値のペアを入力します。デフォルトのテンプレートファイルの内容は以下のとおりです。
+
+   | Field | Value | Remarks (任意) |
+   | ------ | ------------------ | ------------------------------------------------------------ |
+   | temp   | ${payload.temp}    |                                                              |
+   | hum    | ${payload.hum}     |                                                              |
+   | precip | ${payload.precip}i | フィールド値に i を付けて InfluxDB に数値を整数として保存するよう指定します。 |
+
+   - **Field**: フィールドキー。定数または ${var} 形式のプレースホルダーをサポートします。
+   - **Value**: フィールド値。定数またはプレースホルダーをサポートし、ラインプロトコルに従って型識別子を追加できます。
+   - **Remarks**: CSV ファイル内の注記専用であり、EMQX にインポートすることはできません。
+
+   一括設定用 CSV ファイルのデータは 2048 行を超えないようにしてください。
+
+3. 入力済みのテンプレートファイルを保存して **Import Batch Setting** ポップアップにアップロードし、**Import** をクリックして一括設定を完了します。
+
+4. インポート後は **Fields** 設定テーブルでフィールドのキーと値のペアをさらに調整できます。
+
+<a id="advanced-configurations"></a>
+
+## 詳細設定
+
+Sink の **Advanced Settings** で以下のオプションを調整します。設定ファイルでは `resource_opts` の下にあります。
+
+| 設定 | 設定キー | デフォルト | 制御対象 |
+| --- | --- | --- | --- |
+| Buffer Pool Size | `worker_pool_size` | `16` | 書き込みをバッファリングするワーカー数。 |
+| Request TTL | `request_ttl` | `45s` | リクエストがバッファに入ってからの最大有効期間。 |
+| Health Check Interval | `health_check_interval` | `15s` | チェック間隔。 |
+| Max Buffer Queue Size | `max_buffer_bytes` | `256MB` | ワーカーごとの最大バッファ容量。 |
+| Batch Size | `batch_size` | `1` | バッチあたりの最大レコード数。レコードを個別に送信するには `1` に設定します。 |
+| Query Mode | `query_mode` | `async` | 同期 (`sync`) または非同期 (`async`) リクエスト。 |
+| Inflight Window | `inflight_window` | `100` | 非同期モードでの未完了リクエストの最大数。 |
+
+同期および非同期リクエスト、バッファリング、再試行、フォールバックアクションについては [配信と障害処理](delivery.md)を参照してください。
