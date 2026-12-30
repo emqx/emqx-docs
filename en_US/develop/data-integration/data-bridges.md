@@ -59,6 +59,7 @@ Each task states its requirements and version-sensitive settings. Start with the
 | CockroachDB | Relational databases | [Send](cockroachdb.md) | — |
 | Confluent | Streams and messaging | [Send](confluent-sink.md) | — |
 | Couchbase | NoSQL and search | [Send](data-bridge-couchbase.md) | — |
+| Dameng | Relational databases | [Send](data-bridge-dameng.md) | — |
 | Databricks | Analytics and warehouses | [Send](databricks.md) | — |
 | Datalayers | Time-series databases | [Send](data-bridge-datalayers.md) | — |
 | Disk Log | Files and object storage | [Send](disk-log.md) | — |

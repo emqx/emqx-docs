@@ -57,6 +57,7 @@ HTTP 教程中的[共享测试环境准备步骤](data-bridge-webhook.md#前提�
 | CockroachDB | 关系型数据库 | [发送](cockroachdb.md) | — |
 | Confluent | 流处理与消息系统 | [发送](confluent-sink.md) | — |
 | Couchbase | NoSQL 与搜索 | [发送](data-bridge-couchbase.md) | — |
+| 达梦 | 关系型数据库 | [发送](data-bridge-dameng.md) | — |
 | Databricks | 分析与数据仓库 | [发送](databricks.md) | — |
 | Datalayers | 时序数据库 | [发送](data-bridge-datalayers.md) | — |
 | Disk Log | 文件与对象存储 | [发送](disk-log.md) | — |

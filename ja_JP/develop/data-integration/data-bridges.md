@@ -65,6 +65,7 @@ HTTP チュートリアルの[共有テスト環境の準備](data-bridge-webhoo
 | CockroachDB | リレーショナルデータベース | [送信](cockroachdb.md) | — |
 | Confluent | ストリーム・メッセージング | [送信](confluent-sink.md) | — |
 | Couchbase | NoSQL・検索 | [送信](data-bridge-couchbase.md) | — |
+| 達夢 | リレーショナルデータベース | [送信](data-bridge-dameng.md) | — |
 | Databricks | 分析・データウェアハウス | [送信](databricks.md) | — |
 | Datalayers | 時系列データベース | [送信](data-bridge-datalayers.md) | — |
 | Disk Log | ファイル・オブジェクトストレージ | [送信](disk-log.md) | — |
