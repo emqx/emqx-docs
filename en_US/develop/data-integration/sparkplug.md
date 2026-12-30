@@ -222,7 +222,7 @@ If names are absent, verify the same publisher connection sent DBIRTH first, ali
 
 NBIRTH and DBIRTH messages describe an Edge Node and a connected device, respectively, including their metric definitions. Because these messages are not retained on their original Sparkplug topics, a Host Application that connects or restarts later must wait for or request another Birth message before it can reconstruct the node and device models.
 
-Starting from EMQX 7.0.0, Sparkplug Awareness stores the most recently received NBIRTH and DBIRTH messages as retained messages on the `$sparkplug/certificates/` topic tree. Later subscribers can retrieve the node, device, and metric definitions immediately. The [Sparkplug 3.0 specification](https://sparkplug.eclipse.org/specification/version/3.0/documents/sparkplug-specification-3.0.0.pdf) calls these topics Birth Certificate topics.
+Sparkplug Awareness stores the most recently received NBIRTH and DBIRTH messages as retained messages on the `$sparkplug/certificates/` topic tree. Later subscribers can retrieve the node, device, and metric definitions immediately. The [Sparkplug 3.0 specification](https://sparkplug.eclipse.org/specification/version/3.0/documents/sparkplug-specification-3.0.0.pdf) calls these topics Birth Certificate topics.
 
 ### How Sparkplug Awareness Works
 

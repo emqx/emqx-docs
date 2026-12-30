@@ -221,7 +221,7 @@ EgkQACAJZQAAkkISCRABIAllAADJQg==
 
 NBIRTH 消息描述边缘节点，DBIRTH 消息描述该边缘节点连接的设备；两者都包含相应的 metric 定义。按照 Sparkplug 规范，这两类消息发布到原始主题时不设置 Retain 标志。因此，主机应用（Host Application）如果在消息发布后才连接或重启，就必须等待或请求新的 Birth 消息，才能重建节点和设备模型。
 
-从 EMQX 7.0.0 开始，启用 Sparkplug 感知能力后，EMQX 会将最近收到的 NBIRTH 和 DBIRTH 消息以保留消息的形式存储在 `$sparkplug/certificates/` 主题树中。之后订阅该主题树的客户端可以立即获取节点、设备及其 metric 定义。[Sparkplug 3.0 规范](https://sparkplug.eclipse.org/specification/version/3.0/documents/sparkplug-specification-3.0.0.pdf)将这些主题称为 Birth Certificate 主题。
+启用 Sparkplug 感知能力后，EMQX 会将最近收到的 NBIRTH 和 DBIRTH 消息以保留消息的形式存储在 `$sparkplug/certificates/` 主题树中。之后订阅该主题树的客户端可以立即获取节点、设备及其 metric 定义。[Sparkplug 3.0 规范](https://sparkplug.eclipse.org/specification/version/3.0/documents/sparkplug-specification-3.0.0.pdf)将这些主题称为 Birth Certificate 主题。
 
 ### Sparkplug 感知能力工作机制
 
