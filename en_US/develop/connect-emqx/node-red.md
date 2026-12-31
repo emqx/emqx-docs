@@ -51,8 +51,11 @@ For quick testing without deploying your own broker, you can use the EMQX public
 | SSL/TLS Port    | `8883`           |
 | WebSocket Port  | `8083`           |
 | Secure WebSocket Port | `8084`     |
+| Username        | `<your-username>` |
 
 The public broker is intended for testing and demonstration purposes only.
+
+Use a unique, hard-to-guess username, for example a long random string, and use the same username in all clients that need to exchange messages.
 
 ### EMQX Enterprise Deployment
 
@@ -80,7 +83,7 @@ The following steps create a minimal flow that subscribes to one topic and forwa
 
 3. Click the pencil icon next to the **Server** field to create a new broker connection.
 
-4. Enter `broker.emqx.io` as the **Server** address and click **Add**.
+4. Enter `broker.emqx.io` as the **Server** address. On the **Security** tab, enter `<your-username>` as the **Username**, then click **Add**.
 
    ![add_subscribe_node](./assets/config_subscribe_node.png)
 
@@ -177,7 +180,7 @@ The filter node blocks messages when the `temperature` field has not changed sin
 
 ## Test the Flow
 
-Use MQTTX or any MQTT client to test the pipeline:
+Use MQTTX or any MQTT client to test the pipeline. Connect it to the same broker with the same username as the Node-RED broker connection, then follow these steps:
 
 1. Subscribe to `test/node_red/out` to observe the processed output.
 

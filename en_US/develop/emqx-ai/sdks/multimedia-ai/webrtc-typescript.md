@@ -318,6 +318,8 @@ import mqtt from 'mqtt'
 import { MqttWebRTCSignaling } from './mqtt-webrtc-signaling'
 
 // Connect to MQTT
+// broker.emqx.io gives each username its own topic space.
+// Use a unique, hard-to-guess username, the same one the Multimedia Server uses.
 const mqttClient = mqtt.connect('ws://broker.emqx.io:8083/mqtt', {
   clientId: 'device_123',
   username: 'your-username',

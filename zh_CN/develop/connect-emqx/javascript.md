@@ -50,13 +50,19 @@ mqtt help
 // const mqtt = require('mqtt')
 import mqtt from 'mqtt'
 
+// broker.emqx.io 为每个用户名提供独立的主题空间。
+// 需要与此客户端互通消息的所有客户端都应使用此用户名。
+const username = 'emqx-' + Array.from(crypto.getRandomValues(new Uint8Array(8)),
+  (b) => b.toString(16).padStart(2, '0')).join('')
+console.log('Username:', username)
+
 // 连接选项
 const options = {
       clean: true, // true: 清除会话, false: 保留会话
       connectTimeout: 4000, // 超时时间
       // 认证信息
       clientId: 'emqx_test',
-      username: 'emqx_test',
+      username,
       password: 'emqx_test',
 }
 

@@ -29,13 +29,19 @@
 
 运行 `node -p process.versions.openssl`，确认 Node.js 使用的 OpenSSL 版本为 3.5 或更高，然后运行 `npm install mqtt@5` 安装 MQTT.js。
 
-要连接自己的 MQTT 服务器，请将示例保存为 `publish.mjs`，将 `mqtt.connectAsync` 中的地址替换为该服务器 TLS 监听器的 `mqtts://` 地址，然后运行 `node publish.mjs`。收到服务器对 QoS 1 消息的发布确认后，脚本会打印对应的主题。
+要连接自己的 MQTT 服务器，请将示例保存为 `publish.mjs`，将 `mqtt.connectAsync` 中的地址替换为该服务器 TLS 监听器的 `mqtts://` 地址，然后运行 `node publish.mjs`。脚本会先打印其用户名，收到服务器对 QoS 1 消息的发布确认后，再打印对应的主题。
 
 ```javascript
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import mqtt from 'mqtt'
 
+// broker.emqx.io 为每个用户名提供独立的主题空间。
+// 需要与此客户端互通消息的所有客户端都应使用此用户名。
+const username = `emqx-${randomBytes(8).toString('hex')}`
+console.log(`Username: ${username}`)
+
 const client = await mqtt.connectAsync('mqtts://broker.emqx.io:8883', {
+  username,
   minVersion: 'TLSv1.3',
   ecdhCurve: 'X25519MLKEM768',
   reconnectPeriod: 0

@@ -15,7 +15,14 @@ pip install paho-mqtt
 
 
 ```python
+import secrets
+
 import paho.mqtt.client as mqtt
+
+# broker.emqx.io 为每个用户名提供独立的主题空间。
+# 需要与此客户端互通消息的所有客户端都应使用此用户名。
+USERNAME = f'emqx-{secrets.token_hex(8)}'
+print(f'Username: {USERNAME}')
 
 # 连接成功回调
 def on_connect(client, userdata, flags, rc):
@@ -27,6 +34,7 @@ def on_message(client, userdata, msg):
     print(msg.topic+" "+str(msg.payload))
 
 client = mqtt.Client()
+client.username_pw_set(USERNAME)
 
 # 指定回调函数
 client.on_connect = on_connect
