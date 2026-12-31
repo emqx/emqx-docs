@@ -67,6 +67,8 @@ The connected subscriber may receive the empty publication. Stop it with Ctrl+C 
 
 By default, EMQX sets no expiry limit (`0s`) and stores retained messages in memory (`ram`). A publication can still expire. To preserve values across a full cluster restart, configure and test disk storage. See [retainer settings](../../guides/dashboard/retained.md#retainer-settings) for storage, expiry, capacity, and rate limits.
 
+Starting with EMQX 6.3.4, exact-topic subscriptions bypass the wildcard dispatcher queue and its delivery rate limit. If the queue is full, a wildcard subscriber may receive only some or none of the retained messages for that subscription request. Check the logs for `retained_read_dropped` warnings.
+
 A retained value belongs to a topic. An offline queue belongs to a [session](../../develop/mqtt/basics.md#session-persistence-and-recovery). A new session can receive a retained value through an ordinary subscription. [Shared subscriptions](../../develop/mqtt/shared-subscriptions.md) do not replay retained messages.
 
 <a id="view-retained-message-in-dashboard"></a>

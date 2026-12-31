@@ -44,6 +44,10 @@ PAGES = (
     'develop/mqtt/topic-rewrite.md',
     'develop/mqtt/advanced-messaging.md',
     'develop/mqtt/backend-consumers.md',
+    'develop/message-queue/message-queue-concept.md',
+    'develop/message-queue/message-queue-quick-start.md',
+    'develop/message-queue/message-queue-task.md',
+
     'get-started/password-authentication.md',
     'get-started/topic-permissions.md',
     'develop/authentication/index.md',
@@ -218,7 +222,7 @@ class DocumentationLinkTests(unittest.TestCase):
         pages = (*PAGES, 'get-started/feature.md')
         for locale, name in [('en_US', page) for page in pages] + [
             ('zh_CN', page) for page in pages
-            if page.startswith('develop/mqtt/') or page == 'get-started/feature.md'
+            if page.startswith(('develop/mqtt/', 'develop/message-queue/')) or page == 'get-started/feature.md'
         ]:
             root = REPO / locale
             with self.subTest(locale=locale, page=name):

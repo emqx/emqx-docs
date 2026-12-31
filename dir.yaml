@@ -475,6 +475,13 @@
   - develop/mqtt/topic-rewrite
   - develop/mqtt/advanced-messaging
   - develop/mqtt/backend-consumers
+  - title_en: Message Queue
+    title_cn: 消息队列
+    path: develop/message-queue/message-queue-concept
+    collapsed: true
+    children:
+    - develop/message-queue/message-queue-quick-start
+    - develop/message-queue/message-queue-task
 - title_en: MQTT Messaging
   title_cn: MQTT 消息
   lang: cn
@@ -872,6 +879,7 @@
       title_ja: クイックスタート
       path: develop/subscription-filter/subscription-filter-get-started
   - title_en: Message Queue
+    lang: ja
     title_cn: 消息队列
     title_ja: メッセージキュー
     path: develop/message-queue/message-queue-concept

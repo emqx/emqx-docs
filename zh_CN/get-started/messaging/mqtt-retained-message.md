@@ -65,6 +65,8 @@ mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/device1/state -q 1 --retain -m 
 
 EMQX 默认不限制保留时间（`0s`），并使用内存存储（`ram`）。发布者仍可为消息设置过期时间。如需在整个集群重启后保留消息，请配置并验证磁盘存储。有关存储方式、过期时间、容量和速率限制，请参见[设置保留消息](../../guides/dashboard/retained.md#设置保留消息)。
 
+从 EMQX 6.3.4 开始，订阅精确主题时，EMQX 不经过通配符订阅的派发队列，也不受该队列的派发速率限制。派发队列已满时，通配符订阅者本次可能只收到部分保留消息，甚至一条也收不到。请检查日志中是否有 `retained_read_dropped` 告警。
+
 保留值属于主题，离线队列属于[会话](../../develop/mqtt/basics.md#会话保留与恢复)。新会话可通过普通订阅获得保留值。[共享订阅](../../develop/mqtt/shared-subscriptions.md)不会回放保留消息。
 
 <a id="在-dashboard-中查看保留消息"></a>

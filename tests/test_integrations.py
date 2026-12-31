@@ -476,6 +476,15 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                         ],
                     }
                     advanced = next(item for item in develop if item.get('path') == 'develop/advanced-features')
+                    messaging = next(item for item in develop if item.get('path') == 'develop/mqtt/overview')
+                    queue = messaging['children'].pop()
+                    self.assertEqual(queue['path'], 'develop/message-queue/message-queue-concept')
+                    # Restore the historical queue menu for the unrelated navigation baseline.
+                    queue['children'] = [
+                        {'title': '用户指南', 'path': 'develop/message-queue/message-queue-task'},
+                        {'title': '快速开始', 'path': 'develop/message-queue/message-queue-quick-start'},
+                    ]
+                    advanced['children'].insert(1, queue)
                     develop.insert(develop.index(advanced), legacy_integrations)
                     self.assertFalse(any(item.get('path') == 'develop/data-integration/webhook'
                                          for item in legacy_integrations['children']))

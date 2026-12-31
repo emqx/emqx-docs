@@ -112,8 +112,21 @@ class DocumentationStructureTests(unittest.TestCase):
                                    "共享订阅", "排他订阅", "保留消息", "遗嘱消息",
                                    "延迟发布", "自动订阅", "主题重写",
                                    "选择高级消息功能", "设计后端 MQTT 消费者"])
+                        queue = group["children"][-1]
+                        self.assertEqual(queue["path"], "develop/message-queue/message-queue-concept")
+                        self.assertEqual([c["title"] for c in queue["children"]],
+                                         ["Consume Messages from a Queue", "Manage Message Queues"]
+                                         if lang == "en" else ["从消息队列消费消息", "管理消息队列"])
+                        labels.append("Message Queue" if lang == "en" else "消息队列")
                         self.assertEqual([c["title"] for c in group["children"]], labels)
-                    self.assertEqual([c["path"] for c in group["children"]],
+                        self.assertEqual([c["path"] for c in queue["children"]],
+                                         ["develop/message-queue/message-queue-" + k for k in ("quick-start", "task")])
+                    advanced = next(g for g in generated[lang]["/develop/"]
+                                    if g.get("path") == "develop/advanced-features")
+                    self.assertEqual(any(c.get("path") == "develop/message-queue/message-queue-concept"
+                                         for c in advanced["children"]), lang == "ja")
+                    children = group["children"] if lang == "ja" else group["children"][:-1]
+                    self.assertEqual([c["path"] for c in children],
                                      ["develop/mqtt/" + page for page in pages])
 
     def test_essentials_navigation_and_task_sequence(self):
