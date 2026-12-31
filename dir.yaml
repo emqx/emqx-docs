@@ -473,6 +473,8 @@
   - develop/mqtt/delayed-publish
   - develop/mqtt/auto-subscribe
   - develop/mqtt/topic-rewrite
+  - develop/mqtt/advanced-messaging
+  - develop/mqtt/backend-consumers
 - title_en: MQTT Messaging
   title_cn: MQTT 消息
   lang: cn

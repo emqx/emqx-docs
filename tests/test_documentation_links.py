@@ -42,6 +42,8 @@ PAGES = (
     'develop/mqtt/delayed-publish.md',
     'develop/mqtt/auto-subscribe.md',
     'develop/mqtt/topic-rewrite.md',
+    'develop/mqtt/advanced-messaging.md',
+    'develop/mqtt/backend-consumers.md',
     'get-started/password-authentication.md',
     'get-started/topic-permissions.md',
     'develop/authentication/index.md',
@@ -213,9 +215,13 @@ class DocumentationLinkTests(unittest.TestCase):
                 self.assertIn(anchor, anchor_ids(target.read_text(encoding="utf-8")))
 
     def test_batch_pages_expand_and_local_links_resolve(self):
-        root = REPO / "en_US"
-        for name in PAGES:
-            with self.subTest(page=name):
+        pages = (*PAGES, 'get-started/feature.md')
+        for locale, name in [('en_US', page) for page in pages] + [
+            ('zh_CN', page) for page in pages
+            if page.startswith('develop/mqtt/') or page == 'get-started/feature.md'
+        ]:
+            root = REPO / locale
+            with self.subTest(locale=locale, page=name):
                 path = root / name
                 original = path.read_bytes()
                 text = expand_markdown(path, root, project_root=root).text

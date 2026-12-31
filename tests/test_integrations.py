@@ -354,7 +354,8 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                                       'develop/mqtt/shared-subscriptions', 'develop/mqtt/exclusive-subscriptions',
                                       'develop/mqtt/retained-messages', 'develop/mqtt/will-messages',
                                       'develop/mqtt/delayed-publish', 'develop/mqtt/auto-subscribe',
-                                      'develop/mqtt/topic-rewrite'],
+                                      'develop/mqtt/topic-rewrite', 'develop/mqtt/advanced-messaging',
+                                      'develop/mqtt/backend-consumers'],
                           '规则与转换': [restored_path('develop/integrations/' + name) for name in (
                               'index', 'rule-engine', 'rules/create', 'flow-designer/create',
                               'manage-connectors', 'manage-rules', 'delivery', 'data-quality/index',

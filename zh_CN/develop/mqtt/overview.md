@@ -30,14 +30,9 @@ description: "根据消息路由、投递、离线接收和数据保留需求选
 
 ## 选择断开连接后要保留的数据
 
-| 需求 | 功能 | 数据保留方式 |
-| --- | --- | --- |
-| 节点重启后恢复订阅和符合条件的待投递消息 | [持久会话](../../guides/durability/durability_introduction.md) | EMQX 按客户端 ID 保存会话状态，会话过期间隔必须大于零。 |
-| 在消费者订阅前就开始积累待处理的消息 | [消息队列](../message-queue/message-queue-concept.md) | 每个命名队列都有独立的主题过滤器、生命周期和容量限制。 |
-| 让多个消费者分别回放历史消息 | [MQTT Streams](../mqtt-stream/mqtt-stream-concept.md) | 每个消费者可独立选择在指定流中的起始位置。 |
-| 只向新订阅者提供最新状态 | [保留消息](./retained-messages.md) | EMQX 按主题保存最新值，与订阅者的会话无关。 |
+如需在节点重启后恢复客户端会话，请使用[持久会话](../../guides/durability/durability_introduction.md)。如需独立于客户端保存待处理的任务，请使用[消息队列](../message-queue/message-queue-concept.md)。如需让多个消费者独立回放消息，请使用 [MQTT Streams](../mqtt-stream/mqtt-stream-concept.md)。
 
-网络断开后，内存中的会话仍可保留。如果需要在节点重启后恢复会话状态，请启用并配置持久会话。仅设置 RETAIN 标志、使用 QoS 1 或将会话过期间隔设为非零值，都不会自动启用持久存储。
+确定数据保留期限前，请先[比较消息传递和存储方式](./advanced-messaging.md)。如果需要让多个服务实例分担消息处理工作，请参见[设计后端 MQTT 消费者](./backend-consumers.md)。
 
 ## 了解消息传递及其限制
 

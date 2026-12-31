@@ -30,14 +30,9 @@ Exclusive subscriptions, delayed publishing, Auto Subscribe, topic rewrite, and 
 
 ## Decide What to Keep After a Disconnect
 
-| Requirement | Use | How EMQX Keeps the Data |
-| --- | --- | --- |
-| Resume subscriptions and eligible pending messages after a node restart | [MQTT Durable Sessions](../../guides/durability/durability_introduction.md) | EMQX stores session state for a Client ID with a nonzero session expiry interval. |
-| Queue work before a consumer subscribes | [Message Queue](../message-queue/message-queue-concept.md) | A named queue has its own filter, lifetime, and capacity. |
-| Let multiple consumers replay history independently | [MQTT Streams](../mqtt-stream/mqtt-stream-concept.md) | Each consumer chooses a starting position in a named stream. |
-| Deliver only the latest known state to a new subscriber | [Retained Messages](./retained-messages.md) | EMQX stores the value by topic, independently of the subscriber's session. |
+Use [MQTT Durable Sessions](../../guides/durability/durability_introduction.md) to restore a client's session after a node restart. To store work independently of a client, use [Message Queue](../message-queue/message-queue-concept.md). For independent replay, use [MQTT Streams](../mqtt-stream/mqtt-stream-concept.md).
 
-An in-memory session can survive a network disconnect. To recover session state after a node restart, enable and configure durable sessions. Setting the RETAIN flag, using QoS 1, or specifying a nonzero session expiry interval alone does not enable durable storage.
+[Compare delivery and storage models](./advanced-messaging.md) before choosing how long to keep data. If your service processes messages across multiple instances, see [Design Backend MQTT Consumers](./backend-consumers.md).
 
 ## Understand Delivery and Limits
 
