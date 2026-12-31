@@ -9,31 +9,47 @@
 - Ubuntu 22.04
 
 ::: tip
-从 EMQX 6.3.0 开始，通过 Apt 或 DEB 包安装的 EMQX 可使用与 Docker 镜像相同的 `/opt/emqx/...` 路径。路径映射参见[文件和目录](./install.md#文件和目录)。
+从 EMQX 6.3.0 开始，通过 APT 或 DEB 包安装的 EMQX 可使用与 Docker 镜像相同的 `/opt/emqx/...` 路径。路径映射参见[文件和目录](./install.md#文件和目录)。
 :::
 
-## 使用 Apt 包管理器安装
+## 使用 APT 包管理器安装
 
-EMQX 的 Apt 源不提供 Ubuntu 26.04 安装包。若使用 Ubuntu 26.04，请从 [EMQX 企业版下载页面](https://www.emqx.com/zh/downloads-and-install/enterprise?os=Ubuntu)下载安装包，并按[手动安装软件包](#手动安装软件包)中的步骤安装。
+如需通过 APT 安装和更新 EMQX，请使用 EMQX 企业版 v6 签名软件仓库。一次只启用一个 EMQX 主版本的软件仓库。如果已安装 EMQX，请参见[升级指南](./rolling-upgrades.md)。
 
-EMQX 支持使用 Apt 包管理器进行安装，为用户提供了一种便捷且可靠的方式来管理 EMQX 的安装和更新。以下是使用 apt 安装 EMQX 的步骤：
-
-1. 添加 EMQX 的 apt 仓库：
+1. 安装下载和导入签名密钥所需的工具。
 
    ```bash
-   curl -s https://packagecloud.io/install/repositories/emqx/emqx-enterprise5/script.deb.sh | sudo bash
+   sudo apt-get update
+   sudo apt-get install -y ca-certificates curl gpg
    ```
 
-2. 安装 EMQX：
+2. 将公钥保存到单独的 APT 密钥环中。
 
    ```bash
-   sudo apt-get install emqx-enterprise
+   sudo install -d -m 0755 /etc/apt/keyrings
+   curl -fsSL https://packages.emqx.cn/repo/gpg.key | sudo gpg --dearmor --yes -o /etc/apt/keyrings/emqx-enterprise-keyring.gpg
+   sudo chmod 0644 /etc/apt/keyrings/emqx-enterprise-keyring.gpg
    ```
 
-3. 启动 EMQX：
+3. 添加 v6 软件仓库。以下命令从 `/etc/os-release` 读取发行版代号，并指定仅在验证此仓库时使用该密钥。
+
+   ```bash
+   . /etc/os-release
+   echo "deb [signed-by=/etc/apt/keyrings/emqx-enterprise-keyring.gpg] https://packages.emqx.cn/repo/apt/emqx-enterprise-v6 $VERSION_CODENAME main" | sudo tee /etc/apt/sources.list.d/emqx-enterprise-v6.list
+   ```
+
+4. 更新软件包列表并安装 EMQX 企业版 `@EE_VERSION@`。
+
+   ```bash
+   sudo apt-get update
+   sudo apt-get install emqx-enterprise=@EE_VERSION@
+   ```
+
+5. 启动 EMQX，确认节点正在运行。
 
    ```bash
    sudo systemctl start emqx
+   sudo emqx ctl status
    ```
 
 ## 手动安装软件包

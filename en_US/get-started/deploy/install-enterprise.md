@@ -7,7 +7,26 @@ EMQX releases the corresponding Docker image and the installation packages for d
 Besides the above deployment methods, you are also welcome to try our [EMQX Cloud](https://www.emqx.com/en/cloud), a fully managed MQTT service for IoT. You only need to [register for an account](https://accounts.emqx.com/signup?continue=https://cloud-intl.emqx.com/console/) before starting your MQTT services and connecting your IoT devices to any cloud with zero need for infrastructure maintenance.
 :::
 
-These pages provide instructions to install the EMQX Enterprise.
+## Quick Install on a New Linux Host
+
+The script installs a DEB or RPM package without adding an EMQX repository. To manage updates with APT or DNF, skip the script and follow the signed repository instructions for [Debian](./install-debian.md), [Ubuntu](./install-ubuntu.md) or [RHEL and Amazon Linux](./install-rhel.md). If EMQX is already installed, the script stops. Follow the [upgrade instructions](./rolling-upgrades.md).
+
+On a supported Linux host, you need Bash, `curl` and root or `sudo` access. The script detects the operating system and CPU architecture and verifies the SHA-256 checksum before installing the package.
+
+1. Install EMQX Enterprise `@EE_VERSION@`.
+
+   ```bash
+   curl -fsSL https://packages.emqx.io/repo/install.sh | EMQX_VERSION=@EE_VERSION@ bash
+   ```
+
+2. Start EMQX and check that the node is running.
+
+   ```bash
+   sudo systemctl start emqx
+   sudo emqx ctl status
+   ```
+
+## Other Installation Methods
 
 **[Install Using Docker](./install-docker.md)**
 
@@ -15,15 +34,15 @@ Use the official Docker image to install and run EMQX Enterprise and use Docker 
 
 **[Install on Debian](./install-debian.md)**
 
-Install the EMQX Enterprise on the Debian system with deb and tar.gz.
+Use APT or download a DEB or `.tar.gz` package for Debian.
 
 **[Install on Ubuntu](./install-ubuntu.md)**
 
-Install the EMQX Enterprise on the Ubuntu system with deb and tar.gz.
+Use APT or download a DEB or `.tar.gz` package for Ubuntu.
 
 **[Install on CentOS/RHEL](./install-rhel.md)**
 
-Install the EMQX Enterprise on CentOS/RHEL system with rpm and tar.gz.
+Use DNF or download an RPM or `.tar.gz` package for RHEL-compatible systems and Amazon Linux 2023.
 
 **[Install on macOS](./install-macOS.md)**
 

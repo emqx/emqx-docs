@@ -9,11 +9,40 @@
 - Rocky Linux 9 (RHEL 9)
 - Rocky Linux 8 (RHEL 8)
 
-下文将介绍如何从官方下载页面下载最新版 EMQX。如希望在其他系统中进行安装或希望安装其他版本，可前往 [EMQX 企业版下载页面](https://www.emqx.com/zh/downloads-and-install/enterprise)获取详细安装信息。
+如希望在其他系统中进行安装或希望安装其他版本，可前往 [EMQX 企业版下载页面](https://www.emqx.com/zh/downloads-and-install/enterprise)获取详细安装信息。
 
 ::: tip
 从 EMQX 6.3.0 开始，通过 RPM 包安装的 EMQX 可使用与 Docker 镜像相同的 `/opt/emqx/...` 路径。路径映射参见[文件和目录](./install.md#文件和目录)。
 :::
+
+## 使用 DNF 安装
+
+如需通过 DNF 安装和更新 EMQX，请使用 EMQX 企业版 v6 签名软件仓库。一次只启用一个 EMQX 主版本的软件仓库。如果已安装 EMQX，请参见[升级指南](./rolling-upgrades.md)。
+
+1. 创建 `/etc/yum.repos.d/emqx-enterprise-v6.repo` 文件并写入以下内容。此示例适用于 RHEL 9 或 Rocky Linux 9。如果使用版本 8 或 10，请将 `el/9` 分别替换为 `el/8` 或 `el/10`。如果使用 Amazon Linux 2023，请替换为 `amzn/2023`。保留 `$basearch`，由 DNF 自动选择 CPU 架构。
+
+   ```ini
+   [emqx-enterprise-v6]
+   name=EMQX Enterprise v6
+   baseurl=https://packages.emqx.cn/repo/rpm/emqx-enterprise-v6/el/9/$basearch
+   gpgcheck=1
+   repo_gpgcheck=1
+   gpgkey=https://packages.emqx.cn/repo/gpg.key
+   enabled=1
+   ```
+
+2. 安装 EMQX 企业版 `@EE_VERSION@`。DNF 会验证仓库元数据和 RPM 软件包的签名。
+
+   ```bash
+   sudo dnf install emqx-enterprise-@EE_VERSION@
+   ```
+
+3. 启动 EMQX，确认节点正在运行。
+
+   ```bash
+   sudo systemctl start emqx
+   sudo emqx ctl status
+   ```
 
 ## 通过 rpm 安装
 
@@ -38,7 +67,7 @@ sudo systemctl start emqx
 安装完成后，可通过如下命令卸载 EMQX：
 
 ```shell
-sudo yum remove emqx
+sudo dnf remove emqx-enterprise
 ```
 
 ## 通过 tar.gz 安装
