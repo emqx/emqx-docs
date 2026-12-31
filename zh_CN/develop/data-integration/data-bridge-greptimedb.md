@@ -114,4 +114,6 @@ SELECT * FROM mqtt_readings WHERE clientid = 'docs-greptimedb-001';
 
 ### 投递与失败处理
 
+从 EMQX 6.3.4 开始，发生暂时性故障或无法确定写入结果时，EMQX 会重试写入。如果 GreptimeDB 已完成写入，但 EMQX 未收到确认，重试可能导致重复写入。
+
 无效消息计为写入失败，同一批次内的有效消息仍可写入。有关确认范围、重试、重复投递、缓冲和备选动作，请参见[投递和失败处理](delivery.md)。请根据实测吞吐量和延迟选择生产配置。

@@ -41,6 +41,7 @@ TablestoreのコンソールでTimeSeriesモデルのインスタンスを作成
    | Instance Name | Tablestoreのインスタンス識別子 |
    | Access Key ID / Access Key Secret | 対象テーブルへのアクセス権限を持つ認証情報 |
    | Storage Model Type | `TimeSeries` |
+   | Probe Table Name | 任意。EMQXがアクセスできる既存の時系列テーブルの名前を指定します。ヘルスチェック時に、EMQXは指定したテーブルのメタデータを取得します。`probe_table_name` を省略すると、すべての時系列テーブルの一覧を取得します。テーブル数の多いインスタンスでは、テーブルを指定するとヘルスチェックの負荷を軽減できます。 |
 
 4. **Test Connectivity** をクリックします。テストに失敗した場合は、[接続テスト失敗時のトラブルシューティング](connector.md#troubleshoot-a-failed-connection-test)を実施してから再試行してください。
 5. テストが成功したら **Create** をクリックします。**Created Successfully** ダイアログで **Back to Connector List** をクリックし、コネクターのステータスが **Connected** であることを確認します。

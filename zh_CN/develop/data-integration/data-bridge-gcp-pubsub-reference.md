@@ -88,4 +88,9 @@ description: "查阅 Google Cloud Pub/Sub 的凭据、资源命名、消息字�
 
 确认截止时间决定 Pub/Sub 何时可以重新投递已发送的消息。MQTT 订阅者收到消息的时间由后续处理决定。Source 到重新发布动作的流程中，Pub/Sub、规则执行、服务端发布和最终订阅者收到消息是独立的检查点。请让消费者能够处理重复数据，并使用消息 ID 或应用 ID 验证投递。参见[投递行为](delivery.md)。
 
+从 EMQX 6.3.4 开始，Producer Sink 和 Consumer Source 按以下方式处理 HTTP 错误：
+
+- **Producer Sink**：EMQX 将 HTTP 429、500、502、503 和 504 视为可恢复错误，即使响应体为空，也可以重试发布请求。
+- **Consumer Source**：收到 HTTP 429、500、502、503 或 504 后，EMQX 会降低拉取消息的重试频率。收到 HTTP 403 后，EMQX 会重新检查订阅，以便发现权限被撤销的情况。
+
 完整操作请参见[发送](data-bridge-gcp-pubsub.md)及[接收](data-bridge-gcp-pubsub-receive.md)指南。

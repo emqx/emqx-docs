@@ -69,6 +69,8 @@ Confirm the MQTT client receives that exact data on `gcp/incoming`. If not, insp
 
 ## Clean Up
 
+Starting in EMQX 6.3.4, a subscription created when you test a Source expires after 24 hours of inactivity. This expiration policy applies only to subscriptions created for the test.
+
 Stop the MQTT client and disable `pubsub-to-mqtt` before removing its Source and unused connector. Inspect the Google Cloud project for the test consumer subscription before deleting resources; do not assume deleting an EMQX object also removes its remote resources.
 
 Review [Source acknowledgments and parameters](data-bridge-gcp-pubsub-reference.md) and [delivery behavior](delivery.md).

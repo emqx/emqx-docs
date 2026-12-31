@@ -35,6 +35,7 @@ In the Tablestore console, create a TimeSeries model instance. In **Instance Man
    | Instance Name | The Tablestore instance identifier |
    | Access Key ID / Access Key Secret | Credentials permitted to access the target table |
    | Storage Model Type | `TimeSeries` |
+   | Probe Table Name | Optionally, enter the name of an existing time series table that EMQX can access. For health checks, EMQX queries the specified table’s metadata. If you omit `probe_table_name`, EMQX lists all time series tables. Specify a table to reduce the cost of health checks on instances with many tables. |
 
 4. Click **Test Connectivity**. If the test fails, follow [Troubleshoot a failed connection test](connector.md#troubleshoot-a-failed-connection-test), then retry.
 5. After the test passes, click **Create**. In the **Created Successfully** dialog, click **Back to Connector List** and confirm that the connector is **Connected**.

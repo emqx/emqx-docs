@@ -69,6 +69,8 @@ mqttx sub -h 127.0.0.1 -p 1883 -i gcp-check-sub -t gcp/incoming -q 1
 
 ## 清理
 
+从 EMQX 6.3.4 开始，测试 Source 时创建的订阅在连续 24 小时未使用后自动过期。此过期策略仅适用于为测试创建的订阅。
+
 停止 MQTT 客户端，先停用 `pubsub-to-mqtt`，再移除其 Source 和无依赖的连接器。删除云端资源前，请在 Google Cloud 项目中核对测试消费订阅。删除 EMQX 对象后，还需确认远端资源的实际状态。
 
 参见 [Source 确认与参数](data-bridge-gcp-pubsub-reference.md)和[投递行为](delivery.md)。

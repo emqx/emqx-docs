@@ -117,4 +117,6 @@ In the Connector’s **Advanced Settings**, use **Time-To-Live (TTL)** to set re
 
 ### Delivery and Failure Handling
 
+Starting in EMQX 6.3.4, EMQX retries writes after transient failures or when the write outcome is uncertain. If GreptimeDB completes a write but EMQX does not receive the acknowledgment, a retry can write the same data twice.
+
 Invalid messages count as write failures, while valid messages in the same batch can still be written. For acknowledgement boundaries, retries, duplicates, buffers, and fallback behavior, see [Delivery and failure handling](delivery.md). Choose a production configuration from measured requirements rather than treating a successful example as a delivery guarantee.
