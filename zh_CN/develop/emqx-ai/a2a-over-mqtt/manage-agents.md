@@ -130,6 +130,8 @@ mqttx pub -h 127.0.0.1 -p 1883 -V 5 \
 
 ## 通过节点 CLI 注册
 
+从 EMQX 6.3.4 开始，如果未启用 A2A Registry，`emqx ctl a2a_registry` 命令会输出包含 `A2A Registry is not enabled` 的 JSON 错误信息，并以非零状态码退出。
+
 将 `agent-card.json` 放在 EMQX 节点上，确保运行 EMQX 的用户有读取权限。在 EMQX 安装环境中运行以下命令。
 
 ```bash
@@ -192,7 +194,9 @@ mqttx sub -h 127.0.0.1 -p 1883 -V 5 \
   -t '$a2a/v1/discovery/com.example/factory-a/+' -v
 ```
 
-订阅后，客户端会收到匹配的保留卡片。`-v` 会同时打印主题和载荷。请使用能显示 MQTT 5 用户属性的客户端查看连接状态。有关限制，请参见 [Agent 在线状态](./architecture.md#agent-在线状态)。
+订阅后，客户端通常会收到匹配的保留卡片。从 EMQX 6.3.4 开始，如果保留消息派发队列已满，使用通配符订阅的客户端可能只收到部分卡片，甚至一张也收不到。请检查 EMQX 日志中是否有 `retained_read_dropped` 告警，或运行 `emqx ctl a2a_registry list` 查看已注册的 Agent。
+
+`-v` 会同时打印主题和载荷。请使用能显示 MQTT 5 用户属性的客户端查看连接状态。有关限制，请参见 [Agent 在线状态](./architecture.md#agent-在线状态)。
 
 <span id="通过-dashboard-3"></span>
 

@@ -14,6 +14,8 @@ Flow 设计器的 **OpenAI** 节点使用 `openai_response`。**Gemini** 节点�
 
 自定义端点必须接受所选类型的请求，并按 EMQX 预期的格式返回响应。仅修改地址无法转换 API 格式。参见 Google 的 [OpenAI 兼容接口](https://ai.google.dev/gemini-api/docs/openai)以及 OpenAI 的 [Responses](https://developers.openai.com/api/docs/guides/text) 和 [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)。
 
+从 EMQX 6.3.3 开始，AI Completion 的内置 HTTP 客户端通过 `node.trusted_certs` 选择验证服务端证书时使用的默认 CA 证书包。默认值 `system_default` 表示使用操作系统的 CA 证书包。如果模型服务使用私有 CA 签发的证书，请参见[出站 TLS 的受信任 CA 证书](../../guides/network/tls-certificate.md#出站-tls-的受信任-ca-证书)。
+
 ## 配置节点字段
 
 | 字段 | 说明 |

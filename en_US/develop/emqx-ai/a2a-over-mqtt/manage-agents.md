@@ -134,6 +134,8 @@ Administrative registration stores the card without starting the agent. An offli
 
 ## Register through the Node CLI
 
+Starting in EMQX 6.3.4, if the A2A Registry is disabled, `emqx ctl a2a_registry` commands print a JSON error containing `A2A Registry is not enabled` and exit with a nonzero status.
+
 Place `agent-card.json` on the EMQX node, readable by the EMQX service user. Run the following in the EMQX installation environment:
 
 ```bash
@@ -198,7 +200,9 @@ mqttx sub -h 127.0.0.1 -p 1883 -V 5 \
   -t '$a2a/v1/discovery/com.example/factory-a/+' -v
 ```
 
-Existing retained cards arrive after subscription. `-v` prints the topic with the payload; inspect MQTT 5 properties in a client that exposes them to review liveness. Read the [liveness boundary](./architecture.md#connection-liveness) before treating a card as a health check.
+After you subscribe, you normally receive the matching retained Agent Cards. Starting in EMQX 6.3.4, if the retained message dispatcher queue is full, a wildcard subscription may receive only some of the cards or none at all. Check the EMQX logs for `retained_read_dropped` warnings or use `emqx ctl a2a_registry list` to check which agents are registered.
+
+`-v` prints the topic with the payload; inspect MQTT 5 properties in a client that exposes them to review liveness. Read the [liveness boundary](./architecture.md#connection-liveness) before treating a card as a health check.
 
 <span id="via-the-dashboard-3"></span>
 
