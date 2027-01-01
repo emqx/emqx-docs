@@ -2,11 +2,15 @@
 description: "Understand MQTT message flow, connection settings, topics, QoS, sessions, and Keep Alive when developing EMQX client applications."
 ---
 
-# MQTT Basics
+# MQTT Connection and Delivery Basics
+
+<a id="mqtt-basics"></a>
 
 MQTT lets devices exchange messages through a broker without maintaining direct connections to every recipient. Its small protocol overhead and publish/subscribe model suit telemetry, device state, and commands. Your application still chooses the payload format, topic scheme, security settings, and recovery behavior.
 
 ## How MQTT Messages Flow
+
+The following example shows how EMQX delivers a temperature reading from a publisher to a subscriber.
 
 1. A subscriber connects to EMQX and subscribes to `factory/line1/temperature`.
 2. A publisher connects and publishes `23.5` to that topic.
@@ -19,7 +23,7 @@ One client can take both roles. Run this exchange with [MQTTX](../clients/test-c
 
 Configure the broker address and listener port, transport, Client ID, authentication credentials, and protocol version. TCP, TLS, and WebSocket connections need compatible listeners; a WebSocket client cannot use an ordinary TCP port.
 
-Use a stable Client ID when reconnecting to the same session and distinct IDs for concurrently running clients. Configure certificate validation for TLS and provide credentials accepted by the broker's [authentication chain](../authentication/index.md). Successful authentication does not automatically authorize every topic.
+Use a stable Client ID to resume a session and distinct IDs for concurrent clients. For TLS connections, configure the client to verify the server certificate. If the broker requires authentication, provide credentials accepted by its [authentication chain](../authentication/index.md). Successful authentication does not automatically authorize every topic.
 
 Keep Alive lets the broker detect an inactive connection. When Keep Alive is nonzero, the client must send a `PINGREQ` if it sends no other MQTT control packets within that interval. See [Keep Alive details](../../get-started/mqtt-advanced.md#keep-alive).
 
@@ -37,7 +41,7 @@ Place wildcards only in subscription filters. See [Choose a Filter](wildcard-sub
 
 ## Session Persistence and Recovery
 
-In MQTT 5, **Clean Start** decides whether the connection begins with a new session. **Session Expiry Interval** decides how long that session may remain after disconnection. Omitting expiry defaults to zero; setting Clean Start to false does not by itself retain a new session.
+In MQTT 5.0, **Clean Start** decides whether the connection begins with a new session. **Session Expiry Interval** decides how long that session may remain after disconnection. Omitting expiry defaults to zero; setting Clean Start to false does not by itself retain a new session.
 
 For a reconnecting client, set a nonzero expiry interval and keep its Client ID. On reconnect, use Clean Start false and inspect the CONNACK Session Present flag. If it is false, recreate the required subscriptions. Clean Start true discards an existing session for that ID.
 
@@ -51,12 +55,17 @@ In MQTT 3.1.1, Clean Session false requests reuse and retention together; EMQX a
 | 1 | PUBLISH → PUBACK | Delivery retries matter and the application can handle duplicates. |
 | 2 | PUBLISH → PUBREC → PUBREL → PUBCOMP | The MQTT exchange must suppress duplicate delivery, with additional protocol state and overhead. |
 
-These exchanges occur separately between publisher and broker and between broker and subscriber. A QoS 2 publication can be delivered at QoS 1 to a subscriber that requested QoS 1. QoS does not prevent expiry, override resource limits, or confirm a database transaction in the receiving application.
+The publisher and broker complete one exchange, and the broker and subscriber complete another. By default, EMQX delivers each message at the lower of the publication QoS and the QoS granted for the subscription. For example, EMQX delivers a QoS 2 message at QoS 1 if it granted QoS 1 for the subscription.
+
+If you enable [`mqtt.upgrade_qos`](../../guides/configuration/mqtt.md#session-settings), EMQX uses the granted subscription QoS even when it exceeds the publication QoS.
+
+QoS does not prevent expiry, override resource limits, or confirm a database transaction in the receiving application.
 
 When duplicate business operations would be harmful, use application message IDs and idempotent processing in your application. Processing the same message again should have no additional business effect. Read [retransmission](../design/retransmission.md) and [flow control](../design/inflight-window-and-message-queue.md) before relying on ordering or reconnect behavior.
 
 ## Related Resources
 
+- [Message Ordering](./message-ordering.md) explains how to handle retries and concurrent processing.
 - [Publish/Subscribe](../../get-started/messaging/introduction.md) covers shared subscriptions, retained messages, Will messages, and delayed publishing.
 - [Message Queue](../message-queue/message-queue-concept.md) and [MQTT Streams](../mqtt-stream/mqtt-stream-concept.md) describe how to consume queued messages and replay messages from a stream.
 - [MQTT Reference](../mqtt-reference.md) covers protocol versions, features, and reason codes.

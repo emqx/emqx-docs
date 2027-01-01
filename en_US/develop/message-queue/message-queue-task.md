@@ -1,74 +1,93 @@
-# Message Queue User Guide
+---
+description: "Create and manage EMQX message queues, configure retention, and troubleshoot delivery."
+---
 
-This page walks you through the practical usage of the Message Queue feature in EMQX, from creating queues to configuring their behavior and managing them using the Dashboard, REST API, or configuration files.
+# Manage Message Queues
+
+<a id="message-queue-user-guide"></a>
+
+Use the Dashboard or REST API to create, inspect, update, and delete queues. Before you start, check the [storage, listener, and authorization requirements](./message-queue-concept.md).
+
+## Configure Queue Settings
+
+### Dashboard
+
+Open **Management** → **MQTT Settings** → **Queues** or click **Settings** on the **Queues** page. Turn on **Enable Queues** and click **Save Changes**. Check that the queue list is available. With `mq.enable = auto`, EMQX activates the feature when queues already exist. A subscription cannot create the first queue while the feature is inactive.
+
+The following global settings apply at runtime. The Dashboard and API reject attempts to disable the feature while queues exist. Before disabling it at startup, plan how to preserve any pending work.
+
+<a id="configuration-descriptions"></a>
+
+| Dashboard Field | Setting | Description |
+| --- | --- | --- |
+| **Enable Queues** | `mq.enable` | Use `true` to enable, `false` to disable, or `auto` (default) to activate based on existing queues. |
+| **Max Queue Count** | `mq.max_queue_count` | Maximum number of queues. The default is `100`. |
+| **GC Interval** | `mq.gc_interval` | Cleanup interval. The default is `1h`. |
+| **Regular Queue Retention Period** | `mq.regular_queue_retention_period` | Maximum retention period for regular queues. The default is `7d`. Starting with EMQX 6.3.3, you can set a period longer than 49.71 days. |
+| **Find Queue Retry Interval** | `mq.find_queue_retry_interval` | EMQX retries the lookup if the queue is missing or the supplied filter differs from the configured filter. The default interval is `10s`. During startup, the interval is capped at `1s`. |
+| **Enable Auto Create Queue** | `mq.auto_create` | Both modes are off by default. Choose at most one type. |
+
+### REST API
+
+Use an [API key and secret](../../guides/api.md) with the required permissions. Set `EMQX_API_KEY` and `EMQX_API_SECRET` in your shell. Inspect the settings before changing them. The following example sets the retry interval to 10 seconds (HTTP 204).
+
+```bash
+base=http://127.0.0.1:18083/api/v5
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X GET "$base/queues/config"
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X PUT "$base/queues/config" \
+  -H "Content-Type: application/json" -d '{"find_queue_retry_interval":"10s"}'
+```
+
+### Configuration File
+
+Dashboard and API changes persist in the cluster configuration. Check [configuration precedence](../../guides/configuration/configuration.md) before restarting. The following startup configuration enables queues and disables automatic creation. Queue definitions and data are stored separately.
+
+```hocon
+mq {
+  enable = true
+  max_queue_count = 100
+  gc_interval = 1h
+  regular_queue_retention_period = 7d
+  find_queue_retry_interval = 10s
+  auto_create {
+    regular = false
+    lastvalue = false
+  }
+}
+```
 
 ## Manually Create Queues via Dashboard
 
-Message queues must be explicitly declared/created before they can store or dispatch messages. You can create message queues either manually or automatically. For details about automatic creation, see [Automatically Create Message Queues via Dashboard](#automatically-create-message-queues-via-dashboard).
+On the **Queues** page, click **Create Queue** if the list is empty or **Create** if queues already exist. Configure the following fields in **Create Queue**, then click **Create**. Verify the name and filter in the list before publishing.
 
-1. Navigate to **Queues** in the left menu.
+| Dashboard Field | Setting | Description |
+| --- | --- | --- |
+| **Name** | `name` | Enter a unique [queue name](./message-queue-concept.md#queue-names-and-subscriptions), such as `orders`. You cannot rename a queue. |
+| **Topic Filter** | `topic_filter` | Select messages to store, for example, `devices/+/command`. You cannot change the filter later. |
+| **Dispatch Strategy** | `dispatch_strategy` | Select **Random** (`random`, default), **Round Robin** (`round_robin`), or **Least Inflight Subscriber** (`least_inflight`). |
+| **Data Retention Period** | `data_retention_period` | The default is `7d`. A shorter global limit takes precedence for regular queues. |
+| **Last Value Semantics** | `is_lastvalue` | Turn off this option to create a regular queue. The queue type is immutable. |
+| **Queue Key Expression** | `key_expression` | For last-value queues, use `message.from` (default) or a custom expression. |
+| **Max Shard Message Count** | `limits.max_shard_message_count` | Set a positive count per shard or leave unlimited (`infinity`, default). |
+| **Max Shard Message Bytes** | `limits.max_shard_message_bytes` | Set a size per shard, such as `200MB`. The default is `infinity`. |
 
-2. Click the **Create** button on the page.
-
-3. In the **Create Queue** dialog, configure the following options:
-
-   - **Name**: Specifies the unique name of the queue. Queue names may contain only the following:
-
-     - Alphanumeric characters (`A–Z`, `a–z`, `0–9`)
-     - Underscores (`_`)
-     - Hyphens (`-`)
-     - Dots (`.`)
-
-     The queue is identified and managed by this name.
-
-     Clients can consume messages using the following subscription formats:
-
-     - `$queue/<name>` is used when the queue already exists.
-     - `$queue/<name>/<topic_filter>` is optional when subscribing to an existing queue. It can be used when auto-creation is enabled. If the queue does not yet exist, EMQX uses the provided `<topic_filter>` to create it automatically.
-
-   - **Topic Filter**: Enter the topic or topic filter (e.g., `t/1`).  It defines which published messages are enqueued based on topic matching. A queue will collect all messages that match this topic filter.
-
-     > The topic filter is part of the queue’s configuration but does not define the queue’s identity.
-
-   - **Dispatch Strategy**: Select how messages should be distributed among subscribers. Available strategies include:
-
-     - `Least Inflight Subscriber`: Prefer subscribers with the fewest unacknowledged messages.
-     - `Random`: (default) Select a subscriber at random.
-     - `Round Robin`: Rotate delivery evenly across all subscribers.
-
-   - **Data Retention Period**: Specify how long messages should be retained in the queue. You can set the time unit (e.g., days).
-
-   - **Last Value Semantics**: This option is enabled by default. When enabled, a new message with the same queue key will overwrite any previous, unconsumed message with that key in the same queue. This ensures only the most recent message per key is retained. The default key is the client ID of the message publisher. See examples below for how to configure the queue key.
-
-     - **[Queue Key Expression](#queue-key-expression)**: When Last-Value Semantics is enabled, this field defines the expression used to extract the key from each message. The default value is `message.from`, which means the client ID of the message publisher. This field supports configuration using [Variform expressions](../../guides/configuration/configuration.md#variform-expressions).
-
-   - **Max Shard Message Count**: (Optional) Sets the maximum number of messages allowed in each shard of the queue. You can toggle this setting on and enter a custom value, or leave it disabled to allow unlimited messages (`infinity`). This setting is persisted to durable storage.
-
-   - **Max Shard Message Bytes**: (Optional) Sets the maximum total size (in bytes) of messages in each shard of the queue. You can toggle this setting on and enter a value (e.g., `200MB`), or leave it disabled for unlimited size (`infinity`). This setting is persisted to durable storage.
-
-     ::: tip Performance Note
-
-     Queues with size limits may have slower write performance, especially under high throughput conditions.
-
-     :::
-
-4. Click **Create** to save the queue.
-
-The new queue will appear in the Queues list, showing its name, topic filter, dispatch strategy, last-value semantics status, and data retention period. You can edit queue settings or delete queues using the buttons in the **Actions** column.
+EMQX persists the limits in Durable Storage. Size limits can reduce write throughput. Use **Edit** or **Delete** in the **Actions** column to manage an existing queue.
 
 ## Queue Key Expression
 
-The Queue Key Expression specifies how to extract the key used for message deduplication in Last-Value Semantics mode. This expression is evaluated against a message's data and follows the syntax of [Variform expressions](../../guides/configuration/configuration.md#variform-expressions).
+In a last-value queue, EMQX evaluates the queue key expression for each message. A new message replaces an unconsumed message with the same key. Use the syntax of [Variform expressions](../../guides/configuration/configuration.md#variform-expressions).
 
 The expression is evaluated against a message context that includes fields such as `from`, `topic`, `payload`, `headers.properties`, and more. For example, to use a user property as the key, you could set the expression to:
 
-```
+```text
 message.headers.properties.User-Property.user-prop
 ```
 
 If the key cannot be extracted based on the expression (e.g., the field doesn't exist), the message will be discarded and not enqueued.
 
 ### Message Context Example
+
+The context contains the raw payload and a timestamp in milliseconds. Use unique User Property names because converting them to a map can overwrite repeated keys.
 
 <!--@include: ../shared/key-expression-message-context.md-->
 
@@ -137,170 +156,64 @@ When a client connects and subscribes to the queue, all the messages will be del
 
 ## Automatically Create Queues via Dashboard
 
-Message queues can be automatically created when clients subscribe to a `$queue/`-prefixed topic. This allows queues to be provisioned dynamically without manual setup.
+Starting with EMQX 6.3.3, automatic creation is off by default for both queue types. In 6.3.2, it was on by default for last-value queues. If your clients rely on automatic creation, check `mq.auto_create` when upgrading.
 
-When auto-creation is enabled:
+When automatic creation is enabled and Message Queue is active, the subscription format determines whether EMQX can create a queue.
 
 - Subscribing to `$queue/<name>` works only if the queue already exists.
 - Subscribing to `$queue/<name>/<topic_filter>` allows EMQX to automatically create the queue using the provided `<topic_filter>` if it does not already exist.
 
-Queues may be auto-created either as regular queues or last-value semantics queues.
+<a id="auto-create-last-value-semantics-queues"></a>
+<a id="auto-create-regular-queues"></a>
 
-::: tip Note
+Under **Management** → **MQTT Settings** → **Queues**, turn on **Enable Auto Create Queue**. Select one **Auto Create Queue Type**, set the dispatch strategy and retention period, and click **Save Changes**.
 
-To ensure proper queue behavior, you can enable either **Auto Create Regular Queue** or **Auto Create Last Value Semantics Queue**, but not both at the same time.
+- **Regular Queue** uses `mq.auto_create.regular = {}` and `mq.auto_create.lastvalue = false`.
+- **Last Value Semantics Queue** uses `mq.auto_create.lastvalue = {}` and `mq.auto_create.regular = false`. Set **Queue Key Expression** if you need a key other than `message.from`.
 
-:::
-
-### Auto Create Last Value Semantics Queues
-
-This option is turned on by default in the **Queues** tab under **MQTT Settings**. It allows EMQX to automatically create queues that support Last-Value Semantics, where only the most recent message with a given key is retained.
-
-1. Navigate to **Management** -> **MQTT Settings** -> **Queues** tab.
-
-2. By default, **Enable Auto Create Queue** -> **Last Value Semantics Queue** is enabled.
-
-   Configure the following:
-
-   - **Queue Key Expression**: Required. Defines how to extract a unique key from each message (default: `message.from`).
-   - **Dispatch Strategy**: Determines how messages are distributed to subscribers (default: `Random`).
-   - **Data Retention Period**: Specifies how long messages should be retained in the queue.
-
-3. Click **Save Changes**.
-
-When a client subscribes to a topic such as `$queue/my_queue/test`, if `my_queue` does not already exist, EMQX automatically creates a Last-Value semantics queue named `my_queue` using `test` as its topic filter. The queue then appears in the **Queues** list.
-
-### Auto Create Regular Queues
-
-This option can be enabled manually if you prefer regular queues where messages are stored independently and not overwritten.
-
-1. Go to **Management** -> **MQTT Settings** -> **Queues** tab.
-2. Turn on **Enable Auto Create Queue** -> **Regular Queue**.
-3. Configure the following:
-   - **Dispatch Strategy**: Determines how messages are distributed to subscribers (default: `Random`).
-   - **Data Retention Period**: Specifies how long messages should be retained in the queue.
-4. Click **Save Changes**.
-
-## Configure Queue Settings
-
-This section explains how to configure global settings that apply to all message queues in EMQX. These settings control message retention, cleanup intervals, internal queue behavior, and queue auto-creation behavior. You can configure them via the Dashboard, REST API, or configuration file.
-
-### Dashboard
-
-You can update Message Queue settings directly from the EMQX Dashboard without restarting the broker. This is useful for making changes to system-wide behavior at runtime.
-
-1. Go to **Management** -> **MQTT Settings** -> **Queues** tab.
-
-   Alternatively, you can click the **Settings** button in the top-right corner of the **Queues** page.
-
-2. In the **Queues** panel, the following configuration options are available:
-   - **Enable Queues**: Enable the Message Queue feature.
-
-     >  You cannot disable Queues via the Dashboard. To disable it, you must modify the configuration file directly.
-
-   - **Max Queue Count**: Sets the maximum number of queues that can be created.
-
-   - **GC Interval**: The interval at which expired messages are cleaned up from queues. Default is `1` hour.
-
-   - **Regular Queue Retention Period**: The maximum duration for which messages are retained in regular queues. Default is `7` days.
-
-   - **Find Queue Retry Interval**: When a client subscribes to `$queue/<name>` and the corresponding queue is not found, this setting controls how frequently the subscriber retries to locate the queue. Default is `10` seconds.
-
-   - **Enable Auto Create Queue**: Enables automatic creation of queues when clients subscribe to queue topics and no matching queue exists.
-
-   - **Auto Create Queue Type**: Specifies the type of queues to create automatically:
-
-     - **Last Value Semantics Queue** (enabled by default): When a client subscribes to a `$queue/<name>/<topic_filter>` topic and no matching queue exists, EMQX automatically creates a queue with Last-Value Semantics enabled.
-
-       For details of the settings, see [Auto Create Last Value Semantics Queues](#auto-create-last-value-semantics-queues).
-
-     - **Regular Queue**: When enabled, EMQX automatically creates regular (non-overwriting) queues for `$queue/<name>/<topic_filter>` subscriptions.
-
-       For details of the settings, see [Auto Create Regular Queues](#auto-create-regular-queues).
-
-3. After making changes, click **Save Changes** to apply the new settings.
-
-### REST API
-
-You can also configure global Message Queue settings via the REST API. These settings apply system-wide and affect how all queues are managed internally.
-
-```bash
-curl -v -u key:secret -X PUT -H "Content-Type: application/json" http://localhost:18083/api/v5/message_queues/config -d '{"find_queue_retry_interval": "10s", "gc_interval": "1h", "regular_queue_retention_period": "7d"}'
-```
-
-### Configuration File
-
-For persistent and version-controlled configuration, you can define Message Queue settings in the EMQX configuration file (`emqx.conf`). Below is an example with key settings:
-
-```hocon
-mq {
-    gc_interval = 1h
-    regular_queue_retention_period = 1d
-    find_queue_retry_interval = 10s
-    max_queue_count = 100
-    }
-}
-```
-
-#### Configuration Descriptions
-
-- **`gc_interval`**: Defines the interval at which the Message Queues will clean up expired messages.
-- **`regular_queue_retention_period`**: Sets the maximum time that messages are retained in a regular queue. After this period, messages will be purged.
-- **`find_queue_retry_interval`**: Determines how frequently a subscriber retries to locate a queue when subscribing to a `$queue/<name>` topic that is not yet found.
-- **`max_queue_count`**: (Optional) Sets the maximum number of queues that can be created.
+To test, subscribe to `$queue/docs_auto/docs/queue/auto` over MQTT 5.0. Verify that `docs_auto` appears with filter `docs/queue/auto`. Enabling both modes through the API returns HTTP 400. Review [queue authorization](./message-queue-concept.md#security-considerations) before allowing clients to choose filters.
 
 ## Manage Queues via REST API
 
-EMQX provides a set of REST APIs to manage the lifecycle of Message Queues, including creation, retrieval, update, and deletion.
-
-::: tip Note
-
-All REST API operations require appropriate authentication and permissions. For detailed request and response schemas, refer to the "Message Queue" section in [REST API](../../guides/api.md).
-
-:::
-
-All examples below assume basic authentication using an API key and secret.
+Use the `base` and credentials from [REST API](#rest-api). The examples use a new queue named `jobs_test`. The compatibility paths `/message_queues/queues`, `/message_queues/queues/{name}`, and `/message_queues/config` are also supported.
 
 ### Create a Queue
 
-Create a new message queue by specifying the queue name, topic filter, and queue properties such as whether to enable Last-Value Semantics:
+Create a regular queue with per-shard limits. Verify the returned name and settings.
 
 ```bash
-curl -s -u key:secret -X POST -H "Content-Type: application/json" \
-http://localhost:18083/api/v5/message_queues \
--d '{"name": "my_queue", "topic_filter": "t1/#", "is_lastvalue": false, "limits": {"max_shard_message_count": 10000, "max_shard_message_bytes": "200MB"}}' | jq
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X POST "$base/queues" \
+  -H "Content-Type: application/json" -d '{"name":"jobs_test","topic_filter":"t1/#","is_lastvalue":false,"limits":{"max_shard_message_count":10000,"max_shard_message_bytes":"200MB"}}'
 ```
-
-The response includes the details of the newly created queue, including its `name` and configuration.
 
 ### List All Queues
 
-Retrieve the list of existing message queues:
+Read `data` and pass `meta.cursor` as the next `cursor` query parameter while `meta.hasnext` is true. Read the individual queue by name before editing it.
 
 ```bash
-curl -s -u key:secret -X GET -H "Content-Type: application/json" \
-http://localhost:18083/api/v5/message_queues | jq
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X GET "$base/queues"
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X GET "$base/queue/jobs_test"
 ```
 
 Starting from EMQX 6.3.3, the API continues to include queues that are being deleted in its response until their background cleanup finishes. Each such queue includes a `deleted_at` field that records the deletion request time as a Unix timestamp in milliseconds. Queues that are not being deleted do not include this field.
 
 ### Update a Queue
 
-Update the properties of an existing queue, such as its dispatch strategy:
+Omit `name` and `topic_filter`. Send all intended mutable settings because omitted fields can revert to defaults. Preserve the queue type. Regular queues cannot switch between limited and unlimited storage. To change an immutable setting, create a replacement and plan the cutover.
 
 ```bash
-curl -s -u key:secret -X PUT -H "Content-Type: application/json" \
-http://localhost:18083/api/v5/message_queues/my_queue \
--d '{"dispatch_strategy": "least_inflight", "limits": {"max_shard_message_count": 5000, "max_shard_message_bytes": "100MB"}}' | jq
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X PUT "$base/queue/jobs_test" \
+  -H "Content-Type: application/json" -d '{"is_lastvalue":false,"dispatch_strategy":"least_inflight","data_retention_period":"7d","limits":{"max_shard_message_count":5000,"max_shard_message_bytes":"100MB"}}'
 ```
+
+Check the response. After a strategy change, disconnect all subscribers and wait for the consumer to stop (30 seconds of inactivity by default) before reconnecting.
 
 ### Delete a Queue
 
-Send a request to delete a message queue and all messages retained in it:
+Stop test traffic and disconnect subscribers that could recreate the queue. Verify the name before deleting the queue, its stored messages, and consumption state.
 
 ```bash
-curl -s -u key:secret -X DELETE \
-http://localhost:18083/api/v5/message_queues/my_queue
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X DELETE "$base/queue/jobs_test"
 ```
 
 Starting from EMQX 6.3.3, this operation is asynchronous. EMQX marks the queue for deletion, schedules background cleanup, and returns HTTP status code `204` without waiting for the stored data to be removed.
@@ -322,13 +235,25 @@ During a rolling upgrade, nodes that do not recognize the deletion marker may co
 
 ## FAQ and Troubleshooting
 
-### Why aren't messages being enqueued?
+<a id="why-aren-t-messages-being-enqueued"></a>
+<a id="why-are-messages-missing"></a>
 
-- Make sure the topic filter of the declared Message Queue matches the topic of the published message.
-- Verify that the queue exists and is properly configured.
-- Check the EMQX logs for relevant errors or warnings. Look specifically for entries with the `mq_` prefix to diagnose queue-related issues.
+### Diagnose Queue Problems
 
-### What happens when queues exceed capacity?
+Check the queue settings and EMQX log entries with the `mq_` prefix.
+
+| Symptom | What to Check |
+| --- | --- |
+| The subscription succeeds but no messages arrive. | A successful SUBACK alone does not prove that the queue exists or contains messages. Verify the queue name, MQTT 5.0 connection, and permissions for the full queue subscription. Use a listener without a mountpoint. |
+| The publisher receives an acknowledgment but the queue has no message. | Check that the queue existed and was active when the message arrived, that the topic matched the filter, and that the message has not expired, been consumed, or been replaced. |
+| A last-value queue skips a message. | Look for `mq_message_db_key_expression_error`. Check that the message contains the fields required by the key expression. |
+| The API rejects an update. | Omit `name` and `topic_filter`, keep the original queue type, and validate the key expression. For regular queues, keep the existing limited or unlimited storage mode. |
+| The previous dispatch strategy still applies. | The existing consumer can retain the old strategy. Disconnect all subscribers and wait for the consumer to stop (30 seconds of inactivity by default) before reconnecting. |
+| The API returns HTTP 503. | Check that Message Queue is enabled and Durable Storage is ready. |
+| The API returns `ALREADY_EXISTS`. | Inspect the existing queue with the same name. |
+| The API returns `MAX_QUEUE_COUNT_REACHED`. | Check the queue count, including queues pending deletion. |
+
+### What Happens When Queues Exceed Capacity?
 
 Message Queues in EMQX now support multiple types of capacity limits. If any of these limits are reached, EMQX will remove the oldest messages during garbage collection (GC) until the queue size returns within the configured bounds.
 
@@ -342,5 +267,3 @@ Message Queues in EMQX now support multiple types of capacity limits. If any of 
   These limits are soft and applied during GC, not in real time. Queues may temporarily exceed the configured thresholds between GC cycles.
 
   Note that these limits apply per shard in durable storage. For information on how to configure the number of shards, see [Number of Shards](../../guides/durability/managing-replication.md#number-of-shards). In addition, size limits do not account for the [replication factor](../../guides/durability/managing-replication.md#replication-factor); the actual physical storage used by a queue will be multiplied by the replication factor.
-
-

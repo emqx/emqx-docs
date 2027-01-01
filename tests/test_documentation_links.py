@@ -28,10 +28,26 @@ PAGES = (
     'get-started/connect-client.md',
     'get-started/publish-subscribe.md',
     'develop/clients/test-clients.md',
+    'develop/mqtt/overview.md',
+    'develop/mqtt/core-concepts.md',
     'develop/mqtt/basics.md',
+    'develop/mqtt/message-ordering.md',
     'get-started/topics-and-wildcards.md',
     'get-started/qos.md',
     'develop/mqtt/wildcard-subscriptions.md',
+    'develop/mqtt/shared-subscriptions.md',
+    'develop/mqtt/exclusive-subscriptions.md',
+    'develop/mqtt/retained-messages.md',
+    'develop/mqtt/will-messages.md',
+    'develop/mqtt/delayed-publish.md',
+    'develop/mqtt/auto-subscribe.md',
+    'develop/mqtt/topic-rewrite.md',
+    'develop/mqtt/advanced-messaging.md',
+    'develop/mqtt/backend-consumers.md',
+    'develop/message-queue/message-queue-concept.md',
+    'develop/message-queue/message-queue-quick-start.md',
+    'develop/message-queue/message-queue-task.md',
+
     'get-started/password-authentication.md',
     'get-started/topic-permissions.md',
     'develop/authentication/index.md',
@@ -128,6 +144,69 @@ PAGES = (
 
 
 class DocumentationLinkTests(unittest.TestCase):
+    def test_mqtt_extensions_keep_legacy_headings(self):
+        legacy = {
+            ("en_US", "delayed-publish"): {
+                "delayed-publish",
+                "configure-delayed-publish-via-dashboard",
+                "publish-delayed-messages-with-mqttx-desktop",
+                "publish-delayed-messages-with-mqttx-cli",
+                "clear-retained-messages-with-delayed-republish",
+            },
+            ("en_US", "auto-subscription"): {
+                "auto-subscribe",
+                "configure-auto-subscribe-via-dashboard",
+                "try-auto-subscription-using-mqttx-desktop",
+                "try-auto-subscription-using-mqttx-cli",
+                "placeholders",
+            },
+            ("en_US", "topic-rewrite"): {
+                "topic-rewrite",
+                "configure-topic-rewrite-rules",
+                "example",
+            },
+            ("zh_CN", "delayed-publish"): {
+                "延迟发布",
+                "通过-dashboard-配置延迟发布",
+                "使用-mqttx-desktop-延迟发布",
+                "使用-mqttx-cli-延迟发布",
+                "通过延迟重新发布清除保留消息",
+            },
+            ("zh_CN", "auto-subscription"): {
+                "自动订阅",
+                "通过-dashboard-配置自动订阅",
+                "使用-mqttx-desktop-尝试自动订阅",
+                "使用-mqttx-cli-尝试自动订阅",
+                "占位符",
+            },
+            ("zh_CN", "topic-rewrite"): {
+                "主题重写",
+                "配置主题重写规则",
+                "示例",
+            },
+        }
+        for (locale, old), expected in legacy.items():
+            root = REPO / locale
+            new = "auto-subscribe" if old == "auto-subscription" else old
+            for path in (f"get-started/messaging/mqtt-{old}.md", f"develop/mqtt/{new}.md"):
+                with self.subTest(locale=locale, page=path):
+                    text = expand_markdown(root / path, root, project_root=root).text
+                    self.assertFalse(expected - anchor_ids(text))
+
+    def test_mqtt_feature_pages_preserve_legacy_title_anchors(self):
+        for stem, en, zh in (
+            ("shared-subscription", "mqtt-shared-subscription", "共享订阅"),
+            ("exclusive-subscription", "exclusive-subscription", "排它订阅"),
+            ("retained-message", "mqtt-retained-message", "保留消息"),
+            ("will-message", "mqtt-will-message", "遗嘱消息"),
+        ):
+            for locale, anchor in (("en_US", en), ("zh_CN", zh)):
+                root = REPO / locale
+                for name in (f"get-started/messaging/mqtt-{stem}.md", f"develop/mqtt/{stem}s.md"):
+                    with self.subTest(locale=locale, page=name):
+                        text = expand_markdown(root / name, root, project_root=root).text
+                        self.assertIn(anchor, anchor_ids(text))
+
     def test_udf_rule_test_links_target_the_new_sql_test_section(self):
         for locale, anchor in (("en_US", "test-the-sql-before-adding-an-action"),
                                ("zh_CN", "添加动作前测试-sql")):
@@ -140,9 +219,13 @@ class DocumentationLinkTests(unittest.TestCase):
                 self.assertIn(anchor, anchor_ids(target.read_text(encoding="utf-8")))
 
     def test_batch_pages_expand_and_local_links_resolve(self):
-        root = REPO / "en_US"
-        for name in PAGES:
-            with self.subTest(page=name):
+        pages = (*PAGES, 'get-started/feature.md')
+        for locale, name in [('en_US', page) for page in pages] + [
+            ('zh_CN', page) for page in pages
+            if page.startswith(('develop/mqtt/', 'develop/message-queue/')) or page == 'get-started/feature.md'
+        ]:
+            root = REPO / locale
+            with self.subTest(locale=locale, page=name):
                 path = root / name
                 original = path.read_bytes()
                 text = expand_markdown(path, root, project_root=root).text

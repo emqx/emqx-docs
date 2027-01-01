@@ -81,21 +81,53 @@ class DocumentationStructureTests(unittest.TestCase):
                 "enable", "client-examples", "certificates", "crl", "ocsp", "psk",
             )
         ])
-        messaging = groups["MQTT Messaging Basics"]["children"]
-        self.assertEqual([entry if isinstance(entry, str) else entry["path"] for entry in messaging], [
-            "develop/mqtt/basics",
-            "develop/mqtt/wildcard-subscriptions",
-        ])
-        self.assertEqual(messaging[1]["title_en"], "Wildcard Subscriptions")
-        for label in ("Client Connections", "MQTT Messaging Basics"):
-            self.assertNotIn("lang", groups[label])
-        for name, title, heading in (
-            ("basics", "MQTT Basics", "# MQTT Basics"),
-            ("wildcard-subscriptions", "Wildcard Subscriptions", "# Subscribe to Multiple Topics"),
-        ):
-            text = (REPO / "en_US/develop/mqtt" / (name + ".md")).read_text()
-            body = text.split("---", 2)[2].lstrip()
-            self.assertTrue(body.startswith(heading + "\n"))
+        self.assertNotIn("lang", groups["Client Connections"])
+
+    def test_mqtt_messaging_navigation(self):
+        for edition in ("ce", "ee"):
+            generated = json.loads(subprocess.check_output([sys.executable, "-B", "gen.py", edition], cwd=REPO))
+            for lang, title in (("en", "MQTT Messaging"), ("cn", "MQTT 消息"), ("ja", "MQTT メッセージングの基礎")):
+                with self.subTest(edition=edition, lang=lang):
+                    groups = [g for g in generated[lang]["/develop/"]
+                              if any(c.get("path") == "develop/mqtt/basics" for c in g.get("children", []))]
+                    self.assertEqual(len(groups), 1)
+                    group = groups[0]
+                    self.assertEqual(group["title"], title)
+                    self.assertTrue(group["collapsed"])
+                    if lang == "ja":
+                        self.assertNotIn("path", group)
+                        pages = ["basics", "wildcard-subscriptions"]
+                    else:
+                        self.assertEqual(group["path"], "develop/mqtt/overview")
+                        pages = ["core-concepts", "basics", "message-ordering", "wildcard-subscriptions",
+                                 "shared-subscriptions", "exclusive-subscriptions", "retained-messages", "will-messages",
+                                 "delayed-publish", "auto-subscribe", "topic-rewrite",
+                                 "advanced-messaging", "backend-consumers"]
+                        labels = (["MQTT Core Concepts", "MQTT Connection and Delivery Basics",
+                                   "Message Ordering", "Wildcard Subscriptions", "Shared Subscriptions",
+                                   "Exclusive Subscriptions", "Retained Messages", "Will Messages",
+                                   "Delayed Publish", "Auto Subscribe", "Topic Rewrite",
+                                   "Choose Advanced Messaging Features", "Design Backend MQTT Consumers"] if lang == "en" else
+                                  ["MQTT 核心概念", "MQTT 连接与消息传递基础", "消息顺序", "通配符订阅",
+                                   "共享订阅", "排他订阅", "保留消息", "遗嘱消息",
+                                   "延迟发布", "自动订阅", "主题重写",
+                                   "选择高级消息功能", "设计后端 MQTT 消费者"])
+                        queue = group["children"][-1]
+                        self.assertEqual(queue["path"], "develop/message-queue/message-queue-concept")
+                        self.assertEqual([c["title"] for c in queue["children"]],
+                                         ["Consume Messages from a Queue", "Manage Message Queues"]
+                                         if lang == "en" else ["从消息队列消费消息", "管理消息队列"])
+                        labels.append("Message Queue" if lang == "en" else "消息队列")
+                        self.assertEqual([c["title"] for c in group["children"]], labels)
+                        self.assertEqual([c["path"] for c in queue["children"]],
+                                         ["develop/message-queue/message-queue-" + k for k in ("quick-start", "task")])
+                    advanced = next(g for g in generated[lang]["/develop/"]
+                                    if g.get("path") == "develop/advanced-features")
+                    self.assertEqual(any(c.get("path") == "develop/message-queue/message-queue-concept"
+                                         for c in advanced["children"]), lang == "ja")
+                    children = group["children"] if lang == "ja" else group["children"][:-1]
+                    self.assertEqual([c["path"] for c in children],
+                                     ["develop/mqtt/" + page for page in pages])
 
     def test_essentials_navigation_and_task_sequence(self):
         tree = yaml.safe_load((REPO / "dir.yaml").read_text())

@@ -456,7 +456,40 @@
   - develop/connect-emqx/apache-airflow
   - develop/connect-emqx/apache-nifi
   - develop/connect-emqx/aveva-pi-system
+- title_en: MQTT Messaging
+  title_cn: MQTT 消息
+  lang: en
+  path: develop/mqtt/overview
+  collapsed: true
+  children: &mqtt_messaging_pages
+  - develop/mqtt/core-concepts
+  - develop/mqtt/basics
+  - develop/mqtt/message-ordering
+  - develop/mqtt/wildcard-subscriptions
+  - develop/mqtt/shared-subscriptions
+  - develop/mqtt/exclusive-subscriptions
+  - develop/mqtt/retained-messages
+  - develop/mqtt/will-messages
+  - develop/mqtt/delayed-publish
+  - develop/mqtt/auto-subscribe
+  - develop/mqtt/topic-rewrite
+  - develop/mqtt/advanced-messaging
+  - develop/mqtt/backend-consumers
+  - title_en: Message Queue
+    title_cn: 消息队列
+    path: develop/message-queue/message-queue-concept
+    collapsed: true
+    children:
+    - develop/message-queue/message-queue-quick-start
+    - develop/message-queue/message-queue-task
+- title_en: MQTT Messaging
+  title_cn: MQTT 消息
+  lang: cn
+  path: develop/mqtt/overview
+  collapsed: true
+  children: *mqtt_messaging_pages
 - title_en: MQTT Messaging Basics
+  lang: ja
   title_cn: MQTT 消息基础
   title_ja: MQTT メッセージングの基礎
   collapsed: true
@@ -846,6 +879,7 @@
       title_ja: クイックスタート
       path: develop/subscription-filter/subscription-filter-get-started
   - title_en: Message Queue
+    lang: ja
     title_cn: 消息队列
     title_ja: メッセージキュー
     path: develop/message-queue/message-queue-concept

@@ -1,196 +1,115 @@
-# Message Queue Quick Start
+---
+description: "Use MQTTX to consume stored messages, distribute work, and test last-value queues in EMQX."
+---
 
-This page walks you through how to quickly use the Message Queue feature. You’ll use MQTTX to simulate clients, create and manage message queues from the EMQX Dashboard, and see how messages can be stored and delivered reliably.
+# Consume Messages from a Queue
 
-## Objectives
+<a id="message-queue-quick-start"></a>
+<a id="objectives"></a>
 
-This quick start showcases how EMQX Message Queues can:
-
-- Persist messages even when subscribers are offline
-- Support configurable dispatch strategies
-- Enable Last-Value Semantics for message compaction
+Use MQTTX to publish messages before any subscriber connects, share work between two subscribers, and keep only the latest configuration per publisher. Use MQTTX Desktop or run the equivalent MQTTX CLI commands in Bash.
 
 ## Prerequisites
 
-Before starting, ensure you have:
+- Use a test instance of EMQX with [Message Queue enabled](./message-queue-task.md#dashboard) and access to the Dashboard at `http://localhost:18083`.
+- Connect [MQTTX](https://mqttx.app/) or another MQTT 5.0 client to `mqtt://127.0.0.1:1883` without a listener mountpoint. The commands assume local access without authentication. Supply credentials if required. In MQTTX Desktop, set **MQTT Version** to **5.0** for each connection.
+- Check [queue permissions](./message-queue-concept.md#security-considerations) and use unused queue names and topics.
 
-- EMQX 6.0+ running (Message Queue feature enabled)
-- [MQTTX](https://mqttx.app/) (or any MQTT 5.0-capable client)
-- Access to the EMQX Dashboard (default: `http://localhost:18083`)
+<a id="test-message-queue-basic-features"></a>
+<a id="step-1-create-a-queue"></a>
 
-## Test Message Queue Basic Features
+## 1. Create a Regular Queue
 
-This section demonstrates how EMQX Message Queues persist and deliver messages. You will simulate MQTT clients using MQTTX, observe how messages are retained and dispatched even when subscribers are offline.
+1. Open **Queues** in the Dashboard. Click **Create Queue** if the list is empty or **Create** if queues already exist.
+2. Set **Name** to `my_queue` and **Topic Filter** to `demo/topic`.
+3. Select **Random** for **Dispatch Strategy**, set **Data Retention Period** to 7 days, and turn off **Last Value Semantics**.
+4. Click **Create** and verify that `my_queue` appears in the list.
 
-### Step 1: Create a Queue
+<a id="step-2-publish-messages"></a>
 
-1. Navigate to **Queues** in the left menu.
-2. Click the **Create** button in the upper-right corner of the page.
+## 2. Publish Before Subscribing
 
-3. In the **Create Queue** dialog, configure the following settings:
-   - **Name**: `my_queue`
-   - **Topic Filter**: `demo/topic`
-   - **Dispatch Strategy**: `Random`
-   - **Data Retention Period**: `7` day
-   - **Last Value Semantics**: `Disabled`
-4. Click **Create**.
+In MQTTX Desktop, connect a client with the client ID `publisher`. Set **Topic** to `demo/topic`, select **QoS 1** and **Plaintext**, and send `{"msg":"Hello 1"}` and `{"msg":"Hello 2"}` as separate messages. Wait until both messages have been published before subscribing.
 
-### Step 2: Publish Messages
+To publish the same messages with MQTTX CLI, run the following commands.
 
-Use MQTTX to simulate a client as a **publisher**:
-
-1. Open MQTTX and create a client (e.g., `publisher`).
-2. Connect to EMQX (`mqtt://localhost:1883`).
-3. Publish messages to the topic `demo/topic` with QoS 1:
-
-Example:
-
-```
-Topic: demo/topic
-QoS: 1
-Payload: {"msg": "Hello 1"}
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -q 1 -i publisher -t demo/topic -m '{"msg":"Hello 1"}'
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -q 1 -i publisher -t demo/topic -m '{"msg":"Hello 2"}'
 ```
 
-Repeat with more payloads: `{"msg": "Hello 2"}`, etc.
+<a id="step-3-subscribe-and-consume-messages"></a>
 
-At this point, there are no subscribers. Messages will be queued and persisted by EMQX.
+## 3. Consume Stored Messages
 
-### Step 3: Subscribe and Consume Messages
+In MQTTX Desktop, connect `worker-a` and click **New Subscription**. Set **Topic** to `$queue/my_queue`, change **QoS** from **0** to **1**, and click **Confirm**. You can also use `$queue/my_queue/demo/topic`.
 
-Use MQTTX to simulate a client as a **subscriber**:
+In MQTTX CLI, enclose the subscription in single quotes to preserve the `$` prefix.
 
-1. Open a second client (e.g., `worker-a`).
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -q 1 -i worker-a -t '$queue/my_queue' -v
+```
 
-2. Connect to EMQX.
+You should receive both messages on `demo/topic`. Keep this subscriber connected.
 
-3. Subscribe to the queue topic:
+<img src="./assets/consume_message.png" alt="Stored messages in MQTTX" style="zoom:67%;" />
 
-   ```json
-   Topic: $queue/my_queue/demo/topic
-   QoS: 1
-   ```
+<a id="simulate-multiple-subscribers-with-dispatch-strategies"></a>
 
-You should now receive all previously published messages in the queue.
+## 4. Add a Second Subscriber
 
-<img src="./assets/consume_message.png" alt="consume_message" style="zoom:67%;" />
+Connect `worker-b` with the same subscription in MQTTX Desktop or run this command in a second terminal.
 
-## Simulate Multiple Subscribers with Dispatch Strategies
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -q 1 -i worker-b -t '$queue/my_queue' -v
+```
 
-In this section, you will simulate multiple subscribers connected to the same Message Queue and explore how different dispatch strategies influence message distribution behavior.
+After both subscriptions succeed, publish 10 messages to `demo/topic` from the publisher or a third terminal.
 
-1. In your `publisher` client, publish a series of messages to the original topic (not prefixed with `$queue/`), e.g.:
+```bash
+for i in {1..10}; do
+  mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t demo/topic -q 1 -m "message-$i"
+done
+```
 
-   ```bash
-   for i in {1..10}; do
-     mqttx pub -t demo/topic -m "message-$i" -q 1
-   done
-   ```
+<a id="how-dispatch-strategies-affect-delivery"></a>
 
-2. Create another MQTTX client (e.g., `worker-b`).
+Check both clients. Each message goes to one subscriber in this test. Random dispatch can produce an uneven split.
 
-3. Connect to EMQX and subscribe to the same queue topic:
+<a id="modify-the-dispatch-strategy"></a>
 
-   ```json
-   Topic: $queue/my_queue/demo/topic
-   QoS: 1
-   ```
+On the **Queues** page, click **Edit** for `my_queue`, change **Dispatch Strategy** to **Round Robin**, and click **Save**. Disconnect both subscribers and wait for the existing queue consumer to stop (30 seconds of inactivity by default). Reconnect both clients and verify that both subscriptions are active before publishing another batch. With both subscribers available, EMQX dispatches messages to them in turn.
 
-   Now, both `worker-a` and `worker-b` are consuming messages from the same queue.
+<a id="test-last-value-semantics"></a>
+<a id="step-2-create-a-queue-with-last-value-semantics"></a>
 
-4. Observe the message flow in both subscriber clients.
+## 5. Keep the Latest Value per Publisher
 
+In **Queues**, click **Create** to add a second queue named `config_queue` with the topic filter `device/config`. Keep the same dispatch and retention settings as in step 1. Enable **Last Value Semantics** and set **Queue Key Expression** to `message.from`. Click **Create** to save the queue. See [Queue Key Expression](./message-queue-task.md#queue-key-expression).
 
-### How Dispatch Strategies Affect Delivery
+<a id="step-3-publish-messages"></a>
 
-The behavior of message distribution depends on the selected **Dispatch Strategy** for the queue:
+Before subscribing, use `publisher` to send `{"ssid":"wifi1"}` and then `{"ssid":"wifi2"}` to `device/config` at QoS 1. Use the same client ID for both updates.
 
-| Dispatch Strategy           | Behavior                                                     | Use Case                               |
-| --------------------------- | ------------------------------------------------------------ | -------------------------------------- |
-| `Least Inflight Subscriber` | Prefers subscribers with fewer in-flight (unacknowledged) messages. | Load balancing across uneven consumers |
-| `Round Robin`               | Delivers messages alternately to each subscriber in strict rotation. | Fair distribution regardless of speed  |
-| `Random` (default)          | Sends each message to a randomly chosen subscriber.          | Unpredictable or demo scenarios        |
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -q 1 -i publisher -t device/config -m '{"ssid":"wifi1"}'
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -q 1 -i publisher -t device/config -m '{"ssid":"wifi2"}'
+```
 
-You can verify these behaviors by watching how messages are delivered to `worker-a` and `worker-b`.
+<a id="step-4-subscribe-to-the-queue"></a>
 
-### Modify the Dispatch Strategy
+Connect `subscriber` and subscribe to `$queue/config_queue` at QoS 1.
 
-You can change the strategy on the fly:
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -q 1 -i subscriber -t '$queue/config_queue' -v
+```
 
-1. Go to **Queues** in Dashboard.
-2. Click **Edit** next to your queue.
-3. Select a new **Dispatch Strategy** and save.
+You should receive only `{"ssid":"wifi2"}`. Both messages had the same key, so the second replaced the first before consumption.
 
-Note that the new dispatch strategy will not apply while there are active subscribers online. You need to disconnect the clients and reconnect them back.
+The key applies across all topics that match the queue filter. If a device publishes multiple independent configuration items, include the item ID or topic in the key so that updates to one item do not overwrite another.
 
-After switching, repeat the message publishing test and observe the difference in distribution patterns between the subscribers.
+<a id="step-1-delete-the-existing-queue"></a>
 
-## Test Last-Value Semantics
+## Troubleshoot and Clean Up
 
-This section demonstrates how to enable **Last-Value Semantics**, which ensures only the most recent message per key is retained in the queue, ideal for use cases such as device configuration updates.
-
-### Step 1: Delete the Existing Queue
-
-1. Navigate to **Queues** in the EMQX Dashboard.
-2. Locate the queue with the topic filter `demo/topic`.
-3. Click **Delete** in the **Actions** column.
-4. Confirm deletion in the prompt.
-5. Wait until the queue no longer appears in the queue list before proceeding to the next step.
-
-Starting from EMQX 6.3.3, when you confirm the deletion, EMQX marks the queue for deletion and starts background cleanup. The queue remains in the queue list until the cleanup finishes.
-
-### Step 2: Create a Queue with Last-Value Semantics
-
-1. On the **Queues** page, click **Create**.
-2. In the **Create Queue** dialog, configure the settings:
-   - **Name**: `my_queue`
-   - **Topic Filter**: `device/config`
-   - **Dispatch Strategy**: `Random` (or your choice)
-   - **Data Retention Period**: `7` day
-   - **Last Value Semantics**: Toggle on
-   - **Queue Key Expression**: `message.from` (or any field name you will use as key)
-3. Click **Create**.
-
-The "Queue Key Expression" defines how EMQX extracts a key from each message for deduplication in Last-Value Queues. This field supports configuration using [Variform expressions](../../guides/configuration/configuration.md#variform-expressions).
-
-In this quick start, we use `message.from`, which extracts the key from the client ID of the message publisher. 
-
-> For advanced usage of Queue Key Expressions, including custom keys and full message structure examples, see the [Queue Key Expression](./message-queue-task.md#queue-key-expression).
-
-### Step 3: Publish Messages
-
-1. Open MQTTX and select or create a client (e.g., `publisher`).
-
-2. Connect to EMQX (`mqtt://localhost:1883`).
-
-3. Publish messages to `device/config`:
-
-   Example:
-
-   | Field       | Value               |
-   | ----------- | ------------------- |
-   | **Topic**   | `device/config`     |
-   | **QoS**     | 1                   |
-   | **Payload** | `{"ssid": "wifi1"}` |
-
-4. Publish another message with updated content using the same client (same client ID):
-
-   ```json
-   Payload: {"ssid": "wifi2"}
-   ```
-
-Since the **Queue Key Expression** is set to `message.from`, EMQX will automatically extract the client ID from each message and use it as the queue key. Messages from the same client will overwrite previous unconsumed messages in the queue.
-
-### Step 4: Subscribe to the Queue
-
-1. Create a second MQTTX client (e.g., `subscriber`) and connect to EMQX.
-
-3. Subscribe to the queue topic:
-
-   ```json
-   Topic: $queue/my_queue/device/config
-   QoS: 1
-   ```
-
-**Expected Behavior**:
-Only the most recent message is delivered. In this case, only `{"ssid": "wifi2"}` will be received.
-
+If messages are missing, check the [queue settings and logs](./message-queue-task.md#faq-and-troubleshooting). Stop the test clients (Ctrl+C in each subscriber terminal). In **Queues**, click **Delete** in the **Actions** column for each test queue and click **Confirm**. Since EMQX 6.3.3, deletion runs in the background. Wait for both names to disappear before reusing them.

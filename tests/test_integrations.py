@@ -62,7 +62,9 @@ class IntegrationTests(unittest.TestCase):
 
     def test_exact_scope_and_reviewed_code_examples(self):
         self.assertEqual(len(BATCH4), 77)
-        self.assertEqual(set(PAGES[24:]), set(BATCH4))
+        integration_pages = {name for name in PAGES
+                             if name.startswith(('develop/data-integration/', 'develop/flow-designer/'))}
+        self.assertEqual(integration_pages, set(BATCH4))
         self.assertTrue(all(name.startswith(('develop/data-integration/', 'develop/flow-designer/')) for name in BATCH4))
         for name, expected in BASELINE['pages'].items():
             with self.subTest(page=name):
@@ -347,7 +349,13 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                               'develop/tls/' + name for name in (
                                   'index', 'enable', 'client-examples', 'certificates', 'crl', 'ocsp', 'psk',
                               )],
-                          'MQTT 消息基础': ['develop/mqtt/basics', 'develop/mqtt/wildcard-subscriptions'],
+                          'MQTT 消息': ['develop/mqtt/core-concepts', 'develop/mqtt/basics',
+                                      'develop/mqtt/message-ordering', 'develop/mqtt/wildcard-subscriptions',
+                                      'develop/mqtt/shared-subscriptions', 'develop/mqtt/exclusive-subscriptions',
+                                      'develop/mqtt/retained-messages', 'develop/mqtt/will-messages',
+                                      'develop/mqtt/delayed-publish', 'develop/mqtt/auto-subscribe',
+                                      'develop/mqtt/topic-rewrite', 'develop/mqtt/advanced-messaging',
+                                      'develop/mqtt/backend-consumers'],
                           '规则与转换': [restored_path('develop/integrations/' + name) for name in (
                               'index', 'rule-engine', 'rules/create', 'flow-designer/create',
                               'manage-connectors', 'manage-rules', 'delivery', 'data-quality/index',
@@ -468,6 +476,15 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                         ],
                     }
                     advanced = next(item for item in develop if item.get('path') == 'develop/advanced-features')
+                    messaging = next(item for item in develop if item.get('path') == 'develop/mqtt/overview')
+                    queue = messaging['children'].pop()
+                    self.assertEqual(queue['path'], 'develop/message-queue/message-queue-concept')
+                    # Restore the historical queue menu for the unrelated navigation baseline.
+                    queue['children'] = [
+                        {'title': '用户指南', 'path': 'develop/message-queue/message-queue-task'},
+                        {'title': '快速开始', 'path': 'develop/message-queue/message-queue-quick-start'},
+                    ]
+                    advanced['children'].insert(1, queue)
                     develop.insert(develop.index(advanced), legacy_integrations)
                     self.assertFalse(any(item.get('path') == 'develop/data-integration/webhook'
                                          for item in legacy_integrations['children']))
@@ -654,6 +671,13 @@ class IntegrationMigrationCompatibilityTests(unittest.TestCase):
                                 if not item.get('path', '').startswith(('develop/authentication/',
                                                                         'develop/authorization/'))
                             ]
+                if lang == 'cn':
+                    messaging = next(item for item in value['sidebar']['/']
+                                     if item.get('path') == 'get-started/messaging/introduction')
+                    exclusive = next(item for item in messaging['children']
+                                     if item.get('path') == 'get-started/messaging/mqtt-exclusive-subscription')
+                    self.assertEqual(exclusive['title'], '排他订阅')
+                    exclusive['title'] = '排它订阅'  # Historical spelling in the navigation snapshot.
                 # The revised homepage uses localized section labels while retaining its route.
                 home = next(item for item in value['sidebar']['/'] if item.get('path') == './')
                 current_title, snapshot_title = {

@@ -1,165 +1,131 @@
-# MQTT Shared Subscription
+# Shared Subscriptions
 
-EMQX implements the shared subscription feature of MQTT. A shared subscription is a subscription mode to implement load balancing among multiple subscribers. Clients can be divided into multiple subscription groups, and messages are still forwarded to all subscription groups, but only one client within each subscription group receives the message at a time. To enable a shared subscription for multiple subscribers, add the prefix `$share/<group-name>/` to the original topic.
+<a id="mqtt-shared-subscription"></a>
 
-An example of the shared subscription prefix format is as follows.
+Use a shared subscription to distribute work across clients. EMQX selects one member of each matching shared subscription for each publication. Separate groups can each receive a copy.
 
-| Prefixes format                  | Example        | Prefix      | Real topic name |
-| --------------------------------- | -------------- | ----------- | --------------- |
-| Shared subscription for groups    | $share/abc/t/1 | $share/abc/ |t/1|
+<a id="shared-subscription-for-groups"></a>
 
-You can use client tools to connect to EMQX and try this messaging service. This section introduces how shared subscription works and provides a demonstration of how to use the [MQTTX Desktop](https://mqttx.app/) and [MQTTX CLI](https://mqttx.app/cli) to simulate clients and try the shared subscription feature.
+## Choose a Group and Topic Filter
 
-## Shared Subscription for Groups
+Subscribe to `$share/<group>/<filter>`. The group name must be nonempty and cannot contain `/`, `+`, or `#`. The filter can include [wildcards](../../develop/mqtt/wildcard-subscriptions.md). Clients share work only if both the group name and filter match. Publish to the underlying topic without the prefix.
 
-You can enable a shared subscription for groups of subscribers by adding the prefixed `$share/<group-name>` to the original topic. The group name can be any string. EMQX forwards messages to different groups at the same time, and subscribers belonging to the same group receive messages with load balancing.
+For example, clients `s1`, `s2`, and `s3` subscribe to `$share/g1/t1`, and `s4` and `s5` subscribe to `$share/g2/t1`. When a publisher sends `msg1` to `t1`, one client in `g1` and one in `g2` receive it.
 
-For example, if subscribers `s1`, `s2`, and `s3` are members of group `g1`, subscribers `s4` and `s5` are members of group `g2`, and all subscribers subscribe to the original topic `t1`. The shared subscription topics must be `$share/g1/t1` and `$share/g2/t1`. When EMQX publishes a message `msg1` to the original topic `t1`:
+![Two groups subscribed to t1](./assets/shared_subscription_group.png)
 
-- EMQX sends `msg1` to both groups `g1` and `g2`.
-- Only one of `s1`, `s2`, `s3` will receive `msg1`.
-- Only one of `s4` and `s5` will receive `msg1`.
+<a id="try-shared-subscription-with-mqttx-cli"></a>
 
-<img src="./assets/shared_subscription_group.png" alt="shared_subscription_group" style="zoom:50%;" />
+## Verify Delivery with MQTTX CLI
 
-## Deprecated `$queue/` Prefix
+Run the [MQTTX](../../develop/clients/test-clients.md) commands against a local EMQX broker at `127.0.0.1:1883`. For another deployment, adjust the address, credentials, and TLS settings.
 
-EMQX also accepts the `$queue/` prefix as a shared subscription without a group name. This use is deprecated: when [Message Queue](../../develop/message-queue/message-queue-concept.md) is enabled, EMQX reserves the `$queue/` prefix for queue subscriptions, and the same topic filter no longer creates a shared subscription. Use `$share/<group-name>/` instead: a subscription to `$queue/t/1` is equivalent to `$share/$queue/t/1`.
+For a shared subscription, EMQX checks subscribe permission on the topic filter without the `$share/<group>/` prefix. In this example, subscribers in both groups need permission to subscribe to `factory/jobs`, and the publisher needs permission to publish to `factory/jobs`.
 
-## Shared Subscription and Session
+Enable shared subscriptions and use distinct Client IDs. Run each command in a separate terminal and wait for all four subscriptions to succeed.
 
-When a client has a persistent session and subscribes to shared subscriptions, the session continues to receive messages published to the shared subscription topics while the client disconnects. If the client stays disconnected for a long time and the message publishing rate is high, the internal message queue in the session state may overflow. To avoid this problem, it is recommended to use a clean session ( `clean_session=true` ) for shared subscriptions. A clean session expires immediately after the client disconnects.
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i worker-a1 -t '$share/a/factory/jobs' -q 1 -v
+```
 
-When clients use MQTT v5, it is a good practice to set a short session expiry interval (if not 0). This allows the client to temporarily disconnect and reconnect to receive messages published during the disconnection period. When a session expires, the QoS1 and QoS2 messages in the send queue or the QoS1 messages in the infight queue will be re-dispatched to other sessions in the same group. When the last session expires, all pending messages will be discarded.
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i worker-a2 -t '$share/a/factory/jobs' -q 1 -v
+```
 
-For more information on the persistent session, see [MQTT Persistent Session and Clean Session Explained](https://www.emqx.com/en/blog/mqtt-session).
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i worker-b1 -t '$share/b/factory/jobs' -q 1 -v
+```
 
-## Configure Shared Subscription Strategy
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i worker-b2 -t '$share/b/factory/jobs' -q 1 -v
+```
 
-EMQX allows fine-grained control over how messages are distributed to subscribers within a shared subscription group. This behavior is defined by the Shared Subscription Strategy, which determines the algorithm used to select the subscriber that receives each message. By tuning this strategy, you can optimize message flow for different workloads, client deployment patterns, and cluster topologies.
+In a fifth terminal, publish two jobs.
 
-### Shared Subscription Dispatch Strategy
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/jobs -q 1 -m job-001
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t factory/jobs -q 1 -m job-002
+```
 
-The Shared Subscription Dispatch Strategy determines how EMQX distributes messages among subscribers within a shared subscription group.
+For each job, check that one subscriber in group `a` and one in group `b` receive it. Each publish command opens a new connection, so the same subscriber may receive both jobs. To test rotation, keep one publisher connected. Stop the subscribers with Ctrl+C when finished. These test sessions expire on disconnect.
 
-You can configure this using the `mqtt.shared_subscription_strategy` option.
+<a id="try-shared-subscription-with-mqttx-desktop"></a>
 
-| Strategy                    | Description                                                  |
-| --------------------------- | ------------------------------------------------------------ |
-| **`random`**                | Randomly selects one subscriber in the group for each message. This provides even distribution overall but may not be deterministic. |
-| **`round_robin`** (default) | Messages are delivered to subscribers in turn within each shared subscription group. EMQX maintains a separate round-robin position for each publishing client, so messages from different publishers may still be delivered to the same subscriber consecutively. |
-| **`round_robin_per_group`** | Similar to `round_robin`, but the round-robin progress is tracked independently on each node. This means messages published from different nodes in a cluster may be delivered to the same subscriber. Useful for clustered deployments where each node handles separate publisher loads. |
-| **`sticky`**                | Continuously dispatches messages to the same subscriber until the subscriber disconnects or its session ends. This strategy helps avoid unnecessary re-processing or cross-client state sharing by keeping message flows on a single subscriber whenever possible.<br />The initial subscriber is determined by the `mqtt.shared_subscription_initial_sticky_pick` setting. |
-| **`local`**                 | Prefers delivering messages to subscribers connected to the same node where the message is processed. If no local subscribers exist, EMQX randomly selects a subscriber from the cluster. This reduces inter-node traffic and latency. |
-| **`hash_clientid`**         | Uses a hash of the publisher’s Client ID to consistently route all messages from that publisher to the same subscriber. This strategy provides deterministic routing for per-client data streams. |
-| **`hash_topic`**            | Uses a hash of the publishing topic to route all messages with the same topic name to the same subscriber. Useful for topic-based message sharding and stateful processing. |
+## Verify Delivery with MQTTX Desktop
 
-> EMQX tracks dispatch state, such as round-robin positions or sticky subscriber assignments, per publisher connection. When a publishing client disconnects and reconnects, this state is reset and reinitialized.
+Divide four subscribers into two groups to verify that only one subscriber in each group receives each message.
 
-### Initial Sticky Pick
+1. Connect a publisher named `Demo` and four subscribers named `Subscriber1` through `Subscriber4` to the same broker. Give each connection a unique Client ID.
 
-When the shared subscription strategy is set to `sticky`, EMQX determines the initial subscriber to receive the messages based on `mqtt.shared_subscription_initial_sticky_pick`.
+   ![Local publisher connection](./assets/Configure-new-connection-general.png)
 
-This setting controls whether EMQX prefers local subscribers, uses hashing for deterministic routing, or selects randomly.
+2. For each subscriber, click **New Subscription**, enter the filter in **Topic**, and click **Confirm**. Use `$share/a/t/1` for the first two subscribers and `$share/b/t/1` for the other two.
 
-### Configure Dispatch Strategy via Dashboard
+   ![Shared subscription in MQTTX](./assets/New-shared-subscription.png)
 
-You can configure these options in the EMQX Dashboard:
+3. From `Demo`, publish twice to `t/1`. The screenshots show one possible distribution. The selected clients can differ.
 
-1. Navigate to **Management** -> **MQTT Settings** -> **General**.
+   ![First publication delivered to both groups](./assets/Receive-message-shared-subscription1.png)
+
+   ![Second publication delivered to both groups](./assets/Receive-message-shared-subscription2.png)
+
+<a id="configure-shared-subscription-strategy"></a>
+
+## Choose a Dispatch Strategy
+
+<a id="shared-subscription-dispatch-strategy"></a>
+
+### Compare Strategies
+
+Set `mqtt.shared_subscription_strategy` according to how you want to distribute messages within a group for a given filter.
+
+| Strategy | How EMQX Selects a Subscriber |
+| --- | --- |
+| `round_robin` (default) | Each publishing process rotates through members independently. Different publishers can select the same member in succession. |
+| `round_robin_per_group` | Publishers on the same node share a counter for each group and filter. Each node maintains its own counter. |
+| `random` | Selects a member at random. Small samples can be uneven. |
+| `sticky` | The publishing process reuses the selected member while available, which helps keep processing state on one subscriber. |
+| `local` | Prefers a member on the publishing node to reduce cross-node traffic. If none is available, selects randomly from the cluster. |
+| `hash_clientid` | Uses the publisher's Client ID to route messages from the same client to one member. |
+| `hash_topic` | Uses the publication topic to route messages on the same topic to one member. |
+
+<a id="initial-sticky-pick"></a>
+
+### Select the Initial Sticky Subscriber
+
+For `sticky`, set `mqtt.shared_subscription_initial_sticky_pick` to `random` (default), `local`, `hash_clientid`, or `hash_topic`. EMQX selects another member when the current one becomes unavailable.
+
+Reconnecting a publisher resets its process-local round-robin and sticky selections. Membership changes can alter hash assignments. No strategy guarantees [global ordering](../../develop/mqtt/message-ordering.md) or exactly-once application processing.
+
+<a id="configure-dispatch-strategy-via-dashboard"></a>
+
+### Configure the Strategy in the Dashboard
+
+1. Navigate to **Management** → **MQTT Settings** → **General**.
 2. Ensure **Allowed Shared Subscription** is enabled.
-3. Select the desired **Shared Subscription Strategy** from the dropdown list. The default option is `round_robin`.
+3. Select a **Shared Subscription Strategy**. The default option is `round_robin`.
 4. If the selected strategy is `sticky`, choose an appropriate **Shared Subscription Initial Sticky Pick** method. The default option is `random`.
 5. Click **Save Changes**.
 
 These settings take effect immediately and allow EMQX to adjust its message dispatching logic without requiring client-side configuration changes.
 
-## Try Shared Subscription with MQTTX Desktop
+<a id="shared-subscription-and-session"></a>
 
-:::tip Prerequisites
+<a id="handle-disconnected-workers"></a>
 
-- Knowledge about MQTT [Shared Subscription](./mqtt-concepts.md#shared-subscription)
-- Basic publishing and subscribing operations using [MQTTX](../../develop/clients/test-clients.md)
+## Handle Disconnected Subscribers
 
-:::
+For replaceable subscribers, set Session Expiry Interval to `0` in MQTT 5.0 or Clean Session to `true` in MQTT 3.1.1. To allow brief interruptions, use a short nonzero session expiry interval. A disconnected client with an unexpired in-memory session can still receive assignments. Its [session queue](../../develop/design/inflight-window-and-message-queue.md) can fill up during a prolonged outage.
 
-The following procedure demonstrates how to add a `$share` prefix to the original topic so that subscribers in different groups can share the subscription to the same topic and receive the messages from the shared subscription.
+When an in-memory session expires, EMQX can redistribute queued QoS 1 and 2 shared messages and inflight QoS 1 messages to other members. This excludes QoS 0 and inflight QoS 2 messages. Session takeover and administrative kicks skip this redistribution. These rules apply to in-memory sessions. The group has no independent queue, so once the last session expires, no backlog remains for future subscribers.
 
-In this demonstration, you can create one client connection `demo` as a publisher to publish messages to the topic `t/1`. Then, you can create 4 client connections as subscribers, such as `Subscriber1`, `Subscriber2`, `Subscriber3`, and `Subscriber4`.  The subscribers can be divided into groups `a` and `b`, and both groups subscribe to the topic `t/1`.
+A dispatch acknowledgment does not guarantee that the application has finished processing the message. Design subscribers to process messages idempotently. This means that processing the same message multiple times has the same effect as processing it once. For persistent workloads, compare [Message Queue](../../develop/message-queue/message-queue-concept.md) and [MQTT Durable Sessions](../../guides/durability/durability_introduction.md).
 
-1. Start EMQX and MQTTX Desktop. Click the **New Connection** to create a client connection as a publisher.
+<a id="deprecated-queue-prefix"></a>
 
-   - Enter `Demo` in the **Name** field.
-   - Enter the localhost `127.0.0.1` in **Host** to use as an example in this demonstration.
-   - Leave other settings as default and click **Connect**.
+## Check Compatibility and Troubleshoot Delivery
 
-   ::: tip
-
-   More detailed instructions on creating an MQTT connection are introduced in [MQTTX Desktop](../../develop/clients/test-clients.md#test-with-mqttx-desktop).
-
-   :::
-
-   <img src="./assets/Configure-new-connection-general.png" alt="Configure-new-connection-general" style="zoom:35%;" />
-
-2. Click the **New Connection** to create 4 new connections as subscribers. Set **Name** set to `Subscriber1`, `Subscriber2,` `Subscriber3`, and `Subscriber4` respectively.
-
-3. Select the `Subscriber` connections one at a time in the **Connections** pane and click **New Subscription** to create a shared subscription for each subscriber. Enter the correct topic in the **Topic** text box by referring to the rules below.
-
-   To form a group for multiple subscribers, you need to add group name `{group}` before the subscribed topic `t/1`. To make them all subscribe to the same topic, you need to add the prefix `$share` before the group name.
-
-   In the **New Subscription** window:
-
-   - Set the **Topic** to `$share/a/t/1` for `Subscribe1` and `Subscriber2`.
-   - Set the **Topic** to `$share/b/t/1` for `Subscriber3` and `Subscriber4`.
-
-   In these example topics:
-
-   - The prefix `$share` indicates this is a shared subscription.
-   - `{group}` is `a` and `b`, but it can be any customized name.
-   - `t/1` indicates the original topic name.
-
-   Leave other settings as default. Click the **Confirm** button.
-
-   <img src="./assets/New-shared-subscription.png" alt="New-shared-subscription" style="zoom:35%;" />
-
-5. Click the connection `Demo` you created before.
-
-   - Send a message with the topic `t/1`. The client `Subscriber1` in group `a` and `Subscriber4` in gourd `b` should receive the message.
-
-     <img src="./assets/Receive-message-shared-subscription1.png" alt="Receive-message-shared-subscription1" style="zoom:35%;" />
-
-   - Send the same message again. The client `Subscriber2` in group `a` and `Subscriber3` in group `b` should receive the message.
-
-     <img src="./assets/Receive-message-shared-subscription2.png" alt="Receive-message-shared-subscription2" style="zoom:35%;" />
-
-:::tip
-
-When the message of the shared subscription is published, the EMQX forwards the message to different groups at the same time, but only one of the subscribers in the same group receives the message at a time.
-
-:::
-
-## Try Shared Subscription with MQTTX CLI
-
-1. Four subscribers are divided into 2 groups and subscribe to topic  `t/1`:
-
-   ```bash
-   # Client A and B subscribe to topic `$share/my_group1/t/1`
-   mqttx sub -t '$share/my_group1/t/1' -h 'localhost' -p 1883
-
-   ## Client C and D subscribe to topic  `$share/my_group2/t/1`
-   mqttx sub -t '$share/my_group2/t/1' -h 'localhost' -p 1883
-   ```
-
-2. Use a new client to publish 4 messages with payloads `1`, `2`, `3`, and `4` to the original topic `t/1`:
-
-   ```bash
-   mqttx pub -t 't/1' -m '1' -h 'localhost' -p 1883
-   mqttx pub -t 't/1' -m '2' -h 'localhost' -p 1883
-   mqttx pub -t 't/1' -m '3' -h 'localhost' -p 1883
-   mqttx pub -t 't/1' -m '4' -h 'localhost' -p 1883
-   ```
-
-3. Check the message received by the clients within each subscription group:
-
-   - Subscription group 1 (A and B) and subscription group 2 (C and D) simultaneously receive the messages.
-   - Only one of the subscribers in the same group receives the message at a time.
+- Use `$share/` for new subscriptions. The legacy `$queue/` syntax is deprecated. When Message Queue is enabled, it reserves `$queue/`. Otherwise, `$queue/t/1` is equivalent to `$share/$queue/t/1`.
+- Shared subscriptions do not replay retained messages. Use an ordinary subscription for initial state. MQTT 5.0 prohibits enabling **No Local** for shared subscriptions.
+- If multiple members receive the same publication, check for ordinary or overlapping subscriptions. If no member receives it, check SUBACK, the group and filter, permissions, shared subscription settings, and offline sessions.
+- Starting with EMQX 6.3.4, when you use the default v3 routing schema, Core nodes remove shared subscription members registered on nodes that have left the cluster or on Replicant nodes that have been down for 15 minutes. When a network partition between Core nodes heals, each node restores its local shared subscription memberships.

@@ -1,76 +1,95 @@
-# 消息队列用户指南
+---
+description: "创建和管理 EMQX 消息队列，配置保留期并排查投递问题。"
+---
 
-本页面将引导你从创建消息队列到配置其行为，并通过 Dashboard、REST API 或配置文件对其进行管理，从而实际使用 EMQX 的消息队列功能。
+# 管理消息队列
+
+<a id="消息队列用户指南"></a>
+
+使用 Dashboard 或 REST API 创建、查看、更新和删除队列。开始前，请检查[存储、监听器和授权要求](./message-queue-concept.md)。
+
+<a id="配置队列设置"></a>
+
+## 配置全局队列参数
+
+### Dashboard
+
+进入**管理** → **MQTT 配置** → **队列**，或在**队列**页面点击**设置**。打开**启用队列**开关，点击**保存修改**，确认可以查看队列列表。`mq.enable = auto` 时，EMQX 在已有队列时激活该功能。功能未激活时，无法通过订阅创建第一个队列。
+
+以下全局配置在运行时生效。仍有队列时，无法通过 Dashboard 或 API 禁用该功能。如果计划通过启动配置禁用该功能，请先安排好待处理消息的保存方式。
+
+<a id="配置项说明"></a>
+
+| Dashboard 字段 | 配置项 | 说明 |
+| --- | --- | --- |
+| **启用队列** | `mq.enable` | `true` 表示启用，`false` 表示禁用，默认值 `auto` 表示根据已有队列决定是否激活。 |
+| **最大队列数** | `mq.max_queue_count` | 队列数量上限，默认为 `100`。 |
+| **垃圾回收间隔** | `mq.gc_interval` | 清理间隔，默认为 `1h`。 |
+| **常规队列保留周期** | `mq.regular_queue_retention_period` | 常规队列的保留期上限，默认为 `7d`。从 EMQX 6.3.3 开始，可以设置超过 49.71 天的保留期。 |
+| **查找队列重试间隔** | `mq.find_queue_retry_interval` | 未找到队列或订阅指定的主题过滤器与队列配置不一致时，EMQX 会重试查找。间隔默认为 `10s`，消息队列功能启动期间最长为 `1s`。 |
+| **启用自动创建队列** | `mq.auto_create` | 两种模式默认均关闭，最多可启用一种。 |
+
+### REST API
+
+使用具有相应权限的 [API Key 和 Secret](../../guides/api.md)，在终端设置 `EMQX_API_KEY` 和 `EMQX_API_SECRET`。更改前先查看当前配置。以下示例将重试间隔设为 10 秒，成功时返回 HTTP 204。
+
+```bash
+base=http://127.0.0.1:18083/api/v5
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X GET "$base/queues/config"
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X PUT "$base/queues/config" \
+  -H "Content-Type: application/json" -d '{"find_queue_retry_interval":"10s"}'
+```
+
+### 配置文件
+
+Dashboard 和 API 的更改会保存到集群配置中。重启前请检查[配置优先级](../../guides/configuration/configuration.md)。以下启动配置启用消息队列并关闭自动创建。队列定义和数据单独存储。
+
+```hocon
+mq {
+  enable = true
+  max_queue_count = 100
+  gc_interval = 1h
+  regular_queue_retention_period = 7d
+  find_queue_retry_interval = 10s
+  auto_create {
+    regular = false
+    lastvalue = false
+  }
+}
+```
 
 ## 通过 Dashboard 手动创建队列
 
-消息队列在可以存储或分发消息之前，必须显式声明/创建。您可以通过手动或自动的方式创建消息队列，自动创建的方法请参见[通过 Dashboard 自动创建队列](#通过-dashboard-自动创建队列)。
+打开**队列**页面。如果列表为空，点击**创建队列**。如果已有队列，点击**创建**。在**创建队列**对话框中配置以下字段，点击**创建**。发布消息前，在列表中核对名称和过滤主题。
 
-通过 EMQX Dashboard 手动创建新消息队列的步骤如下：
+| Dashboard 字段 | 配置项 | 说明 |
+| --- | --- | --- |
+| **名称** | `name` | 填写唯一的[队列名称](./message-queue-concept.md#队列名称和订阅方式)，例如 `orders`。创建后不可更改。 |
+| **过滤主题** | `topic_filter` | 指定要保存的消息，例如使用 `devices/+/command`。创建后不可更改。 |
+| **派发策略** | `dispatch_strategy` | 选择**随机**（`random`，默认）、**轮询**（`round_robin`）或**最少未确认消息订阅者**（`least_inflight`）。 |
+| **数据保留期** | `data_retention_period` | 默认为 `7d`。常规队列还受全局保留期上限约束，以较短者为准。 |
+| **最后值语义** | `is_lastvalue` | 关闭后创建常规队列。创建后无法更改队列类型。 |
+| **队列键表达式** | `key_expression` | 最后值语义队列使用默认值 `message.from` 或自定义表达式。 |
+| **最大分片消息数量** | `limits.max_shard_message_count` | 指定每个分片的消息数量上限（正整数），默认不限（`infinity`）。 |
+| **最大分片消息字节数** | `limits.max_shard_message_bytes` | 指定每个分片的消息总大小上限，例如 `200MB`。默认不限（`infinity`）。 |
 
-1. 在左侧菜单中进入**队列**页面。
-
-2. 点击页面中的**创建**按钮。
-
-3. 在**创建队列**对话框中，配置以下选项：
-
-   - **名称**： 指定队列的唯一名称。队列名称仅允许包含以下字符：
-
-     - 字母数字字符（`A–Z`, `a–z`, `0–9`）
-     - 下划线（`_`）
-     - 连字符（`-`）
-     - 点号（`.`）
-
-     队列通过该名称进行标识和管理。
-
-     客户端可以通过以下订阅格式消费队列中的消息：
-
-     - `$queue/<name>`：当队列已存在时使用。
-     - `$queue/<name>/<topic_filter>`：在订阅已存在队列时可选使用；当启用自动创建功能时，如果队列尚不存在，EMQX 将使用提供的 `<topic_filter>` 自动创建该队列。
-
-   - **过滤主题**：输入主题或主题过滤器（例如 `t/1`）。该字段用于根据主题匹配决定哪些发布的消息将被写入该队列。一个队列将收集所有匹配该过滤器的消息。
-
-     > 过滤主题属于队列的配置属性，但不定义队列的身份。
-
-   - **派发策略**：选择消息应如何在订阅者之间分发。可选策略包括：
-
-     - `最少未确认消息订阅者`：优先选择未确认（正在传输）消息最少的订阅者。
-     - `随机`：（默认）随机选择一个订阅者。
-     - `轮询`：均匀轮询分发给所有订阅者。
-
-   - **数据保留期**：指定消息在队列中保留的时间。你可以设置时间单位（例如：天）。
-
-   - **最后值语义**：此选项默认启用，如果一个新消息与已有未消费消息拥有相同的队列键，则会覆盖旧消息，仅保留最新消息。启用此选项后，每条消息应该具有“队列键表达式”所配置的属性，以保存到队列中。默认的队列键为消息发布者的客户端 ID。
-
-     - **[队列键表达式](#队列键表达式)**：启用“最后值语义”后，该字段用于定义如何从每条消息中提取队列键，默认值为 `message.from`，即为消息发布者的客户端 ID。该字段支持使用 [Variform 表达式](../../guides/configuration/configuration.md#variform-表达式)设置。
-
-   - **最大分片消息数量**：（可选）设置每个队列分片中允许的最大消息数量。您可以开启该选项并输入自定义数值，或保持关闭状态以表示不限制（`infinity`）。该配置将被持久化到存储中。
-
-   - **最大分片消息字节数**：（可选）设置每个队列分片中消息允许占用的最大总字节数。您可以开启该选项并输入数值（例如 `200MB`），或保持关闭状态以表示不限制（`infinity`）。该配置将被持久化到存储中。
-
-     ::: tip 性能提示
-
-     启用队列大小限制可能会在高吞吐场景下导致写入性能下降。
-
-     :::
-
-4. 点击**创建**保存队列。
-
-新队列将出现在**队列**列表中，并显示其名称、过滤主题、派发策略、是否启用了最后值语义以及数据保留时间。你可以通过**操作**栏中的按钮编辑队列设置或删除队列。
+EMQX 将容量限制保存到持久存储中。设置容量限制可能降低写入吞吐量。可在**操作**列点击**编辑**或**删除**来管理已有队列。
 
 ## 队列键表达式
 
-队列键表达式用于指定在启用“最后值语义”模式下，如何从消息数据中提取用于消息去重的键。该表达式会针对每条消息的数据进行求值，并遵循 [Variform 表达式](../../guides/configuration/configuration.md#variform-表达式)的语法。
+启用最后值语义后，EMQX 对每条消息计算队列键。新消息会覆盖键相同且尚未消费的旧消息。队列键表达式遵循 [Variform 表达式](../../guides/configuration/configuration.md#variform-表达式)的语法。
 
 该表达式会在包含 `from`、`topic`、`payload`、`headers.properties` 等字段的消息上下文中进行求值。例如，如果希望使用用户属性（User Property）作为键，可以将表达式设置为：
 
-```
+```text
 message.headers.properties.User-Property.user-prop
 ```
 
 如果无法根据表达式提取出队列键（例如字段不存在），该消息将被丢弃，不会被加入队列。
 
 ### 消息上下文示例
+
+上下文包含原始载荷和毫秒时间戳。请使用唯一的用户属性名，以免转换为映射时同名属性被覆盖。
 
 <!--@include: ../shared/key-expression-message-context.md-->
 
@@ -139,159 +158,64 @@ message.headers.properties.User-Property.user-prop
 
 ## 通过 Dashboard 自动创建队列
 
-当客户端订阅带有 `$queue/` 前缀的主题时，消息队列可以自动创建。这使得队列能够在无需手动预先创建的情况下动态生成。
+从 EMQX 6.3.3 开始，两种队列的自动创建功能均默认关闭。在 6.3.2 中，最后值语义队列默认启用自动创建。如果客户端依赖自动创建功能，请在升级时检查 `mq.auto_create` 配置。
 
-当启用自动创建功能时：
+消息队列功能已激活且已启用自动创建时，EMQX 能否创建队列取决于订阅格式。
 
 - 订阅 `$queue/<name>` 仅在队列已存在时有效。
 - 订阅 `$queue/<name>/<topic_filter>` 时，如果队列尚不存在，EMQX 将使用提供的 `<topic_filter>` 自动创建该队列。
 
-队列可以自动创建为**常规队列**或**最后值语义队列**。
+<a id="自动创建最后值语义队列"></a>
+<a id="自动创建常规队列"></a>
 
-::: tip
+在**管理** → **MQTT 配置** → **队列**中打开**启用自动创建队列**开关。选择一种**自动创建队列类型**，设置派发策略和数据保留期，点击**保存修改**。
 
-为了确保队列行为的正确性，只能启用**自动创建常规队列**或**自动创建最后值语义队列**其中之一，不能同时启用。
+- **常规队列**对应 `mq.auto_create.regular = {}` 和 `mq.auto_create.lastvalue = false`。
+- **最后值语义队列**对应 `mq.auto_create.lastvalue = {}` 和 `mq.auto_create.regular = false`。如需使用 `message.from` 以外的键，请设置**队列键表达式**。
 
-:::
-
-### 自动创建最后值语义队列
-
-此选项在**MQTT 配置**的**队列**选项卡中默认启用。启用后，EMQX 将自动创建具有最后值语义的队列，即仅保留每个键对应的最新消息。
-
-1. 进入**管理** -> **MQTT 配置** -> **队列**选项卡。
-2. 默认情况下， **启用自动创建队列** -> **最后值语义队列**选项已启用。您可以配置以下参数：
-   - **[队列键表达式](#队列键表达式)**：必填项，用于定义如何从消息中提取唯一键（默认值为 `message.from`）。
-   - **派发策略**：定义消息如何分发给订阅者（默认值为 `Random`）。
-   - **数据保留期**：指定消息在队列中保留的时长。
-3. 配置完成后，点击**保存更改**。
-
-当客户端订阅 `$queue/my_queue/test` 时，如果 `my_queue` 尚不存在，EMQX 会自动创建一个名为 `my_queue` 的最后值语义队列，并使用 `test` 作为其过滤主题。该队列随后会出现在**队列**列表中。
-
-### 自动创建常规队列
-
-如果您想使用常规队列（即消息独立存储，不会被覆盖），可以手动启用该选项。
-
-1. 进入**管理** -> **MQTT 配置** -> **队列**选项卡。
-2. 启用 **启用自动创建队列** -> **常规队列**。
-3. 配置以下参数：
-   - **派发策略**：定义消息如何分发给订阅者（默认值为 `Random`）。
-   - **数据保留期**：指定消息在队列中保留的时长。
-4. 配置完成后，点击**保存修改**。
-
-## 配置队列设置
-
-本节介绍如何配置适用于所有消息队列的全局设置。这些设置控制消息保留时间、清理周期、内部队列行为以及自动创建行为。你可以通过 Dashboard、REST API 或配置文件进行配置。
-
-### Dashboard
-
-你可以在不重启 EMQX 的情况下，直接通过 Dashboard 修改消息队列的设置。这在运行时调整系统级行为时非常实用。
-
-通过 Dashboard 配置全局设置的步骤如下：
-
-1. 进入**管理** -> **MQTT 设置** -> **队列**选项卡。或者，也可以在**队列**页面点击右上角的**设置**按钮进入配置页面。
-
-2. **队列**配置面板中包括以下选项：
-
-   - **启用队列**：启用消息队列功能。
-
-     > 该功能无法通过 Dashboard 禁用。若需禁用，请前往配置文件中手动修改。
-   - **最大队列数量**：设置系统允许创建的最大队列数量。
-   - **垃圾回收间隔**：队列中过期消息的清理周期，默认为 `1` 小时。
-   - **常规队列保留周期**：普通队列中消息的最长保留时间，默认为 `7` 天。
-   - **查找队列重试间隔**：当客户端订阅 `$queue/<name>` 且未找到对应队列时，该设置控制订阅端重试查找队列的频率。默认为 `10` 秒。
-   - **启用自动创建队列**：当客户端订阅队列主题且不存在匹配队列时，启用自动创建队列功能。
-
-     **自动创建队列类型**：指定自动创建的队列类型：
-
-     - **最后值语义队列**（默认启用）：当客户端订阅 `$queue/<name>/<topic_filter>` 且不存在匹配队列时，EMQX 会自动创建一个启用“最后值语义”的队列。
-
-       有关详细设置，请参见[自动创建最后值语义队列](#自动创建最后值语义队列)。
-
-     - **常规队列**：启用后，EMQX 会针对 `$queue/<name>/<topic_filter>` 的订阅自动创建常规（非覆盖型）队列。
-
-       有关详细设置，请参见 [自动创建常规队列](#自动创建常规队列)。
-
-3. 修改完成后点击**保存修改**应用设置。
-
-### REST API
-
-你也可以通过 REST API 配置全局消息队列设置。这些设置为系统级配置，会影响所有队列的内部管理行为。
-
-```bash
-curl -v -u key:secret -X PUT -H "Content-Type: application/json" http://localhost:18083/api/v5/message_queues/config -d '{"find_queue_retry_interval": "10s", "gc_interval": "1h", "regular_queue_retention_period": "7d"}'
-```
-
-### 配置文件
-
-为实现持久化和版本控制，你可以在 EMQX 配置文件（`emqx.conf`）中定义消息队列设置。以下是包含主要设置的示例：
-
-```hocon
-mq {
-    gc_interval = 1h
-    regular_queue_retention_period = 1d
-    find_queue_retry_interval = 10s
-    max_queue_count = 100
-    }
-}
-```
-
-#### 配置项说明
-
-- **`gc_interval`**：定义 EMQX 扫描消息队列并清理过期消息的时间间隔。
-- **`regular_queue_retention_period`**：设置队列中消息的最长保留时间。超时的消息将被自动清除。
-- **`find_queue_retry_interval`**：当订阅者订阅 `$queue/<name>` 主题时未找到队列，订阅者重新尝试查找队列的周期。
-- **`max_queue_count`**：设置系统允许创建的最大队列数量。
+使用 MQTT 5.0 订阅 `$queue/docs_auto/docs/queue/auto`，确认列表中出现 `docs_auto`，过滤主题为 `docs/queue/auto`。通过 API 同时启用两种模式会返回 HTTP 400。允许客户端指定过滤器前，请检查[队列授权规则](./message-queue-concept.md#安全注意事项)。
 
 ## 通过 REST API 管理队列
 
-EMQX 提供一组 REST API 用于管理消息队列的生命周期，包括创建、查询、更新和删除。
-
-::: tip
-
-所有 REST API 操作都需要相应的身份认证和权限。有关详细的请求与响应数据结构，请参阅 [REST API](../../guides/api.md) 文档中的“消息队列”章节。
-
-:::
-
-以下示例均假设使用 API Key 和 Secret 进行基础认证。
+沿用 [REST API](#rest-api) 中的 `base` 和凭据。示例使用新队列 `jobs_test`。兼容路径 `/message_queues/queues`、`/message_queues/queues/{name}` 和 `/message_queues/config` 仍可使用。
 
 ### 创建队列
 
-通过指定主题过滤器和队列属性（如是否启用最后值语义）来创建新队列：
+创建设置了分片容量限制的常规队列，核对响应中的名称和配置。
 
 ```bash
-curl -s -u key:secret -X POST -H "Content-Type: application/json" \
-http://localhost:18083/api/v5/message_queues \
--d '{"name": "my_queue", "topic_filter": "t1/#", "is_lastvalue": false, "limits": {"max_shard_message_count": 10000, "max_shard_message_bytes": "200MB"}}' | jq
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X POST "$base/queues" \
+  -H "Content-Type: application/json" -d '{"name":"jobs_test","topic_filter":"t1/#","is_lastvalue":false,"limits":{"max_shard_message_count":10000,"max_shard_message_bytes":"200MB"}}'
 ```
 
 ### 列出所有队列
 
-获取所有已存在的队列列表：
+查看 `data`。如果 `meta.hasnext` 为 `true`，将 `meta.cursor` 作为下一次请求的 `cursor` 查询参数，直至读完所有页。编辑前按名称查询队列。
 
 ```bash
-curl -s -u key:secret -X GET -H "Content-Type: application/json" \
-http://localhost:18083/api/v5/message_queues | jq
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X GET "$base/queues"
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X GET "$base/queue/jobs_test"
 ```
 
 从 EMQX 6.3.3 开始，该 API 的响应仍包含处于待删除状态的队列，直到后台清理完成。此时，队列包含 `deleted_at` 字段，其值为删除请求时间对应的 Unix 毫秒时间戳。未处于待删除状态的队列不包含此字段。
 
 ### 更新队列
 
-更新现有队列的属性，例如分发策略：
+请求中不要包含 `name` 和 `topic_filter`。请提交完整的可更改配置，省略的字段可能恢复为默认值。保留原队列类型。常规队列不能在限制容量和不限容量之间切换。如需修改不可变配置，请新建队列并规划切换。
 
 ```bash
-curl -s -u key:secret -X PUT -H "Content-Type: application/json" \
-http://localhost:18083/api/v5/message_queues/my_queue \
--d '{"dispatch_strategy": "least_inflight", "limits": {"max_shard_message_count": 5000, "max_shard_message_bytes": "100MB"}}' | jq
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X PUT "$base/queue/jobs_test" \
+  -H "Content-Type: application/json" -d '{"is_lastvalue":false,"dispatch_strategy":"least_inflight","data_retention_period":"7d","limits":{"max_shard_message_count":5000,"max_shard_message_bytes":"100MB"}}'
 ```
+
+检查响应。更改派发策略后，请断开所有订阅者的连接，等待队列消费者停止（默认空闲时间为 30 秒）后再重新连接。
 
 ### 删除队列
 
-请求删除指定队列及其所有已保留的消息：
+停止测试流量，断开可能自动创建队列的订阅者。删除队列及其存储的消息和消费状态前，请核对队列名称。
 
 ```bash
-curl -s -u key:secret -X DELETE \
-http://localhost:18083/api/v5/message_queues/my_queue
+curl -fsS -u "$EMQX_API_KEY:$EMQX_API_SECRET" -X DELETE "$base/queue/jobs_test"
 ```
 
 从 EMQX 6.3.3 开始，该操作采用异步方式执行。EMQX 将队列标记为待删除，调度后台清理任务，并立即返回 HTTP 状态码 `204`，不会等待已存储的数据删除完成。
@@ -313,11 +237,22 @@ http://localhost:18083/api/v5/message_queues/my_queue
 
 ## 常见问题与故障排查
 
-### 为什么消息没有被入队？
+<a id="为什么消息没有被入队"></a>
 
-- 请确认声明的消息队列的主题过滤器是否匹配发布的消息主题。
-- 检查队列是否存在且配置正确。
-- 查看 EMQX 日志中是否有相关错误或警告，特别是带有 `mq_` 前缀的日志项，以帮助诊断队列问题。
+### 排查队列问题
+
+请检查队列配置，并查看 EMQX 日志中以 `mq_` 开头的日志项。
+
+| 现象 | 排查方法 |
+| --- | --- |
+| 订阅成功但未收到消息。 | 收到表示订阅成功的 SUBACK 报文，并不能确认队列已存在或已存储消息。请核对队列名称，确认客户端使用 MQTT 5.0，且有权订阅完整的队列主题。使用未配置挂载点的监听器。 |
+| 发布者收到确认，但队列中没有该消息。 | 确认消息到达时队列已存在、消息队列功能已启用，且发布主题匹配队列的主题过滤器。检查消息是否已过期、被消费或被覆盖。 |
+| 消息未写入最后值语义队列。 | 查找 `mq_message_db_key_expression_error` 日志，确认消息包含队列键表达式所需的字段。 |
+| API 拒绝更新队列。 | 请求中不要包含 `name` 和 `topic_filter`。保留原队列类型，并检查队列键表达式是否有效。常规队列不能在限制容量和不限容量之间切换。 |
+| 仍按原策略派发消息。 | 已运行的消费者可能继续使用原策略。断开所有订阅者的连接，等待消费者停止（默认空闲时间为 30 秒）后再重新连接。 |
+| API 返回 HTTP 503。 | 确认消息队列功能已启用，持久存储已就绪。 |
+| API 返回 `ALREADY_EXISTS`。 | 查看已有的同名队列。 |
+| API 返回 `MAX_QUEUE_COUNT_REACHED`。 | 检查队列数量，包括待删除的队列。 |
 
 ### 队列容量超过后会发生什么？
 
@@ -335,4 +270,3 @@ EMQX 中的消息队列现在支持多种容量限制。当队列达到任一限
   请注意，这些限制是按持久存储的分片（shard）应用的。有关如何配置分片数量的信息，请参见：[分片数量](../../guides/durability/managing-replication.md#分片-shard-数量)。
   
   此外，大小限制不包含[副本因子（replication factor）](../../guides/durability/managing-replication.md#复制因子-replication-factor)的影响；队列实际占用的物理存储空间将乘以副本因子。
-

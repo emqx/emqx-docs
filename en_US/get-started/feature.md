@@ -2,7 +2,7 @@
 
 ## Is there a limit on the number of ACLs for a single client?
 
-Theoretically, there is no limit. However, to improve the performance of message subscription and publishing, it is advisable to avoid having too many ACL rules. It is recommended that a single client have no more than 10 ACLs. Using wildcard rules can help reduce the number of ACL entries.
+There is no single recommended ACL rule count per client. Check the limits of your [authorization](../develop/authorization/index.md) backend and measure lookup latency under load. Use wildcard rules to combine entries only if they grant exactly the intended permissions.
 
 ## Can EMQX store messages to database?
 
@@ -36,7 +36,7 @@ For a complete introduction to the system topic, please refer to [here](../guide
 
 ## Does EMQX support clients subscribing to system topics via a shared subscription?
 
-Yes. Some system messages may be published frequently, such as client online and offline events, so it is very useful for clients to use shared subscriptions. Subscription example: `$share/group1/$SYS/brokers/+/clients/+/connected`.
+Yes. For example, subscribe to `$share/group1/$SYS/brokers/+/clients/+/connected` to distribute client connection events among subscribers. Enable publication of the corresponding [system events](../guides/observability/mqtt-system-topics.md) and grant subscribe permission on the filter without `$share/group1/`.
 
 ## Does EMQX support limiting the topics that clients can publish or subscribe to?
 
@@ -54,9 +54,7 @@ Yes. EMQX supports connection rate and message inflow rate control to avoid syst
 
 ## Is there a limit to the message receive rate for EMQX clients?
 
-The EMQX or MQTT protocols do not directly limit the rate at which each client can receive messages. However, when too many messages are received and cannot be processed by the client in time, the messages may get heaped up and eventually discarded. To ensure system stability and message reliability, it is recommended that each client subscribe to receive messages at a rate of no more than 1500 messages/second (1KB per message).
-
-If the message receive rate exceeds this recommendation, you can use [Shared Subscription](./messaging/mqtt-shared-subscription.md) to add multiple subscribers to spread the load and reduce the rate of messages received by a single subscriber.
+MQTT does not specify a fixed number of messages per second per client. Actual throughput depends on payload size, processing time, acknowledgment latency, and configured rate limits. If delivery outpaces processing, queues can fill up and messages can be lost. [Measure consumer capacity](../develop/mqtt/backend-consumers.md#size-the-consumer-pool) before adding subscribers to a [shared subscription](../develop/mqtt/shared-subscriptions.md).
 
 ## Does EMQX support cluster autodiscovery? What are the implementation methods?
 
@@ -78,10 +76,4 @@ EMQX provides three ways to monitor the online and offline events of the device:
 
 ## How can data throughput and reliability be improved when integrating server with EMQX using MQTT?
 
-When application services integrate with EMQX using the MQTT protocol, each client typically handles a high load. To fully leverage client performance and ensure system availability, here are some best practice recommendations:
-
-1. **Separate Message Subscription and Publishing**: Avoid having a single client act as both publisher and subscriber.
-2. **Use Shared Subscriptions**: Prioritize using shared subscriptions to receive messages, and set the number of subscriber clients based on the business scenario and message volume.
-3. **Use Multiple Clients for Publishing Messages**: Configure the number of clients for publishing messages according to business needs and message volume, and implement a load-balancing strategy.
-
-The core principle is to reduce the message load on a single client. By using multiple channels for MQTT interaction, overall message throughput performance can be enhanced, and system high availability can be increased.
+Use shared subscriptions when instances can divide the work. If publishing and subscribing interfere with each other, consider separate connections. When using multiple publishers, plan how to distribute messages and verify ordering. See [Design Backend MQTT Consumers](../develop/mqtt/backend-consumers.md) for capacity and recovery tests.

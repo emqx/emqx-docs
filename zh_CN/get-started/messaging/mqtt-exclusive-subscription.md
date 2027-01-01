@@ -1,92 +1,83 @@
-# 排它订阅
+# 排他订阅
 
-排它订阅是 EMQX 支持的 MQTT 扩展功能。排它订阅允许对主题进行互斥订阅，一个主题同一时刻仅被允许存在一个订阅者，在当前订阅者未取消订阅前，其他订阅者都将无法订阅对应主题。
+<a id="排它订阅"></a>
 
-要进行排它订阅，您需要为主题名称添加前缀，如以下表格中的示例：
+使用 EMQX 的 `$exclusive/<filter>` 扩展，可将同一过滤器的排他订阅限定给一个客户端。例如，客户端 A 持有 `$exclusive/t/1` 时，EMQX 会拒绝客户端 B 对同一过滤器的排他订阅请求。
 
-| 示例            | 前缀        | 真实主题名 |
-| --------------- | ----------- | ---------- |
-| $exclusive/t/1      | $exclusive/     | t/1        |
+::: warning 排他订阅不能替代访问控制
 
-当某个客户端 **A** 订阅 `$exclusive/t/1` 后，其他客户端再订阅 `$exclusive/t/1` 时都会失败，直到 **A** 取消了对 `$exclusive/t/1` 的订阅为止。
+排他订阅仅阻止其他客户端对完全相同的主题过滤器建立排他订阅，不会阻止它们使用匹配范围重叠的其他主题过滤器。
 
-**注意**: 排它订阅必须使用 `$exclusive/` 前缀，在上面的示例中，其他客户端依然可以通过 `t/1` 成功进行订阅。 
+例如，当客户端 A 订阅 `$exclusive/t/1` 时，具有相应权限的客户端 B 仍可直接订阅不带 `$exclusive/` 前缀的 `t/1`，也可使用 `t/+` 等匹配范围重叠的主题过滤器。
 
-## 订阅失败错误码
+如需限制哪些客户端可以接收消息，请配置[授权规则](../../develop/authorization/index.md)。
 
-| 错误码            | 原因        | 
-| --------------- | ----------- | 
-| 0x8F     | 使用了 `$exclusive/`，但并未开启排它订阅  | 
-| 0x97 | 已经有客户端订阅了该主题 |
+:::
 
-## 通过配置文件配置排它订阅
+<a id="通过配置文件配置排它订阅"></a>
 
-排它订阅默认未开启，可在配置文件中加入：
+## 启用排他订阅
 
-```bash
-mqtt.exclusive_subscription.enable = true
+排他订阅默认禁用。在 EMQX 配置文件中设置以下布尔配置项，应用配置后确认生效值为 `true`。
+
+```hocon
+mqtt.exclusive_subscription = true
 ```
 
-## 使用 MQTTX Desktop 尝试排它订阅
+<a id="使用-mqttx-cli-尝试排它订阅"></a>
 
-::: tip 前置准备
+## 使用 MQTTX CLI 测试两个订阅者
 
-- 能使用 [MQTTX Desktop](../../develop/clients/test-clients.md#使用-mqttx-desktop-测试) 进行基本的发布和订阅操作。
-- 排它订阅已开启。
+以下 [MQTTX](../../develop/clients/test-clients.md) 命令连接本机的 EMQX（`127.0.0.1:1883`）。如使用其他部署环境，请调整地址、认证凭据和 TLS 设置。请确认客户端具备相应的测试主题发布或订阅权限。
 
-:::
+在第一个终端中订阅，等待 SUBACK 确认订阅成功。
 
-1. 启动 EMQX 和 MQTTX Desktop。点击**新建连接**创建一个名为 `Demo` 的客户端连接作为发布者。
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i exclusive-owner -t '$exclusive/t/1' -q 1 -v
+```
 
-   - 在**名称**栏中输入 `Demo`。
-   - 在本演示中，**服务器地址**使用本地主机 `127.0.0.1` 作为示例。
-   - 其它设置保持默认，点击**连接**。
+在第二个终端中使用不同的客户端 ID 请求相同的排他订阅。复用第一个客户端 ID 会导致会话接管。
 
-   ::: tip
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i exclusive-contender -t '$exclusive/t/1' -q 1 -v
+```
 
-   [MQTTX Desktop](../../develop/clients/test-clients.md#使用-mqttx-desktop-测试) 中介绍了更多详细的连接创建信息。
+EMQX 会拒绝第二个订阅请求，并返回 MQTT 5.0 原因码 `0x97`（十进制 `151`）。在第三个终端中向原始主题发布消息，确认 `exclusive-owner` 收到消息。
 
-   :::
+```bash
+mqttx pub -h 127.0.0.1 -p 1883 -V 5.0 -t t/1 -q 1 -m command-001
+```
 
-   <img src="./assets/retain-message-new-connection.png" alt="retain-message-new-connection-general" style="zoom:35%;" />
+<a id="使用-mqttx-desktop-尝试排它订阅"></a>
 
-2. 创建另外两个 MQTT 客户端连接作为订阅者，并分别将它们配置为 `Subscriber1` 和 `Subscriber2`。
+## 使用 MQTTX Desktop 测试排他订阅
 
-3. 在**连接**窗格中选择客户端连接 `Subscriber1`。点击**添加订阅**创建一个订阅。在 **Topic** 文本框中输入 `$exclusive/t/1`，以订阅该主题。点击**确定**。
+1. 使用不同的客户端 ID 将 `Demo`、`Subscriber1` 和 `Subscriber2` 连接到同一服务端。
 
-   <img src="./assets/exclusive-sub-1.png" alt="exclusive-sub-1" style="zoom:40%;" />
+   ![本地连接设置](./assets/retain-message-new-connection.png)
 
-4. 在**连接**窗格中选择客户端连接 `Subscriber2`。点击**添加订阅**创建一个订阅。在 **Topic** 文本框中输入 `$exclusive/t/1`，以订阅该主题。点击**确定**。
+2. 选择 `Subscriber1`，点击**添加订阅**，在 **Topic** 中输入 `$exclusive/t/1`，点击**确定**。
 
-   - 一条错误消息弹出。
+   ![第一个排他订阅](./assets/exclusive-sub-1.png)
 
-   <img src="./assets/exclusive-sub-2.png" alt="exclusive-sub-2" style="zoom:40%;" />
+3. 使用 `Subscriber2` 重复上述操作，确认 MQTTX 提示订阅失败。错误提示文字可能因客户端版本而异。
 
-## 使用 MQTTX CLI 尝试排它订阅
+   ![第二个订阅请求被拒绝](./assets/exclusive-sub-2.png)
 
-::: tip Prerequisites
+## 释放并验证排他订阅
 
-- 能使用 [MQTTX CLI](../../develop/clients/test-clients.md#使用-mqttx-cli-测试) 进行基本的发布和订阅操作。
-- 排它订阅已开启。
+使用第一个客户端取消订阅 `$exclusive/t/1`。在 CLI 示例中，可按 Ctrl+C 停止第一个订阅者，其会话过期间隔为零，断开后会话立即结束。持久会话可在连接断开后继续存在，因此在更换客户端前，请确认已移除原订阅。
 
-:::
+使用第二个客户端重新订阅。如果使用 MQTTX Desktop，请选择 `Demo` 连接，在消息编辑器中将消息格式设为 **Plaintext**。订阅成功后，向 `t/1` 发布 `command-002`，确认第二个客户端收到消息。删除测试订阅并恢复原配置。禁用此功能无法证明客户端已处理完之前的消息。
 
-1. 使用以下命令进行排它订阅。
+<a id="订阅失败错误码"></a>
 
-   ```bash
-   mqttx sub -t "$exclusive/t/1"
-   ```
+## 排查订阅失败问题
 
-2. 再次使用步骤 1 中的命令订阅主题 `$exclusive/t/1`。它将返回以下结果：
+| MQTT 5.0 SUBACK 原因码 | 检查项 |
+| --- | --- |
+| `0x8F`（主题过滤器无效） | 检查过滤器语法以及是否启用了排他订阅。 |
+| `0x97`（超出配额） | 检查其他客户端是否已持有该排他订阅。 |
+| `0x87`（未授权） | 检查客户端的订阅权限。 |
 
-   ```bash
-   subscription negated to t/2 with code 135
-   ```
-
-   排它订阅错误代码：
-
-   | 代码 | 原因                                           |
-   | ---- | ---------------------------------------------- |
-   | 0x8F | 在未启用排它订阅的情况下使用了 `$exclusive/`。 |
-   | 0x97 | 已有客户端订阅了该主题。                       |
-
+MQTT 3.1.1 使用 `0x80` 表示订阅失败。请查看服务端日志了解原因。如需在多个客户端之间分配消息，请使用[共享订阅](../../develop/mqtt/shared-subscriptions.md)。

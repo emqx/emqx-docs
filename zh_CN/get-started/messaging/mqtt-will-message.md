@@ -1,88 +1,93 @@
 # 遗嘱消息
 
-EMQX 实现了 MQTT 的遗嘱消息功能。如果为客户端设置了遗嘱消息，在客户端意外断开连接时，EMQX 将把遗嘱消息发送给相关的订阅者，以便订阅者可以得知并更新客户端状态。
+客户端可在 CONNECT 报文中设置遗嘱消息。连接异常断开时，EMQX 发布遗嘱消息，通知匹配的订阅者。离线事件表示服务端失去了与设备的连接，此时设备本身可能仍在运行。
 
-您可以使用客户端工具在 EMQX 中尝试此消息服务。本节介绍了如何使用 [MQTTX Desktop ](https://mqttx.app/zh)和 [MQTTX CLI](https://mqttx.app/zh/cli) 来模拟客户端尝试遗嘱消息的发布和接收。
+<a id="使用-mqttx-cli-发布遗嘱消息"></a>
 
-## 遗嘱延迟间隔与遗嘱消息发布
+## 使用 MQTTX CLI 测试异常断开
 
-在 MQTT 5.0 中，如果客户端在遗嘱延迟间隔到期前重连并恢复原会话，EMQX 不会发布待发送的遗嘱消息。要恢复原会话，客户端必须使用相同的客户端 ID，将 Clean Start 设为 false，且重连时原会话仍须存在。
+以下 [MQTTX](../../develop/clients/test-clients.md) 命令连接本机的 EMQX（`127.0.0.1:1883`）。如使用其他部署环境，请调整地址、认证凭据和 TLS 设置。请确认设备有权向遗嘱主题 `factory/device1/status` 发布消息，观察客户端有权订阅该主题。
 
-如果原会话在遗嘱延迟间隔到期前终止，EMQX 会在会话终止时发布待发送的遗嘱消息。例如，如果遗嘱延迟间隔为 10 秒，会话过期间隔为 5 秒，且客户端未恢复会话，则原会话会在 5 秒后过期，EMQX 随即发布遗嘱消息。
+在 macOS 或 Linux 系统的第一个终端中启动观察客户端，等待订阅成功。
 
-:::tip 前置准备
+```bash
+mqttx sub -h 127.0.0.1 -p 1883 -V 5.0 -i will-observer -t factory/device1/status -q 1 -v
+```
 
-- 了解 MQTT 的[遗嘱消息](./mqtt-concepts.md#遗嘱消息)。
-- 能使用 [MQTTX](../../develop/clients/test-clients.md) 进行基本的发布和订阅操作。
+在第二个终端中启动专用的后台测试客户端，在当前 Shell 中保存其进程 ID。
 
-:::
+```bash
+mqttx conn -h 127.0.0.1 -p 1883 -V 5.0 -i will-device \
+  --reconnect-period 0 --will-topic factory/device1/status \
+  --will-message offline-001 --will-qos 1 &
+will_test_pid=$!
+```
 
-## 使用 MQTTX Desktop 发布遗嘱消息
+等待 MQTTX 提示连接成功。在同一终端中仅终止刚启动的测试进程，使其不发送 DISCONNECT 报文。
 
-1. 启动 EMQX 和 MQTTX Desktop。点击**新建连接**创建一个名为 `Demo` 的客户端连接作为发布者。
+```bash
+kill -KILL "$will_test_pid"
+```
 
-   - 在**名称**栏中输入 `Demo`。
-   - 在本演示中，**服务器地址**使用本地主机 `127.0.0.1` 作为示例。
+观察客户端应在 `factory/device1/status` 上收到 `offline-001`。未设置遗嘱延迟间隔时，EMQX 检测到异常断开后即可发布遗嘱消息。与套接字关闭相比，网络中断可能需要更长时间才能被检测到。评估检测时间时，请检查 [Keep Alive 设置](../../guides/configuration/mqtt.md#keep-alive-设置)。
 
-   ::: tip
+正常断开连接时发送的 DISCONNECT 报文会取消遗嘱消息。关闭窗口也可能触发正常断开。在 MQTT 5.0 中，客户端还可在 DISCONNECT 报文中指定原因码 `0x04`（Disconnect with Will Message），明确要求发布遗嘱消息。
 
-   [MQTTX Desktop](../../develop/clients/test-clients.md#使用-mqttx-desktop-测试) 中介绍了更多详细的连接创建信息。
+<a id="遗嘱延迟间隔与遗嘱消息发布"></a>
 
+## 为重连预留时间
+
+在 MQTT 5.0 中，遗嘱延迟间隔到期或会话结束时，EMQX 会发布待发送的遗嘱消息，以先发生的事件为准。会话过期间隔为零时，断开连接后会话立即结束。例如，遗嘱延迟间隔为 10 秒、会话过期间隔为 5 秒时，客户端最多有 5 秒时间恢复会话。
+
+保持观察客户端在线。在第二个终端中将会话过期间隔设为 30 秒，遗嘱延迟间隔设为 5 秒。
+
+```bash
+mqttx conn -h 127.0.0.1 -p 1883 -V 5.0 -i will-device \
+  --reconnect-period 0 --session-expiry-interval 30 \
+  --will-delay-interval 5 --will-topic factory/device1/status \
+  --will-message offline-delayed-001 --will-qos 1 &
+will_test_pid=$!
+```
+
+连接成功后，使用新保存的进程 ID 再次运行 `kill -KILL "$will_test_pid"`。如果客户端没有重连，观察客户端应在 EMQX 检测到断开约 5 秒后收到 `offline-delayed-001`。如需取消待发送的遗嘱消息，请在延迟间隔到期前使用相同的客户端 ID 重连，将 **Clean Start** 设为 `false`，并确认已恢复原会话。创建新会话会结束原会话。
+
+<a id="使用-mqttx-desktop-发布遗嘱消息"></a>
+
+## 在 MQTTX Desktop 中配置遗嘱消息
+
+本示例使用 `Demo` 模拟意外离线的设备，使用 `Subscriber` 接收该设备的遗嘱消息。
+
+1. 连接 `Subscriber`，点击**添加订阅**，订阅 `offline`，等待订阅成功。
+
+   ![观察客户端订阅 offline](./assets/will-message-sub.png)
+
+2. 新建另一个名为 `Demo` 的连接。选择 MQTT 5.0，在 **Advanced** 中关闭 **Auto Reconnect**（自动重连），将 **Session Expiry Interval**（会话过期间隔）设为 30 秒。
+
+   ![设备连接设置](./assets/retain-message-new-connection.png)
+
+3. 在 **Last Will and Testament** 区域配置以下字段，然后点击**连接**。
+
+   | 字段 | 值 |
+   | --- | --- |
+   | **遗嘱消息主题** | `offline` |
+   | **遗嘱消息** | `I'm offline` |
+   | **遗嘱消息 QoS** | `0` |
+   | **遗嘱消息保留标志** | 禁用 |
+   | **Will Delay Interval**（遗嘱延迟间隔） | 5 秒 |
+
+   ![设备的遗嘱消息设置](./assets/will-message-config.png)
+
+   ::: tip MQTTX Desktop 1.13.1
+   如果连接失败并提示 `Connection refused: Protocol Error`（`0x82`），可能是 MQTTX 在遗嘱属性中发送了空的响应主题。请在 **Last Will and Testament** 中将 **Response Topic** 设为有效的主题名，例如 `test/response`，然后重新连接。MQTT 5.0 允许省略此属性。
    :::
 
-   <img src="./assets/retain-message-new-connection.png" alt="retain-message-new-connection-general" style="zoom:35%;" />
+4. 仅中断设备的网络连接。保持观察客户端在线，确认服务端检测到异常且延迟间隔到期后，观察客户端收到 `I'm offline`。如果两个连接使用同一网络接口，请使用上述 CLI 测试方法。
 
-   将页面下拉，在 **Last Will and Testament** 部分，填写遗嘱消息的配置。
+   ![观察客户端收到遗嘱消息](./assets/will-message-pub.png)
 
-   - **遗嘱消息主题**：输入 `offline`。
-   - **遗嘱消息 QoS**：保持默认值 `0`。
-   - **遗嘱消息保留标志**：默认禁用。如果启用，遗嘱消息也将是一个保留消息。
-   - **遗嘱消息**：输入 `I'm offline`。
-   - **遗嘱消息延迟时间**：设置为 `5` 秒。
+## 上报设备状态
 
-   其他设置保持默认。点击**连接**按钮。
-
-   <img src="./assets/will-message-config.png" alt="will-message-config" style="zoom:35%;" />
-
-2. 在**连接**窗格点击**+** -> **新建连接**，新建一个客户端连接作为订阅者。将**名称**设置为 `Subscriber`，**服务器地址**为 `127.0.0.1`，其他连接信息均保留默认值，点击**连接**。
-
-3. 在 **Subscriber** 窗格中，点击**添加订阅**。在 **Topic** 文本框中输入 `offline`。其他设置保持默认，点击**确定**。
-
-   <img src="./assets/will-message-sub.png" alt="will-message-sub" style="zoom:35%;" />
-
-4. 在**连接**窗格中选择客户端 `Demo`。右键点击并选择**新建窗口**。在新窗口中，点击**连接**。
-
-   <img src="./assets/will-message-new-window.png" alt="will-message-new-window" style="zoom:35%;" />
-
-5. 关闭新窗口并等待 5 秒钟。客户端 `Subscriber` 将接收到遗嘱消息 `I'm offline`。
-
-   <img src="./assets/will-message-pub.png" alt="will-message-pub" style="zoom:35%;" />
-
-## 使用 MQTTX CLI 发布遗嘱消息
-
-1. 使用一个客户端发起连接请求。将主题设置为 `t/1`，payload 设置为 `A will message from MQTTX CLI`：
-
-   ```bash
-   $ mqttx conn -h 'localhost' -p 1883 --will-topic 't/1' --will-message 'A will message from MQTTX CLI'
-   Connected
-   ```
-
-2. 使用另一个客户端订阅主题 `t/1`，以接收遗嘱消息：
-
-   ```bash
-   mqttx sub -t 't/1' -h 'localhost' -p 1883 -v
-   ```
-
-3. 断开步骤 1 中指定的客户端连接，然后步骤 2 中指定的客户端将接收到遗嘱消息：
-
-   ```bash
-   topic:  t/1
-   payload:  A will message from MQTTX CLI
-   ```
-
-
-
-
-
-
-
+- 在消息中加入设备 ID 和事件 ID，便于消费者识别重复事件。QoS 确认无法证明应用已完成处理。
+- 如需让新订阅者获取最新状态，请将遗嘱消息设为 `offline` 并启用[消息保留](../../develop/mqtt/retained-messages.md)。连接成功后，向同一主题发布保留消息 `online`。计划停机前，先发布保留消息 `offline`，再正常断开。
+- EMQX 发布遗嘱消息时会检查发布权限和封禁记录。权限变化、消息过期、路由和订阅者在线情况都可能影响投递。
+- 停止测试客户端。如果保留了测试状态，请向同一主题发布有效载荷为零字节的保留消息以清除该状态。
