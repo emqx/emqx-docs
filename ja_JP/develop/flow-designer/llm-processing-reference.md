@@ -18,6 +18,8 @@ Flow Designerの **OpenAI** ノードは `openai_response` を使用します。
 
 <span id="configure-the-node-fields"></span>
 
+EMQX 6.3.3 以降では、AI Completion の組み込み HTTP クライアントは、サーバー証明書の検証に使用するデフォルトの CA バンドルを `node.trusted_certs` の設定に従って選択します。デフォルト値の `system_default` では、OS の CA バンドルを使用します。モデルのエンドポイントがプライベート CA の発行した証明書を使用する場合は、[アウトバウンド TLS 向け信頼済み CA 証明書](../../guides/network/tls-certificate.md#アウトバウンドtls向け信頼済みca証明書)を参照してください。
+
 ## ノードのフィールドを設定する
 
 | フィールド | 仕様 |

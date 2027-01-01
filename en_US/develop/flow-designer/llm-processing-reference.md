@@ -14,6 +14,8 @@ The Flow Designer **OpenAI** node uses `openai_response`. The **Gemini** node us
 
 A custom endpoint must accept the selected request format and return the response shape expected by that adapter. Changing only the URL does not convert between APIs. Google documents its [OpenAI-compatible endpoint](https://ai.google.dev/gemini-api/docs/openai); OpenAI documents [Responses](https://developers.openai.com/api/docs/guides/text) and [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create).
 
+Starting in EMQX 6.3.3, the built-in HTTP client for AI Completion uses `node.trusted_certs` to select the default CA bundle for server certificate verification. The default value, `system_default`, uses the operating system’s CA bundle. If your model endpoint uses a certificate issued by a private CA, see [Trusted CA Certificates for Outbound TLS](../../guides/network/tls-certificate.md#trusted-ca-certificates-for-outbound-tls).
+
 ## Configure the Node Fields
 
 | Field | Contract |
