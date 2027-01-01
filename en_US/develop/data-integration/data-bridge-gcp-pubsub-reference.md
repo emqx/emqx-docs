@@ -92,4 +92,9 @@ The GCP Pub/Sub Consumer Source provides the following additional advanced setti
 
 The acknowledgment deadline is the time Pub/Sub allows before a delivered message can be redelivered; it is not an MQTT subscriber receipt deadline. A Source-to-Republish flow has separate Pub/Sub, rule, broker-publish, and subscriber checkpoints. Design consumers to tolerate duplicates and verify with message IDs or application IDs. See [delivery behavior](delivery.md).
 
+Starting in EMQX 6.3.4, the Producer Sink and Consumer Source handle HTTP errors differently:
+
+- **Producer Sink**: EMQX treats HTTP 429, 500, 502, 503, and 504 as recoverable errors and can retry the publish request even if the response body is empty.
+- **Consumer Source**: EMQX slows down pull retries after HTTP 429, 500, 502, 503, or 504. After HTTP 403, EMQX rechecks the subscription to detect revoked permissions.
+
 Use the complete [send](data-bridge-gcp-pubsub.md) and [receive](data-bridge-gcp-pubsub-receive.md) tasks for setup and verification.
